@@ -1,0 +1,17 @@
+# Outbound sales, email and direct messages
+
+Accountable AI role: sales (see AGENTS/sales.md). Lead coordinates.
+
+## Inputs
+Segment, jurisdiction/channel policy, eligible recipients, sender identity, offer, legal basis, suppression, volume and approval.
+
+## Route graph
+Brief and feasibility -> specialist work -> self-check -> risk/compliance where relevant -> independent DA and verification as required -> approval or standing authority -> executor preflight -> commit -> read-back -> monitor -> close/learn. Internal-only tasks do not require external release.
+
+## Specific execution
+Research and deduplicate eligible list; sample per segment; review claims and personalised facts; validate batch manifest and template rules; recheck current consent/eligibility, suppression, actor and frequency before each send; respect rate limits; log actual message ID; stop on bounce/complaint/anomaly thresholds; process replies and opt-outs; no cross-channel evasion.
+
+## Acceptance criteria
+Verified send counts, CRM outcomes, suppression and handovers; campaign monitored through response window.
+
+Use CORE_RULES.md, OPERATIONS/AUTHORITY.md and OPERATIONS/WORK_ENGINE.md for gates, SECURITY/ for eligibility/claims/access and TEMPLATES/RECORDS.md for records. Document actual checks, scope, approval and evidence; block if any mandatory requirement fails. Follow-up tasks have owners and deadlines.

@@ -1,0 +1,18 @@
+{
+  "project": "sample-project",
+  "currency": "USD",
+  "max_snapshot_age_hours": 24,
+  "max_billing_lag_hours": 48,
+  "services": [
+    {
+      "id": "github-actions-hosted",
+      "approved_cycle_cap": 100,
+      "max_weekly_runs": 80,
+      "max_estimated_cost_per_run": 2.5,
+      "run_spike_factor": 2,
+      "warning_fraction": 0.75,
+      "hard_stop_required": true
+    }
+  ],
+  "inventory_attested": true
+}

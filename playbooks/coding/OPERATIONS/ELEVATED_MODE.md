@@ -1,0 +1,50 @@
+# Elevated mode - opt-in unattended release with explicit risk acceptance
+
+**Purpose.** A functioning small team should not spend every day asking its owner to click Merge, Deploy or create an already-delegated DNS record. The standard mode already supports automatic delivery when an independently protected release identity has been proved. Elevated mode is a *second, owner-opted-in* path where some release authority remains in the lead's operational identity. It preserves engineering gates but has weaker credential and workflow isolation.
+
+## Two release assurance profiles
+
+| Profile | Release authority | Default | Evidence status |
+|---|---|---|---|
+| `protected_ci` | Protected release service identity, required checks and governance outside candidate control | **Default**, also available to autonomous teams | `RELEASE_ENFORCED` only after an external negative-test drill proves it |
+| `lead_held_keys_accepted` | Owner has explicitly authorised a lead-held deployment identity for narrowly bounded services | **Opt in** only, not inferred from a local file or chat assertion | `RELEASE_NOT_ENFORCED` plus independently recorded `ELEVATED_ACCEPTED`, never mislabelled protected |
+
+Both profiles can **merge and ship unattended**. Standard mode is not manual-release mode. Where the protected release service is installed, it should run without human clicks. Elevated mode is the temporary, higher-risk bridge, not the preferred final architecture.
+
+## Eligibility and non-negotiable prerequisites
+
+- An authenticated project owner or authorised company officer records the decision **outside agent-writable materials**, with project identity, effective date, expiry/review date, acceptable data classes and revocation. Examples of acceptable evidence include an email sent from the owner's own authenticated mailbox to a project mailbox the lead cannot send as or alter; a commit or PR approval from the owner's own Git identity on a protected branch/path with lead bypass rights removed; or a decision page in a workspace the lead's integration cannot edit. Confirm effective access, not merely the name of the account or workspace. A project file named `ELEVATED_MODE.md` is a pointer to that decision, not proof of it.
+- Suitable only for the owner-approved low-sensitivity, low-blast-radius project scope. **No default eligibility** for regulated health data, payment-card handling beyond a hosted checkout, children's data, critical infrastructure, important production customer data or contracts requiring separation of duties. **An authenticated owner can exceptionally opt in a specifically named class of ordinary production customer data** (not the other excluded classes), only with an externally recorded scope and explicit risk acceptance; this is not blanket production eligibility. The minimum is: an exact class and allowed customers/environments; named protected customers/accounts expressly excluded and enforced outside agent control; least-privilege **read-only production data access** for the lead (release credentials must not grant general data writes); backups outside lead-writable infrastructure with a recent evidenced restore drill; a trusted owner-held decision, expiry/revocation and independent checks of these restrictions. Any data mutation or schema/cutover outside the mandate still needs separate approval. If any condition cannot be proven, or a contract requires separation of duties, use protected CI or refuse elevated release for that scope. In uncertain cases, do not use elevated release for that environment.
+- The same DA, separate T1 verifier, bounded T2 combined review, acceptance proof, negative tests, relevant security scanners, required CI and provenance checks remain mandatory. Do not add a human approval for routine tasks.
+- Merge only through a PR with required checks actually passing for the exact candidate/merge revision; never push directly to the protected branch, bypass checks as admin, ignore a failing check, or waive a DA critical issue.
+- Deploy only an approved target/default-branch revision; read back the actual deployed revision and run smoke/health checks. Maintain rollback and an audit log.
+- At least an externally administered branch/ruleset restriction and a base-controlled risk check are required before using the lead's merge rights. A candidate-owned `pull_request` workflow cannot be the sole high-risk gate. See `CONTROL/RELEASE_ENFORCEMENT.md`.
+- An owner-controlled spend envelope and service boundaries remain in force. No new billable plan or expanded rights without authorisation.
+
+## Operational authority in this mode
+
+Read `CAPABILITIES.md` on each session start and before every owner request. Within recorded limits, the lead may choose reversible technical implementations, queue and merge PRs that passed the gates, deploy authorised revisions, make narrowly delegated non-destructive DNS edits with before/after read-back, inspect production read-only and repair verified defects. It reports significant choices after the fact on the existing board. New product ideas go to the backlog unless explicitly urgent.
+
+**Always ask first unless standing authority expressly already covers it:** any new paid meter, plans or capacity above budget; irreversible data/deletion/cutovers; new credential privileges; contact with real people or external contractual commitments; changing protected customer accounts; signing agreements; sending customer information or protected data to external AI tools; disabling gates or altering the risk-acceptance terms. A reversible DNS change inside pre-authorised zone/record scope is **not** a new question.
+
+Treat the owner's product/design/marketing direction as the intent, not as a topic for recurring debate. The DA still challenges technical feasibility, security, user harm, acceptance coverage and contradictory evidence. It may provide one concise decision-relevant concern. It must not silently weaken the implementation to satisfy a preference.
+
+## The risk record the owner must actually accept
+
+1. A lead-held service identity may reach production, and a compromise or prompt injection may misuse it.
+2. Separate agent chats are independent in reasoning, **not** in operating-system identity. A hook cannot stop a Bash subprocess, MCP server or privileged process from using the same credentials.
+3. A human might not inspect each release. Automation may create regressions between deploys, so monitored smoke/rollback is essential.
+4. Vendor billing and quota data can lag. A scheduled read is not a spending cap.
+5. A base-only tier checker is better than a candidate-editable workflow, but **not** equivalent to separate protected service credentials and a governance repository.
+
+Never treat acceptance of these risks as a blanket security waiver. Ineligible data, protected checks, T1 findings and out-of-mandate work remain blocked.
+
+## Activation and operation
+
+1. Populate `TEMPLATES/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
+2. Verify the defined capabilities, least-privilege credential access, exact permitted environments, CI and security gates, DNS boundaries, rollback and spend. Run denial tests: unapproved deployment, failed CI, wrong SHA, unauthorised DNS change, forged decision and separate reviewer attempting to read a signing key.
+3. Record the remaining assurance gaps as `RELEASE_NOT_ENFORCED (ELEVATED_ACCEPTED: <trusted decision reference>)`; report successful releases with exact SHA, deployed build ID, smoke result and cost impact.
+4. Create a migration task **on day one** to move deployment keys into a protected release identity; review the mode monthly. Continue work while migration is underway, within accepted scope.
+5. An owner revocation immediately stops future elevated releases. An agent-editable file cannot override it. Rotate compromised credentials as required. Ordinary read-only and already approved tasks may continue.
+
+**Never automatically enter elevated mode because a project lacks CI, a budget or service access.** No setup record, owner request or local test can self-authorise it. The goal is delivery without repetitive human clicks, not release without evidence.

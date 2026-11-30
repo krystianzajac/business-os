@@ -1,0 +1,109 @@
+name: release
+
+# Builds a standalone ZIP for one package from a version tag:
+#   coding-v6.10, gtm-v1.2, design-kit-v1.0
+# The tag must point at a commit on main and its version must equal the pin in
+# releases.json. The GitHub release is created as a DRAFT: publishing it is the
+# maintainer's decision (GOVERNANCE.md, "Maintainer approval is required for
+# release publication"). A manual run builds the ZIP as a workflow artifact only.
+on:
+  push:
+    tags:
+      - "coding-v*"
+      - "gtm-v*"
+      - "design-kit-v*"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package id (coding, gtm or design-kit)"
+        required: true
+        type: choice
+        options: [coding, gtm, design-kit]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      package: ${{ steps.which.outputs.package }}
+      version: ${{ steps.which.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Resolve package and version
+        id: which
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PACKAGE: ${{ inputs.package }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            case "$REF_NAME" in
+              design-kit-v*) pkg=design-kit; ver="${REF_NAME#design-kit-v}" ;;
+              coding-v*)     pkg=coding;     ver="${REF_NAME#coding-v}" ;;
+              gtm-v*)        pkg=gtm;        ver="${REF_NAME#gtm-v}" ;;
+              *) echo "unrecognised tag $REF_NAME"; exit 1 ;;
+            esac
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag is not on main"; exit 1; }
+          else
+            pkg="$INPUT_PACKAGE"; ver=""
+          fi
+          echo "package=$pkg" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Validate repository
+        run: python3 -I -B scripts/validate.py
+
+      - name: Build and re-verify ZIP
+        env:
+          PKG: ${{ steps.which.outputs.package }}
+          VER: ${{ steps.which.outputs.version }}
+        run: |
+          if [ -n "$VER" ]; then
+            python3 -I -B scripts/package_release.py "$PKG" --out dist --expect-version "$VER"
+          else
+            python3 -I -B scripts/package_release.py "$PKG" --out dist
+          fi
+          ls -l dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ steps.which.outputs.package }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  draft-release:
+    name: draft-release
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-${{ needs.build.outputs.package }}
+          path: dist
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PKG: ${{ needs.build.outputs.package }}
+          VER: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$PKG v$VER" \
+            --notes "Standalone $PKG v$VER package built from $GITHUB_SHA. The ZIP holds the package's own manifest; verify with shasum -a 256 -c inside the unpacked folder. Draft until a maintainer publishes it."

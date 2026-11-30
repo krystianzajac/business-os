@@ -1,0 +1,47 @@
+# Compatibility matrix - common architecture v0.1
+
+Recorded at the initial import. This page is the record for common contract v0.1. This is a design-level reading of the released texts against `core/COMMON_ARCHITECTURE.md`. Nothing here was tested against live tools, and no released playbook was changed to close a gap. Each gap is a candidate for a separate, reviewed migration task.
+
+Evidence level for every row: **SPECIFIED** (document comparison), except where a row names an automated check, which is **TESTED LOCALLY** and repeated in CI by `scripts/validate.py`.
+
+## Summary
+
+| Package | Pins core v0.1? | Bundled core identical to canonical? | Overall |
+|---|---|---|---|
+| Universal GTM v1.2 | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
+| Coding v6.10 | No | Not bundled | Not migrated; compatible vocabulary in places, gaps listed below |
+| Design kit v1.0 | Carries a copy | Yes (checked in CI) | Aligned |
+
+Canonical core SHA-256: `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`. The copies at `design-kit/COMMON_ARCHITECTURE.md` and `playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md` are byte-identical, and GTM's `COMMON/COMPATIBILITY.md` pins the same hash.
+
+## Universal GTM v1.2
+
+| Core section | GTM v1.2 | Finding |
+|---|---|---|
+| §2 risk crosswalk | `COMMON/COMPATIBILITY.md` maps T0 to T4 onto INTERNAL_LOW to PROHIBITED, and states the mapping is not a grant of permission | Matches |
+| §2 evidence levels | Uses the five labels exactly | Matches |
+| §4 task states | Full mapping table from GTM states to the shared states; live-action states kept separate | Matches |
+| §4 handover record | `TEMPLATES/CROSS_FUNCTIONAL_HANDOVER.md` | Present |
+| §7 acceptance scenarios | 18 common-architecture cases are specified and not executed | Gap by design: no live run |
+| Offline checks | `reference_checks.py` and `control_plane_checks.py` | TESTED LOCALLY: all pass here and in CI |
+
+**G-1 (documentation, low).** The core v0.1 text names "Universal GTM v1.1" as its reference edition and heads its crosswalk column "GTM v1.1", while the imported release is v1.2. GTM's own `COMMON/COMPATIBILITY.md` says the snapshot "references the historical v1.1 baseline intentionally". No change made; a later core revision could name v1.2.
+
+## Coding v6.10
+
+Coding v6.10 does not reference the common contract, has no `COMMON/` folder and no compatibility document. That is consistent with the core's own rule to "preserve existing functioning controls until a separately reviewed migration proves equivalence or improvement"; the Coding migration is a separate task.
+
+| Core section | Coding v6.10 | Finding |
+|---|---|---|
+| §2 evidence levels | `CONTROL/STATUS_GLOSSARY.json` lists the same five labels | Matches |
+| §2 risk crosswalk | `CORE_RULES.md` rule 5: T1 security, tenancy, money, customer data, infrastructure, governance; T2 bounded work; T3 deterministic | Consistent with the core's Coding column |
+| §2 semantic class on handover | Coding records local T-numbers only | **C-1:** no semantic class or rationale is emitted with a cross-function handover |
+| §4 task states | `input_agent_states`: READY, RUNNING, BLOCKED, PAUSED, DONE, FAILED, IDLE; stop words VERIFIED, FAILED, LIMIT_REACHED and others | **C-2:** no mapping table to the shared states; IDLE and LIMIT_REACHED have no shared equivalent and there is no `cancelled` |
+| §4 handover record | No cross-functional handover template | **C-3:** missing |
+| §4 live-action states | Release statuses (for example RELEASE_ENFORCED, RELEASE_NOT_ENFORCED) | **C-4:** no mapping to prepared ... reconciled |
+| §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
+| Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
+
+## Not in scope of this matrix
+
+Live transport, authentication between playbooks, shared budget enforcement and any runtime are not implemented anywhere in this repository. Compatibility here means the texts agree, not that two running teams interoperate.

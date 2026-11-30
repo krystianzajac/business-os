@@ -1,0 +1,55 @@
+# Recipe: register a recurring responsibility
+
+| Field | Value |
+|---|---|
+| ID, revision, status | `register-recurring-responsibility`, v0.1, candidate |
+| Classification | missing |
+| Classified by | missing |
+| Checked by | missing |
+| Record | missing |
+| Status | draft-only |
+| Owner, approver | The function lead agent registers; the responsibility's accountable owner approves the record; a qualified owner confirms any statutory or contractual date and applicability |
+| Capabilities | `workspace.write` for the function's register; read access to native calendars, task boards, the role register and authoritative sources; `calendar.event.write` only where the mandate allows creating fallback entries |
+| Policy pins | Common architecture v0.2 (GOALS, LOOPS, GRAPHS; task and action states); Scheduler candidate (BNDP) |
+
+**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+
+## Outcome
+
+Every recurring responsibility a function carries has one canonical schedule, an accountable owner and deputy, a verified source, acceptance evidence and an honest automation status, so no occurrence is silently forgotten and none is counted done without evidence.
+
+## When to use, and not
+
+Use at onboarding, when a function is installed, when a contract, entity or law creates a new dated duty, and when one ends. Do not use it to create a second tracker: if a reliable native recurring task or calendar already holds the schedule, point to it. Do not use it for one-off project tasks with no recurrence or external deadline (use the board), and never to assert a statutory deadline nobody has verified.
+
+## Roles and reserved decisions
+
+- Function lead agent: discovers, drafts records, runs checks, proposes changes.
+- Accountable owner: approves the record and acceptance evidence; decides cadence for optional routines.
+- Qualified owner: confirms statutory or contractual applicability, dates and counting rules.
+- Reserved to humans: confirming an obligation applies; dropping, deferring or rebaselining a protected obligation; any filing, signature, payment or publication the occurrence leads to.
+
+## Steps
+
+1. **Discover.** Inventory what already recurs: native calendars, recurring tasks, scheduler jobs, the operating rhythm, registers (for example obligations and renewals, content calendar), contracts and the owner's own list. Ask the owner what they chase by hand. Record each as found, with its current system.
+2. **Suggest.** Compare with the function's entries in the defaults catalogue. Offer missing items as suggestions; mark each as confirmed obligation or optional routine. Never add an obligation the business has not confirmed.
+3. **Register.** Fill one [responsibility record](templates/RESPONSIBILITY_RECORD.md) per responsibility: owner and deputy from the role register, entity, jurisdiction, IANA timezone, authoritative source with retrieval date, the schedule rule or verified due date, lead time, dependencies, route and mandate, acceptance evidence, catch-up policy and protection. Unverified dates are PROVISIONAL and use the conservative earlier date.
+4. **Choose one canonical schedule.** Keep a reliable native schedule; otherwise create one in the system the business already uses. Every other view references it.
+5. **Verify automation honestly.** AUTOMATED needs a scheduler reference, an independent missed-run check (watchdog, native alert to the owner or a human-started sweep) and a passed drill: let one occurrence fire, and force one missed wake. Otherwise set NOT AUTOMATED, name the human who starts it and create a fallback calendar entry with an alert to that human.
+6. **Run occurrences.** Each occurrence gets an [occurrence record](templates/OCCURRENCE_RECORD.md) with ID `<responsibility ID>:<nominal date>`, so duplicates are refused. Move it through the states in the Scheduler candidate. Complete only on the acceptance evidence; a sent reminder or fired trigger is not completion.
+7. **Handle exceptions.** Missed: record it, keep the obligation open, alert owner then deputy by consequence and lead time. Unknown after a crash: reconcile by read-back before any retry. Owner absent: the deputy acknowledges and takes the occurrence.
+8. **Review and retire.** At each record's review date, recheck source and applicability. Propose changes or retirement with evidence; protected obligations change only on a recorded decision by the owner with authority. Retired records stay readable with the reason and decision reference.
+
+**Ad hoc commitments: register at creation.** A handoff, a question to a lead or a promise of later action ("I will check after the deploy") is a one-off responsibility. Register it in the same step that makes it, through the one helper the agent cannot skip: owner, due time, kind (handoff, question or promise), the work reference it belongs to and the evidence that closes it. It then follows steps 6 and 7 like any occurrence. A check compares live workers with open registered records, and a task the agent announced but never registered counts as dropped.
+
+## Acceptance evidence
+
+For each function: a list of responsibility records, each with owner, deputy, source, schedule and automation status; for each AUTOMATED record, a drill result showing a fired occurrence and a detected missed wake; for each NOT AUTOMATED record, the named human and fallback entry. Spot-check: pick three recent occurrences and find their evidence.
+
+## Failure handling
+
+Source unknown or jurisdiction unrecorded: keep PROVISIONAL, block protected status, continue preparation and ask the qualified owner. Two schedules found for one responsibility: pick the authoritative one with the owner, point the other to it or remove it. Drill fails: set NOT AUTOMATED until it passes.
+
+## Limits
+
+This recipe grants no authority and creates no statutory calendar. Dates, deadlines and applicability come from the authoritative source or a qualified adviser. Evidence level: SPECIFIED; not yet observed in operation.

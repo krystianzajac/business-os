@@ -1,0 +1,15 @@
+# Local secrets and business configuration (never commit real values)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+private-config/
+operational-memory/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+dist/

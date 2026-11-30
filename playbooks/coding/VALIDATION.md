@@ -1,0 +1,117 @@
+# Validation and adversarial review
+
+## v6.11 - disk (1 December 2026)
+
+Tested on macOS (APFS) by breaking single lines of `heavy_run.py` and of the probe's disk policy and checking that the named test fails; the regression of a test helper that leaves a copy per test, in a suite run again and again, is reproduced with and without each guard. No claim is made for Linux beyond what the `validate` workflow shows for a given revision. Limits are provisional. Not tested: real Xcode, Gradle, simulator or scanner caches, a scheduled probe on a live host, or a hostile process of the same account.
+
+## v6.10 - optional host self-reboot (27 November 2026)
+
+Tests validate documentation contracts, not a live LaunchAgent, FileVault login, sudoers, reliable restart or an OS permission boundary. Live owner-administered drills are mandatory before activating the optional feature.
+
+## v6.9 - consistency corrections (23 November 2026)
+
+v6.8 inconsistencies were corrected. Dedicated regression tests cover version references, document hierarchy and allowed task states, plus separate deployment-outcome semantics. Static contract checks do not prove live deployment.
+
+## v6.8 release notes extension (23 November 2026)
+
+- Added product-release-notes workflow and template, distinguishing product releases from the playbook changelog.
+- Release-note contract tests were added. No unqualified full-suite-pass claim is made for v6.8. Existing live release enforcement remains installation-specific.
+- Manifest and archive verification performed on the final v6.8 package.
+
+## v6.7 - operational assurance and UK GDPR review (22 November 2026)
+
+The scope is the five identified gaps: audit logs, system logs, application error reporting, backups and UK GDPR. Twelve new negative/positive tests exercise the reference evidence linter. The inherited v6.6 controls, decisions and test files remain intact, except the version heading and their necessary integration links.
+
+**Testing:** the test modules are run individually; a monolithic run that times out must not be claimed as passed. A green evidence-record linter is **self-attestation only**, not live protected CI, audit custody, a working restore, incident receipt or UK GDPR certification. No separate external expert adversarial review is claimed.
+
+
+## v6.6 - scoped field follow-up verification (21 November 2026)
+
+No earlier decision is reopened. Newly included regression tests cover the four named and adjacent classifier paths (including case variants and an end-to-end lower-tier rejection); ordering and presence of checkout token cleanup before the first untrusted PR-object read; concrete owner-controlled decision evidence; and mandatory customer-data opt-in references plus exclusion of regulated classes. Original v6.5 tests remain in place.
+
+**Test command:** `python3 -I -m unittest discover -s CONTROL/tests -q` from the complete extracted package root. The v6.6 suite has **191 tests** (185 inherited + 6 additions). The tests validate distributed examples, not live privileged GitHub workflow isolation or an owner decision. The trusted-base workflow still needs an installed negative security test under the destination repository's ruleset; the named-data evidence is self-attested by the included linter and must be authenticated externally. The manifest describes packaged regular files except the manifest itself. The old v6.5 section below remains a historical report of that baseline, not the current count.
+
+## v6.5 - broad adversarial assessment and executable controls (21 November 2026)
+
+
+**Reproduced defects and corrections.** Earlier versions could classify instruction, runbook, middleware, auth, payment-webhook and lockfile paths below T1. The v6.5 classifier now defaults unknown paths to T1, applies case-insensitive governance/security floors, and explicitly preserves the common T2 code and T3 docs fast lanes. The previous `pull_request` workflow could be edited/disabled by the PR it was checking; the v6.5 package explicitly labels that ceiling and supplies a base-only data-inspection pattern plus a protected required-workflow integration path.
+
+**Reviewed new controls.** A direct-write role guard rejects writes outside the appropriate review/state folder, including traversal and symlink indirection. Agent role templates include scoped hook definitions, subject to workspace trust and installed runtime capabilities. This is **not** a shell/MCP guard or OS identity boundary. A local watchdog probe rejects missing processes, stale transcripts, stale locks, empty agent inventories and unreadable disk information, but no scheduler or automatic restart manager is installed by the ZIP.
+
+**Autonomy with a ceiling.** Both protected_ci and owner-opted-in elevated profiles keep engineering checks; elevated acceptance does not grant release privileges on its own and is unsuitable for certain sensitive or contractually constrained systems. A trusted external owner decision, actual PR protections, required checks, read-back and rollback are preconditions. `ELEVATED_ACCEPTED` plus `RELEASE_NOT_ENFORCED` remains a precise honesty label until release identities and workflows are independently protected. The DA retains technical/security challenge; the owner retains product direction.
+
+
+**Testing and remaining limits:** the complete Python suite contains **185 tests** (148 from the reviewed v6.4 baseline plus new policy, reviewer-write, watchdog, document and elevated-bootstrap negative cases). The exact command is `python3 -I -m unittest discover -s CONTROL/tests` from the complete package root. It includes a new check that an elevated project with no external decision reference, ineligible data class or unknown release profile cannot be marked ready in the self-attested setup record. These fields are not an authenticated owner decision. Final release verification reruns this suite after fresh ZIP extraction, verifies the SHA-256 manifest and checks archive integrity. The package has no access to a receiving project's live GitHub rulesets, hosting identities, customer data, Apple signing keys, actual provider cost cap, autonomous restart service or deployed vulnerability monitor. Their status remains an installation-specific task. Static identifiers/credential scanning reduces distribution risk but is not a human/legal disclosure audit.
+
+## v6.4 whole-system update, 21 November 2026
+
+**Scope:** reviewed the full v6.3 package and its intended use against the objectives and attack surfaces. The rationale and decisions are in `WHY_THIS_PLAYBOOK_EXISTS.md`.
+
+**Material new finding:** v6.3's sample risk-policy accepted common sensitive filenames (`auth.ts`, `payments.ts`, `Dockerfile`, `fly.toml`, mobile entitlements) with a declared Tier 2. A disposable Git reproduction showed these were not covered. v6.4 conservatively expands the *sample* T1 patterns and adds regression cases. This does not make path matching a full semantic classifier: individual projects must map their own sensitive paths and test deliberate misclassifications.
+
+**Other correction:** cost and health probes now mark their stdout results as self-attested. Their original statuses/exit codes are preserved for compatibility. This is informational transparency, not a new external collector, supervisor or protected gate.
+
+**Review independence:** this is a structured, adversarial **self-audit**, not an independently commissioned model run, professional security assessment or penetration test. Passing unit tests does not demonstrate that any project has installed protected release authority, identity separation, real billing cap, scheduled vulnerability feed, durable supervisor or mobile signing pipeline.
+
+**v6.4 release checks:** the executable tests passed individually and from a freshly extracted ZIP; manifest SHA-256 hashes and archive integrity were verified. The regression suite includes real Git-history and file-path cases, monitoring/cost/security snapshot failures, short project instructions and public rationale contracts. The starter Git checker has a 60-second subprocess timeout, the example tier workflow a 15-minute job timeout. This is not a guarantee of how fast CI will run on a real repository. Fresh-archive tests, integrity and public-content scanning are independently checked as part of packaging below.
+
+**Regression preservation:** the core T1/T2/T3 lane definitions, role contracts, existing routes, ordinary T3 docs fast lane, release authority conditions, Flutter policy, spending calculations, continuous security cadence, lessons cycle and project-specific templates have not been relaxed. Changes are confined to the public rationale/review documentation, example risk-path policy, bounded Git validation, self-attestation clarity, bootstrap mapping and associated tests.
+
+**Limitations:** no production runner, provider credentials, protected branch ruleset, billing API, continuous security alert feed, independent reviewer identity or signing environment was accessed or provisioned during this release test. The tests verify the supplied source and fixtures only. The inherited v6.3 review below is preserved as historical context.
+
+## v6.3 review (historical)
+
+
+**Reviewed:** 21 November 2026. **Scope:** the combined methodology across v6.2, technology/hosting defaults, company boundaries, unattended mobile build, cost control, continuous security, learning loops and the concrete starter scripts.
+
+**Nature of the review:** a structured adversarial self-audit, behavioural negative-case tests and a regression comparison. It is **not** a second external model, independent security audit, formal penetration test, certification of a live project, nor a trial on an actual enterprise CI and mobile signing environment. Tests validate the packaged prototypes, not a release controller, budget service or vulnerability scanner installed in the owner's company.
+
+## The challenge: does this deliver the actual objective?
+
+The real goal is sustained, low-interruption, accepted software delivery across legally distinct companies, with zero invented release rights, continuous independent challenge, operational resilience and bounded expenditure. A generic 'agents follow this Markdown' approach fails that standard. The package therefore separates: (1) short operating rules and role contracts, (2) project-specific context and owner authority, (3) externally protected CI/credentials/schedules, and (4) optional tested local observation aids. The one ZIP distributes a methodology, not every company's infrastructure.
+
+### Findings and dispositions
+
+| Adversarial finding or failure case | Outcome in v6.3 | What still requires live verification |
+|---|---|---|
+| **Personal/hobby setup is not company governance.** Private base repos, owner accounts, code licences and customer data cannot automatically cross entity boundaries. | Bootstrap requires a named owning entity and approved reuse; templates contain neutral placeholders. Base libraries are optional after legal/technical tests, not dependencies. | Actual IP licences, repository team permissions and company-owned cloud accounts. |
+| **Project instructions were missing.** Agent-role definitions are not equivalent to root project instructions. | Two concise, distinct `TEMPLATES/CLAUDE.md` and `TEMPLATES/AGENTS.md`; exact single-test/full-test commands, no duplicate playbook. | Actual installed agent instruction precedence and commands in each project. |
+| **Existing scaffold and shared-package guidance can disagree.** A generator may pin a tag while interdependent Flutter packages require a common release SHA; default bundle identity can be a placeholder; a backup platform may be inert. | Mandatory clean consumer build, exact pinning decision, generated identifier audit and separate restore proof. No automatic trust in scaffold output. | Corrections to the relevant upstream repositories and tests against current released tags. |
+| **Unattended mobile builds were assumed, not proved.** Xcode availability isn't proof of headless signing/upload; a personal Keychain is an unsafe release boundary. | One-time owner onboarding plus concrete signed CI/TestFlight/internal-track acceptance, separate signing identity, restart/revocation drills. | Apple/Google accounts, current toolchain, signing materials, actual distribution receipts and provider review. |
+| **24/7 Claude session isn't a 24/7 service.** tmux/worktrees/LaunchAgent and YOLO flags do not create process recovery or security isolation. | Agent-host checklist demands durable watchdog, separate permissions, duplicate-writer prevention, restart trial and explicit `NOT ENFORCED` if absent. | Supervisor installation, secret-denial tests and host recovery behaviour. |
+| **v6.2 handled CI money but may make 'more quality checks' an unchecked financial expansion.** | Security scan cadence is costed, using lightweight PR checks and scheduled deterministic/feed scans. No quality gate is disabled to meet budget; outages block the affected release. | Billing collector, real provider caps, scanner licences, thresholds and emergency reserve. |
+| **Security at build time misses CVEs discovered after deploy.** | Added `SECURITY/CONTINUOUS_SECURITY.md` plus setup recipes, project security profile, scan/alert controls in bootstrap and optional tested freshness checker. Must track deployed revisions/assets, not only `main`. | Installed SAST/SCA/secrets/IaC/image/DAST tools, scheduled feeds, production asset inventory, alert channel and incident ownership. |
+| **A security scanner can fail silently, or the writer can forge an exception.** | Required checks have protected-policy and fail-closed requirements. `security_probe.py` reports missing/stale/wrong-revision/failing/unresolved supplied snapshots and explicitly never claims authority. | An independently trusted CI policy, verified report provenance, non-agent controlled exception register, alert integration. |
+| **DA PASS could still be self-authored.** Agent roles are not separate identities; critical DA findings and frozen revision sign-offs must actually affect the protected release gate. | Added explicit production-readiness evidence for both protected critical DA findings and independent reviewer evidence. | Trusted mechanism and identity preventing author from dismissing a critical finding or forging a required review. |
+| **Review ceremony could waste quota on trivial changes.** | Original T1/T2/T3 fast lane retained; no new per-commit approval step. Full security coverage is selected by threat surface and run cadence; in-scope security repairs remain autonomous. | Accepted output/CI minutes/agent-limit impact under real load. |
+| **Self-learning could rewrite its own protections.** | Incidents/lessons enter existing board, weekly batching, DA falsification, bounded reversible experiments and trusted promotion of policy changes. Cross-company findings sanitised. | Actual board/scheduler, experiment results, independent governance approval. |
+| **A public package could disclose private facts.** | No service credentials or private repository references, plus explicit scan of packaged text/paths. | Recipients must avoid adding private project records when redistributing later. |
+
+### Adversarial scenarios the process must survive
+
+1. **Tiny UI correction:** fast T2/T3 route, exact tests, no huge spec or new owner prompt; baseline security job still runs as required.
+2. **Security fix or ransomware-exposure mitigation:** T1 regardless of code size, DA and independent verifier review, trusted checks, normal autonomous release within authority, fast incident escalation.
+3. **New CVE six months after deployment:** scheduled/dependency advisory scan compares affected *deployed* versions, raises alert without new commits, opens a bounded fix and verifies actual deployment.
+4. **Scanner skipped or stale:** CI cannot accept an agent summary as PASS; missing evidence blocks affected release and alarms; project may continue safe work.
+5. **Security policy changed by PR:** protected default-branch/ruleset checks must resist lowered thresholds or removal of checks; self-authored policy inside source tree isn't trusted.
+6. **CI budget exhausted:** do not disable security or merge unverified code; stop new chargeable expansion, use authorised protected fallback/emergency reserve or request one narrowly bounded decision.
+7. **Cross-company project launch:** no inherited personal tokens/IP/brand; approved shared platform is optional and pinned, licences recorded; owner of assets and budgets explicit.
+8. **iOS on a headless machine:** build/sign/upload/TestFlight installation and revoked-token handling proven; no promises about automatic Apple public review.
+9. **Unattended crash/limit:** durable state and one-writer lock; a sleeping Claude session, stalled health feed or `LIMIT_REACHED` never counts as verified progress.
+10. **Lessons learnt cycle:** no unmeasured change to the default after one agent suggests it; independent DA test, trusted approval for governance, keep/revert outcome.
+
+## Regression and tool checks
+
+- Executable test command: `python3 -m unittest discover -s CONTROL/tests -v`.
+- The suite covers Git-history/risk-policy attacks, local guard, monitoring, cost, bootstrap, project-instruction contracts and security-probe cases, and is rerun after fresh ZIP extraction.
+- The inherited `risk_tier.py`, `pretool_guard.py`, `health_probe.py` and `cost_probe.py` are **byte-for-byte unchanged** compared with the v6.2 ZIP. The bootstrap checker has added readiness fields and negative tests. The new security probe is optional and self-attested.
+- Python compile check and ZIP extraction/checksum verification are part of packaging. Those do not install real provider integrations.
+- Core rules are **611 words**, and each project uses short `CLAUDE.md`/`AGENTS.md` rather than duplicating full playbook text. All detailed bootstrap, technology, security and learning docs load on demand.
+
+## Explicitly not supplied or not certified
+
+- Production GitHub branch/ruleset settings, independently owned release/DA identities, privilege enforcement, actual deployments, Xcode signing accounts, keychain isolation, provider billing permissions/caps, backup infra and successful recoveries, or external watchdog.
+- Real scanners, licensed GitHub security products, private-code scanning agreements, CVE/feed ingestion, schedules, DAST targets, penetration testing, alerts, security incident SLA and a demonstrated live vulnerability remediation cycle.
+- Proof of universal effectiveness or measured throughput savings across all stacks, industries, companies and services.
+
+**Adversarial conclusion:** v6.3 is more complete than v6.2 and preserves the core operating principles without reinstating blanket per-task approval or review ceremony. It adds proportionate continuous security and a company-neutral bootstrap. **Use as a default methodology only with a project-specific setup audit.** Where protected identity, CI, budget, security monitoring or unattended distribution is not yet exercised, state `NOT ENFORCED` and do not imply production readiness. This is the correct limit of what a shareable ZIP can guarantee.

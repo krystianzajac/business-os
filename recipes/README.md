@@ -1,0 +1,18 @@
+# Recipes
+
+Reusable procedures for human and AI teams, under the [recipe contract](recipe-contract/CONTRACT.md). They describe how to execute and reference capability IDs and policy, not mandatory vendors. They grant no authority. All are candidates, not approved, and **draft-only**. New recipes start from the [template](recipe-contract/TEMPLATE.md).
+
+**When draft-only ends, for adopters:** when someone independent has checked the classification for your setting, and a person wherever the contract's row B applies. `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority.
+
+"Reported, unchecked" is what a recipe's author said of their own use. Nobody independent has checked it against a dated, version-matched result.
+
+| ID | Outcome | Mode and evidence |
+|---|---|---|
+| [merge-verified-candidate](merge-verified-candidate/RECIPE.md) | A frozen commit, verified by someone who did not write it, merges under branch protection without bypass | Draft-only: classified, not yet checked. SPECIFIED |
+| [independent-parallel-verification](independent-parallel-verification/RECIPE.md) | Someone who did not write the work reproduces it from exact SHAs; the verdict gates the merge | Draft-only: classified, not yet checked. SPECIFIED |
+| [qualify-agent-for-role](qualify-agent-for-role/RECIPE.md) | A human decides an agent's qualification from fixed criteria and source records | Draft-only: classification and contract fields missing. SPECIFIED |
+| [agent-teams](agent-teams/RECIPE.md) | A lead stays available to humans while a standing, role-named team delivers in parallel | Draft-only: classification and contract fields missing. SPECIFIED |
+| [onboard-agent-identity](onboard-agent-identity/RECIPE.md) | An agent gets its own least-privilege identity with no credential fallback | Draft-only: classification and contract fields missing. Composition of two linked recipes. SPECIFIED |
+| [durable-memory-and-resume](durable-memory-and-resume/RECIPE.md) | Any agent can stop, hand over and resume without losing the goal, the next safe action or what was verified | Draft-only: classification and contract fields missing. SPECIFIED |
+| [register-recurring-responsibility](register-recurring-responsibility/RECIPE.md) | Every recurring responsibility has one canonical schedule, an owner and deputy, a verified source, acceptance evidence and an honest automation status | Draft-only: classification and contract fields missing. SPECIFIED |
+| [council-session](council-session/RECIPE.md) | A human decision owner gets independent, challenged advice on one hard decision, with dissent kept and the decision recorded with an owner and due date | Draft-only: classification and contract fields missing. SPECIFIED |

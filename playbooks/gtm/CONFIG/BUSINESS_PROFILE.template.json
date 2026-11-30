@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.2",
+  "deployment_status": "DISABLED",
+  "business": {
+    "id": null,
+    "name": null,
+    "models": [],
+    "markets": [],
+    "timezone": null,
+    "brand_policy_ref": null,
+    "offer_catalogue_ref": null,
+    "goals_ref": null
+  },
+  "human_roles": {
+    "accountable_owner": null,
+    "budget_owner": null,
+    "risk_privacy_owner": null,
+    "incident_contact": null,
+    "authenticated_decision_channel_ref": null
+  },
+  "systems": {
+    "task_board_ref": null,
+    "crm_ref": null,
+    "artifact_store_ref": null,
+    "approval_registry_ref": null,
+    "claims_registry_ref": null,
+    "suppression_registry_ref": null,
+    "budget_ledger_ref": null,
+    "audit_store_ref": null,
+    "secure_tool_gateway_ref": null,
+    "contact_journey_registry_ref": null,
+    "execution_outbox_ref": null,
+    "current_revocation_source_ref": null,
+    "provider_exposure_inventory_ref": null
+  },
+  "policy": {
+    "version": null,
+    "jurisdiction_channel_matrix_ref": null,
+    "provider_data_allowlist_ref": null,
+    "retention_policy_ref": null,
+    "active_approval_ids": [],
+    "default_autonomy": "L0",
+    "enabled_routes": [],
+    "external_writes_enabled": false,
+    "kill_switch_active": true,
+    "epoch": null,
+    "materiality_thresholds_ref": null,
+    "contact_frequency_policy_ref": null,
+    "review_independence_policy_ref": null,
+    "provider_hard_limits_ref": null
+  },
+  "budget": {
+    "currency": null,
+    "total_period_cap": 0,
+    "daily_cap": 0,
+    "agent_cost_cap": 0,
+    "alert_fraction": 0.8
+  },
+  "runtime": {
+    "capability_registry_ref": null,
+    "scheduler_verified": false,
+    "watchdog_verified": false,
+    "backup_restore_verified": false,
+    "recovery_objectives_ref": null,
+    "loops": [],
+    "max_repair_attempts": 2,
+    "independent_stop_verified": false,
+    "direct_write_bypass_blocked": false,
+    "current_authority_restore_verified": false,
+    "authoritative_time_verified": false
+  },
+  "launch": {
+    "acceptance_evidence_ref": null,
+    "human_approval_ref": null,
+    "expires_at": null
+  },
+  "common_architecture": {
+    "contract_version": "0.1",
+    "contract_sha256": "89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b",
+    "deployment_scope": null,
+    "handover_schema_version": "0.1",
+    "authoritative_record_ownership_ref": null,
+    "company_exposure_control_ref": null,
+    "relationship_coordination_ref": null,
+    "shared_infrastructure_owner_ref": null,
+    "interface_compatibility_ref": null,
+    "evidence_register_ref": null,
+    "migration_rollback_ref": null,
+    "cross_functional_live_enabled": false,
+    "host_restart_enabled": false
+  }
+}

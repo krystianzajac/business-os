@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Write|Edit|MultiEdit|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 5,
+            "onFailure": "block",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/pretool_guard.py"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

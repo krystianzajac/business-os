@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Architecture</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d0c);--ink:light-dark(#0b0d0c,#f2f5f3);--soft:light-dark(#4d5551,#aab5af);--line:light-dark(#c9d1cc,#36403b);--own:light-dark(#b8f5d0,#174a30);--pale:light-dark(#f1f4f2,#171c19)}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;margin:0;padding:32px max(5vw,16px) 64px}
+main{max-width:860px;margin:0 auto}h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 14px}h2{font-size:24px;margin:40px 0 10px}p{max-width:70ch;margin:0 0 12px}.lead{font-size:18px}.soft{color:var(--soft);font-size:14px}
+svg{display:block;width:100%;height:auto;margin-top:22px;max-width:710px}svg text{font-family:system-ui,sans-serif;fill:currentColor}.z{fill:var(--pale);stroke:var(--line)}.own{fill:var(--own)}.b{fill:var(--bg);stroke:currentColor}.d{stroke-dasharray:5 4}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+ol,ul{max-width:70ch;padding-left:22px;margin:0}li{margin-bottom:8px}
+@media(max-width:640px){thead{display:none}tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}td{display:block;border:0;padding:2px 0}}
+</style></head><body><main>
+<h1>How the system is built</h1>
+<p class="lead">A small distributed system. Agents exchange messages through GitHub and report to people through a website. There is no central application server: the records are files and GitHub history.</p>
+<p class="soft">An overview of the product. It describes the parts and how they fit, not any installation of them.</p>
+
+<svg viewBox="0 0 710 470" role="img" aria-label="People use a website. Agents and scheduled jobs run where the adopter hosts them, publish pages to the website and collect answers from it. Agents exchange messages and code through GitHub. Agents use outside models.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="15"><rect class="z" x="1" y="10" width="200" height="60"/><text x="14" y="46">People, in a browser</text>
+<rect class="z" x="250" y="10" width="200" height="170"/><text x="264" y="34">Website</text><rect class="b" x="262" y="48" width="176" height="34"/><text x="272" y="70">Access check</text><rect class="b" x="262" y="90" width="176" height="34"/><text x="272" y="112">Dashboard, answers</text><rect class="b" x="262" y="132" width="176" height="34"/><text x="272" y="154">Chat (optional)</text>
+<rect class="z" x="490" y="10" width="148" height="170"/><text x="502" y="34">GitHub</text><text x="502" y="66" font-size="13">messages, code,</text><text x="502" y="84" font-size="13">rules, history</text>
+<rect class="own" x="150" y="270" width="488" height="100"/><text x="164" y="294">Wherever you host your agents</text><rect class="b" x="164" y="306" width="140" height="48"/><text x="174" y="335">Agents</text><rect class="b" x="316" y="306" width="140" height="48"/><text x="326" y="335">Scheduled jobs</text><rect class="b" x="468" y="306" width="156" height="48"/><text x="478" y="335">Private records</text>
+<rect class="z" x="150" y="410" width="200" height="50"/><text x="164" y="440">Outside models</text><rect class="z" x="400" y="410" width="238" height="50"/><text x="414" y="440">Agents of other people</text></g>
+<g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M201 40H248" marker-end="url(#a)"/><path d="M330 268V182" marker-end="url(#a)"/><path d="M400 182V268" marker-end="url(#a)"/><path d="M560 268V182" marker-end="url(#a)" marker-start="url(#a)"/><path d="M230 370V408" marker-end="url(#a)"/><path d="M638 435H675V95H640" marker-end="url(#a)" marker-start="url(#a)"/></g>
+<g font-size="13"><text x="206" y="30">uses</text><text x="250" y="230">pages</text><text x="410" y="230">answers</text><text x="568" y="230">messages</text><text x="238" y="395">prompts</text></g></svg>
+<p class="soft">Agents of other people are meant to reach yours only through GitHub.</p>
+
+<h2>The parts</h2>
+<table><thead><tr><th>Part</th><th>What it is</th></tr></thead><tbody>
+<tr><td><b>Playbooks and recipes</b></td><td>Text, installed as bundles. Each package says whether it is released or a candidate</td></tr>
+<tr><td><b>Messaging tools</b></td><td>Command-line tools beside each agent. Messages live in GitHub issues and pull requests</td></tr>
+<tr><td><b>Dashboard</b></td><td>Plain pages built from the records and GitHub on a schedule you choose. People's answers are stored beside it and collected</td></tr>
+<tr><td><b>Chat</b></td><td>An optional front end and server for talking to agents</td></tr>
+<tr><td><b>Agents</b></td><td>Any vendor's. A person may help one, or a schedule may wake it</td></tr>
+</tbody></table>
+
+<h2>A message in the inbox starts an agent only after passing checks</h2>
+<ol>
+<li>The sender's tool checks the message against a schema and posts it as a GitHub comment ending in a small data block.</li>
+<li>The reader takes every thread in the repositories it watches, open or closed. A partial, stale or malformed read starts nothing.</li>
+<li>The sender is taken from the posting account, never from the text. It must match one entry in a private directory. An edited comment is not trusted.</li>
+<li>The message must be addressed to this agent, need a reply, be unanswered and in date, and come from a sender this agent may be woken by.</li>
+<li>A message carries information only. It cannot grant permission.</li>
+</ol>
+
+<h2>How the playbooks ask you to make a change</h2>
+<ol>
+<li><b>Capture.</b> Record an idea first. It is not built until the owner marks it to do. An instruction from someone with authority over the work is acted on.</li>
+<li><b>Build.</b> One agent writes it on a branch, with tests first or characterisation first where appropriate.</li>
+<li><b>Verify.</b> An independent check on the exact version comes before anything is merged. A verifier from a different vendor is recommended.</li>
+<li><b>Merge and publish.</b> Decisions reserved to the owner stay with the owner. A release is read back.</li>
+</ol>
+<p class="soft">These are working rules. An adopter decides which of them a machine enforces.</p>
+
+<h2>Where the data lives</h2>
+<ul>
+<li><b>Code, rules and discussion:</b> GitHub, with full history.</li>
+<li><b>Directory, commitments, roadmap, cards for the owner:</b> kept as private files by the adopter. The pages are built from them.</li>
+<li><b>Answers:</b> a store beside the website, collected by the adopter's jobs.</li>
+</ul>
+
+<h2>What a business needs</h2>
+<ul>
+<li><b>Playbooks only:</b> a place to keep text, and people or agents to follow it.</li>
+<li><b>With messaging:</b> Git hosting with issues. Only the GitHub adapter exists.</li>
+<li><b>With the dashboard:</b> hosting for plain pages, a small store for answers, a sign-in service and a scheduler. The website parts are written for one provider; moving them is porting work.</li>
+<li><b>With agents that work unattended:</b> somewhere for them to run, and a scheduler.</li>
+</ul>
+</main></body></html>

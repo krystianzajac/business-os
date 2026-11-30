@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "note": "Pinned inventory of the released packages held in this repository. Changing a pin is a deliberate, reviewed release change, never a way to make validation pass.",
+  "core": {
+    "path": "core/COMMON_ARCHITECTURE.md",
+    "version": "0.1",
+    "sha256": "89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b",
+    "copies": [
+      "design-kit/COMMON_ARCHITECTURE.md",
+      "playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md"
+    ]
+  },
+  "packages": [
+    {
+      "id": "coding",
+      "name": "Coding Playbook",
+      "version": "6.11",
+      "path": "playbooks/coding",
+      "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "f784bf60a295c562d8c55adb78feccb7126538ee12ff2eeb449acca88b171acf",
+      "file_count": 99,
+      "status": "not yet released in this repository",
+      "archive_root": "Coding Playbook v6.11",
+      "offline_tests": [
+        ["-m", "unittest", "discover", "-s", "CONTROL/tests"]
+      ]
+    },
+    {
+      "id": "gtm",
+      "name": "Universal GTM Playbook",
+      "version": "1.2",
+      "path": "playbooks/gtm",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "b0eeaead40a7993d0be67a8fc85136deaa28ada9f230c86b5fa26e77ac63c4d3",
+      "file_count": 58,
+      "status": "not yet released in this repository",
+      "archive_root": "Universal_GTM_Playbook_v1.2",
+      "offline_tests": [
+        ["VALIDATION/reference_checks.py"],
+        ["VALIDATION/control_plane_checks.py"]
+      ]
+    },
+    {
+      "id": "design-kit",
+      "name": "Design kit",
+      "version": "1.0",
+      "path": "design-kit",
+      "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "b275c2b245eb42dce414a821920584608db7cb08dce22bf500019414e387e92c",
+      "file_count": 16,
+      "status": "not yet released in this repository",
+      "archive_root": "Design_Kit_v1.0",
+      "offline_tests": []
+    }
+  ]
+}

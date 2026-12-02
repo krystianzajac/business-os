@@ -1,6 +1,6 @@
 # Known limits of this copy
 
-This repository starts from one import commit of earlier private work. Pinned files (those listed in a package's MANIFEST.sha256, SHA256SUMS.txt or MANIFEST.json) were kept byte for byte, except the Coding playbook, which was edited here and its manifest regenerated (see below). So some pinned files still:
+This repository starts from one import commit of earlier private work. Pinned files (those listed in a package's MANIFEST.sha256, SHA256SUMS.txt or MANIFEST.json) were kept byte for byte, except the Coding playbook, the GTM playbook and the design kit, which were edited here and their manifests regenerated (see below). So some pinned files still:
 
 - name commits, issues, pull requests and comments of the earlier history, which do not exist here;
 - name earlier repositories whose content is now in this repository (`recipes/`, `playbooks/`);

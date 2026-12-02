@@ -2,7 +2,7 @@
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
-**Status: private development.** Two released playbooks and candidate material; no public release, operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
+**Status: private development.** Two playbooks released earlier (the copies here are edited and not yet released in this repository) and candidate material; no public release, operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
@@ -34,7 +34,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two **released** playbooks; the candidate functions return as reviewed, re-released revisions: complete and tested against their own policy models, but not yet adopted or released.
+Two playbooks **released** earlier, whose copies here are edited and not yet released in this repository (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)); the candidate functions return as reviewed, re-released revisions: complete and tested against their own policy models, but not yet adopted or released.
 
 | Function | Status | Start here |
 |---|---|---|

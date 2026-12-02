@@ -6,7 +6,7 @@ One authoritative record per task. This repository is the home of cross-product 
 
 Version pins, compatibility, evidence, owners, migration and rollback accompany contract changes. Recheck live evidence before escalating decisions. Material closure records outcome, evidence, lesson or reason none, canonical reference or N/A, accountable function. Stable finding IDs prevent repeated reviews.
 
-Independent review and maintainer approval are required for protected governance, authority and release. Routine reversible work uses proportionate review. Avoid unnecessary human interruptions. Keep private repositories until disclosure and rights review. No secrets or private business records in universal Git. Isolated CI and least privilege.
+Independent review and maintainer approval are required for protected governance, authority and release. Routine reversible work uses proportionate review. Avoid unnecessary human interruptions. No secrets or private business records in universal Git. Isolated CI and least privilege.
 
 Branch protection must be configured and tested separately. Require PR review and relevant checks where available; no force-push or deletion. Record limitations and preserve human reserved decisions. Instructions alone are not enforcement.
 

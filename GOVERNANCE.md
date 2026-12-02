@@ -20,7 +20,7 @@ Use issues for scope and Lessons Learnt; branches for implementation; PRs for re
 
 ## Privacy and security
 
-Private initially. No company data or credentials in Git; do not store real configuration, logs or customer records. The licences are chosen: CC BY-SA 4.0 for documentation and Apache 2.0 for code (see LICENSING.md). Before any publication, perform independent disclosure and licensing review. CI should use read-only credentials, no production secrets and isolated jobs; never execute untrusted PR content with privileged credentials.
+No company data or credentials in Git; do not store real configuration, logs or customer records. The licences are chosen: CC BY-SA 4.0 for documentation and Apache 2.0 for code (see LICENSING.md). Before each release, perform independent disclosure and licensing review. CI should use read-only credentials, no production secrets and isolated jobs; never execute untrusted PR content with privileged credentials.
 
 ## Evidence
 

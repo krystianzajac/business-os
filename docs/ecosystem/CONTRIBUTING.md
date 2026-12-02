@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions come by invitation. We welcome practical, sanitised field evidence and constructive challenge.
+Contributions are welcome as pull requests; see the [repository guide](../../CONTRIBUTING.md). We welcome practical, sanitised field evidence and constructive challenge.
 
 Read governance, scope, architecture and the rules of the package you change. Reuse the authoritative issue, define the outcome, use a dedicated branch and draft PR. Include acceptance criteria, changed artefacts, compatibility, tests, limits and migration/rollback. Confirm contribution rights, preserve third-party notices, and never submit confidential data.
 

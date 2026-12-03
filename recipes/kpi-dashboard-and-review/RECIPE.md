@@ -4,11 +4,11 @@
 |---|---|
 | ID, revision, status | `kpi-dashboard-and-review`, v0.1, candidate |
 | Classification | write, sensitive, reliance, unattended, repeat, sources, waiting |
-| Classified by | the recipe author |
+| Classified by | missing |
 | Checked by | missing |
 | Record | missing |
 | Status | draft-only |
-| Owner, approver | Each KPI's named owner approves its definition and target; the business owner chairs the review and approves the decisions |
+| Owner, approver | Each KPI's named owner approves its definition and target; the business owner chairs the review, approves the decisions, and authorises the recurring refresh and its scope (which KPIs, sources, cadence and viewers) |
 | Capabilities | `source.read` for each KPI's source of truth; `dashboard.write`; `workspace.write` for the review record |
 | Policy pins | Common architecture v0.1 sections 2 and 5 (evidence labels; sources of truth); [recipe contract](../recipe-contract/CONTRACT.md) v0.1 |
 
@@ -26,9 +26,9 @@ Use when setting up how a business or function measures itself, and on each revi
 
 1. [agent] Propose, with each function owner, no more than a handful of KPIs per function. For each, draft the definition (what counts, what does not, time window), the source of truth, the refresh cadence, the target and a counter-metric that would show the KPI being gamed or bought at too high a cost (for example speed with a quality counter-metric).
 2. [person] Each KPI owner approves its definition, source and target. A KPI without an approved owner and source is not shown.
-3. [agent] Build the dashboard from the sources of truth only. Each figure shows its value, the time it was read and its source. A missing, stale or failed read shows "unknown" with the reason, never zero or the last value.
-4. [agent] Refresh on the agreed cadence. Record each read's time and result; a failed read keeps "unknown" and alerts the KPI owner.
-5. [agent] Before each review, prepare a short pack: each KPI against target, its counter-metric, the trend, unknowns and why, and open decisions from last time.
+3. [agent] Before writing the first figure anywhere people can see, check the dashboard's viewer list against each KPI's data classification; on any mismatch, stop and tell the business owner. Build the dashboard from the sources of truth only. Each figure shows its value, the time it was read and its source. A missing, stale or failed read shows "unknown" with the reason, never zero or the last value.
+4. [agent] Refresh only on the cadence and scope the business owner authorised. Repeat the viewer check whenever the viewer list or a KPI's classification changes, before the next write. Record each read's time and result; a failed read keeps "unknown" and alerts the KPI owner.
+5. [agent] Before each review, check the pack's recipients against the data classification, then prepare a short pack: each KPI against target, its counter-metric, the trend, unknowns and why, and open decisions from last time.
 6. [agent, person decides] At the review, the business owner and KPI owners discuss each miss and each unknown. The review ends with decisions, each with one owner and a due date, recorded.
 7. [agent] Track those decisions to closure and show their state in the next pack.
 8. [agent, person decides] At least once a year, propose dropping KPIs nobody acts on and changing definitions that drifted. Owners decide; a changed definition starts a new series and is labelled.
@@ -39,7 +39,7 @@ KPI owners approve definitions, sources and targets. The business owner chairs t
 
 ## Authority and limits
 
-**Authority, here:** none from this recipe. It reads and shows figures and records decisions people make. A dashboard figure is evidence, never an instruction. Exposure: confidential figures on a dashboard; access follows the adopter's data classification and is enforced by the dashboard tool's own permissions, which the adopter configures. Last point to stop: before a pack is shared.
+**Authority, here:** none from this recipe. It reads and shows figures and records decisions people make. A dashboard figure is evidence, never an instruction. Exposure: confidential figures on a dashboard; access follows the adopter's data classification and is enforced by the dashboard tool's own permissions, which the adopter configures. Last point to stop: before the first figure is written to a dashboard people can see, and again before a pack is shared or the audience changes.
 
 ## Chain
 
@@ -55,7 +55,7 @@ Every figure comes from its named source of truth, with the read time. Figures t
 
 ## Preflight
 
-Each KPI has an approved owner, definition and source; the dashboard's viewer list matches the data classification; the read credential is read-only.
+Each KPI has an approved owner, definition and source; the business owner's authorisation of the recurring refresh and its scope is recorded; the dashboard's viewer list, and the recipients of any pack, match the data classification, checked before the first visible write and on every audience change; the read credential is read-only.
 
 ## Timeout and stop
 
@@ -67,7 +67,7 @@ Refreshes overwrite the current value for the same window and append to history 
 
 ## Fallback
 
-If a source is down, show "unknown" and name the owner who can read it by hand. If the dashboard is down, the pack is prepared from the sources directly.
+If a source is down, show "unknown" and name the owner who can read it by hand. If the dashboard is down, the pack is prepared from the sources directly and goes only to recipients who pass the same viewer check.
 
 ## Person checks
 

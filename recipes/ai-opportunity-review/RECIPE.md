@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | ID, revision, status | `ai-opportunity-review`, v0.1, candidate |
-| Classification | write, external, money, sensitive, reliance, sources, waiting, trial |
-| Classified by | the recipe author |
+| Classification | write, external, money, sensitive, irreversible, reliance, repeat, sources, waiting, trial |
+| Classified by | missing |
 | Checked by | missing |
 | Record | missing |
 | Status | draft-only |
@@ -24,12 +24,12 @@ Use on a regular cadence for each function (for example once a quarter), and whe
 
 ## Steps
 
-1. [agent] Collect candidate uses: repetitive tasks, slow hand-offs, questions people answer by hand, and ideas people raise. Record each in the opportunity log with who raised it and when.
-2. [agent] For each candidate, draft a score: value (time or quality gained, with how it was estimated), risk (what goes wrong if the output is wrong, and who notices), and the highest data class it would touch. Mark guesses as guesses.
+1. [agent] Collect candidate uses: repetitive tasks, slow hand-offs, questions people answer by hand, and ideas people raise. Record each in the opportunity log with who raised it and when, marked "captured". Capturing an idea starts nothing: no scoring, register check or trial.
+2. [agent] Only within a review the function owner has commissioned (recorded with its date and scope), draft a score for each candidate in scope: value (time or quality gained, with how it was estimated), risk (what goes wrong if the output is wrong, and who notices), and the highest data class it would touch. Mark guesses as guesses.
 3. [agent] Check the approved-tool register for each tool the idea needs, for that data class. Not listed, or listed for a lower class: mark the idea "needs register entry" and stop there for that idea.
 4. [agent, person decides] The function owner picks at most a few ideas to trial, and decides the success measure, the end date, the stop condition and the data allowed. The budget holder approves any spend; the data owner approves the data class.
 5. [person] Where a tool is not yet in the register, the register's owner decides whether to add it, for which data class, after their own review. This recipe never adds it.
-6. [agent] Run the trial only inside what step 4 approved: synthetic or approved data, a named small group, no change to systems others rely on, and a way back to the old method at any time.
+6. [agent] Run the trial only inside what step 4 approved and after the preflight passes; sending data to a vendor cannot be recalled, and each rerun can incur spend again: synthetic or approved data, a named small group, no change to systems others rely on, and a way back to the old method at any time.
 7. [agent] At the end date, record the result against the success measure, what went wrong, and the cost.
 8. [agent, person decides] The function owner decides: adopt (hand to the change owner), extend once with a new end date, or stop. Record the decision, the owner and the next review date.
 
@@ -55,7 +55,7 @@ Ideas come from named people or records. Register entries are read from the regi
 
 ## Preflight
 
-Before step 6: the tool is in the register for the data class; the data owner's approval is recorded; the spend is approved and capped; the way back is written down; nobody outside the trial group relies on its output.
+Before step 6: the function owner's commissioned review is recorded; the tool is in the register for the data class; the data owner's approval is recorded; the spend is approved and capped; the way back is written down; nobody outside the trial group relies on its output.
 
 ## Timeout and stop
 
@@ -63,7 +63,7 @@ Every trial has an end date and a stop condition. At the end date the trial stop
 
 ## Idempotency and reconciliation
 
-Each idea and trial has one log entry with an ID (function, short name, date). A rerun of the review updates entries rather than adding duplicates. Before restarting a stopped trial, read its record and the tool's account to confirm what ran and what was spent.
+Each idea and trial has one log entry with an ID (function, short name, date). A rerun of the review updates entries rather than adding duplicates. Before restarting or repeating a stopped trial, read its record and the tool's account to confirm what ran, what data was sent and what was spent; a repeat that would send data again or spend again needs the step 4 approvals again.
 
 ## Fallback
 

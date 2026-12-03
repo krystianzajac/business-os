@@ -458,7 +458,9 @@ class RecipeCheckIsOn(Fixture):
     def test_a_recipe_package_whose_entry_is_not_the_validated_recipe_is_refused(self):
         f = self.tmp / "packages.json"; good = f.read_text(encoding="utf-8"); shutil.copytree(self.tmp / "recipes/agent-teams", self.tmp / "other/agent-teams")
         self.assertEqual(self.validate()[0], 0)
-        ids = [p["id"] for p in json.loads(good)["packages"] if p["type"] == "recipe"]; self.assertEqual(len(ids), len([d for d in (self.tmp / "recipes").iterdir() if (d / "RECIPE.md").is_file()])); self.assertGreaterEqual(len(ids), 8)
+        ids = [p["id"] for p in json.loads(good)["packages"] if p["type"] == "recipe"]; self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(set(ids), {d.name for d in (self.tmp / "recipes").iterdir() if (d / "RECIPE.md").is_file()})
+        self.assertLessEqual({"onboard-agent-identity", "qualify-agent-for-role", "agent-teams", "merge-verified-candidate", "independent-parallel-verification", "durable-memory-and-resume", "register-recurring-responsibility", "council-session"}, set(ids))
         for i in ids:
             for change in ({"entry": "OTHER.md"}, {"entry": "templates/X.md"}, {"entry": "../agent-teams/RECIPE.md"}, {"entry": "recipe.md"}, {"entry": ""}, {"entry": None}, {"path": "other/agent-teams"}, {"path": "recipes/recipe-contract"}, {"path": "recipes/agent-teams/templates"}, {"path": "recipes/../other/agent-teams"}, {"path": "recipes/no-such"}):
                 d = json.loads(good); next(p for p in d["packages"] if p["id"] == i).update(change)

@@ -6,6 +6,10 @@ An open-source operating system for businesses run largely by AI agents, with hu
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
+## How this project is built
+
+AI agents write the code and the documents. Claude (Anthropic) is the engineering lead and commits through the project's GitHub App. Codex (OpenAI) reviews critical changes adversarially before they merge. The repository owner sets direction, approves reserved decisions (money, publishing, licences and access) and may approve any pull request. Every change goes through a pull request with required checks: nobody, the owner included, pushes straight to `main`. Commits credit the AI author in words, as `Co-Authored-By: Claude (AI engineer, Anthropic)`.
+
 ## Start here (new contributors)
 
 1. Read [GOVERNANCE.md](GOVERNANCE.md), [LICENSING.md](LICENSING.md) and [CONTRIBUTING.md](CONTRIBUTING.md).

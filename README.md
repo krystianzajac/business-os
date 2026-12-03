@@ -33,6 +33,10 @@ Adopt only what you need: each playbook stands on its own.
 
 | Principle | In one line | Where |
 |---|---|---|
+| Boiling Frog Protocol (BFP) | Stay focused: notice slow drift before it becomes a crisis | [Visual guide](docs/VISUAL_GUIDE.md) |
+| Ruthless Simplicity Protocol (RSP) | Keep it simple: delete or simplify before adding | [Visual guide](docs/VISUAL_GUIDE.md) |
+| Ball Non-Dropping Protocol (BNDP) | Never drop a ball: every commitment has an owner and a date | [recipe](recipes/register-recurring-responsibility/RECIPE.md) |
+| Kitchen Council | Better decisions through independent thinking and constructive disagreement | [recipe](recipes/council-session/RECIPE.md) |
 
 Underneath all three: status follows evidence. Decisions are recorded in the decision register; completeness is measured against the completeness standard.
 
@@ -43,6 +47,7 @@ Two playbooks **released** earlier, whose copies here are edited and not yet rel
 | Function | Status | Start here |
 |---|---|---|
 | Coding (software delivery) | Version 6.11; v6.10 is the released one | [playbooks/coding](playbooks/coding/START_HERE.md) |
+| Go-to-market (GTM) | Version 1.2 | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
 
@@ -50,7 +55,7 @@ Two playbooks **released** earlier, whose copies here are edited and not yet rel
 
 Procedures used across functions or tools live in [recipes/](recipes/README.md). Playbooks declare the recipes they use by package id.
 
-## Start here
+## More to read
 
 - [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt.
 - [Compatibility matrix](COMPATIBILITY_MATRIX.md) - how each release lines up with the common contract, and the known gaps.

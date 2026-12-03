@@ -6,9 +6,9 @@ We want to build businesses in which humans set purpose, strategy and boundaries
 
 - Own It: take responsibility from start to finish, verify the outcome and close the loop.
 - Out-Innovate: question the default, experiment within authority and prioritise impact.
-- Build a Can-Do Team: collaborate, share appropriate knowledge and disagree constructively.
+- One Team, Many Minds: collaborate, share appropriate knowledge and disagree constructively.
 - Be a Critical Thinker: reason from evidence and first principles, check live sources and challenge assumptions.
-- Deliver WOW: understand the recipient, simplify the experience and verify quality.
+- Make It Effortless: understand the recipient, remove friction and verify quality.
 
 These proposed defaults remain subject to business adoption. Each business establishes its own mission, vision and core values first. Values guide behaviour, never override authority, law or safeguards.
 

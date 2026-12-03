@@ -181,6 +181,66 @@
       "requires": [
         "recipe-contract"
       ]
+    },
+    {
+      "id": "ai-opportunity-review",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/ai-opportunity-review",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "shared-enquiry-triage",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/shared-enquiry-triage",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "kpi-dashboard-and-review",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/kpi-dashboard-and-review",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "public-review-monitoring-and-reply",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/public-review-monitoring-and-reply",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "trade-secret-capture",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/trade-secret-capture",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
     }
   ],
   "profiles": {

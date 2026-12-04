@@ -1,0 +1,34 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {"name": "finance-operations", "version": "0.1.0", "description": "Generic finance operations team: reads records, drafts briefings and updates, routes decisions to people."},
+  "spec": {
+    "scope": "team",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {"adapter": "fake", "version": "0.1.0"},
+    "playbooks": [
+      {"ref": "kpi-dashboard-and-review", "revision": "8c1fdc5f713944da075f757ec0b2e0d9d43fdaae"},
+      {"ref": "register-recurring-responsibility", "revision": "8c1fdc5f713944da075f757ec0b2e0d9d43fdaae"}
+    ],
+    "roles": ["lead", "analyst", "reviewer"],
+    "permissions": {
+      "default": "deny",
+      "allow": ["crm.read", "documents.read", "ledger.read", "draft.create"],
+      "externalWrite": false
+    },
+    "limits": {"concurrency": 2, "runMinutes": 20},
+    "budgetRef": "budget://finance-operations",
+    "state": {"journal": "required", "memory": "approved-only", "liveStateInImage": false},
+    "recovery": {"rpoMinutes": 15, "rtoMinutes": 120},
+    "tests": ["policy-deny", "restore", "duplicate-effect", "cross-boundary-deny", "revoked-grant"],
+    "memory": {
+      "read": ["finance.records", "finance.briefings", "finance.decisions"],
+      "write": ["finance.briefings.drafts"],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {"id": "weekly-cash-briefing", "ownerRole": "lead", "description": "Evidence-linked cash and pipeline briefing for the finance owner.", "cron": "0 8 * * 1", "timezone": "Europe/London"},
+      {"id": "overdue-follow-ups", "ownerRole": "analyst", "description": "List overdue follow-ups and draft reminders for a person to send.", "cron": "30 9 * * 1-5", "timezone": "Europe/London"}
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blueprint contract: Base",
+  "description": "The worker runtime image, pinned by digest, and the runtime adapters it provides. Public and generic.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": {"$ref": "common.schema.json#/$defs/apiVersion"},
+    "kind": {"const": "Base"},
+    "metadata": {"$ref": "common.schema.json#/$defs/versionedMetadata"},
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "adapters"],
+      "properties": {
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "digest"],
+          "properties": {
+            "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,199}$"},
+            "digest": {"$ref": "common.schema.json#/$defs/digest"}
+          }
+        },
+        "adapters": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version"],
+            "properties": {
+              "name": {"$ref": "common.schema.json#/$defs/name"},
+              "version": {"$ref": "common.schema.json#/$defs/semver"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

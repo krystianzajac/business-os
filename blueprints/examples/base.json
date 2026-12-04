@@ -1,0 +1,11 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Base",
+  "metadata": {"name": "worker-base", "version": "0.1.0", "description": "Illustrative worker image. The digest is a placeholder value, not a published image."},
+  "spec": {
+    "image": {"name": "registry.example.com/blueprint/worker", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001"},
+    "adapters": [
+      {"name": "fake", "version": "0.1.0"}
+    ]
+  }
+}

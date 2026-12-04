@@ -1,0 +1,12 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "InstanceBinding",
+  "metadata": {"name": "example-ltd-finance-shadow", "description": "INVENTED example. Shadow mode: redacted fixtures, no effect outside."},
+  "spec": {
+    "blueprintRef": "finance-operations@sha256:9b05ff044c9fded577bfc9d0d7f66f0caed2cc412d79826a91e6743cf9654cbc",
+    "company": "example-ltd",
+    "identityRef": "identity://example-ltd/finance-operations/instance-0001",
+    "secretRefs": ["secretref://example-ltd/finance/crm-read"],
+    "mode": "shadow"
+  }
+}

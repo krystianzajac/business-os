@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blueprint contract: Blueprint",
+  "description": "A versioned, tested declaration of one AI role or team. Public and generic: no company, person, system address or credential.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": {"$ref": "common.schema.json#/$defs/apiVersion"},
+    "kind": {"const": "Blueprint"},
+    "metadata": {"$ref": "common.schema.json#/$defs/versionedMetadata"},
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "baseRef", "runtime", "playbooks", "roles", "permissions", "limits", "budgetRef", "state", "recovery", "tests", "memory", "obligations"],
+      "properties": {
+        "scope": {"enum": ["role", "team"]},
+        "baseRef": {"$ref": "common.schema.json#/$defs/nameAtVersion"},
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["adapter", "version"],
+          "properties": {
+            "adapter": {"$ref": "common.schema.json#/$defs/name"},
+            "version": {"$ref": "common.schema.json#/$defs/semver"}
+          }
+        },
+        "playbooks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref", "revision"],
+            "properties": {
+              "ref": {"$ref": "common.schema.json#/$defs/name"},
+              "revision": {"$ref": "common.schema.json#/$defs/revision"}
+            }
+          }
+        },
+        "roles": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/id"}},
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["default", "allow", "externalWrite"],
+          "properties": {
+            "default": {"const": "deny"},
+            "allow": {"$ref": "common.schema.json#/$defs/capabilityList"},
+            "externalWrite": {"type": "boolean"}
+          }
+        },
+        "limits": {"$ref": "common.schema.json#/$defs/limits", "required": ["concurrency", "runMinutes"]},
+        "budgetRef": {"$ref": "common.schema.json#/$defs/ref"},
+        "state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["journal", "memory", "liveStateInImage"],
+          "properties": {
+            "journal": {"const": "required"},
+            "memory": {"enum": ["approved-only", "none"]},
+            "liveStateInImage": {"const": false}
+          }
+        },
+        "recovery": {"$ref": "common.schema.json#/$defs/recovery", "required": ["rpoMinutes", "rtoMinutes"]},
+        "tests": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/id"}},
+        "memory": {"$ref": "common.schema.json#/$defs/memory", "required": ["read", "write", "retentionDays"]},
+        "obligations": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "ownerRole", "cron", "timezone"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "ownerRole": {"$ref": "common.schema.json#/$defs/id"},
+              "description": {"$ref": "common.schema.json#/$defs/text"},
+              "cron": {
+                "description": "Five-field cron: minute hour day-of-month month day-of-week.",
+                "type": "string",
+                "pattern": "^[0-9*/,-]+ [0-9*/,-]+ [0-9*/,-]+ [0-9*/,-]+ [0-9*/,-]+$"
+              },
+              "timezone": {"type": "string", "pattern": "^(UTC|[A-Z][A-Za-z_]+(/[A-Z][A-Za-z0-9_+-]+){1,2})$"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

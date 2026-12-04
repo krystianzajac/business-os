@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blueprint contract: shared definitions",
+  "description": "Shared types for the four Blueprint kinds. Every reference type is lowercase and URI-shaped, so a secret, token or key cannot be written as a value: only a reference to where the business keeps it.",
+  "$defs": {
+    "apiVersion": {"const": "blueprint/v0alpha1"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+    "semver": {
+      "description": "An exact, pinned version. Ranges are not allowed.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"
+    },
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "nameAtVersion": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}@(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"},
+    "nameAtDigest": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}@sha256:[0-9a-f]{64}$"},
+    "revision": {
+      "description": "A full 40-character commit or an exact version.",
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5}))$"
+    },
+    "ref": {
+      "description": "A reference to something held elsewhere, never the thing itself.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}://[a-z0-9][a-z0-9._/-]{0,199}$"
+    },
+    "secretRef": {
+      "description": "Where a credential is kept. The value itself never appears in any Blueprint document.",
+      "type": "string",
+      "pattern": "^secretref://[a-z0-9][a-z0-9._/-]{0,199}$"
+    },
+    "personRef": {"type": "string", "pattern": "^person://[a-z0-9][a-z0-9._/-]{0,199}$"},
+    "capability": {
+      "description": "system.action, for example crm.read.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){1,3}$"
+    },
+    "scope": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){0,4}$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f]+$"},
+    "capabilityList": {"type": "array", "items": {"$ref": "#/$defs/capability"}, "uniqueItems": true, "maxItems": 64},
+    "scopeList": {"type": "array", "items": {"$ref": "#/$defs/scope"}, "uniqueItems": true, "maxItems": 64},
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {"name": {"$ref": "#/$defs/name"}, "version": {"$ref": "#/$defs/semver"}, "description": {"$ref": "#/$defs/text"}}
+    },
+    "versionedMetadata": {"$ref": "#/$defs/metadata", "required": ["name", "version"]},
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "concurrency": {"type": "integer", "minimum": 1, "maximum": 64},
+        "runMinutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+        "runsPerDay": {"type": "integer", "minimum": 1, "maximum": 10000}
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rpoMinutes": {"type": "integer", "minimum": 0, "maximum": 10080},
+        "rtoMinutes": {"type": "integer", "minimum": 1, "maximum": 10080}
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {"$ref": "#/$defs/scopeList"},
+        "write": {"$ref": "#/$defs/scopeList"},
+        "retentionDays": {"type": "integer", "minimum": 1, "maximum": 3650}
+      }
+    }
+  }
+}

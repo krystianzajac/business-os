@@ -1,0 +1,346 @@
+"""Positive and negative controls for the Blueprint contract (blueprints/).
+
+Each negative test copies the examples into a temporary directory, makes one
+change and proves the tool rejects it, with the reason it gives. The baseline
+test proves the unchanged copy passes, so a rejection is caused by the change.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXAMPLES = ROOT / "blueprints" / "examples"
+sys.path.insert(0, str(ROOT / "blueprints" / "tools"))
+import blueprint  # noqa: E402
+
+BASE, BP, OV, IB = "base.json", "finance-operations.blueprint.json", "example-ltd.overlay.json", "example-ltd-finance.binding.json"
+
+
+def fake(prefix: str) -> str:
+    """A secret-shaped value, assembled at run time so this file holds no secret-shaped text."""
+    return prefix + "A1b2C3d4" * 5
+
+
+class Examples(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="blueprints-"))
+        for f in EXAMPLES.glob("*.json"):
+            shutil.copy2(f, self.tmp / f.name)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def files(self):
+        return sorted(self.tmp.glob("*.json"))
+
+    def doc(self, name):
+        return json.loads((self.tmp / name).read_text(encoding="utf-8"))
+
+    def put(self, name, doc):
+        (self.tmp / name).write_text(json.dumps(doc, indent=2), encoding="utf-8")
+
+    def edit(self, name, fn):
+        d = self.doc(name)
+        fn(d)
+        self.put(name, d)
+
+    def errors(self):
+        return blueprint.validate_files(self.files())[1]
+
+    def assertRejected(self, prefix, needle=""):
+        errs = self.errors()
+        self.assertTrue(any(e.startswith(prefix) and needle in e for e in errs), errs)
+
+    def rebind(self):
+        """Point the binding at the current Blueprint's digest, so only the intended change is tested."""
+        self.edit(IB, lambda d: d["spec"].__setitem__("blueprintRef", "finance-operations@" + blueprint.digest(self.doc(BP))))
+
+
+class Positive(Examples):
+    def test_the_examples_pass(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_the_examples_in_the_repository_pass_on_the_command_line(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = blueprint.main(["validate", str(EXAMPLES)])
+        self.assertEqual(code, 0, buf.getvalue())
+        self.assertIn("RESULT PASS (4 document(s)", buf.getvalue())
+
+    def test_a_release_set_without_private_documents_passes(self):
+        self.assertEqual(blueprint.validate_files([self.tmp / BASE, self.tmp / BP])[1], [])
+
+    def test_render_is_byte_identical_and_has_one_hash(self):
+        first = blueprint.render(self.files())
+        for f in self.files():  # reformat every input: other indentation and key order
+            d = json.loads(f.read_text(encoding="utf-8"))
+            f.write_text(json.dumps(d, indent=7), encoding="utf-8")
+        again = blueprint.render(list(reversed(self.files())))
+        self.assertEqual(first, again)
+        self.assertEqual(hashlib.sha256(first).hexdigest(), hashlib.sha256(again).hexdigest())
+        same, a, b = blueprint.render_check(self.files())
+        self.assertTrue(same)
+        self.assertTrue(first.endswith(b"\n") and first.count(b"\n") == 1)
+
+    def test_list_order_in_the_inputs_changes_only_the_lock(self):
+        first = json.loads(blueprint.render(self.files()))
+        self.edit(OV, lambda d: d["spec"]["permissions"]["allow"].reverse())
+        self.edit(OV, lambda d: d["spec"]["systems"].reverse())
+        again = json.loads(blueprint.render(self.files()))
+        # The lock pins the exact overlay document, so its digest changes; the effect does not.
+        self.assertNotEqual(first.pop("lock")["overlay"], again.pop("lock")["overlay"])
+        self.assertEqual(first, again)
+
+    def test_render_applies_the_stricter_rule_and_shadow_mode(self):
+        out = json.loads(blueprint.render(self.files()))
+        self.assertEqual(out["limits"], {"concurrency": 1, "runMinutes": 20, "runsPerDay": 40})
+        self.assertEqual(out["permissions"], {"default": "deny", "allow": ["crm.read", "documents.read", "draft.create"], "externalWrite": False})
+        self.assertEqual(out["instance"]["mode"], "shadow")
+        self.assertNotIn("ledger.read", out["permissions"]["allow"])
+
+    def test_a_recorded_resolution_settles_a_retention_conflict(self):
+        self.edit(OV, lambda d: d["spec"].update(memory={"retentionDays": 30}, resolutions=[{"field": "memory.retentionDays", "decisionRef": "decision://example-ltd/retention-0001"}]))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(json.loads(blueprint.render(self.files()))["memory"]["retentionDays"], 30)
+
+    def test_live_with_a_mandate_passes(self):
+        self.edit(IB, lambda d: d["spec"].update(mode="live", mandateRef="mandate://example-ltd/finance-0001"))
+        self.assertEqual(self.errors(), [])
+
+    def test_manifest_is_deterministic_and_pins_the_release_digest(self):
+        files = [ROOT / "blueprints/examples" / BASE, ROOT / "blueprints/examples" / BP, *sorted((ROOT / "blueprints/schema").glob("*.json"))]
+        one = blueprint.manifest(files, ROOT)
+        self.assertEqual(one, blueprint.manifest(list(reversed(files)), ROOT))
+        m = json.loads(one)
+        self.assertEqual(m["signature"]["status"], "unsigned")
+        self.assertEqual(m["signature"]["detachedFile"], "manifest.json.sig")
+        digests = {d["name"]: d["digest"] for d in m["documents"]}
+        self.assertEqual("finance-operations@" + digests["finance-operations"], json.loads((EXAMPLES / IB).read_text())["spec"]["blueprintRef"])
+        self.assertEqual(len(m["files"]), len(files))
+
+
+class Widening(Examples):
+    def test_an_overlay_cannot_allow_what_the_blueprint_does_not(self):
+        self.edit(OV, lambda d: d["spec"]["permissions"]["allow"].append("crm.write"))
+        self.assertRejected("widens:", "crm.write")
+
+    def test_an_overlay_cannot_switch_on_external_writes(self):
+        self.edit(OV, lambda d: d["spec"]["permissions"].__setitem__("externalWrite", True))
+        self.assertRejected("widens:", "externalWrite")
+
+    def test_an_overlay_cannot_widen_memory_scopes(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("memory", {"write": ["finance.records"]}))
+        self.assertRejected("widens:", "memory write")
+
+    def test_an_overlay_cannot_change_the_default_deny(self):
+        self.edit(OV, lambda d: d["spec"]["permissions"].__setitem__("default", "allow"))
+        self.assertRejected("schema:", "unexpected property 'default'")
+
+    def test_a_blueprint_cannot_default_to_allow(self):
+        self.edit(BP, lambda d: d["spec"]["permissions"].__setitem__("default", "allow"))
+        self.assertRejected("schema:", "permissions.default")
+
+
+class Conflicts(Examples):
+    def test_retention_is_not_comparable_so_a_difference_needs_a_resolution(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("memory", {"retentionDays": 30}))
+        self.assertRejected("conflict:", "retentionDays")
+
+    def test_a_resolution_with_nothing_to_resolve_is_refused(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("resolutions", [{"field": "memory.retentionDays", "decisionRef": "decision://example-ltd/x"}]))
+        self.assertRejected("conflict:", "resolves nothing")
+
+    def test_a_write_capability_needs_external_write(self):
+        self.edit(BP, lambda d: d["spec"]["permissions"]["allow"].append("crm.write"))
+        self.rebind()
+        self.assertRejected("conflict:", "externalWrite is false")
+
+
+class Secrets(Examples):
+    def test_a_token_in_a_harmless_field_is_refused(self):
+        self.edit(OV, lambda d: d["spec"]["entity"].__setitem__("legalName", fake("gh" + "p_")))
+        self.assertRejected("secret:", "code host token")
+
+    def test_a_payment_key_as_a_secret_ref_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("secretRefs", [fake("sk" + "_live_")]))
+        errs = self.errors()
+        self.assertTrue(any(e.startswith("secret:") and "payment provider key" in e for e in errs), errs)
+
+    def test_a_secret_cannot_hide_inside_a_reference(self):
+        self.edit(OV, lambda d: d["spec"]["credentialRefs"][0].__setitem__("ref", "secretref://" + fake("x")))
+        self.assertRejected("schema:", "does not match")
+
+    def test_a_random_looking_value_is_refused(self):
+        self.edit(BP, lambda d: d["metadata"].__setitem__("description", fake("Q")))
+        self.rebind()
+        self.assertRejected("secret:", "random token")
+
+    def test_a_key_named_like_a_secret_is_refused(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("api" + "Key", "redacted"))
+        self.assertRejected("secret:", "key named like a secret")
+
+    def test_credentials_in_a_url_are_refused(self):
+        self.edit(OV, lambda d: d["spec"]["entity"].__setitem__("legalName", "https://user:" + "hunter" + "@example.com"))
+        self.assertRejected("secret:", "credentials in a URL")
+
+
+class Mandate(Examples):
+    def test_live_without_a_mandate_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "live"))
+        self.assertRejected("mandate:", "mode live")
+
+    def test_read_only_without_a_mandate_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "read-only"))
+        self.assertRejected("mandate:", "mode read-only")
+
+    def test_render_refuses_live_without_a_mandate(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "live"))
+        with self.assertRaises(ValueError):
+            blueprint.render(self.files())
+
+
+class Unresolved(Examples):
+    def test_a_changed_blueprint_no_longer_matches_the_pinned_digest(self):
+        self.edit(BP, lambda d: d["spec"]["limits"].__setitem__("concurrency", 3))
+        self.assertRejected("unresolved:", "release digest")
+
+    def test_a_missing_overlay_fails_closed(self):
+        (self.tmp / OV).unlink()
+        self.assertRejected("unresolved:", "has no CompanyOverlay")
+
+    def test_a_missing_base_fails_closed(self):
+        (self.tmp / BASE).unlink()
+        self.assertRejected("unresolved:", "baseRef")
+
+    def test_an_adapter_the_base_does_not_provide_fails_closed(self):
+        self.edit(BP, lambda d: d["spec"]["runtime"].__setitem__("version", "0.2.0"))
+        self.rebind()
+        self.assertRejected("unresolved:", "not provided by base")
+
+    def test_a_secret_ref_the_overlay_does_not_declare_fails_closed(self):
+        self.edit(IB, lambda d: d["spec"]["secretRefs"].append("secretref://example-ltd/finance/ledger-read"))
+        self.assertRejected("unresolved:", "not declared by the overlay")
+
+    def test_a_missing_budget_fails_closed(self):
+        self.edit(OV, lambda d: d["spec"]["budgets"][0].__setitem__("ref", "budget://other"))
+        self.assertRejected("unresolved:", "no budget")
+
+    def test_an_obligation_owner_must_be_a_role(self):
+        self.edit(BP, lambda d: d["spec"]["obligations"][0].__setitem__("ownerRole", "nobody"))
+        self.rebind()
+        self.assertRejected("unresolved:", "is not a role")
+
+    def test_an_unknown_timezone_fails_closed(self):
+        self.edit(BP, lambda d: d["spec"]["obligations"][0].__setitem__("timezone", "Europe/Nowhere"))
+        self.rebind()
+        self.assertRejected("unresolved:", "timezone")
+
+    def test_an_overlay_for_another_release_fails_closed(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("blueprintRef", "finance-operations@0.2.0"))
+        self.assertRejected("unresolved:", "blueprintRef")
+
+
+class Determinism(Examples):
+    def test_a_non_deterministic_render_is_caught(self):
+        calls = []
+
+        def leaky(files):  # what a render that embeds time or set order would do
+            calls.append(1)
+            return blueprint.render(files)[:-1] + f',"renderedAt":{len(calls)}'.encode() + b"\n"
+
+        same, a, b = blueprint.render_check(self.files(), leaky)
+        self.assertFalse(same)
+        self.assertNotEqual(hashlib.sha256(a).hexdigest(), hashlib.sha256(b).hexdigest())
+
+    def test_the_command_line_check_fails_on_a_non_deterministic_render(self):
+        real = blueprint.render
+        counter = iter(range(100))
+        blueprint.render = lambda files: real(files) + str(next(counter)).encode()
+        try:
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = blueprint.main(["render", "--check", str(self.tmp)])
+        finally:
+            blueprint.render = real
+        self.assertEqual(code, 1)
+        self.assertIn("not deterministic", buf.getvalue())
+
+
+class Loading(Examples):
+    def test_duplicate_keys_are_refused(self):
+        (self.tmp / IB).write_text('{"kind": "InstanceBinding", "kind": "Base"}', encoding="utf-8")
+        self.assertRejected("unreadable:", "duplicate key")
+
+    def test_an_unknown_property_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("note", "x"))
+        self.assertRejected("schema:", "unexpected property 'note'")
+
+    def test_a_duplicate_document_is_refused(self):
+        shutil.copy2(self.tmp / BASE, self.tmp / "base-copy.json")
+        self.assertRejected("duplicate:", "worker-base")
+
+    def test_manifest_refuses_private_documents(self):
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest(self.files(), self.tmp)
+        self.assertIn("private:", str(cm.exception))
+
+    def test_an_empty_set_is_refused(self):
+        self.assertEqual(blueprint.validate_files([])[1], ["empty: no documents given"])
+
+
+class SchemaSubset(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="blueprint-schema-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_an_unsupported_keyword_is_refused_not_ignored(self):
+        (self.tmp / "x.schema.json").write_text(json.dumps({"oneOf": [{"type": "string"}]}), encoding="utf-8")
+        v = blueprint.SchemaValidator(self.tmp)
+        with self.assertRaises(blueprint.SchemaError):
+            list(v.errors("a", v.load("x.schema.json"), "x.schema.json"))
+
+    def test_a_final_dollar_means_end_of_input(self):
+        v = blueprint.SchemaValidator(self.tmp)
+        schema = {"type": "string", "pattern": "^secretref://[a-z]+$"}
+        self.assertEqual(list(v.errors("secretref://abc", schema, "x")), [])
+        self.assertTrue(list(v.errors("secretref://abc\n", schema, "x")))
+
+    def test_booleans_are_not_integers(self):
+        v = blueprint.SchemaValidator(self.tmp)
+        self.assertTrue(list(v.errors(True, {"type": "integer"}, "x")))
+
+    def test_every_schema_uses_only_supported_keywords_and_draft_2020_12(self):
+        def walk(node):
+            if isinstance(node, dict):
+                yield node
+                for k, v in node.items():
+                    if k not in ("properties", "$defs"):
+                        yield from walk(v)
+                    else:
+                        for sub in v.values():
+                            yield from walk(sub)
+            elif isinstance(node, list):
+                for v in node:
+                    yield from walk(v)
+
+        for f in sorted((ROOT / "blueprints/schema").glob("*.schema.json")):
+            doc = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual(doc["$schema"], "https://json-schema.org/draft/2020-12/schema", f.name)
+            for node in walk(doc):
+                self.assertLessEqual(set(node), blueprint.SUPPORTED_KEYWORDS, f.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

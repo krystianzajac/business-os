@@ -24,6 +24,7 @@ The software lives in two other repositories: business-os-connect (agent message
 | Product | Purpose | Where |
 |---|---|---|
 | Recipes | Procedures shared across functions or tools | This repository: [recipes/](recipes/README.md) |
+| Blueprints (draft) | The contract for a deployable AI role or team: schema, examples, validator | This repository: [blueprints/](blueprints/README.md) |
 | Business Connect | How agents collaborate: identity, structured messages, inbox, directory | Separate software repository |
 | Mission Control | How the business is doing: source-backed dashboard | Separate software repository |
 

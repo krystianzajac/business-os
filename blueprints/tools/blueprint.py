@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+"""Blueprint contract tool: validate, render and manifest (draft, v0alpha1).
+
+Python 3.9 standard library only. Read-only unless --out is given. Never needs
+credentials and never contacts a network.
+
+Commands:
+  validate PATH...   Schema and semantic checks over a set of documents (files
+                     or directories of *.json). Exit 0 pass, 1 fail, 2 unreadable.
+  render PATH...     The locked effective configuration for exactly one
+                     InstanceBinding and the documents it references, as
+                     canonical JSON. Same inputs give byte-identical output.
+                     --check renders twice, inputs in opposite orders, and fails
+                     unless both are identical. The output is company-private.
+  manifest PATH...   A release manifest: SHA-256 of every file and the digest of
+                     every Base and Blueprint. Refuses private kinds. Signing is
+                     a placeholder: see blueprints/README.md.
+
+Semantic rules (validate):
+  * unresolved references fail closed: base, runtime adapter, overlay target,
+    binding digest, company, secret references, budget, obligation owner,
+    credential system, timezone;
+  * an overlay may only narrow a Blueprint's permissions and memory scopes,
+    never widen them;
+  * for comparable rules (limits, recovery targets) the stricter wins; a rule
+    that is not comparable (memory retention) is a conflict unless the overlay
+    records an explicit resolution;
+  * an allowed write capability needs externalWrite: true;
+  * modes other than shadow are refused without a mandateRef (stricter than
+    "live only": read-only access to real data needs a mandate too);
+  * no secret-looking value or key anywhere, whatever the field.
+
+The JSON Schema support is a deliberate subset of draft 2020-12, listed in
+SUPPORTED_KEYWORDS. A schema using any other keyword is refused, never ignored.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+API_VERSION = "blueprint/v0alpha1"
+SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
+KIND_SCHEMA = {
+    "Base": "base.schema.json",
+    "Blueprint": "blueprint.schema.json",
+    "CompanyOverlay": "company-overlay.schema.json",
+    "InstanceBinding": "instance-binding.schema.json",
+}
+PRIVATE_KINDS = {"CompanyOverlay", "InstanceBinding"}
+WRITE_ACTIONS = {"write", "send", "pay", "delete", "publish", "update", "create-external", "transfer", "sign"}
+
+
+# --------------------------------------------------------------------------
+# Canonical JSON and loading
+# --------------------------------------------------------------------------
+
+def canonical(obj) -> bytes:
+    """Sorted keys, no insignificant whitespace, ASCII only, one trailing newline."""
+    return (json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")
+
+
+def digest(obj) -> str:
+    return "sha256:" + hashlib.sha256(canonical(obj)).hexdigest()
+
+
+class LoadError(Exception):
+    pass
+
+
+def _no_duplicates(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise LoadError(f"duplicate key {k!r}")
+        out[k] = v
+    return out
+
+
+def _no_constant(name):
+    raise LoadError(f"{name} is not valid JSON")
+
+
+def load_json(path: Path):
+    try:
+        text = path.read_text(encoding="utf-8")
+        return json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_no_constant)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        raise LoadError(f"{path}: {exc}") from None
+
+
+def collect(paths) -> list:
+    files = []
+    for p in map(Path, paths):
+        if p.is_dir():
+            files += sorted(x for x in p.iterdir() if x.suffix == ".json" and x.is_file())
+        else:
+            files.append(p)
+    return files
+
+
+# --------------------------------------------------------------------------
+# A small JSON Schema validator (honest subset of draft 2020-12)
+# --------------------------------------------------------------------------
+
+SUPPORTED_KEYWORDS = {
+    "$schema", "$defs", "$ref", "title", "description", "$comment",
+    "type", "const", "enum", "properties", "required", "additionalProperties",
+    "items", "minItems", "maxItems", "uniqueItems",
+    "pattern", "minLength", "maxLength", "minimum", "maximum",
+}
+# Not supported, so refused if a schema uses them: $id, $anchor, $dynamicRef,
+# allOf, anyOf, oneOf, not, if/then/else, patternProperties, prefixItems,
+# contains, dependentRequired, format (as an assertion), unevaluated*, and
+# remote $ref. $ref may point only to a JSON pointer in the same file or in a
+# sibling file of the schema directory. Patterns use Python's re module with a
+# final "$" read as end of input (as in ECMA-262); other differences between
+# the two regex dialects are avoided by the schemas, not handled here.
+
+
+class SchemaError(Exception):
+    pass
+
+
+def _type_ok(value, t: str) -> bool:
+    if t == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if t == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return {"string": str, "boolean": bool, "object": dict, "array": list, "null": type(None)}[t] is type(value)
+
+
+def _equal(a, b) -> bool:
+    return type(a) is type(b) and canonical(a) == canonical(b)
+
+
+class SchemaValidator:
+    def __init__(self, schema_dir: Path = SCHEMA_DIR):
+        self.dir = schema_dir
+        self.docs: dict = {}
+        self.patterns: dict = {}
+
+    def load(self, name: str):
+        if not re.fullmatch(r"[a-z0-9-]+\.schema\.json", name):
+            raise SchemaError(f"$ref to {name!r}: only sibling schema files are supported")
+        if name not in self.docs:
+            self.docs[name] = load_json(self.dir / name)
+        return self.docs[name]
+
+    def resolve(self, ref: str, current: str):
+        file, _, frag = ref.partition("#")
+        name = file or current
+        node = self.load(name)
+        if frag:
+            if not frag.startswith("/"):
+                raise SchemaError(f"$ref {ref!r}: only JSON pointer fragments are supported")
+            for part in frag[1:].split("/"):
+                part = part.replace("~1", "/").replace("~0", "~")
+                if not isinstance(node, dict) or part not in node:
+                    raise SchemaError(f"$ref {ref!r} does not resolve")
+                node = node[part]
+        return node, name
+
+    def regex(self, pattern: str):
+        if pattern not in self.patterns:
+            p = pattern[:-1] + r"\Z" if pattern.endswith("$") and not pattern.endswith("\\$") else pattern
+            self.patterns[pattern] = re.compile(p)
+        return self.patterns[pattern]
+
+    def errors(self, value, schema, file: str, path: str = "$"):
+        if not isinstance(schema, dict):
+            raise SchemaError(f"{file}: schema at {path} is not an object")
+        unknown = set(schema) - SUPPORTED_KEYWORDS
+        if unknown:
+            raise SchemaError(f"{file}: unsupported keyword(s) {sorted(unknown)}")
+        if "$ref" in schema:
+            target, tfile = self.resolve(schema["$ref"], file)
+            yield from self.errors(value, target, tfile, path)
+        if "type" in schema:
+            types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+            if not any(_type_ok(value, t) for t in types):
+                yield f"{path}: expected {'/'.join(types)}"
+                return
+        if "const" in schema and not _equal(value, schema["const"]):
+            yield f"{path}: must be {json.dumps(schema['const'])}"
+        if "enum" in schema and not any(_equal(value, e) for e in schema["enum"]):
+            yield f"{path}: must be one of {json.dumps(schema['enum'])}"
+        if isinstance(value, str):
+            if "minLength" in schema and len(value) < schema["minLength"]:
+                yield f"{path}: shorter than {schema['minLength']}"
+            if "maxLength" in schema and len(value) > schema["maxLength"]:
+                yield f"{path}: longer than {schema['maxLength']}"
+            if "pattern" in schema and not self.regex(schema["pattern"]).search(value):
+                yield f"{path}: does not match the required pattern"
+        if _type_ok(value, "number"):
+            if "minimum" in schema and value < schema["minimum"]:
+                yield f"{path}: below {schema['minimum']}"
+            if "maximum" in schema and value > schema["maximum"]:
+                yield f"{path}: above {schema['maximum']}"
+        if isinstance(value, list):
+            if "minItems" in schema and len(value) < schema["minItems"]:
+                yield f"{path}: fewer than {schema['minItems']} items"
+            if "maxItems" in schema and len(value) > schema["maxItems"]:
+                yield f"{path}: more than {schema['maxItems']} items"
+            if schema.get("uniqueItems") and len({canonical(v) for v in value}) != len(value):
+                yield f"{path}: items are not unique"
+            if "items" in schema:
+                for i, item in enumerate(value):
+                    yield from self.errors(item, schema["items"], file, f"{path}[{i}]")
+        if isinstance(value, dict):
+            for key in schema.get("required", []):
+                if key not in value:
+                    yield f"{path}: missing required {key!r}"
+            props = schema.get("properties", {})
+            for key, item in value.items():
+                if key in props:
+                    yield from self.errors(item, props[key], file, f"{path}.{key}")
+                elif schema.get("additionalProperties") is False:
+                    yield f"{path}: unexpected property {key!r}"
+                elif isinstance(schema.get("additionalProperties"), dict):
+                    yield from self.errors(item, schema["additionalProperties"], file, f"{path}.{key}")
+
+    def validate(self, doc) -> list:
+        kind = doc.get("kind") if isinstance(doc, dict) else None
+        if kind not in KIND_SCHEMA:
+            return [f"$.kind: must be one of {sorted(KIND_SCHEMA)}"]
+        name = KIND_SCHEMA[kind]
+        return list(self.errors(doc, self.load(name), name))
+
+
+# --------------------------------------------------------------------------
+# Secret detection: applies to every key and string value of every document
+# --------------------------------------------------------------------------
+
+SECRET_PATTERNS = {
+    "private key block": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    "cloud access key id": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    "code host token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
+    "payment provider key": re.compile(r"\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}"),
+    "chat workspace token": re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{8,}"),
+    "model provider key": re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),
+    "API key": re.compile(r"\bAIza[0-9A-Za-z_-]{20,}"),
+    "JSON web token": re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\."),
+    "bearer credential": re.compile(r"(?i)\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{12,}"),
+    "credentials in a URL": re.compile(r"://[^/\s:@]+:[^/\s@]+@"),
+}
+SECRET_KEY = re.compile(r"(?i)passw|passphrase|secret|token|api[_-]?key|private[_-]?key|credential|bearer|cookie")
+REFERENCE_KEYS = {"secretRefs", "credentialRefs"}
+LONG_RANDOM = re.compile(r"[A-Za-z0-9+/=_-]{20,}")
+
+
+def secret_findings(doc) -> list:
+    out = []
+
+    def looks_random(s: str) -> bool:
+        return bool(LONG_RANDOM.fullmatch(s)) and any(c.isupper() for c in s) and any(c.islower() for c in s) and any(c.isdigit() for c in s)
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if SECRET_KEY.search(k) and k not in REFERENCE_KEYS:
+                    out.append(f"{path}.{k}: a key named like a secret; only secretRefs and credentialRefs (references) are allowed")
+                walk(k, f"{path}.<key>")
+                walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]")
+        elif isinstance(node, str):
+            for name, pat in SECRET_PATTERNS.items():
+                if pat.search(node):
+                    out.append(f"{path}: looks like a {name}")
+            if looks_random(node):
+                out.append(f"{path}: looks like a random token or key")
+
+    walk(doc, "$")
+    return out
+
+
+# --------------------------------------------------------------------------
+# Semantic validation over a set of documents
+# --------------------------------------------------------------------------
+
+def is_write(capability: str) -> bool:
+    return capability.split(".")[-1] in WRITE_ACTIONS
+
+
+def timezone_known(tz: str) -> bool:
+    try:
+        from zoneinfo import ZoneInfo
+        ZoneInfo(tz)
+        return True
+    except Exception:  # unknown zone, or no time-zone database: fail closed
+        return False
+
+
+class DocSet:
+    """Documents indexed by kind and name. Only schema-valid documents enter."""
+
+    def __init__(self):
+        self.by_kind: dict = {k: {} for k in KIND_SCHEMA}
+
+    def get(self, kind, name):
+        return self.by_kind[kind].get(name)
+
+
+def load_set(files, validator=None):
+    """Return (DocSet, errors, ordered list of (label, doc))."""
+    validator = validator or SchemaValidator()
+    errs, docs = [], []
+    ds = DocSet()
+    for f in files:
+        label = str(f)
+        try:
+            doc = load_json(Path(f))
+        except LoadError as exc:
+            errs.append(f"unreadable: {exc}")
+            continue
+        found = secret_findings(doc)
+        errs += [f"secret: {label}: {e}" for e in found]
+        schema_errs = validator.validate(doc)
+        errs += [f"schema: {label}: {e}" for e in schema_errs]
+        if schema_errs or found:
+            continue
+        kind, name = doc["kind"], doc["metadata"]["name"]
+        if name in ds.by_kind[kind]:
+            errs.append(f"duplicate: {label}: a second {kind} named {name!r}")
+            continue
+        ds.by_kind[kind][name] = doc
+        docs.append((label, doc))
+    return ds, errs, docs
+
+
+def check_blueprint(ds: DocSet, bp) -> list:
+    errs, s, name = [], bp["spec"], bp["metadata"]["name"]
+    bname, _, bver = s["baseRef"].partition("@")
+    base = ds.get("Base", bname)
+    if base is None or base["metadata"]["version"] != bver:
+        errs.append(f"unresolved: Blueprint {name}: baseRef {s['baseRef']} is not in the set")
+    elif {"name": s["runtime"]["adapter"], "version": s["runtime"]["version"]} not in base["spec"]["adapters"]:
+        errs.append(f"unresolved: Blueprint {name}: runtime {s['runtime']['adapter']} {s['runtime']['version']} is not provided by base {s['baseRef']}")
+    writes = sorted(c for c in s["permissions"]["allow"] if is_write(c))
+    if writes and not s["permissions"]["externalWrite"]:
+        errs.append(f"conflict: Blueprint {name}: allows {writes} but externalWrite is false")
+    for o in s["obligations"]:
+        if o["ownerRole"] not in s["roles"]:
+            errs.append(f"unresolved: Blueprint {name}: obligation {o['id']} owner {o['ownerRole']!r} is not a role")
+        if not timezone_known(o["timezone"]):
+            errs.append(f"unresolved: Blueprint {name}: obligation {o['id']} timezone {o['timezone']!r} is unknown")
+    if len({o["id"] for o in s["obligations"]}) != len(s["obligations"]):
+        errs.append(f"duplicate: Blueprint {name}: obligation ids repeat")
+    return errs
+
+
+def overlay_target(ds: DocSet, ov):
+    bname, _, bver = ov["spec"]["blueprintRef"].partition("@")
+    bp = ds.get("Blueprint", bname)
+    return bp if bp is not None and bp["metadata"]["version"] == bver else None
+
+
+def check_overlay(ds: DocSet, ov) -> list:
+    errs, s, name = [], ov["spec"], ov["metadata"]["name"]
+    bp = overlay_target(ds, ov)
+    if bp is None:
+        return [f"unresolved: CompanyOverlay {name}: blueprintRef {s['blueprintRef']} is not in the set"]
+    b = bp["spec"]
+    extra = sorted(set(s["permissions"]["allow"]) - set(b["permissions"]["allow"]))
+    if extra:
+        errs.append(f"widens: CompanyOverlay {name}: allows {extra}, which the Blueprint does not")
+    if s["permissions"].get("externalWrite") and not b["permissions"]["externalWrite"]:
+        errs.append(f"widens: CompanyOverlay {name}: sets externalWrite true where the Blueprint has false")
+    mem = s.get("memory", {})
+    for k in ("read", "write"):
+        extra = sorted(set(mem.get(k, [])) - set(b["memory"][k]))
+        if extra:
+            errs.append(f"widens: CompanyOverlay {name}: memory {k} scopes {extra} are not in the Blueprint")
+    resolved = {r["field"] for r in s.get("resolutions", [])}
+    differs = "retentionDays" in mem and mem["retentionDays"] != b["memory"]["retentionDays"]
+    if differs and "memory.retentionDays" not in resolved:
+        errs.append(f"conflict: CompanyOverlay {name}: memory.retentionDays {mem['retentionDays']} differs from the Blueprint's "
+                    f"{b['memory']['retentionDays']}; retention is not comparable, so record a resolution")
+    if "memory.retentionDays" in resolved and not differs:
+        errs.append(f"conflict: CompanyOverlay {name}: a resolution for memory.retentionDays resolves nothing")
+    if b["budgetRef"] not in {x["ref"] for x in s["budgets"]}:
+        errs.append(f"unresolved: CompanyOverlay {name}: no budget for {b['budgetRef']}")
+    systems = {x["id"] for x in s["systems"]}
+    for c in s["credentialRefs"]:
+        if c["system"] not in systems:
+            errs.append(f"unresolved: CompanyOverlay {name}: credential for unknown system {c['system']!r}")
+    if len(systems) != len(s["systems"]):
+        errs.append(f"duplicate: CompanyOverlay {name}: system ids repeat")
+    return errs
+
+
+def binding_targets(ds: DocSet, ib):
+    s = ib["spec"]
+    bname, _, bdig = s["blueprintRef"].partition("@")
+    bp = ds.get("Blueprint", bname)
+    bp = bp if bp is not None and digest(bp) == bdig else None
+    ov = ds.get("CompanyOverlay", s["company"])
+    return bp, ov
+
+
+def check_binding(ds: DocSet, ib) -> list:
+    errs, s, name = [], ib["spec"], ib["metadata"]["name"]
+    bp, ov = binding_targets(ds, ib)
+    if bp is None:
+        errs.append(f"unresolved: InstanceBinding {name}: no Blueprint in the set has release digest {s['blueprintRef']}")
+    if ov is None:
+        errs.append(f"unresolved: InstanceBinding {name}: company {s['company']!r} has no CompanyOverlay in the set")
+    elif bp is not None and overlay_target(ds, ov) is not bp:
+        errs.append(f"unresolved: InstanceBinding {name}: overlay {s['company']} is for {ov['spec']['blueprintRef']}, not this release")
+    if ov is not None:
+        missing = sorted(set(s["secretRefs"]) - {c["ref"] for c in ov["spec"]["credentialRefs"]})
+        if missing:
+            errs.append(f"unresolved: InstanceBinding {name}: secretRefs {missing} are not declared by the overlay")
+    if s["mode"] != "shadow" and "mandateRef" not in s:
+        errs.append(f"mandate: InstanceBinding {name}: mode {s['mode']} is refused without a mandateRef")
+    return errs
+
+
+def validate_files(files, validator=None):
+    ds, errs, docs = load_set(files, validator)
+    if not docs and not errs:
+        errs.append("empty: no documents given")
+    for bp in ds.by_kind["Blueprint"].values():
+        errs += check_blueprint(ds, bp)
+    for ov in ds.by_kind["CompanyOverlay"].values():
+        errs += check_overlay(ds, ov)
+    for ib in ds.by_kind["InstanceBinding"].values():
+        errs += check_binding(ds, ib)
+    return ds, errs, docs
+
+
+# --------------------------------------------------------------------------
+# Render: the locked effective configuration
+# --------------------------------------------------------------------------
+
+def render(files, validator=None) -> bytes:
+    ds, errs, _ = validate_files(files, validator)
+    if errs:
+        raise ValueError("refusing to render an invalid set:\n" + "\n".join(errs))
+    bindings = list(ds.by_kind["InstanceBinding"].values())
+    if len(bindings) != 1:
+        raise ValueError(f"render needs exactly one InstanceBinding, got {len(bindings)}")
+    ib = bindings[0]
+    bp, ov = binding_targets(ds, ib)
+    base = ds.get("Base", bp["spec"]["baseRef"].partition("@")[0])
+    b, o, i = bp["spec"], ov["spec"], ib["spec"]
+    mode = i["mode"]
+
+    allow = set(b["permissions"]["allow"]) & set(o["permissions"]["allow"])
+    external = b["permissions"]["externalWrite"] and o["permissions"].get("externalWrite", b["permissions"]["externalWrite"])
+    if mode != "live":  # shadow and read-only never write outside
+        allow = {c for c in allow if not is_write(c)}
+        external = False
+
+    def stricter(bdict, odict):  # comparable numeric rules: the lower value wins
+        return {k: min(d[k] for d in (bdict, odict) if k in d) for k in sorted(set(bdict) | set(odict))}
+
+    mem_o = o.get("memory", {})
+    retention = mem_o.get("retentionDays", b["memory"]["retentionDays"])
+    effective = {
+        "apiVersion": API_VERSION,
+        "kind": "EffectiveConfiguration",
+        "lock": {
+            "base": {"ref": bp["spec"]["baseRef"], "digest": digest(base), "image": base["spec"]["image"]},
+            "blueprint": {"ref": f"{bp['metadata']['name']}@{bp['metadata']['version']}", "digest": digest(bp)},
+            "overlay": {"name": ov["metadata"]["name"], "digest": digest(ov)},
+            "binding": {"name": ib["metadata"]["name"], "digest": digest(ib)},
+        },
+        "instance": {
+            "mode": mode,
+            "company": i["company"],
+            "identityRef": i["identityRef"],
+            "mandateRef": i.get("mandateRef"),
+            "secretRefs": sorted(i["secretRefs"]),
+        },
+        "runtime": dict(b["runtime"]),
+        "scope": b["scope"],
+        "playbooks": sorted(b["playbooks"], key=lambda p: (p["ref"], p["revision"])),
+        "roles": sorted(b["roles"]),
+        "permissions": {"default": "deny", "allow": sorted(allow), "externalWrite": bool(external)},
+        "limits": stricter(b["limits"], o.get("limits", {})),
+        "recovery": stricter(b["recovery"], o.get("recovery", {})),
+        "state": dict(b["state"]),
+        "tests": sorted(b["tests"]),
+        "memory": {
+            "read": sorted(set(b["memory"]["read"]) & set(mem_o.get("read", b["memory"]["read"]))),
+            "write": sorted(set(b["memory"]["write"]) & set(mem_o.get("write", b["memory"]["write"]))),
+            "retentionDays": retention,
+            "resolutions": sorted((r for r in o.get("resolutions", [])), key=lambda r: r["field"]),
+        },
+        "obligations": sorted(b["obligations"], key=lambda x: x["id"]),
+        "budget": next(x for x in o["budgets"] if x["ref"] == b["budgetRef"]),
+        "company": {
+            "entity": o["entity"],
+            "jurisdiction": o["jurisdiction"],
+            "accountable": sorted(o["accountable"], key=lambda a: (a["duty"], a["personRef"])),
+            "systems": sorted(o["systems"], key=lambda x: x["id"]),
+            "credentialRefs": sorted(o["credentialRefs"], key=lambda c: (c["system"], c["ref"])),
+        },
+    }
+    return canonical(effective)
+
+
+def render_check(files, render_fn=None) -> tuple:
+    """Render twice, inputs in opposite orders; return (identical, first, second)."""
+    fn = render_fn or render
+    first, second = fn(list(files)), fn(list(reversed(list(files))))
+    return first == second, first, second
+
+
+# --------------------------------------------------------------------------
+# Manifest
+# --------------------------------------------------------------------------
+
+SIGNATURE_NOTE = (
+    "Placeholder. This tool neither creates nor checks signatures. Sign the exact bytes of this "
+    "manifest with the publisher's approved signing tool, as a detached signature in the file named "
+    "by detachedFile, and verify it before render. Until then the release is unsigned."
+)
+
+
+def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
+    root = root.resolve()
+    entries, documents, errs = [], [], []
+    for f in sorted({Path(x).resolve() for x in files}):
+        try:
+            rel = f.relative_to(root).as_posix()
+        except ValueError:
+            errs.append(f"outside: {f} is not under {root}")
+            continue
+        entries.append({"path": rel, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+        if f.suffix == ".json":
+            try:
+                doc = load_json(f)
+            except LoadError as exc:
+                errs.append(f"unreadable: {exc}")
+                continue
+            kind = doc.get("kind") if isinstance(doc, dict) else None
+            if kind in PRIVATE_KINDS:
+                errs.append(f"private: {rel} is a private {kind}; private documents never go into a release")
+            elif kind in KIND_SCHEMA:
+                documents.append({"kind": kind, "name": doc["metadata"]["name"], "version": doc["metadata"]["version"], "digest": digest(doc), "path": rel})
+    if not errs:
+        release = [Path(root, d["path"]) for d in documents]
+        _, verrs, _ = validate_files(release) if release else (None, [], None)
+        errs += verrs
+    if errs:
+        raise ValueError("refusing to build a manifest:\n" + "\n".join(errs))
+    return canonical({
+        "apiVersion": API_VERSION,
+        "kind": "ReleaseManifest",
+        "files": entries,
+        "documents": sorted(documents, key=lambda d: (d["kind"], d["name"])),
+        "signature": {"status": "unsigned", "detachedFile": f"{name}.sig", "note": SIGNATURE_NOTE},
+    })
+
+
+# --------------------------------------------------------------------------
+# Command line
+# --------------------------------------------------------------------------
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Blueprint contract tool (draft)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("validate")
+    v.add_argument("paths", nargs="+")
+    r = sub.add_parser("render")
+    r.add_argument("paths", nargs="+")
+    r.add_argument("--out", type=Path)
+    r.add_argument("--check", action="store_true")
+    m = sub.add_parser("manifest")
+    m.add_argument("paths", nargs="+")
+    m.add_argument("--root", type=Path, default=Path.cwd())
+    m.add_argument("--out", type=Path)
+    args = ap.parse_args(argv)
+
+    files = collect(args.paths)
+    try:
+        if args.cmd == "validate":
+            ds, errs, docs = validate_files(files)
+            for e in errs:
+                print(f"FAIL {e}")
+            print("RESULT", "FAIL" if errs else "PASS", f"({len(docs)} document(s), {len(errs)} problem(s))")
+            return 1 if errs else 0
+        if args.cmd == "render":
+            if args.check:
+                same, out, _ = render_check(files)
+                if not same:
+                    print("FAIL render is not deterministic: two renders differ")
+                    return 1
+            else:
+                out = render(files)
+        else:
+            out = manifest(files, args.root, (args.out.name if args.out else "manifest.json"))
+    except ValueError as exc:
+        print(f"FAIL {exc}")
+        return 1
+    except (LoadError, SchemaError) as exc:
+        print(f"ERROR {exc}")
+        return 2
+    if args.out:
+        args.out.write_bytes(out)
+    else:
+        sys.stdout.write(out.decode("ascii"))
+    print(f"sha256:{hashlib.sha256(out).hexdigest()}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

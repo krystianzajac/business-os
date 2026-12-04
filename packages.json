@@ -87,6 +87,16 @@
       "requires": []
     },
     {
+      "id": "blueprint-contract",
+      "type": "contract",
+      "version": "0.1-draft",
+      "status": "draft",
+      "repo": "playbooks",
+      "path": "blueprints",
+      "entry": "README.md",
+      "requires": []
+    },
+    {
       "id": "onboard-agent-identity",
       "type": "recipe",
       "version": "0.1-candidate",

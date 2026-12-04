@@ -31,11 +31,13 @@ Adopt only what you need: each playbook stands on its own.
 
 ## Principles
 
+🐸✂️🏀⚡ Stay focused. Keep it simple. Never drop a ball. Move fast.
+
 | Principle | In one line | Where |
 |---|---|---|
-| Boiling Frog Protocol (BFP) | Stay focused: notice slow drift before it becomes a crisis | [Visual guide](docs/VISUAL_GUIDE.md) |
-| Ruthless Simplicity Protocol (RSP) | Keep it simple: delete or simplify before adding | [Visual guide](docs/VISUAL_GUIDE.md) |
-| Ball Non-Dropping Protocol (BNDP) | Never drop a ball: every commitment has an owner and a date | [recipe](recipes/register-recurring-responsibility/RECIPE.md) |
+| 🐸 Boiling Frog Protocol (BFP) | Stay focused: notice slow drift before it becomes a crisis | [Visual guide](docs/VISUAL_GUIDE.md) |
+| ✂️ Ruthless Simplicity Protocol (RSP) | Keep it simple: delete or simplify before adding | [Visual guide](docs/VISUAL_GUIDE.md) |
+| 🏀 Ball Non-Dropping Protocol (BNDP) | Never drop a ball: every commitment has an owner and a date | [recipe](recipes/register-recurring-responsibility/RECIPE.md) |
 | Kitchen Council | Better decisions through independent thinking and constructive disagreement | [recipe](recipes/council-session/RECIPE.md) |
 
 Underneath all three: status follows evidence. Decisions are recorded in the decision register; completeness is measured against the completeness standard.

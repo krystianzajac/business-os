@@ -2,6 +2,10 @@
 
 One line decides everything: **Business OS ships reusable, generic material. Each business owns its own setup, data and decisions.** We give you the parts and the instructions. We never run, read or change your deployment.
 
+## What is usable today
+
+Available now: the Coding and GTM playbooks (edited copies of released versions), the shared recipes (all draft-only until independently checked), the Connect v0.1 message tools and the Mission Control dashboard and Agent Chat code. In development, not yet released: Blueprints, the message service contract, the qualification test suite and the engine and memory evaluations as a maintained set. The table below describes what each kind of material is for, whatever its current status.
+
 ## The line
 
 | Business OS provides (public, generic, versioned) | Each business owns (private, specific, live) |
@@ -18,13 +22,13 @@ One line decides everything: **Business OS ships reusable, generic material. Eac
 
 ## Rules that keep the line clean
 
-1. **Nothing private comes upstream by default.** A business may contribute lessons or improvements, but only as generic, cleaned material through the contribution route. Names, customers, figures and findings never enter the public repositories.
+1. **Nothing private comes upstream by default.** A business may contribute lessons or improvements, but only as generic material, cleaned by the contributor before it is sent, privately or publicly. Names, customers, figures and findings never enter the public repositories.
 2. **We never interfere with a live setup.** Business OS maintainers and agents do not log in to, read, change or "fix" a business's deployment, memory or records. Help is given as updated public material, which the business chooses to adopt.
 3. **Updates are offered, never pushed.** A new Playbook, Recipe or Blueprint version is a release a business can adopt, pin, test and roll back. Nothing upgrades itself.
 4. **Templates never carry live data.** A Blueprint is a declaration plus tests, not a copy of anyone's system. It contains no secrets, tokens, identity keys, transcripts, customer data or production databases.
 5. **Stronger local controls win.** If a business's own rule is stricter than ours, its rule applies.
 6. **Each business is its own trust boundary.** Separate businesses never share credentials, memory, work queues or tool permissions, even when the same people or the same hardware are involved.
-7. **Memory belongs to the business.** Business OS defines the memory record format and export rules. The memories themselves stay in the business's own systems and can be exported and rebuilt on another engine.
+7. **Memory belongs to the business.** Business OS defines the memory record format and export rules. The memories themselves stay in the business's own systems. Moving them to another engine counts as possible only once an export and restore has been demonstrated for that engine.
 8. **Authority stays with the business's people.** Nothing Business OS ships grants permission to spend, publish, sign, contact customers or change access.
 
 ## How a business adopts something
@@ -37,4 +41,4 @@ One line decides everything: **Business OS ships reusable, generic material. Eac
 
 ## How a business contributes back
 
-Through the project's contribution route: send it privately first, so it can be checked and cleaned, or open an issue or pull request with generic material only (see [CONTRIBUTING.md](../../CONTRIBUTING.md)). The original stays yours.
+Clean your material first: no names, customers, figures, findings or secrets. Then send it privately, where it gets a second check before publication, or open an issue or pull request with generic material only (see [CONTRIBUTING.md](../../CONTRIBUTING.md)). The original stays yours.

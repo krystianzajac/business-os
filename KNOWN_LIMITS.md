@@ -17,4 +17,16 @@ The candidate functions are back, as candidates: nine department playbooks (`pla
 - Their own checks (synthetic policy models, package checks and manifests with complete file lists) run in the `validate` workflow on Node.js 26.13.1. They test each playbook's model, not live enforcement. The GTM v1.3 templates have no policy model, manifest or checks of their own.
 - Commit references, private record IDs and paths into the earlier private repository were replaced with plain descriptions; contract revisions are named by date. Each change log names the private source revision it was copied from, by date. Field inputs from the founder's own practice are described, not identified.
 
-The Coding playbook (6.11), the GTM playbook (1.2) and the design kit (1.0) here differ from their releases: their review records and saved run results are left out, history-specific wording is rewritten and their manifests regenerated, so releases.json marks each as not yet released in this repository.
+## The first releases (5 December 2026)
+
+Three packages are released from this repository: the Coding playbook v6.11 (tag `coding-v6.11`), the Universal GTM playbook v1.2 (`gtm-v1.2`) and the design kit v1.0 (`design-kit-v1.0`). Each release is a ZIP built by `scripts/package_release.py` from the package folder exactly as committed, under its original top-level folder name, with the package's own manifest; `shasum -a 256 -c` inside the unpacked folder checks every file. Each ZIP's SHA-256 is published beside it.
+
+What they contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks.
+
+What they leave out, and how they differ from the earlier private editions:
+
+- Review records and saved run results are not in the repository copies, so they are not in the releases. The Coding release keeps its tests and GTM its checks, but not the results of earlier runs or the reviews they passed. The design kit has no checks of its own.
+- History-specific wording was rewritten and the manifests regenerated, so the files and ZIP hashes differ from the earlier private archives.
+- Some pinned files still name earlier versions or history (see the top of this page). The design kit's README tells the reader to attach Coding v6.10 and GTM v1.1, the editions current when it was written; its prompts were not rechecked against Coding v6.11 and GTM v1.2. The [compatibility matrix](COMPATIBILITY_MATRIX.md) was recorded against Coding v6.10 and has not been redone for v6.11.
+- The ten candidates, the recipes and the common architecture v0.2 candidate are not part of any release.
+- Nothing in a release is tested against live tools; the checks are offline.

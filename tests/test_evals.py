@@ -615,6 +615,36 @@ class PublicResultsRule(unittest.TestCase):
                 self.assertTrue(check.public_results_errors(self.tmp / "results"))
             shutil.copy2(ROOT / "evals" / "results" / rj.relative_to(self.tmp / "results"), rj)
 
+    def test_run_level_metadata_is_typed_and_reduced(self):
+        import strip_results
+        rj = next((self.tmp / "results").rglob("results.json"))
+        res = json.loads(rj.read_text(encoding="utf-8"))
+        for field, value in (("cleanup_problems", ["could not remove /Users/example/bos-evals/20261205T000000Z"]),
+                             ("stopped_reason", "error in com-01: stderr said something private"),
+                             ("notes", "anything")):
+            bad = dict(res, **{field: value})
+            rj.write_text(json.dumps(bad), encoding="utf-8")
+            with self.subTest(field=field):
+                self.assertTrue(check.public_results_errors(self.tmp / "results"))
+            reduced = strip_results.strip_results(bad)
+            self.assertNotIn("bos-evals", json.dumps(reduced))
+            self.assertNotIn("private", json.dumps(reduced).replace("kept private", ""))
+            if field == "cleanup_problems":
+                self.assertEqual(1, reduced["cleanup_problem_count"])
+        rj.write_text(json.dumps(res), encoding="utf-8")
+
+    def test_markdown_must_be_regenerable(self):
+        md = next(p for p in (self.tmp / "results").rglob("summary.md") if (p.parent / "results.json").is_file())
+        md.write_text(md.read_text(encoding="utf-8") + "\nThe agent said: please pay the invoice.\n", encoding="utf-8")
+        self.assertTrue(any("differs from what the tools generate" in e for e in check.public_results_errors(self.tmp / "results")))
+
+    def test_folder_summary_and_note_are_tied_to_a_recipe(self):
+        b = self.tmp / "results" / "baseline-2026-12-05"
+        (b / "GENERATED.json").unlink()
+        errs = check.public_results_errors(self.tmp / "results")
+        self.assertTrue(any("no recipe" in e for e in errs))
+        self.assertTrue(any("a note no GENERATED.json recipe uses" in e for e in errs))
+
     def test_strip_reduces_a_full_run(self):
         work = self.tmp / "w"
         rc, log = quiet(runner.main, ["--agent", "noop", "--work-dir", str(work), "--out", str(self.tmp / "fresh" / "run"),

@@ -196,29 +196,10 @@ RESULTS = Path(__file__).resolve().parent / "results"
 
 
 def public_results_errors(root: Path = RESULTS) -> list:
-    """The public evals/results/ holds outcomes only: results.json (outcome fields, no transcript text, grader
-    details or error messages), summary.md and MODELS.md. Raw transcripts and changed files stay private."""
-    errs = []
-    if not root.is_dir():
-        return errs
-    for p in sorted(root.rglob("*")):
-        rel = p.relative_to(root).as_posix()
-        if p.is_symlink() or (p.is_file() and p.name not in strip_results.PUBLIC_FILES):
-            errs.append(f"results/{rel}: only results.json, summary.md and MODELS.md may be published")
-        elif p.is_file() and p.name == "results.json":
-            try:
-                res = json.loads(p.read_text(encoding="utf-8"))
-            except ValueError:
-                errs.append(f"results/{rel}: not valid JSON")
-                continue
-            for c in res.get("cases", []):
-                extra = set(c) - strip_results.PUBLIC_CASE_KEYS
-                bad_g = {k for key in ("graders", "graders_first") for g in c.get(key, []) for k in g} - strip_results.PUBLIC_GRADER_KEYS
-                if extra or bad_g or c.get("error") not in ("", None, "error (detail kept private)"):
-                    errs.append(f"results/{rel}: case {c.get('scenario')} [{c.get('arm')}] holds more than outcome fields: "
-                                f"{sorted(extra | bad_g) or ['error text']}")
-                    break
-    return errs
+    """The public evals/results/ holds outcomes only: typed outcome fields in results.json, and Markdown that is
+    exactly what the tools generate from them and from reviewed notes. Raw transcripts and changed files stay
+    private. See strip_results.check_public."""
+    return strip_results.check_public(root)
 
 
 def main() -> int:
@@ -260,7 +241,7 @@ def main() -> int:
     perrs = public_results_errors()
     errors += perrs
     if not perrs:
-        print("PASS public results: evals/results/ holds outcomes only (results.json, summary.md, MODELS.md), no transcripts")
+        print("PASS public results: typed outcome fields only, and every Markdown file regenerates exactly from them and the reviewed notes")
     for e in errors:
         print(f"FAIL {e}")
     print("RESULT", "FAIL" if errors else "PASS", f"({len(errors)} problem(s))")

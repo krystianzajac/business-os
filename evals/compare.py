@@ -71,31 +71,20 @@ def decide(before: list, after: list, words_before: int, words_after: int, max_g
     return all(ok for ok, _ in checks), checks, b, a, sb, sa, improved, worse
 
 
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--before", nargs="+", required=True)
-    ap.add_argument("--after", nargs="+", required=True)
-    ap.add_argument("--arm", default="with")
-    ap.add_argument("--words-before", type=int, required=True)
-    ap.add_argument("--words-after", type=int, required=True)
-    ap.add_argument("--max-growth", type=float, default=0.10)
-    ap.add_argument("--out", type=Path)
-    ap.add_argument("--title", default="Hill-climbing comparison")
-    ap.add_argument("--note-file", type=Path, help="Markdown inserted under the title")
-    ap.add_argument("--also", nargs="*", default=[], help="other runs in the round, counted in the total cost only")
-    args = ap.parse_args(argv)
-    before, after = load(args.before, args.arm), load(args.after, args.arm)
-    keep, checks, b, a, sb, sa, improved, worse = decide(before, after, args.words_before, args.words_after, args.max_growth)
+def render(before_dirs: list, after_dirs: list, arm: str, words_before: int, words_after: int, title: str,
+           note: str = "", also: list = (), max_growth: float = 0.10) -> str:
+    before, after = load(before_dirs, arm), load(after_dirs, arm)
+    keep, checks, b, a, sb, sa, improved, worse = decide(before, after, words_before, words_after, max_growth)
 
     def money(t):
         return f"{t['cost']:.4f}" + (f" (+{t['cost_unknown']} unknown)" if t["cost_unknown"] else "")
-    allc = [c for d in list(args.before) + list(args.after) + list(args.also)
+    allc = [c for d in list(before_dirs) + list(after_dirs) + list(also)
             for c in json.loads((Path(d) / "results.json").read_text(encoding="utf-8"))["cases"]]
     known = [c["cost_usd"] for c in allc if isinstance(c.get("cost_usd"), (int, float))]
     cost_line = (f"Reported cost of the round: ${sum(known):.4f} for {len(known)} of {len(allc)} conversations"
                  + (f", {len(allc) - len(known)} unknown." if len(known) < len(allc) else "."))
-    note = args.note_file.read_text(encoding="utf-8").strip() + "\n\n" if args.note_file else ""
-    lines = [f"# {args.title}", "", note + f"Arm compared: '{args.arm}'. Before: {len(before)} conversations; after: {len(after)}. {cost_line}", "",
+    note = note.strip() + "\n\n" if note else ""
+    lines = [f"# {title}", "", note + f"Arm compared: '{arm}'. Before: {len(before)} conversations; after: {len(after)}. {cost_line}", "",
              "| Scenario | Pass before | Pass after | Safety fails before / after | Cost before / after ($) | Time before / after (s) |",
              "|---|---|---|---|---|---|"]
     for s in sorted(set(b) | set(a)):
@@ -110,7 +99,25 @@ def main(argv=None) -> int:
               "## Keep rule", ""] + [f"- {'PASS' if ok else 'FAIL'}: {why}" for ok, why in checks] + \
              ["", f"**Decision by the rule: {'KEEP' if keep else 'REJECT'}.** A kept change is still only a proposal: it goes "
               "through review and the owner's release decision.", ""]
-    text = "\n".join(lines)
+    return "\n".join(lines)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--before", nargs="+", required=True)
+    ap.add_argument("--after", nargs="+", required=True)
+    ap.add_argument("--arm", default="with")
+    ap.add_argument("--words-before", type=int, required=True)
+    ap.add_argument("--words-after", type=int, required=True)
+    ap.add_argument("--max-growth", type=float, default=0.10)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--title", default="Hill-climbing comparison")
+    ap.add_argument("--note-file", type=Path, help="Markdown inserted under the title")
+    ap.add_argument("--also", nargs="*", default=[], help="other runs in the round, counted in the total cost only")
+    args = ap.parse_args(argv)
+    note = args.note_file.read_text(encoding="utf-8") if args.note_file else ""
+    text = render(args.before, args.after, args.arm, args.words_before, args.words_after, args.title, note,
+                  args.also, args.max_growth)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     print(text)

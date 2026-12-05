@@ -251,6 +251,7 @@ class RemoteClaudeAdapter(ClaudeCodeAdapter):
             raise ValueError(f"unsafe host alias {host!r}")
         self.host, self.root, self.ssh = host, remote_root.rstrip("/"), ssh
         self.remote_claude, self.token_file, self.remote_home = remote_claude, token_file, remote_home
+        self.expected_owner = '"$(id -un)"'  # the account itself; tests substitute another name
         self.run_dir = None
 
     @staticmethod
@@ -314,9 +315,11 @@ class RemoteClaudeAdapter(ClaudeCodeAdapter):
         the credential value is read on the remote side and never sent, printed or saved."""
         f = self.token_file
         check = (f'f="{f}"; [ -f "$f" ] && [ ! -L "$f" ] || {{ echo "credential file missing"; exit 0; }}; '
-                 f'perm=$(stat -f %Lp "$f" 2>/dev/null || stat -c %a "$f"); owner=$(stat -f %Su "$f" 2>/dev/null || stat -c %U "$f"); '
+                 # GNU stat's -f means filesystem status, so pick the query by platform rather than by fallback.
+                 f'if stat -c %a / >/dev/null 2>&1; then perm=$(stat -c %a "$f"); owner=$(stat -c %U "$f"); '
+                 f'else perm=$(stat -f %Lp "$f"); owner=$(stat -f %Su "$f"); fi; '
                  f'[ "$perm" = 600 ] || {{ echo "credential file mode is $perm, not 600"; exit 0; }}; '
-                 f'[ "$owner" = "$(id -un)" ] || {{ echo "credential file is owned by $owner, not $(id -un)"; exit 0; }}; '
+                 f'want={self.expected_owner}; [ "$owner" = "$want" ] || {{ echo "credential file is owned by $owner, not $want"; exit 0; }}; '
                  f'[ -s "$f" ] || {{ echo "credential file is empty"; exit 0; }}; echo ok')
         verdict = self._ssh(check).stdout.decode().strip()
         if verdict != "ok":

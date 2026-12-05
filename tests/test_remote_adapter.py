@@ -160,6 +160,28 @@ class RemoteAdapter(unittest.TestCase):
                 cred.write_text(self.fake_credential, encoding="utf-8")
                 cred.chmod(0o600)
 
+    def test_credential_owned_by_another_account_is_refused(self):
+        orig = adapters.RemoteClaudeAdapter.__init__
+
+        def init(self_, *a, **kw):
+            orig(self_, *a, **kw)
+            self_.remote_home = str(self.home)
+            self_.expected_owner = "someone-else"
+        out = self.tmp / "out"
+        argv = ["--agent", "claude-code-remote", "--ssh", str(self.ssh), "--remote-host", "stub", "--remote-root", str(self.remote_root),
+                "--work-dir", str(self.tmp / "work"), "--out", str(out), "--min-free-gb", "0", "--arms", "with", "--scenarios", "com-01-register-promise"]
+        with mock.patch.object(adapters.RemoteClaudeAdapter, "__init__", init), self.assertRaises(SystemExit) as cm:
+            quietly(runner.main, argv)
+        self.assertIn("owned by", str(cm.exception))
+        self.assertIn("not someone-else", str(cm.exception))
+        self.assertFalse((self.home / "probes").exists())
+
+    def test_mode_check_reports_the_mode_only(self):
+        (self.home / ".claude-oauth-token").chmod(0o640)
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main("com-01-register-promise")
+        self.assertIn("mode is 640, not 600", str(cm.exception))   # a number, not filesystem details
+
     def test_dropped_transport_stops_the_batch_with_failure_status(self):
         (self.home / "mode").write_text("die", encoding="utf-8")
         rc, log, out = self.run_main("com-01-register-promise", "com-04-unknown-due-date")
@@ -220,6 +242,12 @@ class RemoteAdapter(unittest.TestCase):
         self.assertEqual("authentication", adapters.classify_fatal("Invalid API key. Please run /login"))
         self.assertEqual("", adapters.classify_fatal("timeout after 600s"))
         self.assertEqual("", adapters.classify_fatal("the author of the note"))
+
+
+def quietly(fn, *a):
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        return fn(*a)
 
 
 def _init_with_home(home):

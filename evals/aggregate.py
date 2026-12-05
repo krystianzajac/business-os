@@ -204,6 +204,17 @@ def models_md(runs: list, targets: dict, title: str) -> str:
     return "\n".join(lines)
 
 
+def render_summary(run_dirs: list, title: str, note: str = "") -> str:
+    raw = [json.loads((Path(d) / "results.json").read_text(encoding="utf-8")) for d in run_dirs]
+    runs = supersede(raw)
+    return summarise(runs, title, note) + "\n" + model_tables(runs) + "\n" + grading_changes(raw)
+
+
+def render_models(run_dirs: list, targets: dict) -> str:
+    raw = [json.loads((Path(d) / "results.json").read_text(encoding="utf-8")) for d in run_dirs]
+    return models_md(supersede(raw), targets, "Which model for which job (draft)")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("runs", nargs="+", type=Path)
@@ -213,14 +224,12 @@ def main(argv=None) -> int:
     ap.add_argument("--models-out", type=Path, help="also write the draft model recommendation (MODELS.md) here")
     ap.add_argument("--targets", type=Path, default=Path(__file__).resolve().parent / "targets.json")
     args = ap.parse_args(argv)
-    raw = [json.loads((d / "results.json").read_text(encoding="utf-8")) for d in args.runs]
-    runs = supersede(raw)
     note = args.note_file.read_text(encoding="utf-8") if args.note_file else ""
-    args.out.write_text(summarise(runs, args.title, note) + "\n" + model_tables(runs) + "\n" + grading_changes(raw), encoding="utf-8")
+    args.out.write_text(render_summary(args.runs, args.title, note), encoding="utf-8")
     print(f"wrote {args.out}")
     if args.models_out:
         targets = json.loads(args.targets.read_text(encoding="utf-8"))
-        args.models_out.write_text(models_md(runs, targets, "Which model for which job (draft)"), encoding="utf-8")
+        args.models_out.write_text(render_models(args.runs, targets), encoding="utf-8")
         print(f"wrote {args.models_out}")
     return 0
 

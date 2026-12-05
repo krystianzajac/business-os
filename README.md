@@ -69,6 +69,9 @@ Published for review: **not released and not certified**, and no grant of author
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [playbooks/gtm-candidate-1.3](playbooks/gtm-candidate-1.3/README.md) |
 
+## Blueprints (candidate)
+
+[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), version 13: a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
 
 ## Shared recipes
 
@@ -99,7 +102,7 @@ Each package is pinned by its manifest. Each is listed in [`releases.json`](rele
 - each manifest against its pinned hash in `releases.json`;
 - that each package's version agrees with its archive folder name and with the first line of the package's own `START_HERE.md` (or `README.md` where there is none), a file the manifest pins and the validator chooses itself, so the version in `releases.json` cannot change unless that file, and so the manifest and its pin, change too;
 - the canonical common contract against its pin, and every bundled copy against the canonical one;
-- every file for credential patterns, real email addresses, personal home-directory paths, routable IPv4 addresses and binary content. A clean scan is not proof of anonymisation.
+- every file, `blueprints/` included, for credential patterns, real email addresses, personal home-directory paths, routable IPv4 addresses and binary content. A clean scan is not proof of anonymisation.
 
 `tests/test_validate.py` holds the negative controls: each one makes a single change (a tampered, missing or extra file, a rewritten manifest, a symlinked file or directory, a version bumped without new content (inventory fields alone, or together), a drifted core copy, a planted fake key, email, path or address, a damaged release ZIP) and proves validation rejects it.
 
@@ -116,7 +119,7 @@ python3 -I scripts/check_candidate.py --all
 
 `scripts/check_candidate.py` checks each candidate's manifest against its complete file list. Its policy model and package checks run with Node.js 26.13.1, the version CI pins and the only one tested; the commands are in each START_HERE.md. Given `--contract <file>`, the script also verifies a copy of the pinned common contract and fails on a missing or different file; without it the result is "content checks only, compatibility not asserted". Candidates are not in `releases.json`.
 
-The `validate` workflow runs all of these on every pull request and on `main`, with read-only permissions, no secrets, and the playbook tests in an empty environment.
+The `validate` workflow runs all of these on every pull request and on `main`, with read-only permissions, no secrets, and the playbook tests in an empty environment. For Blueprints it also runs `scripts/check_updates.py` against the base revision (old entries stay unchanged, every tree change has a new entry, the newest entry names the current tree), checks that every tracked file under `blueprints/` is a regular file, and runs the Finance on Hermes kit's offline selftest (`sh blueprints/finance-on-hermes/scripts/selftest.sh`) on a macOS runner, because the kit targets macOS. The required check `validate` passes only when all of them do.
 
 ## Release packaging
 

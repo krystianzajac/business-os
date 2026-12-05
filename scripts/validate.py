@@ -16,8 +16,10 @@ Checks:
   3. Every recipe has the contract header (recipes/recipe-contract/CONTRACT.md), and is draft-only
      unless its classification is complete, checked by another identity and linked.
   4. A pattern scan of every tracked-looking file for credentials, real email
-     addresses, personal home-directory paths and routable IPv4 addresses.
-     A clean scan is NOT proof of anonymisation.
+     addresses, personal home-directory paths and routable IPv4 addresses
+     (documentation ranges, loopback and one public probe target excepted).
+     It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
+  5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -31,6 +33,7 @@ import ipaddress
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -56,6 +59,8 @@ HOME_PATH = re.compile(r"(?:/Users/|/home/|C:\\Users\\)([A-Za-z][A-Za-z0-9_.-]{2
 SAFE_HOME_NAMES = {"person", "owner", "example", "user", "runner", "you", "username"}
 IPV4 = re.compile(r"(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?![\d.])")
 DOC_NETS = [ipaddress.IPv4Network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")]
+# Well-known public resolver used as a probe target that must be refused (blueprints/finance-on-hermes): nobody's own address.
+PUBLIC_PROBES = {ipaddress.IPv4Address("1.1.1.1")}
 SCAN_SKIP_DIRS = {".git", "__pycache__", "dist", ".pytest_cache"}
 
 
@@ -266,7 +271,9 @@ def check_versions(root: Path) -> list[str]:
 
 def iter_scan_files(root: Path):
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-        dirnames[:] = [d for d in dirnames if d not in SCAN_SKIP_DIRS]
+        # Under blueprints/ nothing is skipped: a Blueprint may name its own output folders.
+        if not Path(dirpath).relative_to(root).parts[:1] == ("blueprints",):
+            dirnames[:] = [d for d in dirnames if d not in SCAN_SKIP_DIRS]
         for f in filenames:
             p = Path(dirpath) / f
             # A worktree's or submodule's .git is a pointer file: git metadata, never published.
@@ -299,8 +306,33 @@ def scan(root: Path) -> list[str]:
                     ip = ipaddress.IPv4Address(m.group(1))
                 except ValueError:
                     continue
-                if not (ip.is_loopback or ip.is_unspecified or any(ip in net for net in DOC_NETS)):
+                if not (ip.is_loopback or ip.is_unspecified or ip in PUBLIC_PROBES or any(ip in net for net in DOC_NETS)):
                     errs.append(f"scan: {rel}:{n} contains an IPv4 address")
+    return errs
+
+
+def check_blueprint_files(root: Path) -> list[str]:
+    """Every tracked file under blueprints/ is a regular file (Git mode 100644 or 100755): no symlink, no submodule.
+    Outside a Git work tree (a copy), the files on disk are checked the same way."""
+    base = root / "blueprints"
+    if not base.is_dir():
+        return []
+    errs = []
+    if (root / ".git").exists():
+        try:
+            out = subprocess.run(["git", "-C", str(root), "ls-files", "-s", "-z", "--", "blueprints"],
+                                 check=True, capture_output=True, text=True).stdout
+        except (OSError, subprocess.CalledProcessError) as exc:
+            return [f"blueprints: cannot list tracked files with git: {exc}"]
+        for rec in filter(None, out.split("\0")):
+            mode, path = rec.split(" ", 1)[0], rec.split("\t", 1)[1]
+            if mode not in ("100644", "100755"):
+                errs.append(f"blueprints: {path} has Git mode {mode}; only regular files are allowed")
+    for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
+        for name in dirnames + filenames:
+            p = Path(dirpath) / name
+            if p.is_symlink() or not (p.is_dir() or p.is_file()):
+                errs.append(f"blueprints: {p.relative_to(root).as_posix()} is a link or not a regular file")
     return errs
 
 
@@ -331,6 +363,10 @@ def main(argv: list[str] | None = None) -> int:
         errors += recipe_errs
         if not recipe_errs:
             print("PASS recipes: every header is complete, and draft-only unless checked (fields present, not proof that they are true)")
+    bp_errs = check_blueprint_files(root)
+    errors += bp_errs
+    if not bp_errs and (root / "blueprints").is_dir():
+        print("PASS blueprints: every file is a regular file, no link or submodule")
     if not args.skip_scan:
         scan_errs = scan(root)
         errors += scan_errs

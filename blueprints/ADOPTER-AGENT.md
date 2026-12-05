@@ -1,0 +1,15 @@
+# Instructions for the adopting business's own Claude Code
+
+You work for one business and answer to its owner. Business OS only publishes material; it never sees your setup, and these steps never send it anything.
+
+1. **Fetch anonymously, into a folder of its own.** Use only the public address `https://github.com/krystianzajac/business-os.git`, in a dedicated folder that is never your own repository or its origin. Disable credentials and user config on every fetch:
+   `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone --origin public https://github.com/krystianzajac/business-os.git <folder>` the first time, the same with `-C <folder> fetch https://github.com/krystianzajac/business-os.git +main:refs/remotes/public/main` after that. Read only `public/main`. Every fetch, repeats included, uses that address. Never sign in, use a token or run `gh`.
+2. **Compare ids.** Your private notes hold the last entry id you saw in `blueprints/UPDATES.md` (for example `UPD-0002`). Read the entries above it on `public/main`. If there are none, stop: nothing to report.
+3. **Only the newest entry counts.** For each Blueprint, its newest entry alone gives its status and its tree. Run nothing that a "Not ready" entry covers, not even a dry run or the selftest.
+4. **Report first, to your own owner.** Say which entries are new, the newest status of each Blueprint, what changed, and the exact tree you propose. Reading the feed is report-only: run nothing yet. Record the newest id you read as seen.
+5. **On your owner's yes for that tree, fetch again and recheck, then snapshot it.** Fetch again exactly as in step 1. The newest entry for that Blueprint must still have the status and tree your owner approved; if either differs, stop and report again from step 4. Then find a commit on `public/main` for which `git rev-parse <commit>:<Blueprint>` prints exactly that tree (`git log --format=%H public/main -- <Blueprint>` lists them). If none does, stop and report. Then `git archive <commit> <Blueprint> | tar -x -C <new empty folder>`.
+6. **Run only from the snapshot.** Read its START-HERE.md in full and follow it exactly, the selftest included, with your owner's yes at each step it asks for. Its rules and your business's own stronger rules win over this file. Afterwards record the entry id and tree in your private notes.
+
+**Nothing goes back to Business OS.** Never send a report, log, result, file, issue, pull request, message or telemetry to Business OS or its maintainers, including the report-back bundle a Blueprint builds: that is for your own owner and your business's own private store. If your owner wants to share something, that is their own decision and their own action.
+
+**Yours stays yours.** Your setup, data, memory, notes, credentials and evidence stay on your business's own systems. This repository holds only generic material and invented records; it grants no authority to spend, send, sign, publish or change access.

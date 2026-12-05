@@ -15,7 +15,8 @@ Commands:
   manifest PATH...   A release manifest: SHA-256 of every file and the digest of
                      every Base and Blueprint. Fails closed: every file given, or
                      found in a folder given, must be a .json file holding a
-                     public Base, Blueprint or JSON Schema; any other file is
+                     public Base or Blueprint, or one of the contract's own
+                     schema files byte for byte; any other file is
                      named and refused, never skipped. Signing is
                      a placeholder: see blueprint-contract/README.md.
 
@@ -593,7 +594,20 @@ SIGNATURE_NOTE = (
 )
 
 
-RELEASE_SUFFIXES = {".json"}  # the release allow list: JSON files only, each a Base, a Blueprint or a JSON Schema
+RELEASE_SUFFIXES = {".json"}  # the release allow list: JSON files only, each a Base, a Blueprint or a pinned schema
+SCHEMA_FILES = ("common.schema.json", *sorted(KIND_SCHEMA.values()))  # the contract's own schemas, the only ones a release holds
+
+
+def is_pinned_schema(f: Path, data: bytes) -> bool:
+    """A schema is admitted only as one of the contract's own schema files: a file schema/<name> on the pinned
+    list whose bytes are exactly those of the tool's own copy. Declaring "$schema" proves nothing."""
+    if f.parent.name != "schema" or f.name not in SCHEMA_FILES:
+        return False
+    try:
+        own = (SCHEMA_DIR / f.name).read_bytes()
+    except OSError:
+        return False
+    return hashlib.sha256(data).digest() == hashlib.sha256(own).digest()
 
 
 def release_inputs(paths) -> list:
@@ -606,8 +620,8 @@ def release_inputs(paths) -> list:
 
 
 def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
-    """Fail closed: every input must be a regular .json file holding a public Base, a public Blueprint or a
-    JSON Schema. Anything else (another extension, a folder inside a folder, a link, a company-private or
+    """Fail closed: every input must be a regular .json file holding a public Base, a public Blueprint or one
+    of the contract's own schema files, byte for byte. Anything else (another extension, a folder inside a folder, a link, a company-private or
     unknown document, plain JSON or text) makes the manifest fail and names the file; nothing is skipped."""
     root = root.resolve()
     entries, documents, errs, seen = [], [], [], set()
@@ -629,7 +643,9 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
         if f.suffix not in RELEASE_SUFFIXES:
             errs.append(f"not releasable: {rel} is not on the release allow list (.json files only)")
             continue
-        # The content decides, not the name: a .json file must hold a public document or a schema.
+        if is_pinned_schema(f, data):
+            continue
+        # Otherwise the content decides, not the name: a .json file must hold a public Base or Blueprint.
         try:
             doc = parse_json(data, rel)
         except LoadError as exc:
@@ -640,10 +656,9 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
             documents.append({"kind": kind, "name": doc["metadata"]["name"], "version": doc["metadata"]["version"], "digest": digest(doc), "path": rel})
         elif kind in PRIVATE_KINDS:
             errs.append(f"private: {rel} is a company-private {kind}; private documents never go into a release")
-        elif isinstance(doc, dict) and ("kind" in doc or "apiVersion" in doc):
-            errs.append(f"not releasable: {rel} has kind {kind!r}; a release holds only Base and Blueprint documents")
-        elif not (isinstance(doc, dict) and "$schema" in doc):
-            errs.append(f"not releasable: {rel} is neither a Base, a Blueprint nor a JSON Schema")
+        else:
+            errs.append(f"not a release document: {rel} is neither a public Base or Blueprint nor one of the contract's own"
+                        " schema files (schema/<name>, byte for byte)")
     if not errs and not documents:
         errs.append("empty: no Base or Blueprint in the release")
     validator = SchemaValidator()

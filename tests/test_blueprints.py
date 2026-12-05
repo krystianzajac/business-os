@@ -479,11 +479,11 @@ class SecondReview(Examples):
         (rel / "other.json").write_text(json.dumps({"apiVersion": blueprint.API_VERSION, "kind": "Something"}), encoding="utf-8")
         with self.assertRaises(ValueError) as cm:
             blueprint.manifest(sorted(rel.iterdir()), self.tmp)
-        self.assertIn("not releasable:", str(cm.exception))
+        self.assertIn("not a release document:", str(cm.exception))
         (rel / "other.json").write_text('{"note": "plain JSON, not a schema"}', encoding="utf-8")
         with self.assertRaises(ValueError) as cm:
             blueprint.manifest(sorted(rel.iterdir()), self.tmp)
-        self.assertIn("not releasable:", str(cm.exception))
+        self.assertIn("not a release document:", str(cm.exception))
 
     def test_e1_manifest_still_accepts_base_blueprint_and_schemas(self):
         rel = self.release_dir_with("effective.json")
@@ -491,6 +491,38 @@ class SecondReview(Examples):
         shutil.copytree(ROOT / "blueprint-contract/schema", rel / "schema")
         m = json.loads(blueprint.manifest([*sorted(rel.glob("*.json")), *sorted((rel / "schema").glob("*.json"))], self.tmp))
         self.assertEqual({d["kind"] for d in m["documents"]}, {"Base", "Blueprint"})
+
+    def test_g_the_contracts_own_schemas_are_admitted(self):
+        m = json.loads(blueprint.manifest(sorted((ROOT / "blueprint-contract/schema").glob("*.json")) + [EXAMPLES / BASE, EXAMPLES / BP], ROOT))
+        listed = {e["path"] for e in m["files"]}
+        self.assertEqual({n for n in listed if "/schema/" in n}, {f"blueprint-contract/schema/{n}" for n in blueprint.SCHEMA_FILES})
+        self.assertEqual(set(blueprint.SCHEMA_FILES), {f.name for f in (ROOT / "blueprint-contract/schema").glob("*.json")})
+
+    def test_g_an_instance_declaring_schema_is_not_a_release_document(self):
+        rel = self.release_dir_with("effective.json")
+        (rel / "effective.json").unlink()
+        (rel / "data.json").write_text(json.dumps({"$schema": "https://json-schema.org/draft/2020-12/schema", "note": "ordinary data"}), encoding="utf-8")
+        code, text = self.run_cli("manifest", "--root", self.tmp, rel)
+        self.assertEqual(code, 1, text)
+        self.assertIn("not a release document: release/data.json", text)
+
+    def test_g_a_schema_file_must_match_the_pinned_copy_byte_for_byte(self):
+        rel = self.release_dir_with("effective.json")
+        (rel / "effective.json").unlink()
+        shutil.copytree(ROOT / "blueprint-contract/schema", rel / "schema")
+        good = (rel / "schema" / "common.schema.json").read_text(encoding="utf-8")
+        (rel / "schema" / "common.schema.json").write_text(good.replace("shared definitions", "shared definition"), encoding="utf-8")
+        files = [*sorted(rel.glob("*.json")), *sorted((rel / "schema").glob("*.json"))]
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest(files, self.tmp)
+        self.assertIn("not a release document: release/schema/common.schema.json", str(cm.exception))
+        (rel / "schema" / "common.schema.json").write_text(good, encoding="utf-8")
+        (rel / "common.schema.json").write_text(good, encoding="utf-8")  # right bytes, wrong place
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest([*files, rel / "common.schema.json"], self.tmp)
+        self.assertIn("not a release document: release/common.schema.json", str(cm.exception))
+        (rel / "common.schema.json").unlink()
+        blueprint.manifest(files, self.tmp)  # the exact copies are admitted
 
     def set_concurrency(self, literal, rebind=True):
         text = (self.tmp / BP).read_text(encoding="utf-8")

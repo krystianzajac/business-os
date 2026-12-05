@@ -104,7 +104,7 @@ class Positive(Examples):
     def test_render_applies_the_stricter_rule_and_shadow_mode(self):
         out = json.loads(blueprint.render(self.files()))
         self.assertEqual(out["limits"], {"concurrency": 1, "runMinutes": 20, "runsPerDay": 40})
-        self.assertEqual(out["permissions"], {"default": "deny", "allow": ["crm.read", "documents.read", "draft.create"], "externalWrite": False})
+        self.assertEqual(out["permissions"], {"default": "deny", "allow": ["crm.read", "documents.draft", "documents.read"], "externalWrite": False})
         self.assertEqual(out["instance"]["mode"], "shadow")
         self.assertNotIn("ledger.read", out["permissions"]["allow"])
 
@@ -296,6 +296,112 @@ class Loading(Examples):
 
     def test_an_empty_set_is_refused(self):
         self.assertEqual(blueprint.validate_files([])[1], ["empty: no documents given"])
+
+
+class ReviewFindings(Examples):
+    """Codex review of the contract (findings a to d). Each test failed before the fix."""
+
+    def live_with_writes(self):
+        self.edit(BP, lambda d: (d["spec"]["permissions"]["allow"].append("crm.write"), d["spec"]["permissions"].__setitem__("externalWrite", True)))
+        self.rebind()
+        self.edit(IB, lambda d: d["spec"].update(mode="live", mandateRef="mandate://example-ltd/finance-0001"))
+
+    # (a) secrets: no claim of impossibility
+    def test_a_no_document_claims_a_secret_is_impossible_to_express(self):
+        for f in [ROOT / "blueprint-contract/README.md", *sorted((ROOT / "blueprint-contract/schema").glob("*.json"))]:
+            text = f.read_text(encoding="utf-8").lower()
+            self.assertNotIn("impossible", text, f.name)
+            self.assertNotIn("cannot be written", text, f.name)
+
+    # (b) narrowing, modes and mandates
+    def test_b_live_overlay_with_external_write_off_drops_write_capabilities(self):
+        self.live_with_writes()
+        self.edit(OV, lambda d: (d["spec"]["permissions"]["allow"].append("crm.write"), d["spec"]["permissions"].__setitem__("externalWrite", False)))
+        out = json.loads(blueprint.render(self.files()))
+        self.assertFalse(out["permissions"]["externalWrite"])
+        self.assertNotIn("crm.write", out["permissions"]["allow"])
+
+    def test_b_live_overlay_with_external_write_on_keeps_write_capabilities(self):
+        self.live_with_writes()
+        self.edit(OV, lambda d: (d["spec"]["permissions"]["allow"].append("crm.write"), d["spec"]["permissions"].__setitem__("externalWrite", True)))
+        out = json.loads(blueprint.render(self.files()))
+        self.assertIn("crm.write", out["permissions"]["allow"])
+
+    def test_b_a_capability_with_an_unknown_effect_is_refused(self):
+        self.edit(BP, lambda d: d["spec"]["permissions"]["allow"].append("crm.frobnicate"))
+        self.rebind()
+        self.assertRejected("schema:", "permissions.allow[")
+        with self.assertRaises(ValueError):
+            blueprint.effect("crm.frobnicate")
+        self.assertEqual([blueprint.effect(c) for c in ("crm.read", "documents.draft", "crm.create")], ["read", "draft", "write"])
+
+    def test_b_shadow_memory_writes_go_to_a_shadow_scope_never_a_live_one(self):
+        out = json.loads(blueprint.render(self.files()))
+        self.assertEqual(out["memory"]["write"], [])
+        self.assertEqual(out["memory"]["shadowWrite"], ["finance.briefings.drafts"])
+        self.edit(IB, lambda d: d["spec"].update(mode="read-only", mandateRef="mandate://example-ltd/finance-0001"))
+        out = json.loads(blueprint.render(self.files()))
+        self.assertEqual(out["memory"]["write"], ["finance.briefings.drafts"])
+        self.assertEqual(out["memory"]["shadowWrite"], [])
+
+    def test_b_two_resolutions_for_one_field_are_refused(self):
+        self.edit(OV, lambda d: d["spec"].update(memory={"retentionDays": 30}, resolutions=[
+            {"field": "memory.retentionDays", "decisionRef": "decision://example-ltd/a"},
+            {"field": "memory.retentionDays", "decisionRef": "decision://example-ltd/b"}]))
+        self.assertRejected("conflict:", "more than one resolution")
+
+    def test_b_a_mandate_must_be_a_mandate_reference(self):
+        self.edit(IB, lambda d: d["spec"].update(mode="live", mandateRef="system://example-ltd/crm"))
+        self.assertRejected("schema:", "mandateRef")
+
+    def test_b_conflicting_rows_for_one_budget_are_refused(self):
+        self.edit(OV, lambda d: d["spec"]["budgets"].append({"ref": "budget://finance-operations", "cap": 999, "currency": "GBP", "period": "month"}))
+        self.assertRejected("conflict:", "budget://finance-operations")
+
+    def test_b_the_readme_states_what_is_not_checked(self):
+        text = " ".join((ROOT / "blueprint-contract/README.md").read_text(encoding="utf-8").split())
+        self.assertIn("proves presence only", text)
+        self.assertIn("authority is not checked", text)
+
+    # (c) unused documents
+    def test_c_render_refuses_an_unused_base(self):
+        self.edit(BASE, lambda d: None)
+        extra = self.doc(BASE)
+        extra["metadata"]["name"] = "unused-base"
+        self.put("unused-base.json", extra)
+        self.assertEqual(self.errors(), [])  # a valid set ...
+        with self.assertRaises(ValueError) as cm:  # ... but render uses one Base, so the extra one is refused
+            blueprint.render(self.files())
+        self.assertIn("unused", str(cm.exception))
+        self.assertIn("unused-base", str(cm.exception))
+
+    # (d) schema agreement and the manifest
+    def test_d_an_integer_written_as_1_point_0_is_an_integer(self):
+        v = blueprint.SchemaValidator()
+        self.assertEqual(list(v.errors(1.0, {"type": "integer"}, "x")), [])
+        self.assertTrue(list(v.errors(1.5, {"type": "integer"}, "x")))
+        first = blueprint.render(self.files())
+        (self.tmp / OV).write_text((self.tmp / OV).read_text(encoding="utf-8").replace('"concurrency": 1,', '"concurrency": 1.0,'), encoding="utf-8")
+        self.assertIn("1.0", (self.tmp / OV).read_text(encoding="utf-8"))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(json.loads(blueprint.render(self.files()))["limits"], json.loads(first)["limits"])
+
+    def test_d_manifest_refuses_a_release_with_no_release_document(self):
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest(sorted((ROOT / "blueprint-contract/schema").glob("*.json")), ROOT)
+        self.assertIn("no Base or Blueprint", str(cm.exception))
+
+    def test_d_manifest_records_the_schemas_it_validated_with(self):
+        m = json.loads(blueprint.manifest([EXAMPLES / BASE, EXAMPLES / BP], ROOT))
+        recorded = {s["file"]: s["sha256"] for s in m["validatedWith"]["schemas"]}
+        self.assertEqual(set(recorded), {"base.schema.json", "blueprint.schema.json", "common.schema.json"})
+        for name, h in recorded.items():
+            self.assertEqual(h, hashlib.sha256((ROOT / "blueprint-contract/schema" / name).read_bytes()).hexdigest())
+
+    def test_d_the_readme_lists_local_and_provisioning_references(self):
+        text = (ROOT / "blueprint-contract/README.md").read_text(encoding="utf-8")
+        self.assertIn("Resolved here", text)
+        self.assertIn("Resolved at provisioning", text)
 
 
 class SchemaSubset(unittest.TestCase):

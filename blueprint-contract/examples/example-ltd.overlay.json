@@ -14,7 +14,7 @@
       {"id": "crm", "kind": "crm", "endpointRef": "system://example-ltd/crm"},
       {"id": "documents", "kind": "document-store", "endpointRef": "system://example-ltd/documents"}
     ],
-    "permissions": {"allow": ["crm.read", "documents.read", "draft.create"], "externalWrite": false},
+    "permissions": {"allow": ["crm.read", "documents.read", "documents.draft"], "externalWrite": false},
     "limits": {"concurrency": 1, "runMinutes": 30, "runsPerDay": 40},
     "credentialRefs": [
       {"system": "crm", "ref": "secretref://example-ltd/finance/crm-read"},

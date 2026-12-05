@@ -16,7 +16,7 @@
       "properties": {
         "blueprintRef": {"$ref": "common.schema.json#/$defs/nameAtDigest"},
         "company": {"$ref": "common.schema.json#/$defs/name"},
-        "mandateRef": {"$ref": "common.schema.json#/$defs/ref"},
+        "mandateRef": {"$ref": "common.schema.json#/$defs/mandateRef"},
         "identityRef": {"$ref": "common.schema.json#/$defs/ref"},
         "secretRefs": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/secretRef"}},
         "mode": {"enum": ["shadow", "read-only", "live"]}

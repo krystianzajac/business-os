@@ -13,7 +13,7 @@
     "roles": ["lead", "analyst", "reviewer"],
     "permissions": {
       "default": "deny",
-      "allow": ["crm.read", "documents.read", "ledger.read", "draft.create"],
+      "allow": ["crm.read", "documents.read", "ledger.read", "documents.draft"],
       "externalWrite": false
     },
     "limits": {"concurrency": 2, "runMinutes": 20},

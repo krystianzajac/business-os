@@ -25,10 +25,14 @@ Semantic rules (validate):
   * for comparable rules (limits, recovery targets) the stricter wins; a rule
     that is not comparable (memory retention) is a conflict unless the overlay
     records an explicit resolution;
-  * an allowed write capability needs externalWrite: true;
+  * every capability has a known effect (read, draft, write); an allowed write
+    capability needs externalWrite: true;
+  * at most one resolution per field, and one budget row per budget reference;
   * modes other than shadow are refused without a mandateRef (stricter than
-    "live only": read-only access to real data needs a mandate too);
-  * no secret-looking value or key anywhere, whatever the field.
+    "live only": read-only access to real data needs a mandate too). The
+    reference proves presence only; the mandate is verified at provisioning;
+  * no value or key anywhere that matches a known secret pattern, whatever the
+    field. A pattern check, not proof that a document holds no secret.
 
 The JSON Schema support is a deliberate subset of draft 2020-12, listed in
 SUPPORTED_KEYWORDS. A schema using any other keyword is refused, never ignored.
@@ -51,7 +55,12 @@ KIND_SCHEMA = {
     "InstanceBinding": "instance-binding.schema.json",
 }
 PRIVATE_KINDS = {"CompanyOverlay", "InstanceBinding"}
-WRITE_ACTIONS = {"write", "send", "pay", "delete", "publish", "update", "create-external", "transfer", "sign"}
+EFFECTS = {
+    "read": "read", "list": "read", "search": "read", "view": "read",
+    "draft": "draft",
+    "write": "write", "create": "write", "update": "write", "delete": "write", "send": "write",
+    "publish": "write", "pay": "write", "transfer": "write", "sign": "write",
+}  # must match the action list in common.schema.json#/$defs/capability
 
 
 # --------------------------------------------------------------------------
@@ -84,12 +93,26 @@ def _no_constant(name):
     raise LoadError(f"{name} is not valid JSON")
 
 
+def _number(text):
+    """Draft 2020-12 treats a number with a zero fractional part (1.0) as an integer.
+    It is loaded as one, so 1.0 and 1 also give the same canonical JSON and digest."""
+    value = float(text)
+    return int(value) if value.is_integer() else value
+
+
+def parse_json(data: bytes, label):
+    try:
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_no_duplicates, parse_constant=_no_constant, parse_float=_number)
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise LoadError(f"{label}: {exc}") from None
+
+
 def load_json(path: Path):
     try:
-        text = path.read_text(encoding="utf-8")
-        return json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_no_constant)
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        data = path.read_bytes()
+    except OSError as exc:
         raise LoadError(f"{path}: {exc}") from None
+    return parse_json(data, path)
 
 
 def collect(paths) -> list:
@@ -126,14 +149,16 @@ class SchemaError(Exception):
 
 
 def _type_ok(value, t: str) -> bool:
-    if t == "integer":
-        return isinstance(value, int) and not isinstance(value, bool)
+    if t == "integer":  # 1.0 is an integer in draft 2020-12
+        return (isinstance(value, int) and not isinstance(value, bool)) or (isinstance(value, float) and value.is_integer())
     if t == "number":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
     return {"string": str, "boolean": bool, "object": dict, "array": list, "null": type(None)}[t] is type(value)
 
 
 def _equal(a, b) -> bool:
+    if _type_ok(a, "number") and _type_ok(b, "number"):
+        return a == b  # 1 and 1.0 are equal in draft 2020-12
     return type(a) is type(b) and canonical(a) == canonical(b)
 
 
@@ -141,13 +166,19 @@ class SchemaValidator:
     def __init__(self, schema_dir: Path = SCHEMA_DIR):
         self.dir = schema_dir
         self.docs: dict = {}
+        self.hashes: dict = {}  # SHA-256 of the exact bytes of every schema file used
         self.patterns: dict = {}
 
     def load(self, name: str):
         if not re.fullmatch(r"[a-z0-9-]+\.schema\.json", name):
             raise SchemaError(f"$ref to {name!r}: only sibling schema files are supported")
         if name not in self.docs:
-            self.docs[name] = load_json(self.dir / name)
+            try:
+                data = (self.dir / name).read_bytes()
+            except OSError as exc:
+                raise LoadError(f"{self.dir / name}: {exc}") from None
+            self.hashes[name] = hashlib.sha256(data).hexdigest()
+            self.docs[name] = parse_json(data, self.dir / name)
         return self.docs[name]
 
     def resolve(self, ref: str, current: str):
@@ -283,8 +314,16 @@ def secret_findings(doc) -> list:
 # Semantic validation over a set of documents
 # --------------------------------------------------------------------------
 
+def effect(capability: str) -> str:
+    """read, draft or write, from the final action. An unknown action is refused, never guessed."""
+    action = capability.split(".")[-1]
+    if action not in EFFECTS:
+        raise ValueError(f"capability {capability!r} has no known effect")
+    return EFFECTS[action]
+
+
 def is_write(capability: str) -> bool:
-    return capability.split(".")[-1] in WRITE_ACTIONS
+    return effect(capability) == "write"
 
 
 def timezone_known(tz: str) -> bool:
@@ -376,14 +415,20 @@ def check_overlay(ds: DocSet, ov) -> list:
         extra = sorted(set(mem.get(k, [])) - set(b["memory"][k]))
         if extra:
             errs.append(f"widens: CompanyOverlay {name}: memory {k} scopes {extra} are not in the Blueprint")
-    resolved = {r["field"] for r in s.get("resolutions", [])}
+    fields = [r["field"] for r in s.get("resolutions", [])]
+    for f in sorted({f for f in fields if fields.count(f) > 1}):
+        errs.append(f"conflict: CompanyOverlay {name}: more than one resolution for {f}; record exactly one")
+    resolved = set(fields)
     differs = "retentionDays" in mem and mem["retentionDays"] != b["memory"]["retentionDays"]
     if differs and "memory.retentionDays" not in resolved:
         errs.append(f"conflict: CompanyOverlay {name}: memory.retentionDays {mem['retentionDays']} differs from the Blueprint's "
                     f"{b['memory']['retentionDays']}; retention is not comparable, so record a resolution")
     if "memory.retentionDays" in resolved and not differs:
         errs.append(f"conflict: CompanyOverlay {name}: a resolution for memory.retentionDays resolves nothing")
-    if b["budgetRef"] not in {x["ref"] for x in s["budgets"]}:
+    refs = [x["ref"] for x in s["budgets"]]
+    for r in sorted({r for r in refs if refs.count(r) > 1}):
+        errs.append(f"conflict: CompanyOverlay {name}: more than one budget row for {r}")
+    if b["budgetRef"] not in refs:
         errs.append(f"unresolved: CompanyOverlay {name}: no budget for {b['budgetRef']}")
     systems = {x["id"] for x in s["systems"]}
     for c in s["credentialRefs"]:
@@ -448,14 +493,19 @@ def render(files, validator=None) -> bytes:
     ib = bindings[0]
     bp, ov = binding_targets(ds, ib)
     base = ds.get("Base", bp["spec"]["baseRef"].partition("@")[0])
+    used = {id(x) for x in (ib, bp, ov, base)}
+    unused = sorted(f"{k} {n}" for k, docs in ds.by_kind.items() for n, d in docs.items() if id(d) not in used)
+    if unused:
+        raise ValueError(f"render refuses unused documents (give only the binding, its overlay, Blueprint and Base): {unused}")
     b, o, i = bp["spec"], ov["spec"], ib["spec"]
     mode = i["mode"]
 
-    allow = set(b["permissions"]["allow"]) & set(o["permissions"]["allow"])
     external = b["permissions"]["externalWrite"] and o["permissions"].get("externalWrite", b["permissions"]["externalWrite"])
     if mode != "live":  # shadow and read-only never write outside
-        allow = {c for c in allow if not is_write(c)}
         external = False
+    # The effective flag filters the list in every mode, so the two never disagree.
+    allow = {c for c in set(b["permissions"]["allow"]) & set(o["permissions"]["allow"]) if external or not is_write(c)}
+    write_scopes = sorted(set(b["memory"]["write"]) & set(o.get("memory", {}).get("write", b["memory"]["write"])))
 
     def stricter(bdict, odict):  # comparable numeric rules: the lower value wins
         return {k: min(d[k] for d in (bdict, odict) if k in d) for k in sorted(set(bdict) | set(odict))}
@@ -489,7 +539,9 @@ def render(files, validator=None) -> bytes:
         "tests": sorted(b["tests"]),
         "memory": {
             "read": sorted(set(b["memory"]["read"]) & set(mem_o.get("read", b["memory"]["read"]))),
-            "write": sorted(set(b["memory"]["write"]) & set(mem_o.get("write", b["memory"]["write"]))),
+            # Shadow mode never writes live scopes: its writes go to a separate shadow scope of this instance.
+            "write": [] if mode == "shadow" else write_scopes,
+            "shadowWrite": write_scopes if mode == "shadow" else [],
             "retentionDays": retention,
             "resolutions": sorted((r for r in o.get("resolutions", [])), key=lambda r: r["field"]),
         },
@@ -545,9 +597,11 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
                 errs.append(f"private: {rel} is a private {kind}; private documents never go into a release")
             elif kind in KIND_SCHEMA:
                 documents.append({"kind": kind, "name": doc["metadata"]["name"], "version": doc["metadata"]["version"], "digest": digest(doc), "path": rel})
+    if not errs and not documents:
+        errs.append("empty: no Base or Blueprint in the release")
+    validator = SchemaValidator()
     if not errs:
-        release = [Path(root, d["path"]) for d in documents]
-        _, verrs, _ = validate_files(release) if release else (None, [], None)
+        _, verrs, _ = validate_files([Path(root, d["path"]) for d in documents], validator)
         errs += verrs
     if errs:
         raise ValueError("refusing to build a manifest:\n" + "\n".join(errs))
@@ -556,6 +610,7 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
         "kind": "ReleaseManifest",
         "files": entries,
         "documents": sorted(documents, key=lambda d: (d["kind"], d["name"])),
+        "validatedWith": {"schemas": [{"file": n, "sha256": h} for n, h in sorted(validator.hashes.items())]},
         "signature": {"status": "unsigned", "detachedFile": f"{name}.sig", "note": SIGNATURE_NOTE},
     })
 

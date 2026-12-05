@@ -26,9 +26,9 @@ One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprin
 - `blueprints/UPDATES.md` names each change by an entry id and the folder's Git tree ID; `scripts/check_updates.py` keeps old entries unchanged and requires an entry for every tree change. Release tags for Blueprints do not exist yet.
 - The scan's one exception, the public resolver address `1.1.1.1`, is a probe target the kit's egress checks expect to be refused.
 
-## The first releases (prepared, not yet published)
+## The first releases (5 December 2026)
 
-Three packages are prepared for release from this repository: the Coding playbook v6.11 (tag `coding-v6.11`), the Universal GTM playbook v1.2 (`gtm-v1.2`) and the design kit v1.0 (`design-kit-v1.0`). Each release is a ZIP built by `scripts/package_release.py` from the package folder exactly as committed, under its original top-level folder name, with the package's own manifest. `releases.json` marks each `release prepared`, with `published` false until its GitHub release is published and its assets checked.
+Three packages were released from this repository on 5 December 2026: the [Coding playbook v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) (tag `coding-v6.11`), the [Universal GTM playbook v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) (`gtm-v1.2`) and the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) (`design-kit-v1.0`). Each release is a ZIP built by `scripts/package_release.py` from the package folder exactly as committed, under its original top-level folder name, with the package's own manifest. `releases.json` records each release's date, link, and the published ZIP's name and SHA-256.
 
 To check a release: in the folder holding the ZIP and its `.sha256` file, run for example `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` (the other two are `Universal-GTM-Playbook-v1.2.zip.sha256` and `Design-Kit-v1.0.zip.sha256`); then, inside the unpacked folder, `shasum -a 256 -c MANIFEST.sha256` (GTM: `SHA256SUMS.txt`).
 

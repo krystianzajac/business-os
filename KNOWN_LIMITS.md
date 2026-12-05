@@ -21,7 +21,7 @@ The candidate functions are back, as candidates: nine department playbooks (`pla
 
 Three packages are prepared for release from this repository: the Coding playbook v6.11 (tag `coding-v6.11`), the Universal GTM playbook v1.2 (`gtm-v1.2`) and the design kit v1.0 (`design-kit-v1.0`). Each release is a ZIP built by `scripts/package_release.py` from the package folder exactly as committed, under its original top-level folder name, with the package's own manifest. `releases.json` marks each `release prepared`, with `published` false until its GitHub release is published and its assets checked.
 
-To check a release: in the folder holding the ZIP and its `.sha256` file, run for example `shasum -a 256 -c "Coding Playbook v6.11.zip.sha256"`; then, inside the unpacked folder, `shasum -a 256 -c MANIFEST.sha256` (GTM: `SHA256SUMS.txt`).
+To check a release: in the folder holding the ZIP and its `.sha256` file, run for example `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` (the other two are `Universal-GTM-Playbook-v1.2.zip.sha256` and `Design-Kit-v1.0.zip.sha256`); then, inside the unpacked folder, `shasum -a 256 -c MANIFEST.sha256` (GTM: `SHA256SUMS.txt`).
 
 What they contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
 

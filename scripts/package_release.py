@@ -18,7 +18,10 @@ The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions), so the
 same commit always yields the same bytes.
 
 Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X]
-Writes <out>/<archive_root>.zip and <out>/<archive_root>.zip.sha256.
+Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the archive
+folder name with spaces and underscores turned into hyphens: GitHub renames
+release assets with spaces, which would break the checksum file. Inside the
+ZIP the folder keeps its original name.
 """
 from __future__ import annotations
 
@@ -38,6 +41,11 @@ FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 # Executable software, scripts and tests: Apache-2.0 (LICENSING.md). Every other file: CC BY-SA 4.0.
 SOFTWARE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".sh", ".yml", ".yaml"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
+
+
+def asset_name(pkg: dict) -> str:
+    """The ZIP's file name: space-free, so a downloaded asset keeps the name its .sha256 file gives."""
+    return re.sub(r"[ _]+", "-", pkg["archive_root"]) + ".zip"
 
 
 def software_files(root: Path, pkg: dict) -> list[str]:
@@ -92,7 +100,7 @@ def build(root: Path, pkg: dict, out: Path, added: dict[str, bytes]) -> Path:
                for p in base.rglob("*") if p.is_file()]
     entries += [(rel, data, 0o644) for rel, data in added.items()]
     out.mkdir(parents=True, exist_ok=True)
-    target = out / f"{pkg['archive_root']}.zip"
+    target = out / asset_name(pkg)
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for rel, data, mode in sorted(entries):
             info = zipfile.ZipInfo(f"{pkg['archive_root']}/{rel}", date_time=FIXED_TIME)

@@ -545,15 +545,16 @@ class PackageControls(Fixture):
 
     def test_each_package_builds_and_is_deterministic(self):
         apache = "LICENSES/Apache-2.0.txt"
-        for pkg, root_name, count, tag, software in (
-            ("coding", "Coding Playbook v6.11", 99, "coding-v6.11", True),
-            ("gtm", "Universal_GTM_Playbook_v1.2", 58, "gtm-v1.2", True),
-            ("design-kit", "Design_Kit_v1.0", 16, "design-kit-v1.0", False),
+        for pkg, root_name, zip_name, count, tag, software in (
+            ("coding", "Coding Playbook v6.11", "Coding-Playbook-v6.11.zip", 99, "coding-v6.11", True),
+            ("gtm", "Universal_GTM_Playbook_v1.2", "Universal-GTM-Playbook-v1.2.zip", 58, "gtm-v1.2", True),
+            ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):
             with self.subTest(pkg=pkg):
                 (code, out), outdir = self.package(pkg)
                 self.assertEqual(code, 0, out)
-                zpath = outdir / f"{root_name}.zip"
+                zpath = outdir / zip_name
+                self.assertNotIn(" ", zip_name)
                 first = hashlib.sha256(zpath.read_bytes()).hexdigest()
                 with zipfile.ZipFile(zpath) as zf:
                     added = ["LICENSE", "LICENSING.md", "SOURCE.txt"] + ([apache] if software else [])
@@ -567,7 +568,8 @@ class PackageControls(Fixture):
                     for needle in (f"Release tag: {tag}", f"Commit: {COMMIT}", "Source repository: https://github.com/", "Attribution", "CC BY-SA 4.0"):
                         self.assertIn(needle, source)
                     self.assertEqual("Apache" in source, software)
-                self.assertIn(first, (outdir / f"{root_name}.zip.sha256").read_text())
+                self.assertEqual((outdir / f"{zip_name}.sha256").read_text(), f"{first}  {zip_name}\n")
+                self.assertFalse([p.name for p in outdir.iterdir() if " " in p.name])
                 (code, out), _ = self.package(pkg)
                 self.assertEqual(code, 0, out)
                 self.assertEqual(hashlib.sha256(zpath.read_bytes()).hexdigest(), first)
@@ -586,7 +588,7 @@ class PackageControls(Fixture):
     def test_another_commit_changes_only_source_txt(self):
         (code, out), outdir = self.package("design-kit")
         self.assertEqual(code, 0, out)
-        z = outdir / "Design_Kit_v1.0.zip"
+        z = outdir / "Design-Kit-v1.0.zip"
         with zipfile.ZipFile(z) as zf:
             a = {n: zf.read(n) for n in zf.namelist()}
         (code, out), _ = self.package("design-kit", "--commit", "f" * 40)
@@ -600,7 +602,7 @@ class PackageControls(Fixture):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
         self.assertIn("licence material", out)
-        self.assertFalse((outdir / "Universal_GTM_Playbook_v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
 
     def test_missing_repository_is_rejected(self):
         inv = self.tmp / "releases.json"
@@ -631,12 +633,12 @@ class PackageControls(Fixture):
         p.write_bytes(p.read_bytes() + b" ")
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
-        self.assertFalse((outdir / "Universal_GTM_Playbook_v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
 
     def test_tampered_zip_is_detected(self):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 0, out)
-        good = outdir / "Universal_GTM_Playbook_v1.2.zip"
+        good = outdir / "Universal-GTM-Playbook-v1.2.zip"
         bad = outdir / "bad.zip"
         pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         with zipfile.ZipFile(good) as src, zipfile.ZipFile(bad, "w") as dst:
@@ -657,7 +659,7 @@ class VerifyZipControls(Fixture):
         self.out = self.tmp / "out"
         code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
         self.assertEqual(code, 0, out)
-        self.good = self.out / "Universal_GTM_Playbook_v1.2.zip"
+        self.good = self.out / "Universal-GTM-Playbook-v1.2.zip"
         self.pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         repo = json.loads((self.tmp / "releases.json").read_text())["repository"]
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT)

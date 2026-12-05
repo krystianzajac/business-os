@@ -9,7 +9,15 @@ own hash differs from the original source archive, whose packer used other
 timestamps; content integrity is proved by the package's internal manifest,
 which this script re-checks inside the finished ZIP.
 
-Usage: python3 -I scripts/package_release.py PACKAGE_ID [--out dist] [--expect-version X]
+Beside the package, at the top of the archive folder, the build adds the
+licence material and the source identification, none of them in the manifest:
+LICENSE (CC BY-SA 4.0), LICENSING.md, LICENSES/Apache-2.0.txt when the package
+holds software, and SOURCE.txt (package, version, tag, public repository,
+exact commit, which files are under which licence, and an attribution line).
+The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions), so the
+same commit always yields the same bytes.
+
+Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X]
 Writes <out>/<archive_root>.zip and <out>/<archive_root>.zip.sha256.
 """
 from __future__ import annotations
@@ -17,6 +25,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -25,26 +35,75 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate  # noqa: E402  (sibling module, standard library only)
 
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
+# Executable software, scripts and tests: Apache-2.0 (LICENSING.md). Every other file: CC BY-SA 4.0.
+SOFTWARE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".sh", ".yml", ".yaml"}
+COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
-def build(root: Path, pkg: dict, out: Path) -> Path:
+def software_files(root: Path, pkg: dict) -> list[str]:
     base = root / pkg["path"]
-    files = sorted(p for p in base.rglob("*") if p.is_file())
+    return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file() and p.suffix in SOFTWARE_SUFFIXES)
+
+
+def release_files(root: Path, pkg: dict, repository: str, commit: str) -> dict[str, bytes]:
+    """The licence material and source identification added beside the package, by archive-relative path."""
+    software = software_files(root, pkg)
+    tag = f"{pkg['id']}-v{pkg['version']}"
+    title = f"{pkg['name']} v{pkg['version']}"
+    lines = [
+        title,
+        "",
+        f"Release tag: {tag}",
+        f"Source repository: {repository}",
+        f"Commit: {commit}",
+        f"Folder in the repository: {pkg['path']}",
+        "",
+        "Licences",
+    ]
+    if software:
+        lines += ["- Apache License 2.0 (LICENSES/Apache-2.0.txt): the software, scripts and tests, which are these files:"]
+        lines += [f"    {s}" for s in software]
+        lines += ["- Creative Commons Attribution-ShareAlike 4.0 International (LICENSE): every other file, including this one."]
+    else:
+        lines += ["- Creative Commons Attribution-ShareAlike 4.0 International (LICENSE): every file. The package holds no software."]
+    lines += [
+        "LICENSING.md explains the scope. Third-party material keeps its own terms.",
+        "",
+        "Attribution",
+        f"{title}, AI Business OS project, {repository}, commit {commit}, "
+        + ("CC BY-SA 4.0 and Apache-2.0" if software else "CC BY-SA 4.0") + ". Say what you changed.",
+        "",
+        "Checking",
+        f"{pkg['manifest']} lists every file of the package. The licence files and this file are added by the release build and are not in it.",
+    ]
+    added = {
+        "LICENSE": (root / "LICENSE").read_bytes(),
+        "LICENSING.md": (root / "LICENSING.md").read_bytes(),
+        "SOURCE.txt": ("\n".join(lines) + "\n").encode("utf-8"),
+    }
+    if software:
+        added["LICENSES/Apache-2.0.txt"] = (root / "LICENSES" / "Apache-2.0.txt").read_bytes()
+    return added
+
+
+def build(root: Path, pkg: dict, out: Path, added: dict[str, bytes]) -> Path:
+    base = root / pkg["path"]
+    entries = [(p.relative_to(base).as_posix(), p.read_bytes(), 0o755 if p.stat().st_mode & 0o111 else 0o644)
+               for p in base.rglob("*") if p.is_file()]
+    entries += [(rel, data, 0o644) for rel, data in added.items()]
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"{pkg['archive_root']}.zip"
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for p in files:
-            rel = p.relative_to(base).as_posix()
+        for rel, data, mode in sorted(entries):
             info = zipfile.ZipInfo(f"{pkg['archive_root']}/{rel}", date_time=FIXED_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
-            mode = 0o755 if p.stat().st_mode & 0o111 else 0o644
             info.external_attr = (0o100000 | mode) << 16
             info.create_system = 3
-            zf.writestr(info, p.read_bytes())
+            zf.writestr(info, data)
     return target
 
 
-def verify_zip(target: Path, pkg: dict) -> list[str]:
+def verify_zip(target: Path, pkg: dict, added: dict[str, bytes]) -> list[str]:
     errs: list[str] = []
     prefix = pkg["archive_root"] + "/"
     with zipfile.ZipFile(target) as zf:
@@ -68,11 +127,17 @@ def verify_zip(target: Path, pkg: dict) -> list[str]:
                 errs.append(f"packed archive lacks {m.group(2)}")
             elif hashlib.sha256(zf.read(members[m.group(2)])).hexdigest() != m.group(1):
                 errs.append(f"packed {m.group(2)} does not match its manifest hash")
-        extra = set(members) - listed - {pkg["manifest"]}
+        for rel, data in added.items():
+            if rel not in members:
+                errs.append(f"packed archive lacks the release file {rel}")
+            elif zf.read(members[rel]) != data:
+                errs.append(f"packed release file {rel} differs from what the build added")
+        extra = set(members) - listed - {pkg["manifest"]} - set(added)
         if extra:
             errs.append(f"packed archive has unlisted entries: {sorted(extra)}")
-        if len(names) != pkg["file_count"]:
-            errs.append(f"packed archive has {len(names)} entries, expected {pkg['file_count']}")
+        expected = pkg["file_count"] + len(added)
+        if len(names) != expected:
+            errs.append(f"packed archive has {len(names)} entries, expected {expected}")
     return errs
 
 
@@ -82,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
     ap.add_argument("--out", default="dist", type=Path)
     ap.add_argument("--expect-version", help="fail unless releases.json pins this version")
+    ap.add_argument("--commit", default=os.environ.get("GITHUB_SHA"),
+                    help="the full commit the archive is built from (default: GITHUB_SHA in GitHub Actions)")
     args = ap.parse_args(argv)
     root = args.root.resolve()
     inventory = json.loads((root / "releases.json").read_text(encoding="utf-8"))
@@ -92,21 +159,37 @@ def main(argv: list[str] | None = None) -> int:
     if args.expect_version is not None and args.expect_version != pkg["version"]:
         print(f"FAIL tag version {args.expect_version} does not match pinned version {pkg['version']}")
         return 1
+    if not args.commit or not COMMIT.fullmatch(args.commit):
+        print("FAIL --commit must be the full 40-character commit the archive is built from")
+        return 2
+    repository = inventory.get("repository", "")
+    if not re.fullmatch(r"https://\S+", repository):
+        print("FAIL releases.json has no public repository address")
+        return 2
     errs = validate.check_package(root, pkg)
     if errs:
         for e in errs:
             print(f"FAIL {e}")
         return 1
     out = args.out if args.out.is_absolute() else root / args.out
-    target = build(root, pkg, out)
-    errs = verify_zip(target, pkg)
+    try:
+        added = release_files(root, pkg, repository, args.commit)
+    except OSError as exc:
+        print(f"FAIL cannot read the licence material: {exc}")
+        return 1
+    clash = sorted(rel for rel in added if (root / pkg["path"] / rel).exists())
+    if clash:
+        print(f"FAIL the package already holds {clash}; the release files would overwrite it")
+        return 1
+    target = build(root, pkg, out, added)
+    errs = verify_zip(target, pkg, added)
     if errs:
         for e in errs:
             print(f"FAIL {e}")
         return 1
     digest = validate.sha256_file(target)
     (out / f"{target.name}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8")
-    print(f"PASS {target.name} {digest} ({pkg['file_count']} files, manifest re-verified inside the ZIP)")
+    print(f"PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
     return 0
 
 

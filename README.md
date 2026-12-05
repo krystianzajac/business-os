@@ -2,7 +2,7 @@
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
-**Status: in development, in the open.** Two playbooks released earlier (the copies here are edited and not yet released in this repository) and candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
+**Status: in development, in the open.** Three packages prepared for release (Coding playbook v6.11, GTM playbook v1.2, design kit v1.0), not yet published, and candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [What we provide, what you own](docs/ecosystem/WHAT_WE_PROVIDE_WHAT_YOU_OWN.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
@@ -44,12 +44,12 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks **released** earlier, whose copies here are edited and not yet released in this repository (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
+Two playbooks prepared for release, not yet published (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
 
 | Function | Status | Start here |
 |---|---|---|
-| Coding (software delivery) | Version 6.11; v6.10 is the released one | [playbooks/coding](playbooks/coding/START_HERE.md) |
-| Go-to-market (GTM) | Version 1.2 | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
+| Coding (software delivery) | v6.11, release prepared | [playbooks/coding](playbooks/coding/START_HERE.md) |
+| Go-to-market (GTM) | v1.2, release prepared | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
 ### Candidate
@@ -76,7 +76,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 
 ## More to read
 
-- [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt.
+- [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt. Release prepared.
 - [Compatibility matrix](COMPATIBILITY_MATRIX.md) - how each release lines up with the common contract, and the known gaps.
 - [Agent contribution instructions](AGENTS.md) and [governance](GOVERNANCE.md).
 
@@ -85,11 +85,11 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 | Component | Version | Path | Status |
 |---|---|---|---|
 | Common architecture | v0.1 | `core/` | Imported, proposed standard |
-| Coding playbook | v6.11 | `playbooks/coding/` | v6.10 as imported, plus the v6.11 changes; not migrated to the common contract |
-| GTM playbook | v1.2 | `playbooks/gtm/` | v1.2 without its review records; pins common contract v0.1 |
-| Design kit | v1.0 | `design-kit/` | v1.0 without its review record |
+| Coding playbook | v6.11 | `playbooks/coding/` | Release prepared, without its review records and saved run results; not migrated to the common contract |
+| GTM playbook | v1.2 | `playbooks/gtm/` | Release prepared, without its review records; pins common contract v0.1 |
+| Design kit | v1.0 | `design-kit/` | Release prepared, without its review record |
 
-Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, its manifest's pinned SHA-256 and its file count. Changing a pin is a reviewed release change.
+Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, tag, whether it is published, its manifest's pinned SHA-256 and its file count. Release notes: [CHANGELOG.md](CHANGELOG.md). Changing a pin is a reviewed release change.
 
 ## Validation
 
@@ -120,9 +120,9 @@ The `validate` workflow runs all of these on every pull request and on `main`, w
 
 ## Release packaging
 
-`scripts/package_release.py <coding|gtm|design-kit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Output goes to `dist/` (ignored by git).
+`scripts/package_release.py <coding|gtm|design-kit> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git).
 
-The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. No release has been tagged yet.
+The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. The first release tags will be `coding-v6.11`, `gtm-v1.2` and `design-kit-v1.0`. The ZIPs are named without spaces (`Coding-Playbook-v6.11.zip`, `Universal-GTM-Playbook-v1.2.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
 
 ## Branch protection
 

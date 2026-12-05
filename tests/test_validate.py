@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -20,13 +21,15 @@ import unittest
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes"]
+COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES"]
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
 def run(fn, argv):
@@ -536,26 +539,85 @@ class RecipeCheckIsOn(Fixture):
 class PackageControls(Fixture):
     def package(self, pkg, *extra):
         out = self.tmp / "out"
+        if not any(a.startswith("--commit") for a in extra):
+            extra = ("--commit", COMMIT, *extra)
         return run(package_release.main, [pkg, "--root", str(self.tmp), "--out", str(out), *extra]), out
 
     def test_each_package_builds_and_is_deterministic(self):
-        for pkg, root_name, count in (
-            ("coding", "Coding Playbook v6.11", 99),
-            ("gtm", "Universal_GTM_Playbook_v1.2", 58),
-            ("design-kit", "Design_Kit_v1.0", 16),
+        apache = "LICENSES/Apache-2.0.txt"
+        for pkg, root_name, zip_name, count, tag, software in (
+            ("coding", "Coding Playbook v6.11", "Coding-Playbook-v6.11.zip", 99, "coding-v6.11", True),
+            ("gtm", "Universal_GTM_Playbook_v1.2", "Universal-GTM-Playbook-v1.2.zip", 58, "gtm-v1.2", True),
+            ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):
             with self.subTest(pkg=pkg):
                 (code, out), outdir = self.package(pkg)
                 self.assertEqual(code, 0, out)
-                zpath = outdir / f"{root_name}.zip"
+                zpath = outdir / zip_name
+                self.assertNotIn(" ", zip_name)
                 first = hashlib.sha256(zpath.read_bytes()).hexdigest()
                 with zipfile.ZipFile(zpath) as zf:
-                    self.assertEqual(len(zf.namelist()), count)
+                    added = ["LICENSE", "LICENSING.md", "SOURCE.txt"] + ([apache] if software else [])
+                    self.assertEqual(len(zf.namelist()), count + len(added))
                     self.assertTrue(all(n.startswith(root_name + "/") for n in zf.namelist()))
-                self.assertIn(first, (outdir / f"{root_name}.zip.sha256").read_text())
+                    for rel in ("LICENSE", "LICENSING.md", apache):
+                        if rel in added:
+                            self.assertEqual(zf.read(f"{root_name}/{rel}"), (ROOT / rel).read_bytes(), rel)
+                    self.assertEqual(f"{root_name}/{apache}" in zf.namelist(), software)
+                    source = zf.read(f"{root_name}/SOURCE.txt").decode("utf-8")
+                    for needle in (f"Release tag: {tag}", f"Commit: {COMMIT}", "Source repository: https://github.com/", "Attribution", "CC BY-SA 4.0"):
+                        self.assertIn(needle, source)
+                    self.assertEqual("Apache" in source, software)
+                self.assertEqual((outdir / f"{zip_name}.sha256").read_text(), f"{first}  {zip_name}\n")
+                self.assertFalse([p.name for p in outdir.iterdir() if " " in p.name])
                 (code, out), _ = self.package(pkg)
                 self.assertEqual(code, 0, out)
                 self.assertEqual(hashlib.sha256(zpath.read_bytes()).hexdigest(), first)
+
+    def test_commit_is_required_and_exact(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GITHUB_SHA", None)
+            for extra in ((), ("--commit", COMMIT[:12]), ("--commit", COMMIT.upper()), ("--commit", "main")):
+                code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.tmp / "o"), *extra])
+                self.assertEqual(code, 2, (extra, out))
+                self.assertIn("--commit must be", out)
+            os.environ["GITHUB_SHA"] = COMMIT
+            code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.tmp / "o")])
+            self.assertEqual(code, 0, out)
+
+    def test_another_commit_changes_only_source_txt(self):
+        (code, out), outdir = self.package("design-kit")
+        self.assertEqual(code, 0, out)
+        z = outdir / "Design-Kit-v1.0.zip"
+        with zipfile.ZipFile(z) as zf:
+            a = {n: zf.read(n) for n in zf.namelist()}
+        (code, out), _ = self.package("design-kit", "--commit", "f" * 40)
+        self.assertEqual(code, 0, out)
+        with zipfile.ZipFile(z) as zf:
+            b = {n: zf.read(n) for n in zf.namelist()}
+        self.assertEqual([n for n in a if a[n] != b[n]], ["Design_Kit_v1.0/SOURCE.txt"])
+
+    def test_missing_licence_text_is_rejected(self):
+        (self.tmp / "LICENSES/Apache-2.0.txt").unlink()
+        (code, out), outdir = self.package("gtm")
+        self.assertEqual(code, 1, out)
+        self.assertIn("licence material", out)
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
+
+    def test_missing_repository_is_rejected(self):
+        inv = self.tmp / "releases.json"
+        data = json.loads(inv.read_text())
+        del data["repository"]
+        inv.write_text(json.dumps(data))
+        (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 2, out)
+        self.assertIn("public repository address", out)
+
+    def test_release_file_clash_is_refused(self):
+        p = self.tmp / "design-kit/SOURCE.txt"
+        p.write_text("x\n")
+        (code, out), _ = self.package("design-kit")
+        self.assertEqual(code, 1, out)
 
     def test_tag_version_mismatch_is_rejected(self):
         (code, out), _ = self.package("gtm", "--expect-version", "1.3")
@@ -571,12 +633,12 @@ class PackageControls(Fixture):
         p.write_bytes(p.read_bytes() + b" ")
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
-        self.assertFalse((outdir / "Universal_GTM_Playbook_v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
 
     def test_tampered_zip_is_detected(self):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 0, out)
-        good = outdir / "Universal_GTM_Playbook_v1.2.zip"
+        good = outdir / "Universal-GTM-Playbook-v1.2.zip"
         bad = outdir / "bad.zip"
         pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         with zipfile.ZipFile(good) as src, zipfile.ZipFile(bad, "w") as dst:
@@ -585,7 +647,7 @@ class PackageControls(Fixture):
                 if info.filename.endswith("/START_HERE.md"):
                     data += b" "
                 dst.writestr(info, data)
-        errs = package_release.verify_zip(bad, pkg)
+        errs = package_release.verify_zip(bad, pkg, package_release.release_files(self.tmp, pkg, "https://example.com/r", COMMIT))
         self.assertTrue(any("START_HERE.md does not match" in e for e in errs), errs)
 
 
@@ -595,10 +657,12 @@ class VerifyZipControls(Fixture):
     def setUp(self):
         super().setUp()
         self.out = self.tmp / "out"
-        code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out)])
+        code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
         self.assertEqual(code, 0, out)
-        self.good = self.out / "Universal_GTM_Playbook_v1.2.zip"
+        self.good = self.out / "Universal-GTM-Playbook-v1.2.zip"
         self.pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
+        repo = json.loads((self.tmp / "releases.json").read_text())["repository"]
+        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"
@@ -612,20 +676,29 @@ class VerifyZipControls(Fixture):
                 dst.writestr(info, data)
             for name, data in extra:
                 dst.writestr(name, data)
-        return package_release.verify_zip(bad, self.pkg)
+        return package_release.verify_zip(bad, self.pkg, self.added)
 
     def test_good_zip_has_no_errors(self):
-        self.assertEqual(package_release.verify_zip(self.good, self.pkg), [])
+        self.assertEqual(package_release.verify_zip(self.good, self.pkg, self.added), [])
+
+    def test_missing_or_changed_release_file_is_detected(self):
+        for rel in ("LICENSE", "LICENSING.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):
+            with self.subTest(rel=rel):
+                name = f"Universal_GTM_Playbook_v1.2/{rel}"
+                errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename == name else (i, d))
+                self.assertTrue(any(f"lacks the release file {rel}" in e for e in errs), errs)
+                errs = self.rebuild(edit=lambda i, d: (i, d + b"x") if i.filename == name else (i, d))
+                self.assertTrue(any(f"release file {rel} differs" in e for e in errs), errs)
 
     def test_extra_entry_is_detected(self):
         errs = self.rebuild(extra=[("Universal_GTM_Playbook_v1.2/EXTRA.md", b"x")])
         self.assertTrue(any("unlisted entries" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 58" in e for e in errs), errs)
+        self.assertTrue(any("entries, expected 62" in e for e in errs), errs)
 
     def test_missing_entry_is_detected(self):
         errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename.endswith("/START_HERE.md") else (i, d))
         self.assertTrue(any("lacks START_HERE.md" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 58" in e for e in errs), errs)
+        self.assertTrue(any("entries, expected 62" in e for e in errs), errs)
 
     def test_entry_outside_root_is_detected(self):
         errs = self.rebuild(extra=[("../escape.md", b"x")])

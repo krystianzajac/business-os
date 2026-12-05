@@ -2,7 +2,7 @@
 
 An operating system for AI-powered businesses, in development. We aim to make autonomous teams accountable, collaborative and continuously improving, without tying a business to one AI provider or tool.
 
-**Status: in development, in the open.** Two playbooks released earlier (edited copies here, not yet released in this repository) and candidate material; no integrated release, operational authorisation or certification claim. Each business retains its own mandate, data, policies and human accountability.
+**Status: in development, in the open.** Two playbooks (Coding v6.11, GTM v1.2) and the design kit v1.0 prepared for release, and candidate material; no integrated release, operational authorisation or certification claim. Each business retains its own mandate, data, policies and human accountability.
 
 ## What lives where
 

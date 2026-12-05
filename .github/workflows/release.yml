@@ -104,6 +104,8 @@ jobs:
           PKG: ${{ needs.build.outputs.package }}
           VER: ${{ needs.build.outputs.version }}
         run: |
+          sum="$(cd dist && ls -- *.zip.sha256)"
+          case "$PKG" in gtm) man=SHA256SUMS.txt ;; *) man=MANIFEST.sha256 ;; esac
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "$PKG v$VER" \
-            --notes "Standalone $PKG v$VER package built from $GITHUB_SHA. The ZIP holds the package's own manifest; verify with shasum -a 256 -c inside the unpacked folder. Draft until a maintainer publishes it."
+            --notes "Standalone $PKG v$VER package built from $GITHUB_SHA. To check it, download the ZIP and $sum into one folder and run: shasum -a 256 -c $sum. Then unpack the ZIP and, inside its folder, run: shasum -a 256 -c $man. Draft until a maintainer publishes it."

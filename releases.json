@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "note": "Pinned inventory of the released packages held in this repository. Changing a pin is a deliberate, reviewed release change, never a way to make validation pass.",
+  "note": "Pinned inventory of the released packages held in this repository. Changing a pin is a deliberate, reviewed release change, never a way to make validation pass. Status 'release prepared' means the content is pinned for the named tag; published turns true, with the date, only after the GitHub release is published and its assets checked.",
+  "repository": "https://github.com/krystianzajac/business-os",
   "core": {
     "path": "core/COMMON_ARCHITECTURE.md",
     "version": "0.1",
@@ -19,8 +20,8 @@
       "manifest": "MANIFEST.sha256",
       "manifest_sha256": "f784bf60a295c562d8c55adb78feccb7126538ee12ff2eeb449acca88b171acf",
       "file_count": 99,
-      "status": "released",
-      "release_date": "2026-12-05",
+      "status": "release prepared",
+      "published": false,
       "tag": "coding-v6.11",
       "archive_root": "Coding Playbook v6.11",
       "offline_tests": [
@@ -35,8 +36,8 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "b0eeaead40a7993d0be67a8fc85136deaa28ada9f230c86b5fa26e77ac63c4d3",
       "file_count": 58,
-      "status": "released",
-      "release_date": "2026-12-05",
+      "status": "release prepared",
+      "published": false,
       "tag": "gtm-v1.2",
       "archive_root": "Universal_GTM_Playbook_v1.2",
       "offline_tests": [
@@ -52,8 +53,8 @@
       "manifest": "MANIFEST.sha256",
       "manifest_sha256": "b275c2b245eb42dce414a821920584608db7cb08dce22bf500019414e387e92c",
       "file_count": 16,
-      "status": "released",
-      "release_date": "2026-12-05",
+      "status": "release prepared",
+      "published": false,
       "tag": "design-kit-v1.0",
       "archive_root": "Design_Kit_v1.0",
       "offline_tests": []

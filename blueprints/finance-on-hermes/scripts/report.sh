@@ -130,13 +130,18 @@ grep -rhE '^(entity|title):' "$K/../records" | sed 's/^[a-z]*: *//; s/^"//; s/"$
 grep -rhoE '[A-Z]+-ONLY-MARKER-[a-z]+' "$K/../records" | while IFS= read -r v; do deny record "$v"; done
 
 (cd "$NEW" && shasum -a 256 ./*.txt | sed 's|  \./|  |' > SHA256SUMS)
-chmod 0400 "$NEW"/*; chmod 0500 "$NEW"                 # a read-only snapshot; the scan reads only that
+# A folder is renamed only while it is writable: some macOS versions (15 on CI) refuse to rename a read-only one.
+chmod 0400 "$NEW"/*
 if [ -n "$missing" ]; then
-  mv "$NEW" "$BAD"
+  mv "$NEW" "$BAD"; chmod 0500 "$BAD"
   stop "INCOMPLETE: could not read, or cannot screen (under 4 characters), the expected credentials:$missing. The bundle stays local at $BAD; nothing is offered"
 fi
+chmod 0500 "$NEW"                                      # a read-only snapshot; the scan reads only that
 if python3 -I "$K/bundlecheck.py" "$NEW" "$DENY" "$(echo $need | tr ' ' ',')"; then
-  mv "$NEW" "$OUT"
+  chmod 0700 "$NEW"; mv "$NEW" "$OUT"; chmod 0500 "$OUT"
+  # Scanned again where it is offered, read-only once more: what is offered is exactly what passed.
+  python3 -I "$K/bundlecheck.py" "$OUT" "$DENY" "$(echo $need | tr ' ' ',')" > /dev/null \
+    || { chmod -R u+w "$OUT"; rm -rf "$OUT"; stop "the bundle failed its second scan after the move and was deleted; nothing is offered"; }
   cat "$OUT/versions.txt" "$OUT/results.txt"
   echo "SCREENED:${need:- nothing (no stage recorded)}"
   echo "Read-only. The operator reads every file, then copies only this bundle to the business's own private store, for its own owner (never to Business OS):"

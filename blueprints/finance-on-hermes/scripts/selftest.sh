@@ -144,6 +144,14 @@ EOF
 #!/bin/sh
 echo "nohup $*" >> "$FA_TEST_ROOT/state/log"; echo $$ > "$FA_TEST_ROOT/state/nohup.pid"; exit 1
 EOF
+  mk mv <<'EOF'
+#!/bin/sh
+# As macOS 15 does: renaming a folder that is not writable is refused. Everything else is the real mv.
+if [ $# = 2 ] && [ -d "$1" ] && [ ! -L "$1" ] && [ ! -w "$1" ]; then
+  echo "mv $*" >> "$FA_TEST_ROOT/state/mv-refused"; echo "mv: rename $1 to $2: Permission denied" >&2; exit 1
+fi
+exec /bin/mv "$@"
+EOF
   for c in uv nc defaults pkill colima; do printf '#!/bin/sh\necho "%s $*" >> "$FA_TEST_ROOT/state/log"; exit 1\n' "$c" | mk "$c"; done
   : > "$S/log"; : > "$S/ps"
   PATH=$T/stub:$ORIGPATH
@@ -292,6 +300,8 @@ printf 'RESULT L1-provider PASS finished answer through the proxy\n' > "$T/paste
 kk report.sh "$T/pasted"; r=$?
 check "6m report.sh builds a clean read-only bundle of exactly the allowlisted files" sh -c "[ $r = 0 ] && \
   [ \"\$(LC_ALL=C ls '$OPS/report-back' | tr '\n' ' ')\" = 'SHA256SUMS hashes.txt results.txt versions.txt ' ] && [ ! -w '$OPS/report-back/results.txt' ]"
+mkdir "$T/ro"; chmod 0500 "$T/ro"; mv "$T/ro" "$T/ro2" 2> /dev/null; r=$?; chmod 0700 "$T/ro"
+check "6m2 the mv stub refuses to rename a read-only folder, as macOS 15 does" sh -c "[ $r = 1 ] && [ -d '$T/ro' ] && [ ! -e '$T/ro2' ]"
 check "6n the bundle keeps check IDs and statuses only, never their details or the provider host" \
   sh -c "grep -qx 'RESULT L1-provider PASS' '$OPS/report-back/results.txt' && ! grep -rq 'finished answer\|selftest.invalid' '$OPS/report-back'"
 check "6o the private deny list is removed after the scan" test ! -e "$OPS/private/deny-list"

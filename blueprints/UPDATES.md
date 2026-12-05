@@ -6,6 +6,16 @@ Only the newest entry for a Blueprint says whether it is **Ready to run** or **N
 
 **Tree** is the exact content to take: the Git tree ID of the Blueprint folder. A commit holds it when `git rev-parse <commit>:<Blueprint>` prints that ID.
 
+## UPD-0002
+
+- **Date:** 2026-12-05
+- **Blueprint:** `blueprints/finance-on-hermes`
+- **Version:** 13
+- **Status:** Ready to run
+- **Changed:** `scripts/report.sh` now renames the report-back folder only while it is writable, then locks it and scans it again where it is offered; macOS 15 refused to rename the read-only folder, so the bundle was never offered. The selftest emulates that refusal (218 checks).
+- **Do:** Take this tree instead of UPD-0001's. Run the selftest from a clean snapshot first; it must end `SELFTEST PASS 218/218`.
+- **Tree:** `4a1cb098ca2471478dbda8c22ddcbe687bce6c44`
+
 ## UPD-0001
 
 - **Date:** 2026-12-05

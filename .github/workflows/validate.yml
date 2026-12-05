@@ -26,8 +26,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Python version
-        run: python3 --version
+      # Node.js runs the candidate playbooks' own checks (standard library only). Pinned: the version tested locally.
+      - name: Set up Node.js 26.13.1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.13.1"
+
+      - name: Python and Node.js versions
+        run: |
+          python3 --version
+          test "$(node --version)" = "v26.13.1"
 
       - name: Manifests, pinned hashes, core copies and pattern scan
         run: python3 -I -B scripts/validate.py
@@ -46,6 +54,25 @@ jobs:
         run: |
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/reference_checks.py"
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/control_plane_checks.py"
+
+      # Candidates: not released, not certified. Each manifest is checked against the complete file list; the pinned
+      # common contract is not published, so the result is "content checks only, compatibility not asserted".
+      - name: Candidate playbooks, manifests and file lists
+        run: python3 -I -B scripts/check_candidate.py --all
+
+      - name: Candidate playbooks, own offline checks (empty environment)
+        working-directory: ${{ runner.temp }}
+        env:
+          PB: ${{ github.workspace }}/playbooks
+        run: |
+          NODE="$(command -v node)"
+          run() { env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" "$@"; }
+          run "$PB/customer-experience/reference_checks.mjs"
+          run "$PB/customer-experience/reference_checks.mjs" --package
+          for d in executive-management finance it-cybersecurity legal-compliance people-culture; do run "$PB/$d/policy_model.js"; done
+          for d in operations project-management; do run "$PB/$d/reference_checks.js"; done
+          run "$PB/quality-management/policy-model.js"
+          run "$PB/quality-management/check-package.js"
 
       - name: Release packages build and re-verify
         run: |

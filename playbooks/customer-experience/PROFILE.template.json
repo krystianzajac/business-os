@@ -1,0 +1,142 @@
+{
+  "version": "1.0-candidate",
+  "common": {
+    "version": "0.2-candidate",
+    "commit": "revision 2026-11-28"
+  },
+  "entity": null,
+  "tenant": null,
+  "environment": null,
+  "jurisdiction": null,
+  "business_models": [],
+  "owners": {
+    "cx": null,
+    "relationship": null,
+    "relationship_deputy": null,
+    "finance": null,
+    "ops": null,
+    "quality": null,
+    "engineering": null,
+    "product": null,
+    "it_security": null,
+    "legal": null,
+    "pm": null,
+    "executive": null,
+    "privacy": null,
+    "incident_primary": null,
+    "incident_backup": null,
+    "independent_reviewer": null
+  },
+  "authority_register": null,
+  "policy_epoch_source": null,
+  "systems": {
+    "cases": null,
+    "crm": null,
+    "kb": null,
+    "incident": null,
+    "telemetry": null,
+    "ledger": null,
+    "stock": null,
+    "qms": null,
+    "engineering": null,
+    "pm": null
+  },
+  "coverage": {
+    "timezone": null,
+    "staffed_hours": null,
+    "emergency_route": null,
+    "backup_route": null,
+    "verified": false
+  },
+  "policy_refs": {
+    "entitlement": null,
+    "sla": null,
+    "complaint": null,
+    "warranty": null,
+    "privacy": null,
+    "contact": null,
+    "remote_action": null,
+    "retention": null,
+    "security": null
+  },
+  "limits": {
+    "route_cost_minor": null,
+    "business_cost_minor": null,
+    "currency": null,
+    "attempts": null,
+    "query_rate": null,
+    "query_window": null,
+    "contact_frequency": null,
+    "concurrency": null
+  },
+  "routes": {
+    "R1": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R2": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R3": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R4": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R5": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R6": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R7": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R8": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R9": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    }
+  },
+  "remote_command_allowlist": [],
+  "scheduler": null,
+  "watchdog": null,
+  "independent_stop": null,
+  "host_reboot": false
+}

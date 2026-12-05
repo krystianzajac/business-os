@@ -1,0 +1,209 @@
+{
+  "version": "1.0-candidate",
+  "common_candidate_commit": "revision 2026-11-28",
+  "status": "UNAPPROVED",
+  "external_actions_enabled": false,
+  "default_mode": "DISABLED/SHADOW",
+  "autonomy": "L0",
+  "entity": null,
+  "tenant": null,
+  "environment": null,
+  "jurisdictions": [],
+  "base_currency": null,
+  "accounting_policy_ref": null,
+  "qualified_adviser_ref": null,
+  "authenticated_mandate_ref": null,
+  "policy_epoch_ref": null,
+  "revocation_ref": null,
+  "systems": {
+    "ledger": null,
+    "bank": null,
+    "commitments": null,
+    "crm": null,
+    "contracts": null,
+    "payroll": null,
+    "board": null,
+    "data_room": null
+  },
+  "owners": {
+    "finance": null,
+    "lead": null,
+    "controller": null,
+    "approvers": [],
+    "payment_maker": null,
+    "payment_checker": null,
+    "reconciler": null,
+    "da": null,
+    "verifier": null,
+    "it": null,
+    "legal": null,
+    "people": null,
+    "relationship": null,
+    "incident_backup": null
+  },
+  "caps": {
+    "company": null,
+    "entity": null,
+    "route": null,
+    "tool": null,
+    "materiality": null,
+    "cash_floor": null,
+    "fx_bound": null
+  },
+  "routes": {
+    "R01": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R02": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R03": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R04": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R05": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R06": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R07": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R08": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R09": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R10": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R11": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R12": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    }
+  },
+  "one_signer_route": {
+    "enabled": false,
+    "enablement_decision_ref": null,
+    "enabled_by": null,
+    "enabler_role": null,
+    "allowed_enabler_roles": ["independent_board_member", "qualified_finance_owner", "external_adviser"],
+    "issued": null,
+    "expiry": null,
+    "max_term_months": 3,
+    "scope": {
+      "entity": null,
+      "bank_account": null,
+      "payment_types": []
+    },
+    "named_roles": {
+      "owner": null,
+      "maker": null,
+      "preparer": null,
+      "verifier": null,
+      "reconciler": null,
+      "exception_reviewer": null
+    },
+    "caps_minor_units": {
+      "per_payment": 0,
+      "per_run": 0,
+      "period_aggregate": 0,
+      "per_beneficiary_period": 0
+    },
+    "currency": null,
+    "rolling_period_business_days": 0,
+    "reconciliation_deadline_business_days": 0,
+    "beneficiary_cooling_off_business_days": 10,
+    "unusual_payment": {
+      "first_payment_to_payee": true,
+      "recent_max_lookback_months": 12,
+      "above_recent_max_tolerance_percent": 0
+    }
+  },
+  "optional": {
+    "fundraising": false,
+    "debt_grants": false,
+    "multi_entity": false
+  },
+  "scheduler": {
+    "enabled": false,
+    "trigger_ref": null,
+    "heartbeat_ref": null,
+    "coverage": null,
+    "loop_limits": null
+  },
+  "data_policy": {
+    "classification_ref": null,
+    "retention_ref": null,
+    "approved_providers": [],
+    "cross_entity_sharing": false
+  },
+  "independent_stop_ref": null,
+  "host_reboot_enabled": false
+}

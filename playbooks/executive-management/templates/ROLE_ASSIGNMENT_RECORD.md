@@ -1,0 +1,207 @@
+# Agent role assignment record
+
+## Purpose
+
+An agent role assignment record documents who (which agent runtime) fills a logical role, on what criteria, on what evidence, and who decided. It is the working artefact of route E06 (../ROUTES.md) and implements ADR-027: People recommends on qualification evidence, IT provisions identity, Executive decides within mandate, and accountable human roles are founder decisions. People owns the role register; IT owns the identity directory; the two are linked by principal ID.
+
+The record exists to stop three failures: assigning a role to a runtime that cannot actually do it (for example a session-only runtime given an unattended daily sweep); blaming an agent for a platform limit; and moving the goalposts during an improvement period. It does this by fixing the criteria before anyone looks at the evidence, separating platform limits from execution shortfalls, and recording a human or in-mandate decision on that evidence.
+
+A previous holder of a role may become the reviewer of its successor's output. That uses existing knowledge, gives independent checking, and keeps the separation between doer and checker.
+
+The record grants nothing. Authority comes from IT provisioning against the protected authority record; the new holder gets provisioned authority, never inherited authority.
+
+## When to use (and when not)
+
+Use it when:
+
+- setting up the Executive function or any function's agent roles;
+- a role is vacant, stalled or missing its criteria for a whole evidence window;
+- a runtime's capability changes (new wake mode, lost connector, persistence change);
+- moving a role between runtimes, including swaps with identical permissions.
+
+Do not use it:
+
+- for any human role or employment matter. That is People and a human decision, never an agent (../CORE_RULES.md rule 10);
+- to let an agent assign or promote itself;
+- to widen permissions without an owner decision and IT. A record for a permission-widening change is a proposal until both exist;
+- to judge performance on criteria written after the evidence was seen.
+
+## Inputs and evidence
+
+| Input | Where it usually lives | Minimum useful amount |
+|---|---|---|
+| Role definition: outcomes, criteria, evidence window | People role register | Current revision |
+| Required capabilities: wake mode, connectors, persistence, scopes | Role definition | Explicit list |
+| Candidate runtime's verified capability | IT capability register (../DEPLOYMENT.md) | Verified, dated |
+| Performance evidence | PM board, decision log, review records | The fixed window |
+| Qualification evidence and People recommendation | People qualification record | One recommendation |
+| Current holder's pending work, leases and identity | IT directory, PM board | Full list |
+| Authority record for the role's permissions | Protected authority record | Revision |
+
+## Template
+
+### 1. Role and criteria (fixed before evidence is reviewed)
+
+| Field | Value |
+|---|---|
+| Record ID | [RAR-YYYY-NNN] |
+| Logical role | |
+| Role register revision | |
+| Outcomes the role must deliver | |
+| Criteria and thresholds | [measurable, with denominator] |
+| Evidence window | [start] to [end] |
+| Criteria frozen on | [date, before the window's evidence is read] |
+| Required capabilities | [wake mode EVENT / SCHEDULED / SESSION / HUMAN_ASSISTED; connectors; persistence; read and write scope] |
+| Permissions class | [identical to current holder / widened / narrowed] |
+
+### 2. Trigger and diagnosis
+
+| Field | Value |
+|---|---|
+| Trigger | [setup / vacancy / stall / missed criteria / capability change] |
+| Evidence summary | [figures with source, as-of, denominator] |
+| Diagnosis | [PLATFORM_LIMIT / EXECUTION_SHORTFALL / NOT_YET_KNOWN] |
+| Reasoning | |
+
+Platform limit: the runtime cannot do what the role requires. Fix the capability with IT or reassign; record no fault. Execution shortfall: the runtime can, but did not. Open an improvement period with criteria frozen at its start and interim cover; changing the criteria restarts the period.
+
+### 3. Candidates
+
+| Runtime (principal ID) | Verified capability match | Gaps | People recommendation | Cost per period |
+|---|---|---|---|---|
+
+### 4. Decision
+
+| Field | Value |
+|---|---|
+| Decision | [assign / retain / reassign / improvement period / no change] |
+| Decided by | [Executive Lead within mandate (identical permissions) / owner plus IT (widened) / People and human (any human role)] |
+| Authority reference | [AUTH-NNN] |
+| Decision log ID | [DEC-YYYY-NNN] |
+| Effective date | |
+| DA challenge | [findings and disposition] |
+
+### 5. Transition
+
+| Step | Owner | Done (date) |
+|---|---|---|
+| Outgoing identity, leases and sessions revoked | IT | |
+| Pending work reconciled and reassigned | Executive Lead | |
+| New identity provisioned with role permissions only | IT | |
+| Read-back of new scope and denial test | IT | |
+| Previous holder's new role, if any (for example reviewer) | Executive Lead | |
+| First output checked by reviewer | Reviewer | |
+| Next review date | | |
+
+Open decisions and next actions:
+
+| # | Decision or action | Owner | What it unblocks | Status (OPEN, PENDING approval, DONE) |
+|---|---|---|---|---|
+
+## How an agent runs it
+
+1. **Confirm the trigger and role** against the People role register. If the role is a human role, stop and route to People: that scope limit is not a missing prerequisite and the next step does not relax it.
+2. **If prerequisites are missing.** If any of these is missing (a current role definition, approved criteria, a verified capability entry for a candidate runtime, the People qualification recommendation, the current holder's pending work list or the authority record revision), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the record, with the action, an owner and what it unblocks. Unverified capability is recorded as NOT_YET_KNOWN, never as a match. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+3. **Freeze criteria first.** Copy the current criteria into section 1 with today's date before reading the evidence window. If none exist, draft criteria marked PROPOSED and get them approved; do not read or assess the evidence window until they are approved and frozen.
+4. **Gather evidence read-only** from the board, decision log, review records and IT capability register.
+5. **Diagnose cause.** Compare required against verified capability. A mismatch is a platform limit; record no fault.
+6. **List candidates** whose verified capability fits. Ask People for a qualification recommendation.
+7. **Check permissions.** Identical permissions: within the Lead's mandate. Widened: owner decision plus IT. Any human: People and a human.
+8. **Challenge.** Send to the Devil's Advocate.
+9. **Decide or queue.** Decide in-mandate cases and log them; otherwise queue one decision-ready item.
+10. **Run the transition** with IT: revoke, reconcile, provision, read back. The new holder starts only after read-back.
+11. **Use the previous holder well.** Where useful and independent, propose the previous holder as reviewer of the new holder's output.
+12. **What the agent may do alone.** Draft criteria, gather evidence, diagnose, list candidates, decide identical-permission swaps on fixed criteria within mandate, reconcile pending work.
+13. **What the agent may not do alone.** Assign itself or promote itself, change criteria during a window, widen any permission, provision or revoke identities (IT does), or touch any human role.
+14. **Decisions that stay with the human owner.** Any change that widens permissions or autonomy; accountable roles; any human role or employment consequence (with People); disputes over a diagnosis.
+
+## Quality checklist
+
+A first draft must pass every draft quality item. Adoption gates stay open until the output is adopted, and nothing is used or published while any gate is open. A field marked Unknown, with how and from whom the answer will be obtained, passes draft quality; an invented value never does.
+
+### Draft quality (a first draft must pass these)
+
+- [ ] Criteria were frozen and dated before the evidence window was assessed, or are marked PROPOSED and no evidence has been assessed against them.
+- [ ] Criteria are measurable with a denominator.
+- [ ] Required capabilities list wake mode, connectors, persistence and scope.
+- [ ] Evidence figures have source, as-of and denominator.
+- [ ] Diagnosis distinguishes platform limit from execution shortfall, with reasoning.
+- [ ] No fault is recorded for a platform limit.
+- [ ] The decider named matches the permissions class.
+- [ ] No agent assigned itself.
+- [ ] Missing prerequisites, pending approvals and open questions are listed under "Open decisions and next actions", each with an owner.
+
+### Adoption gates (before the output is used or published)
+
+- [ ] Criteria written for this record are approved before any assessment.
+- [ ] People's recommendation is recorded.
+- [ ] Devil's Advocate findings are recorded and closed or accepted by the decider.
+- [ ] The decision is logged with its authority reference, by the decider the permissions class requires.
+- [ ] Revocation, reconciliation, provisioning and read-back are all done, by IT where IT owns the step, before the new holder starts.
+- [ ] A next review date is set.
+
+## Worked example
+
+*Fictional example. Fernhill and all roles, figures and references below are invented for illustration.*
+
+### 1. Role and criteria
+
+| Field | Value |
+|---|---|
+| Record ID | RAR-2026-007 |
+| Logical role | Exception sweep owner (Executive) |
+| Role register revision | PRR-2026.3 |
+| Outcomes | A clean or exception report every business day by 07:30 |
+| Criteria | Report delivered by 07:30 on at least 95% of business days; no missed exception later found by the weekly review |
+| Evidence window | 2 Nov to 27 Nov 2026 (20 business days) |
+| Criteria frozen on | 1 Nov 2026 |
+| Required capabilities | SCHEDULED wake mode; read access to PM board and decision queue; persistence of last sweep state; no write except exception notes |
+| Permissions class | Identical to current holder |
+
+### 2. Trigger and diagnosis
+
+| Field | Value |
+|---|---|
+| Trigger | Missed criteria |
+| Evidence | Report by 07:30 on 9 of 20 business days (45%), PM board timestamps, 27 Nov. When the report ran, no exceptions were missed (4 weekly reviews) |
+| Diagnosis | PLATFORM_LIMIT |
+| Reasoning | Current runtime is SESSION-only; it ran only when a human opened a session, usually after 08:00. Output quality was fine when it ran |
+
+### 3. Candidates
+
+| Runtime | Match | Gaps | People recommendation | Cost |
+|---|---|---|---|---|
+| Runtime A (current) | No: SESSION only | No scheduler | Retain for other work | n/a |
+| Runtime B | Yes: SCHEDULED verified by IT, 24 Nov (IT capability register) | None | Recommend (qualification record PQR-2026-012) | Within existing envelope FIN-RES-014, Finance confirmed |
+
+### 4. Decision
+
+Reassign to Runtime B. Decided by the Executive Lead within mandate (identical permissions), AUTH-014, logged as DEC-2026-055 on 1 Dec 2026, effective 7 Dec 2026. DA challenge: "Is Runtime B's scheduler independent of the same host?" IT confirmed separate scheduler host; closed.
+
+### 5. Transition
+
+| Step | Owner | Done (date) |
+|---|---|---|
+| Outgoing identity, leases and sessions revoked | IT | Runtime A's sweep lease revoked, 4 Dec 2026 |
+| Pending work reconciled and reassigned | Executive Lead | One open exception note moved to Runtime B, 4 Dec 2026 |
+| New identity provisioned with role permissions only | IT | Runtime B, 4 Dec 2026 |
+| Read-back of new scope and denial test | IT | Passed (write to decision answers refused), 4 Dec 2026 |
+| Previous holder's new role | Executive Lead | Runtime A reviews the sweep output for four weeks, sampling two reports a week |
+| First output checked by reviewer | Runtime A | 7 Dec 2026: PASS |
+| Next review date | Executive Lead | 29 Jan 2027 |
+
+Honest gap: the daily sweep stays marked NOT AUTOMATED in the operating rhythm until the scheduler has run for one full evidence window; the qualification so far covers three days.
+
+| # | Decision or action | Owner | What it unblocks | Status |
+|---|---|---|---|---|
+| 1 | Confirm a full 20-business-day window of scheduled runs, then remove the NOT AUTOMATED marking | Executive Lead | Operating rhythm automation status | OPEN, check 29 Jan 2027 |
+
+## Common mistakes
+
+- **Writing criteria after looking at performance.** Then the decision is a judgement wearing a measurement.
+- **Calling a platform limit a performance problem.** The fix is capability or reassignment, with no fault.
+- **Inherited authority.** The new holder must be provisioned, not handed the old credentials.
+- **Starting the new holder before read-back.** Unverified scope is assumed scope.
+- **Self-assignment.** An agent nominating itself for a role it then fills.
+- **Treating a human role like an agent role.** Human roles go to People and a human.
+- **Discarding the previous holder.** As reviewer, it often catches what the new holder misses.

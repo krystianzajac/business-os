@@ -1,0 +1,174 @@
+{
+  "version": "1.0-candidate",
+  "common_pin": "revision 2026-11-28",
+  "entity": null,
+  "tenant": null,
+  "environment": null,
+  "jurisdiction": null,
+  "overlay_authenticated_ref": null,
+  "mandate_ref": null,
+  "external_writes_enabled": false,
+  "scheduler_enabled": false,
+  "host_reboot_enabled": false,
+  "modules": {
+    "manufacturing": false,
+    "warehouse": false,
+    "international": false,
+    "field": false,
+    "returns": false
+  },
+  "systems": {
+    "tasks": null,
+    "stock": null,
+    "purchasing": null,
+    "capacity": null,
+    "qms": null,
+    "finance": null,
+    "crm": null,
+    "cx": null,
+    "contracts": null,
+    "identity": null
+  },
+  "owners": {
+    "ops": null,
+    "instructor": null,
+    "approvers": [],
+    "quorum": null,
+    "quality": null,
+    "finance": null,
+    "legal": null,
+    "relationship": null,
+    "qualified_field": null,
+    "security": null,
+    "privacy": null,
+    "incident": null,
+    "after_hours": null,
+    "work_packages": []
+  },
+  "limits": {
+    "currency": null,
+    "per_action": null,
+    "aggregate": null,
+    "fx_buffer": null,
+    "provider_hard_bound": null,
+    "attempts": null,
+    "time": null,
+    "agent_cost": null
+  },
+  "policies": {
+    "retention": null,
+    "classification": null,
+    "trade": null,
+    "site_safety": null,
+    "stock_buffer": null,
+    "promise": null,
+    "count_tolerance": null,
+    "match_tolerance": null
+  },
+  "loops": {
+    "triggers": [],
+    "coverage": null,
+    "escalation_sla": null
+  },
+  "routes": {
+    "O01": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O02": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O03": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O04": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O05": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O06": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O07": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O08": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O09": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O10": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O11": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    }
+  }
+}

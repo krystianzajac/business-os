@@ -1,0 +1,13 @@
+# Changelog
+
+Releases of the packages in this repository. Each package keeps its own detailed history in its own CHANGELOG.md; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
+
+## 5 December 2026 - first releases
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 6.11 | `coding-v6.11` | 99 |
+| Universal GTM playbook | 1.2 | `gtm-v1.2` | 58 |
+| Design kit | 1.0 | `design-kit-v1.0` | 16 |
+
+The first releases from this repository. Each is a standalone ZIP of the package folder with its own manifest. Review records and saved run results are not included; see [KNOWN_LIMITS.md](KNOWN_LIMITS.md). The ten candidates are not released.

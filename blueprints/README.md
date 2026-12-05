@@ -1,0 +1,13 @@
+# Blueprints (candidate)
+
+A Blueprint is a department ready to set up: scripts, invented records, acceptance checks and a full rollback, with one START-HERE file to follow.
+Each business runs it on its own machine, under its own authority; Business OS never logs in to, reads or changes that setup.
+
+**Every Blueprint here is a candidate: not released, not certified**, and none grants authority. See [KNOWN_LIMITS.md](../KNOWN_LIMITS.md).
+
+| Blueprint | Version | Start here |
+|---|---|---|
+| Finance on Hermes, stage 1 | 13 | [finance-on-hermes/START-HERE.md](finance-on-hermes/START-HERE.md) |
+
+- [UPDATES.md](UPDATES.md): the feed of changes, newest first. Check it before adopting anything.
+- [ADOPTER-AGENT.md](ADOPTER-AGENT.md): the instructions a business's own Claude Code follows to pick up changes.

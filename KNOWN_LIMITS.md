@@ -17,6 +17,15 @@ The candidate functions are back, as candidates: nine department playbooks (`pla
 - Their own checks (synthetic policy models, package checks and manifests with complete file lists) run in the `validate` workflow on Node.js 26.13.1. They test each playbook's model, not live enforcement. The GTM v1.3 templates have no policy model, manifest or checks of their own.
 - Commit references, private record IDs and paths into the earlier private repository were replaced with plain descriptions; contract revisions are named by date. Each change log names the private source revision it was copied from, by date. Field inputs from the founder's own practice are described, not identified.
 
+One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, version 13), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
+
+- It was cleared by an independent adversarial review for a first Stage 1 run with invented records only. It has not yet run on a real machine: every live check (egress lock, sign-in, acceptance, teardown) is unproven until a business runs it.
+- It targets macOS only. CI runs its offline selftest on a macOS runner, where every system command is a stub; the selftest proves the scripts' safety logic, not the live system.
+- It was copied byte for byte from its private record, apart from the candidate banner and status line at the top of START-HERE.md, the report-back wording (START-HERE sections 2 and 7, the last prompt of `scripts/report.sh`), and a PDF copy of START-HERE left out. It still names a handover, trials and a runtime contract that are not public, and says "the pilot business" and "the Studio" for the machine it was written for; any business can follow it.
+- Its section 7 builds a report-back bundle. That bundle is for the business's own owner and private store: an adopter sends nothing to Business OS ([blueprints/ADOPTER-AGENT.md](blueprints/ADOPTER-AGENT.md)).
+- `blueprints/UPDATES.md` names each change by an entry id and the folder's Git tree ID; `scripts/check_updates.py` keeps old entries unchanged and requires an entry for every tree change. Release tags for Blueprints do not exist yet.
+- The scan's one exception, the public resolver address `1.1.1.1`, is a probe target the kit's egress checks expect to be refused.
+
 ## The first releases (prepared, not yet published)
 
 Three packages are prepared for release from this repository: the Coding playbook v6.11 (tag `coding-v6.11`), the Universal GTM playbook v1.2 (`gtm-v1.2`) and the design kit v1.0 (`design-kit-v1.0`). Each release is a ZIP built by `scripts/package_release.py` from the package folder exactly as committed, under its original top-level folder name, with the package's own manifest. `releases.json` marks each `release prepared`, with `published` false until its GitHub release is published and its assets checked.

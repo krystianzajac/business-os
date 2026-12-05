@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES"]
+COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -212,6 +212,11 @@ class ScanControls(Fixture):
     def test_worktree_git_pointer_file_is_not_scanned(self):
         (self.tmp / ".git").write_text("gitdir: /Users/" + "alexsmith/repo/.git/worktrees/x\n")
         code, out = self.validate()
+        # The broken pointer stops the Blueprint mode check (it fails closed), but the scan never reads the pointer.
+        self.assertIn("blueprints: cannot list tracked files with git", out)
+        self.assertNotIn("home-directory", out)
+        shutil.rmtree(self.tmp / "blueprints")
+        code, out = self.validate()
         self.assertEqual(code, 0, out)
 
     def test_file_named_like_a_skipped_directory_is_still_scanned(self):
@@ -227,6 +232,19 @@ class ScanControls(Fixture):
         self.plant("host 192.0.2.10 and 127.0.0.1")
         code, out = self.validate()
         self.assertEqual(code, 0, out)
+
+    def test_public_probe_target_passes_but_a_neighbour_is_rejected(self):
+        self.plant("probe https://1.1.1.1 must be refused")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        self.plant("host 1.1.1." + "2")
+        self.assertRejected("contains an IPv4 address")
+
+    def test_blueprints_are_scanned(self):
+        planted = self.tmp / "blueprints" / "finance-on-hermes" / "PLANTED.md"
+        planted.write_text("see /Users/" + "alexsmith/notes.txt and someone@" + "realcompany.co.uk\n")
+        self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a personal home-directory path")
+        self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a non-example email address")
 
     def test_binary_file_is_rejected(self):
         (self.tmp / "core/blob.bin").write_bytes(b"\x00\x01\x02")

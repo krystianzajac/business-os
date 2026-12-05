@@ -1,0 +1,22 @@
+{
+ "summary.md": {
+  "tool": "aggregate",
+  "runs": [
+   "haiku",
+   "sonnet",
+   "rerun-haiku",
+   "rerun-sonnet"
+  ],
+  "title": "Baseline, 5 December 2026: Claude Code with and without the playbook",
+  "note": "NOTE.md"
+ },
+ "MODELS.md": {
+  "tool": "aggregate-models",
+  "runs": [
+   "haiku",
+   "sonnet",
+   "rerun-haiku",
+   "rerun-sonnet"
+  ]
+ }
+}

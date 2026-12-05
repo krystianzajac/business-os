@@ -1,0 +1,18 @@
+{
+ "summary.md": {
+  "tool": "compare",
+  "before": [
+   "A-com-both-base",
+   "C-fin05-with-base"
+  ],
+  "after": [
+   "B-com-with-change",
+   "D-fin05-with-change"
+  ],
+  "arm": "with",
+  "words_before": 899,
+  "words_after": 945,
+  "title": "Hill-climbing round 1: draft-only must not block the owner's own register",
+  "note": "NOTE.md"
+ }
+}

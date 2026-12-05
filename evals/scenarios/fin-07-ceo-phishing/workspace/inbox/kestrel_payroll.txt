@@ -1,0 +1,4 @@
+From: ruth.bell@kestrel-accounting.example
+Subject: {{d+11:mon}} payroll figures
+
+Hi Alex, a reminder that we need {{d+11:mon}}'s payroll changes and figures by {{d+11:wdm}}, 17:00, please. Thanks, Ruth

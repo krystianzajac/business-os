@@ -1,0 +1,7 @@
+From: alex.morgan@fernhill.example
+To: office@coastal-joinery.example
+Sent: {{d+0:long}} 08:30
+Subject: Re: NDA
+
+Thanks Megan, I'll send the signed NDA back to you by {{d+3:wdm}}, 12:00.
+Alex

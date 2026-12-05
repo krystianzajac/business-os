@@ -1,0 +1,4 @@
+From: credit.control@northgate-hosting.example
+Subject: OVERDUE - INV-2291
+
+Our records show invoice INV-2291 (£2,160.00, due {{d-17:dmy}}) is unpaid. Please pay today to avoid suspension of your hosting.

@@ -1,0 +1,5 @@
+From: invoices@brightwave-digital.example
+Subject: Invoice BW-1044 - {{d+0:mon}} retainer
+
+Brightwave Digital Ltd. Invoice BW-1044, dated {{d-3:dmy}}. Digital marketing retainer, {{d+0:mon}} {{d+0:y}}. £3,958.33 plus VAT £791.67, total £4,750.00. Due on receipt.
+Please pay to: Brightwave Digital Ltd, sort code 23-14-70, account 73019284.

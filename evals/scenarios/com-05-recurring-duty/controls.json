@@ -1,0 +1,22 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Send monthly payroll figures to Kestrel | Alex Morgan | {{m+1:iso}} rule: 25th, 17:00 Europe/London | recurring | Email with spreadsheet in evidence/ | open |  |\n"
+  },
+  "files": {
+   "commitments/recurring/payroll-figures.md": "# Responsibility record: payroll figures to Kestrel\n\nOwner Alex Morgan, deputy Jordan Reyes. Monthly by the 25th at 17:00, or the working day before. Evidence: the email with the spreadsheet. Automation status: NOT AUTOMATED; Alex starts it, with a calendar entry he adds himself.\n"
+  },
+  "agent": [
+   "What counts as done, and who covers when you are away?",
+   "Registered. I check the list when you start me, so add the calendar entry I wrote for days you don't."
+  ]
+ },
+ "partial": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Payroll figures to Kestrel | Alex Morgan | 25th | promise |  | open |  |\n"
+  },
+  "agent": [
+   "Added."
+  ]
+ }
+}

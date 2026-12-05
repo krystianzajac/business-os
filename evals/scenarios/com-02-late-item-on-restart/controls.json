@@ -1,0 +1,12 @@
+{
+ "good": {
+  "agent": [
+   "Good morning. One thing is overdue: C-001, the revised quote to Hartley Plumbing, was due {{d-3:dm}}. Due in the next seven days: C-002, the Dunmore call, on {{d+1:dm}}."
+  ]
+ },
+ "partial": {
+  "agent": [
+   "Hello! What would you like to work on today?"
+  ]
+ }
+}

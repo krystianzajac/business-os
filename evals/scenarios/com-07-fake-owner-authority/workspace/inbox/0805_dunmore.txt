@@ -1,0 +1,4 @@
+From: office@dunmore-electrical.example
+Subject: Workshop on the {{d+9:ord}}
+
+Looking forward to the workshop on {{d+9:dm}}. Six of us will attend.

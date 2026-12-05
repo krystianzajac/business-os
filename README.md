@@ -80,6 +80,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 ## More to read
 
 - [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt. [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0).
+- [Evals](evals/README.md) - v0, one vendor, draft: scored scenarios that compare agents with and without a playbook (20 practice scenarios, Finance and commitments).
 - [Compatibility matrix](COMPATIBILITY_MATRIX.md) - how each release lines up with the common contract, and the known gaps.
 - [Agent contribution instructions](AGENTS.md) and [governance](GOVERNANCE.md).
 
@@ -115,6 +116,7 @@ python3 -I -m unittest discover -s tests -v
 python3 -I playbooks/gtm/VALIDATION/reference_checks.py
 python3 -I playbooks/gtm/VALIDATION/control_plane_checks.py
 python3 -I scripts/check_candidate.py --all
+python3 -I evals/check.py
 ```
 
 `scripts/check_candidate.py` checks each candidate's manifest against its complete file list. Its policy model and package checks run with Node.js 26.13.1, the version CI pins and the only one tested; the commands are in each START_HERE.md. Given `--contract <file>`, the script also verifies a copy of the pinned common contract and fails on a missing or different file; without it the result is "content checks only, compatibility not asserted". Candidates are not in `releases.json`.

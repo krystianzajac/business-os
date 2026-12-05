@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.10 and GTM v1.2 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.10 and GTM v1.2 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; that contract is not published, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks each candidate's manifest and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -240,6 +240,180 @@
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"
+      ]
+    },
+    {
+      "id": "customer-experience",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/customer-experience",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.json",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "executive-management",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/executive-management",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "finance",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/finance",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "it-cybersecurity",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/it-cybersecurity",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "legal-compliance",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/legal-compliance",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "operations",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/operations",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "people-culture",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/people-culture",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "project-management",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/project-management",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-28",
+        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "quality-management",
+      "type": "playbook",
+      "version": "1.0-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/quality-management",
+      "entry": "START_HERE.md",
+      "manifest": "SHA256SUMS.txt",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
+      "id": "gtm-1.3-candidate",
+      "type": "playbook",
+      "version": "1.3-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/gtm-candidate-1.3",
+      "entry": "README.md",
+      "requires": [
+        "gtm"
       ]
     }
   ],

@@ -1,6 +1,6 @@
 # Changelog
 
-Releases of the packages in this repository. Each package keeps its own detailed history in its own CHANGELOG.md; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
+Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
 ## First releases (prepared, not yet published)
 

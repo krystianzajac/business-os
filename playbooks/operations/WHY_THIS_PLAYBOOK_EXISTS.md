@@ -1,0 +1,12 @@
+# Why this playbook exists
+
+Operations bridges commercial intent and physical/service reality. Its leverage is not automating every click; it is spotting shortages, late suppliers, costly exceptions and idle capacity before they harm customers, and resolving routine work within proven limits. A lean business may need only a shared Lead, planning capability and human warehouse/field owners, not a standing department of agents.
+
+Design choices:
+- Promise only against evidence and capacity, not forecast enthusiasm. Fictional example: two sales teams each see the last ten items; both promise ten. An authoritative reservation, not a shared spreadsheet snapshot, prevents the collision.
+- Separate release from delivery pressure. Fictional example: a defective batch arrives on the day of an installation. Hold it, allocate a verified replacement, inform the relationship owner; never edit the hold to hit OTIF.
+- Finance owns aggregate exposure, not every operational decision. A pre-authorised repeat PO with finite exposure and proven controls can proceed autonomously; a change in supplier terms or bank details is not a repeat. Avoid approvals that merely re-approve an existing mandate.
+- Physical truth requires physical evidence. Carrier acceptance is not POD; a scanned box does not prove its contents; a photo alone may not establish competency or test results. Use named custodians and qualified sign-off, not agent attestations.
+- One system per record type, event-driven exception management, and cheap deterministic checks for routine work; separate adversarial challenge for significant risk. Keep queues and records in existing ERP/WMS/service/PM tools.
+
+Non-goals: design/manufacture engineering specs, legal/customs professional advice, payment execution, customer account strategy, quality release/certification, physical work, HR decisions or replacing the organisation's ERP. Quality may be organisationally nested but retains independent release and escalation. For digital/service-only models omit physical routes with rationale; capacity, supplier commitments, acceptance, continuity and financial exposure still apply. Do not buy an agent per role or build custom middleware before assessing native safeguards. A document is not an enforcement system.

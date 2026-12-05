@@ -1,0 +1,76 @@
+{
+  "version": "1.0-candidate",
+  "common_candidate_commit": "revision 2026-11-28",
+  "status": "UNAPPROVED",
+  "external_actions_enabled": false,
+  "default_mode": "DISABLED/SHADOW",
+  "autonomy": "L0",
+  "entity": null,
+  "tenant": null,
+  "environment": null,
+  "jurisdictions": [],
+  "has_human_staff": null,
+  "authenticated_mandate_ref": null,
+  "policy_epoch_ref": null,
+  "revocation_ref": null,
+  "values_source_ref": null,
+  "qualified_hr_adviser_ref": null,
+  "employment_legal_adviser_ref": null,
+  "systems": {
+    "hr_record": null,
+    "restricted_case_record": null,
+    "role_register": null,
+    "identity_directory": null,
+    "payroll_provider": null,
+    "learning": null,
+    "task_board": null,
+    "decision_queue": null
+  },
+  "owners": {
+    "people_owner": null,
+    "lead": null,
+    "role_owners": {},
+    "da": null,
+    "verifier_pool": [],
+    "case_handler": null,
+    "it": null,
+    "finance_payroll": null,
+    "legal": null,
+    "urgent_backup": null
+  },
+  "agent_lifecycle": {
+    "evaluation_plan_frozen_before_start": true,
+    "independent_reviewer_required_for_role_change": true,
+    "prefer_different_vendor_reviewer": true,
+    "concentration_threshold_roles": 2,
+    "role_change_mode": "HUMAN_EXECUTED",
+    "improvement_period_default_days": null,
+    "self_report_counts_as_evidence": false
+  },
+  "privacy": {
+    "retention_policy_ref": null,
+    "candidate_data_retention_days": null,
+    "minimum_reporting_group_size": null,
+    "monitoring_policy_ref": null,
+    "individual_activity_metrics_enabled": false
+  },
+  "capacity_baseline_ref": null,
+  "caps": {
+    "learning_budget_ref": null,
+    "messages_per_day": null
+  },
+  "routes": {
+    "R01_workforce_planning": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R02_recruitment_support": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R03_agent_lifecycle": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R04_onboarding_offboarding": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R05_learning_ai_literacy": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R06_feedback_performance_support": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R07_employee_relations": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R08_pay_benefits_leave": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R09_policy_communication": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null },
+    "R10_succession_continuity": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "expiry": null }
+  },
+  "reserved_human_decisions": ["hire", "reject", "dismiss", "discipline", "pay_change", "performance_outcome", "assign_accountable_role", "promote", "reassign", "retire_from_role"],
+  "note": "Private copy only. Null fields block the affected route. This file selects configurable values; it grants no authority and cannot weaken a core rule."
+}

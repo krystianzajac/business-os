@@ -1,0 +1,73 @@
+{
+  "version": "1.0-candidate",
+  "common_candidate_commit": "revision 2026-11-28",
+  "status": "UNAPPROVED",
+  "external_actions_enabled": false,
+  "default_mode": "DISABLED/SHADOW",
+  "autonomy": "L0",
+  "entity": null,
+  "tenant": null,
+  "environment": null,
+  "authenticated_mandate_ref": null,
+  "policy_epoch_ref": null,
+  "revocation_ref": null,
+  "governance_charter_ref": null,
+  "strategic_baseline_ref": null,
+  "systems": {
+    "board": null,
+    "decision_queue": null,
+    "authority_source": null,
+    "risk_registers": [],
+    "finance_exposure": null,
+    "qms": null,
+    "capability_register": null
+  },
+  "owners": {
+    "executive_owner": null,
+    "deputy": { "person": null, "scope": [], "expiry": null },
+    "executive_lead": null,
+    "devils_advocate": null,
+    "verifier": null,
+    "incident_commander": null,
+    "incident_deputy": null,
+    "finance": null,
+    "legal": null,
+    "it": null,
+    "people": null,
+    "pm": null
+  },
+  "reserved_decisions": [
+    "strategy", "pivot", "objectives", "budget_envelope", "risk_appetite",
+    "risk_above_tolerance", "displacement_beyond_mandate", "human_role",
+    "delegation", "external_report", "entity_resolution", "incident_leader"
+  ],
+  "tolerances": {
+    "wip_limit": null,
+    "priority_change_without_decision": null,
+    "cumulative_drift_trigger": null,
+    "stall_hours": null,
+    "orphaned_output_hours": null,
+    "review_queue_limit": null,
+    "decision_deadline_default_days": null
+  },
+  "cadence": {
+    "exception_sweep": null,
+    "portfolio_review": null,
+    "scorecard_review": null,
+    "strategy_review": null,
+    "scheduler_qualified": false
+  },
+  "routes": {
+    "E01": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E02": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E03": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E04": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E05": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E06": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E07": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E08": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E09": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E10": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null }
+  },
+  "notes": "Private copy only. Null fields block the affected route. Overlays may tighten, never weaken. No secrets."
+}

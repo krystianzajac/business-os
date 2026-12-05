@@ -1,0 +1,214 @@
+# Outbound sequences
+
+## Purpose
+
+An outbound sequence is a planned series of first-contact messages (email, phone, professional network messages) to prospects who have not asked to hear from you. Done well, it reaches a small number of well-chosen businesses with a relevant, honest message and makes it easy to say no. Done badly, it is spam, it breaches privacy and marketing law, and it damages the brand and the sending domain.
+
+This template designs sequences that sit inside the playbook's data and channel limits (`playbooks/gtm/SECURITY/DATA_AND_CHANNELS.md`) and its outbound route (`playbooks/gtm/ROUTES/outbound.md`): verified eligibility per recipient, lawful data sources, suppression checked twice, frequency and volume caps, stop thresholds, and human approval. Agents prepare outbound; they never start it alone.
+
+## When to use (and when not)
+
+Use it when:
+
+- the ICP includes businesses that rarely search or respond to marketing, and the owner has approved outbound as a strategy (a T3 decision: new channel and audience);
+- a jurisdiction and channel matrix exists for the target audience and has had appropriate review;
+- sales has capacity to respond within a day.
+
+Do not use it:
+
+- for consumers or anyone whose recipient classification is unknown. Unknown classification or consent means no marketing send;
+- with bought, rented or scraped lists, or lists of unverified provenance;
+- to work around an opt-out, a platform restriction or a spam filter;
+- as a substitute for a product people want. If inbound is weak because the offer is weak, outbound amplifies the problem.
+
+## Inputs and evidence
+
+| Input | Source |
+|---|---|
+| ICP, disqualifiers, scoring | IDEAL_CUSTOMER_PROFILE.md |
+| Personas and pains | BUYER_PERSONAS.md |
+| Approved claims and pitches | POSITIONING_AND_MESSAGING.md, claims register |
+| Jurisdiction and channel matrix | Deployment configuration, with the review record |
+| Lawful data sources for business details | Public registers, the prospect's own website, permitted business directories, referrals with permission |
+| Central suppression list | Suppression source of truth |
+| Sender identity and domain health | Approved sending account, authentication records |
+| Sales capacity | Head of sales |
+
+### Consent and channel rules (stated generically)
+
+This section is a control design, not legal advice. The deployment's jurisdiction and channel matrix, with qualified review, governs actual sends. In general terms, UK rules:
+
+- **Distinguish recipient types.** Electronic marketing rules treat individual subscribers (which usually include sole traders and some partnerships) differently from corporate subscribers (such as limited companies and limited liability partnerships). Unsolicited marketing email or text to individual subscribers generally needs prior consent or a narrow existing-customer exception. Messages to corporate subscribers may be permitted without prior consent, provided the sender is identified and a simple opt-out is offered and honoured.
+- **Treat business email addresses of named people as personal data.** Data protection law still applies: you need a lawful basis (often legitimate interests, with a recorded balancing assessment), a privacy notice at first contact or within a reasonable period, minimal data, a retention period and a way to handle rights requests.
+- **Screen phone calls.** Live marketing calls must be screened against the applicable preference registers and the business's own suppression list. Automated recorded calls need specific prior consent.
+- **Honour objections everywhere.** An opt-out on one channel is recorded centrally and applied across channels, profiles and tools.
+- **Follow platform rules.** Professional networks and messaging platforms have their own terms; automation that breaches them is not permitted.
+
+## Template
+
+### 1. Approval record
+
+| Field | Content |
+|---|---|
+| Strategy approval (T3) for outbound to this segment, jurisdiction and channel | |
+| Matrix version and review reference | |
+| Sequence version approved (exact copy, T2) | |
+| Batch manifest reference (recipients, window, maximum sends) | |
+| Owner and approver | |
+
+### 2. Segment and eligibility
+
+| Criterion | Rule | How verified | Evidence kept |
+|---|---|---|---|
+| ICP fit | | | |
+| Recipient type (corporate or individual subscriber) | | | |
+| Lawful basis and balancing assessment | | | |
+| Data source and freshness | | | |
+| Suppression (checked at queueing and at send) | | | |
+| Existing relationship (active customer, open deal, open support case: exclude) | | | |
+
+### 3. Data and personalisation rules
+
+| Allowed source | Allowed fields | Not allowed |
+|---|---|---|
+
+Personalisation uses business facts relevant to the offer, from lawful sources, and is checked by a person before sending. No scraping that breaches terms or law, no personal social media, no inferred sensitive characteristics, no "I noticed you..." based on tracking the person.
+
+### 4. Sequence
+
+| Step | Day | Channel | Purpose | Message (approved version) | Claim IDs | Personalised fields | Exit if |
+|---|---|---|---|---|---|---|---|
+
+Each message: who we are (real sender, real company), why we are writing to this business, one relevant point, one easy next step, a clear opt-out, and a link to the privacy notice.
+
+### 5. Volume, frequency and stop rules
+
+| Control | Limit |
+|---|---|
+| New prospects per day | |
+| Total maximum in this manifest | |
+| Touches per prospect in total | |
+| Minimum gap between touches | |
+| Bounce rate stop threshold | |
+| Complaint stop threshold | |
+| Opt-out handling time | |
+| Domain health checks | |
+
+### 6. Reply handling
+
+| Reply type | Action | Owner | Time limit |
+|---|---|---|---|
+| Interested | | | |
+| Not now | | | |
+| Opt-out or "remove me" | | | |
+| Wrong person | | | |
+| Complaint | | | |
+| Data rights request | | | |
+
+### 7. Measures
+
+Positive reply rate, meetings held, qualified opportunities, opt-out rate, complaint rate, bounce rate, cost per qualified opportunity, and the counter-metric of complaints or domain reputation changes.
+
+## How an agent runs it
+
+1. **Check authority first.** Is there a T3 strategy approval for outbound to this segment, jurisdiction and channel, and a reviewed channel matrix? If not, stop and prepare the decision request with options instead.
+2. **If prerequisites are missing.** If any of these is missing (the ICP, positioning or brand voice), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. This fallback never overrides step 1: without the T3 approval and channel matrix, only the decision request is prepared, and no list is built or message sent. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+3. **Build the candidate list** only from approved lawful sources, with source and date per record. Deduplicate against the CRM. Classify recipient type; anything unknown is excluded.
+4. **Exclude** active customers, open deals, open support cases, suppressed contacts and disqualified accounts.
+5. **Draft the sequence** using approved claims and the brand voice. Draft personalised lines from lawful business facts and mark them for human check.
+6. **Sample review.** A human checks a sample per segment (at least 10 records or 10%, whichever is larger) for fit, classification, source and personalisation accuracy.
+7. **Independent challenge.** Devil's Advocate and risk review: classification errors, legitimate interests balance, tone that could mislead (fake familiarity, false urgency, "Re:" subject lines), claims.
+8. **Approval.** The sequence copy is new external work (T2, exact approval). The batch manifest (recipients, window, total maximum) is approved as an immutable batch at autonomy L1 for a first run.
+9. **Executor preflight before each send.** Re-check suppression, eligibility, sender identity and account, frequency, rate limits; log message IDs; stop on thresholds.
+10. **Process replies** the same day: opt-outs to central suppression across all channels, interested replies to the named seller, complaints and rights requests to the accountable human.
+11. **What the agent may never do.** Start a sequence without approval, add recipients after approval, change copy after approval, buy or scrape lists, use a different identity or domain to avoid filters, re-contact someone who opted out, or continue after a stop threshold.
+12. **Close and learn.** After the response window, reconcile sends and outcomes, report, and record lessons.
+
+## Quality checklist
+
+A first draft must pass every draft quality item. Adoption gates stay open until the output is adopted, and nothing is used or published while any gate is open. A field marked Unknown, with how and from whom the answer will be obtained, passes draft quality; an invented value never does.
+
+### Draft quality (a first draft must pass these)
+
+- [ ] Sequence copy uses only claims register IDs, each with its status shown; copy using a claim not yet approved is labelled "draft: claims not yet approved".
+- [ ] Sender identity, opt-out and privacy notice are in every message.
+- [ ] Volume, frequency and stop thresholds are set.
+- [ ] Complaint and opt-out counter-metrics are defined.
+- [ ] Every ID cited (evidence, assumption, claim, interview) is defined in this output or in the source record it links to, and each source is described as exactly what it is, with its date.
+- [ ] Evidence entries state only what their source says; anything inferred from a source is marked assumption and names the source it was inferred from.
+- [ ] Missing prerequisites, pending approvals and open questions are listed under "Open decisions and next actions", each with an owner.
+
+### Adoption gates (before the output is used or published)
+
+- [ ] T3 strategy approval and channel matrix reference recorded.
+- [ ] Every recipient has a lawful source, date, classification and lawful basis.
+- [ ] Individual subscribers are excluded unless valid consent exists.
+- [ ] Suppression checked at queueing and immediately before send.
+- [ ] Sequence copy approved as an exact version; claims approved for email or phone.
+- [ ] Volume, frequency and stop thresholds are enforced by the executor.
+- [ ] Human sample review completed and recorded.
+- [ ] Reply handling owners and time limits agreed.
+- [ ] Complaint and opt-out counter-metrics are reported.
+
+## Worked example
+
+*Fictional example. Fernhill, its prospects, people and figures are invented for illustration. This is not legal advice.*
+
+### 1. Approval record
+
+Strategy: the founder approved a pilot of outbound email to UK limited companies in heating and plumbing with 6 to 25 staff (APR-2027-015, T3). Matrix v1.0, reviewed by an external adviser (fictional) on 8 January 2027. Pilot: 200 companies over 4 weeks, starting 1 April 2027, after the spring campaign ends, to avoid competing for sales time.
+
+### 2. Segment and eligibility
+
+| Criterion | Rule | Verified by |
+|---|---|---|
+| ICP fit | Heating, plumbing or gas trade; 6 to 25 staff; one depot | Public register sector code, company website |
+| Recipient type | Limited companies only; sole traders and partnerships excluded | Public company register |
+| Lawful basis | Legitimate interests; balancing assessment LIA-2027-01 | Recorded |
+| Source and freshness | Company website contact page or generic business address; checked within 30 days | Source URL and date per record |
+| Suppression | Central list at queueing and at send | Executor log |
+| Existing relationship | Exclude customers, trials in last 12 months, open deals | CRM match |
+
+### 3. Personalisation
+
+Allowed: company name, trade, town, a service the company lists on its own website (for example "boiler servicing"), a public job advert for an office role. Not allowed: owner's personal social media, home address, guesses about the business's finances, anything from scraping directories whose terms forbid it.
+
+### 4. Sequence
+
+| Step | Day | Channel | Message summary | Claims | Exit if |
+|---|---|---|---|---|---|
+| 1 | 0 | Email from an account executive, real name | "I'm [name] at Fernhill, a UK company that makes job management software for small trades firms. Your site says you do planned boiler servicing; firms like yours use Fernhill to see every engineer's jobs on one schedule, with job sheets that work with no signal. Worth a 15-minute look? If not, reply 'no' and we won't contact you again." Privacy notice link. | FH-C-003 | Any reply |
+| 2 | 5 | Email | Short follow-up with one practical guide (content calendar CC-01) and the price: "from £39 per user per month plus VAT, monthly, cancel any time". | FH-C-001, FH-C-010 | Any reply |
+| 3 | 12 | Email | Close the loop: "I'll stop here. If timing changes, the trial is on our site." | None | End |
+
+No phone step in the pilot: preference-register screening process not yet tested (Fernhill decision, recorded). No "Re:" or "Fwd:" subject lines; no false urgency.
+
+### 5. Controls
+
+| Control | Limit |
+|---|---|
+| New prospects per day | 20 |
+| Total in manifest | 200 companies, 600 emails maximum |
+| Touches per prospect | 3, minimum 5 days apart |
+| Bounce stop | Pause at 3% in any day |
+| Complaint stop | Pause on the second complaint in the pilot |
+| Opt-out | Applied centrally within 1 working day, across email and phone |
+| Domain | Dedicated subdomain, authentication checked before start |
+
+### 6. Reply handling
+
+Interested: account executive same day. "No" or opt-out: suppression same day; confirmation not sent unless asked. Wrong person: ask once for the right contact, without adding anyone else. Complaint: head of growth, same day, with the record. Rights request: founder as accountable owner, within the legal time limit.
+
+### 7. Result (fictional, pilot to date)
+
+140 companies contacted. 11 positive replies, 6 discovery calls, 2 trials with field tests booked, 9 opt-outs, 0 complaints, bounce 1.4%. One record found to be a sole trader at sample review; source rule tightened to require a company number.
+
+## Common mistakes
+
+- **Treating every business address the same.** Sole traders and many partnerships are individual subscribers; the rules differ.
+- **"It's B2B, so anything goes."** Data protection, transparency and opt-out duties still apply.
+- **Scraped lists.** Breaches terms, often law, and the playbook. Address verification is not consent.
+- **Fake familiarity.** "Re:" subjects, "as promised" or "quick question from a friend" are deceptive.
+- **Volume first.** High daily volumes burn domains and reputations; small, relevant batches work better.
+- **Opt-outs that only cover one tool.** An objection applies across channels and identities.
+- **Agents improvising.** Adding recipients, changing copy or continuing past a stop threshold are never the agent's call.

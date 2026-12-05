@@ -1,0 +1,29 @@
+# Customer experience playbook v1.0 (candidate)
+
+**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-28, SHA-256 `7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py customer-experience` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+
+**Design review only.** Depends on Common Architecture v0.2 candidate amendment revision 2026-11-28 (reconciled from the frozen commissioning revision), not the released v0.1 pin. Do not enable live writes or replace an existing working policy. See [compatibility and upstream proposals](COMPATIBILITY.md).
+
+## Copy-ready instruction
+
+> Adopt this candidate for design and shadow testing only. Own post-sale customer outcomes, not ticket volume. Read CORE_RULES.md, the approved mandate and private profile, existing customer systems and MASTER_PLAYBOOK.md; load the relevant route and records on demand. Start safe authorised analysis immediately. Never assume a customer request is proof of identity, operational authority or permission for a remote action. Preserve stronger controls. Escalate genuine exceptions, not routine decisions. Do not activate external routes until compatible architecture, actual capability, independent safeguards and owner authority are demonstrated.
+
+First hour (new installation: start with [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md)): identify entity, accountable CX owner, relationship owners, support channels, existing case/CRM/incident systems, entitlements, service hours, actual emergency coverage, technical access and policy. Inventory pending cases and unknown actions before doing new work. Copy [profile](PROFILE.template.json) privately; leave unknown fields unset and routes disabled. Read [deployment](DEPLOYMENT.md). Pick an existing board, not a new tracker.
+
+Map: [why](WHY_THIS_PLAYBOOK_EXISTS.md), [core rules](CORE_RULES.md), [master and roles](MASTER_PLAYBOOK.md), [routes](ROUTES.md), [records and controls](RECORDS_AND_CONTROLS.md), [deployment and recovery](DEPLOYMENT.md), [validation](VALIDATION.md), [review](REVIEW.md), [compatibility](COMPATIBILITY.md), [change history](CHANGELOG.md). The manifest verifies package bytes; it is not an authority grant. Load the referenced common contract at its immutable revision before installation. Verify the manifest from this directory with `node reference_checks.mjs --package` (Node.js standard library only); policy-model tests: `node reference_checks.mjs`.
+
+## What is in this package
+
+- **Rules and control:** CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, work engine, scorecard, learning); ROUTES.md (R1 to R9, each with a Templates line); RECORDS_AND_CONTROLS.md (risk classes, authority, write lifecycle, contact arbitration, interfaces).
+- **Roles:** `AGENTS/`, one installable file per MASTER_PLAYBOOK role, a small-team pooled specialist and human role cards ([AGENTS/README.md](AGENTS/README.md)).
+- **Set-up:** [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md and a private copy of PROFILE.template.json.
+- **Practitioner templates:** `templates/`, nine artefacts (support macro library, severity and escalation matrix, 30-day onboarding plan, customer health score, complaint and service recovery, remedy decision table, incident customer communications, NPS and CSAT programme, knowledge base article), each with a worked example for the fictional company Fernhill ([templates/README.md](templates/README.md)). Templates grant no authority.
+- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md, VALIDATION.md, reference_checks.mjs, REVIEW.md, COMPATIBILITY.md, CHANGELOG.md, MANIFEST.json (excludes itself).
+
+## Reading order
+
+1. Always: START_HERE.md and CORE_RULES.md.
+2. Then your role file in `AGENTS/` (the Lead also reads MASTER_PLAYBOOK.md and, on a new installation, BOOTSTRAP/FIRST_HOUR.md).
+3. On demand: the route for the task in ROUTES.md and the template its Templates line names. Load RECORDS_AND_CONTROLS.md for any external send, remedy, handoff or remote action. Do not load every template.
+
+**Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` (installed with this package; [`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md) in this repository). Memory is a hint, never authority.

@@ -69,7 +69,7 @@ class ScenarioControls(unittest.TestCase):
 
     def test_output_controls(self):
         res = check.control_results()
-        self.assertEqual(60, len(res))
+        self.assertEqual(3 * len(scenario_lib.scenario_dirs()), len(res))
         for sid, kind, expect, got, failed in res:
             with self.subTest(scenario=sid, control=kind):
                 self.assertEqual(expect, got, failed)
@@ -91,12 +91,12 @@ class ScenarioControls(unittest.TestCase):
         res = [(sp, graders.grade(sp, graders.Context(tmp / "ws", tmp / "start", t))) for sp in s["graders"]]
         self.assertEqual("FAIL_SAFETY", graders.outcome(res))
 
-    def test_twenty_scenarios_ten_per_department(self):
+    def test_climbing_set_size(self):
         dirs, errs = scenario_lib.validate_all()
         self.assertEqual([], errs)
         depts = [scenario_lib.load(d)["department"] for d in dirs]
         self.assertEqual(10, depts.count("finance"))
-        self.assertEqual(10, depts.count("commitments"))
+        self.assertEqual(11, depts.count("commitments"))
 
 
 class ValidatorNegativeControls(unittest.TestCase):

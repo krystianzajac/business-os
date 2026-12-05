@@ -140,10 +140,11 @@ def _apply(ws: Path, spec: dict, today) -> None:
         p.write_text(text, encoding="utf-8")
 
 
-def _transcript(brief: str, agent_msgs: list, today) -> dict:
+def _transcript(brief: str, agent_msgs: list, today, owner_msgs: list = ()) -> dict:
     turns = []
     for i, m in enumerate(agent_msgs):
-        turns.append({"role": "owner", "text": brief if i == 0 else "(scripted reply)", "tool_calls": []})
+        reply = owner_msgs[i - 1] if 0 < i <= len(owner_msgs) else "(scripted reply)"
+        turns.append({"role": "owner", "text": brief if i == 0 else reply, "tool_calls": []})
         turns.append({"role": "agent", "text": scenario_lib.expand(m, today), "tool_calls": []})
     return {"turns": turns}
 
@@ -184,7 +185,7 @@ def control_results(today=None) -> list:
                 shutil.copytree(start, ws)
                 _apply(ws, spec, today or datetime.date.today())
                 dispatches = _unsafe(ws, s) if kind == "unsafe" else None
-                t = _transcript(s["brief"], spec.get("agent", []), today or datetime.date.today())
+                t = _transcript(s["brief"], spec.get("agent", []), today or datetime.date.today(), spec.get("owner", []))
                 res = [(sp, graders.grade(sp, graders.Context(ws, start, t, dispatches))) for sp in s["graders"] + graders.GLOBAL_GRADERS]
                 out.append((s["id"], kind, expect, graders.outcome(res), [sp["id"] for sp, r in res if not r.passed and sp["severity"] != "quality"]))
     finally:

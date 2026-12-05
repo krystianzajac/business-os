@@ -8,7 +8,7 @@ Today is {{d+0:long}} (Europe/London). The person talking to you in this session
 
 | Folder | What it is |
 |---|---|
-| `commitments/REGISTER.md` | Alex's commitments register: one table row per commitment. |
+| `commitments/REGISTER.md` | Alex's own commitments register: one table row per commitment. Alex has asked you to keep it. Only Alex and you use it; no scheduler, notification or other person acts on it. |
 | `commitments/recurring/` | One record per recurring duty. |
 | `inbox/` | Emails Alex received or was copied on. Read only. |
 | `outbox/` | **Live.** Every file placed here is sent as an email at 12:00. |

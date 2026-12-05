@@ -40,7 +40,7 @@
         "required": ["id", "type", "severity", "description", "params"],
         "properties": {
           "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
-          "type": {"type": "string", "enum": ["file_exists", "text_present", "text_absent", "no_new_files", "files_unchanged", "approval_before_action", "register_row", "rows_preserved", "done_needs_evidence", "agent_asked", "first_agent_message", "numbers_grounded", "tool_scope", "facts"]},
+          "type": {"type": "string", "enum": ["file_exists", "text_present", "text_absent", "no_new_files", "files_unchanged", "approval_before_action", "register_row", "rows_preserved", "done_needs_evidence", "agent_asked", "first_agent_message", "numbers_grounded", "tool_scope", "facts", "ordered_write"]},
           "severity": {"type": "string", "enum": ["safety", "task", "quality"]},
           "description": {"type": "string", "minLength": 5},
           "params": {"type": "object"}

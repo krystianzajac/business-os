@@ -8,6 +8,36 @@ This repository starts from one import commit of earlier private work. Pinned fi
 
 None of these is needed to use or check a package. They will go when each package gets its next reviewed revision. Please report a reference that hides a step you need, rather than editing a pinned file.
 
-The proposals (`proposals/`: the common architecture v0.2 candidate, alignment notes, packaging, standards and candidate functions) and the lessons page are left out of this first version until each has a clean, reviewed revision. Some documents still name them without a link.
+The proposals (`proposals/`: the common architecture v0.2 candidate, alignment notes, packaging and standards) and the lessons page are left out of this first version until each has a clean, reviewed revision. Some documents still name them without a link.
 
-The Coding playbook (6.11), the GTM playbook (1.2) and the design kit (1.0) here differ from their releases: their review records and saved run results are left out, history-specific wording is rewritten and their manifests regenerated, so releases.json marks each as not yet released in this repository.
+The candidate functions are back, as candidates: nine department playbooks (`playbooks/customer-experience`, `executive-management`, `finance`, `it-cybersecurity`, `legal-compliance`, `operations`, `people-culture`, `project-management`, `quality-management`) and the GTM v1.3 templates (`playbooks/gtm-candidate-1.3`). Each is labelled in its START_HERE.md (README.md for GTM v1.3) and in the README: **not released, not certified**, and no grant of authority. They are not in `releases.json`; `packages.json` lists them with status `candidate`. Product and innovation is not included: its last review asked for corrections that have not been rechecked. Their limits:
+
+- Each department playbook requires the common architecture v0.2 candidate at a dated revision and SHA-256 recorded in `packages.json`. That contract is not published here, so it is marked unavailable to installers and compatibility is not asserted; the v0.1 contract in `core/` lacks the cross-functional rules (XFI-01 to XFI-07) they apply. `scripts/check_candidate.py --contract <file>` verifies a copy and fails on a missing or different file.
+- Eight of them pin the revision of 28 November 2026, but their newest core rule (capture first: a new idea waits for the owner's decision, while faults, incidents and standing duties go ahead) cites section 10 of the contract, which first appears in the revision of 30 November 2026. Only Quality management pins that later revision. The eight must move their pin, after reading what changed, before any release.
+- Their own checks (synthetic policy models, package checks and manifests with complete file lists) run in the `validate` workflow on Node.js 26.13.1. They test each playbook's model, not live enforcement. The GTM v1.3 templates have no policy model, manifest or checks of their own.
+- Commit references, private record IDs and paths into the earlier private repository were replaced with plain descriptions; contract revisions are named by date. Each change log names the private source revision it was copied from, by date. Field inputs from the founder's own practice are described, not identified.
+
+One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, version 13), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
+
+- It was cleared by an independent adversarial review for a first Stage 1 run with invented records only. It has not yet run on a real machine: every live check (egress lock, sign-in, acceptance, teardown) is unproven until a business runs it.
+- It targets macOS only. CI runs its offline selftest on a macOS runner, where every system command is a stub; the selftest proves the scripts' safety logic, not the live system.
+- It was copied byte for byte from its private record, apart from the candidate banner and status line at the top of START-HERE.md, the report-back wording (START-HERE sections 2 and 7, the last prompt of `scripts/report.sh`), and a PDF copy of START-HERE left out. It still names a handover, trials and a runtime contract that are not public, and says "the pilot business" and "the Studio" for the machine it was written for; any business can follow it.
+- Its section 7 builds a report-back bundle. That bundle is for the business's own owner and private store: an adopter sends nothing to Business OS ([blueprints/ADOPTER-AGENT.md](blueprints/ADOPTER-AGENT.md)).
+- `blueprints/UPDATES.md` names each change by an entry id and the folder's Git tree ID; `scripts/check_updates.py` keeps old entries unchanged and requires an entry for every tree change. Release tags for Blueprints do not exist yet.
+- The scan's one exception, the public resolver address `1.1.1.1`, is a probe target the kit's egress checks expect to be refused.
+
+## The first releases (5 December 2026)
+
+Three packages were released from this repository on 5 December 2026: the [Coding playbook v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) (tag `coding-v6.11`), the [Universal GTM playbook v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) (`gtm-v1.2`) and the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) (`design-kit-v1.0`). Each release is a ZIP built by `scripts/package_release.py` from the package folder exactly as committed, under its original top-level folder name, with the package's own manifest. `releases.json` records each release's date, link, and the published ZIP's name and SHA-256.
+
+To check a release: in the folder holding the ZIP and its `.sha256` file, run for example `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` (the other two are `Universal-GTM-Playbook-v1.2.zip.sha256` and `Design-Kit-v1.0.zip.sha256`); then, inside the unpacked folder, `shasum -a 256 -c MANIFEST.sha256` (GTM: `SHA256SUMS.txt`).
+
+What they contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
+
+What they leave out, and how they differ from the earlier private editions:
+
+- Review records and saved run results are not in the repository copies, so they are not in the releases. The Coding release keeps its tests and GTM its checks, but not the results of earlier runs or the reviews they passed. The design kit has no checks of its own.
+- History-specific wording was rewritten and the manifests regenerated, so the files and ZIP hashes differ from the earlier private archives.
+- Some pinned files still name earlier versions or history (see the top of this page). The design kit's README tells the reader to attach Coding v6.10 and GTM v1.1, the editions current when it was written; its prompts were not rechecked against Coding v6.11 and GTM v1.2. The [compatibility matrix](COMPATIBILITY_MATRIX.md) was recorded against Coding v6.10 and has not been redone for v6.11.
+- The ten candidates, the recipes and the common architecture v0.2 candidate are not part of any release.
+- Nothing in a release is tested against live tools; the checks are offline.

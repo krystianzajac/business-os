@@ -1,0 +1,10 @@
+# Versions seen in the basic-memory trial of 4 December 2026 (evidence/versions.txt). Used as uv constraints.
+basic-memory==1.0.0
+fastmcp==4.1.3
+mcp==2.3.0
+fastembed==0.9.1
+sqlite-vec==0.1.9
+onnxruntime==1.32.0
+huggingface-hub==1.33.0
+logfire==6.1.0
+httpx==0.29.0

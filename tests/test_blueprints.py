@@ -1,4 +1,4 @@
-"""Positive and negative controls for the Blueprint contract (blueprints/).
+"""Positive and negative controls for the Blueprint contract (blueprint-contract/).
 
 Each negative test copies the examples into a temporary directory, makes one
 change and proves the tool rejects it, with the reason it gives. The baseline
@@ -19,8 +19,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAMPLES = ROOT / "blueprints" / "examples"
-sys.path.insert(0, str(ROOT / "blueprints" / "tools"))
+EXAMPLES = ROOT / "blueprint-contract" / "examples"
+sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
 import blueprint  # noqa: E402
 
 BASE, BP, OV, IB = "base.json", "finance-operations.blueprint.json", "example-ltd.overlay.json", "example-ltd-finance.binding.json"
@@ -118,7 +118,7 @@ class Positive(Examples):
         self.assertEqual(self.errors(), [])
 
     def test_manifest_is_deterministic_and_pins_the_release_digest(self):
-        files = [ROOT / "blueprints/examples" / BASE, ROOT / "blueprints/examples" / BP, *sorted((ROOT / "blueprints/schema").glob("*.json"))]
+        files = [ROOT / "blueprint-contract/examples" / BASE, ROOT / "blueprint-contract/examples" / BP, *sorted((ROOT / "blueprint-contract/schema").glob("*.json"))]
         one = blueprint.manifest(files, ROOT)
         self.assertEqual(one, blueprint.manifest(list(reversed(files)), ROOT))
         m = json.loads(one)
@@ -335,7 +335,7 @@ class SchemaSubset(unittest.TestCase):
                 for v in node:
                     yield from walk(v)
 
-        for f in sorted((ROOT / "blueprints/schema").glob("*.schema.json")):
+        for f in sorted((ROOT / "blueprint-contract/schema").glob("*.schema.json")):
             doc = json.loads(f.read_text(encoding="utf-8"))
             self.assertEqual(doc["$schema"], "https://json-schema.org/draft/2020-12/schema", f.name)
             for node in walk(doc):

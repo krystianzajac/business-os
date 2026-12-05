@@ -1,0 +1,82 @@
+{
+  "version": "1.0-candidate",
+  "common_candidate_commit": "revision 2026-11-28",
+  "status": "UNAPPROVED",
+  "external_actions_enabled": false,
+  "default_mode": "DISABLED/SHADOW",
+  "autonomy": "L0",
+  "entity": null,
+  "environments": [],
+  "jurisdictions": [],
+  "authenticated_mandate_ref": null,
+  "policy_epoch_ref": null,
+  "revocation_list_ref": null,
+  "systems": {
+    "identity_provider": null,
+    "credential_issuer": null,
+    "secret_store": null,
+    "asset_inventory": null,
+    "audit_log_store": null,
+    "incident_record": null,
+    "board": null,
+    "backup": null,
+    "out_of_band_channel": null
+  },
+  "owners": {
+    "security_owner": null,
+    "credential_owner": null,
+    "it_lead": null,
+    "containment_executor": null,
+    "verifier": null,
+    "da": null,
+    "incident_commander": null,
+    "incident_deputy": null,
+    "data_steward": null,
+    "legal": null,
+    "people": null,
+    "finance": null
+  },
+  "coverage": {
+    "human_incident_hours": null,
+    "out_of_hours_fallback": null,
+    "escalation_deadline_minutes": null
+  },
+  "identity_policy": {
+    "per_agent_identity_required": true,
+    "shared_credentials_allowed": false,
+    "human_credential_fallback_allowed": false,
+    "max_token_lifetime_minutes": null,
+    "isolation_profile_required_for_consequential": "P1",
+    "proven_profile": null
+  },
+  "containment_allowlist": {
+    "enabled": false,
+    "actions": ["revoke_it_issued_agent_token", "pause_route", "isolate_agent_host", "block_known_malicious_destination"],
+    "max_actions_per_hour": null,
+    "break_glass_ref": null
+  },
+  "recovery_objectives": {
+    "tier1_rto_minutes": null,
+    "tier1_rpo_minutes": null,
+    "last_restore_drill": null,
+    "last_revocation_drill": null
+  },
+  "routes": {
+    "IT01": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT02": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT03": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT04": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT05": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT06": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT07": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT08": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT09": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT10": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null}
+  },
+  "modules": {
+    "M1_host_reboot": {"enabled": false, "host_ref": null, "approval_ref": null, "manual_recovery_proven": false},
+    "M2_phishing_simulation": {"enabled": false, "scope_ref": null},
+    "M3_security_operations": {"enabled": false},
+    "M4_data_platform": {"enabled": false}
+  }
+}

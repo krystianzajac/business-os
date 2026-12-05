@@ -1,0 +1,14 @@
+# Changelog
+
+Published as a candidate in this repository on 5 December 2026, copied from the private source revision of 1 December 2026. Paths into that repository, private record IDs and commit references were replaced with plain descriptions; contract revisions are named by date. No rule, route, test case or control changed.
+
+Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: capture first takes precedence over every route, template, step and example; the third: faults, incidents and standing duties don't wait), finish as soon as possible: an idea is captured and waits for the owner (common v0.2 §10). No authority or gate changed.
+
+## 1.0 candidate field inputs, 2026-11-29
+Applies two field inputs from the founder's own practice (policy, equipment and emergency contact rows at onboarding; a competence check per stage and day-90 starter feedback); changed templates/ONBOARDING_PLAN.md (checklist rows, competence check, starter feedback and quality checklist lines only); no control weakened.
+
+## 1.0 candidate practitioner layer, 2026-11-29
+Adds the practitioner layer identified in a gap analysis (not public) (People and culture practitioner layers 4/12). New templates/ (nine templates plus README index: role card in one format for humans and agents, hiring scorecard and structured interview kit, agent qualification record wrapping recipes/qualify-agent-for-role, onboarding plan with 30/60/90 and agent first-week checklist, offboarding checklist with access read-back, one-to-one and performance review, skills and succession matrix, UK contractor engagement checklist with generic IR35 considerations and a pointer to HMRC guidance and qualified advice, management overhead log per ADR-032), each with may and may-not boundaries, quality checklist and a worked example for fictional Fernhill linked to Executive's role assignment record RAR-2026-007. New AGENTS/ (People Lead, pooled specialist, DA, verifier, human role cards, README) and BOOTSTRAP/FIRST_HOUR.md (twelve questions with safe defaults). ROUTES.md gains a Templates line per route; no rule or authority text changed. START_HERE.md gains package contents and reading order. No control weakened; policy model unchanged (25/25). Still a candidate.
+
+## 1.0 candidate, 2026-11-28
+Initial People and culture design against Common Architecture v0.2 candidate revision 2026-11-28. Core rules, roles, risk mapping, ten routes including R03 agent performance management and role mobility, control boundary, records, interfaces, XFI and scenario 33 disposition, disabled configuration, bootstrap and recovery, scorecard, synthetic policy model (25 cases), author-led adversarial review and upstream proposals. No release, live installation, independent review or legal-compliance claim. Manifest excludes itself.

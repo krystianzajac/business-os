@@ -1,0 +1,81 @@
+{
+  "version": "1.0-candidate",
+  "common_candidate_commit": "revision 2026-11-28",
+  "status": "UNAPPROVED",
+  "external_actions_enabled": false,
+  "agent_may_accept_terms": false,
+  "agent_may_sign_or_file": false,
+  "default_mode": "DISABLED/SHADOW",
+  "autonomy": "L0",
+  "entity": null,
+  "tenant": null,
+  "environment": null,
+  "jurisdictions": [],
+  "jurisdiction_verified_by": null,
+  "authenticated_mandate_ref": null,
+  "policy_epoch_ref": null,
+  "revocation_ref": null,
+  "systems": {
+    "obligations_register": null,
+    "contracts_register": null,
+    "licences_ip_register": null,
+    "regulatory_policy_register": null,
+    "matters_register": null,
+    "document_store": null,
+    "e_signature": null,
+    "board": null,
+    "decision_queue": null,
+    "incident_record": null
+  },
+  "owners": {
+    "legal_owner": null,
+    "qualified_owners": [
+      { "person": null, "jurisdictions": [], "matter_types": [], "external": null }
+    ],
+    "authorised_signatories": [
+      { "person": null, "entity": null, "document_classes": [], "value_limit": null, "currency": null }
+    ],
+    "company_secretary": null,
+    "privacy_owner": null,
+    "security_owner": null,
+    "contact_policy_owner": "CX",
+    "legal_lead": null,
+    "devils_advocate": null,
+    "verifier": null,
+    "incident_backup": null
+  },
+  "privilege_group": [],
+  "approved_positions_ref": null,
+  "approved_templates_ref": null,
+  "authoritative_sources": [],
+  "thresholds": {
+    "alert_lead_days": null,
+    "escalate_unacknowledged_hours": null,
+    "source_freshness_days": null,
+    "vendor_terms_recheck_days": null,
+    "consequential_value": null
+  },
+  "cadence": {
+    "deadline_sweep": null,
+    "queue_review": null,
+    "register_reconciliation": null,
+    "policy_review": null,
+    "scheduler_qualified": false
+  },
+  "modules": { "M1_due_diligence": false, "M2_regulated_sector": false, "M3_multi_entity": false },
+  "routes": {
+    "L01": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L02": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L03": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L04": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L05": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L06": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L07": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L08": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L09": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L10": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L11": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "L12": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null }
+  },
+  "notes": "Private copy only. Null fields block the affected route. Overlays may tighten, never weaken. The agent_may_* flags are fixed at false and are not configurable. No secrets."
+}

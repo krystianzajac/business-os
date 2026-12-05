@@ -1,0 +1,13 @@
+# Changelog
+
+Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
+
+## 5 December 2026 - first releases
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 6.11 | [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) | 99 |
+| Universal GTM playbook | 1.2 | [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) | 58 |
+| Design kit | 1.0 | [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) | 16 |
+
+The first releases from this repository. Each is a standalone ZIP of the package folder with its own manifest, the licence texts and a SOURCE.txt naming the tag, repository and commit. Review records and saved run results are not included; see [KNOWN_LIMITS.md](KNOWN_LIMITS.md). The ten candidates are not released.

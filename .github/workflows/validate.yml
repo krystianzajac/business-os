@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: validate
+  checks:
+    name: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -25,9 +25,18 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Python version
-        run: python3 --version
+      # Node.js runs the candidate playbooks' own checks (standard library only). Pinned: the version tested locally.
+      - name: Set up Node.js 26.13.1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.13.1"
+
+      - name: Python and Node.js versions
+        run: |
+          python3 --version
+          test "$(node --version)" = "v26.13.1"
 
       - name: Manifests, pinned hashes, core copies and pattern scan
         run: python3 -I -B scripts/validate.py
@@ -47,6 +56,33 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/reference_checks.py"
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/control_plane_checks.py"
 
+      # Candidates: not released, not certified. Each manifest is checked against the complete file list; the pinned
+      # common contract is not published, so the result is "content checks only, compatibility not asserted".
+      - name: Candidate playbooks, manifests and file lists
+        run: python3 -I -B scripts/check_candidate.py --all
+
+      - name: Candidate playbooks, own offline checks (empty environment)
+        working-directory: ${{ runner.temp }}
+        env:
+          PB: ${{ github.workspace }}/playbooks
+        run: |
+          NODE="$(command -v node)"
+          run() { env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" "$@"; }
+          run "$PB/customer-experience/reference_checks.mjs"
+          run "$PB/customer-experience/reference_checks.mjs" --package
+          for d in executive-management finance it-cybersecurity legal-compliance people-culture; do run "$PB/$d/policy_model.js"; done
+          for d in operations project-management; do run "$PB/$d/reference_checks.js"; done
+          run "$PB/quality-management/policy-model.js"
+          run "$PB/quality-management/check-package.js"
+
+      # Blueprints: candidates, not released, not certified. The updates feed adopters read: old entries stay byte for
+      # byte, every tree change has a new entry. Base: the pull request's base, or the previous commit on main.
+      - name: Blueprint updates feed against the base revision
+        env:
+          # A manual run, or a push whose before is all zeros, compares with the previous commit; a missing base fails.
+          BASE: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'HEAD~1' }}
+        run: python3 -I -B scripts/check_updates.py --base "$BASE"
+
       - name: Release packages build and re-verify
         run: |
           for p in coding gtm design-kit; do python3 -I -B scripts/package_release.py "$p" --out "$RUNNER_TEMP/dist"; done
@@ -54,3 +90,41 @@ jobs:
       - name: Tree unchanged by validation
         run: |
           test -z "$(git status --porcelain)" || { git status --porcelain; echo "validation modified the tree"; exit 1; }
+
+  # The Finance on Hermes kit targets macOS (BSD stat, pf, dscl), so its offline selftest runs on a macOS runner.
+  # Every system command is a stub inside a temporary folder: no sudo, no network, nothing changed on the runner.
+  blueprint-selftest:
+    name: blueprint selftest
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Finance on Hermes kit, offline selftest (empty environment)
+        working-directory: ${{ runner.temp }}
+        env:
+          KIT: ${{ github.workspace }}/blueprints/finance-on-hermes
+        run: env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP" sh "$KIT/scripts/selftest.sh"
+
+      - name: Tree unchanged by the selftest
+        run: |
+          test -z "$(git status --porcelain)" || { git status --porcelain; echo "the selftest modified the tree"; exit 1; }
+
+  # The one required status. It passes only when both jobs above passed; a failed, cancelled or skipped job fails it.
+  validate:
+    name: validate
+    needs: [checks, blueprint-selftest]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Both jobs passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          SELFTEST: ${{ needs.blueprint-selftest.result }}
+        run: |
+          echo "checks: $CHECKS, blueprint selftest: $SELFTEST"
+          test "$CHECKS" = success && test "$SELFTEST" = success

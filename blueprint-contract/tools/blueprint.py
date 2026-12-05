@@ -14,7 +14,7 @@ Commands:
                      unless both are identical. The output is company-private.
   manifest PATH...   A release manifest: SHA-256 of every file and the digest of
                      every Base and Blueprint. Refuses private kinds. Signing is
-                     a placeholder: see blueprints/README.md.
+                     a placeholder: see blueprint-contract/README.md.
 
 Semantic rules (validate):
   * unresolved references fail closed: base, runtime adapter, overlay target,

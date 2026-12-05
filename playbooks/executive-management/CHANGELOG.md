@@ -1,0 +1,15 @@
+# Changelog
+
+Published as a candidate in this repository on 5 December 2026, copied from the private source revision of 1 December 2026. Paths into that repository, private record IDs and commit references were replaced with plain descriptions; contract revisions are named by date. No rule, route, test case or control changed.
+
+Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: capture first takes precedence over every route, template, step and example; the third: faults, incidents and standing duties don't wait), finish as soon as possible: an idea is captured and waits for the owner (common v0.2 §10). Route E03 starts on an initiative only once the owner marked it do. No authority or gate changed. E02 and the strategy one-pager start on a pivot only once the owner marked it do.
+
+Trial lessons 2026-11-29: every template's quality checklist split into draft quality and adoption gates (approvals, independent review, acknowledgements, external actions and checks needing data not yet supplied moved to gates; no control removed), with the Unknown rule; an "If prerequisites are missing" step in every template; worked examples audited line by line against their own draft-quality checklists and corrected; templates/README.md gains a task-to-template table and the two-part checklist convention. Applies the lessons of the first GTM templates acceptance trial (record not public). No rule, authority or gate weakened.
+
+Field inputs 2026-11-29: applied three field inputs from the founder's own practice (judge process adoption from sampled transactions; audit findings stay open as evidence requests; a quarterly introduce, retain or retire decision per offering); changed templates/OPERATING_RHYTHM.md, templates/QUARTERLY_BUSINESS_REVIEW.md, CHANGELOG.md, MANIFEST.sha256. Checklist lines and agenda text only; no rule, authority or gate changed.
+
+## 1.1 candidate, 2026-11-29
+Practitioner layer added against the playbook completeness standard (not yet published in this repository) and the gap analysis. New `templates/` (ten templates with index: governance charter, strategy one-pager, quarterly OKRs, operating rhythm, decision memo and log, corporate risk register, board and investor update, quarterly business review pack, owner-unavailability delegation card, agent role assignment record), each with quality checklist and a fictional Fernhill worked example, implementing ADR-026 to ADR-030. New `AGENTS/` role files (Executive Lead, analyst, Devil's Advocate, verifier) and `BOOTSTRAP/FIRST_HOUR.md` (ten questions with safe defaults). ROUTES.md gains a "Templates:" line per route; rules and authority text unchanged. START_HERE.md gains reading order and package contents. Policy model unchanged (29/29). No release, live enablement or independent review.
+
+## 1.0 candidate, 2026-11-28
+Initial Executive management design against Common Architecture v0.2 candidate revision 2026-11-28. Governance charter, ten routes, control boundary, conflict ladder, interfaces, disabled configuration, synthetic policy model (29/29), author-led review and open questions. No release, live enablement or independent review.

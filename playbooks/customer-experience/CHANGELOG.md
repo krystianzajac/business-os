@@ -1,0 +1,20 @@
+# Changelog
+
+Published as a candidate in this repository on 5 December 2026, copied from the private source revision of 1 December 2026. Paths into that repository, private record IDs and commit references were replaced with plain descriptions; contract revisions are named by date. No rule, route, test case or control changed.
+
+Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: capture first takes precedence over every route, template, step and example; the third: faults, incidents and standing duties don't wait), finish as soon as possible: an idea is captured and waits for the owner (common v0.2 §10). No authority or gate changed. R8, the quality analyst card and the NPS programme send ideas to the backlog.
+
+## v1.0 candidate, trial lessons, 29 November 2026
+Every template's quality checklist split into draft quality and adoption gates (approvals, independent review, acknowledgements, external actions and checks needing data not yet supplied moved to gates; no control removed), with the Unknown rule; an "If prerequisites are missing" step in every template; worked examples audited line by line against their own draft-quality checklists and corrected; templates/README.md gains a task-to-template table and the two-part checklist convention. Applies the lessons of the first GTM templates acceptance trial (record not public). No rule, authority or gate weakened.
+
+## v1.0 candidate, field inputs, 29 November 2026
+Applies two field inputs from the founder's own practice (every case records its type, owner and actual response and resolution times; knowledge articles follow specification, contract and incident changes); changed templates/SEVERITY_AND_ESCALATION_MATRIX.md and templates/KNOWLEDGE_BASE_ARTICLE.md (case fields, an input row, two steps and quality checklist lines only); no control weakened.
+
+## v1.0 candidate, practitioner layer, 29 November 2026
+Adds the practitioner layer identified in a gap analysis (not public) against PLAYBOOK_COMPLETENESS_STANDARD.md. New templates/ (nine templates plus README index: support macro library with tone rules, severity and escalation matrix, 30-day onboarding plan, customer health score with retention handover to GTM, complaint and service recovery with response letters, refund, credit and replacement decision table implementing ADR-018, incident customer communications under XFI-02, NPS and CSAT programme with close-the-loop, knowledge base article), each with may and may-not, approvals, quality checklist and a worked example for fictional Fernhill consistent with the GTM and Finance examples. New AGENTS/ (one file per MASTER_PLAYBOOK role, small-team pooled specialist, human role cards, README with XFI-06 and ADR-024 contact arbitration) and BOOTSTRAP/FIRST_HOUR.md (twelve questions with safe defaults). ROUTES.md gains a Templates line per route; no rule or authority text changed. START_HERE.md gains package contents and reading order. reference_checks.mjs --package now walks subdirectories and also checks that every route has a Templates line, every template link resolves, every template is linked and has the eight sections and a fictional label, and no file contains en or em dashes; existing checks unchanged. Policy model unchanged (77/77). Author-led; no live deployment or release pin change.
+
+## v1.0 candidate, XFI reconciliation, 28 November 2026
+Repinned to common architecture candidate revision 2026-11-28. Applied XFI-01..07 with minimal edits to R4-R7, contact arbitration, sources and PM interface; added relationship deputy profile field; CX-UP-01 and CX-UP-02 resolved; 36 policy-model cases for XFI and scenarios 30-33. Author-led; no live deployment or release pin change.
+
+## v1.0 candidate, 27 November 2026
+Initial CX, customer success and advanced technical support design commissioned as a programme task. Frozen Common Architecture v0.2 candidate dependency. Nine routes; conservative remote-command boundary; handoff and authority model; disabled profile; acceptance scenarios and author-led adversarial review. No live deployment, permissions or release pin changes.

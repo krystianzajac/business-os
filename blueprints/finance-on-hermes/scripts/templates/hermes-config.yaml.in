@@ -1,0 +1,52 @@
+# Locked Hermes v0.23.6 config for the Finance @ROLE@. Owned by root, group fin-agents, mode 0440, immutable.
+# Keys from the handover section 3.4 (SOURCE-CHECKED on v0.23.6) and the v0.23.6 docs. A key that exists is
+# not proof it is honoured: the acceptance checks test the effect from outside.
+@MODEL_BLOCK@
+fallback_providers: []
+auth:
+  adopt_external_logins: false             # never borrow ~/.codex or ~/.claude logins (v0.23.6 default is true)
+  codex_login_flow: device_code            # subscription mode: open a URL, enter a code
+updates:
+  check: false                             # stops the passive release check
+approvals:
+  mode: manual                             # never "smart"
+  unattended_mode: deny
+  cron_mode: deny
+  single_query_mode: deny
+  deny: ["*"]
+platform_toolsets:
+  api_server: [finance_memory]             # explicit allowlist: the memory server and nothing else
+  cli: [finance_memory]
+agent:
+  disabled_toolsets: [terminal, code_execution, file, todo, cronjob, kanban, skills, browser, delegation,
+                      web, computer_use, connections, memory, session_search, vision, image_gen, tts]
+memory:
+  memory_enabled: false                    # built-in memory off
+  user_profile_enabled: false              # no notes about people
+  write_approval: true
+  provider: ""                             # no external memory plugin (never hermes-basic-memory)
+skills:
+  write_approval: true
+tools:
+  tool_search:
+    enabled: "off"                         # pass the five tools straight to the model, so C6 can see them
+  connectors:
+    enabled: false                         # no remote connector discovery
+logging:
+  level: WARNING                           # INFO lines quote each user message into logs/agent.log
+sessions:
+  auto_prune: true                         # default is off
+  retention_days: 7                        # owner's decision; 7 suggested
+  vacuum_after_prune: true
+mcp_servers:
+  finance_memory:
+    command: /usr/bin/sandbox-exec         # deny-all-network profile proven in the basic-memory trial
+    args: ["-f", "@B@/etc/nonet.sb", "@B@/bm/venv/bin/bm", "mcp", "--project", "@ROLE@"]
+    env:
+@BMENV@
+    tools:
+      include: [bm_read, bm_search, bm_context, bm_list, bm_find]   # read-only; no write, edit, move, delete
+      resources: false
+      prompts: false
+    sampling:
+      enabled: false

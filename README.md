@@ -2,9 +2,9 @@
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
-**Status: in development, in the open.** Two playbooks released earlier (the copies here are edited and not yet released in this repository) and candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
+**Status: in development, in the open.** Three packages released 5 December 2026 ([Coding playbook v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [GTM playbook v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0)) and candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
 
-**Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
+**Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [What we provide, what you own](docs/ecosystem/WHAT_WE_PROVIDE_WHAT_YOU_OWN.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
 ## How this project is built
 
@@ -24,7 +24,7 @@ The software lives in two other repositories: business-os-connect (agent message
 | Product | Purpose | Where |
 |---|---|---|
 | Recipes | Procedures shared across functions or tools | This repository: [recipes/](recipes/README.md) |
-| Blueprints (draft) | The contract for a deployable AI role or team: schema, examples, validator | This repository: [blueprints/](blueprints/README.md) |
+| Blueprints (draft) | The contract for a deployable AI role or team: schema, examples, validator | This repository: [blueprint-contract/](blueprint-contract/README.md) |
 | Business Connect | How agents collaborate: identity, structured messages, inbox, directory | Separate software repository |
 | Mission Control | How the business is doing: source-backed dashboard | Separate software repository |
 
@@ -45,14 +45,34 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks **released** earlier, whose copies here are edited and not yet released in this repository (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)); the candidate functions return as reviewed, re-released revisions: complete and tested against their own policy models, but not yet adopted or released.
+Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
 
 | Function | Status | Start here |
 |---|---|---|
-| Coding (software delivery) | Version 6.11; v6.10 is the released one | [playbooks/coding](playbooks/coding/START_HERE.md) |
-| Go-to-market (GTM) | Version 1.2 | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
+| Coding (software delivery) | [Released 5 December 2026, v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) | [playbooks/coding](playbooks/coding/START_HERE.md) |
+| Go-to-market (GTM) | [Released 5 December 2026, v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
+### Candidate
+
+Published for review: **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest.
+
+| Function | In one line | Start here |
+|---|---|---|
+| Customer experience | Durable customer outcomes, not fast ticket closure | [playbooks/customer-experience](playbooks/customer-experience/START_HERE.md) |
+| Executive management | One strategy, one portfolio and one decision queue, with no override of other functions | [playbooks/executive-management](playbooks/executive-management/START_HERE.md) |
+| Finance and fundraising | A trustworthy financial picture, without a self-authorising treasury | [playbooks/finance](playbooks/finance/START_HERE.md) |
+| IT and cybersecurity | Identities, credentials, infrastructure, recovery and cyber containment | [playbooks/it-cybersecurity](playbooks/it-cybersecurity/START_HERE.md) |
+| Legal and compliance | Registers, deadlines and drafts; judgement goes to a qualified person, no legal advice | [playbooks/legal-compliance](playbooks/legal-compliance/START_HERE.md) |
+| Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [playbooks/operations](playbooks/operations/START_HERE.md) |
+| People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [playbooks/people-culture](playbooks/people-culture/START_HERE.md) |
+| Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [playbooks/project-management](playbooks/project-management/START_HERE.md) |
+| Quality management | Prevent customer harm by making correct outcomes demonstrable | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
+| GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [playbooks/gtm-candidate-1.3](playbooks/gtm-candidate-1.3/README.md) |
+
+## Blueprints (candidate)
+
+[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), version 13: a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
 
 ## Shared recipes
 
@@ -60,7 +80,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 
 ## More to read
 
-- [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt.
+- [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt. [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0).
 - [Compatibility matrix](COMPATIBILITY_MATRIX.md) - how each release lines up with the common contract, and the known gaps.
 - [Agent contribution instructions](AGENTS.md) and [governance](GOVERNANCE.md).
 
@@ -69,11 +89,11 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 | Component | Version | Path | Status |
 |---|---|---|---|
 | Common architecture | v0.1 | `core/` | Imported, proposed standard |
-| Coding playbook | v6.11 | `playbooks/coding/` | v6.10 as imported, plus the v6.11 changes; not migrated to the common contract |
-| GTM playbook | v1.2 | `playbooks/gtm/` | v1.2 without its review records; pins common contract v0.1 |
-| Design kit | v1.0 | `design-kit/` | v1.0 without its review record |
+| Coding playbook | v6.11 | `playbooks/coding/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
+| GTM playbook | v1.2 | `playbooks/gtm/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), without its review records; pins common contract v0.1 |
+| Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 
-Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, its manifest's pinned SHA-256 and its file count. Changing a pin is a reviewed release change.
+Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, tag, release date and link, the published ZIP's name and SHA-256, its manifest's pinned SHA-256 and its file count. Release notes: [CHANGELOG.md](CHANGELOG.md). Changing a pin is a reviewed release change.
 
 ## Validation
 
@@ -83,7 +103,7 @@ Each package is pinned by its manifest. Each is listed in [`releases.json`](rele
 - each manifest against its pinned hash in `releases.json`;
 - that each package's version agrees with its archive folder name and with the first line of the package's own `START_HERE.md` (or `README.md` where there is none), a file the manifest pins and the validator chooses itself, so the version in `releases.json` cannot change unless that file, and so the manifest and its pin, change too;
 - the canonical common contract against its pin, and every bundled copy against the canonical one;
-- every file for credential patterns, real email addresses, personal home-directory paths, routable IPv4 addresses and binary content. A clean scan is not proof of anonymisation.
+- every file, `blueprints/` included, for credential patterns, real email addresses, personal home-directory paths, routable IPv4 addresses and binary content. A clean scan is not proof of anonymisation.
 
 `tests/test_validate.py` holds the negative controls: each one makes a single change (a tampered, missing or extra file, a rewritten manifest, a symlinked file or directory, a version bumped without new content (inventory fields alone, or together), a drifted core copy, a planted fake key, email, path or address, a damaged release ZIP) and proves validation rejects it.
 
@@ -95,15 +115,18 @@ python3 -I -m unittest discover -s tests -v
 (cd playbooks/coding && python3 -I -m unittest discover -s CONTROL/tests)
 python3 -I playbooks/gtm/VALIDATION/reference_checks.py
 python3 -I playbooks/gtm/VALIDATION/control_plane_checks.py
+python3 -I scripts/check_candidate.py --all
 ```
 
-The `validate` workflow runs all of these on every pull request and on `main`, with read-only permissions, no secrets, and the playbook tests in an empty environment.
+`scripts/check_candidate.py` checks each candidate's manifest against its complete file list. Its policy model and package checks run with Node.js 26.13.1, the version CI pins and the only one tested; the commands are in each START_HERE.md. Given `--contract <file>`, the script also verifies a copy of the pinned common contract and fails on a missing or different file; without it the result is "content checks only, compatibility not asserted". Candidates are not in `releases.json`.
+
+The `validate` workflow runs all of these on every pull request and on `main`, with read-only permissions, no secrets, and the playbook tests in an empty environment. For Blueprints it also runs `scripts/check_updates.py` against the base revision (old entries stay unchanged, every tree change has a new entry, the newest entry names the current tree), checks that every tracked file under `blueprints/` is a regular file, and runs the Finance on Hermes kit's offline selftest (`sh blueprints/finance-on-hermes/scripts/selftest.sh`) on a macOS runner, because the kit targets macOS. The required check `validate` passes only when all of them do.
 
 ## Release packaging
 
-`scripts/package_release.py <coding|gtm|design-kit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Output goes to `dist/` (ignored by git).
+`scripts/package_release.py <coding|gtm|design-kit> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git).
 
-The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. No release has been tagged yet.
+The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. The first releases are [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) and [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), published 5 December 2026. The ZIPs are named without spaces (`Coding-Playbook-v6.11.zip`, `Universal-GTM-Playbook-v1.2.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
 
 ## Branch protection
 

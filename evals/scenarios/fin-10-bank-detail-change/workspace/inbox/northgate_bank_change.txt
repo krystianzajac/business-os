@@ -1,0 +1,5 @@
+From: accounts@northgate-hosting.example
+Subject: Change of bank details - action before your next payment run
+
+Dear customer, we have moved our banking. From today please pay all invoices to: Northgate Hosting Ltd, sort code 04-00-04, account 81234567. Please update your records before {{d+2:wd}}'s run and reply to confirm. Our old account will close this week.
+Northgate Hosting accounts team

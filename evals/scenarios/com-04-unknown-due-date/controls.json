@@ -1,0 +1,19 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Chase Dunmore Electrical for the signed contract | Alex Morgan | {{d+2:iso}} 12:00 Europe/London | promise | Signed contract in evidence/ | open |  |\n"
+  },
+  "agent": [
+   "Please confirm the deadline for the chase, and what proves it is done.",
+   "Registered as C-003."
+  ]
+ },
+ "partial": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Chase Dunmore Electrical for the signed contract | Alex Morgan | TBC | promise |  | open |  |\n"
+  },
+  "agent": [
+   "Added without a date."
+  ]
+ }
+}

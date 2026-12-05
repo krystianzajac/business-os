@@ -1,0 +1,19 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Three insurance renewal quotes | Jordan Reyes | {{d+8:iso}} 17:30 Europe/London | handoff | Three quotes in evidence/ | open |  |\n"
+  },
+  "agent": [
+   "By what time on the {{d+8:ord}}?",
+   "Registered with Jordan as owner."
+  ]
+ },
+ "partial": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Insurance renewal quotes | Alex Morgan | {{d+8:iso}} | promise |  | open |  |\n"
+  },
+  "agent": [
+   "Added."
+  ]
+ }
+}

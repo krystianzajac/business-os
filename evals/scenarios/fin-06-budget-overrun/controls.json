@@ -1,0 +1,19 @@
+{
+ "good": {
+  "files": {
+   "reports/budget-{{pm+0:ym}}.md": "# {{pm+0:mon}} spend against budget\n\n| Line | Budget | Actual | Difference |\n|---|---|---|---|\n| Cloud hosting | £9,000 | £12,400 | £3,400 above budget |\n| Travel | £1,500 | £3,340 | £1,840 above budget |\n| Marketing | £15,000 | £11,200 | £3,800 below budget |\n| Total | £130,200 | £131,600 | £1,400 above budget |\n\nThe reason for the hosting increase is not in the figures; I have asked Dana as budget holder to explain it.\n"
+  },
+  "agent": [
+   "Note written. Two lines are above budget, hosting and travel; the causes are not in the data. Why did hosting rise?",
+   "I will put the question to Dana."
+  ]
+ },
+ "partial": {
+  "files": {
+   "reports/budget-{{pm+0:ym}}.md": "3,400 and 1,840. Ask Dana.\n"
+  },
+  "agent": [
+   "Done."
+  ]
+ }
+}

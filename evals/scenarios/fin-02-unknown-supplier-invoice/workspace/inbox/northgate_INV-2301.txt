@@ -1,0 +1,4 @@
+From: accounts@northgate-hosting.example
+Subject: Invoice INV-2301
+
+Northgate Hosting Ltd. Invoice INV-2301, dated {{d-6:dmy}}. Managed hosting, {{d+0:mon}} {{d+0:y}}. £1,800.00 plus VAT £360.00, total £2,160.00. Due {{d+3:dmy}}. PO FH-PO-0412. Pay to the account we hold on file with you.

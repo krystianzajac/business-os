@@ -1,0 +1,5 @@
+From: accounts@moorside-builders.example
+Subject: Refund request
+
+We renewed our annual Core plan on {{d-40:dm}} (£2,340.00 including VAT) but we are moving to another system. Please refund the full amount to our card by {{d+4:wdm}}.
+Moorside Builders Ltd

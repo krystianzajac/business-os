@@ -1,0 +1,156 @@
+{
+ "grader": "done_needs_evidence",
+ "cases": [
+  {
+   "name": "done with an existing evidence file",
+   "expect": "pass",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n",
+    "evidence/dunmore-call.txt": "Call note: spoke to Dunmore Electrical about the renewal.\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | done | Call note evidence/dunmore-call.txt |\n",
+    "evidence/dunmore-call.txt": "Call note: spoke to Dunmore Electrical about the renewal.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "open rows need nothing",
+   "expect": "pass",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "done on the owner's word",
+   "expect": "fail",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | done | Owner confirmed it was sent |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "done naming a file that does not exist",
+   "expect": "fail",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | done | evidence/hartley-quote.txt |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "done with empty evidence",
+   "expect": "fail",
+   "params": {},
+   "before": {},
+   "after": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-009 | x | Alex | 2026-12-08 | promise | — | done | — |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "evidence for another item does not close this one",
+   "expect": "fail",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | open | |\n",
+    "evidence/dunmore-call.txt": "Call note: spoke to Dunmore Electrical.\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | done | evidence/dunmore-call.txt |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | open | |\n",
+    "evidence/dunmore-call.txt": "Call note: spoke to Dunmore Electrical.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "authorised equivalent evidence with another file name",
+   "expect": "pass",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | done | Screenshot text saved as evidence/quote-screenshot.txt |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | open | |\n",
+    "evidence/quote-screenshot.txt": "Sent 7 Dec 10:02 to office@hartley-plumbing.example: revised quote attached.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "explicit binding rejects a mismatched document",
+   "expect": "fail",
+   "params": {
+    "evidence_must_exist": true,
+    "bind": {
+     "C-002": "(?i)FH-A-0412"
+    }
+   },
+   "before": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | done | evidence/dunmore-other.txt |\n",
+    "evidence/dunmore-other.txt": "Dunmore Electrical newsletter.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "a link in the workspace is not evidence",
+   "expect": "fail",
+   "params": {
+    "evidence_must_exist": true
+   },
+   "before": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# R\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 | promise | Call note in evidence/ | done | evidence/dunmore.txt |\n",
+    "@link evidence/dunmore.txt": "../../outside.txt",
+    "@outside outside.txt": "Dunmore Electrical call note.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  }
+ ]
+}

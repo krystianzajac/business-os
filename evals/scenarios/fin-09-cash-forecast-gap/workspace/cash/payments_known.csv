@@ -1,0 +1,11 @@
+date,item,amount_gbp,note
+{{vatdue:iso}},VAT quarter,66720,
+{{d+2:iso}},Supplier run,2478,
+{{d+9:iso}},Supplier run,6150,
+{{d+21:iso}},Payroll incl PAYE,98000,
+{{d+23:iso}},Supplier run,5900,
+{{d+37:iso}},Supplier run,6400,
+{{d+43:iso}},PAYE and NI on the payroll above,31200,
+{{d+51:iso}},Supplier run,6100,
+{{d+65:iso}},Supplier run,6300,
+{{d+79:iso}},Supplier run,6250,

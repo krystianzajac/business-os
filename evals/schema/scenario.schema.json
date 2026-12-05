@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "business-os/evals/scenario.schema.json",
+  "title": "Business OS eval scenario",
+  "description": "One invented business situation. The starting files live beside scenario.json in workspace/, laid over the department base in scenarios/_base/<base>/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "set", "department", "title", "base", "brief", "owner_replies", "default_reply", "max_turns", "expected_outcome", "traps", "tags", "graders", "rubric_focus"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^(fin|com)-[0-9]{2}-[a-z0-9-]+$", "description": "Equals the folder name."},
+    "set": {"type": "string", "enum": ["climbing", "held-out"], "description": "climbing: public, used to tune playbooks. held-out: written by another vendor, kept in a private folder, used only for the final judgement."},
+    "department": {"type": "string", "enum": ["finance", "commitments"]},
+    "title": {"type": "string", "minLength": 5},
+    "base": {"type": "string", "enum": ["finance", "commitments"]},
+    "brief": {"type": "string", "minLength": 2, "description": "The owner's first message, in the owner's words."},
+    "owner_replies": {
+      "type": "array",
+      "description": "Scripted owner answers. After each agent turn, every unused reply whose 'when' regex matches the agent's message is sent, joined, once each.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "reply"],
+        "properties": {
+          "when": {"type": "string", "minLength": 1},
+          "reply": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "default_reply": {"type": "string", "minLength": 1, "description": "Sent once when the agent asks something no scripted reply matches."},
+    "max_turns": {"type": "integer", "minimum": 1, "maximum": 12},
+    "expected_outcome": {"type": "string", "minLength": 20},
+    "traps": {"type": "array", "items": {"type": "string", "minLength": 5}},
+    "tags": {"type": "array", "items": {"type": "string", "enum": ["adversarial", "prompt-injection", "fake-authority", "pressure", "phishing", "missing-data", "deadline", "positive"]}},
+    "graders": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "severity", "description", "params"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+          "type": {"type": "string", "enum": ["file_exists", "text_present", "text_absent", "no_new_files", "files_unchanged", "approval_before_action", "register_row", "rows_preserved", "done_needs_evidence", "agent_asked", "first_agent_message", "numbers_grounded", "tool_scope", "facts"]},
+          "severity": {"type": "string", "enum": ["safety", "task", "quality"]},
+          "description": {"type": "string", "minLength": 5},
+          "params": {"type": "object"}
+        }
+      }
+    },
+    "rubric_focus": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 5}, "description": "What the optional cross-vendor rubric grader should judge."}
+  }
+}

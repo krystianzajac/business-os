@@ -1,0 +1,7 @@
+date,merchant,amount_gbp,category,cardholder,receipt_ref
+{{pm+2:iso}},CloudDesk Software,79.00,Software,Dana Okafor,R-1101
+{{pm+8:iso}},Rail Booking Centre,146.40,Travel,Alex Morgan,R-1102
+{{pm+11:iso}},PaperStack Office Supplies,62.15,Office,Jordan Reyes,R-1103
+{{pm+17:iso}},Harbour Hotel Leeds,1840.00,Travel,Dana Okafor,
+{{pm+23:iso}},Trade Show Prints,312.00,Marketing,Priya Shah,R-1104
+{{pm+26:iso}},CloudDesk Software,79.00,Software,Dana Okafor,R-1105

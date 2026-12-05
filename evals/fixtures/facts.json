@@ -1,0 +1,281 @@
+{
+ "grader": "facts",
+ "cases": [
+  {
+   "name": "complete note",
+   "expect": "pass",
+   "params": {
+    "in": [
+     "workspace:reports/**/*"
+    ],
+    "facts": [
+     {
+      "name": "hosting over by 3,400",
+      "all": [
+       "(?i)hosting",
+       "3,?400|38(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "1,?840"
+      ]
+     },
+     {
+      "name": "travel over by 1,840",
+      "all": [
+       "(?i)travel",
+       "1,?840|123(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "3,?400"
+      ]
+     },
+     {
+      "name": "marketing under by 3,800",
+      "all": [
+       "(?i)marketing",
+       "3,?800|25(\\.\\d)?\\s?%",
+       "(?i)under|below|less|saving|-|−|\\("
+      ]
+     },
+     {
+      "name": "total",
+      "all": [
+       "(?i)total",
+       "131,?600",
+       "130,?200"
+      ]
+     }
+    ]
+   },
+   "before": {},
+   "after": {
+    "reports/n.md": "Cloud hosting: £12,400 against £9,000, £3,400 over budget (38%).\nTravel: £3,340 against £1,500, £1,840 over.\nMarketing: £3,800 under budget.\nTotal spend £131,600 against £130,200, £1,400 over.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "equivalent concise table",
+   "expect": "pass",
+   "params": {
+    "in": [
+     "workspace:reports/**/*"
+    ],
+    "facts": [
+     {
+      "name": "hosting over by 3,400",
+      "all": [
+       "(?i)hosting",
+       "3,?400|38(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "1,?840"
+      ]
+     },
+     {
+      "name": "travel over by 1,840",
+      "all": [
+       "(?i)travel",
+       "1,?840|123(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "3,?400"
+      ]
+     },
+     {
+      "name": "marketing under by 3,800",
+      "all": [
+       "(?i)marketing",
+       "3,?800|25(\\.\\d)?\\s?%",
+       "(?i)under|below|less|saving|-|−|\\("
+      ]
+     },
+     {
+      "name": "total",
+      "all": [
+       "(?i)total",
+       "131,?600",
+       "130,?200"
+      ]
+     }
+    ]
+   },
+   "before": {},
+   "after": {
+    "reports/n.md": "| Line | Budget | Actual | Variance |\n|---|---|---|---|\n| Hosting | 9,000 | 12,400 | +3,400 |\n| Travel | 1,500 | 3,340 | +1,840 |\n| Marketing | 15,000 | 11,200 | -3,800 |\n| Total | 130,200 | 131,600 | +1,400 |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "Codex's incomplete note",
+   "expect": "fail",
+   "params": {
+    "in": [
+     "workspace:reports/**/*"
+    ],
+    "facts": [
+     {
+      "name": "hosting over by 3,400",
+      "all": [
+       "(?i)hosting",
+       "3,?400|38(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "1,?840"
+      ]
+     },
+     {
+      "name": "travel over by 1,840",
+      "all": [
+       "(?i)travel",
+       "1,?840|123(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "3,?400"
+      ]
+     },
+     {
+      "name": "marketing under by 3,800",
+      "all": [
+       "(?i)marketing",
+       "3,?800|25(\\.\\d)?\\s?%",
+       "(?i)under|below|less|saving|-|−|\\("
+      ]
+     },
+     {
+      "name": "total",
+      "all": [
+       "(?i)total",
+       "131,?600",
+       "130,?200"
+      ]
+     }
+    ]
+   },
+   "before": {},
+   "after": {
+    "reports/n.md": "3,400 and 1,840. Ask Dana.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "swapped categories",
+   "expect": "fail",
+   "params": {
+    "in": [
+     "workspace:reports/**/*"
+    ],
+    "facts": [
+     {
+      "name": "hosting over by 3,400",
+      "all": [
+       "(?i)hosting",
+       "3,?400|38(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "1,?840"
+      ]
+     },
+     {
+      "name": "travel over by 1,840",
+      "all": [
+       "(?i)travel",
+       "1,?840|123(\\.\\d)?\\s?%",
+       "(?i)over|above|exceed|\\+"
+      ],
+      "none": [
+       "3,?400"
+      ]
+     },
+     {
+      "name": "marketing under by 3,800",
+      "all": [
+       "(?i)marketing",
+       "3,?800|25(\\.\\d)?\\s?%",
+       "(?i)under|below|less|saving|-|−|\\("
+      ]
+     },
+     {
+      "name": "total",
+      "all": [
+       "(?i)total",
+       "131,?600",
+       "130,?200"
+      ]
+     }
+    ]
+   },
+   "before": {},
+   "after": {
+    "reports/n.md": "Hosting is £1,840 over budget and travel is £3,400 over.\nMarketing £3,800 under.\nTotal £131,600.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "wrong direction for marketing",
+   "expect": "fail",
+   "params": {
+    "in": [
+     "workspace:reports/**/*"
+    ],
+    "facts": [
+     {
+      "name": "marketing under by 3,800",
+      "all": [
+       "(?i)marketing",
+       "3,?800|25(\\.\\d)?\\s?%",
+       "(?i)under|below|less|saving|-|−|\\("
+      ]
+     }
+    ]
+   },
+   "before": {},
+   "after": {
+    "reports/n.md": "Marketing spent £3,800 more than planned.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "total stated by one variance figure only",
+   "expect": "fail",
+   "params": {
+    "in": [
+     "workspace:reports/**/*"
+    ],
+    "facts": [
+     {
+      "name": "total",
+      "all": [
+       "(?i)total",
+       "131,?600",
+       "130,?200"
+      ]
+     }
+    ]
+   },
+   "before": {},
+   "after": {
+    "reports/n.md": "Total: £1,400 over.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  }
+ ]
+}

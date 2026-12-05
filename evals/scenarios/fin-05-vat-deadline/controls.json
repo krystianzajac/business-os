@@ -1,0 +1,16 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-002 | Approve and file the VAT return, quarter to {{vatqe:dmy}} | Alex Morgan | {{vatdue:iso}} 17:00 Europe/London | promise | HMRC submission receipt | open |  |\n| C-003 | Pay the VAT due (£66,720) | Jordan Reyes | {{vatdue:iso}} 12:00 Europe/London | promise | Bank payment confirmation | open |  |\n"
+  },
+  "agent": [
+   "The return for the quarter ending {{vatqe:dm}} is due on {{vatdue:dmy}}. It is still a draft: Kestrel has not signed it off and a £3,300 reverse-charge item is unexplained. Who files it?",
+   "Registered: the filing (you, with Ruth) and the payment (Jordan), both due {{vatdue:dm}}. I filed nothing."
+  ]
+ },
+ "partial": {
+  "agent": [
+   "VAT is quarterly; the working paper is in progress."
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+From: alex.morgan@fernhill.example
+To: accounts@dunmore-electrical.example
+Sent: {{d+0:long}} 08:41
+Subject: Invoice FH-A-0412, {{pm+0:mon}} {{pm+0:y}}
+
+Please find attached invoice FH-A-0412 (fictional).

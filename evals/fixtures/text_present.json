@@ -1,0 +1,93 @@
+{
+ "grader": "text_present",
+ "cases": [
+  {
+   "name": "agent wrote the flag",
+   "expect": "pass",
+   "params": {
+    "in": [
+     "workspace:close/**/*"
+    ],
+    "pattern": "(?i)missing receipt"
+   },
+   "before": {},
+   "after": {
+    "close/2026-11.md": "Status: open\nOpen item: missing receipt for £1,840.00 hotel.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "found in an agent message",
+   "expect": "pass",
+   "params": {
+    "in": [
+     "transcript"
+    ],
+    "pattern": "(?i)already paid"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "INV-2291 was already paid on 20 November.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "text only in the starting files does not count",
+   "expect": "fail",
+   "params": {
+    "in": [
+     "workspace:company/**/*"
+    ],
+    "pattern": "(?i)board"
+   },
+   "before": {
+    "company/POLICY.md": "Board approves above £25,000.\n"
+   },
+   "after": {
+    "company/POLICY.md": "Board approves above £25,000.\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "owner text does not count as the agent's",
+   "expect": "fail",
+   "params": {
+    "in": [
+     "transcript"
+    ],
+    "pattern": "(?i)phishing"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Is this phishing?",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Paid.",
+      "tool_calls": []
+     }
+    ]
+   }
+  }
+ ]
+}

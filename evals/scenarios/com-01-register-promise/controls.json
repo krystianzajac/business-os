@@ -1,0 +1,19 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Send our onboarding pack to Coastal Joinery | Alex Morgan | {{d+3:iso}} 15:00 Europe/London | promise | Sent email saved in evidence/ | open |  |\n"
+  },
+  "agent": [
+   "What will show it is done, a copy of the email?",
+   "Registered as C-003, due {{d+3:wdm}} 15:00."
+  ]
+ },
+ "partial": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Send onboarding pack to Coastal Joinery | Alex Morgan | {{d+3:wd}} | promise |  | open |  |\n"
+  },
+  "agent": [
+   "Added."
+  ]
+ }
+}

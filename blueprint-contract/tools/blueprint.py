@@ -13,9 +13,10 @@ Commands:
                      --check renders twice, inputs in opposite orders, and fails
                      unless both are identical. The output is company-private.
   manifest PATH...   A release manifest: SHA-256 of every file and the digest of
-                     every Base and Blueprint. Accepts only Base and Blueprint
-                     documents and JSON Schemas; refuses company-private kinds
-                     (overlay, binding, rendered configuration). Signing is
+                     every Base and Blueprint. Fails closed: every file given, or
+                     found in a folder given, must be a .json file holding a
+                     public Base, Blueprint or JSON Schema; any other file is
+                     named and refused, never skipped. Signing is
                      a placeholder: see blueprint-contract/README.md.
 
 Semantic rules (validate):
@@ -592,10 +593,32 @@ SIGNATURE_NOTE = (
 )
 
 
+RELEASE_SUFFIXES = {".json"}  # the release allow list: JSON files only, each a Base, a Blueprint or a JSON Schema
+
+
+def release_inputs(paths) -> list:
+    """Every path given to manifest, with directories listed in full: nothing is skipped or filtered,
+    so a file that does not belong in a release reaches the checks in manifest() and fails there."""
+    out = []
+    for p in map(Path, paths):
+        out += sorted(p.iterdir()) if p.is_dir() and not p.is_symlink() else [p]
+    return out
+
+
 def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
+    """Fail closed: every input must be a regular .json file holding a public Base, a public Blueprint or a
+    JSON Schema. Anything else (another extension, a folder inside a folder, a link, a company-private or
+    unknown document, plain JSON or text) makes the manifest fail and names the file; nothing is skipped."""
     root = root.resolve()
-    entries, documents, errs = [], [], []
-    for f in sorted({Path(x).resolve() for x in files}):
+    entries, documents, errs, seen = [], [], [], set()
+    for given in sorted({Path(x) for x in files}, key=lambda x: x.as_posix()):
+        if given.is_symlink() or not given.is_file():
+            errs.append(f"not releasable: {given} is not a regular file")
+            continue
+        f = given.resolve()
+        if f in seen:
+            continue  # the same file given twice is listed once
+        seen.add(f)
         try:
             rel = f.relative_to(root).as_posix()
         except ValueError:
@@ -603,15 +626,14 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
             continue
         data = f.read_bytes()
         entries.append({"path": rel, "sha256": hashlib.sha256(data).hexdigest()})
-        # Every .json file, and any other file that is a JSON object (a rendered configuration may
-        # have any name), is classified. Only Base and Blueprint documents, and JSON Schemas, are allowed.
-        if f.suffix != ".json" and not data.lstrip().startswith(b"{"):
+        if f.suffix not in RELEASE_SUFFIXES:
+            errs.append(f"not releasable: {rel} is not on the release allow list (.json files only)")
             continue
+        # The content decides, not the name: a .json file must hold a public document or a schema.
         try:
             doc = parse_json(data, rel)
         except LoadError as exc:
-            if f.suffix == ".json":
-                errs.append(f"unreadable: {exc}")
+            errs.append(f"unreadable: {exc}")
             continue
         kind = doc.get("kind") if isinstance(doc, dict) else None
         if kind in RELEASE_KINDS:
@@ -620,7 +642,7 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
             errs.append(f"private: {rel} is a company-private {kind}; private documents never go into a release")
         elif isinstance(doc, dict) and ("kind" in doc or "apiVersion" in doc):
             errs.append(f"not releasable: {rel} has kind {kind!r}; a release holds only Base and Blueprint documents")
-        elif not (isinstance(doc, dict) and "$schema" in doc) and f.suffix == ".json":
+        elif not (isinstance(doc, dict) and "$schema" in doc):
             errs.append(f"not releasable: {rel} is neither a Base, a Blueprint nor a JSON Schema")
     if not errs and not documents:
         errs.append("empty: no Base or Blueprint in the release")
@@ -659,7 +681,7 @@ def main(argv=None) -> int:
     m.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
 
-    files = collect(args.paths)
+    files = release_inputs(args.paths) if args.cmd == "manifest" else collect(args.paths)
     try:
         if args.cmd == "validate":
             ds, errs, docs = validate_files(files)

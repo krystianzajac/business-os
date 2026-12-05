@@ -15,7 +15,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -409,7 +409,7 @@ class SecondReview(Examples):
 
     def run_cli(self, *args):
         buf = io.StringIO()
-        with redirect_stdout(buf):
+        with redirect_stdout(buf), redirect_stderr(io.StringIO()):
             code = blueprint.main([str(a) for a in args])
         return code, buf.getvalue()
 
@@ -433,10 +433,45 @@ class SecondReview(Examples):
         self.assertFalse(out.exists())
 
     def test_e1_manifest_refuses_the_rendered_configuration_under_any_name(self):
-        rel = self.release_dir_with("effective.out")
-        with self.assertRaises(ValueError) as cm:
-            blueprint.manifest(sorted(rel.iterdir()), self.tmp)
-        self.assertIn("EffectiveConfiguration", str(cm.exception))
+        for name in ("effective.out", "effective"):
+            with self.subTest(name=name):
+                rel = self.release_dir_with(name)
+                code, text = self.run_cli("manifest", "--root", self.tmp, "--out", self.tmp / "m.json", rel)
+                self.assertEqual(code, 1, text)
+                self.assertIn(f"not releasable: release/{name}", text)
+                self.assertFalse((self.tmp / "m.json").exists())
+                with self.assertRaises(ValueError) as cm:
+                    blueprint.manifest([rel / BASE, rel / BP, rel / name], self.tmp)
+                self.assertIn(f"release/{name}", str(cm.exception))
+                shutil.rmtree(rel)
+
+    def test_f_manifest_refuses_an_explicit_plain_text_note(self):
+        rel = self.release_dir_with("effective.json")
+        (rel / "effective.json").unlink()
+        (rel / "NOTES.txt").write_text("a note for the release\n", encoding="utf-8")
+        code, text = self.run_cli("manifest", "--root", self.tmp, rel / BASE, rel / BP, rel / "NOTES.txt")
+        self.assertEqual(code, 1, text)
+        self.assertIn("not releasable: release/NOTES.txt", text)
+        (rel / "NOTES.txt").rename(rel / "notes.json")
+        code, text = self.run_cli("manifest", "--root", self.tmp, rel / BASE, rel / BP, rel / "notes.json")
+        self.assertEqual(code, 1, text)
+        self.assertIn("unreadable: release/notes.json", text)
+
+    def test_f_manifest_refuses_an_unknown_extension_in_a_folder(self):
+        rel = self.release_dir_with("effective.json")
+        (rel / "effective.json").unlink()
+        (rel / "extra.yaml").write_text("kind: Base\n", encoding="utf-8")
+        code, text = self.run_cli("manifest", "--root", self.tmp, rel)
+        self.assertEqual(code, 1, text)
+        self.assertIn("not releasable: release/extra.yaml is not on the release allow list", text)
+        (rel / "extra.yaml").unlink()
+        (rel / "nested").mkdir()
+        code, text = self.run_cli("manifest", "--root", self.tmp, rel)
+        self.assertEqual(code, 1, text)
+        self.assertIn("nested is not a regular file", text)
+        (rel / "nested").rmdir()
+        code, text = self.run_cli("manifest", "--root", self.tmp, rel)
+        self.assertEqual(code, 0, text)
 
     def test_e1_manifest_refuses_any_kind_but_base_and_blueprint(self):
         rel = self.release_dir_with("effective.json")

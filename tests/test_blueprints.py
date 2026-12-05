@@ -404,6 +404,96 @@ class ReviewFindings(Examples):
         self.assertIn("Resolved at provisioning", text)
 
 
+class SecondReview(Examples):
+    """The second cross-vendor review: a rendered configuration in a release, and inexact integers."""
+
+    def run_cli(self, *args):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = blueprint.main([str(a) for a in args])
+        return code, buf.getvalue()
+
+    def release_dir_with(self, rendered_name):
+        """The review's path: render the examples, then put the output beside base.json in a release folder."""
+        rendered = blueprint.render(self.files())
+        rel = self.tmp / "release"
+        rel.mkdir()
+        shutil.copy2(self.tmp / BASE, rel / BASE)
+        shutil.copy2(self.tmp / BP, rel / BP)
+        (rel / rendered_name).write_bytes(rendered)
+        return rel
+
+    def test_e1_manifest_refuses_the_rendered_configuration(self):
+        rel = self.release_dir_with("effective.json")
+        out = self.tmp / "manifest.json"
+        code, text = self.run_cli("manifest", "--root", self.tmp, "--out", out, rel)
+        self.assertEqual(code, 1, text)
+        self.assertIn("private:", text)
+        self.assertIn("EffectiveConfiguration", text)
+        self.assertFalse(out.exists())
+
+    def test_e1_manifest_refuses_the_rendered_configuration_under_any_name(self):
+        rel = self.release_dir_with("effective.out")
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest(sorted(rel.iterdir()), self.tmp)
+        self.assertIn("EffectiveConfiguration", str(cm.exception))
+
+    def test_e1_manifest_refuses_any_kind_but_base_and_blueprint(self):
+        rel = self.release_dir_with("effective.json")
+        (rel / "effective.json").unlink()
+        (rel / "other.json").write_text(json.dumps({"apiVersion": blueprint.API_VERSION, "kind": "Something"}), encoding="utf-8")
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest(sorted(rel.iterdir()), self.tmp)
+        self.assertIn("not releasable:", str(cm.exception))
+        (rel / "other.json").write_text('{"note": "plain JSON, not a schema"}', encoding="utf-8")
+        with self.assertRaises(ValueError) as cm:
+            blueprint.manifest(sorted(rel.iterdir()), self.tmp)
+        self.assertIn("not releasable:", str(cm.exception))
+
+    def test_e1_manifest_still_accepts_base_blueprint_and_schemas(self):
+        rel = self.release_dir_with("effective.json")
+        (rel / "effective.json").unlink()
+        shutil.copytree(ROOT / "blueprint-contract/schema", rel / "schema")
+        m = json.loads(blueprint.manifest([*sorted(rel.glob("*.json")), *sorted((rel / "schema").glob("*.json"))], self.tmp))
+        self.assertEqual({d["kind"] for d in m["documents"]}, {"Base", "Blueprint"})
+
+    def set_concurrency(self, literal, rebind=True):
+        text = (self.tmp / BP).read_text(encoding="utf-8")
+        self.assertIn('"concurrency": 2,', text)
+        (self.tmp / BP).write_text(text.replace('"concurrency": 2,', f'"concurrency": {literal},'), encoding="utf-8")
+        if rebind:
+            self.rebind()
+
+    def test_e2_a_fraction_that_rounds_to_an_integer_is_refused(self):
+        self.set_concurrency("2.0000000000000001")
+        self.assertRejected("unreadable:", "2.0000000000000001")
+        code, text = self.run_cli("validate", self.tmp)
+        self.assertNotEqual(code, 0, text)
+
+    def test_e2_two_and_a_half_is_not_an_integer(self):
+        self.set_concurrency("2.5")
+        self.assertRejected("schema:", "concurrency")
+
+    def test_e2_one_point_0000000000000002_is_not_an_integer(self):
+        self.set_concurrency("1.0000000000000002")
+        self.assertRejected("schema:", "concurrency")
+
+    def test_e2_2_point_0_is_still_the_integer_2_with_the_same_digest(self):
+        before = blueprint.digest(self.doc(BP))
+        self.set_concurrency("2.0", rebind=False)  # the binding keeps the digest of the Blueprint written with 2
+        self.assertIn('"concurrency": 2.0,', (self.tmp / BP).read_text(encoding="utf-8"))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(blueprint.digest(blueprint.load_json(self.tmp / BP)), before)
+
+    def test_e2_integrality_is_decided_on_the_exact_text(self):
+        self.assertEqual(blueprint.parse_json(b"[2.0, 2e0, 20E-1]", "x"), [2, 2, 2])
+        self.assertTrue(all(type(v) is int for v in blueprint.parse_json(b"[2.0, 2e0, 20E-1]", "x")))
+        self.assertEqual(blueprint.parse_json(b"2.5", "x"), 2.5)
+        for bad in (b"2.0000000000000001", b"1e400", b"1e-400"):
+            with self.subTest(bad=bad), self.assertRaises(blueprint.LoadError):
+                blueprint.parse_json(bad, "x")
+
+
 class SchemaSubset(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="blueprint-schema-"))

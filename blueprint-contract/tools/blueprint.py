@@ -13,7 +13,9 @@ Commands:
                      --check renders twice, inputs in opposite orders, and fails
                      unless both are identical. The output is company-private.
   manifest PATH...   A release manifest: SHA-256 of every file and the digest of
-                     every Base and Blueprint. Refuses private kinds. Signing is
+                     every Base and Blueprint. Accepts only Base and Blueprint
+                     documents and JSON Schemas; refuses company-private kinds
+                     (overlay, binding, rendered configuration). Signing is
                      a placeholder: see blueprint-contract/README.md.
 
 Semantic rules (validate):
@@ -44,6 +46,7 @@ import hashlib
 import json
 import re
 import sys
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 API_VERSION = "blueprint/v0alpha1"
@@ -54,7 +57,8 @@ KIND_SCHEMA = {
     "CompanyOverlay": "company-overlay.schema.json",
     "InstanceBinding": "instance-binding.schema.json",
 }
-PRIVATE_KINDS = {"CompanyOverlay", "InstanceBinding"}
+PRIVATE_KINDS = {"CompanyOverlay", "InstanceBinding", "EffectiveConfiguration"}  # company-private: never in a release
+RELEASE_KINDS = {"Base", "Blueprint"}  # the only documents a release manifest accepts
 EFFECTS = {
     "read": "read", "list": "read", "search": "read", "view": "read",
     "draft": "draft",
@@ -95,15 +99,27 @@ def _no_constant(name):
 
 def _number(text):
     """Draft 2020-12 treats a number with a zero fractional part (1.0) as an integer.
-    It is loaded as one, so 1.0 and 1 also give the same canonical JSON and digest."""
+    It is loaded as one, so 1.0 and 1 also give the same canonical JSON and digest.
+    Integrality is decided on the exact decimal text, before any conversion to a binary
+    float: 2.0000000000000001 is not an integer, although it rounds to 2.0 as a float."""
+    try:
+        exact = Decimal(text)
+    except InvalidOperation:
+        raise LoadError(f"{text!r} is not a valid number") from None
+    if not exact.is_finite() or exact.adjusted() > 308:
+        raise LoadError(f"number {text} is out of range")
+    if exact == exact.to_integral_value():
+        return int(exact)
     value = float(text)
-    return int(value) if value.is_integer() else value
+    if value.is_integer():  # a fraction that binary rounding would turn into an integer
+        raise LoadError(f"number {text} is not an integer but rounds to one as a binary float; write it exactly")
+    return value
 
 
 def parse_json(data: bytes, label):
     try:
         return json.loads(data.decode("utf-8"), object_pairs_hook=_no_duplicates, parse_constant=_no_constant, parse_float=_number)
-    except (UnicodeDecodeError, ValueError) as exc:
+    except (UnicodeDecodeError, ValueError, LoadError) as exc:
         raise LoadError(f"{label}: {exc}") from None
 
 
@@ -585,18 +601,27 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
         except ValueError:
             errs.append(f"outside: {f} is not under {root}")
             continue
-        entries.append({"path": rel, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
-        if f.suffix == ".json":
-            try:
-                doc = load_json(f)
-            except LoadError as exc:
+        data = f.read_bytes()
+        entries.append({"path": rel, "sha256": hashlib.sha256(data).hexdigest()})
+        # Every .json file, and any other file that is a JSON object (a rendered configuration may
+        # have any name), is classified. Only Base and Blueprint documents, and JSON Schemas, are allowed.
+        if f.suffix != ".json" and not data.lstrip().startswith(b"{"):
+            continue
+        try:
+            doc = parse_json(data, rel)
+        except LoadError as exc:
+            if f.suffix == ".json":
                 errs.append(f"unreadable: {exc}")
-                continue
-            kind = doc.get("kind") if isinstance(doc, dict) else None
-            if kind in PRIVATE_KINDS:
-                errs.append(f"private: {rel} is a private {kind}; private documents never go into a release")
-            elif kind in KIND_SCHEMA:
-                documents.append({"kind": kind, "name": doc["metadata"]["name"], "version": doc["metadata"]["version"], "digest": digest(doc), "path": rel})
+            continue
+        kind = doc.get("kind") if isinstance(doc, dict) else None
+        if kind in RELEASE_KINDS:
+            documents.append({"kind": kind, "name": doc["metadata"]["name"], "version": doc["metadata"]["version"], "digest": digest(doc), "path": rel})
+        elif kind in PRIVATE_KINDS:
+            errs.append(f"private: {rel} is a company-private {kind}; private documents never go into a release")
+        elif isinstance(doc, dict) and ("kind" in doc or "apiVersion" in doc):
+            errs.append(f"not releasable: {rel} has kind {kind!r}; a release holds only Base and Blueprint documents")
+        elif not (isinstance(doc, dict) and "$schema" in doc) and f.suffix == ".json":
+            errs.append(f"not releasable: {rel} is neither a Base, a Blueprint nor a JSON Schema")
     if not errs and not documents:
         errs.append("empty: no Base or Blueprint in the release")
     validator = SchemaValidator()

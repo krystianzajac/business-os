@@ -11,3 +11,4 @@ Each business runs it on its own machine, under its own authority; Business OS n
 
 - [UPDATES.md](UPDATES.md): the feed of changes, newest first. Check it before adopting anything.
 - [ADOPTER-AGENT.md](ADOPTER-AGENT.md): the instructions a business's own Claude Code follows to pick up changes.
+- [The Blueprint contract](../blueprint-contract/README.md) (draft): the schema, examples and validator a Blueprint will be declared in. It is not a Blueprint and is not in the feed.

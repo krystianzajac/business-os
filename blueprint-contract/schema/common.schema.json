@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blueprint contract: shared definitions",
+  "description": "Shared types for the four Blueprint kinds. Reference types are lowercase and URI-shaped, so credentials are written as references to where the business keeps them. This is an authoring rule the shapes support; it is not a guarantee that no document holds a secret.",
+  "$defs": {
+    "apiVersion": {"const": "blueprint/v0alpha1"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+    "semver": {
+      "description": "An exact, pinned version. Ranges are not allowed.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"
+    },
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "nameAtVersion": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}@(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"},
+    "nameAtDigest": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}@sha256:[0-9a-f]{64}$"},
+    "revision": {
+      "description": "A full 40-character commit or an exact version.",
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5}))$"
+    },
+    "ref": {
+      "description": "A reference to something held elsewhere, never the thing itself.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}://[a-z0-9][a-z0-9._/-]{0,199}$"
+    },
+    "secretRef": {
+      "description": "Where a credential is kept. The value itself never appears in any Blueprint document.",
+      "type": "string",
+      "pattern": "^secretref://[a-z0-9][a-z0-9._/-]{0,199}$"
+    },
+    "personRef": {"type": "string", "pattern": "^person://[a-z0-9][a-z0-9._/-]{0,199}$"},
+    "mandateRef": {"description": "Names a mandate. The reference proves presence only: the mandate's existence, scope, validity and approval are verified at provisioning.", "type": "string", "pattern": "^mandate://[a-z0-9][a-z0-9._/-]{0,199}$"},
+    "capability": {
+      "description": "system.action, for example crm.read. The final action must have a known effect: read (read, list, search, view), draft (draft) or write (write, create, update, delete, send, publish, pay, transfer, sign). Any other action is refused.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){0,2}\\.(read|list|search|view|draft|write|create|update|delete|send|publish|pay|transfer|sign)$"
+    },
+    "scope": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){0,4}$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f]+$"},
+    "capabilityList": {"type": "array", "items": {"$ref": "#/$defs/capability"}, "uniqueItems": true, "maxItems": 64},
+    "scopeList": {"type": "array", "items": {"$ref": "#/$defs/scope"}, "uniqueItems": true, "maxItems": 64},
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {"name": {"$ref": "#/$defs/name"}, "version": {"$ref": "#/$defs/semver"}, "description": {"$ref": "#/$defs/text"}}
+    },
+    "versionedMetadata": {"$ref": "#/$defs/metadata", "required": ["name", "version"]},
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "concurrency": {"type": "integer", "minimum": 1, "maximum": 64},
+        "runMinutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+        "runsPerDay": {"type": "integer", "minimum": 1, "maximum": 10000}
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rpoMinutes": {"type": "integer", "minimum": 0, "maximum": 10080},
+        "rtoMinutes": {"type": "integer", "minimum": 1, "maximum": 10080}
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {"$ref": "#/$defs/scopeList"},
+        "write": {"$ref": "#/$defs/scopeList"},
+        "retentionDays": {"type": "integer", "minimum": 1, "maximum": 3650}
+      }
+    }
+  }
+}

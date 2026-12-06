@@ -1,0 +1,27 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "CompanyOverlay",
+  "metadata": {"name": "example-ltd", "description": "INVENTED example. A real overlay is private and never committed to a public repository."},
+  "spec": {
+    "blueprintRef": "finance-operations@0.1.0",
+    "entity": {"legalName": "Example Ltd", "registrationRef": "registry://example/00000000"},
+    "jurisdiction": "GB",
+    "accountable": [
+      {"duty": "finance-owner", "personRef": "person://example-ltd/finance-owner"},
+      {"duty": "data-protection", "personRef": "person://example-ltd/privacy-lead"}
+    ],
+    "systems": [
+      {"id": "crm", "kind": "crm", "endpointRef": "system://example-ltd/crm"},
+      {"id": "documents", "kind": "document-store", "endpointRef": "system://example-ltd/documents"}
+    ],
+    "permissions": {"allow": ["crm.read", "documents.read", "documents.draft"], "externalWrite": false},
+    "limits": {"concurrency": 1, "runMinutes": 30, "runsPerDay": 40},
+    "credentialRefs": [
+      {"system": "crm", "ref": "secretref://example-ltd/finance/crm-read"},
+      {"system": "documents", "ref": "secretref://example-ltd/finance/documents-read"}
+    ],
+    "budgets": [
+      {"ref": "budget://finance-operations", "cap": 200, "currency": "GBP", "period": "month"}
+    ]
+  }
+}

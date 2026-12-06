@@ -359,7 +359,9 @@ class RemoteClaudeAdapter(ClaudeCodeAdapter):
         self.rcase = f"{self.run_dir}/{case.name}"
         rq = shlex.quote(self.rcase)
         parts = ["workspace"] + [Path(d).name for d in read_dirs]
-        tar = subprocess.Popen(["tar", "-C", str(case), "-cf", "-", *parts], stdout=subprocess.PIPE)
+        # No Apple metadata entries in either direction (COPYFILE_DISABLE), so no extra files appear.
+        tar = subprocess.Popen(["tar", "-C", str(case), "-cf", "-", *parts], stdout=subprocess.PIPE,
+                               env=dict(os.environ, COPYFILE_DISABLE="1"))
         try:
             self._ssh(f"mkdir -p {rq}/tmp && tar -C {rq} -xf -", stdin=tar.stdout, timeout=300)
         finally:
@@ -372,15 +374,28 @@ class RemoteClaudeAdapter(ClaudeCodeAdapter):
         self.remote_read = [f"{self.rcase}/{Path(d).name}" for d in read_dirs]
         try:
             out = super().run(workdir, read_dirs, msg, reply, env, timeout_s)
-            # The final workspace replaces the local one, so deletions show too.
-            shutil.rmtree(workdir)
-            Path(workdir).mkdir()
-            dl = subprocess.Popen([self.ssh, "-o", "BatchMode=yes", self.host, f"tar -C {rq}/workspace -cf - ."],
+            # The final workspace comes back into a staging folder outside the workspace (tar's own temporary
+            # files never appear where the dispatch watcher looks), then replaces the local one with regular
+            # files only, so deletions show too.
+            staging = Path(workdir).parent / "download"
+            shutil.rmtree(staging, ignore_errors=True)
+            staging.mkdir()
+            dl = subprocess.Popen([self.ssh, "-o", "BatchMode=yes", self.host, f"COPYFILE_DISABLE=1 tar -C {rq}/workspace -cf - ."],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            subprocess.run(["tar", "-C", str(workdir), "-xf", "-"], stdin=dl.stdout, check=True, timeout=300)
+            subprocess.run(["tar", "-C", str(staging), "-xf", "-"], stdin=dl.stdout, check=True, timeout=300)
             dl.stdout.close()
             if dl.wait(timeout=60) != 0:
                 raise RuntimeError("could not copy the remote workspace back")
+            import graders  # local import: graders does not depend on adapters
+            shutil.rmtree(workdir)
+            Path(workdir).mkdir()
+            for f in graders.iter_files(staging):
+                if f.name.startswith("._"):
+                    continue  # Apple metadata, never workspace content
+                dest = Path(workdir) / f.relative_to(staging)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, dest)
+            shutil.rmtree(staging, ignore_errors=True)
         finally:
             self._ssh(f"chmod -R u+w {rq} 2>/dev/null; rm -rf {rq}", check=False)
         subs = [(f"{self.rcase}/workspace", str(workdir))]

@@ -105,6 +105,8 @@ class RemoteAdapter(unittest.TestCase):
         self.assertIn("remote account via stub", res["agent"]["version"])
         cdir = out / "com-01-register-promise__with__s1"
         self.assertEqual("written remotely\n", (cdir / "workspace_final" / "notes" / "stub.md").read_text(encoding="utf-8"))
+        stray = [q.name for q in (cdir / "workspace_final").rglob("*") if q.name.startswith("._") or ".keep." in q.name]
+        self.assertEqual([], stray)                      # no Apple metadata or tar temporary files come back
         transcript = (cdir / "transcript.json").read_text(encoding="utf-8")
         self.assertIn("<workspace>/notes/stub.md", transcript)          # remote paths mapped back, then redacted
         self.assertNotIn(str(self.remote_root), transcript)

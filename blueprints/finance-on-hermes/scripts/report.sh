@@ -7,7 +7,7 @@
 # terms and anything that looks like a secret. Every expected credential must be read successfully: if any read
 # fails, the bundle stays local as report-back.incomplete and nothing is offered. On success the last line is
 # "BUNDLE <path> sha256=<checksum of its SHA256SUMS>": export only that path, with that checksum. Run it before
-# the teardown, while the role key files still exist. Nothing else in finance-ops leaves the Studio.
+# the teardown, while the role key files still exist. Nothing else in finance-ops leaves the host.
 # usage: sh report.sh [file of RESULT lines pasted from finance-agent's Terminal] [notes file]
 # Run as the operator's admin account (sudo prompts, to hash the locked files and read the local API keys).
 set -eu

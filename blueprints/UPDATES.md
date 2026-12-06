@@ -6,6 +6,16 @@ Only the newest entry for a Blueprint says whether it is **Ready to run** or **N
 
 **Tree** is the exact content to take: the Git tree ID of the Blueprint folder. A commit holds it when `git rev-parse <commit>:<Blueprint>` prints that ID.
 
+## UPD-0003
+
+- **Date:** 2026-12-06
+- **Blueprint:** `blueprints/finance-on-hermes`
+- **Version:** 13
+- **Status:** Ready to run
+- **Changed:** Wording only: the kit is named by its outcome, not the machine. No action needed.
+- **Do:** Nothing if you already took UPD-0002's tree. A new adopter takes this tree and runs the selftest from a clean snapshot first; it must end `SELFTEST PASS 218/218`.
+- **Tree:** `bdbd6f6338f565dd5de8202ef06228edaa5cc067`
+
 ## UPD-0002
 
 - **Date:** 2026-12-05

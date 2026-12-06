@@ -14,7 +14,7 @@
 # Add --dry-run to print what a subcommand would run, and change nothing.
 # Each run prints every check's own status and OVERALL PASS or FAIL, and exits 1 unless every mandatory
 # check passed: a failed, skipped or unreadable check is a FAIL. evidence/run-*.txt keeps check IDs and
-# statuses only; details and transcripts stay in finance-ops/private and never leave the Studio.
+# statuses only; details and transcripts stay in finance-ops/private and never leave the host.
 set -u
 K=$(cd "$(dirname "$0")" && pwd); . "$K/fa-env.sh"
 need_admin

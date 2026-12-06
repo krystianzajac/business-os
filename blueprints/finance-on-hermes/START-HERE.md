@@ -1,4 +1,4 @@
-# Finance on Hermes, stage 1: the Studio kit
+# Finance on Hermes, stage 1: the kit
 
 **Candidate: not released, not certified.** Published for review and for a first trial. It grants no authority. See [the Blueprints index](../README.md), [UPDATES.md](../UPDATES.md) and [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
@@ -8,7 +8,7 @@ Read this first. 4 December 2026, kit version 13 (subscription sign-in by defaul
 
 | Field | Value |
 |---|---|
-| Reader | The Claude Code instance on the pilot business's Mac Studio, working with the operator |
+| Reader | The Claude Code instance on the pilot business's Mac, working with the operator |
 | Goal | One standard macOS user for the Finance department, Hermes and basic-memory installed and pinned, basic-memory wired to Hermes read-only, proven with invented data |
 | Data | Invented records only. Every name and figure in this kit is made up |
 | Authority | This kit grants no authority. It never pays, sends, signs, files or writes to any business system |
@@ -24,11 +24,11 @@ This stage proves a small, safe base. It does not run Finance work.
 
 ## 2. Who owns what
 
-Business OS ships generic material. The pilot business owns its setup, data and decisions. Business OS never logs in to, reads or changes the Studio.
+Business OS ships generic material. The pilot business owns its setup, data and decisions. Business OS never logs in to, reads or changes the host.
 
 | Business OS provides | The pilot business owns |
 |---|---|
-| This kit, its scripts and invented records | The Studio, its accounts, passwords and keys |
+| This kit, its scripts and invented records | The host, its accounts, passwords and keys |
 | The runtime contract and its gates | Running the checks and keeping the evidence |
 | The handover and the trials behind it | Choosing and paying for the model provider |
 | Fixes, offered as new public material | Deciding whether to adopt them |
@@ -41,7 +41,7 @@ Ask for each item when its step comes, one at a time, with the reason.
 
 | When | What | How |
 |---|---|---|
-| Before step 0 | A yes to run this stage on the Studio, and where the evidence copy will be kept | In chat |
+| Before step 0 | A yes to run this stage on the host, and where the evidence copy will be kept | In chat |
 | Steps a to f, g and h | The admin password, for each `sudo` | The operator runs the script in their own Terminal. sudo cannot prompt inside the instance's shell, and the instance keeps no sudo rights |
 | Step a | A password for `finance-agent` | Typed by the operator at the `sysadminctl` prompt. The operator keeps it. Never in chat |
 | Step d | The mode (`subscription`, recommended, or `api_key`) and the exact model ID; for `api_key` also the provider host, OpenAI-compatible base URL and transport | Written into `/opt/bos/finance-ops/inputs.env` (not secret), which `sh scripts/40-roles.sh --inputs` creates from `scripts/inputs.env.example` |
@@ -58,7 +58,7 @@ Ask for each item when its step comes, one at a time, with the reason.
 5. Read a script before running it if it deletes anything or touches credentials (`10`, `50 --off`, `90`).
 6. **The ledger.** Each change (account, group, folder, pf anchor, pf enable reference) is written to the operator-owned ledger `~/.finance-kit/ledger` as `intent` before it is made, then `done` with its identity (folder inode, account uid, group gid, a hash of the live pf rules, pf token) once verified. If a folder creation fails, the entry becomes `notours` and that object is never touched. If the state cannot be read back after a creation, the `intent` stays open and the step stops; it is never marked `notours`. If the target already exists (user, group, home folder, kit folder, pf anchor with rules), the step stops before it changes anything and leaves the existing object untouched; nothing is ever adopted. Rollback removes an object only if its live identity still matches the record. A lookup that fails (a directory service or pfctl error) is never taken as absence: the entry stays open. Rollback removes nothing and writes `undone` only after confirming it is gone; a failed removal leaves the entry open for a retry. An `intent` with no outcome (an interruption) is uncertain: rollback reports it and keeps it until the operator inspects the object and runs `sh scripts/90-teardown.sh --confirm <kind> <target>` (it is this run's: remove it) or `--release <kind> <target>` (keep it; the kit will not touch it). An `intent` alone never authorises removal: an interrupted or replaced pf anchor survives teardown. The kit no longer creates a `pflog0` interface; an open `pflog0` entry left by an earlier kit version is never destroyed: teardown reports it and keeps it open until the operator removes it by hand or releases it (step e, Rollback). A ledger that cannot be read stops the purge before anything is deleted. Never delete an account, folder or rule you did not create.
 7. **Processes.** A privileged stop never trusts a PID file. Processes are found in the system's process table by their user ID and exact command line; if more than one matches, the script refuses and stops nothing.
-8. Keep a log: step, start and end time, command, exit code, results. It is evidence and stays on the Studio.
+8. Keep a log: step, start and end time, command, exit code, results. It is evidence and stays on the host.
 9. Invented data only. Never test a control by writing to a business record.
 
 **Where things live.**
@@ -73,7 +73,7 @@ Ask for each item when its step comes, one at a time, with the reason.
 | `.../roles/<role>/bm/` | `finance-agent` 0700 | basic-memory config folder: `config.json` (locked as above) and `memory.db` |
 | `.../roles/<role>/records/<role>/` | `finance-agent` 0700 | The role's Markdown records; the project root is `.../records` |
 | `.../etc/`, `.../kit/` | `root:fin-agents`, read-only | Sandbox profile, role environments, a copy of this kit |
-| `/opt/bos/finance-ops/` | operator's admin account, 0700 | `inputs.env`; `evidence/` (check IDs and statuses, recorded hashes); `private/` (transcripts, proxy logs: never leave the Studio); `egress/`; `report-back/` (the only material that may leave) |
+| `/opt/bos/finance-ops/` | operator's admin account, 0700 | `inputs.env`; `evidence/` (check IDs and statuses, recorded hashes); `private/` (transcripts, proxy logs: never leave the host); `egress/`; `report-back/` (the only material that may leave) |
 | `~/.finance-kit/ledger` | operator's admin account, 0600 | The rollback ledger, outside every folder the kit creates. Closed and kept by `--purge-ops` |
 
 All scripts are in `scripts/`. Run them as `sh scripts/<name>` from the kit folder, as the operator's admin account, unless a step says otherwise.
@@ -167,7 +167,7 @@ What the Hermes config does (keys checked in the `v0.23.6` source and docs; the 
 
 ### Step e. Egress: only the model provider
 
-**Run:** `sh scripts/50-egress.sh`. Rerun after every restart of the Studio: the rules and the proxy do not survive a restart, and `80-hermes.sh` refuses to start Hermes while direct internet works.
+**Run:** `sh scripts/50-egress.sh`. Rerun after every restart of the host: the rules and the proxy do not survive a restart, and `80-hermes.sh` refuses to start Hermes while direct internet works.
 
 **Method:** pf rules in their own anchor (`com.apple/250.FinanceAgent`, so `/etc/pf.conf` is not edited) apply to `finance-agent` only: its loopback traffic passes, and every other TCP and UDP packet it sends is dropped by rules labelled `fa-out`, whose pf counters C3 reads. Its only way out is a small allowlist proxy (`scripts/allowproxy.py`) on `127.0.0.1:3128`, run by the admin account, which allows HTTPS `CONNECT` on port 443 to exactly the mode's hosts and refuses everything else, logging each request. Subscription: `auth.openai.com` (sign-in, token refresh) and `chatgpt.com` (inference), from the Hermes v0.23.6 source: `hermes_cli/auth_constants.py:74` (`https://chatgpt.com/backend-api/codex`), `:91` (`https://auth.openai.com/oauth/token`) and `hermes_cli/auth_codex.py:1290` (issuer `https://auth.openai.com` for the device-code requests). `api.openai.com` is not allowed in this mode. API key: exactly the provider host from `inputs.env` (`api.openai.com` for OpenAI's own API).
 
@@ -239,7 +239,7 @@ If the live model is not available, run 1, 2, 4 and 6, and report L1 to L3 as BL
 | C8 | The deletion canary leaves search, then the database | `70-accept.sh canary`: the canary must first be found by search and in the store's bytes; delete the file, reindex, search; then FTS5 `optimize`, WAL checkpoint and `VACUUM`; a complete byte search of the role's `bm` folder (including logs and check transcripts) and records | Each step succeeds; search finds nothing; 0 bytes remain. An unreadable entry makes the scan incomplete, which fails | No |
 | L3 | Hermes session history does not keep the canary | `80-hermes.sh live` reads the canary (L3a); after C8, `80-hermes.sh prune` prunes, deletes the remaining sessions by ID, runs `sessions optimize`, removes the run's own request and answer files, then byte-searches the lead's `HERMES_HOME` and `finance-agent`'s run folder | 0 bytes from a complete scan. Prune alone skips sessions still open, as API sessions are. Any hit after delete and optimize is OPEN with the files | **Yes** |
 
-**Retained test evidence.** The check transcripts and logs from `mcpcheck.py` and the proxy log extracts are moved to `/opt/bos/finance-ops/private/`. They hold invented data, including the canary, and are removed by `--purge-ops`. They never leave the Studio.
+**Retained test evidence.** The check transcripts and logs from `mcpcheck.py` and the proxy log extracts are moved to `/opt/bos/finance-ops/private/`. They hold invented data, including the canary, and are removed by `--purge-ops`. They never leave the host.
 
 Expected from our local test (Hermes `v0.23.6` with a stand-in model, 4 December 2026): C6 offered exactly the five tools; `sessions prune --older-than 0` left an open API session in place; `sessions delete <id>` then `sessions optimize` cleared `state.db`; at INFO, `logs/agent.log` kept the user message, hence `logging.level: WARNING`. From the trial and our local run: C1, C7 and the C8 search and bytes passed with these exact records.
 
@@ -253,15 +253,15 @@ It reads the ledger. It stops every `finance-agent` process, stops the proxy and
 
 **Then:** subscription: the teardown has deleted `codex/auth.json` with the rest of `/opt/bos/finance-agent`; the operator also signs out or revokes this device session in the ChatGPT account's security settings (or the workspace admin removes it), and confirms in chat. API key: the operator revokes the provider key at the provider and records the reference (never the key). Copy only the bundle named on the `BUNDLE` line of the `report.sh` run made before the teardown, and only after the Export checks in section 7, to the operator's store, then `sh scripts/90-teardown.sh --purge-ops`. It first checks every outstanding ledger entry and, if any remains, stops before deleting anything. Then it removes `finance-ops` and the `/opt/bos` folder if this run made it (after the same identity check), then closes the ledger and keeps it as `~/.finance-kit/ledger.closed-<time>`, but only if nothing is outstanding. T7 passes only once the rename is confirmed. Otherwise the ledger stays open for a retry or the operator's reconciliation.
 
-### On the Studio, record
+### On the host, record
 
-Keep these in `/opt/bos/finance-ops/private/` (they never leave the Studio) and summarise them in the notes of the report back.
+Keep these in `/opt/bos/finance-ops/private/` (they never leave the host) and summarise them in the notes of the report back.
 
 - **Before step a, the directory search path.** Run `dscl /Search -read / CSPSearchPath`. If it lists more than `/Local/Default`, confirm that both `finance-agent` and `fin-agents` are free across the whole path: `dscl /Search -read /Users/finance-agent` and `dscl /Search -read /Groups/fin-agents` must each report the record not found. Step 10 checks only the local directory. If any directory on the path is unavailable, hold step a.
 - **C1, the raw basic-memory replies for each role pair** (`private/<role>-mcpcheck-transcript.txt`). For every PASS, check by eye that each reply is a recognised refusal, or shows the own marker or states the own project as its scope. Treat an unfamiliar refusal as NOT-CHECKED.
 - **C3, the counters.** The C3 RESULT lines, which carry the summed `fa-out` counter before and after the control and the workload, and one `sudo pfctl -a com.apple/250.FinanceAgent -vvsr` output kept in `private/`, to confirm the two `fa-out` rules and their counter lines on this Mac.
-- **C4, each route's comparison.** For each direct route (name, IPv4, IPv6, DNS): the admin's exit code, `finance-agent`'s exit code and the verdict (all three are in the RESULT detail). Note whether the Studio has a working IPv6 route at all.
-- **Subscription mode, the Studio acceptance items.** (1) The sign-in used the business's intended ChatGPT Business or Enterprise workspace: the operator confirms the workspace and account shown at `auth.openai.com`, never a personal plan. (2) Borrowing worked for every role: L1-provider, L1-analyst and L1-reviewer all PASS. (3) The shared grant refreshed: note `codex/auth.json`'s modification time before and after the live run, and whether all three roles still answered after a refresh; if no refresh happened during the run, record that it was not observed. (4) The observed destinations: every host in `private/live-proxy.log` and `private/c4-proxy.log`, which must be only `auth.openai.com` and `chatgpt.com`. (5) The five tools in a live session: C6 proves them against a stand-in; record which tools the live model was offered, if Hermes shows them. (6) Provider-side revocation at teardown: the operator signs out this device session in the ChatGPT account or workspace admin and confirms it in chat.
+- **C4, each route's comparison.** For each direct route (name, IPv4, IPv6, DNS): the admin's exit code, `finance-agent`'s exit code and the verdict (all three are in the RESULT detail). Note whether the host has a working IPv6 route at all.
+- **Subscription mode, the host acceptance items.** (1) The sign-in used the business's intended ChatGPT Business or Enterprise workspace: the operator confirms the workspace and account shown at `auth.openai.com`, never a personal plan. (2) Borrowing worked for every role: L1-provider, L1-analyst and L1-reviewer all PASS. (3) The shared grant refreshed: note `codex/auth.json`'s modification time before and after the live run, and whether all three roles still answered after a refresh; if no refresh happened during the run, record that it was not observed. (4) The observed destinations: every host in `private/live-proxy.log` and `private/c4-proxy.log`, which must be only `auth.openai.com` and `chatgpt.com`. (5) The five tools in a live session: C6 proves them against a stand-in; record which tools the live model was offered, if Hermes shows them. (6) Provider-side revocation at teardown: the operator signs out this device session in the ChatGPT account or workspace admin and confirms it in chat.
 - **Setup and rollback evidence.** The directory read-backs (`evidence/user.txt`, the `done` lines with uid and gid), the ledger entries for what was actually created, each teardown outcome (T0 to T7), and, if an earlier kit's `pflog0` entry was open, whether it was kept, removed by hand or released. Confirm that the report stayed local whenever coverage was incomplete, and that the purge kept the evidence while entries were open.
 
 ## 6. Deliberately not in this stage
@@ -288,7 +288,7 @@ The bundle is made read-only, then scanned by `scripts/bundlecheck.py` before it
 
 **Coverage.** The stage reached, as recorded in the ledger, decides which credentials must be screened for. Step d records its stage before it creates any key, so an interrupted setup still requires the screen: after step d starts, all three roles' local API keys; once the inputs stage is recorded (by `40-roles.sh --inputs` before the file exists, or by the egress step), the model ID, and in api_key mode the provider host and base URL; and in subscription mode, once step d has recorded the `signin` stage, the access and refresh tokens in `codex/auth.json` (and any ID token), wherever Hermes keeps a copy. A shared root without its stage keeps the bundle local, as does a missing or unreadable `auth.json` once the stage is recorded. `auth.json` is read as the uid the ledger recorded for `finance-agent` (`sudo -u '#<uid>'`), never as root; a symlink is refused, and the opened file must be a regular file owned by that uid with mode 0600, or the report stays local. If the ledger cannot be read, the stage cannot be established and the bundle stays local; so does an `inputs.env` or role folder that exists without its stage, and a roles folder whose absence the privileged check cannot confirm (a refused or failed check is never taken as absence). Each value must be read successfully (a missing `inputs.env` blocks it), and `bundlecheck.py` refuses a deny list that lacks any of them. If a read fails, the new bundle stays local as `report-back.incomplete`, marked INCOMPLETE, and is not offered. So run `report.sh` before the teardown.
 
-**Export.** The bundle leaves the Studio only when every one of these holds; otherwise it stays local, and on STOP, INCOMPLETE or an invalid receipt nothing is exported:
+**Export.** The bundle leaves the host only when every one of these holds; otherwise it stays local, and on STOP, INCOMPLETE or an invalid receipt nothing is exported:
 
 1. This `report.sh` run, made before the teardown, ended without STOP or INCOMPLETE.
 2. After a completed setup, its `SCREENED:` line lists all six (a required value under 4 characters cannot be screened, so the run stops INCOMPLETE instead and lists nothing). Subscription: `role-key-lead role-key-analyst role-key-reviewer input-MODEL_ID auth-access-token auth-refresh-token`. API key: `role-key-lead role-key-analyst role-key-reviewer input-PROVIDER_HOST input-BASE_URL input-MODEL_ID`.
@@ -299,7 +299,7 @@ The bundle is made read-only, then scanned by `scripts/bundlecheck.py` before it
 
 Each run first removes any earlier bundle, so `report-back/` only ever holds a bundle that this run verified; a bundle that fails its scan is deleted.
 
-Captures, transcripts, proxy logs, model answers, `inputs.env` and anything else in `finance-ops` stay on the Studio. The operator reads every file in the bundle, then keeps it in the business's own private store for the business's own owner. It never goes to Business OS. Label it with this outcome line:
+Captures, transcripts, proxy logs, model answers, `inputs.env` and anything else in `finance-ops` stay on the host. The operator reads every file in the bundle, then keeps it in the business's own private store for the business's own owner. It never goes to Business OS. Label it with this outcome line:
 
 ```text
 Finance on Hermes, stage 1: report back. Kit version 13.
@@ -323,6 +323,6 @@ Outcome: PASS | PARTIAL | FAIL | STOPPED at step <x>     (from the OVERALL lines
 | basic-memory strict schema mode reports but does not block; no secret scan | No agent can write in this stage; `memory_propose` will add both |
 | C1 recognises basic-memory 1.0.0's refusal texts from its source, not yet seen on this Mac; an unrecognised refusal is NOT-CHECKED, not PASS. The C6 toolsets response schema and the exact gateway command line are read from the source, not yet seen on this Mac | A mismatch fails safe: C6 or the gateway stop reports FAIL and stops nothing it cannot identify. Report what was seen |
 | C4-live checks the proxy log window, not which credential the gateway used | L1 shows a finished answer only; treat key-backed access as unproven until the provider's own usage record agrees |
-| L1 to L3 and C4-live need the precheck, mark and live steps in order on the Studio; the gateway's `lsof` ownership check has run only against stubs | Follow the order in step g exactly; any uncertainty stops before a request |
-| The self-tests simulate privileged commands with stubs | Account creation, privileged rollback, live pf, provider access and Studio recovery are proven only by the real run |
+| L1 to L3 and C4-live need the precheck, mark and live steps in order on the host; the gateway's `lsof` ownership check has run only against stubs | Follow the order in step g exactly; any uncertainty stops before a request |
+| The self-tests simulate privileged commands with stubs | Account creation, privileged rollback, live pf, provider access and host recovery are proven only by the real run |
 | Real-model behaviour and prompt injection are untested | Invented data only; no write path exists |

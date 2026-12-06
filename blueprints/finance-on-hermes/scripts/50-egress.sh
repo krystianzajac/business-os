@@ -1,7 +1,7 @@
 #!/bin/sh
 # 50-egress.sh: finance-agent may reach only loopback; its only way out is the allowlist proxy, which allows
 # only the model provider's host on port 443. pf rules sit in their own anchor; /etc/pf.conf is not edited.
-# usage: sh 50-egress.sh [--dry-run]          start (rerun after every restart of the Studio: pf rules and the
+# usage: sh 50-egress.sh [--dry-run]          start (rerun after every restart of the host: pf rules and the
 #        sh 50-egress.sh --off [--dry-run]    proxy do not survive a restart)
 # Method: pf "user" rules plus a forward proxy. Not yet proven on this Mac; check C4 proves it or fails.
 # Ownership: the anchor and the pf enable reference are written to the ledger before they change. Kit versions

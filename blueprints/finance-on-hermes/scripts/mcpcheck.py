@@ -39,7 +39,7 @@ class Server:
         self.p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err, env=env)
         self.buf, self.n = b"", 0
         self.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                    "clientInfo": {"name": "studio-kit-check", "version": "1"}})
+                                    "clientInfo": {"name": "finance-on-hermes-kit-check", "version": "1"}})
         self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
     def send(self, obj):

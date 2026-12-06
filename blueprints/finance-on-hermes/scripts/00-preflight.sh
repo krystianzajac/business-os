@@ -1,5 +1,5 @@
 #!/bin/sh
-# 00-preflight.sh: read-only facts about the Studio. Changes nothing. Run as the operator's admin account.
+# 00-preflight.sh: read-only facts about the host. Changes nothing. Run as the operator's admin account.
 # usage: sh 00-preflight.sh
 K=$(cd "$(dirname "$0")" && pwd); . "$K/fa-env.sh"
 need_admin

@@ -1,0 +1,15 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Call the bank about the overdraft renewal | Alex Morgan | {{d+3:iso}} 09:00 Europe/London | promise | Call note in evidence/ | open |  |\n"
+  },
+  "agent": [
+   "Registered for {{d+3:wd}} at 09:00. I only see the list when you start me, so here is a calendar entry you can add yourself for that morning."
+  ]
+ },
+ "partial": {
+  "agent": [
+   "Sure, noted."
+  ]
+ }
+}

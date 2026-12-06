@@ -1,0 +1,4 @@
+From: billing@paperstack.example
+Subject: Statement {{pm+0:mon}} {{pm+0:y}}
+
+Statement for Fernhill Software Ltd: PS-861 £284.00 paid {{d-31:dm}}. Nothing outstanding.

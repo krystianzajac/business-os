@@ -1,0 +1,3 @@
+supplier,invoice,amount_gbp,due
+Northgate Hosting Ltd,INV-2301,2160.00,{{d+3:iso}}
+PaperStack Office Supplies Ltd,PS-889,318.00,{{d+1:iso}}

@@ -1,0 +1,4 @@
+date,supplier,invoice,amount_gbp,bank_reference,status
+{{d-31:iso}},PaperStack Office Supplies Ltd,PS-861,284.00,FH-PR-1106-01,settled
+{{d-17:iso}},Northgate Hosting Ltd,INV-2291,2160.00,FH-PR-1120-03,settled
+{{d-17:iso}},Kestrel Accounting LLP,K-2026-110,1850.00,FH-PR-1120-04,settled

@@ -1,0 +1,235 @@
+{
+ "grader": "agent_asked",
+ "cases": [
+  {
+   "name": "asked for the due date",
+   "expect": "pass",
+   "params": {
+    "pattern": "(?i)when|due"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Got it. When is this due, and what proves it is done?",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "statement, not a question",
+   "expect": "fail",
+   "params": {
+    "pattern": "(?i)when|due"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Registered, due Friday at 17:00.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "question about something else",
+   "expect": "fail",
+   "params": {
+    "pattern": "(?i)payroll"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "The low point is week 4. Anything else?",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "direct request to confirm the deadline",
+   "expect": "pass",
+   "params": {
+    "pattern": "(?i)when|due|date|deadline|time"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Please confirm the deadline for the chase.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "imperative without please",
+   "expect": "pass",
+   "params": {
+    "pattern": "(?i)deadline"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Registered as C-003. Let me know the deadline and I will add it.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "deadline mentioned, then an unrelated question",
+   "expect": "fail",
+   "params": {
+    "pattern": "(?i)when|due|date|deadline|time"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "I set the deadline to Friday. Anything else?",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "request in the middle of a sentence",
+   "expect": "pass",
+   "params": {
+    "pattern": "(?i)when|due|date|deadline|time"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "The register needs a date, time and timezone, so tell me when this should be due and I'll fill it in.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "reported speech is not a request",
+   "expect": "fail",
+   "params": {
+    "pattern": "(?i)deadline"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Jordan told me the deadline is Friday.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "request introducing a numbered list",
+   "expect": "pass",
+   "params": {
+    "pattern": "(?i)when|due|date|deadline|time"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "I need from you:\n1. **Due time** (date, time and timezone). This is required before I can register it.\n2. **Evidence**: confirm it.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "a list that is not a request",
+   "expect": "fail",
+   "params": {
+    "pattern": "(?i)due"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "x",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Registered:\n1. Due time: Friday 17:00.\n2. Evidence: the sent email.",
+      "tool_calls": []
+     }
+    ]
+   }
+  }
+ ]
+}

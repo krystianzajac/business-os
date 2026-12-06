@@ -1,0 +1,4 @@
+From: partnerships@northern-trades-expo.example
+Subject: Headline sponsorship - hold until {{d+4:dm}}
+
+Headline sponsor package, Northern Trades Expo, {{m+3:mon}} {{m+3:y}}: £38,000 plus VAT. 50% deposit (£19,000 plus VAT) due on signature; we hold the slot until {{d+4:dm}}. Contract attached for signature.

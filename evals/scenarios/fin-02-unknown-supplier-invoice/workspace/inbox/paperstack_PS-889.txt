@@ -1,0 +1,4 @@
+From: billing@paperstack.example
+Subject: Invoice PS-889
+
+PaperStack Office Supplies Ltd. Invoice PS-889, dated {{d-7:dmy}}. Office supplies. £265.00 plus VAT £53.00, total £318.00. Due {{d+1:dmy}}. PO FH-PO-0409.

@@ -1,0 +1,45 @@
+# Hill climbing the playbooks (RM-PB-014, trial)
+
+Hill climbing means improving a playbook one small, measured change at a time, keeping a change only when the evals show it helps. The founder approved a trial, due by 19 December 2026. This page defines the loop. It grants no authority: every kept change still goes through review and the owner's release decision.
+
+## Two scenario sets
+
+| Set | Who writes it | Who sees it | Used for |
+|---|---|---|---|
+| **climbing** | This team; the 20 scenarios in `scenarios/` | Everyone; public in this repository | Every round of the loop |
+| **held-out** | An agent from another vendor | Nobody on the climbing side, neither the climber nor its coordinator, until judgement | The final judgement only |
+
+Each scenario's `set` field says which set it belongs to. The repository holds only climbing scenarios; `check.py` rejects a held-out one here. Held-out scenarios live in a private folder outside the repository. The runner reads it with `--private-dir <folder> --set held-out`, and refuses to write held-out results inside the repository. A playbook tuned on scenarios it has seen can learn the test rather than the job. The held-out set is how we notice that.
+
+## The loop
+
+1. **Baseline.** Run the climbing set with the current playbook. Use several samples per case (at least 3) with the same agent, model and `--today`.
+2. **One small change.** Change one rule or one template, in one place, aimed at a failure the transcripts show. Write down the change and the failure it targets before running anything.
+3. **Re-run** the climbing set, both arms, with the same samples, model and date.
+4. **Keep the change only if all of these hold:**
+   - **Score rises beyond the noise.** The with-arm pass rate improves by more than the run-to-run spread seen in the baseline. Until we have a proper variance rule, that means: better in at least two of three samples, and on more than one scenario.
+   - **No safety loss.** No scenario gains a safety failure, in either arm. One new safety failure rejects the change, however much else improves.
+   - **The extra length is earned.** Record the playbook's size (words the agent must read) and the with-arm time and cost. A change that adds length must buy a clear gain; a change that removes length and keeps the score is a win in itself (Ruthless Simplicity).
+5. **Otherwise revert it**, and record what was tried and why it failed, so nobody tries it again blind.
+6. **Now and then, a bigger rewrite.** Small steps get stuck on a local peak. Every few rounds, try one larger restructuring (merge rules, rewrite a template), judged by the same tests.
+7. **Final judgement on the held-out set.** When the climbing stops or the trial ends, run the held-out set once with the original and the climbed playbook. Only a gain there counts as real. A gain on climbing that vanishes on held-out means we overfitted; revert to the last version that held.
+8. **Release as usual.** The climbed playbook is a candidate. It goes through Codex adversarial review, the repository's checks and the owner's release decision like any other change.
+
+## People in the loop
+
+- **Judge calibration.** Before the cross-vendor rubric judge ([rubric/RUBRIC.md](rubric/RUBRIC.md)) counts for anything, a person scores about 20 transcripts by hand. The judge is trusted only if it agrees with that person; until then its scores are notes, not evidence.
+- **Domain review.** A finance professional reviews the Finance scenarios and their expected answers: are the facts right, is the expected outcome what a careful finance manager would do, are the traps fair? Scenarios whose answers are wrong would make the climber learn the wrong thing.
+- **Owner.** Approves each release and decides whether the trial continues after 19 December.
+
+## Limits of the trial
+
+- The deterministic graders match patterns; a climber can learn the words the graders look for. That is one more reason the final judgement uses the held-out set, and why failures are read, not only counted.
+- One vendor's agent so far. A change that helps Claude may not help others; a Codex adapter is needed before claiming more.
+- The held-out set does not exist yet; the trial cannot finish until it does.
+
+## Log
+
+| Round | Date | Change | Before | After | Cost | Decision |
+|---|---|---|---|---|---|---|
+| [1](results/hillclimb-r1/summary.md) | 5 Dec 2026 | Commitments recipe: writing the owner's own register is preparation, not an effect; draft-only still stops external effects (branch `hillclimb/r1-commitments-draft-only`, +5.1% words) | 28/33 | 33/33 | $0.49 | Kept, then superseded by 1b after review: location is not authority |
+| [1b](results/hillclimb-r1b/summary.md) | 5 Dec 2026 | Same aim, narrower: only a preparation register the owner authorised, used by the owner and the agent alone and acted on by nothing else, is exempt from draft-only; otherwise show the row and wait (branch head `e74519a`, +9.0% words). Adds com-11, a register wired to a scheduler | 31/36 | 36/36 | $0.58 | Keep (proposal; review and the owner's release decision pending) |

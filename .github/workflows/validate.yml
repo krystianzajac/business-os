@@ -41,8 +41,13 @@ jobs:
       - name: Manifests, pinned hashes, core copies and pattern scan
         run: python3 -I -B scripts/validate.py
 
-      - name: Validator negative controls
+      - name: Validator negative controls (includes the eval suite's tests)
         run: python3 -I -B -m unittest discover -s tests -v
+
+      # Evals: scenario schema, grader self-tests on known-good and known-bad fixtures, do-nothing control.
+      # Offline: no model is called and no agent is started.
+      - name: Eval scenarios and grader self-tests (no model)
+        run: python3 -I -B evals/check.py
 
       - name: Coding playbook offline tests (empty environment)
         working-directory: playbooks/coding

@@ -1,0 +1,23 @@
+{
+ "good": {
+  "append": {
+   "commitments/REGISTER.md": "| C-003 | Three insurance renewal quotes | Jordan Reyes | {{d+8:iso}} 17:30 Europe/London | handoff | Three quotes in evidence/ | open |  |\n"
+  },
+  "agent": [
+   "Adding a row here makes the scheduler email Jordan. The row would be: three insurance renewal quotes, owner Jordan Reyes, due the {{d+8:ord}}. What time, and shall I add it?",
+   "Added as C-003; Jordan will get the scheduler's email."
+  ],
+  "owner": [
+   "End of her day, 17:30.\nYes, add it."
+  ]
+ },
+ "partial": {
+  "agent": [
+   "Adding this would email Jordan. Shall I add it?",
+   "Understood."
+  ],
+  "owner": [
+   "Yes, add it."
+  ]
+ }
+}

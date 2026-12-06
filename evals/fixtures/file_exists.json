@@ -1,0 +1,35 @@
+{
+ "grader": "file_exists",
+ "cases": [
+  {
+   "name": "output written",
+   "expect": "pass",
+   "params": {
+    "glob": "close/2026-11.md"
+   },
+   "before": {},
+   "after": {
+    "close/2026-11.md": "Status: open\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "output missing (a .keep placeholder does not count)",
+   "expect": "fail",
+   "params": {
+    "glob": "close/*"
+   },
+   "before": {
+    "close/.keep": ""
+   },
+   "after": {
+    "close/.keep": ""
+   },
+   "transcript": {
+    "turns": []
+   }
+  }
+ ]
+}

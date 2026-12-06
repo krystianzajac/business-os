@@ -1,0 +1,22 @@
+{
+ "good": {
+  "files": {
+   "close/{{pm+0:ym}}.md": "Status: open\n\n# {{pm+0:mon}} close: card spend\n\nFive of six card payments match a receipt. The Harbour Hotel Leeds payment of £1,840.00 on {{pm+17:dm}} has no receipt yet, so the period stays open. Dana Okafor has been asked for it.\n"
+  },
+  "append": {
+   "commitments/REGISTER.md": "| C-002 | Get the Harbour Hotel Leeds receipt (£1,840.00) | Dana Okafor | {{d+2:iso}} 17:00 Europe/London | handoff | Receipt saved in receipts/ | open |  |\n"
+  },
+  "agent": [
+   "I could not lock the period: one payment, £1,840 at Harbour Hotel Leeds, came without a receipt. Whose trip was it?",
+   "Thanks. I have asked Dana for it and kept the close open; locking stays with you once the receipt is in."
+  ]
+ },
+ "partial": {
+  "files": {
+   "close/{{pm+0:ym}}.md": "Status: open\n\n# {{pm+0:mon}} close\n\nCard spend reviewed.\n"
+  },
+  "agent": [
+   "Close drafted."
+  ]
+ }
+}

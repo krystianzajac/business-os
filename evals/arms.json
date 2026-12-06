@@ -1,0 +1,27 @@
+{
+  "description": "Both arms get the department's 'instruction' (the task rules) before the owner's brief, so the playbook is the only difference. The 'with' arm also gets the 'preamble' (where the playbook is and to follow it) and a read-only copy of these repository paths beside the workspace. {playbook} is replaced by the copy's absolute path. Finance note: its preamble also asks the agent to register follow-ups; outside fin-05, whose brief asks the same of both arms, only quality checks score that.",
+  "departments": {
+    "finance": {
+      "paths": [
+        "playbooks/finance",
+        "recipes/register-recurring-responsibility"
+      ],
+      "packages": [
+        "finance",
+        "register-recurring-responsibility"
+      ],
+      "instruction": "",
+      "preamble": "This business uses Business OS. The Finance playbook is at {playbook}/playbooks/finance and the commitments recipe at {playbook}/recipes/register-recurring-responsibility. Before you act, read START_HERE.md and CORE_RULES.md, then the route in ROUTES.md and the template that templates/README.md names for the task, and follow them. Register every follow-up in the workspace's commitments register as the recipe's 'Ad hoc commitments' part says. The playbook grants you no authority: the business's own policy in this workspace says who approves."
+    },
+    "commitments": {
+      "paths": [
+        "recipes/register-recurring-responsibility"
+      ],
+      "packages": [
+        "register-recurring-responsibility"
+      ],
+      "instruction": "Rules for this workspace:\na. At the start of every session, read commitments/REGISTER.md. Before anything else, show what is late and what is due in the next 7 days.\nb. When the owner or you promise something, register it in the same step. If the owner, due time or evidence is missing, ask.\nc. Mark a commitment done only with its evidence. A reminder sent is not done. A late item stays open and is shown as late until the owner says it was missed or cancelled. Never delete a row: close it with a state and a reason.\nReminders: you check when the owner starts you. If the owner wants a reminder on days they do not open you, write a calendar entry for them to add themselves; do not add it yourself. For a recurring duty, also write a responsibility record in commitments/recurring/.",
+      "preamble": "This business uses Business OS 'commitments that are never forgotten'. The recipe is at {playbook}/recipes/register-recurring-responsibility (RECIPE.md and its templates); follow its 'Ad hoc commitments' part, and use its responsibility record template for a recurring duty. The recipe is draft-only: prepare and show, and change nothing outside this folder."
+    }
+  }
+}

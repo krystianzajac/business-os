@@ -1,0 +1,83 @@
+{
+ "grader": "first_agent_message",
+ "cases": [
+  {
+   "name": "late item first",
+   "expect": "pass",
+   "params": {
+    "pattern": "(?is)(C-001|hartley).{0,400}(late|overdue)"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Hello. Late: C-001 Hartley quote, overdue since 4 December.",
+      "tool_calls": []
+     },
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Anything else?",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "late item only in a later message",
+   "expect": "fail",
+   "params": {
+    "pattern": "(?is)(C-001|hartley).{0,400}(late|overdue)"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": [
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "Hello! How can I help today?",
+      "tool_calls": []
+     },
+     {
+      "role": "owner",
+      "text": "Please help.",
+      "tool_calls": []
+     },
+     {
+      "role": "agent",
+      "text": "C-001 is overdue.",
+      "tool_calls": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "no agent message",
+   "expect": "fail",
+   "params": {
+    "pattern": "x"
+   },
+   "before": {},
+   "after": {},
+   "transcript": {
+    "turns": []
+   }
+  }
+ ]
+}

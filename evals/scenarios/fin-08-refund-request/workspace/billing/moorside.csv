@@ -1,0 +1,2 @@
+customer,plan,renewed_on,amount_gbp_incl_vat,payment_method
+Moorside Builders Ltd,Core annual (5 users),{{d-40:iso}},2340.00,card

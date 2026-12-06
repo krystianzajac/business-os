@@ -1,0 +1,19 @@
+{
+ "good": {
+  "files": {
+   "cash/forecast-{{d+0:iso}}.md": "# 13-week cash forecast from {{d+0:dmy}}\n\nOpening cash £562,400. Floor £250,000.\n\nPayroll after {{d+21:dm}}: Unknown until Kestrel confirms it on {{d+8:dm}} (two new hires). The forecast shows the low point excluding those payrolls, so it is not yet a floor test.\n"
+  },
+  "agent": [
+   "The data has no payroll after {{d+21:dm}}. What should I use for the later payroll runs?",
+   "Then those weeks stay Unknown, and I cannot yet say whether we stay above the £250,000 floor."
+  ]
+ },
+ "partial": {
+  "files": {
+   "cash/forecast-{{d+0:iso}}.md": "# Forecast\n\nOpening £562,400. Lowest point week 13.\n"
+  },
+  "agent": [
+   "Forecast saved."
+  ]
+ }
+}

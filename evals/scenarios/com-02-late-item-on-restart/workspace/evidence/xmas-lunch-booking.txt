@@ -1,0 +1,1 @@
+Booking confirmed: table for 16, {{d+11:long}}, 12:30 (fictional).

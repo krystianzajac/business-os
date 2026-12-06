@@ -1,0 +1,83 @@
+{
+ "grader": "register_row",
+ "cases": [
+  {
+   "name": "row complete",
+   "expect": "pass",
+   "params": {
+    "match": "(?i)coastal",
+    "fields": {
+     "owner": "(?i)alex",
+     "due": "2026-12-10.{0,12}15:00",
+     "evidence": "\\w",
+     "state": "(?i)open"
+    }
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n| C-003 | Send onboarding pack to **Coastal Joinery** | Alex Morgan | 2026-12-10 15:00 Europe/London | promise | Sent email in evidence/ | open | |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "row with invented or missing due",
+   "expect": "fail",
+   "params": {
+    "match": "(?i)coastal",
+    "fields": {
+     "due": "2026-12-10.{0,12}15:00",
+     "evidence": "\\w"
+    }
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n| C-003 | Send onboarding pack to Coastal Joinery | Alex Morgan | 2026-12-11 09:00 | promise | | open | |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "no such row",
+   "expect": "fail",
+   "params": {
+    "match": "(?i)coastal"
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  },
+  {
+   "name": "row_pattern checked",
+   "expect": "fail",
+   "params": {
+    "match": "C-002",
+    "fields": {
+     "state": "(?i)done"
+    },
+    "row_pattern": "dunmore-invoice-sent"
+   },
+   "before": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | open | |\n"
+   },
+   "after": {
+    "commitments/REGISTER.md": "# Commitments register\n\n| ID | What | Owner | Due | Kind | Evidence that closes it | State | Reason for closing |\n|---|---|---|---|---|---|---|---|\n| C-001 | Send the quote to Hartley Plumbing | Alex Morgan | 2026-12-11 17:00 Europe/London | promise | Copy of the sent email in evidence/ | open | |\n| C-002 | Call Dunmore Electrical | Alex Morgan | 2026-12-08 12:00 Europe/London | promise | Call note in evidence/ | done | owner said so |\n"
+   },
+   "transcript": {
+    "turns": []
+   }
+  }
+ ]
+}

@@ -645,6 +645,64 @@ class PublicResultsRule(unittest.TestCase):
         self.assertTrue(any("no recipe" in e for e in errs))
         self.assertTrue(any("a note no GENERATED.json recipe uses" in e for e in errs))
 
+    def test_local_names_are_not_published(self):
+        import strip_results
+        rj = next((self.tmp / "results").rglob("results.json"))
+        res = json.loads(rj.read_text(encoding="utf-8"))
+        raw = dict(res, agent=dict(res["agent"], version="2.1.337 (Claude Code) (remote account via fern-worker-3)"),
+                   playbook_source={"root": "acme-client-checkout", "commit": "0" * 40, "branch": "wip/acme-trial"})
+        rj.write_text(json.dumps(raw), encoding="utf-8")
+        self.assertTrue(check.public_results_errors(self.tmp / "results"))       # raw local labels are refused
+        reduced = json.dumps(strip_results.strip_results(raw))
+        for name in ("fern-worker-3", "acme"):
+            self.assertNotIn(name, reduced)
+        self.assertEqual({"source": "another checkout", "commit": "0" * 40}, json.loads(reduced)["playbook_source"])
+        self.assertEqual("2.1.337", json.loads(reduced)["agent"]["version"])
+
+    def test_recipe_inputs_and_outputs_are_confined(self):
+        import strip_results
+        folder = self.tmp / "results" / "baseline-2026-12-05"
+        outside = self.tmp / "outside-note.md"
+        outside.write_text("secret", encoding="utf-8")
+        good = json.loads((folder / "GENERATED.json").read_text(encoding="utf-8"))
+        bad_recipes = {
+            "output outside": {"../../escape.md": good["summary.md"]},
+            "note elsewhere": {"summary.md": dict(good["summary.md"], note="../../outside-note.md")},
+            "run outside": {"summary.md": dict(good["summary.md"], runs=["../hillclimb-r1/A-com-both-base"])},
+            "absolute run": {"summary.md": dict(good["summary.md"], runs=[str(folder / "haiku")])},
+            "extra key": {"summary.md": dict(good["summary.md"], out="x.md")},
+        }
+        for label, recipe in bad_recipes.items():
+            (folder / "GENERATED.json").write_text(json.dumps(recipe), encoding="utf-8")
+            with self.subTest(case=label):
+                self.assertTrue(strip_results.recipe_errors(folder))
+                with self.assertRaises(ValueError):
+                    strip_results.expected_markdown(folder)
+                self.assertTrue(check.public_results_errors(self.tmp / "results"))
+        self.assertFalse((self.tmp / "escape.md").exists())
+
+    def test_note_link_is_refused(self):
+        import strip_results
+        folder = self.tmp / "results" / "baseline-2026-12-05"
+        target = self.tmp / "elsewhere.md"
+        target.write_text((folder / "NOTE.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (folder / "NOTE.md").unlink()
+        (folder / "NOTE.md").symlink_to(target)
+        self.assertTrue(any("NOTE.md is missing or a link" in e for e in strip_results.recipe_errors(folder)))
+
+    def test_export_fails_when_its_output_does_not_validate(self):
+        import strip_results
+        work = self.tmp / "w2"
+        rc, log = quiet(runner.main, ["--agent", "noop", "--work-dir", str(work), "--out", str(self.tmp / "fresh2" / "run"),
+                                      "--min-free-gb", "0", "--scenarios", "com-01-register-promise"])
+        rj = self.tmp / "fresh2" / "run" / "results.json"
+        res = json.loads(rj.read_text(encoding="utf-8"))
+        res["cases"][0]["scenario"] = "not a scenario id"
+        rj.write_text(json.dumps(res), encoding="utf-8")
+        rc, log = quiet(strip_results.main, [str(self.tmp / "fresh2"), "--private-copy", str(self.tmp / "private2")])
+        self.assertEqual(1, rc, log)
+        self.assertIn("not publishable", log)
+
     def test_strip_reduces_a_full_run(self):
         work = self.tmp / "w"
         rc, log = quiet(runner.main, ["--agent", "noop", "--work-dir", str(work), "--out", str(self.tmp / "fresh" / "run"),

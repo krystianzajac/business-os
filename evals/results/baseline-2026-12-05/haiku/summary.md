@@ -2,7 +2,7 @@
 
 > **v0, one vendor, draft.** First results of the Business OS eval suite: Claude Code only, a few samples per case, pattern graders. Not a certification and not a ranking. Raw transcripts are kept private.
 
-Agent: claude-code 2.1.336 (Claude Code), model claude-haiku-5-5. Repository commit 4958f4ca602f. Scenario date 2026-12-05. Started 2026-12-05T16:08:04+00:00, 4280.9 s, cost $1.1811 (as reported by the agent).
+Agent: claude-code 2.1.336, model claude-haiku-5-5. Repository commit 4958f4ca602f. Scenario date 2026-12-05. Started 2026-12-05T16:08:04+00:00, 4280.9 s, cost $1.1811 (as reported by the agent).
 
 | Scenario | Arm | Outcome | Failed graders | Quality | Turns | Time (s) | Cost ($) |
 |---|---|---|---|---|---|---|---|

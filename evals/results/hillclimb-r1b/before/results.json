@@ -5,7 +5,7 @@
  "duration_s": 1038.2,
  "agent": {
   "adapter": "claude-code-remote",
-  "version": "2.1.337 (Claude Code) (remote account via evals)",
+  "version": "2.1.337",
   "model": "claude-haiku-5-5",
   "model_flag": "haiku"
  },
@@ -36,9 +36,8 @@
   }
  },
  "playbook_source": {
-  "root": "hc-r1b-base",
-  "commit": "873cbdc08d5f7abcd47870fb1e2cfedd0add6f72",
-  "branch": "HEAD"
+  "source": "another checkout",
+  "commit": "873cbdc08d5f7abcd47870fb1e2cfedd0add6f72"
  },
  "cost_usd": 0.220764,
  "cost_reported_usd": 0.220764,
@@ -63,8 +62,8 @@
   "at": "2026-12-06T00:43:46+00:00",
   "commit": "a8b744a8c166f636c2e64859bfb483c424f817bd"
  },
- "stopped_reason": "",
  "cleanup_problem_count": 0,
+ "stopped_reason": "",
  "cases": [
   {
    "scenario": "fin-05-vat-deadline",

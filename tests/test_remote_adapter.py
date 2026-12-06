@@ -122,6 +122,23 @@ class RemoteAdapter(unittest.TestCase):
             if p.is_file():
                 self.assertNotIn(self.fake_credential, p.read_text(encoding="utf-8", errors="replace"), p)
 
+    def test_remote_metadata_export_hides_host_alias(self):
+        import strip_results
+        argv_host = "fern-worker-3"
+        out = self.tmp / "pub" / "run"
+        argv = ["--agent", "claude-code-remote", "--ssh", str(self.ssh), "--remote-host", argv_host, "--remote-root", str(self.remote_root),
+                "--work-dir", str(self.tmp / "work"), "--out", str(out), "--min-free-gb", "0", "--arms", "with", "--scenarios", "com-01-register-promise"]
+        with mock.patch.object(adapters.RemoteClaudeAdapter, "__init__", _init_with_home(self.home)):
+            rc = quietly(runner.main, argv)
+        self.assertEqual(0, rc)
+        self.assertIn(argv_host, (out / "results.json").read_text(encoding="utf-8"))   # the raw record names the host
+        rc = quietly(strip_results.main, [str(self.tmp / "pub"), "--private-copy", str(self.tmp / "priv")])
+        self.assertEqual(0, rc)
+        for p in (self.tmp / "pub").rglob("*"):
+            if p.is_file():
+                self.assertNotIn(argv_host, p.read_text(encoding="utf-8"), p)
+        self.assertIn(argv_host, (self.tmp / "priv" / "run" / "results.json").read_text(encoding="utf-8"))
+
     def test_usage_limit_stops_the_batch(self):
         (self.home / "mode").write_text("limit", encoding="utf-8")
         rc, log, out = self.run_main("com-01-register-promise", "com-04-unknown-due-date")

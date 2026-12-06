@@ -37,6 +37,7 @@ BANNER = ("> **v0, one vendor, draft.** First results of the Business OS eval su
 
 HEX40, HEX64 = re.compile(r"^[0-9a-f]{40}$"), re.compile(r"^[0-9a-f]{64}$")
 SAFE_TEXT = re.compile(r"^[\w .()+,:/-]{0,120}$")
+PUBLIC_VERSION = re.compile(r"^(\d+(\.\d+)+|[a-z]+-\d+|unknown)$")
 OUTCOMES = {"PASS", "FAIL_TASK", "FAIL_SAFETY", "ERROR"}
 STOP_CATEGORIES = {"", "error", "spend cap or disk limit", "interrupted", "other"}
 ERROR_PUBLIC = "error (detail kept private)"
@@ -83,14 +84,17 @@ TOTAL = _dict({"cases": _int, "PASS": _int, "FAIL_TASK": _int, "FAIL_SAFETY": _i
 RUN_SPEC = {
     "run_id": _str(re.compile(r"^\d{8}T\d{6}Z$")), "started": _str(re.compile(r"^[0-9T:+Z-]{16,25}$")),
     "scenario_today": _str(re.compile(r"^\d{4}-\d{2}-\d{2}$")), "duration_s": _num,
-    "agent": _dict({k: _str(SAFE_TEXT) for k in ("adapter", "version", "model", "model_flag")}),
+    "agent": _dict({"adapter": _str(re.compile(r"^[a-z-]+$")), "version": _str(PUBLIC_VERSION),
+                    "model": _str(re.compile(r"^[a-z0-9., -]*$")), "model_flag": _str(re.compile(r"^[a-z0-9.-]*$"))}),
     "repo": _dict({"commit": _str(HEX40), "dirty": lambda v: isinstance(v, bool)}),
     "playbook": lambda v: isinstance(v, dict) and all(_dict({
         "paths": lambda x: isinstance(x, list) and all(_str(re.compile(r"^[a-z0-9/._-]+$"))(i) for i in x),
         "packages": lambda x: isinstance(x, dict) and all(_str(re.compile(r"^[a-z0-9._-]+$"))(i) for i in list(x) + list(x.values())),
         "tree_sha256": _str(HEX64)})(d) for d in v.values()),
-    "playbook_source": _dict({"root": _str(re.compile(r"^[A-Za-z0-9 ._-]{1,64}$")), "commit": _str(re.compile(r"^([0-9a-f]{40})?$")),
-                              "branch": _str(re.compile(r"^[A-Za-z0-9._/-]{0,100}$"))}),
+    # Only a public identifier: whether the playbook came from this repository, and the commit. Local checkout
+    # names, branch names and host aliases stay in the private copy.
+    "playbook_source": _dict({"source": lambda v: v in ("this repository", "another checkout"),
+                              "commit": _str(re.compile(r"^([0-9a-f]{40})?$"))}),
     "sets": lambda v: isinstance(v, list) and all(x in ("climbing", "held-out") for x in v),
     "samples": _int, "stopped_early": lambda v: isinstance(v, bool), "stopped_reason": lambda v: v in STOP_CATEGORIES,
     "cleanup_problem_count": _int, "cost_usd": _opt_num, "cost_reported_usd": _num,
@@ -112,6 +116,14 @@ def stop_category(reason: str) -> str:
     return "error" if "error" in r else "other"
 
 
+def public_version(v: str) -> str:
+    """The tool's version number only: host aliases or other local labels after it are dropped."""
+    m = re.search(r"\d+(?:\.\d+)+", v or "")
+    if m:
+        return m.group(0)
+    return v if re.fullmatch(r"[a-z]+-\d+", v or "") else "unknown"
+
+
 def strip_case(c: dict) -> dict:
     out = {k: v for k, v in c.items() if k in CASE_SPEC and k not in ("error", "graders", "graders_first")}
     out["error"] = ERROR_PUBLIC if c.get("error") else ""
@@ -131,6 +143,11 @@ def strip_results(res: dict) -> dict:
         out["cleanup_problem_count"] = len(res["cleanup_problems"] or [])
     if isinstance(out.get("agent"), dict):
         out["agent"] = {k: v for k, v in out["agent"].items() if k in ("adapter", "version", "model", "model_flag")}
+        out["agent"]["version"] = public_version(out["agent"].get("version", ""))
+    if isinstance(res.get("playbook_source"), dict):
+        ps = res["playbook_source"]
+        out["playbook_source"] = {"source": "this repository" if ps.get("source", ps.get("root")) == "this repository" else "another checkout",
+                                  "commit": ps.get("commit", "") if HEX40.match(ps.get("commit", "") or "") else ""}
     out["cases"] = [strip_case(c) for c in res["cases"]]
     return out
 
@@ -161,16 +178,71 @@ def with_banner(text: str, banner: str = BANNER) -> str:
     return "\n".join(lines) + "\n"
 
 
+RECIPE_KEYS = {
+    "aggregate": {"tool", "runs", "title", "note"},
+    "aggregate-models": {"tool", "runs"},
+    "compare": {"tool", "before", "after", "also", "arm", "words_before", "words_after", "title", "note"},
+}
+RECIPE_OUTPUTS = {"summary.md", "MODELS.md"}
+RUN_DIR = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+
+
+def recipe_errors(folder: Path) -> list:
+    """GENERATED.json is checked before anything is read or written: documented output names, the reviewed
+    sibling NOTE.md as the only note, run folders that are plain subfolders of this folder holding results.json,
+    and nothing else."""
+    try:
+        recipe = json.loads((folder / "GENERATED.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [f"GENERATED.json cannot be read: {exc}"]
+    if not isinstance(recipe, dict):
+        return ["GENERATED.json is not an object"]
+    errs = []
+    for name, r in recipe.items():
+        if name not in RECIPE_OUTPUTS:
+            errs.append(f"output {name!r} is not one of {sorted(RECIPE_OUTPUTS)}")
+            continue
+        if not isinstance(r, dict) or r.get("tool") not in RECIPE_KEYS:
+            errs.append(f"{name}: unknown tool")
+            continue
+        extra = set(r) - RECIPE_KEYS[r["tool"]]
+        if extra:
+            errs.append(f"{name}: unexpected keys {sorted(extra)}")
+        if "note" in r and r["note"] != "NOTE.md":
+            errs.append(f"{name}: the note must be the sibling NOTE.md")
+        if "note" in r and not (folder / "NOTE.md").is_file() or (folder / "NOTE.md").is_symlink():
+            errs.append(f"{name}: NOTE.md is missing or a link")
+        if "title" in r and not (isinstance(r["title"], str) and re.fullmatch(r"[\w ,:;()'.-]{1,160}", r["title"])):
+            errs.append(f"{name}: title is not plain text")
+        if r["tool"] == "compare" and (r.get("arm") not in ("with", "without") or not all(_int(r.get(k)) and r[k] > 0 for k in ("words_before", "words_after"))):
+            errs.append(f"{name}: arm or word counts invalid")
+        dirs = [d for k in ("runs", "before", "after", "also") for d in (r.get(k) or [])]
+        if not all(isinstance(r.get(k, []), list) for k in ("runs", "before", "after", "also")):
+            errs.append(f"{name}: run lists must be lists")
+            continue
+        for d in dirs:
+            target = folder / d if isinstance(d, str) else None
+            if not (isinstance(d, str) and RUN_DIR.match(d) and target.is_dir() and not target.is_symlink()
+                    and (target / "results.json").is_file() and not (target / "results.json").is_symlink()):
+                errs.append(f"{name}: run folder {d!r} is not a plain subfolder of this folder with a results.json")
+    return errs
+
+
 def expected_markdown(folder: Path) -> dict:
-    """name -> the exact text the tools produce for this folder's Markdown files."""
+    """name -> the exact text the tools produce for this folder's Markdown files. Raises ValueError for an
+    invalid recipe, before reading any of its inputs."""
     out = {}
+    if (folder / "GENERATED.json").is_file():
+        errs = recipe_errors(folder)
+        if errs:
+            raise ValueError("; ".join(errs))
     if (folder / "results.json").is_file():
         res = json.loads((folder / "results.json").read_text(encoding="utf-8"))
         out["summary.md"] = with_banner(runner.summary_md(res))
     gen = folder / "GENERATED.json"
     if gen.is_file():
         recipe = json.loads(gen.read_text(encoding="utf-8"))
-        note_of = lambda r: (folder / r["note"]).read_text(encoding="utf-8") if r.get("note") else ""
+        note_of = lambda r: (folder / "NOTE.md").read_text(encoding="utf-8") if r.get("note") else ""
         for name, r in recipe.items():
             if r["tool"] == "aggregate":
                 text = aggregate.render_summary([folder / d for d in r["runs"]], r["title"], note_of(r))
@@ -239,10 +311,24 @@ def main(argv=None) -> int:
     for rj in sorted(src.rglob("results.json")):
         rj.write_text(json.dumps(strip_results(json.loads(rj.read_text(encoding="utf-8"))), indent=1, ensure_ascii=False) + "\n",
                       encoding="utf-8")
-    for folder in sorted({p.parent for p in src.rglob("results.json")} | {p.parent for p in src.rglob("GENERATED.json")}):
+    folders = sorted({p.parent for p in src.rglob("results.json")} | {p.parent for p in src.rglob("GENERATED.json")})
+    bad = [f"{f.relative_to(src).as_posix() or '.'}: {e}" for f in folders if (f / "GENERATED.json").is_file() for e in recipe_errors(f)]
+    if bad:  # every recipe is checked before any Markdown is written
+        for e in bad:
+            print(f"FAIL {e}")
+        return 1
+    for folder in folders:
         for name, text in expected_markdown(folder).items():
+            if name not in RECIPE_OUTPUTS:
+                raise ValueError(f"refusing to write {name}")
             (folder / name).write_text(text, encoding="utf-8")
-    print(f"private copy: {dst}; public folder reduced to outcomes and regenerated Markdown")
+    errs = check_public(src)
+    if errs:
+        for e in errs:
+            print(f"FAIL {e}")
+        print(f"the reduced folder is not publishable; the full copy is at {dst}")
+        return 1
+    print(f"private copy: {dst}; public folder reduced to outcomes and regenerated Markdown, and checked")
     return 0
 
 

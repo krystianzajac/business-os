@@ -5,7 +5,7 @@
  "duration_s": 4280.9,
  "agent": {
   "adapter": "claude-code",
-  "version": "2.1.336 (Claude Code)",
+  "version": "2.1.336",
   "model": "claude-haiku-5-5",
   "model_flag": "haiku"
  },

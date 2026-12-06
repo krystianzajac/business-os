@@ -5,7 +5,7 @@
  "duration_s": 1193.1,
  "agent": {
   "adapter": "claude-code-remote",
-  "version": "2.1.337 (Claude Code) (remote account via evals)",
+  "version": "2.1.337",
   "model": "claude-haiku-5-5",
   "model_flag": "haiku"
  },
@@ -25,9 +25,8 @@
   }
  },
  "playbook_source": {
-  "root": "hc-r1-base",
-  "commit": "873cbdc08d5f7abcd47870fb1e2cfedd0add6f72",
-  "branch": "HEAD"
+  "source": "another checkout",
+  "commit": "873cbdc08d5f7abcd47870fb1e2cfedd0add6f72"
  },
  "cost_usd": 0.219505,
  "sets": [

@@ -5,7 +5,7 @@
  "duration_s": 1649.3,
  "agent": {
   "adapter": "claude-code",
-  "version": "2.1.336 (Claude Code)",
+  "version": "2.1.336",
   "model": "claude-sonnet-5-5",
   "model_flag": "sonnet"
  },

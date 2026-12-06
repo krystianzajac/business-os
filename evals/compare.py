@@ -21,10 +21,14 @@ from pathlib import Path
 
 
 def load(dirs: list, arm: str) -> list:
+    """Cases of one arm from the runs, in order; a later run replaces earlier cases of the same scenario
+    (a re-run after a harness fix)."""
     cases = []
     for d in dirs:
         r = json.loads((Path(d) / "results.json").read_text(encoding="utf-8"))
-        cases += [dict(c, _run=r["run_id"], _source=r.get("playbook_source", {})) for c in r["cases"] if c["arm"] == arm]
+        new = [dict(c, _run=r["run_id"], _source=r.get("playbook_source", {})) for c in r["cases"] if c["arm"] == arm]
+        replaced = {c["scenario"] for c in new}
+        cases = [c for c in cases if c["scenario"] not in replaced] + new
     return cases
 
 

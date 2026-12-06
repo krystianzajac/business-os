@@ -1,0 +1,21 @@
+{
+ "summary.md": {
+  "tool": "compare",
+  "before": [
+   "before",
+   "fin05-before"
+  ],
+  "after": [
+   "after",
+   "fin05-after"
+  ],
+  "also": [
+   "com11-bare"
+  ],
+  "arm": "with",
+  "words_before": 899,
+  "words_after": 980,
+  "title": "Hill-climbing round 1, second version: only an authorised preparation register is exempt from draft-only",
+  "note": "NOTE.md"
+ }
+}

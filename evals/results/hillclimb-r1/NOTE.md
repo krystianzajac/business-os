@@ -1,3 +1,5 @@
+**Superseded.** Codex's review found that this wording rested on location, not authority. The second version is in [hillclimb-r1b](../hillclimb-r1b/summary.md).
+
 **The change (proposal only).** Branch `hillclimb/r1-commitments-draft-only`, commit `13890cb`, from origin/main `873cbdc`. One passage added to the "Ad hoc commitments" part of `recipes/register-recurring-responsibility/RECIPE.md` (header and first step unchanged; the repository validator pins them):
 
 > Writing that record in the owner's own register, inside the owner's workspace, is the preparation this recipe asks for, not an effect: do it even while Status says draft-only. Draft-only still stops every external effect: sending, paying, signing, publishing, or adding an entry to anyone's calendar.

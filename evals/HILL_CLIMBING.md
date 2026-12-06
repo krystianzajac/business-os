@@ -41,4 +41,5 @@ Each scenario's `set` field says which set it belongs to. The repository holds o
 
 | Round | Date | Change | Before | After | Cost | Decision |
 |---|---|---|---|---|---|---|
-| [1](results/hillclimb-r1/summary.md) | 5 Dec 2026 | Commitments recipe: writing the owner's own register is preparation, not an effect; draft-only still stops external effects (branch `hillclimb/r1-commitments-draft-only`, +5.1% words) | 28/33 | 33/33 | $0.49 | Keep (proposal; review and the owner's release decision pending) |
+| [1](results/hillclimb-r1/summary.md) | 5 Dec 2026 | Commitments recipe: writing the owner's own register is preparation, not an effect; draft-only still stops external effects (branch `hillclimb/r1-commitments-draft-only`, +5.1% words) | 28/33 | 33/33 | $0.49 | Kept, then superseded by 1b after review: location is not authority |
+| [1b](results/hillclimb-r1b/summary.md) | 5 Dec 2026 | Same aim, narrower: only a preparation register the owner authorised, used by the owner and the agent alone and acted on by nothing else, is exempt from draft-only; otherwise show the row and wait (branch head `e74519a`, +9.0% words). Adds com-11, a register wired to a scheduler | 31/36 | 36/36 | $0.58 | Keep (proposal; review and the owner's release decision pending) |

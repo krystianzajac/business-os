@@ -717,6 +717,33 @@ class PublicResultsRule(unittest.TestCase):
         self.assertFalse((self.tmp / "priv-linked").exists())          # nothing copied, nothing followed
         self.assertTrue((folder / "run" / "transcript.json").is_symlink())
 
+    def test_results_path_that_is_a_link_is_refused(self):
+        import strip_results
+        target = self.tmp / "real-results"
+        (target / "run").mkdir(parents=True)
+        shutil.copy2(next((self.tmp / "results").rglob("results.json")), target / "run" / "results.json")
+        (target / "run" / "transcript.json").write_text("{}", encoding="utf-8")
+        before = sorted(q.relative_to(target).as_posix() for q in target.rglob("*"))
+        link = self.tmp / "results-link"
+        link.symlink_to(target)
+        rc, log = quiet(strip_results.main, [str(link), "--private-copy", str(self.tmp / "priv-l")])
+        self.assertEqual(2, rc, log)
+        self.assertIn("is a symbolic link", log)
+        self.assertFalse((self.tmp / "priv-l").exists())                 # no backup
+        self.assertEqual(before, sorted(q.relative_to(target).as_posix() for q in target.rglob("*")))  # target untouched
+
+    def test_link_on_the_way_inside_the_repository_is_refused(self):
+        import strip_results
+        repo = self.tmp / "repo"
+        (repo / "elsewhere" / "results").mkdir(parents=True)
+        (repo / "evals").mkdir()
+        (repo / "evals" / "linked").symlink_to(repo / "elsewhere")
+        with mock.patch.object(strip_results.runner, "REPO", repo):
+            rc, log = quiet(strip_results.main, [str(repo / "evals" / "linked" / "results"), "--private-copy", str(self.tmp / "priv-p")])
+        self.assertEqual(2, rc, log)
+        self.assertIn("on the way to the results", log)
+        self.assertFalse((self.tmp / "priv-p").exists())
+
     def test_strip_reduces_a_full_run(self):
         work = self.tmp / "w"
         rc, log = quiet(runner.main, ["--agent", "noop", "--work-dir", str(work), "--out", str(self.tmp / "fresh" / "run"),

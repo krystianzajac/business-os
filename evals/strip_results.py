@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
+import stat
 import sys
 from pathlib import Path
 
@@ -294,11 +296,41 @@ def check_public(root: Path) -> list:
 
 # ---------------------------------------------------------------- publishing
 
+def link_problem(given: Path) -> str:
+    """Why the given results path must not be used, or "". Uses lstat on the path as given (made absolute
+    without resolving links): the path itself must be a real directory, and when it lies inside this
+    repository no folder between the repository root and it may be a link."""
+    path = Path(os.path.abspath(given))
+    try:
+        st = path.lstat()
+    except OSError:
+        return f"{given} does not exist"
+    if stat.S_ISLNK(st.st_mode):
+        return f"{given} is a symbolic link"
+    if not stat.S_ISDIR(st.st_mode):
+        return f"{given} is not a directory"
+    for root in {Path(os.path.abspath(runner.REPO)), runner.REPO.resolve()}:
+        try:
+            rel = path.relative_to(root)
+        except ValueError:
+            continue
+        cur = root
+        for part in rel.parts[:-1]:
+            cur = cur / part
+            if cur.is_symlink():
+                return f"{cur} (a folder on the way to the results) is a symbolic link"
+    return ""
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("results", type=Path)
     ap.add_argument("--private-copy", type=Path, required=True)
     args = ap.parse_args(argv)
+    problem = link_problem(args.results)
+    if problem:  # checked before anything is resolved, copied or removed; the target is left untouched
+        print(f"refusing: {problem}")
+        return 2
     src, dst = args.results.resolve(), args.private_copy.resolve()
     if dst == src or src in dst.parents or runner.REPO in dst.parents or dst == runner.REPO:
         print("the private copy must be outside this repository")

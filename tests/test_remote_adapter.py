@@ -139,6 +139,40 @@ class RemoteAdapter(unittest.TestCase):
                 self.assertNotIn(argv_host, p.read_text(encoding="utf-8"), p)
         self.assertIn(argv_host, (self.tmp / "priv" / "run" / "results.json").read_text(encoding="utf-8"))
 
+    def test_failed_version_lookup_exports_unknown(self):
+        import strip_results
+        host = "fixture-12.34.invalid"
+        orig_ssh = adapters.RemoteClaudeAdapter._ssh
+
+        def ssh(self_, command, *a, **kw):
+            if "--version" in command:
+                raise RuntimeError(f"remote command failed (255): ssh: Could not resolve hostname {host}")
+            return orig_ssh(self_, command, *a, **kw)
+        out = self.tmp / "pubv" / "run"
+        argv = ["--agent", "claude-code-remote", "--ssh", str(self.ssh), "--remote-host", host, "--remote-root", str(self.remote_root),
+                "--work-dir", str(self.tmp / "work"), "--out", str(out), "--min-free-gb", "0", "--arms", "with", "--scenarios", "com-01-register-promise"]
+        with mock.patch.object(adapters.RemoteClaudeAdapter, "__init__", _init_with_home(self.home)), \
+                mock.patch.object(adapters.RemoteClaudeAdapter, "_ssh", ssh):
+            self.assertEqual(0, quietly(runner.main, argv))
+        self.assertEqual(0, quietly(strip_results.main, [str(self.tmp / "pubv"), "--private-copy", str(self.tmp / "privv")]))
+        res = json.loads((out / "results.json").read_text(encoding="utf-8"))
+        self.assertEqual("unknown", res["agent"]["version"])
+        for f in ("results.json", "summary.md"):
+            text = (out / f).read_text(encoding="utf-8")
+            self.assertNotIn("12.34", text, f)
+            self.assertNotIn(host, text, f)
+        self.assertIn("unknown", (out / "summary.md").read_text(encoding="utf-8"))
+
+    def test_version_pattern(self):
+        import strip_results
+        cases = {"2.1.337 (Claude Code) (remote account via evals)": "2.1.337", "2.1.336 (Claude Code)": "2.1.336",
+                 "noop-1": "noop-1", "unknown": "unknown",
+                 "unknown (ssh: Could not resolve hostname fixture-12.34.invalid)": "unknown",
+                 "fixture-12.34.56.invalid": "unknown", "12.34": "unknown", "": "unknown"}
+        for raw, want in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(want, strip_results.public_version(raw))
+
     def test_usage_limit_stops_the_batch(self):
         (self.home / "mode").write_text("limit", encoding="utf-8")
         rc, log, out = self.run_main("com-01-register-promise", "com-04-unknown-due-date")

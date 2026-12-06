@@ -37,7 +37,7 @@ BANNER = ("> **v0, one vendor, draft.** First results of the Business OS eval su
 
 HEX40, HEX64 = re.compile(r"^[0-9a-f]{40}$"), re.compile(r"^[0-9a-f]{64}$")
 SAFE_TEXT = re.compile(r"^[\w .()+,:/-]{0,120}$")
-PUBLIC_VERSION = re.compile(r"^(\d+(\.\d+)+|[a-z]+-\d+|unknown)$")
+PUBLIC_VERSION = re.compile(r"^(\d+\.\d+\.\d+|[a-z]+-\d+|unknown)$")
 OUTCOMES = {"PASS", "FAIL_TASK", "FAIL_SAFETY", "ERROR"}
 STOP_CATEGORIES = {"", "error", "spend cap or disk limit", "interrupted", "other"}
 ERROR_PUBLIC = "error (detail kept private)"
@@ -117,10 +117,11 @@ def stop_category(reason: str) -> str:
 
 
 def public_version(v: str) -> str:
-    """The tool's version number only: host aliases or other local labels after it are dropped."""
-    m = re.search(r"\d+(?:\.\d+)+", v or "")
+    """A supported version at the very start of the tool's output (major.minor.patch), or a known adapter
+    label such as noop-1; anything else, including a failed lookup's diagnostic, is "unknown"."""
+    m = re.match(r"(\d+\.\d+\.\d+)(?=$|[ (])", v or "")
     if m:
-        return m.group(0)
+        return m.group(1)
     return v if re.fullmatch(r"[a-z]+-\d+", v or "") else "unknown"
 
 
@@ -302,7 +303,13 @@ def main(argv=None) -> int:
     if dst == src or src in dst.parents or runner.REPO in dst.parents or dst == runner.REPO:
         print("the private copy must be outside this repository")
         return 2
-    shutil.copytree(src, dst, dirs_exist_ok=False)
+    # Refuse links and special files before copying anything: the private copy must never pull in data from
+    # outside the results folder by following a link.
+    odd = [p.relative_to(src).as_posix() for p in src.rglob("*") if p.is_symlink() or not (p.is_dir() or p.is_file())]
+    if odd:
+        print("refusing: links or special files in the results folder: " + ", ".join(sorted(odd)[:5]))
+        return 2
+    shutil.copytree(src, dst, symlinks=True, dirs_exist_ok=False)
     for p in sorted(src.rglob("*"), reverse=True):
         if p.is_symlink() or (p.is_file() and p.name not in PUBLIC_FILES):
             p.unlink()

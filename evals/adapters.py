@@ -110,7 +110,7 @@ class ClaudeCodeAdapter:
         try:
             return subprocess.run([self.binary, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
         except (OSError, subprocess.SubprocessError) as exc:
-            return f"unknown ({exc})"
+            return "unknown"  # never the diagnostic: it can name hosts or addresses
 
     def command(self, read_dirs: list) -> list:
         cmd = [self.binary, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -272,7 +272,7 @@ class RemoteClaudeAdapter(ClaudeCodeAdapter):
         try:
             return self._ssh(f"{self.remote_claude} --version", timeout=60).stdout.decode().strip() + f" (remote account via {self.host})"
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
-            return f"unknown ({exc})"
+            return "unknown"  # never the diagnostic: it can name hosts or addresses
 
     def begin_batch(self, run_id: str) -> None:
         if not re.fullmatch(r"[A-Za-z0-9]+", run_id):

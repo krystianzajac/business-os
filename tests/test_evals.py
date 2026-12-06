@@ -703,6 +703,20 @@ class PublicResultsRule(unittest.TestCase):
         self.assertEqual(1, rc, log)
         self.assertIn("not publishable", log)
 
+    def test_links_are_refused_before_the_private_copy(self):
+        import strip_results
+        outside = self.tmp / "outside-secret.txt"
+        outside.write_text("not for anyone", encoding="utf-8")
+        folder = self.tmp / "linked"
+        (folder / "run").mkdir(parents=True)
+        shutil.copy2(next((self.tmp / "results").rglob("results.json")), folder / "run" / "results.json")
+        (folder / "run" / "transcript.json").symlink_to(outside)
+        rc, log = quiet(strip_results.main, [str(folder), "--private-copy", str(self.tmp / "priv-linked")])
+        self.assertEqual(2, rc, log)
+        self.assertIn("links or special files", log)
+        self.assertFalse((self.tmp / "priv-linked").exists())          # nothing copied, nothing followed
+        self.assertTrue((folder / "run" / "transcript.json").is_symlink())
+
     def test_strip_reduces_a_full_run(self):
         work = self.tmp / "w"
         rc, log = quiet(runner.main, ["--agent", "noop", "--work-dir", str(work), "--out", str(self.tmp / "fresh" / "run"),

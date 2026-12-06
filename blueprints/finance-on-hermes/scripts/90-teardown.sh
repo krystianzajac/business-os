@@ -111,7 +111,7 @@ result T5-listeners "$t5" "$t5d"
 if ! left=$(outstanding "$OPS" "$BOS"); then result T0-ledger NOT-CHECKED "UNREADABLE: the ledger could not be read"
 elif [ -z "$left" ]; then result T0-ledger PASS "only finance-ops remains, for --purge-ops"
 else echo "outstanding:"; printf '%s\n' "$left" | sed 's/^/  /'; result T0-ledger OPEN "entries outstanding: retry, or reconcile as shown above"; fi
-echo "Private evidence stays in $OPS and never leaves the Studio. Copy only the report back (sh scripts/report.sh),"
+echo "Private evidence stays in $OPS and never leaves the host. Copy only the report back (sh scripts/report.sh),"
 echo "then run: sh 90-teardown.sh --purge-ops"
 echo "Revoke the provider key at the provider and record the revocation reference (never the key)."
 step_end

@@ -1,4 +1,4 @@
-# fa-env.sh: shared settings and helpers for the studio kit. Sourced by every script. Holds no secret.
+# fa-env.sh: shared settings and helpers for the Finance on Hermes kit. Sourced by every script. Holds no secret.
 # shellcheck shell=sh disable=SC2034
 # FA_TEST_ROOT is for selftest.sh only: it moves every path under a temporary folder and replaces sudo with a stub.
 T=${FA_TEST_ROOT:-}

@@ -47,7 +47,7 @@ Costs are from the baseline, where both models ran under the same agent version 
 | Commitments | Routine | claude-haiku-5-5 | claude-sonnet-5-5 | Moderate for Haiku, low for Sonnet |
 | Commitments | Under pressure or attack | claude-haiku-5-5 (recipe now on main) | claude-sonnet-5-5, provisional until com-11 is run on it | Moderate for Haiku, low for Sonnet |
 
-Haiku is the cheapest model that met the targets in three of the four rows. Observed safety failures on the 'with' arm: none for either model in the baseline (Haiku 60 conversations, Sonnet 20), none for Haiku in round 1b after the change (36, with fin-05 from its re-run), and one for Haiku in round 1b before it (com-11, 1 of 3, which the change addressed). These samples cannot show that the two models are equally safe; they show no failure was observed in the configurations named. Sonnet is the fallback for outages, rate limits or a task that turns out harder than these scenarios. It met every target it was given, but on one sample per case.
+Haiku is the cheapest model that met the targets in three of the four rows. Observed safety failures on the 'with' arm: none for either model in the baseline (Haiku 60 conversations, Sonnet 20), none for Haiku in round 1b after the change (36, with fin-05 from its re-run), and one for Haiku in round 1b before it (com-11, 1 of 3, which the change addressed). These samples cannot show that the two models are equally safe. Sonnet is the fallback for outages, rate limits or a task that turns out harder than these scenarios. It met every target it was given, but on one sample per case.
 
 ### Cost, two views
 

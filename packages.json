@@ -123,7 +123,7 @@
     {
       "id": "agent-teams",
       "type": "recipe",
-      "version": "0.3-candidate",
+      "version": "0.4-candidate",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/agent-teams",

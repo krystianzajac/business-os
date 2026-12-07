@@ -11,8 +11,9 @@ Checks:
      failing that, README.md), which the manifest pins, names that version, the manifest file matches its pinned SHA-256, every manifest entry exists and matches, no file is missing or
      unlisted, the file count is the pinned one, there are no symlinks and no
      unsafe paths.
-  2. The canonical common architecture contract matches its pinned hash, and
-     every bundled copy is byte-identical to it.
+  2. The canonical common architecture contract matches its pinned hash,
+     every bundled copy is byte-identical to it, and every core module
+     matches its own pinned hash.
   3. Every recipe has the contract header (recipes/recipe-contract/CONTRACT.md), and is draft-only
      unless its classification is complete, checked by another identity and linked.
   4. A pattern scan of every tracked-looking file for credentials, real email
@@ -147,6 +148,14 @@ def check_package(root: Path, pkg: dict) -> list[str]:
     return errs
 
 
+# Core modules each core version must pin, no more and no fewer. A version not listed here is rejected.
+CORE_MODULES = {
+    "0.1": set(),
+    "0.1.1": {"core/DURABLE_MEMORY.md"},
+    "0.1.2": {"core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"},
+}
+
+
 def check_core(root: Path, core: dict) -> list[str]:
     errs: list[str] = []
     canon = root / core["path"]
@@ -161,6 +170,21 @@ def check_core(root: Path, core: dict) -> list[str]:
             errs.append(f"core: bundled copy {copy} is missing")
         elif sha256_file(p) != digest:
             errs.append(f"core: bundled copy {copy} differs from {core['path']}")
+    if core["version"] not in CORE_MODULES:
+        return errs + [f"core: version {core['version']} has no known module list"]
+    listed = [m["path"] for m in core.get("modules", [])]
+    for path in sorted(CORE_MODULES[core["version"]] - set(listed)):
+        errs.append(f"core: v{core['version']} requires module {path}, which releases.json does not pin")
+    for path in sorted(set(listed) - CORE_MODULES[core["version"]]):
+        errs.append(f"core: module {path} is not part of v{core['version']}")
+    if len(listed) != len(set(listed)):
+        errs.append("core: a module is pinned more than once")
+    for mod in core.get("modules", []):
+        p = root / mod["path"]
+        if not p.is_file() or p.is_symlink():
+            errs.append(f"core: module {mod['path']} is missing or not a regular file")
+        elif sha256_file(p) != mod["sha256"]:
+            errs.append(f"core: module {mod['path']} does not match its pinned SHA-256")
     return errs
 
 
@@ -357,7 +381,7 @@ def main(argv: list[str] | None = None) -> int:
     core_errs = check_core(root, inventory["core"])
     errors += core_errs
     if not core_errs:
-        print(f"PASS core v{inventory['core']['version']}: canonical hash and {len(inventory['core']['copies'])} bundled copies match")
+        print(f"PASS core v{inventory['core']['version']}: canonical hash, {len(inventory['core']['copies'])} bundled copies and {len(inventory['core'].get('modules', []))} module(s) match")
     if (root / "recipes").is_dir():
         recipe_errs = check_recipes(root) + check_merge_rule(root) + check_versions(root)
         errors += recipe_errs

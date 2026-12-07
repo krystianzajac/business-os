@@ -4,11 +4,15 @@
   "repository": "https://github.com/krystianzajac/business-os",
   "core": {
     "path": "core/COMMON_ARCHITECTURE.md",
-    "version": "0.1",
+    "version": "0.1.2",
     "sha256": "89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b",
     "copies": [
       "design-kit/COMMON_ARCHITECTURE.md",
       "playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md"
+    ],
+    "modules": [
+      {"path": "core/DURABLE_MEMORY.md", "since": "0.1.1", "sha256": "4708d3abd03abbb74ab3aa3619ce52590dcdf7861e34a3cc9ed18f252c60f757"},
+      {"path": "core/STOPS_AND_GATES.md", "since": "0.1.2", "sha256": "0bf2b37b9ffeacafeb2a290c680e405c53248a035b40eb0bd065c4f9ba9a234d"}
     ]
   },
   "packages": [

@@ -94,7 +94,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 
 | Component | Version | Path | Status |
 |---|---|---|---|
-| Common architecture | v0.1 | `core/` | Imported, proposed standard |
+| Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
 | Coding playbook | v6.11 | `playbooks/coding/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
 | GTM playbook | v1.2 | `playbooks/gtm/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), without its review records; pins common contract v0.1 |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
@@ -108,7 +108,7 @@ Each package is pinned by its manifest. Each is listed in [`releases.json`](rele
 - every file of every package against the package's own manifest, with no missing, extra or symlinked files and the pinned file count;
 - each manifest against its pinned hash in `releases.json`;
 - that each package's version agrees with its archive folder name and with the first line of the package's own `START_HERE.md` (or `README.md` where there is none), a file the manifest pins and the validator chooses itself, so the version in `releases.json` cannot change unless that file, and so the manifest and its pin, change too;
-- the canonical common contract against its pin, and every bundled copy against the canonical one;
+- the canonical common contract against its pin, every bundled copy against the canonical one, and each core module against its own pin;
 - every file, `blueprints/` included, for credential patterns, real email addresses, personal home-directory paths, routable IPv4 addresses and binary content. A clean scan is not proof of anonymisation.
 
 `tests/test_validate.py` holds the negative controls: each one makes a single change (a tampered, missing or extra file, a rewritten manifest, a symlinked file or directory, a version bumped without new content (inventory fields alone, or together), a drifted core copy, a planted fake key, email, path or address, a damaged release ZIP) and proves validation rejects it.

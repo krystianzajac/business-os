@@ -67,7 +67,7 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1"):
+        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1.2"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
@@ -168,6 +168,30 @@ class ValidateControls(Fixture):
         p = self.tmp / "playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md"
         p.write_bytes(p.read_bytes().replace(b"v0.1", b"v0.2", 1))
         self.assertRejected("core: bundled copy playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md differs")
+
+    def test_core_module_change_is_rejected_by_pin(self):
+        p = self.tmp / "core/DURABLE_MEMORY.md"
+        p.write_bytes(p.read_bytes() + b" ")
+        self.assertRejected("core: module core/DURABLE_MEMORY.md does not match its pinned SHA-256")
+        p.unlink()
+        self.assertRejected("core: module core/DURABLE_MEMORY.md is missing")
+
+    def _edit_core(self, change):
+        f = self.tmp / "releases.json"
+        inv = json.loads(f.read_text(encoding="utf-8"))
+        change(inv["core"])
+        f.write_text(json.dumps(inv), encoding="utf-8")
+
+    def test_omitted_core_module_entry_is_rejected(self):
+        self._edit_core(lambda c: c.pop("modules"))
+        self.assertRejected("core: v0.1.2 requires module core/DURABLE_MEMORY.md, which releases.json does not pin")
+        self.assertRejected("core: v0.1.2 requires module core/STOPS_AND_GATES.md, which releases.json does not pin")
+
+    def test_unknown_core_version_or_extra_module_is_rejected(self):
+        self._edit_core(lambda c: c.update(version="0.1"))
+        self.assertRejected("core: module core/DURABLE_MEMORY.md is not part of v0.1")
+        self._edit_core(lambda c: c.update(version="0.9"))
+        self.assertRejected("core: version 0.9 has no known module list")
 
     def test_canonical_core_change_is_rejected_by_pin(self):
         p = self.tmp / "core/COMMON_ARCHITECTURE.md"

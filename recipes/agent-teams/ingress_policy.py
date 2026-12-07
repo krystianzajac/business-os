@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 KINDS = ("direct_request", "mention", "approval", "correction", "observation", "noise")
+# Only these can ever become a turn. A configured trigger can only narrow this set, never add to it.
+TURN_KINDS = frozenset({"direct_request", "mention", "approval", "correction"})
 # Safe default: direct messages answer direct requests, approvals and corrections; shared spaces only a mention.
 DEFAULT_TRIGGERS = {
     "direct": {"direct_request", "approval", "correction"},
@@ -27,6 +29,12 @@ class Policy:
     triggers: dict = field(default_factory=lambda: {k: set(v) for k, v in DEFAULT_TRIGGERS.items()})
     keep_observations: bool = False
 
+    def __post_init__(self):
+        for surface, kinds in self.triggers.items():
+            wider = set(kinds) - TURN_KINDS
+            if wider:
+                raise ValueError(f"triggers on {surface!r} name {sorted(wider)}: observation and noise never become turns")
+
 
 @dataclass(frozen=True)
 class Disposition:
@@ -42,7 +50,7 @@ def classify(event: dict) -> str:
 
 def decide(event: dict, policy: Policy) -> Disposition:
     """Typed disposition; silence is decided here, never by the model."""
-    if not event.get("authenticated"):
+    if event.get("authenticated") is not True:
         return Disposition("silent", "unauthenticated event")
     surface, kind = event.get("surface"), classify(event)
     # The source is checked before anything else is decided, retention included.
@@ -53,7 +61,7 @@ def decide(event: dict, policy: Policy) -> Disposition:
         return Disposition("silent", f"undeclared metadata {sorted(undeclared)}")
     if event.get("sender") not in policy.authorised_senders or event.get("channel") not in policy.authorised_channels:
         return Disposition("silent", "sender or channel not authorised")
-    if kind not in policy.triggers[surface]:
+    if kind not in set(policy.triggers[surface]) & TURN_KINDS:
         keep = kind == "observation" and policy.keep_observations
         return Disposition("silent", f"{kind} is not a trigger on {surface!r}", store_observation=keep)
     return Disposition("turn", f"{kind} on {surface}")

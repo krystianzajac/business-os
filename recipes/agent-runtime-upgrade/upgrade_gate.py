@@ -29,20 +29,34 @@ def _time(value: object) -> datetime | None:
         return None
 
 
+def usable(value: object) -> bool:
+    """A reading identifies something: a non-blank string, a positive integer, or a non-empty list of usable
+    readings. A boolean, a blank or whitespace string, zero, a float, None or any other shape is not a reading."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, str):
+        return value.strip() != ""
+    if isinstance(value, int):
+        return value > 0
+    if isinstance(value, list):
+        return bool(value) and all(usable(v) for v in value)
+    return False
+
+
 def _missing(value: object) -> bool:
-    return value is None or value == "" or value == [] or value == {}
+    return not usable(value)
 
 
 def paired(label: str, observed: object, wanted: object, what: str) -> list[str]:
-    """Fail closed: two readings are compared only when both exist; a missing one is a problem, never a match."""
+    """Fail closed: two readings are compared only when both are usable; a missing or unusable one is a problem, never a match."""
     if _missing(observed) or _missing(wanted):
-        return [f"{label} {what}: a reading is missing, so they cannot be compared"]
+        return [f"{label} {what}: a reading is missing or unusable, so they cannot be compared"]
     return [] if observed == wanted else [f"{label} {what}: {observed!r} differs from {wanted!r}"]
 
 
 def preflight(t: dict) -> list[str]:
     """R1: every topology fact read from the OS; the agent's own claim must agree with it."""
-    errs = [f"R1 {k} unknown" for k in TOPOLOGY if not t.get(k)]
+    errs = [f"R1 {k} unknown" for k in TOPOLOGY if not usable(t.get(k))]
     if paired("R1", t.get("agent_reported_supervisor"), t.get("supervisor_domain"), "agent-reported and observed supervisor"):
         errs.append(f"R1 conflict: the agent reports {t.get('agent_reported_supervisor')!r}, the OS shows {t.get('supervisor_domain')!r}; no restart path selected")
     if paired("R1", t.get("restart_command_domain"), t.get("supervisor_domain"), "restart domain"):
@@ -64,9 +78,9 @@ def handoff(h: dict) -> list[str]:
 
 def checkpoint(c: dict, install_path: str) -> list[str]:
     """R4: recovery material outside the installation, verified."""
-    errs = [f"R4 checkpoint lacks {k}" for k in CHECKPOINT if not c.get(k)]
+    errs = [f"R4 checkpoint lacks {k}" for k in CHECKPOINT if not usable(c.get(k))]
     loc = c.get("location")
-    if not loc or not install_path or PurePosixPath(loc).is_relative_to(PurePosixPath(install_path)):
+    if not usable(loc) or not usable(install_path) or not install_path or PurePosixPath(loc).is_relative_to(PurePosixPath(install_path)):
         errs.append("R4 checkpoint is not outside the installation")
     if c.get("verified") is not True:
         errs.append("R4 checkpoint checksums not verified")

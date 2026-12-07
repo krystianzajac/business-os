@@ -138,6 +138,25 @@ class UpgradeGate(unittest.TestCase):
             with self.subTest(words):
                 self.assertTrue(any(e.startswith(words) for e in gate.evaluate(record(**change))), gate.evaluate(record(**change)))
 
+    def test_present_but_unusable_readings_fail_closed(self):
+        for bad in ("   ", True, False, 0, 1.5, {}, ["  "]):
+            with self.subTest(bad=bad):
+                cases = {
+                    "R3 the installed service still names": dict(migration__installed_service_executable=bad, migration__selected_runtime_executable=bad),
+                    "R3 the installed service environment": dict(migration__installed_service_environment=bad, migration__selected_runtime_environment=bad),
+                    "R1 conflict": dict(topology__agent_reported_supervisor=bad, topology__supervisor_domain=bad),
+                    "R1 executable unknown": dict(topology__executable=bad),
+                    "R4 checkpoint lacks state_backup": dict(checkpoint__state_backup=bad),
+                    "R5 runtime_version": dict(read_back__runtime_version=bad, expected__runtime_version=bad),
+                }
+                for words, change in cases.items():
+                    errs = gate.evaluate(record(**change))
+                    self.assertTrue(any(e.startswith(words) for e in errs), (words, errs))
+
+    def test_usable_readings(self):
+        self.assertEqual([gate.usable(v) for v in ("x", 7, ["a"], " ", True, 0, None, 1.0, {"a": 1})],
+                         [True, True, True, False, False, False, False, False, False])
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
             good, bad, broken = Path(d, "g.json"), Path(d, "b.json"), Path(d, "x.json")
@@ -226,6 +245,25 @@ class SharedChannelIngress(unittest.TestCase):
         self.assertTrue(self.run_event(kind="observation").store_observation)
         self.assertEqual((self.model_calls, self.sent), ([], []))
 
+    def test_malformed_authentication_is_unauthenticated(self):
+        for value in ("yes", "false", 1, [True], {"ok": True}, None):
+            with self.subTest(value=value):
+                self.assertEqual(self.run_event(authenticated=value, kind="mention").outcome, "silent")
+        self.assertEqual((self.model_calls, self.sent), ([], []))
+
+    def test_triggers_only_narrow_never_promote_observation_or_noise(self):
+        for kinds in ({"mention", "observation"}, {"noise"}, {"garbage"}):
+            with self.subTest(kinds=kinds), self.assertRaises(ValueError):
+                ingress.Policy(**{**self.policy.__dict__, "triggers": {"group": kinds}})
+        narrowed = ingress.Policy(**{**self.policy.__dict__, "triggers": {"group": {"mention"}, "direct": {"approval"}}})
+        self.policy = narrowed
+        self.assertEqual(self.run_event(surface="direct", channel="dm-u1", kind="direct_request").outcome, "silent")
+        self.assertEqual(self.run_event(surface="direct", channel="dm-u1", kind="approval").outcome, "turn")
+        narrowed.triggers["group"].update({"observation", "noise"})  # edited after construction
+        for kind in ("observation", "noise"):
+            self.assertEqual(self.run_event(kind=kind).outcome, "silent")
+        self.assertEqual(len(self.model_calls), 1)
+
     def test_observation_store_only_when_the_policy_allows(self):
         self.assertFalse(self.run_event(kind="observation").store_observation)
         self.policy = ingress.Policy(**{**self.policy.__dict__, "keep_observations": True})
@@ -235,7 +273,8 @@ class SharedChannelIngress(unittest.TestCase):
         text = (TEAMS / "RECIPE.md").read_text(encoding="utf-8")
         section = text.split("\n## Shared channels\n", 1)[1].split("\n## ", 1)[0]
         for words in ("**Observation is not instruction:**", "**Silence is decided before the model:**",
-                      "authenticate the event, decide whether it is eligible, authorise the sender and the channel",
+                      "decide whether it is eligible, authorise the sender and the channel", "only an explicit, verified yes counts",
+                      "observation and noise are never a trigger, and a policy that names them is refused",
                       "in a shared space, an explicit mention only", "**Adapter metadata has a declared contract:**",
                       "the only public outcome is silence", "[`ingress_policy.py`](ingress_policy.py)"):
             self.assertIn(words, section)

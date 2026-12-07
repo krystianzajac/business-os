@@ -47,7 +47,8 @@ The held-out set only works while nobody can tune against it. These rules keep i
 
 - The deterministic graders match patterns; a climber can learn the words the graders look for. That is one more reason the final judgement uses the held-out set, and why failures are read, not only counted.
 - One vendor's agent so far. A change that helps Claude may not help others; a Codex adapter is needed before claiming more.
-- The first held-out set was written by an agent from the same vendor as the climber, not from another vendor as the table above asks. Until another vendor reviews or replaces it, a gain on it is weaker evidence.
+- The final held-out cases must be written by an agent from a different vendor from the climber. A review cannot change who wrote a case, so a set drafted by the climber's own vendor is kept for rehearsal only and never counts for the final judgement.
+- Any held-out case that is exposed is retired and replaced before the next judgement.
 - The leak check matches ids and exact passages; it would miss a paraphrase.
 
 ## Log

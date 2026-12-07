@@ -15,6 +15,7 @@ import json
 import os
 import stat
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import PurePosixPath
 
@@ -86,12 +87,12 @@ def folder_error(value: object) -> str | None:
 
 
 def child_name_error(value: object) -> str | None:
-    """A plain relative name for something strictly inside a folder: a non-blank string, no NUL or other
-    control character, not absolute, already normalised, at least one part, and no '.' or '..' part."""
+    """A plain relative name for something strictly inside a folder: a non-blank string, no control
+    character (Unicode Cc: C0 and C1, NUL included) and no format character (Cf), not absolute, already normalised, at least one part, and no '.' or '..' part."""
     if not isinstance(value, str) or not value.strip():
         return "not a name"
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
-        return "holds a control character"
+    if any(unicodedata.category(ch) in ("Cc", "Cf") for ch in value):
+        return "holds a control or format character"
     if value.startswith("/"):
         return "an absolute path, not a name inside the checkpoint"
     parts = PurePosixPath(value).parts
@@ -106,6 +107,11 @@ def strict_child(root: str, name: str) -> str | None:
     if resolved == root or os.path.commonpath([resolved, root]) != root:
         return None
     return resolved
+
+
+def overlaps(a: str, b: str) -> bool:
+    """True when two resolved paths are the same, or one contains the other."""
+    return os.path.commonpath([a, b]) in (a, b)
 
 
 def reading_error(name: str, value: object) -> str | None:
@@ -161,7 +167,7 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
     loc_err, install_err = folder_error(loc), path_error(install)
     if loc_err or install_err:
         errs.append(f"R4 checkpoint is not outside the installation: location {loc_err or 'ok'}, installation {install_err or 'ok'}")
-        root = None
+        root = real_install = None
     else:
         root = os.path.realpath(loc)
         real_install = os.path.realpath(install)
@@ -181,8 +187,11 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
         except (OSError, ValueError):
             errs.append(f"R4 checkpoint lacks {k}: not found")
             continue
-        if stat.S_ISLNK(st.st_mode) or strict_child(root, v) is None:
+        resolved = strict_child(root, v)
+        if stat.S_ISLNK(st.st_mode) or resolved is None:
             errs.append(f"R4 checkpoint lacks {k}: a link, which may lead outside the checkpoint, or not strictly inside it")
+        elif overlaps(resolved, real_install):
+            errs.append(f"R4 checkpoint lacks {k}: it is, contains or sits inside the installation, so the upgrade can change it")
         elif not (stat.S_ISREG(st.st_mode) if kind == "file" else stat.S_ISDIR(st.st_mode)):
             errs.append(f"R4 checkpoint lacks {k}: not a {kind}")
     if c.get("verified") is not True:

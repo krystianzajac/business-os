@@ -245,12 +245,32 @@ class UpgradeGate(unittest.TestCase):
         self.assertEqual(gate.strict_child(cp, "patches"), cp + "/patches")
 
     def test_invalid_names_are_failed_readings_and_the_report_continues(self):
-        for name in ("state\0.db", "state\n.db", "\x7f"):
+        for name in ("state\0.db", "state\n.db", "\x7f", "state\x85.db", "state\x9f.db",
+                     "state\u200b.db", "state\u202e.db", "\ufeffstate.db"):
             with self.subTest(name=repr(name)):
                 errs = gate.evaluate(record(checkpoint__state_backup=name, verifier__result=None))
-                self.assertTrue(any(e.startswith("R4 checkpoint lacks state_backup: holds a control character") for e in errs), errs)
+                self.assertTrue(any(e.startswith("R4 checkpoint lacks state_backup: holds a control or format character") for e in errs), errs)
                 self.assertIn("R6 verifier result is missing: failure", errs)
                 self.assertFalse(any("could not be checked" in e for e in errs), errs)
+
+    def test_no_checkpoint_item_may_be_contain_or_sit_inside_the_installation(self):
+        common = {"checkpoint__location": HOST, "checkpoint__source_bundle": "checkpoints/2027-01-04/repo.bundle",
+                  "checkpoint__state_backup": "checkpoints/2027-01-04/state.db.backup",
+                  "checkpoint__migration_notes": "checkpoints/2027-01-04/NOTES.md", "checkpoint__checksums": "checkpoints/2027-01-04/SHA256SUMS"}
+        self.assertEqual(gate.evaluate(record(**common, checkpoint__local_patches="checkpoints/2027-01-04/patches")), [],
+                         "control: a common-parent root with every item outside the installation passes")
+        for name in ("agent/app/backup", "agent/app", "agent"):
+            with self.subTest(local_patches=name):
+                errs = gate.evaluate(record(**common, checkpoint__local_patches=name))
+                self.assertIn("R4 checkpoint lacks local_patches: it is, contains or sits inside the installation, so the upgrade can change it", errs)
+        link = HOST + "/install-link"
+        if not os.path.lexists(link):
+            os.symlink(HOST + "/agent/app", link)
+        errs = gate.evaluate(record(**common, checkpoint__local_patches="agent/app/backup", install_path=link))
+        self.assertIn("R4 checkpoint lacks local_patches: it is, contains or sits inside the installation, so the upgrade can change it", errs,
+                      "an installation named through a link is resolved before the comparison")
+        self.assertTrue(gate.overlaps("/a/b", "/a/b") and gate.overlaps("/a", "/a/b") and gate.overlaps("/a/b/c", "/a/b"))
+        self.assertFalse(gate.overlaps("/a/bc", "/a/b") or gate.overlaps("/a/c", "/a/b"))
 
     def test_a_stage_that_raises_never_cuts_off_the_report(self):
         original = gate.checkpoint

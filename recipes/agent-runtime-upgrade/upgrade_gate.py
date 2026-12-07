@@ -101,17 +101,44 @@ def child_name_error(value: object) -> str | None:
     return None
 
 
+def identity(path: str) -> tuple[int, int]:
+    """What the file system says a path is (device and inode), whatever its spelling: on a case-insensitive
+    volume two spellings that differ only in case have one identity. Raises OSError when it does not exist."""
+    st = os.stat(path)
+    return (st.st_dev, st.st_ino)
+
+
+def lineage(path: str) -> list[tuple[int, int]]:
+    """The identities of a path and of every ancestor up to the file-system root, nearest first."""
+    resolved, out = os.path.realpath(path), []
+    while True:
+        out.append(identity(resolved))
+        parent = os.path.dirname(resolved)
+        if parent == resolved:
+            return out
+        resolved = parent
+
+
+def contains(outer: str, inner: str) -> bool:
+    """True when inner is outer, or lies inside it, compared by identity, never by spelling."""
+    return identity(os.path.realpath(outer)) in lineage(inner)
+
+
 def strict_child(root: str, name: str) -> str | None:
-    """The resolved path of root/name when it lies strictly inside root (never root itself); otherwise None."""
+    """The resolved path of root/name when it lies strictly inside root (never root itself); otherwise None.
+    Compared by identity, so a case variant of the root counts as the root."""
     resolved = os.path.realpath(os.path.join(root, name))
-    if resolved == root or os.path.commonpath([resolved, root]) != root:
+    try:
+        chain, root_id = lineage(resolved), identity(os.path.realpath(root))
+    except (OSError, ValueError):
         return None
-    return resolved
+    return resolved if root_id in chain[1:] else None
 
 
 def overlaps(a: str, b: str) -> bool:
-    """True when two resolved paths are the same, or one contains the other."""
-    return os.path.commonpath([a, b]) in (a, b)
+    """True when two existing paths are the same, or one contains the other, by identity in both directions.
+    Raises OSError when either cannot be read: the caller fails closed."""
+    return contains(a, b) or contains(b, a)
 
 
 def reading_error(name: str, value: object) -> str | None:
@@ -171,8 +198,12 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
     else:
         root = os.path.realpath(loc)
         real_install = os.path.realpath(install)
-        if os.path.commonpath([root, real_install]) == real_install:
-            errs.append("R4 checkpoint is not outside the installation")
+        try:
+            if contains(real_install, root):
+                errs.append("R4 checkpoint is not outside the installation")
+        except (OSError, ValueError):
+            errs.append("R4 checkpoint is not outside the installation: the installation cannot be read, so they cannot be compared")
+            root = real_install = None
     for k, kind in CHECKPOINT.items():
         v = c.get(k)
         bad = child_name_error(v)
@@ -190,10 +221,15 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
         resolved = strict_child(root, v)
         if stat.S_ISLNK(st.st_mode) or resolved is None:
             errs.append(f"R4 checkpoint lacks {k}: a link, which may lead outside the checkpoint, or not strictly inside it")
-        elif overlaps(resolved, real_install):
-            errs.append(f"R4 checkpoint lacks {k}: it is, contains or sits inside the installation, so the upgrade can change it")
-        elif not (stat.S_ISREG(st.st_mode) if kind == "file" else stat.S_ISDIR(st.st_mode)):
+            continue
+        if not (stat.S_ISREG(st.st_mode) if kind == "file" else stat.S_ISDIR(st.st_mode)):
             errs.append(f"R4 checkpoint lacks {k}: not a {kind}")
+            continue
+        try:
+            if overlaps(resolved, real_install):
+                errs.append(f"R4 checkpoint lacks {k}: it is, contains or sits inside the installation, so the upgrade can change it")
+        except (OSError, ValueError):
+            errs.append(f"R4 checkpoint lacks {k}: it cannot be compared with the installation")
     if c.get("verified") is not True:
         errs.append("R4 checkpoint checksums not verified")
     if c.get("contains_secret_values") is not False:

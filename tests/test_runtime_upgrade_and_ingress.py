@@ -269,8 +269,47 @@ class UpgradeGate(unittest.TestCase):
         errs = gate.evaluate(record(**common, checkpoint__local_patches="agent/app/backup", install_path=link))
         self.assertIn("R4 checkpoint lacks local_patches: it is, contains or sits inside the installation, so the upgrade can change it", errs,
                       "an installation named through a link is resolved before the comparison")
-        self.assertTrue(gate.overlaps("/a/b", "/a/b") and gate.overlaps("/a", "/a/b") and gate.overlaps("/a/b/c", "/a/b"))
-        self.assertFalse(gate.overlaps("/a/bc", "/a/b") or gate.overlaps("/a/c", "/a/b"))
+        app = HOST + "/agent/app"
+        if not os.path.isdir(HOST + "/agent/apple"):
+            os.makedirs(HOST + "/agent/apple")
+        self.assertTrue(gate.overlaps(app, app) and gate.overlaps(HOST + "/agent", app) and gate.overlaps(app + "/backup", app))
+        self.assertFalse(gate.overlaps(HOST + "/agent/apple", app) or gate.overlaps(HOST + "/checkpoints", app))
+        with self.assertRaises(OSError):
+            gate.overlaps(HOST + "/nowhere", app)
+
+    def case_variant_cases(self):
+        """On a case-insensitive volume, "agent/APP" is the installation folder spelled differently."""
+        variant = HOST + "/agent/APP"
+        common = {"checkpoint__location": HOST, "checkpoint__source_bundle": "checkpoints/2027-01-04/repo.bundle",
+                  "checkpoint__state_backup": "checkpoints/2027-01-04/state.db.backup",
+                  "checkpoint__migration_notes": "checkpoints/2027-01-04/NOTES.md", "checkpoint__checksums": "checkpoints/2027-01-04/SHA256SUMS"}
+        root_inside = gate.evaluate(record(install_path=variant, checkpoint__location=HOST + "/agent/app/backup"))
+        self.assertIn("R4 checkpoint is not outside the installation", root_inside)
+        item_inside = gate.evaluate(record(**common, install_path=variant, checkpoint__local_patches="agent/app/backup"))
+        self.assertIn("R4 checkpoint lacks local_patches: it is, contains or sits inside the installation, so the upgrade can change it", item_inside)
+        self.assertEqual(gate.evaluate(record(**common, install_path=variant, checkpoint__local_patches="checkpoints/2027-01-04/patches")), [],
+                         "control: an independent sibling of the installation still passes")
+        self.assertEqual(gate.evaluate(record(install_path=variant)), [], "control: the standard checkpoint still passes")
+
+    def test_case_variant_on_this_volume_when_case_insensitive(self):
+        if not os.path.isdir(HOST + "/agent/APP"):
+            self.skipTest("this temporary volume is case-sensitive; the simulated case below still runs")
+        self.assertNotEqual(os.path.realpath(HOST + "/agent/APP"), os.path.realpath(HOST + "/agent/app"))
+        self.case_variant_cases()
+
+    def test_case_variant_on_a_simulated_case_insensitive_volume(self):
+        real_stat = os.stat
+        prefix = HOST + "/"
+        def folded(path, *args, **kwargs):
+            s = os.fspath(path)
+            if s.startswith(prefix):
+                s = prefix + s[len(prefix):].lower()
+            return real_stat(s, *args, **kwargs)
+        os.stat = folded
+        try:
+            self.case_variant_cases()
+        finally:
+            os.stat = real_stat
 
     def test_a_stage_that_raises_never_cuts_off_the_report(self):
         original = gate.checkpoint

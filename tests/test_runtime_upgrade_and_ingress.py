@@ -1,0 +1,260 @@
+"""Adopter feedback: the agent-runtime-upgrade recipe's synthetic cases, the agent-teams shared-channel rules,
+and the Agent Experience Report template. Synthetic records only; nothing live is read or written.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+UPGRADE = ROOT / "recipes" / "agent-runtime-upgrade"
+TEAMS = ROOT / "recipes" / "agent-teams"
+MEMORY = ROOT / "recipes" / "durable-memory-and-resume"
+
+
+def load(path: Path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[path.stem] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+gate = load(UPGRADE / "upgrade_gate.py")
+ingress = load(TEAMS / "ingress_policy.py")
+
+GOOD = {
+    "install_path": "/srv/agent/app",
+    "upgrade_started_at": "2027-01-04T03:00:00Z",
+    "old_process_stopped_at": "2027-01-04T03:10:00Z",
+    "topology": {"agent_reported_supervisor": "system-service", "supervisor_domain": "system-service",
+                 "service_identity": "agent.gateway", "process_owner": "agent", "executable": "/srv/agent/venv-2/bin/python",
+                 "environment_source": "service definition", "restart_command": "service manager restart",
+                 "restart_command_domain": "system-service", "boot_behaviour": "starts at boot without a login"},
+    "handoff": {"mechanism": "supervisor action", "survives_old_process": True, "needs_old_agent_turn": False},
+    "checkpoint": {"location": "/srv/checkpoints/2027-01-04", "source_bundle": "repo.bundle", "local_patches": "patches/",
+                   "state_backup": "state.db.backup", "migration_notes": "NOTES.md", "checksums": "SHA256SUMS", "verified": True},
+    "migration": {"installed_service_executable": "/srv/agent/venv-2/bin/python", "selected_runtime_executable": "/srv/agent/venv-2/bin/python",
+                  "installed_service_environment": "env-2", "selected_runtime_environment": "env-2",
+                  "config_schema_valid": True, "boot_credentials_readable": True, "selected_runtime_version": "2.0",
+                  "adapters": {"chat": {"declared_fields": ["thread", "mention"], "emitted_fields": ["thread", "mention"], "tested_against": "2.0"}}},
+    "verifier": {"scheduled_at": "2027-01-04T03:05:00Z", "persisted": True, "runs_in_old_process": False, "result": "healthy"},
+    "expected": {"runtime_version": "2.0", "repository_commit": "abc1234"},
+    "read_back": {"process_id": 4242, "process_start_time": "2027-01-04T03:11:00Z", "executable": "/srv/agent/venv-2/bin/python",
+                  "runtime_version": "2.0", "supervisor_state": "running", "platform_connections": ["chat: connected"],
+                  "scheduled_jobs": ["daily summary"], "repository_commit": "abc1234", "rollback_artefacts": "/srv/checkpoints/2027-01-04"},
+}
+
+
+def record(**changes):
+    rec = copy.deepcopy(GOOD)
+    for path, value in changes.items():
+        *parents, leaf = path.split("__")
+        node = rec
+        for p in parents:
+            node = node[p]
+        if value is None:
+            node.pop(leaf, None)
+        else:
+            node[leaf] = value
+    return rec
+
+
+class UpgradeGate(unittest.TestCase):
+    """Each case fails the gate; the full lifecycle (GOOD) passes it."""
+
+    def test_control_case_passes(self):
+        self.assertEqual(gate.evaluate(record()), [])
+
+    def test_u1_manual_claim_against_a_service_manager_is_refused(self):
+        errs = gate.evaluate(record(topology__agent_reported_supervisor="manual"))
+        self.assertTrue(any("R1 conflict" in e and "no restart path selected" in e for e in errs), errs)
+
+    def test_u1_unknown_topology_fact_is_refused(self):
+        self.assertIn("R1 boot_behaviour unknown", gate.evaluate(record(topology__boot_behaviour=None)))
+
+    def test_u1_restart_command_for_another_domain_is_refused(self):
+        errs = gate.evaluate(record(topology__restart_command_domain="user-service"))
+        self.assertIn("R1 the restart command does not control the observed supervisor", errs)
+
+    def test_u2_restart_that_needs_the_old_agent_is_refused(self):
+        errs = gate.evaluate(record(handoff__needs_old_agent_turn=True, handoff__survives_old_process=False))
+        self.assertEqual(len([e for e in errs if e.startswith("R2")]), 2, errs)
+
+    def test_u3_service_still_names_the_old_interpreter(self):
+        errs = gate.evaluate(record(migration__installed_service_executable="/srv/agent/venv-1/bin/python"))
+        self.assertTrue(any(e.startswith("R3 the installed service still names") for e in errs), errs)
+
+    def test_u3_undeclared_adapter_field_fails_before_deployment(self):
+        errs = gate.evaluate(record(migration__adapters={"chat": {"declared_fields": ["thread"], "emitted_fields": ["thread", "passive_context"], "tested_against": "2.0"}}))
+        self.assertIn("R3 adapter chat emits undeclared fields ['passive_context']", errs)
+
+    def test_u3_adapter_not_tested_at_the_new_version(self):
+        errs = gate.evaluate(record(migration__adapters={"chat": {"declared_fields": [], "emitted_fields": [], "tested_against": "1.9"}}))
+        self.assertIn("R3 adapter chat has no contract test at the selected version", errs)
+
+    def test_u4_checkpoint_inside_the_installation_or_unverified(self):
+        errs = gate.evaluate(record(checkpoint__location="/srv/agent/app/backup", checkpoint__verified=False, checkpoint__local_patches=None))
+        for words in ("R4 checkpoint is not outside the installation", "R4 checkpoint checksums not verified", "R4 checkpoint lacks local_patches"):
+            self.assertIn(words, errs)
+
+    def test_u5_installer_success_with_an_old_process_is_incomplete(self):
+        errs = gate.evaluate(record(read_back__process_start_time="2027-01-04T02:00:00Z"))
+        self.assertIn("R5 the running process did not start after the upgrade began", errs)
+
+    def test_u5_missing_item_needs_a_named_exception(self):
+        self.assertIn("R5 scheduled_jobs not read back and no exception named", gate.evaluate(record(read_back__scheduled_jobs=None)))
+        self.assertEqual(gate.evaluate(record(read_back__scheduled_jobs=None, read_back__exceptions={"scheduled_jobs": "none configured"})), [])
+
+    def test_u5_wrong_version_read_back(self):
+        self.assertTrue(any(e.startswith("R5 runtime_version") for e in gate.evaluate(record(read_back__runtime_version="1.9"))))
+
+    def test_u6_verifier_after_the_stop_or_missing_result_fails(self):
+        errs = gate.evaluate(record(verifier__scheduled_at="2027-01-04T03:20:00Z", verifier__result=None))
+        self.assertIn("R6 verifier not scheduled before the old process stopped", errs)
+        self.assertIn("R6 verifier result is missing: failure", errs)
+
+    def test_cli_exit_codes(self):
+        with tempfile.TemporaryDirectory() as d:
+            good, bad, broken = Path(d, "g.json"), Path(d, "b.json"), Path(d, "x.json")
+            good.write_text(json.dumps(record()), encoding="utf-8")
+            bad.write_text(json.dumps(record(read_back__process_start_time="2027-01-04T02:00:00Z")), encoding="utf-8")
+            broken.write_text("{", encoding="utf-8")
+            run = lambda p: subprocess.run([sys.executable, "-I", "-B", str(UPGRADE / "upgrade_gate.py"), str(p)], capture_output=True, text=True).returncode
+            self.assertEqual([run(good), run(bad), run(broken)], [0, 1, 2])
+
+
+class Failure(Exception):
+    def __init__(self, failure_class):
+        super().__init__("Traceback: AdmissionError in gateway.adapter: see logs")
+        self.failure_class = failure_class
+
+
+class SharedChannelIngress(unittest.TestCase):
+    def setUp(self):
+        self.policy = ingress.Policy(authorised_senders=frozenset({"u1"}), authorised_channels=frozenset({"c1", "dm-u1"}),
+                                     declared_metadata=frozenset({"thread"}),
+                                     approved_wording={"provider_unavailable": "I can't answer right now; I'll come back to this."})
+        self.model_calls, self.sent, self.logs = [], [], []
+
+    def run_event(self, **event):
+        base = {"authenticated": True, "surface": "group", "kind": "observation", "sender": "u1", "channel": "c1", "metadata": {}}
+        base.update(event)
+        model = getattr(self, "model", lambda e: self.model_calls.append(e) or "answer")
+        return ingress.handle(base, self.policy, model, self.sent.append, self.logs.append)
+
+    def test_m1_m2_ordinary_group_comment_makes_no_call_and_no_output(self):
+        d = self.run_event(kind="observation")
+        self.assertEqual((d.outcome, self.model_calls, self.sent), ("silent", [], []))
+        self.assertTrue(self.logs and "silent" in self.logs[0])
+
+    def test_m5_same_text_eligible_in_dm_and_silent_in_group_without_mention(self):
+        self.assertEqual(self.run_event(surface="group", kind="direct_request").outcome, "silent")
+        self.assertEqual(self.run_event(surface="direct", kind="direct_request", channel="dm-u1").outcome, "turn")
+        self.assertEqual(self.run_event(surface="group", kind="mention").outcome, "turn")
+        self.assertEqual(len(self.model_calls), 2)
+
+    def test_m3_unauthorised_comment_with_malformed_metadata_posts_nothing(self):
+        for kind in ("observation", "mention"):
+            d = self.run_event(kind=kind, sender="stranger", metadata={"passive_context": True})
+            self.assertEqual(d.outcome, "silent")
+        self.assertEqual((self.model_calls, self.sent), ([], []))
+
+    def test_m3_unauthenticated_event_is_silent(self):
+        self.assertEqual(self.run_event(authenticated=False, kind="mention").outcome, "silent")
+        self.assertEqual(self.sent, [])
+
+    def test_m4_undeclared_metadata_on_an_eligible_event_never_reaches_the_model(self):
+        self.assertEqual(self.run_event(kind="mention", metadata={"thread": 1, "x_extra": 2}).outcome, "silent")
+        self.assertEqual(self.model_calls, [])
+
+    def test_m6_failure_after_eligibility_uses_only_approved_wording(self):
+        def failing(event):
+            raise Failure("provider_unavailable")
+        self.model = failing
+        self.run_event(kind="mention")
+        self.assertEqual(self.sent, ["I can't answer right now; I'll come back to this."])
+
+    def test_m6_unknown_failure_without_approved_wording_is_silent_and_never_leaks(self):
+        def failing(event):
+            raise Failure("something_new")
+        self.model = failing
+        self.run_event(kind="mention")
+        self.assertEqual(self.sent, [])
+        self.assertFalse(any("Traceback" in s for s in self.sent + self.logs))
+
+    def test_m6_fuzz_no_text_before_eligibility(self):
+        for auth in (True, False):
+            for surface in ("group", "direct", "unknown"):
+                for kind in ingress.KINDS + ("garbage",):
+                    for sender in ("u1", "stranger"):
+                        d = ingress.decide({"authenticated": auth, "surface": surface, "kind": kind, "sender": sender,
+                                            "channel": "c1", "metadata": {"bad": 1}}, self.policy)
+                        self.assertEqual(d.outcome, "silent")
+
+    def test_observation_store_only_when_the_policy_allows(self):
+        self.assertFalse(self.run_event(kind="observation").store_observation)
+        self.policy = ingress.Policy(**{**self.policy.__dict__, "keep_observations": True})
+        self.assertTrue(self.run_event(kind="observation").store_observation)
+
+    def test_recipe_section_states_the_rules(self):
+        text = (TEAMS / "RECIPE.md").read_text(encoding="utf-8")
+        section = text.split("\n## Shared channels\n", 1)[1].split("\n## ", 1)[0]
+        for words in ("**Observation is not instruction:**", "**Silence is decided before the model:**",
+                      "authenticate the event, decide whether it is eligible, authorise the sender and the channel",
+                      "in a shared space, an explicit mention only", "**Adapter metadata has a declared contract:**",
+                      "the only public outcome is silence", "[`ingress_policy.py`](ingress_policy.py)"):
+            self.assertIn(words, section)
+
+
+class AgentExperienceReport(unittest.TestCase):
+    def setUp(self):
+        self.text = (MEMORY / "templates" / "AGENT_EXPERIENCE_REPORT.md").read_text(encoding="utf-8")
+
+    def test_seven_parts_in_order(self):
+        parts = re.findall(r"^- \*\*(\d)\. ", self.text, re.M)
+        self.assertEqual(parts, [str(n) for n in range(1, 8)])
+
+    def test_evidence_discipline_and_redaction(self):
+        for words in ("Never hidden reasoning", "**[verified]**", "**[agent report]**", "**[inference]**",
+                      "A report is not verified fact by default", "No credentials, personal data",
+                      "reviewed on its own", "link it from the lesson's permanent guard"):
+            self.assertIn(words, self.text)
+
+    def test_linked_from_the_lessons_recipe_and_the_incident_runbook(self):
+        recipe = (MEMORY / "RECIPE.md").read_text(encoding="utf-8")
+        lesson = (MEMORY / "templates" / "LESSON_ENTRY.md").read_text(encoding="utf-8")
+        runbook = (ROOT / "playbooks" / "it-cybersecurity" / "templates" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
+        self.assertIn("(templates/AGENT_EXPERIENCE_REPORT.md)", recipe)
+        self.assertIn("AGENT_EXPERIENCE_REPORT.md", lesson)
+        self.assertIn("(../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md)", runbook)
+        self.assertTrue((ROOT / "playbooks" / "it-cybersecurity" / "templates" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
+
+
+class Registry(unittest.TestCase):
+    def test_versions_index_and_links(self):
+        packages = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]}
+        self.assertEqual(packages["agent-runtime-upgrade"]["version"], "0.1-candidate")
+        self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.2-candidate")
+        self.assertIn("`durable-memory-and-resume`, v0.2, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
+        self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "durable-memory-and-resume"])
+        self.assertIn("(agent-runtime-upgrade/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "playbooks" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))
+        recipe = (UPGRADE / "RECIPE.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^- \*\*(U\d) \(R\d\):\*\*", recipe, re.M), [f"U{n}" for n in range(1, 7)])
+        for link in re.findall(r"\]\(([^)#]+)\)", recipe):
+            if not link.startswith("http"):
+                self.assertTrue((UPGRADE / link).resolve().exists(), link)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-teams`, v0.4, candidate (draft, not approved) |
+| ID, revision, status | `agent-teams`, v0.5, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -53,6 +53,19 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 7. **Outcomes, not activity:** report accepted results, evidence and blockers.
 8. **Resume risk:** if a session is resumed or compacted, check which teammates still exist before relying on them.
 
+## Shared channels
+
+For any agent connected to a busy shared room (a team chat, a group thread, a shared inbox's chat view). A message an agent can see is not a request to it. From adopter feedback.
+
+1. **Observation is not instruction:** before any session is touched, each event is classified as a direct request, a mention, an approval, a correction, an observation or noise. Only the first four can become a turn, and only where the surface's policy names them. An observation may go to a separate context store if the policy allows; it never steers, interrupts or queues anything in a live session, and starts no typing indicator.
+2. **Silence is decided before the model:** when the policy says no reply, the event is dropped before any model call, with a typed silent outcome and a reason in the operator log. Never ask the model to answer with a no-reply token: that still spends a call, shows the event to tools and failure handlers, and can leak wrapper text.
+3. **The order:** authenticate the event, decide whether it is eligible, authorise the sender and the channel, and only then allow anything visible: a typing indicator, a busy notice, a refusal or an error. Before that point a failure goes only to protected operator logs or alerts.
+4. **Explicit per surface:** the policy names the triggers for each surface and can be read without reading any message. Safe default: in a direct message, direct requests, approvals and corrections; in a shared space, an explicit mention only. Deciding "relevance" by sending every group message to a model is not a trigger.
+5. **Adapter metadata has a declared contract:** platform metadata a local integration adds is declared; an undeclared field fails the integration's contract test before deployment, against the installed gateway version (see [agent-runtime-upgrade](../agent-runtime-upgrade/RECIPE.md), step 4).
+6. **Public failure wording is designed:** for an ineligible event the only public outcome is silence. For an eligible one, each known failure class maps to a short, stable, approved message; an internal exception, its terms or a pointer to logs never reaches the room.
+
+[`ingress_policy.py`](ingress_policy.py) is a reference implementation of rules 1 to 4 and 6, with offline tests on synthetic events: an ordinary group comment makes no model call and posts nothing; the same text is eligible in a direct message; an unauthorised comment with malformed metadata posts nothing; a failure after eligibility posts only approved wording. It shows the order; it is not the platform's enforcement.
+
 ## Owner attention
 
 For an owner who is often away from the machine and reads on a phone. The lead keeps these; teammates who talk to the owner keep them too.
@@ -76,6 +89,7 @@ For an owner who is often away from the machine and reads on a phone. The lead k
 - [ ] Each turn ends with the answer; no turn ends on an announced action that has neither run nor been registered with a date
 - [ ] No local path or localhost sent to a remote owner; the delivery route named
 - [ ] Only non-trivial answers that may not have landed were logged as unseen answers; none trivial or clearly acknowledged
+- [ ] In shared channels, silence was decided before any model call; nothing visible before eligibility and authorisation; mention-only in shared spaces unless the policy names another trigger
 - [ ] Only the lead committed, merged or deployed
 - [ ] Teammates retired after acceptance; cost recorded against output
 

@@ -3,6 +3,7 @@
 - **Scope, owner, date:** [function; accountable owner; YYYY-MM-DD]
 - **Trigger and evidence:** [record ID, case, failed check, cost record; anonymised]
 - **What happened and impact:** [observable facts, not motives]
+- **Agent experience report:** [optional link to `AGENT_EXPERIENCE_REPORT.md`; first-person, not verified fact by default]
 - **Root cause:** [confirmed, or clearly labelled hypothesis; alternatives ruled out]
 - **Pattern:** [one-off, recurring, or cross-function candidate]
 - **Smallest remedy:** [change to procedure, template, rule or check]

@@ -1,4 +1,4 @@
-"""agent-teams v0.4: supervision links to the public tools that exist, and the owner-attention rules stay in the recipe.
+"""agent-teams v0.5: supervision links to the public tools that exist, and the owner-attention rules stay in the recipe.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
 """
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RECIPE = ROOT / "recipes" / "agent-teams" / "RECIPE.md"
 
 
-class AgentTeamsV04(unittest.TestCase):
+class AgentTeamsV05(unittest.TestCase):
     def setUp(self) -> None:
         self.text = RECIPE.read_text(encoding="utf-8")
 
@@ -23,9 +23,9 @@ class AgentTeamsV04(unittest.TestCase):
         return m.group(1)
 
     def test_revision_matches_the_package_registry(self) -> None:
-        self.assertIn("`agent-teams`, v0.4, candidate", self.text)
+        self.assertIn("`agent-teams`, v0.5, candidate", self.text)
         packages = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
-        self.assertEqual([p["version"] for p in packages if p["id"] == "agent-teams"], ["0.4-candidate"])
+        self.assertEqual([p["version"] for p in packages if p["id"] == "agent-teams"], ["0.5-candidate"])
 
     def test_every_relative_link_resolves(self) -> None:
         links = [l for l in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", self.text) if not l.startswith("http")]

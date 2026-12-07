@@ -43,12 +43,10 @@ class AgentRun:
 TOKEN_KINDS = ("input", "output", "cache_read", "cache_write")
 _MODEL_USAGE = {"input": "inputTokens", "output": "outputTokens", "cache_read": "cacheReadInputTokens",
                 "cache_write": "cacheCreationInputTokens"}
-_USAGE = {"input": "input_tokens", "output": "output_tokens", "cache_read": "cache_read_input_tokens",
-          "cache_write": "cache_creation_input_tokens"}
 
 
 def _counts(src, fields: dict):
-    """The four counters from one usage object, or None if any is missing or not a non-negative integer."""
+    """The four counters from one modelUsage entry, or None if any is missing or not a non-negative integer."""
     if not isinstance(src, dict):
         return None
     vals = {k: src.get(f) for k, f in fields.items()}
@@ -58,53 +56,29 @@ def _counts(src, fields: dict):
 
 
 class TokenTally:
-    """Token counts for one Claude Code conversation from its stream-json events.
+    """Token counts for one Claude Code conversation from its stream-json `result` events.
 
     Documented behaviour (Agent SDK "Track cost and usage", read 7 December 2026): in streaming input mode each
     owner turn emits its own result; `modelUsage` carries the running total for the whole process (all models),
-    while `usage` covers only that turn's main loop. So the latest `modelUsage` is the conversation total.
-    Per-turn `usage` is summed only for an older Claude Code whose results carry no `modelUsage` key at all, and
-    only when the stream names exactly one model (a second model's requests are not in `usage`).
-    Unknown, never zero and never a stale or partial total: any error result, an empty or malformed
-    `modelUsage`, any missing or malformed counter, a stream that mixes the two shapes, or a usage-only stream
-    with other than one model. The runner also discards the total when the conversation did not finish cleanly
-    (see ClaudeCodeAdapter.run)."""
+    while `usage` covers only that turn's main loop and leaves out other models' requests. So the latest
+    `modelUsage`, summed over models, is the conversation total, and `usage` is never used.
+    Unknown, never zero and never a stale or partial total: any error result, or any result without a valid
+    `modelUsage` (missing, empty, or a model with a missing or malformed counter). The runner also discards the
+    total when the conversation did not finish cleanly (see ClaudeCodeAdapter.run)."""
 
     def __init__(self):
-        self.model_total, self.usage_sum, self.unknown, self.models = None, None, False, set()
-
-    def note(self, ev: dict) -> None:
-        """Record the models a stream names (init event and assistant messages)."""
-        if ev.get("type") == "system" and ev.get("subtype") == "init" and ev.get("model"):
-            self.models.add(ev["model"])
-        msg = ev.get("message")
-        if ev.get("type") == "assistant" and isinstance(msg, dict) and msg.get("model"):
-            self.models.add(msg["model"])
+        self.total, self.unknown = None, False
 
     def add(self, ev: dict) -> None:
-        if ev.get("is_error"):
+        mu = ev.get("modelUsage")
+        per_model = [_counts(m, _MODEL_USAGE) for m in mu.values()] if isinstance(mu, dict) and mu else [None]
+        if ev.get("is_error") or any(c is None for c in per_model):
             self.unknown = True
             return
-        if "modelUsage" in ev:
-            mu = ev["modelUsage"]
-            per_model = [_counts(m, _MODEL_USAGE) for m in mu.values()] if isinstance(mu, dict) and mu else [None]
-            if any(c is None for c in per_model) or self.usage_sum is not None:
-                self.unknown = True
-                return
-            self.model_total = {k: sum(c[k] for c in per_model) for k in TOKEN_KINDS}
-            return
-        turn = _counts(ev.get("usage"), _USAGE)
-        if turn is None or self.model_total is not None:
-            self.unknown = True
-            return
-        self.usage_sum = {k: (self.usage_sum or {}).get(k, 0) + turn[k] for k in TOKEN_KINDS}
+        self.total = {k: sum(c[k] for c in per_model) for k in TOKEN_KINDS}
 
     def result(self) -> Optional[dict]:
-        if self.unknown:
-            return None
-        if self.model_total is not None:
-            return self.model_total
-        return self.usage_sum if len(self.models) == 1 else None
+        return None if self.unknown else self.total
 
 
 def mark_refused(turns: list, events: list) -> None:
@@ -239,7 +213,6 @@ class ClaudeCodeAdapter:
                 except ValueError:
                     continue
                 out.events.append(ev)
-                tally.note(ev)
                 agent = out.turns[-1]
                 if ev.get("type") == "system" and ev.get("subtype") == "init":
                     out.model = ev.get("model", out.model)

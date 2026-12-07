@@ -68,10 +68,11 @@ class Replay(unittest.TestCase):
         self.assertEqual({"input": 1600, "output": 500, "cache_read": 32000, "cache_write": 8500}, out.tokens)
         self.assertAlmostEqual(0.0185, out.cost_usd)
 
-    def test_older_stream_without_model_usage_sums_per_turn_usage(self):
+    def test_stream_without_model_usage_is_unknown_even_with_full_per_turn_usage(self):
+        # Per-turn usage would give 1,200 input tokens; it is never used, so a helper model cannot vanish.
         out = self.replay("no_model_usage.jsonl")
         self.assertEqual("", out.error)
-        self.assertEqual({"input": 1200, "output": 450, "cache_read": 32000, "cache_write": 8500}, out.tokens)
+        self.assertIsNone(out.tokens)
 
     def test_two_models_without_model_usage_are_unknown_not_an_undercount(self):
         # The per-turn usage would give 1,200 input tokens; the helper model's 400 are not in it.
@@ -106,27 +107,24 @@ class Replay(unittest.TestCase):
         self.assertEqual("", out.error)
         self.assertIsNone(out.tokens)
 
-    def test_partial_or_mixed_counters_are_unknown(self):
+    def test_only_a_valid_model_usage_counts(self):
+        ok = {"inputTokens": 1, "outputTokens": 2, "cacheReadInputTokens": 3, "cacheCreationInputTokens": 4}
         full = {"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 4}
-        for usage in ({k: v for k, v in full.items() if k != "cache_read_input_tokens"}, dict(full, output_tokens=None),
-                      dict(full, input_tokens=-1), dict(full, input_tokens=True)):
+        bad = [None, {}, [], {"m": "x"}, {"m": {k: v for k, v in ok.items() if k != "cacheReadInputTokens"}},
+               {"m": dict(ok, outputTokens=None)}, {"m": dict(ok, inputTokens=-1)}, {"m": dict(ok, inputTokens=True)},
+               {"m": ok, "helper": dict(ok, inputTokens=1.5)}]
+        for mu in bad:
             tally = adapters.TokenTally()
-            tally.note({"type": "system", "subtype": "init", "model": "m"})
-            tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": usage})
-            self.assertIsNone(tally.result(), usage)
-        for mu in ({}, None, [], {"m": "x"}):
-            tally = adapters.TokenTally()
-            tally.note({"type": "system", "subtype": "init", "model": "m"})
-            tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full, "modelUsage": mu})
-            self.assertIsNone(tally.result(), mu)  # an empty or malformed modelUsage never falls back to usage
+            ev = {"type": "result", "subtype": "success", "is_error": False, "usage": full}
+            if mu is not None:
+                ev["modelUsage"] = mu
+            tally.add(ev)
+            self.assertIsNone(tally.result(), mu)  # never zero, never a per-turn usage fallback
         tally = adapters.TokenTally()
+        tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full, "modelUsage": {"m": ok, "helper": ok}})
+        self.assertEqual({"input": 2, "output": 4, "cache_read": 6, "cache_write": 8}, tally.result())
         tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full})
-        self.assertIsNone(tally.result())  # usage only, but no model named: not known to be a single model
-        tally.note({"type": "system", "subtype": "init", "model": "m"})
-        self.assertEqual({"input": 1, "output": 2, "cache_read": 3, "cache_write": 4}, tally.result())
-        mu = {"m": {"inputTokens": 1, "outputTokens": 2, "cacheReadInputTokens": 3, "cacheCreationInputTokens": 4}}
-        tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full, "modelUsage": mu})
-        self.assertIsNone(tally.result())  # one shape then the other: neither total is trustworthy
+        self.assertIsNone(tally.result())  # a later result without modelUsage: the earlier total would be stale
 
     def test_stream_stopping_mid_turn_makes_tokens_unknown(self):
         # Two owner messages but the fixture's second turn is cut off: the process ends before its result.

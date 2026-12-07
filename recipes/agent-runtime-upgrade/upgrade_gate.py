@@ -141,6 +141,44 @@ def overlaps(a: str, b: str) -> bool:
     return contains(a, b) or contains(b, a)
 
 
+def installation_files(install: str) -> set[tuple[int, int]]:
+    """The identities of every regular file under the installation, links not followed."""
+    found = set()
+    for dirpath, _dirs, files in os.walk(install, followlinks=False):
+        for f in files:
+            st = os.lstat(os.path.join(dirpath, f))
+            if stat.S_ISREG(st.st_mode):
+                found.add((st.st_dev, st.st_ino))
+    return found
+
+
+def copy_error(path: str, st: os.stat_result, install_ids: set[tuple[int, int]]) -> str | None:
+    """A checkpoint file must be an independent copy: one name only, and not the same file as any in the installation."""
+    if (st.st_dev, st.st_ino) in install_ids:
+        return "the same file as one in the installation, not a copy"
+    if st.st_nlink != 1:
+        return "a hard link (it has other names that can change it), not an independent copy"
+    return None
+
+
+def copies_error(path: str, kind: str, install_ids: set[tuple[int, int]]) -> str | None:
+    """Every file a checkpoint item holds is an independent copy; a folder holds no links of any kind."""
+    st = os.lstat(path)
+    if kind == "file":
+        return copy_error(path, st, install_ids)
+    for dirpath, dirs, files in os.walk(path, followlinks=False):
+        for name in dirs + files:
+            inner = os.path.join(dirpath, name)
+            ist = os.lstat(inner)
+            if stat.S_ISLNK(ist.st_mode):
+                return f"holds a link ({os.path.relpath(inner, path)}), not a copy"
+            if stat.S_ISREG(ist.st_mode):
+                err = copy_error(inner, ist, install_ids)
+                if err:
+                    return f"holds {os.path.relpath(inner, path)}: {err}"
+    return None
+
+
 def reading_error(name: str, value: object) -> str | None:
     if name in EXECUTABLES:
         return executable_error(value)
@@ -204,6 +242,7 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
         except (OSError, ValueError):
             errs.append("R4 checkpoint is not outside the installation: the installation cannot be read, so they cannot be compared")
             root = real_install = None
+    install_ids = None
     for k, kind in CHECKPOINT.items():
         v = c.get(k)
         bad = child_name_error(v)
@@ -228,6 +267,12 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
         try:
             if overlaps(resolved, real_install):
                 errs.append(f"R4 checkpoint lacks {k}: it is, contains or sits inside the installation, so the upgrade can change it")
+                continue
+            if install_ids is None:
+                install_ids = installation_files(real_install)
+            err = copies_error(resolved, kind, install_ids)
+            if err:
+                errs.append(f"R4 checkpoint lacks {k}: {err}")
         except (OSError, ValueError):
             errs.append(f"R4 checkpoint lacks {k}: it cannot be compared with the installation")
     if c.get("verified") is not True:

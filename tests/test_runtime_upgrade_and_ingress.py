@@ -320,6 +320,41 @@ class UpgradeGate(unittest.TestCase):
         finally:
             os.stat = real_stat
 
+    def test_checkpoint_files_must_be_independent_copies(self):
+        cp, app = HOST + "/checkpoints/2027-01-04", HOST + "/agent/app"
+        live = app + "/state.db"
+        if not os.path.exists(live):
+            Path(live).write_text("live state", encoding="utf-8")
+            os.link(live, cp + "/linked.db")                      # shares its contents with the installation
+            shutil.copy2(live, cp + "/copied.db")                 # an independent copy
+            Path(cp, "twin-a.db").write_text("x", encoding="utf-8")
+            os.link(cp + "/twin-a.db", cp + "/twin-b.db")         # two names inside the checkpoint
+            os.makedirs(cp + "/patches-linked")
+            os.link(live, cp + "/patches-linked/0001.patch")
+            os.makedirs(cp + "/patches-symlink")
+            os.symlink(live, cp + "/patches-symlink/0001.patch")
+            os.makedirs(cp + "/patches-copied")
+            shutil.copy2(live, cp + "/patches-copied/0001.patch")
+        self.assertEqual(gate.evaluate(record(checkpoint__state_backup="copied.db", checkpoint__local_patches="patches-copied")), [],
+                         "control: independently copied files pass")
+        errs = gate.evaluate(record(checkpoint__state_backup="linked.db"))
+        self.assertIn("R4 checkpoint lacks state_backup: the same file as one in the installation, not a copy", errs)
+        errs = gate.evaluate(record(checkpoint__state_backup="twin-a.db"))
+        self.assertIn("R4 checkpoint lacks state_backup: a hard link (it has other names that can change it), not an independent copy", errs)
+        errs = gate.evaluate(record(checkpoint__local_patches="patches-linked"))
+        self.assertIn("R4 checkpoint lacks local_patches: holds 0001.patch: the same file as one in the installation, not a copy", errs)
+        errs = gate.evaluate(record(checkpoint__local_patches="patches-symlink"))
+        self.assertIn("R4 checkpoint lacks local_patches: holds a link (0001.patch), not a copy", errs)
+
+    def test_same_file_with_one_link_is_still_refused(self):
+        """A bind mount, for example, shows the installation's file with a link count of one."""
+        live = os.lstat(HOST + "/agent/venv-2/bin/python")
+        single = os.stat_result((live.st_mode, live.st_ino, live.st_dev, 1) + tuple(live)[4:10])
+        ids = gate.installation_files(HOST + "/agent")
+        self.assertEqual(gate.copy_error("x", single, ids), "the same file as one in the installation, not a copy")
+        other = os.lstat(HOST + "/checkpoints/2027-01-04/NOTES.md")
+        self.assertIsNone(gate.copy_error("x", other, ids))
+
     def test_a_stage_that_raises_never_cuts_off_the_report(self):
         original = gate.checkpoint
         def broken(*args):

@@ -265,6 +265,30 @@
       ]
     },
     {
+      "id": "label-financial-figures",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/label-financial-figures",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "verify-contact-and-pipeline-history",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/verify-contact-and-pipeline-history",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "customer-experience",
       "type": "playbook",
       "version": "1.0-candidate",
@@ -310,6 +334,10 @@
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
       "requires": [],
+      "recipes": [
+        "label-financial-figures",
+        "verify-contact-and-pipeline-history"
+      ],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
         "revision": "2026-11-30",

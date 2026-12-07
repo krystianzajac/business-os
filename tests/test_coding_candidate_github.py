@@ -1,0 +1,167 @@
+"""Checks the Coding v6.12 candidate's "Using GitHub" page (playbooks/coding-candidate-6.12/GITHUB.md).
+
+The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
+every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part is a
+marked TODO. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
+neither, the tests fail rather than skip.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CANDIDATE = ROOT / "playbooks" / "coding-candidate-6.12"
+PAGE = CANDIDATE / "GITHUB.md"
+FENCE = re.compile(r"^```yaml\n(.*?)^```$", re.M | re.S)
+RULE = re.compile(r"^### Rule (\d+)\. ", re.M)
+USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)", re.M)
+RUBY = 'require "yaml"; require "json"; puts JSON.generate(YAML.safe_load($stdin.read))'
+
+
+def parse_yaml(text: str):
+    """Parse one YAML document into plain data. Raises ValueError when the text is not valid YAML."""
+    try:
+        import yaml  # type: ignore
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        try:
+            return yaml.safe_load(text)
+        except yaml.YAMLError as e:
+            raise ValueError(str(e)) from e
+    ruby = shutil.which("ruby")
+    if ruby is None:
+        raise RuntimeError("no YAML parser: install PyYAML or Ruby to run these checks")
+    done = subprocess.run([ruby, "-e", RUBY], input=text, capture_output=True, text=True, timeout=60)
+    if done.returncode != 0:
+        raise ValueError(done.stderr.strip() or "ruby could not parse the YAML")
+    return json.loads(done.stdout)
+
+
+def sections(text: str) -> dict[str, str]:
+    """Second-level sections by heading, each with its body."""
+    parts = re.split(r"^## ", text, flags=re.M)[1:]
+    return {p.split("\n", 1)[0].strip(): p.split("\n", 1)[1] if "\n" in p else "" for p in parts}
+
+
+def rules(text: str) -> list[tuple[int, str]]:
+    """(number, body) for each '### Rule N.' heading, the body running to the next third-level heading."""
+    out = []
+    marks = list(RULE.finditer(text))
+    for m in marks:
+        rest = text[m.end():]
+        nxt = re.search(r"^#{2,3} ", rest, re.M)
+        out.append((int(m.group(1)), rest[: nxt.start()] if nxt else rest))
+    return out
+
+
+class Page(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = PAGE.read_text(encoding="utf-8")
+        cls.sections = sections(cls.text)
+
+    def test_the_page_is_the_using_github_section_and_says_it_is_a_candidate(self):
+        self.assertTrue(self.text.startswith("# Using GitHub\n"))
+        self.assertIn("not released, not certified, no grant of authority", self.text.split("\n## ", 1)[0])
+
+    def test_every_required_part_exists(self):
+        for heading in ("1. An Actions budget", "2. Ten rules that stop waste", "3. GitHub-hosted agents or local agents",
+                        "4. Optional: the Foreman model on GitHub", "5. Adopter checklist",
+                        "6. Field lessons from adopters", "Sources"):
+            self.assertIn(heading, self.sections, heading)
+
+    def test_field_lessons_is_a_marked_todo_naming_the_intake_items(self):
+        body = self.sections["6. Field lessons from adopters"]
+        self.assertIn("**TODO:", body)
+        self.assertIn("intake items 33 and 36", body)
+
+    def test_the_candidate_readme_links_the_page(self):
+        self.assertIn("[GITHUB.md](GITHUB.md)", (CANDIDATE / "README.md").read_text(encoding="utf-8"))
+
+    def test_the_released_playbook_has_no_copy_of_the_page(self):
+        self.assertFalse((ROOT / "playbooks" / "coding" / "GITHUB.md").exists())
+
+    def test_every_source_is_cited_and_every_citation_has_a_source(self):
+        listed = set(re.findall(r"^- \[(S\d+)\] .*https://", self.sections["Sources"], re.M))
+        cited = set(re.findall(r"\[(S\d+)\]", self.text.split("\n## Sources", 1)[0]))
+        self.assertTrue(listed)
+        self.assertEqual(cited, listed)
+        self.assertIn("Accessed 7 December 2026", self.sections["Sources"])
+
+    def test_the_checklist_is_a_list_of_open_boxes(self):
+        boxes = re.findall(r"^- \[ \] ", self.sections["5. Adopter checklist"], re.M)
+        self.assertGreaterEqual(len(boxes), 10)
+
+
+class Rules(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = PAGE.read_text(encoding="utf-8")
+        cls.rules = rules(cls.text)
+        cls.snippets = [s for s in FENCE.findall(cls.text)]
+
+    def test_there_are_exactly_ten_rules_numbered_in_order(self):
+        self.assertEqual([n for n, _ in self.rules], list(range(1, 11)))
+
+    def test_each_rule_has_exactly_one_yaml_snippet(self):
+        for n, body in self.rules:
+            self.assertEqual(len(FENCE.findall(body)), 1, "rule %d" % n)
+
+    def test_every_yaml_snippet_on_the_page_is_valid_yaml_and_a_mapping(self):
+        self.assertGreaterEqual(len(self.snippets), 10)
+        for i, snippet in enumerate(self.snippets, 1):
+            with self.subTest(snippet=i):
+                data = parse_yaml(snippet)
+                self.assertIsInstance(data, dict, "snippet %d" % i)
+
+    def test_every_job_in_a_snippet_has_a_timeout_and_a_runner(self):
+        jobs_seen = 0
+        for snippet in self.snippets:
+            for name, job in (parse_yaml(snippet).get("jobs") or {}).items():
+                jobs_seen += 1
+                self.assertIsInstance(job.get("timeout-minutes"), int, name)
+                self.assertIn("runs-on", job, name)
+        self.assertGreaterEqual(jobs_seen, 5)
+
+    def test_every_action_is_pinned_to_a_full_commit_sha(self):
+        uses = [u for s in self.snippets for u in USES.findall(s)]
+        self.assertTrue(uses)
+        for u in uses:
+            self.assertRegex(u, r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
+
+    def test_the_named_cost_controls_appear_in_the_snippets(self):
+        joined = "\n".join(self.snippets)
+        for needle in ("cancel-in-progress", "paths-ignore", "ready_for_review", "merge_group", "cache:", "fail-fast",
+                       "timeout-minutes", "workflow_run", "author_association", "--max-turns"):
+            self.assertIn(needle, joined, needle)
+
+
+class ParserNegativeControls(unittest.TestCase):
+    """The parser really rejects invalid YAML, so a passing snippet check means something."""
+
+    def test_invalid_yaml_is_rejected(self):
+        for bad in ("jobs:\n  a: [1, 2\n", "key: value\n  other: : x\n", "a:\n\tb: 1\n"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                parse_yaml(bad)
+
+    def test_valid_yaml_round_trips_to_data(self):
+        self.assertEqual(parse_yaml("a:\n  b: [1, 2]\n"), {"a": {"b": [1, 2]}})
+
+    def test_a_snippet_without_a_timeout_would_be_caught(self):
+        job = parse_yaml("jobs:\n  t:\n    runs-on: ubuntu-24.04\n    steps: []\n")["jobs"]["t"]
+        self.assertNotIsInstance(job.get("timeout-minutes"), int)
+
+    def test_a_tag_pin_would_be_caught(self):
+        self.assertNotRegex("actions/checkout@v7", r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
+
+
+if __name__ == "__main__":
+    unittest.main()

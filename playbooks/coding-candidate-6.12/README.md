@@ -1,6 +1,6 @@
 # Coding v6.12 candidate: heavy jobs in arrival order
 
-**Candidate: not released, not certified.** Published for review only. This README, `CONTROL/scripts/heavy_run.py` and its tests are not part of the released Coding v6.11 in [playbooks/coding](../coding/START_HERE.md), which is unchanged and keeps its pin in `releases.json`. They grant no authority. At release the script and tests replace their v6.11 copies, with the changelog, manifest, `OPERATIONS/DISK.md` wording and version bump. Source: adopter feedback.
+**Candidate: not released, not certified.** Published for review only. This README, `CONTROL/scripts/heavy_run.py` and its tests, and [GITHUB.md](GITHUB.md) are not part of the released Coding v6.11 in [playbooks/coding](../coding/START_HERE.md), which is unchanged and keeps its pin in `releases.json`. They grant no authority. At release the script and tests replace their v6.11 copies, with the changelog, manifest, `OPERATIONS/DISK.md` wording and version bump. Source: adopter feedback.
 
 ## What changes from v6.11
 
@@ -33,6 +33,10 @@ These change released Coding playbook text, so they wait for the release and are
   - **Update the branch before CI.** Before starting CI on a branch meant to merge, bring it up to date with its base, and merge nothing else into the base while that run is in flight.
   - **One poller per CI run.** Watch each run with one poller at a fixed interval of about two minutes; parallel watchers use up the hosting API's request limit. Cancel stale queued runs for an offline self-hosted runner.
 - Convention 6, added wording: a mutation is shown in place before the run and undone by hand edit, shown undone, never by a version-control reset.
+
+## Using GitHub (proposed new section)
+
+[GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.12: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part is a TODO until adopters answer. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.
 
 ## Limits
 

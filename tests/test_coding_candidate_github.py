@@ -1,8 +1,8 @@
 """Checks the Coding v6.12 candidate's "Using GitHub" page (playbooks/coding-candidate-6.12/GITHUB.md).
 
 The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
-every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part is a
-marked TODO. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
+every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part has
+the first adopter's answer plus a marked TODO for the next. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
 neither, the tests fail rather than skip.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -78,10 +78,24 @@ class Page(unittest.TestCase):
                         "6. Field lessons from adopters", "Sources"):
             self.assertIn(heading, self.sections, heading)
 
-    def test_field_lessons_is_a_marked_todo_naming_the_intake_items(self):
+    def test_field_lessons_has_one_filled_adopter_and_a_marked_todo_for_the_next(self):
         body = self.sections["6. Field lessons from adopters"]
-        self.assertIn("**TODO:", body)
-        self.assertIn("intake items 33 and 36", body)
+        self.assertIn("### Adopter A", body)
+        self.assertIn("### Adopter B", body)
+        filled, _, pending = body.partition("### Adopter B")
+        self.assertNotIn("TODO", filled)
+        self.assertIn("**TODO: awaiting this adopter's answer on intake item 36.**", pending)
+        for rule in ("Rule 3", "Rule 5", "Rule 9"):
+            self.assertIn(rule, filled)
+
+    def test_the_field_lessons_rules_are_in_the_rules(self):
+        rule_text = {n: body for n, body in rules(self.text)}
+        self.assertIn("about 30% of all runs", rule_text[3])
+        self.assertIn("turn off the up-to-date rule", rule_text[5])
+        self.assertIn("more than twice without a new hypothesis", rule_text[10])
+        self.assertIn("A job skipped by its `if` condition reports success", rule_text[2])
+        self.assertIn("A costed estimate before CI is switched on", self.sections["1. An Actions budget"])
+        self.assertIn("**Reboot checklist for a self-hosted runner**", self.text)
 
     def test_the_candidate_readme_links_the_page(self):
         self.assertIn("[GITHUB.md](GITHUB.md)", (CANDIDATE / "README.md").read_text(encoding="utf-8"))
@@ -139,7 +153,8 @@ class Rules(unittest.TestCase):
 
     def test_the_named_cost_controls_appear_in_the_snippets(self):
         joined = "\n".join(self.snippets)
-        for needle in ("cancel-in-progress", "paths-ignore", "ready_for_review", "merge_group", "cache:", "fail-fast",
+        for needle in ("cancel-in-progress", "needs.changes.outputs", "branches: [main]", "ready_for_review", "merge_group",
+                       "cache:", "fail-fast",
                        "timeout-minutes", "workflow_run", "author_association", "--max-turns"):
             self.assertIn(needle, joined, needle)
 

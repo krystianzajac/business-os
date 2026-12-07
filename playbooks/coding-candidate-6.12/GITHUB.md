@@ -8,12 +8,13 @@ Most teams keep their code on GitHub, so most adopters will meet two costs there
 
 Set the budget before the first unattended run. It belongs in the spending envelope of PLAYBOOK.md section 10.
 
-1. **One Actions budget per account that pays**, with "stop usage when the budget limit is reached" turned on. Budgets can stop metered products such as Actions at the threshold and alert at 75%, 90% and 100% of it. A budget counts only usage from the day it was created, so the first cycle can still go over. [S1]
-2. **One owner** who receives those alerts and decides on any increase. Raising the budget is a spend decision reserved for that owner; an agent never raises it.
-3. **A weekly look at usage.** The Metered usage page groups Actions by SKU and time frame, and "Get usage report" emails a full report. Organisations on GitHub Enterprise Cloud also have Actions usage metrics by workflow, job and repository. [S2] [S3] Find the top three workflows by minutes and apply the rules below to them first.
-4. **Know the price model you are on, as of 7 December 2026.** GitHub cut hosted-runner prices by up to 39% on 1 January 2026. The $0.002-per-minute platform charge for self-hosted runners, announced for 1 March 2026, was postponed on 15 December 2025, and GitHub has named no new date. Standard GitHub-hosted and self-hosted runners stay free on public repositories. [S4]
+1. **A costed estimate before CI is switched on**, written down: billed minutes per run x runs per day x 30 x the per-minute rate of each runner type = cost per month. Count every job of a run, not the wall-clock time. Missing billing data is not zero spend. One adopter had not costed CI and found the bill three weeks into a month: about 850 runs in 20 days at about 300 billed runner-minutes each, roughly a quarter of a million minutes (see [Field lessons](#6-field-lessons-from-adopters)).
+2. **One Actions budget per account that pays**, with "stop usage when the budget limit is reached" turned on. Budgets can stop metered products such as Actions at the threshold and alert at 75%, 90% and 100% of it. A budget counts only usage from the day it was created, so the first cycle can still go over. [S1]
+3. **One owner** who receives those alerts and decides on any increase. Raising the budget is a spend decision reserved for that owner; an agent never raises it.
+4. **A weekly look at usage.** The Metered usage page groups Actions by SKU and time frame, and "Get usage report" emails a full report. Organisations on GitHub Enterprise Cloud also have Actions usage metrics by workflow, job and repository. [S2] [S3] Find the top three workflows by minutes and apply the rules below to them first.
+5. **Know the price model you are on, as of 7 December 2026.** GitHub cut hosted-runner prices by up to 39% on 1 January 2026. The $0.002-per-minute platform charge for self-hosted runners, announced for 1 March 2026, was postponed on 15 December 2025, and GitHub has named no new date. Standard GitHub-hosted and self-hosted runners stay free on public repositories. [S4]
 
-Record it in one line per repository: `repository, budget in USD per month, owner, alert recipients, date checked`.
+Record it in one line per repository: `repository, estimated minutes and cost per month, budget in USD per month, owner, alert recipients, date checked`.
 
 ## 2. Ten rules that stop waste
 
@@ -21,7 +22,7 @@ Each rule comes with a snippet you can paste. The snippets are fragments of one 
 
 ### Rule 1. One run per pull request: cancel the run that a new push makes stale
 
-A new push makes the run for the old commit worthless. Cancel it. Keep runs on `main` queued instead of cancelled, so every merged commit is checked. [S5]
+A new push makes the run for the old commit worthless. Cancel it, per pull request. Runs of other events (the merge queue, the light check on `main`) are queued rather than cancelled. [S5]
 
 ```yaml
 concurrency:
@@ -29,29 +30,72 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 ```
 
-### Rule 2. Skip runs that the change cannot affect
+### Rule 2. Scope heavy jobs to the paths they test; never skip a required check
 
-A change that touches only documentation should not start the test suite. Caution: a workflow skipped by a path filter leaves its checks "Pending", which blocks a pull request that requires them. Put path filters only on workflows whose checks are not required; for a required check, run a quick job that decides and skip the heavy steps inside it. [S5]
+A change that touches only documentation should not start the browser lane. But a workflow skipped by a path filter (`paths`, `paths-ignore`) leaves its required checks "Pending", which blocks the pull request, so use workflow path filters only on workflows whose checks are not required. [S5] For required checks, keep the workflow running and scope the heavy jobs inside it: a small job lists the changed paths, and each heavy job runs only when its paths changed. A job skipped by its `if` condition reports success, so the required check still resolves. [S5] Scope only where a job truly cannot be affected: shared files such as lockfiles and CI configuration must start everything. Risk judged from the changed paths may set review depth; it never removes tests the change could break.
 
 ```yaml
-on:
-  pull_request:
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "LICENSE"
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.diff.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(apps/web/|packages/ui/|package-lock\.json|\.github/)'; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+  web-e2e:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make web-e2e
 ```
 
-### Rule 3. Run once per commit, not once per event
+### Rule 3. No second full run on `main` after a merge
 
-`push` on every branch plus `pull_request` runs the same commit twice. Run `push` for `main` only; pull requests cover the branches.
+A commit that passed its pull request checks, or better the merge queue, does not need the full suite again on `main`. At one adopter about 30% of all runs were push-to-`main` runs repeating checks a pull request had just passed. Run the full suite on `pull_request` and `merge_group`, and give `push` to `main` only a light smoke check. Never run `push` on every branch as well as `pull_request`: that tests the same commit twice.
 
 ```yaml
 on:
+  pull_request:
+  merge_group:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+jobs:
+  smoke:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make smoke
+  full:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make test-all
 ```
 
 ### Rule 4. Drafts get the quick check; the full suite starts when the pull request is ready
@@ -83,9 +127,9 @@ jobs:
       - run: make test-all
 ```
 
-### Rule 5. With a merge queue, the heaviest lane runs once, in the queue
+### Rule 5. Use a merge queue instead of "require branches to be up to date"; the heaviest lane runs once, in the queue
 
-A merge queue tests the exact commit that will land, so the browser lane or long integration suite need not run on every pull request push as well. Workflows that report required checks must trigger on `merge_group`, or the queue never sees the check. [S7] The heavy job is skipped on the pull request and runs in the queue under the same check name.
+The up-to-date rule wastes whole runs: when another pull request merges while a run is in flight, the green run is stale and must be repeated. One adopter lost about two hours of its only runner this way at least twice. A merge queue gives the same protection without asking authors to update their branches: it tests each pull request against the latest base and the pull requests ahead of it, so turn off the up-to-date rule when you turn on "Require merge queue". [S7] It also tests the exact commit that will land, so the browser lane or long integration suite need not run on every pull request push. Without a merge queue, update the branch before CI starts and merge nothing else into the base while that required run is in flight. Workflows that report required checks must trigger on `merge_group`, or the queue never sees the check. [S7] The heavy job is skipped on the pull request and runs in the queue under the same check name.
 
 ```yaml
 on:
@@ -175,7 +219,7 @@ jobs:
 
 ### Rule 10. Agents in Actions start only on a deliberate request, one at a time, with a cap
 
-An agent workflow that wakes on every comment or every push is the fastest way to burn both minutes and model usage. Start it only on an explicit mention from someone with write access, allow one session per pull request, cap its turns, and give it the narrowest token. The Claude Code GitHub Action, for example, recommends an `if` on the mention so runners do not start for other comments, `--max-turns`, a workflow timeout and concurrency controls. [S9]
+An agent workflow that wakes on every comment or every push is the fastest way to burn both minutes and model usage. Start it only on an explicit mention from someone with write access, allow one session per pull request, cap its turns, and give it the narrowest token. An agent never re-runs CI by itself more than twice without a new hypothesis; each rerun is a full run. The Claude Code GitHub Action, for example, recommends an `if` on the mention so runners do not start for other comments, `--max-turns`, a workflow timeout and concurrency controls. [S9]
 
 ```yaml
 on:
@@ -211,7 +255,15 @@ jobs:
 
 ### Self-hosted runners: cheaper minutes, more risk
 
-A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but not electricity, hardware, administration or security work (PLAYBOOK.md section 10). GitHub's guidance: self-hosted runners "should almost never be used for public repositories", because anyone who can fork and open a pull request can run code on them and compromise them persistently. If you use them on private repositories, prefer ephemeral just-in-time runners that run one job and are removed, keep them in separate runner groups, give them no standing credentials, and do not use `pull_request_target` to run untrusted code with secrets. [S10] A shared machine also needs the heavy-job queue of this candidate (`heavy_run.py`), or CI jobs and local agents will fill its disk together.
+A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but not electricity, hardware, administration or security work (PLAYBOOK.md section 10). GitHub's guidance: self-hosted runners "should almost never be used for public repositories", because anyone who can fork and open a pull request can run code on them and compromise them persistently. If you use them on private repositories, prefer ephemeral just-in-time runners that run one job and are removed, keep them in separate runner groups, give them no standing credentials, and do not use `pull_request_target` to run untrusted code with secrets. [S10] A shared machine also needs the heavy-job queue of this candidate (`heavy_run.py`), or CI jobs and local agents will fill its disk together. One adopter moved all jobs to one self-hosted runner in a virtual machine on a spare computer: hosted minutes fell to near zero and the cost moved to queue time, which the owner accepted. Choose that only when the volume justifies it, and watch the runner's downtime.
+
+**Reboot checklist for a self-hosted runner**, run after every restart of the host:
+
+1. Start the virtual machine (it may not start by itself) and the runner service in it.
+2. Check that the runner shows as Idle in the repository or organisation runner settings.
+3. Check free disk space on the host and in the VM, and clear the runner's work folder if a job was cut off.
+4. Clear runs that queued while the runner was offline: they can block new runs for the same branch, and a plain cancel may not clear them; the REST endpoint `POST /repos/{owner}/{repo}/actions/runs/{run_id}/force-cancel` does. [S19]
+5. Push one trivial change, or re-run one cheap workflow, and see it finish before agents resume.
 
 ## 3. GitHub-hosted agents or local agents
 
@@ -253,15 +305,17 @@ Foreman is a proposed design, not part of any release: an agent that acts as hea
 
 ## 5. Adopter checklist
 
+- [ ] Costed CI estimate written down before CI is switched on.
 - [ ] Actions budget set with "stop usage", owner named, alerts going to a person who reads them.
 - [ ] Weekly usage look booked; top three workflows by minutes known.
 - [ ] Every workflow: `concurrency` with cancel on pull requests, `timeout-minutes` on every job, `permissions` read-only by default.
 - [ ] `push` limited to `main`; path filters only on workflows whose checks are not required.
-- [ ] Heavy lanes only on ready pull requests or in the merge queue (`merge_group` trigger added).
+- [ ] Heavy lanes only on ready pull requests or in the merge queue (`merge_group` trigger added); merge queue instead of "require branches to be up to date".
+- [ ] No full rerun on `main` after a merge; heavy jobs scoped to their paths inside required workflows.
 - [ ] Dependency caches keyed on lockfiles; matrix trimmed to the versions you ship.
 - [ ] No sleep loops in any workflow; one external poller per run.
 - [ ] Third-party actions pinned to full commit SHAs.
-- [ ] No self-hosted runners on public repositories; private ones ephemeral, grouped, without standing credentials.
+- [ ] No self-hosted runners on public repositories; private ones ephemeral, grouped, without standing credentials; reboot checklist written and tried once.
 - [ ] Branch ruleset on `main`: at least one approval, required checks, no bypass for agent identities.
 - [ ] If you use GitHub-hosted agents: only the repositories you chose; the agent's environment holds no real secrets; workflow approval for agent pull requests left on; AI-credit budget set.
 - [ ] `AGENTS.md` (and, if you use them, `.github/copilot-instructions.md` and path instructions) say the same thing as your playbook rules, with no conflicting copies.
@@ -269,7 +323,27 @@ Foreman is a proposed design, not part of any release: an agent that acts as hea
 
 ## 6. Field lessons from adopters
 
-**TODO: to be filled from adopters' answers to intake items 33 and 36.** Nothing here yet. Each lesson will state what happened, what it cost, the rule it changes above, and the guard that now prevents it. Until then, the rules above rest on GitHub's documentation and on our own runs only.
+Answers from adopters, generalised and with rough figures only. Each one names the rule above it changed.
+
+### Adopter A: a private TypeScript monorepo with a long browser lane
+
+**What it cost.** CI had not been costed. About 850 runs in 20 days, each about 300 billed runner-minutes across about 30 jobs; the owner found it on the billing page three weeks into the month.
+
+**Where the minutes went, biggest first.**
+
+- Every push ran the full suite (unit shards, a sharded browser lane, a production build), so a small fix cost as much as a large change. Rules 2 and 4.
+- Every merge ran CI on `main` again: about 30% of runs repeated checks a pull request had just passed. Rule 3.
+- Green runs went stale under the "up to date" rule when another pull request merged mid-run, forcing a second full run. Rule 5.
+- Reruns and extra pushes during repair loops, each a full run. Rules 1 and 10.
+- Several parallel watch loops used up the hourly API limit: polling cost quota rather than minutes, and slowed everything. Rule 9.
+
+**What fixed it.** One self-hosted runner in a virtual machine (hosted minutes to near zero, cost moved to queue time); CI on pull requests only, with a light check on `main`; `concurrency` with cancel per ref; a full local gate through a single in-order queue before any push, so CI confirms rather than finds failures; the branch brought up to date before CI with `main` held still while a required run is in flight; force-cancelling runs queued for an offline runner; one poller per run, about every two minutes. Section 1, rules 1, 3, 5 and 9, and the reboot checklist.
+
+**On GitHub-hosted agents** (not used yet). The concerns, in order: every minute of a long agent loop is metered; local guards (a secrets block, per-role path rules, "the lead never writes product code") and their self-tests would have to be proved again in a hosted sandbox; a long full gate run in parallel by several agents bills for each run. The possible gain: a hosted agent that can commit only to its own branch is closer to a separate identity than a local agent sharing the owner's login. Their first trial would be narrow and read-only, such as an independent reviewer on a frozen commit, under a hard spend cap. Section 3.
+
+### Adopter B
+
+**TODO: awaiting this adopter's answer on intake item 36.** It will be added here in the same form: what it cost, where the minutes went, what fixed it, and the rule it changes. Intake items 33 and 36 stay open for further answers.
 
 ## Sources
 
@@ -293,3 +367,4 @@ Accessed 7 December 2026. Dates are the publication date where the page shows on
 - [S16] GitHub Docs, "Risks and mitigations for GitHub Copilot cloud agent": https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations
 - [S17] GitHub Docs, "Customizing or disabling the firewall for Copilot cloud agent": https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/customize-the-agent-firewall
 - [S18] GitHub Docs, "Adding repository custom instructions for GitHub Copilot": https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions
+- [S19] GitHub Docs, REST API "Workflow runs" (force-cancel a workflow run): https://docs.github.com/en/rest/actions/workflow-runs#force-cancel-a-workflow-run

@@ -7,7 +7,9 @@
 v6.11 lets one heavy job run at a time per account, but a waiting job takes the lock by polling, so whichever waiter polls first after the lock frees goes next: a job that arrived later can overtake one that has waited longer. The candidate keeps every v6.11 guard and adds:
 
 - **An in-order queue.** Each job takes a numbered ticket in `~/.playbook-heavy/queue/` and holds a lock on it for as long as it waits or runs. A job starts only when no earlier ticket is alive, so later jobs never overtake earlier ones.
-- **A dead waiter or holder gives up its place at once.** The system frees the lock on a ticket when its process ends, however it ends; the next waiter removes a ticket nobody holds. A holder that dies still leaves an open run record, which refuses every later start until somebody who looked gives `--accept`, as in v6.11: its job may still be alive.
+- **A dead waiter or holder gives up its place at once.** The system frees the lock on a ticket when its process ends, however it ends; the next waiter removes a ticket nobody holds. A holder that dies leaves an open run record. The next start closes it (and keeps its folder) only when no process of its job is alive: the run records its child's process number and start time before the command runs, and the check covers that process and its whole process group. A live job, or one whose state cannot be read, refuses every later start.
+- **`--accept` never ends the one-job guarantee.** It closes a record only when the job is proven ended. If the job is still alive, it marks the record accepted, and later starts wait for that end (within `--wait-minutes`) instead of refusing; nothing starts beside it. A record that names no process (damaged, or written by hand) stays open: a person who has looked removes it.
+- **One deadline for the whole wait.** `--wait-minutes` covers taking a ticket, every look at the queue and taking the lock; a queue lock held by a stalled process cannot keep a request past it.
 - **A maximum hold time.** A holder is stopped by its own runner at `--max-minutes` (120 unless `limits.json` or the argument sets less). A waiter that sees a live holder past that limit and two minutes' grace calls it OVERDUE and names it; it never signals or takes over a live holder.
 - **The wait names the holder:** `waiting for the running job, held by project NAME, process PID, since TIME`.
 - **A signal while waiting ends only the wait.** SIGINT, SIGTERM and SIGHUP while queued exit with 130, 143 and 129, remove the ticket and run nothing.
@@ -49,7 +51,7 @@ From further adopter feedback. The first two change a review or stop rule, so th
 
 - Not ordered across OS accounts. Jobs of different accounts on one machine share only the disk; a machine-wide admission check is a design item.
 - The order is the order tickets were taken. Two jobs started in the same instant are ordered by the queue lock, not by who was started first.
-- A process that leaves the job's group escapes the runner, as in v6.11.
+- A process that leaves the job's group escapes the runner, as in v6.11. After its runner dies, such a process is also not seen by the check that closes the run record.
 - Tested on macOS (APFS) for this candidate; Linux as far as the `validate` workflow shows for a given revision.
 
 ## Checks

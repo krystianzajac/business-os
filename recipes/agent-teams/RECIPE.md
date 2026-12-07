@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-teams`, v0.3, candidate (draft, not approved) |
+| ID, revision, status | `agent-teams`, v0.4, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -37,18 +37,31 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 
 ## Operating rules
 
-1. **Shared task list:** every task has an owner, a status, dependencies and acceptance criteria. Teammates claim unblocked tasks; the lead assigns the rest. A claim writes the owner and the done-marker path in the same step, so the watcher knows where to look; a claim without a marker is the classic "finished, nobody noticed" failure.
+1. **Shared task list:** every task has an owner, a status, dependencies and acceptance criteria. Teammates claim unblocked tasks; the lead assigns the rest. A claim writes the owner and the done-marker path in the same step, so the watcher knows where to look; a claim without a marker is the classic "finished, nobody noticed" failure. An ask to a person is a task too: see [Owner attention](#owner-attention).
 2. **Persistent teammates:** keep a teammate through every round of its task so it remembers the work; retire it when the task is accepted.
 2a. **Peer talk by default:** teammates settle design and build questions directly with each other (for example implementer and devil's advocate), copying the lead. Work does not wait for the lead: a positive verdict means go; only a negative verdict waits for the lead's ruling, and the lead can overrule at any time. The lead is not a switchboard.
 2b. **Verifier walled off:** the independent verifier never talks to the implementer. It reads only the frozen commit and the acceptance criteria, because an implementer can talk a reviewer round.
 2c. **Files are the record, messages only notify:** write every verdict or ruling to a known file before sending the message. When messages cross, the files decide; if the files disagree, the stricter one applies until the lead rules.
+2d. **Messages land at idle points:** a busy teammate reads a message only at its next idle point (Coding [convention 4](../../playbooks/coding/OPERATIONS/AGENT_TEAM_CONVENTIONS.md)). A ruling that must land before a freeze is given before the teammate starts, or the freeze waits for the teammate's written acknowledgement in a file.
 3. **Done signals:** each teammate writes its result to a known place and leaves a done marker; the lead's watcher checks for markers, so a teammate that finishes quietly is never missed.
-4. **Health check:** flag teammates that are stalled, idle with unread messages, or in progress after work stopped. An agent may not wake when a background job it started finishes: watch the job's output file directly and nudge the agent, rather than waiting for its message.
+3a. **Register at creation:** spawning a teammate, handing work back and writing a question file each add a watch entry in the same step, as in [register at creation](../register-recurring-responsibility/RECIPE.md) (ad hoc commitments). A check compares the live teammates with the watch list and flags any difference.
+4. **Health check:** flag teammates that are stalled, idle with unread messages, or in progress after work stopped. "Running" alone is never healthy: each check reads the teammate's last write (transcript or log time) and alerts past a set gap, as [`watchdog_probe.py`](../../playbooks/coding/CONTROL/scripts/watchdog_probe.py) does for a live process with a stale transcript ([setup](../../playbooks/coding/CONTROL/WATCHDOG_SETUP.md)). An agent may not wake when a background job it started finishes: watch the job's output file directly and nudge the agent within minutes if it wrote nothing new, rather than waiting for its message (Coding convention 9).
+4a. **The watcher is watched:** the watcher writes a heartbeat each run, and a separate scheduled check, never the watcher itself, alerts when it is stale ([`health_probe.py`](../../playbooks/coding/CONTROL/scripts/health_probe.py), `WATCHER_STALE`).
 5. **Single writer:** one lead commits, merges and deploys; teammates propose. This keeps attribution and branch protection meaningful.
 6. **Lead availability:** the lead answers humans at any time and keeps the queue moving; conversation is never a reason for the team to idle.
 6a. **Answers that may not have landed:** when an agent answers a person's non-trivial question and judges the answer may not have reached them (it came slowly, they moved on or went quiet without reacting, it was long or buried, or it was a busy stretch), it logs the question in the person's own words and a short answer as one unseen-answer record (Business Connect `schema/v0.1`, `unseen-answer.schema.json`) where the person's dashboard reads it. Never log a trivial answer or one the person clearly acknowledged. When the person reacts to it, the agent records the new state.
 7. **Outcomes, not activity:** report accepted results, evidence and blockers.
 8. **Resume risk:** if a session is resumed or compacted, check which teammates still exist before relying on them.
+
+## Owner attention
+
+For an owner who is often away from the machine and reads on a phone. The lead keeps these; teammates who talk to the owner keep them too.
+
+1. **Every ask is a card:** anything asked of the owner becomes a blocked card on the shared task list or board, with a one-line ask and the owner named as its owner, in the same turn the ask is made. An ask made only in chat is lost when the conversation moves on. A blocked card with no human owner, or an in-progress card with no update for a set time, is flagged by the health check.
+2. **The answer goes last:** the answer to the owner is the final message of the turn, short and plain. Text written earlier in a turn may be collapsed and never read.
+3. **No announced-but-unrun actions:** never end a turn announcing an action that has not run ("I will now merge it"). Do it before the turn ends, or register it with a date ([register at creation](../register-recurring-responsibility/RECIPE.md)) so a check reads it back.
+4. **No local paths:** never send a remote owner to a local path or localhost. Deliver each file through a route the owner can reach (attachment, shared drive, the board) and say which route was used.
+5. **Answers you haven't seen:** rule 6a: an answer that may not have landed is logged as an unseen-answer record where the owner's dashboard reads it.
 
 ## Checklist (scorable)
 
@@ -56,7 +69,12 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 - [ ] Every teammate has a role name, task and acceptance criteria in the shared list
 - [ ] Devil's advocate engaged during build, peer to peer; verifier only on the frozen commit and never in contact with the implementer
 - [ ] Verdicts and rulings written to files before messages; claims carry done-marker paths
-- [ ] Done markers and a health check in place
+- [ ] Done markers and a health check in place; the check alerts on a stale last write, not only on a dead process
+- [ ] The watcher's heartbeat is checked by a separate scheduled check
+- [ ] Spawns, hand-backs and question files registered in the same step; live teammates compared with the watch list
+- [ ] Every ask to the owner is a card with the owner named, made in the same turn
+- [ ] Each turn ends with the answer; no turn ends on an announced action that has neither run nor been registered with a date
+- [ ] No local path or localhost sent to a remote owner; the delivery route named
 - [ ] Only non-trivial answers that may not have landed were logged as unseen answers; none trivial or clearly acknowledged
 - [ ] Only the lead committed, merged or deployed
 - [ ] Teammates retired after acceptance; cost recorded against output

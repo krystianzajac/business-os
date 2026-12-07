@@ -10,7 +10,7 @@
   "model_flag": "haiku"
  },
  "repo": {
-  "commit": "80ebe5cfa0b9f562636d7dd9722123b657a87936",
+  "commit": "",
   "dirty": false
  },
  "playbook": {
@@ -28,7 +28,7 @@
  },
  "playbook_source": {
   "source": "this repository",
-  "commit": "80ebe5cfa0b9f562636d7dd9722123b657a87936"
+  "commit": ""
  },
  "cost_usd": 0.163519,
  "cost_reported_usd": 0.163519,

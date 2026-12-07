@@ -28,9 +28,13 @@ Each rule comes with a snippet you can paste. The snippets are fragments of one 
 
 ### Rule 1. One run per pull request: cancel the run that a new push makes stale; never cancel a running deploy
 
-A new push makes the run for the old commit worthless. Cancel it, per pull request. Every other run (the merge queue, `main`, deploys) gets a group of its own here, so it is never cancelled or replaced by this rule. [S5] [S20]
+A new push makes the run for the old commit worthless. Cancel it, per pull request. Every other run (the merge queue, `main`, deploys) gets a group of its own here, keyed on `github.run_id`, so it is never cancelled or replaced by this rule. [S5] [S20]
 
-Deploys need their own decision, because a concurrency group holds one running and, by default, one pending run: a newer pending run replaces an older pending one, even with `cancel-in-progress: false`. That protects a running deploy but can drop a waiting release. If only the latest release matters, the default is right. If every release must run in order, use `queue: max` (up to 100 pending; it cannot be combined with `cancel-in-progress: true`). Never cancel a production deploy that is running: stopping it half-way is worse than paying for it. [S20] One adopter had concurrency on only a few of its workflows and almost no cancelled runs, so an agent's three quick fix-ups ran three full suites to the end.
+**The trap: never key `push` runs on the branch ref.** In a group such as `${{ github.workflow }}-${{ github.ref }}`, a newer push cancels the *queued* run even with `cancel-in-progress: false`, so a merged commit, or a production deploy, can end up with no finished run. Key `push` runs on `github.run_id` and cancel only on `pull_request` events, as the snippet does. One adopter hit exactly this.
+
+**Watchdogs must know superseded from failed.** A pull request run cancelled because a newer push superseded it is not a failure. A watchdog that reads only the latest run's conclusion will report it as not green; teach it to look at the newest run for the head commit and to ignore runs cancelled by a newer push.
+
+Deploys need their own decision, because a concurrency group holds one running and, by default, one pending run: a newer pending run replaces an older pending one, even with `cancel-in-progress: false`. That protects a running deploy but can drop a waiting release. If only the latest release matters, the default is right. If every release must run in order, use `queue: max` (up to 100 pending; it cannot be combined with `cancel-in-progress: true`). Never cancel a production deploy that is running: stopping it half-way is worse than paying for it. [S20] Expect a modest saving: one adopter that had concurrency on only a few workflows measured about 10% fewer runs after adding cancelling and skipping documents-only runs together. The bigger levers were how many pull requests and runs each agent creates, and post-merge runs (rule 3).
 
 ```yaml
 concurrency:
@@ -115,7 +119,7 @@ jobs:
 
 ### Rule 3. No second full run on `main` after a merge
 
-A commit that passed its pull request checks, or better the merge queue, does not need the full suite again on `main`. At one adopter nearly a third of all runs were push-to-`main` runs repeating checks a pull request had just passed. Run the full suite on `pull_request` and `merge_group`, and give `push` to `main` only a light smoke check. Run `push` only on the protected integration and production branches, never on every branch as well as `pull_request`: that tests the same commit twice, and at a second adopter such duplicates were about a third of all minutes. Deploy workflows run on merge, not on every pull request update, unless the preview they build is actually used for review.
+A commit that passed its pull request checks, or better the merge queue, does not need the full suite again on `main`. At one adopter nearly a third of all runs were push-to-`main` runs repeating checks a pull request had just passed. Run the full suite on `pull_request` and `merge_group`, and give `push` to `main` only a light smoke check. Run `push` only on the protected integration and production branches, never on every branch as well as `pull_request`: that tests the same commit twice. Deploy workflows run on merge, not on every pull request update, unless the preview they build is actually used for review.
 
 ```yaml
 on:
@@ -373,7 +377,7 @@ Foreman is a proposed design, not part of any release: an agent that acts as hea
 - [ ] Weekly runs tally per workflow from the API, compared with the week before; "spend visibility lost" recorded if nothing can be read.
 - [ ] Actions budget set with "stop usage", owner named, alerts going to a person who reads them.
 - [ ] Weekly usage look booked; top three workflows by minutes known.
-- [ ] Every workflow: `concurrency` with cancel on pull requests, `timeout-minutes` on every job, `permissions` read-only by default.
+- [ ] Every workflow: `concurrency` with cancel on pull requests only and `push` runs keyed on `github.run_id`; watchdogs treat runs cancelled as superseded as not failed; `timeout-minutes` on every job, `permissions` read-only by default.
 - [ ] `push` limited to protected integration and production branches; deploys on merge only; production deploys never cancelled; path filters only on workflows whose checks are not required.
 - [ ] Heavy lanes only on ready pull requests or in the merge queue (`merge_group` trigger added); merge queue instead of "require branches to be up to date".
 - [ ] No full rerun on `main` after a merge; heavy jobs scoped to their paths inside required workflows.
@@ -402,7 +406,7 @@ Answers from adopters, generalised and with rough figures only. Each one names t
 - Reruns and extra pushes during repair loops, each a full run. Rules 1 and 10.
 - Several parallel watch loops used up the hourly API limit: polling cost quota rather than minutes, and slowed everything. Rule 9.
 
-**What fixed it.** One self-hosted runner in a virtual machine (hosted minutes to near zero, cost moved to queue time); CI on pull requests only, with a light check on `main`; `concurrency` with cancel per ref; a full local gate through a single in-order queue before any push, so CI confirms rather than finds failures; the branch brought up to date before CI with `main` held still while a required run is in flight; force-cancelling runs queued for an offline runner; one poller per run, about every two minutes. Section 1, rules 1, 3, 5 and 9, and the reboot checklist.
+**What fixed it.** One self-hosted runner in a virtual machine (hosted minutes to near zero, cost moved to queue time); CI on pull requests only, with a light check on `main`; `concurrency` with cancel per pull request; a full local gate through a single in-order queue before any push, so CI confirms rather than finds failures; the branch brought up to date before CI with `main` held still while a required run is in flight; force-cancelling runs queued for an offline runner; one poller per run, about every two minutes. Section 1, rules 1, 3, 5 and 9, and the reboot checklist.
 
 **On GitHub-hosted agents** (not used yet). The concerns, in order: every minute of a long agent loop is metered; local guards (a secrets block, per-role path rules) and their self-tests would have to be proved again in a hosted sandbox; a long full gate run in parallel by several agents bills for each run. The possible gain: a hosted agent that can commit only to its own branch is closer to a separate identity than a local agent sharing the owner's login. A first trial would be narrow and read-only, such as an independent reviewer on a frozen commit, under a hard spend cap. Section 3.
 
@@ -410,16 +414,19 @@ Answers from adopters, generalised and with rough figures only. Each one names t
 
 **What it cost.** Well over a thousand runs and several thousand runner-minutes in one week. The figures are summed run time from the runs API, not billed minutes, which round up per job and are higher. The agents' token could not read the organisation's bill, so this tally was the only spend signal; a monthly cap existed, but nobody could see the bill, so nothing warned them. Section 1, items 1 and 5.
 
-**Where the minutes went, biggest first.**
+**Where the minutes went.**
 
-- `push` and `pull_request` both triggered the same workflows on every branch: an estimated third of minutes were duplicates. Rule 3.
+- Post-merge runs on the integration and production branches, where `push` was already limited. Rule 3.
+- Per-pull-request run volume: agents open many small pull requests, and each one runs the full set. Rules 2 and 4.
 - Almost no cancelling: only a few workflows declared `concurrency`. Rule 1.
-- A documents-only repository ran a cheap lint hundreds of times a week, on both triggers, because agents open a pull request per record. Rules 2 and 3.
+- A documents-only repository ran a cheap lint hundreds of times a week, because agents open a pull request per record. Rule 2.
 - Preview and staging deploys ran on every pull request update, not only on merge. Rule 3.
 - A small scheduled probe looked cheap in summed time but bills at least one minute per job. Section 1 and rule 9.
 - Agents waited on CI by polling from the local machine: free in minutes, costly in API calls; inside Actions every waiting minute would bill. Rule 9.
 
-**What they are applying** (proposals checked against their run data, not yet proven savings): `push` only on integration and production branches; the concurrency group of rule 1 on every pull request workflow, never on production deploys; deploys on merge unless a preview is used for review; an always-run gate job for documents-only changes instead of a path filter on a required check.
+**What they measured after the change.** Cancelling superseded pull request runs plus skipping documents-only runs saved about 10% of runs; only a small share of pull request runs had actually been overtaken by a newer push. A first estimate of a third of minutes as duplicates was wrong, because the push runs it counted were post-merge runs, not feature-branch duplicates. The lesson: measure before claiming a saving, and look first at runs per pull request and post-merge runs. Two side lessons: keying `push` runs on the branch ref let a newer push cancel a queued post-merge run, and a watchdog that read only the latest conclusion reported superseded runs as failures. Rule 1.
+
+**What they are applying:** the concurrency group of rule 1 on every pull request workflow, `push` runs keyed on the run, never on production deploys; deploys on merge unless a preview is used for review; an always-run gate job for documents-only changes instead of a path filter on a required check.
 
 **On GitHub-hosted agents** (not used yet; would consider them for small, self-contained changes). The concerns, in order: production and signing credentials must never reach a coding worker, and an agent in Actions sits next to repository secrets unless the job is secret-free and a deny test proves it; agents spend much of their time waiting, which is free locally and billed in Actions, and a hung agent bills until the timeout; gates needing local state (database containers, signing material) would still run elsewhere; and unattended use needs a stall signal as good as the local one. Section 3.
 

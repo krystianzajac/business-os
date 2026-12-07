@@ -96,6 +96,10 @@ class Page(unittest.TestCase):
         self.assertIn("The comparison must fail closed.", rule_text[2])
         self.assertIn("a job skipped by its `if` condition reports success", rule_text[2])
         self.assertIn("a newer pending run replaces an older pending one", rule_text[1])
+        self.assertIn("**The trap: never key `push` runs on the branch ref.**", rule_text[1])
+        self.assertIn("**Watchdogs must know superseded from failed.**", rule_text[1])
+        self.assertIn("about 10% fewer runs", rule_text[1])
+        self.assertNotIn("a third of all minutes", self.text)
         self.assertIn("records a relationship, not current permission", rule_text[10])
         self.assertIn("Adopters must check both settings rather than assume them.", self.text)
         self.assertIn("A costed estimate before CI is switched on", self.sections["1. An Actions budget"])
@@ -159,6 +163,16 @@ class Rules(unittest.TestCase):
                 self.assertIsInstance(job.get("timeout-minutes"), int, name)
                 self.assertIn("runs-on", job, name)
         self.assertGreaterEqual(jobs_seen, 5)
+
+    def test_no_concurrency_group_is_keyed_on_the_branch_ref(self):
+        groups = []
+        for snippet in self.snippets:
+            data = parse_yaml(snippet)
+            blocks = [data.get("concurrency")] + [j.get("concurrency") for j in (data.get("jobs") or {}).values()]
+            groups += [b["group"] for b in blocks if isinstance(b, dict)]
+        self.assertGreaterEqual(len(groups), 3)
+        for g in groups:
+            self.assertNotIn("github.ref", g)
 
     def test_every_action_is_pinned_to_a_full_commit_sha(self):
         uses = [u for s in self.snippets for u in USES.findall(s)]

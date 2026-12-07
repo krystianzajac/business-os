@@ -427,6 +427,18 @@
       }
     },
     {
+      "id": "coding-6.12-candidate",
+      "type": "playbook",
+      "version": "6.12-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/coding-candidate-6.12",
+      "entry": "README.md",
+      "requires": [
+        "coding"
+      ]
+    },
+    {
       "id": "gtm-1.3-candidate",
       "type": "playbook",
       "version": "1.3-candidate",

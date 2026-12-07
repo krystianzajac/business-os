@@ -176,6 +176,22 @@ class ValidateControls(Fixture):
         p.unlink()
         self.assertRejected("core: module core/DURABLE_MEMORY.md is missing")
 
+    def _edit_core(self, change):
+        f = self.tmp / "releases.json"
+        inv = json.loads(f.read_text(encoding="utf-8"))
+        change(inv["core"])
+        f.write_text(json.dumps(inv), encoding="utf-8")
+
+    def test_omitted_core_module_entry_is_rejected(self):
+        self._edit_core(lambda c: c.pop("modules"))
+        self.assertRejected("core: v0.1.1 requires module core/DURABLE_MEMORY.md, which releases.json does not pin")
+
+    def test_unknown_core_version_or_extra_module_is_rejected(self):
+        self._edit_core(lambda c: c.update(version="0.1"))
+        self.assertRejected("core: module core/DURABLE_MEMORY.md is not part of v0.1")
+        self._edit_core(lambda c: c.update(version="0.9"))
+        self.assertRejected("core: version 0.9 has no known module list")
+
     def test_canonical_core_change_is_rejected_by_pin(self):
         p = self.tmp / "core/COMMON_ARCHITECTURE.md"
         p.write_bytes(p.read_bytes() + b"\n")

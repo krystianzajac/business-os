@@ -11,7 +11,7 @@
       "playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md"
     ],
     "modules": [
-      {"path": "core/DURABLE_MEMORY.md", "since": "0.1.1", "sha256": "e692fa5ec4da9c9f83205ffa17cac8cceb9b68704b90ac037bc6916202a3ce38"}
+      {"path": "core/DURABLE_MEMORY.md", "since": "0.1.1", "sha256": "a73848002506fba4ba148ac37a88f5efbc98ca1d64369bdab8570340f8930fc4"}
     ]
   },
   "packages": [

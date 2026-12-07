@@ -148,6 +148,10 @@ def check_package(root: Path, pkg: dict) -> list[str]:
     return errs
 
 
+# Core modules each core version must pin, no more and no fewer. A version not listed here is rejected.
+CORE_MODULES = {"0.1": set(), "0.1.1": {"core/DURABLE_MEMORY.md"}}
+
+
 def check_core(root: Path, core: dict) -> list[str]:
     errs: list[str] = []
     canon = root / core["path"]
@@ -162,6 +166,15 @@ def check_core(root: Path, core: dict) -> list[str]:
             errs.append(f"core: bundled copy {copy} is missing")
         elif sha256_file(p) != digest:
             errs.append(f"core: bundled copy {copy} differs from {core['path']}")
+    if core["version"] not in CORE_MODULES:
+        return errs + [f"core: version {core['version']} has no known module list"]
+    listed = [m["path"] for m in core.get("modules", [])]
+    for path in sorted(CORE_MODULES[core["version"]] - set(listed)):
+        errs.append(f"core: v{core['version']} requires module {path}, which releases.json does not pin")
+    for path in sorted(set(listed) - CORE_MODULES[core["version"]]):
+        errs.append(f"core: module {path} is not part of v{core['version']}")
+    if len(listed) != len(set(listed)):
+        errs.append("core: a module is pinned more than once")
     for mod in core.get("modules", []):
         p = root / mod["path"]
         if not p.is_file() or p.is_symlink():

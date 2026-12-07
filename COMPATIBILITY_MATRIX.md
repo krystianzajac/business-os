@@ -50,9 +50,9 @@ v0.1.1 adds one module, [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), pinn
 |---|---|---|
 | Coding v6.11 | Source of the rule (`OPERATIONS/DURABLE_MEMORY.md`); already consistent | None |
 | GTM v1.2, design kit v1.0 | Pin v0.1; unaffected | None |
-| Candidates | Pin the v0.2 candidate; unaffected until they re-pin | Optional, in their own reviewed change: read the module at start and map their memory text to its five points, keeping stricter local rules |
+| Candidates | Keep their v0.2 candidate pin; unaffected unless they adopt the module | Optional, in their own reviewed change: add the module as a separate pin beside the unchanged v0.2 pin, read it at start, map their memory text to its five points, keep stricter local rules. Rollback removes only the module pin |
 
-Rollback: set the core back to v0.1 in `releases.json` and remove the module and its entry. Evidence level: SPECIFIED, except the pin check, which is TESTED LOCALLY.
+Rollback for this repository: set the core back to v0.1 in `releases.json` and remove the module and its entry. The validator requires exactly the modules its version names, so a v0.1.1 inventory without the module entry fails. Evidence level: SPECIFIED, except the pin check, which is TESTED LOCALLY.
 
 ## Not in scope of this matrix
 

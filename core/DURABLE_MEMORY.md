@@ -20,7 +20,7 @@ An approved memory service may sit beside the files; see the Blueprint for the e
 
 - Additive. `COMMON_ARCHITECTURE.md` is unchanged, so its v0.1 pin and the copies bundled in GTM v1.2 and the design kit v1.0 stay valid. No released package changes.
 - Coding v6.11 already follows this rule in its own words. GTM v1.2 and the design kit pin v0.1 and need nothing.
-- Candidates may re-pin to v0.1.1 in their own reviewed change: add this file to what they read at start, map their memory text to the five points above, and keep any stricter local rule.
-- Rollback: pin v0.1 again; nothing else depends on this file.
+- Candidates keep their common architecture v0.2 candidate pin unchanged; they do not re-pin to v0.1.1. To adopt this module, a candidate's own reviewed change adds it as a separate pin (this file's path and SHA-256), adds it to what agents read at start, and maps its memory text to the five points above. Every v0.2 control stays in force, and any stricter local rule wins.
+- Rollback: for a candidate, remove only that module pin and the start-up reference; its v0.2 pin is untouched. For this repository, set the core back to v0.1 and remove the module and its entry.
 
 Evidence level: SPECIFIED.

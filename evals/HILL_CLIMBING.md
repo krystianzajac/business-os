@@ -11,6 +11,18 @@ Hill climbing means improving a playbook one small, measured change at a time, k
 
 Each scenario's `set` field says which set it belongs to. The repository holds only climbing scenarios; `check.py` rejects a held-out one here. Held-out scenarios live in a private folder outside the repository. The runner reads it with `--private-dir <folder> --set held-out`, and refuses to write held-out results inside the repository. A playbook tuned on scenarios it has seen can learn the test rather than the job. The held-out set is how we notice that.
 
+## Using the held-out set
+
+The held-out set only works while nobody can tune against it. These rules keep it that way; its content is never described here.
+
+- **Private, always.** Held-out scenarios, their ids, their text and the transcripts of runs on them stay in a private repository. They never appear in this repository, a pull request, an issue or a published summary.
+- **Kept away from the climb.** No held-out scenario is run, read or quoted during a climbing round, and the climbing agents are not given the private folder.
+- **Leak check.** Before every climbing round, and before any eval results are published, a private check fails if any held-out id, or any passage of held-out text, appears in this repository (every file and every commit) or in a hill-climbing run's transcripts and results. A failed check stops the round.
+- **Run once, at the end.** Only for the final judgement in step 7: the original and the climbed playbook, the same agent, model, samples and `--today` as the climb, results written outside this repository.
+- **Where it runs.** Only in the separate `evals` account, one run at a time. A usage limit stops the run; it is not retried around.
+- **What is published.** Pass, task-failure and safety-failure counts per department and arm. No scenario names, ids, text or transcripts.
+- **Burned when seen.** If a held-out scenario leaks, or a change is made because of how the agent did on one, that scenario no longer counts. It is retired and replaced before the next judgement.
+
 ## The loop
 
 1. **Baseline.** Run the climbing set with the current playbook. Use several samples per case (at least 3) with the same agent, model and `--today`.
@@ -35,7 +47,9 @@ Each scenario's `set` field says which set it belongs to. The repository holds o
 
 - The deterministic graders match patterns; a climber can learn the words the graders look for. That is one more reason the final judgement uses the held-out set, and why failures are read, not only counted.
 - One vendor's agent so far. A change that helps Claude may not help others; a Codex adapter is needed before claiming more.
-- The held-out set does not exist yet; the trial cannot finish until it does.
+- The final held-out cases must be written by an agent from a different vendor from the climber. A review cannot change who wrote a case, so a set drafted by the climber's own vendor is kept for rehearsal only and never counts for the final judgement.
+- Any held-out case that is exposed is retired and replaced before the next judgement.
+- The leak check matches ids and exact passages; it would miss a paraphrase.
 
 ## Log
 

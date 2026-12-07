@@ -2,6 +2,10 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Unreleased - common architecture v0.1.1 (proposed)
+
+Adds [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), the durable-memory rule for every department, lifted from Coding v6.11 `OPERATIONS/DURABLE_MEMORY.md`. Additive: `core/COMMON_ARCHITECTURE.md` and its v0.1 pin are unchanged, so GTM v1.2 and the design kit v1.0 need nothing. `releases.json` pins the new module by SHA-256 and `scripts/validate.py` checks it. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v011). No package is released by this change.
+
 ## 5 December 2026 - first releases
 
 | Package | Version | Tag | Files |

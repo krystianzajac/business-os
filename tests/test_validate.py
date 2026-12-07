@@ -67,7 +67,7 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1"):
+        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1.1"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
@@ -168,6 +168,13 @@ class ValidateControls(Fixture):
         p = self.tmp / "playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md"
         p.write_bytes(p.read_bytes().replace(b"v0.1", b"v0.2", 1))
         self.assertRejected("core: bundled copy playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md differs")
+
+    def test_core_module_change_is_rejected_by_pin(self):
+        p = self.tmp / "core/DURABLE_MEMORY.md"
+        p.write_bytes(p.read_bytes() + b" ")
+        self.assertRejected("core: module core/DURABLE_MEMORY.md does not match its pinned SHA-256")
+        p.unlink()
+        self.assertRejected("core: module core/DURABLE_MEMORY.md is missing")
 
     def test_canonical_core_change_is_rejected_by_pin(self):
         p = self.tmp / "core/COMMON_ARCHITECTURE.md"

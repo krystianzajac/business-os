@@ -42,6 +42,18 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Common architecture v0.1.1
+
+v0.1.1 adds one module, [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), pinned by its own SHA-256 in `releases.json` and checked in CI. `core/COMMON_ARCHITECTURE.md` is unchanged, so every v0.1 pin and bundled copy stays valid.
+
+| Package | Effect of v0.1.1 | Migration |
+|---|---|---|
+| Coding v6.11 | Source of the rule (`OPERATIONS/DURABLE_MEMORY.md`); already consistent | None |
+| GTM v1.2, design kit v1.0 | Pin v0.1; unaffected | None |
+| Candidates | Pin the v0.2 candidate; unaffected until they re-pin | Optional, in their own reviewed change: read the module at start and map their memory text to its five points, keeping stricter local rules |
+
+Rollback: set the core back to v0.1 in `releases.json` and remove the module and its entry. Evidence level: SPECIFIED, except the pin check, which is TESTED LOCALLY.
+
 ## Not in scope of this matrix
 
 Live transport, authentication between playbooks, shared budget enforcement and any runtime are not implemented anywhere in this repository. Compatibility here means the texts agree, not that two running teams interoperate.

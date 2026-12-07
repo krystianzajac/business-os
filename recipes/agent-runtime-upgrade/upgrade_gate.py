@@ -85,6 +85,29 @@ def folder_error(value: object) -> str | None:
     return None if stat.S_ISDIR(st.st_mode) else "is not a folder (a link to one does not count)"
 
 
+def child_name_error(value: object) -> str | None:
+    """A plain relative name for something strictly inside a folder: a non-blank string, no NUL or other
+    control character, not absolute, already normalised, at least one part, and no '.' or '..' part."""
+    if not isinstance(value, str) or not value.strip():
+        return "not a name"
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return "holds a control character"
+    if value.startswith("/"):
+        return "an absolute path, not a name inside the checkpoint"
+    parts = PurePosixPath(value).parts
+    if not parts or str(PurePosixPath(value)) != value or any(x in (".", "..") for x in parts):
+        return "not a plain relative name inside the checkpoint"
+    return None
+
+
+def strict_child(root: str, name: str) -> str | None:
+    """The resolved path of root/name when it lies strictly inside root (never root itself); otherwise None."""
+    resolved = os.path.realpath(os.path.join(root, name))
+    if resolved == root or os.path.commonpath([resolved, root]) != root:
+        return None
+    return resolved
+
+
 def reading_error(name: str, value: object) -> str | None:
     if name in EXECUTABLES:
         return executable_error(value)
@@ -146,19 +169,20 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
             errs.append("R4 checkpoint is not outside the installation")
     for k, kind in CHECKPOINT.items():
         v = c.get(k)
-        if not (isinstance(v, str) and v.strip()) or v.startswith("/") or ".." in PurePosixPath(v).parts or str(PurePosixPath(v)) != v:
-            errs.append(f"R4 checkpoint lacks {k}: not a plain relative name inside the checkpoint")
+        bad = child_name_error(v)
+        if bad:
+            errs.append(f"R4 checkpoint lacks {k}: {bad}")
             continue
         if root is None:
             continue
         p = os.path.join(root, v)
         try:
             st = os.lstat(p)
-        except OSError:
+        except (OSError, ValueError):
             errs.append(f"R4 checkpoint lacks {k}: not found")
             continue
-        if stat.S_ISLNK(st.st_mode) or os.path.commonpath([os.path.realpath(p), root]) != root:
-            errs.append(f"R4 checkpoint lacks {k}: a link, which may lead outside the checkpoint")
+        if stat.S_ISLNK(st.st_mode) or strict_child(root, v) is None:
+            errs.append(f"R4 checkpoint lacks {k}: a link, which may lead outside the checkpoint, or not strictly inside it")
         elif not (stat.S_ISREG(st.st_mode) if kind == "file" else stat.S_ISDIR(st.st_mode)):
             errs.append(f"R4 checkpoint lacks {k}: not a {kind}")
     if c.get("verified") is not True:
@@ -235,11 +259,22 @@ def evaluate(rec: dict) -> list[str]:
     def part(key):
         v = rec.get(key)
         return v if isinstance(v, dict) else {}
-    return (preflight(part("topology")) + handoff(part("handoff"))
-            + checkpoint(part("checkpoint"), rec.get("install_path"))
-            + migration_gate(part("migration"))
-            + verifier(part("verifier"), rec.get("old_process_stopped_at"))
-            + read_back(part("read_back"), rec.get("upgrade_started_at"), part("expected")))
+    stages = (
+        ("R1", lambda: preflight(part("topology"))),
+        ("R2", lambda: handoff(part("handoff"))),
+        ("R4", lambda: checkpoint(part("checkpoint"), rec.get("install_path"))),
+        ("R3", lambda: migration_gate(part("migration"))),
+        ("R6", lambda: verifier(part("verifier"), rec.get("old_process_stopped_at"))),
+        ("R5", lambda: read_back(part("read_back"), rec.get("upgrade_started_at"), part("expected"))),
+    )
+    errs: list[str] = []
+    for label, stage in stages:
+        # A malformed reading is a failed reading: it never cuts off the rest of the report.
+        try:
+            errs += stage()
+        except Exception as e:  # noqa: BLE001
+            errs.append(f"{label} could not be checked: a reading is malformed ({type(e).__name__})")
+    return errs
 
 
 def main(argv: list[str]) -> int:

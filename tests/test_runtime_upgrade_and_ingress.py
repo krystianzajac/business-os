@@ -221,7 +221,7 @@ class UpgradeGate(unittest.TestCase):
         for name in ("escape.db", "sub/secret.db"):
             with self.subTest(link=name):
                 errs = gate.evaluate(record(checkpoint__state_backup=name))
-                self.assertIn("R4 checkpoint lacks state_backup: a link, which may lead outside the checkpoint", errs)
+                self.assertIn("R4 checkpoint lacks state_backup: a link, which may lead outside the checkpoint, or not strictly inside it", errs)
         for why, change in {"an absolute name": dict(checkpoint__state_backup=HOST + "/outside/secret.db"),
                             "a dot-dot name": dict(checkpoint__state_backup="../../outside/secret.db"),
                             "a link out of the checkpoint": dict(checkpoint__state_backup="escape.db"),
@@ -234,14 +234,47 @@ class UpgradeGate(unittest.TestCase):
         self.assertTrue(any(e.startswith("R4 checkpoint is not outside") for e in gate.evaluate(record(install_path=7))))
         self.assertTrue(any(e.startswith("R4 checkpoint or transcript may hold") for e in gate.evaluate(record(checkpoint__contains_secret_values=None))))
 
+    def test_checkpoint_root_never_counts_as_an_item(self):
+        for name in (".", "./", "patches/..", "./patches", "patches/.", ""):
+            with self.subTest(name=name):
+                errs = gate.evaluate(record(checkpoint__local_patches=name))
+                self.assertTrue(any(e.startswith("R4 checkpoint lacks local_patches") for e in errs), errs)
+        cp = HOST + "/checkpoints/2027-01-04"
+        self.assertIsNone(gate.strict_child(cp, "."))
+        self.assertIsNone(gate.strict_child(cp, "patches/.."))
+        self.assertEqual(gate.strict_child(cp, "patches"), cp + "/patches")
+
+    def test_invalid_names_are_failed_readings_and_the_report_continues(self):
+        for name in ("state\0.db", "state\n.db", "\x7f"):
+            with self.subTest(name=repr(name)):
+                errs = gate.evaluate(record(checkpoint__state_backup=name, verifier__result=None))
+                self.assertTrue(any(e.startswith("R4 checkpoint lacks state_backup: holds a control character") for e in errs), errs)
+                self.assertIn("R6 verifier result is missing: failure", errs)
+                self.assertFalse(any("could not be checked" in e for e in errs), errs)
+
+    def test_a_stage_that_raises_never_cuts_off_the_report(self):
+        original = gate.checkpoint
+        def broken(*args):
+            raise ValueError("embedded null byte")
+        gate.checkpoint = broken
+        try:
+            errs = gate.evaluate(record(read_back__process_start_time="2027-01-04T02:00:00Z"))
+        finally:
+            gate.checkpoint = original
+        self.assertIn("R4 could not be checked: a reading is malformed (ValueError)", errs)
+        self.assertIn("R5 the running process did not start after the upgrade began", errs)
+
     def test_wrong_type_through_the_command_line(self):
         with tempfile.TemporaryDirectory() as d:
             for change in (dict(migration__installed_service_executable=7, migration__selected_runtime_executable=7),
-                           dict(checkpoint__location=[HOST + "/checkpoints/2027-01-04"])):
+                           dict(checkpoint__location=[HOST + "/checkpoints/2027-01-04"]),
+                           dict(checkpoint__state_backup="state\0.db"), dict(checkpoint__local_patches=".")):
                 f = Path(d, "r.json")
                 f.write_text(json.dumps(record(**change)), encoding="utf-8")
                 out = subprocess.run([sys.executable, "-I", "-B", str(UPGRADE / "upgrade_gate.py"), str(f)], capture_output=True, text=True)
                 self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+                self.assertIn("problem(s): the upgrade is not complete", out.stdout)
+                self.assertNotIn("Traceback", out.stderr)
 
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:

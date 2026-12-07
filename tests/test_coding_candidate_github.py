@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import json
 import re
+import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -186,6 +188,94 @@ class Rules(unittest.TestCase):
                        "cache:", "fail-fast",
                        "timeout-minutes", "workflow_run", "collaborators/", "--max-turns", "queue: max", "set -euo pipefail"):
             self.assertIn(needle, joined, needle)
+
+
+class Rule2ChangedPaths(unittest.TestCase):
+    """Runs rule 2's own diff script in a throwaway Git repository: renames, non-ASCII names, failure, other events."""
+
+    @classmethod
+    def setUpClass(cls):
+        body = dict(rules(PAGE.read_text(encoding="utf-8")))[2]
+        steps = parse_yaml(FENCE.findall(body)[0])["jobs"]["changes"]["steps"]
+        cls.script = next(s["run"] for s in steps if s.get("id") == "diff")
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="rule2-"))
+        self.repo = self.tmp / "repo"
+        self.repo.mkdir()
+        self.env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(self.tmp), "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C", "RUNNER_TEMP": str(self.tmp)}
+        self.git("init", "-q")
+        self.write("apps/web/page.ts", "a\n")
+        self.write("docs/guide.md", "a\n")
+        self.commit()
+        self.base = self.git("rev-parse", "HEAD").strip()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def git(self, *args):
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=self.repo,
+                              env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def write(self, rel, text):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "change")
+
+    def run_script(self, event="pull_request", base=None):
+        out = self.tmp / "output"
+        out.write_text("", encoding="utf-8")
+        env = dict(self.env, EVENT=event, PR_BASE=self.base if base is None else base, QUEUE_BASE="",
+                   GITHUB_OUTPUT=str(out))
+        done = subprocess.run(["bash", "-c", self.script], cwd=self.repo, env=env, capture_output=True, text=True,
+                              timeout=60)
+        return done.returncode, out.read_text(encoding="utf-8").strip()
+
+    def test_a_documents_only_change_skips_the_web_tests(self):
+        self.write("docs/guide.md", "b\n")
+        self.commit()
+        self.assertEqual(self.run_script(), (0, "web=false"))
+
+    def test_a_change_in_the_watched_folder_runs_the_web_tests(self):
+        self.write("apps/web/page.ts", "b\n")
+        self.commit()
+        self.assertEqual(self.run_script(), (0, "web=true"))
+
+    def test_a_file_moved_out_of_the_watched_folder_runs_the_web_tests(self):
+        (self.repo / "lib").mkdir(exist_ok=True)
+        self.git("mv", "apps/web/page.ts", "lib/page.ts")
+        self.commit()
+        renamed = self.git("diff", "--name-only", "-M", self.base, "HEAD").split()
+        self.assertEqual(renamed, ["lib/page.ts"], "control: plain rename detection hides the old path")
+        self.assertEqual(self.run_script(), (0, "web=true"))
+
+    def test_a_non_ascii_path_in_the_watched_folder_runs_the_web_tests(self):
+        self.write("apps/web/zażółć.ts", "a\n")
+        self.commit()
+        quoted = self.git("diff", "--name-only", self.base, "HEAD").strip()
+        self.assertTrue(quoted.startswith('"'), "control: Git quotes the name by default: %r" % quoted)
+        self.assertEqual(self.run_script(), (0, "web=true"))
+
+    def test_an_unreadable_comparison_fails_instead_of_skipping(self):
+        code, output = self.run_script(base="0" * 40)
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("web=false", output)
+
+    def test_an_empty_base_fails_instead_of_skipping(self):
+        code, output = self.run_script(base="")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(output, "")
+
+    def test_an_event_without_a_known_base_runs_everything(self):
+        for event in ("push", "workflow_dispatch"):
+            self.assertEqual(self.run_script(event=event), (0, "web=true"), event)
 
 
 class ParserNegativeControls(unittest.TestCase):

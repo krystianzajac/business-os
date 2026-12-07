@@ -59,7 +59,7 @@ jobs:
 
 A change that touches only documentation should not start the browser lane. But a workflow skipped by a path filter (`paths`, `paths-ignore`) leaves its required checks "Pending", which blocks the pull request, so use workflow path filters only on workflows whose checks are not required. [S5] For required checks, keep the workflow running and scope the heavy jobs inside it: a small job lists the changed paths, each heavy job runs only when its paths changed, and one final gate job, which always runs, is the required check.
 
-The comparison must fail closed. The diff runs on its own and must succeed before anything is matched; an event without a known base (a `push`, a manual run) runs everything. A failed `changes` job would make its dependent jobs skip, and a job skipped by its `if` condition reports success [S5], so the gate checks every result itself: it passes only when `changes` succeeded and each heavy job either succeeded or was skipped because its paths did not change. A repository that holds only documents or records needs the same care: at one adopter, agents opened a pull request for every record and a cheap lint ran hundreds of times a week on both triggers. Scope only where a job truly cannot be affected: shared files such as lockfiles and CI configuration start everything. Risk judged from the changed paths may set review depth; it never removes tests the change could break.
+The comparison must fail closed. The diff runs on its own and must succeed before anything is matched. It lists both sides of every rename (`--no-renames` reports a move as a deletion plus an addition, so a file moved out of a watched folder still counts) and writes raw, unquoted names (`-z` with `core.quotepath=false`), so a non-ASCII or unusual path is matched as it is; a matcher error stops the job rather than reading as "no match"; an event without a known base (a `push`, a manual run) runs everything. A failed `changes` job would make its dependent jobs skip, and a job skipped by its `if` condition reports success [S5], so the gate checks every result itself: it passes only when `changes` succeeded and each heavy job either succeeded or was skipped because its paths did not change. A repository that holds only documents or records needs the same care: at one adopter, agents opened a pull request for every record and a cheap lint ran hundreds of times a week on both triggers. Scope only where a job truly cannot be affected: shared files such as lockfiles and CI configuration start everything. Risk judged from the changed paths may set review depth; it never removes tests the change could break.
 
 ```yaml
 jobs:
@@ -86,12 +86,15 @@ jobs:
             *) echo "web=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
           esac
           test -n "$BASE"
-          git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed.txt"
-          if grep -qE '^(apps/web/|packages/ui/|package-lock\.json|\.github/)' "$RUNNER_TEMP/changed.txt"; then
-            echo "web=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "web=false" >> "$GITHUB_OUTPUT"
-          fi
+          git -c core.quotepath=false diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/changed.z"
+          tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+          rc=0
+          grep -qE '^(apps/web/|packages/ui/|package-lock\.json|\.github/)' "$RUNNER_TEMP/changed.txt" || rc=$?
+          case "$rc" in
+            0) echo "web=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "web=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
   web-e2e:
     needs: changes
     if: needs.changes.outputs.web == 'true'

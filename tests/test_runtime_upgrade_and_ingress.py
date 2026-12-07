@@ -298,12 +298,21 @@ class UpgradeGate(unittest.TestCase):
         self.case_variant_cases()
 
     def test_case_variant_on_a_simulated_case_insensitive_volume(self):
-        real_stat = os.stat
+        real_stat, listdir = os.stat, os.listdir
         prefix = HOST + "/"
         def folded(path, *args, **kwargs):
+            """Like a case-insensitive volume: each name under the fixture matches the entry that exists with the
+            same letters in any case, and keeps its own spelling where no entry matches."""
             s = os.fspath(path)
             if s.startswith(prefix):
-                s = prefix + s[len(prefix):].lower()
+                here = HOST
+                for part in s[len(prefix):].split("/"):
+                    try:
+                        found = [e for e in listdir(here) if e.casefold() == part.casefold()]
+                    except OSError:
+                        found = []
+                    here = os.path.join(here, found[0] if found else part)
+                s = here
             return real_stat(s, *args, **kwargs)
         os.stat = folded
         try:

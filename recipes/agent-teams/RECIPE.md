@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-teams`, v0.2, candidate (draft, not approved) |
+| ID, revision, status | `agent-teams`, v0.3, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -46,6 +46,7 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 4. **Health check:** flag teammates that are stalled, idle with unread messages, or in progress after work stopped. An agent may not wake when a background job it started finishes: watch the job's output file directly and nudge the agent, rather than waiting for its message.
 5. **Single writer:** one lead commits, merges and deploys; teammates propose. This keeps attribution and branch protection meaningful.
 6. **Lead availability:** the lead answers humans at any time and keeps the queue moving; conversation is never a reason for the team to idle.
+6a. **Answers that may not have landed:** when an agent answers a person's non-trivial question and judges the answer may not have reached them (it came slowly, they moved on or went quiet without reacting, it was long or buried, or it was a busy stretch), it logs the question in the person's own words and a short answer as one unseen-answer record (Business Connect `schema/v0.1`, `unseen-answer.schema.json`) where the person's dashboard reads it. Never log a trivial answer or one the person clearly acknowledged. When the person reacts to it, the agent records the new state.
 7. **Outcomes, not activity:** report accepted results, evidence and blockers.
 8. **Resume risk:** if a session is resumed or compacted, check which teammates still exist before relying on them.
 
@@ -56,6 +57,7 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 - [ ] Devil's advocate engaged during build, peer to peer; verifier only on the frozen commit and never in contact with the implementer
 - [ ] Verdicts and rulings written to files before messages; claims carry done-marker paths
 - [ ] Done markers and a health check in place
+- [ ] Only non-trivial answers that may not have landed were logged as unseen answers; none trivial or clearly acknowledged
 - [ ] Only the lead committed, merged or deployed
 - [ ] Teammates retired after acceptance; cost recorded against output
 

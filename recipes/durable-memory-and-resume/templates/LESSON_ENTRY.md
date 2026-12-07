@@ -1,6 +1,9 @@
 # Lesson: [short problem or improvement]
 
 - **Scope, owner, date:** [function; accountable owner; YYYY-MM-DD]
+- **Type:** [one-off (this item only) or durable (standing rule)]
+- **Scope and effective date:** [for durable rules: where it applies and from when]
+- **Supersedes:** [the earlier rule or lesson it replaces, or "none"]
 - **Trigger and evidence:** [record ID, case, failed check, cost record; anonymised]
 - **What happened and impact:** [observable facts, not motives]
 - **Root cause:** [confirmed, or clearly labelled hypothesis; alternatives ruled out]

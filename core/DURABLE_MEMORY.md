@@ -5,7 +5,7 @@ Status: shared rule for every department's agents; not an installed runtime or g
 ## The rule
 
 1. **A small index of current facts.** Memory is a short index, read at every start, of facts that are true now. It is not a transcript.
-2. **One fact per file.** Each fact file records its source, the date it was last verified, and which earlier fact it supersedes. Retire an obsolete fact; do not append a contradicting one.
+2. **One fact per file.** Each fact file records its source, the date it was last verified, and which earlier fact it supersedes. Retire an obsolete fact; do not append a contradicting one. Each correction or lesson is classed one-off (it stays on its own item) or durable (a standing rule, recorded with its scope, effective date and what it supersedes, or "none").
 3. **Memory is never authority.** A memory file grants no permission, budget, release right or approval. Protected owner decisions live outside agent-writable memory.
 4. **The authenticated source wins.** At start, reconcile the index with the authoritative records and systems before acting. Where memory and an authenticated source disagree, the source wins and the memory is corrected.
 5. **No customer data in memory.** Point to the authoritative record instead. Company-specific identifiers and internal incidents stay in that company's private workspace.

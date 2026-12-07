@@ -4,7 +4,7 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 ## Unreleased - common architecture v0.1.1 (proposed)
 
-Adds [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), the durable-memory rule for every department, lifted from Coding v6.11 `OPERATIONS/DURABLE_MEMORY.md`. Additive: `core/COMMON_ARCHITECTURE.md` and its v0.1 pin are unchanged, so GTM v1.2 and the design kit v1.0 need nothing. `releases.json` pins the new module by SHA-256 and `scripts/validate.py` checks it. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v011). No package is released by this change.
+Adds [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), the durable-memory rule for every department, lifted from Coding v6.11 `OPERATIONS/DURABLE_MEMORY.md`. From adopter feedback, each correction or lesson is classed one-off or durable, with scope, effective date and supersession; the recipe's lesson template gains the same three fields. Additive: `core/COMMON_ARCHITECTURE.md` and its v0.1 pin are unchanged, so GTM v1.2 and the design kit v1.0 need nothing. `releases.json` pins the new module by SHA-256 and `scripts/validate.py` checks it. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v011). No package is released by this change.
 
 ## 5 December 2026 - first releases
 

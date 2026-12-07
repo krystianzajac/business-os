@@ -8,7 +8,9 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,27 +34,52 @@ def load(path: Path):
 gate = load(UPGRADE / "upgrade_gate.py")
 ingress = load(TEAMS / "ingress_policy.py")
 
-GOOD = {
-    "install_path": "/srv/agent/app",
+TEMPLATE = {
+    "install_path": "@HOST@/agent/app",
     "upgrade_started_at": "2027-01-04T03:00:00Z",
     "old_process_stopped_at": "2027-01-04T03:10:00Z",
     "topology": {"agent_reported_supervisor": "system-service", "supervisor_domain": "system-service",
-                 "service_identity": "agent.gateway", "process_owner": "agent", "executable": "/srv/agent/venv-2/bin/python",
+                 "service_identity": "agent.gateway", "process_owner": "agent", "executable": "@HOST@/agent/venv-2/bin/python",
                  "environment_source": "service definition", "restart_command": "service manager restart",
                  "restart_command_domain": "system-service", "boot_behaviour": "starts at boot without a login"},
     "handoff": {"mechanism": "supervisor action", "survives_old_process": True, "needs_old_agent_turn": False},
-    "checkpoint": {"location": "/srv/checkpoints/2027-01-04", "source_bundle": "repo.bundle", "local_patches": "patches/",
-                   "state_backup": "state.db.backup", "migration_notes": "NOTES.md", "checksums": "SHA256SUMS", "verified": True},
-    "migration": {"installed_service_executable": "/srv/agent/venv-2/bin/python", "selected_runtime_executable": "/srv/agent/venv-2/bin/python",
+    "checkpoint": {"location": "@HOST@/checkpoints/2027-01-04", "source_bundle": "repo.bundle", "local_patches": "patches",
+                   "state_backup": "state.db.backup", "migration_notes": "NOTES.md", "checksums": "SHA256SUMS", "verified": True,
+                   "contains_secret_values": False},
+    "migration": {"installed_service_executable": "@HOST@/agent/venv-2/bin/python", "selected_runtime_executable": "@HOST@/agent/venv-2/bin/python",
                   "installed_service_environment": "env-2", "selected_runtime_environment": "env-2",
                   "config_schema_valid": True, "boot_credentials_readable": True, "selected_runtime_version": "2.0",
                   "adapters": {"chat": {"declared_fields": ["thread", "mention"], "emitted_fields": ["thread", "mention"], "tested_against": "2.0"}}},
     "verifier": {"scheduled_at": "2027-01-04T03:05:00Z", "persisted": True, "runs_in_old_process": False, "result": "healthy"},
     "expected": {"runtime_version": "2.0", "repository_commit": "abc1234"},
-    "read_back": {"process_id": 4242, "process_start_time": "2027-01-04T03:11:00Z", "executable": "/srv/agent/venv-2/bin/python",
+    "read_back": {"process_id": 4242, "process_start_time": "2027-01-04T03:11:00Z", "executable": "@HOST@/agent/venv-2/bin/python",
                   "runtime_version": "2.0", "supervisor_state": "running", "platform_connections": ["chat: connected"],
-                  "scheduled_jobs": ["daily summary"], "repository_commit": "abc1234", "rollback_artefacts": "/srv/checkpoints/2027-01-04"},
+                  "scheduled_jobs": ["daily summary"], "repository_commit": "abc1234", "rollback_artefacts": "@HOST@/checkpoints/2027-01-04"},
 }
+
+HOST = ""
+GOOD: dict = {}
+
+
+def setUpModule():
+    """A synthetic host tree: an installation, two runtimes and a checkpoint with each item of its kind."""
+    global HOST, GOOD
+    HOST = os.path.realpath(tempfile.mkdtemp(prefix="upgrade-gate-"))
+    for d in ("agent/app/backup", "agent/venv-1/bin", "agent/venv-2/bin", "checkpoints/2027-01-04/patches", "outside"):
+        os.makedirs(os.path.join(HOST, d))
+    for f in ("agent/venv-1/bin/python", "agent/venv-2/bin/python"):
+        Path(HOST, f).write_text("#!/bin/sh\n", encoding="utf-8")
+        os.chmod(os.path.join(HOST, f), 0o755)
+    for f in ("repo.bundle", "state.db.backup", "NOTES.md", "SHA256SUMS"):
+        Path(HOST, "checkpoints/2027-01-04", f).write_text("x", encoding="utf-8")
+    Path(HOST, "outside/secret.db").write_text("x", encoding="utf-8")
+    Path(HOST, "agent/notes.txt").write_text("x", encoding="utf-8")
+    GOOD = json.loads(json.dumps(TEMPLATE).replace("@HOST@", HOST))
+
+
+def tearDownModule():
+    shutil.rmtree(HOST, ignore_errors=True)
+
 
 
 def record(**changes):
@@ -80,7 +107,7 @@ class UpgradeGate(unittest.TestCase):
         self.assertTrue(any("R1 conflict" in e and "no restart path selected" in e for e in errs), errs)
 
     def test_u1_unknown_topology_fact_is_refused(self):
-        self.assertIn("R1 boot_behaviour unknown", gate.evaluate(record(topology__boot_behaviour=None)))
+        self.assertTrue(any(e.startswith("R1 boot_behaviour unknown") for e in gate.evaluate(record(topology__boot_behaviour=None))))
 
     def test_u1_restart_command_for_another_domain_is_refused(self):
         errs = gate.evaluate(record(topology__restart_command_domain="user-service"))
@@ -91,7 +118,7 @@ class UpgradeGate(unittest.TestCase):
         self.assertEqual(len([e for e in errs if e.startswith("R2")]), 2, errs)
 
     def test_u3_service_still_names_the_old_interpreter(self):
-        errs = gate.evaluate(record(migration__installed_service_executable="/srv/agent/venv-1/bin/python"))
+        errs = gate.evaluate(record(migration__installed_service_executable=HOST + "/agent/venv-1/bin/python"))
         self.assertTrue(any(e.startswith("R3 the installed service still names") for e in errs), errs)
 
     def test_u3_undeclared_adapter_field_fails_before_deployment(self):
@@ -103,16 +130,16 @@ class UpgradeGate(unittest.TestCase):
         self.assertIn("R3 adapter chat has no contract test at the selected version", errs)
 
     def test_u4_checkpoint_inside_the_installation_or_unverified(self):
-        errs = gate.evaluate(record(checkpoint__location="/srv/agent/app/backup", checkpoint__verified=False, checkpoint__local_patches=None))
+        errs = gate.evaluate(record(checkpoint__location=HOST + "/agent/app/backup", checkpoint__verified=False, checkpoint__local_patches=None))
         for words in ("R4 checkpoint is not outside the installation", "R4 checkpoint checksums not verified", "R4 checkpoint lacks local_patches"):
-            self.assertIn(words, errs)
+            self.assertTrue(any(e.startswith(words) for e in errs), (words, errs))
 
     def test_u5_installer_success_with_an_old_process_is_incomplete(self):
         errs = gate.evaluate(record(read_back__process_start_time="2027-01-04T02:00:00Z"))
         self.assertIn("R5 the running process did not start after the upgrade began", errs)
 
     def test_u5_missing_item_needs_a_named_exception(self):
-        self.assertIn("R5 scheduled_jobs not read back and no exception named", gate.evaluate(record(read_back__scheduled_jobs=None)))
+        self.assertTrue(any(e.startswith("R5 scheduled_jobs not read back and no exception named") for e in gate.evaluate(record(read_back__scheduled_jobs=None))))
         self.assertEqual(gate.evaluate(record(read_back__scheduled_jobs=None, read_back__exceptions={"scheduled_jobs": "none configured"})), [])
 
     def test_u5_wrong_version_read_back(self):
@@ -153,9 +180,68 @@ class UpgradeGate(unittest.TestCase):
                     errs = gate.evaluate(record(**change))
                     self.assertTrue(any(e.startswith(words) for e in errs), (words, errs))
 
-    def test_usable_readings(self):
+    def test_readings_are_field_specific(self):
         self.assertEqual([gate.usable(v) for v in ("x", 7, ["a"], " ", True, 0, None, 1.0, {"a": 1})],
-                         [True, True, True, False, False, False, False, False, False])
+                         [True, False, False, False, False, False, False, False, False])
+        self.assertEqual([gate.usable(v, "process_id") for v in (4242, "4242", True, 0, -1, 1.0)], [True, False, False, False, False, False])
+        self.assertEqual([gate.usable(v, "scheduled_jobs") for v in (["a"], [], ["a", " "], "a", [1])], [True, False, False, False, False])
+
+    def test_wrong_type_executables_fail_through_evaluate(self):
+        bad = {"an integer": 7, "a list": [HOST + "/agent/venv-2/bin/python"], "a boolean": True,
+               "a relative path": "agent/venv-2/bin/python", "a dot-dot path": HOST + "/agent/venv-2/../venv-2/bin/python",
+               "a trailing slash": HOST + "/agent/venv-2/bin/python/", "a folder": HOST + "/agent/venv-2/bin",
+               "a missing file": HOST + "/agent/venv-3/bin/python", "a non-executable file": HOST + "/agent/notes.txt"}
+        for why, value in bad.items():
+            with self.subTest(why):
+                both = gate.evaluate(record(migration__installed_service_executable=value, migration__selected_runtime_executable=value))
+                self.assertTrue(any(e.startswith("R3 the installed service still names") for e in both), both)
+                self.assertTrue(any(e.startswith("R1 executable unknown or invalid") for e in gate.evaluate(record(topology__executable=value))))
+                self.assertTrue(any(e.startswith("R5 executable not read back") for e in gate.evaluate(record(read_back__executable=value))))
+
+    def test_executable_reached_through_a_link_to_a_real_file_is_accepted(self):
+        link = HOST + "/agent/venv-2/bin/python3"
+        if not os.path.lexists(link):
+            os.symlink(HOST + "/agent/venv-2/bin/python", link)
+        self.assertEqual(gate.evaluate(record(migration__installed_service_executable=link, migration__selected_runtime_executable=link)), [])
+
+    def test_wrong_type_or_escaping_checkpoint_fails_through_evaluate(self):
+        link_dir = HOST + "/checkpoint-link"
+        if not os.path.lexists(link_dir):
+            os.symlink(HOST + "/checkpoints/2027-01-04", link_dir)
+        for why, value in {"an integer": 7, "a list": [HOST + "/checkpoints/2027-01-04"], "a relative path": "checkpoints/2027-01-04",
+                           "a file": HOST + "/agent/notes.txt", "a link to a folder": link_dir, "missing": HOST + "/nowhere"}.items():
+            with self.subTest(location=why):
+                self.assertTrue(any(e.startswith("R4 checkpoint is not outside the installation") for e in gate.evaluate(record(checkpoint__location=value))))
+        cp = HOST + "/checkpoints/2027-01-04"
+        escape = cp + "/escape.db"
+        if not os.path.lexists(escape):
+            os.symlink(HOST + "/outside/secret.db", escape)
+        if not os.path.lexists(cp + "/sub"):
+            os.symlink(HOST + "/outside", cp + "/sub")
+        for name in ("escape.db", "sub/secret.db"):
+            with self.subTest(link=name):
+                errs = gate.evaluate(record(checkpoint__state_backup=name))
+                self.assertIn("R4 checkpoint lacks state_backup: a link, which may lead outside the checkpoint", errs)
+        for why, change in {"an absolute name": dict(checkpoint__state_backup=HOST + "/outside/secret.db"),
+                            "a dot-dot name": dict(checkpoint__state_backup="../../outside/secret.db"),
+                            "a link out of the checkpoint": dict(checkpoint__state_backup="escape.db"),
+                            "a file where a folder belongs": dict(checkpoint__local_patches="NOTES.md"),
+                            "a folder where a file belongs": dict(checkpoint__state_backup="patches"),
+                            "an integer": dict(checkpoint__state_backup=7), "a list": dict(checkpoint__state_backup=["state.db.backup"])}.items():
+            with self.subTest(item=why):
+                errs = gate.evaluate(record(**change))
+                self.assertTrue(any(e.startswith("R4 checkpoint lacks") for e in errs), errs)
+        self.assertTrue(any(e.startswith("R4 checkpoint is not outside") for e in gate.evaluate(record(install_path=7))))
+        self.assertTrue(any(e.startswith("R4 checkpoint or transcript may hold") for e in gate.evaluate(record(checkpoint__contains_secret_values=None))))
+
+    def test_wrong_type_through_the_command_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            for change in (dict(migration__installed_service_executable=7, migration__selected_runtime_executable=7),
+                           dict(checkpoint__location=[HOST + "/checkpoints/2027-01-04"])):
+                f = Path(d, "r.json")
+                f.write_text(json.dumps(record(**change)), encoding="utf-8")
+                out = subprocess.run([sys.executable, "-I", "-B", str(UPGRADE / "upgrade_gate.py"), str(f)], capture_output=True, text=True)
+                self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
 
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:

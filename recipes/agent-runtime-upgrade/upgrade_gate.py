@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Reference gate for the agent-runtime-upgrade recipe (steps 1 to 5 and 7).
 
-Reads one JSON record of what was observed on the host and reports every problem.
-Standard library only; it reads nothing else, writes nothing and needs no credentials.
-It proves the record is consistent, not that the record is true.
+Reads one JSON record of what was observed on the host, checks each reading against its field's type,
+looks at the paths the record names on this host (read-only), and reports every problem.
+Standard library only; it writes nothing and needs no credentials. Run it on the host being upgraded.
+It proves the record is consistent and its paths are what they claim to be, not that the record is true.
 
 Usage: python3 -I upgrade_gate.py RECORD.json
 Exit: 0 no problem, 1 at least one problem, 2 the record could not be read.
@@ -11,55 +12,109 @@ Exit: 0 no problem, 1 at least one problem, 2 the record could not be read.
 from __future__ import annotations
 
 import json
+import os
+import stat
 import sys
 from datetime import datetime
 from pathlib import PurePosixPath
 
 TOPOLOGY = ("supervisor_domain", "service_identity", "process_owner", "executable",
             "environment_source", "restart_command", "boot_behaviour")
-CHECKPOINT = ("source_bundle", "local_patches", "state_backup", "migration_notes", "checksums")
+# Each checkpoint item: a name inside the checkpoint folder, and the kind of object it must be.
+CHECKPOINT = {"source_bundle": "file", "local_patches": "dir", "state_backup": "file",
+              "migration_notes": "file", "checksums": "file"}
 READ_BACK = ("process_id", "executable", "runtime_version", "supervisor_state", "platform_connections",
              "scheduled_jobs", "repository_commit", "rollback_artefacts")
+# Field-specific readings. Everything not named here is an identifier: a non-blank string.
+EXECUTABLES = {"executable", "installed_service_executable", "selected_runtime_executable"}
+FOLDERS = {"rollback_artefacts"}
+INVENTORIES = {"platform_connections", "scheduled_jobs"}
 
 
 def _time(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
 
 
-def usable(value: object) -> bool:
-    """A reading identifies something: a non-blank string, a positive integer, or a non-empty list of usable
-    readings. A boolean, a blank or whitespace string, zero, a float, None or any other shape is not a reading."""
-    if isinstance(value, bool):
-        return False
-    if isinstance(value, str):
-        return value.strip() != ""
-    if isinstance(value, int):
-        return value > 0
-    if isinstance(value, list):
-        return bool(value) and all(usable(v) for v in value)
-    return False
+def text_error(value: object) -> str | None:
+    if isinstance(value, str) and value.strip():
+        return None
+    return "not a non-blank string"
 
 
-def _missing(value: object) -> bool:
-    return not usable(value)
+def path_error(value: object) -> str | None:
+    """An absolute, normalised POSIX path string: no '..', no '.', no doubled or trailing separators."""
+    if not isinstance(value, str) or not value.strip():
+        return "not a path string"
+    if not value.startswith("/") or "\0" in value:
+        return "not an absolute path"
+    if str(PurePosixPath(value)) != value or ".." in PurePosixPath(value).parts:
+        return "not a normalised absolute path"
+    return None
 
 
-def paired(label: str, observed: object, wanted: object, what: str) -> list[str]:
-    """Fail closed: two readings are compared only when both are usable; a missing or unusable one is a problem, never a match."""
-    if _missing(observed) or _missing(wanted):
-        return [f"{label} {what}: a reading is missing or unusable, so they cannot be compared"]
+def executable_error(value: object) -> str | None:
+    """An absolute path whose resolved target is an existing regular file this user may execute."""
+    err = path_error(value)
+    if err:
+        return err
+    try:
+        st = os.stat(value)  # follows links; a broken or looping link raises
+    except (OSError, ValueError):
+        return "does not exist on this host"
+    if not stat.S_ISREG(st.st_mode):
+        return "is not a regular file"
+    if not os.access(value, os.X_OK):
+        return "is not executable"
+    return None
+
+
+def folder_error(value: object) -> str | None:
+    """An absolute path that is itself an existing folder, not a link to one."""
+    err = path_error(value)
+    if err:
+        return err
+    try:
+        st = os.lstat(value)
+    except OSError:
+        return "does not exist on this host"
+    return None if stat.S_ISDIR(st.st_mode) else "is not a folder (a link to one does not count)"
+
+
+def reading_error(name: str, value: object) -> str | None:
+    if name in EXECUTABLES:
+        return executable_error(value)
+    if name in FOLDERS:
+        return folder_error(value)
+    if name == "process_id":
+        return None if isinstance(value, int) and not isinstance(value, bool) and value > 0 else "not a positive integer"
+    if name in INVENTORIES:
+        ok = isinstance(value, list) and value and all(text_error(v) is None for v in value)
+        return None if ok else "not a non-empty list of non-blank strings"
+    return text_error(value)
+
+
+def usable(value: object, name: str = "") -> bool:
+    return reading_error(name, value) is None
+
+
+def paired(label: str, name: str, observed: object, wanted: object, what: str) -> list[str]:
+    """Fail closed: two readings are compared only when both are valid for their field; never a match otherwise."""
+    if reading_error(name, observed) or reading_error(name, wanted):
+        return [f"{label} {what}: a reading is missing, unusable or of the wrong type, so they cannot be compared"]
     return [] if observed == wanted else [f"{label} {what}: {observed!r} differs from {wanted!r}"]
 
 
 def preflight(t: dict) -> list[str]:
     """R1: every topology fact read from the OS; the agent's own claim must agree with it."""
-    errs = [f"R1 {k} unknown" for k in TOPOLOGY if not usable(t.get(k))]
-    if paired("R1", t.get("agent_reported_supervisor"), t.get("supervisor_domain"), "agent-reported and observed supervisor"):
+    errs = [f"R1 {k} unknown or invalid: {e}" for k in TOPOLOGY if (e := reading_error(k, t.get(k)))]
+    if paired("R1", "supervisor", t.get("agent_reported_supervisor"), t.get("supervisor_domain"), "agent-reported and observed supervisor"):
         errs.append(f"R1 conflict: the agent reports {t.get('agent_reported_supervisor')!r}, the OS shows {t.get('supervisor_domain')!r}; no restart path selected")
-    if paired("R1", t.get("restart_command_domain"), t.get("supervisor_domain"), "restart domain"):
+    if paired("R1", "supervisor", t.get("restart_command_domain"), t.get("supervisor_domain"), "restart domain"):
         errs.append("R1 the restart command does not control the observed supervisor, or its domain is unknown")
     return errs
 
@@ -67,7 +122,7 @@ def preflight(t: dict) -> list[str]:
 def handoff(h: dict) -> list[str]:
     """R2: an external restart mechanism, set up before the upgrade, independent of the old agent."""
     errs = []
-    if not h.get("mechanism"):
+    if text_error(h.get("mechanism")):
         errs.append("R2 no external restart mechanism named")
     if h.get("survives_old_process") is not True:
         errs.append("R2 the restart mechanism does not survive the old process")
@@ -76,35 +131,69 @@ def handoff(h: dict) -> list[str]:
     return errs
 
 
-def checkpoint(c: dict, install_path: str) -> list[str]:
-    """R4: recovery material outside the installation, verified."""
-    errs = [f"R4 checkpoint lacks {k}" for k in CHECKPOINT if not usable(c.get(k))]
-    loc = c.get("location")
-    if not usable(loc) or not usable(install_path) or not install_path or PurePosixPath(loc).is_relative_to(PurePosixPath(install_path)):
-        errs.append("R4 checkpoint is not outside the installation")
+def checkpoint(c: dict, install_path: object) -> list[str]:
+    """R4: recovery material in a real folder outside the installation, each item of its kind, no link escaping."""
+    errs = []
+    loc, install = c.get("location"), install_path
+    loc_err, install_err = folder_error(loc), path_error(install)
+    if loc_err or install_err:
+        errs.append(f"R4 checkpoint is not outside the installation: location {loc_err or 'ok'}, installation {install_err or 'ok'}")
+        root = None
+    else:
+        root = os.path.realpath(loc)
+        real_install = os.path.realpath(install)
+        if os.path.commonpath([root, real_install]) == real_install:
+            errs.append("R4 checkpoint is not outside the installation")
+    for k, kind in CHECKPOINT.items():
+        v = c.get(k)
+        if not (isinstance(v, str) and v.strip()) or v.startswith("/") or ".." in PurePosixPath(v).parts or str(PurePosixPath(v)) != v:
+            errs.append(f"R4 checkpoint lacks {k}: not a plain relative name inside the checkpoint")
+            continue
+        if root is None:
+            continue
+        p = os.path.join(root, v)
+        try:
+            st = os.lstat(p)
+        except OSError:
+            errs.append(f"R4 checkpoint lacks {k}: not found")
+            continue
+        if stat.S_ISLNK(st.st_mode) or os.path.commonpath([os.path.realpath(p), root]) != root:
+            errs.append(f"R4 checkpoint lacks {k}: a link, which may lead outside the checkpoint")
+        elif not (stat.S_ISREG(st.st_mode) if kind == "file" else stat.S_ISDIR(st.st_mode)):
+            errs.append(f"R4 checkpoint lacks {k}: not a {kind}")
     if c.get("verified") is not True:
         errs.append("R4 checkpoint checksums not verified")
-    if c.get("contains_secret_values"):
-        errs.append("R4 checkpoint or transcript holds secret values")
+    if c.get("contains_secret_values") is not False:
+        errs.append("R4 checkpoint or transcript may hold secret values (record false only after checking)")
     return errs
 
 
 def migration_gate(m: dict) -> list[str]:
     """R3 and adapter contracts: checked before the old process stops."""
     errs = []
-    if paired("R3", m.get("installed_service_executable"), m.get("selected_runtime_executable"), "executable"):
-        errs.append("R3 the installed service still names another executable than the selected runtime, or one is unread")
-    if paired("R3", m.get("installed_service_environment"), m.get("selected_runtime_environment"), "environment"):
-        errs.append("R3 the installed service environment differs from the selected runtime's, or one is unread")
+    if paired("R3", "executable", m.get("installed_service_executable"), m.get("selected_runtime_executable"), "executable"):
+        errs.append("R3 the installed service still names another executable than the selected runtime, or one is invalid")
+    if paired("R3", "environment", m.get("installed_service_environment"), m.get("selected_runtime_environment"), "environment"):
+        errs.append("R3 the installed service environment differs from the selected runtime's, or one is invalid")
     if m.get("config_schema_valid") is not True:
         errs.append("R3 configuration not validated against the new schema")
     if m.get("boot_credentials_readable") is not True:
         errs.append("R3 boot credentials not readable in the supervisor's context")
-    for name, a in sorted((m.get("adapters") or {}).items()):
-        extra = sorted(set(a.get("emitted_fields", [])) - set(a.get("declared_fields", [])))
-        if extra:
-            errs.append(f"R3 adapter {name} emits undeclared fields {extra}")
-        if paired("R3", a.get("tested_against"), m.get("selected_runtime_version"), "adapter version"):
+    adapters = m.get("adapters", {})
+    if not isinstance(adapters, dict):
+        return errs + ["R3 adapters is not a mapping of adapter name to contract"]
+    for name, a in sorted(adapters.items()):
+        if not isinstance(a, dict):
+            errs.append(f"R3 adapter {name} has no contract record")
+            continue
+        declared, emitted = a.get("declared_fields"), a.get("emitted_fields")
+        if not all(isinstance(x, list) and all(text_error(f) is None for f in x) for x in (declared, emitted)):
+            errs.append(f"R3 adapter {name} fields are not lists of names")
+        else:
+            extra = sorted(set(emitted) - set(declared))
+            if extra:
+                errs.append(f"R3 adapter {name} emits undeclared fields {extra}")
+        if paired("R3", "version", a.get("tested_against"), m.get("selected_runtime_version"), "adapter version"):
             errs.append(f"R3 adapter {name} has no contract test at the selected version")
     return errs
 
@@ -129,27 +218,33 @@ def read_back(r: dict, started_at: object, expected: dict) -> list[str]:
     if not (begin and proc and proc > begin):
         errs.append("R5 the running process did not start after the upgrade began")
     exceptions = r.get("exceptions") or {}
+    if not isinstance(exceptions, dict) or any(text_error(v) for v in exceptions.values()):
+        return errs + ["R5 exceptions must map each item to a stated reason"]
     for k in READ_BACK:
         if k in exceptions:
             continue
-        if _missing(r.get(k)):
-            errs.append(f"R5 {k} not read back and no exception named")
+        err = reading_error(k, r.get(k))
+        if err:
+            errs.append(f"R5 {k} not read back and no exception named ({err})")
         elif k in expected:
-            errs += paired("R5", r[k], expected[k], k)
+            errs += paired("R5", k, r[k], expected[k], k)
     return errs
 
 
 def evaluate(rec: dict) -> list[str]:
-    return (preflight(rec.get("topology") or {}) + handoff(rec.get("handoff") or {})
-            + checkpoint(rec.get("checkpoint") or {}, rec.get("install_path", ""))
-            + migration_gate(rec.get("migration") or {})
-            + verifier(rec.get("verifier") or {}, rec.get("old_process_stopped_at"))
-            + read_back(rec.get("read_back") or {}, rec.get("upgrade_started_at"), rec.get("expected") or {}))
+    def part(key):
+        v = rec.get(key)
+        return v if isinstance(v, dict) else {}
+    return (preflight(part("topology")) + handoff(part("handoff"))
+            + checkpoint(part("checkpoint"), rec.get("install_path"))
+            + migration_gate(part("migration"))
+            + verifier(part("verifier"), rec.get("old_process_stopped_at"))
+            + read_back(part("read_back"), rec.get("upgrade_started_at"), part("expected")))
 
 
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
-        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        print("Usage: python3 -I upgrade_gate.py RECORD.json", file=sys.stderr)
         return 2
     try:
         with open(argv[1], encoding="utf-8") as f:
@@ -162,7 +257,7 @@ def main(argv: list[str]) -> int:
     errs = evaluate(rec)
     for e in errs:
         print(f"FAIL {e}")
-    print("PASS upgrade record: consistent (not proof that it is true)" if not errs else f"{len(errs)} problem(s): the upgrade is not complete")
+    print("PASS upgrade record: consistent, paths checked on this host (not proof that it is true)" if not errs else f"{len(errs)} problem(s): the upgrade is not complete")
     return 1 if errs else 0
 
 

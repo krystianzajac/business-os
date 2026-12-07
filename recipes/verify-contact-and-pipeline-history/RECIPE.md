@@ -16,7 +16,7 @@
 
 ## Outcome
 
-A claim of prior contact, of no prior contact, of a send or of a reply is made only after the named stores have been searched and the search is recorded. A pipeline stage that means "we contacted them" or "they replied" is proposed only after a read-back from the sent or received mail.
+A claim of prior contact, of no prior contact, of a send or of a reply is made only after the named stores have been searched and the search is recorded. A "contacted" stage is proposed only after the outgoing message is read back from the sent folder; a "replied" stage only after the party's incoming reply is read back.
 
 ## When to use, and not
 
@@ -30,7 +30,7 @@ Not a substitute for the contact owner's judgement. A CRM stage is never evidenc
 2. [agent] Search each store the private configuration lists. Record what was searched, with which identifiers, when, and what could not be searched (for example a former mailbox with no access).
 3. [agent] If any listed store could not be searched, do not claim there was no prior contact. Report the gap and what was found elsewhere. A search of one current domain is not proof of no history.
 4. [agent] To claim a send, read the authoritative sent folder. To claim a reply, read the received message from that party. A draft, a calendar event, a meeting, a recollection or an internal note is not a send and not a reply.
-5. [agent] Propose a pipeline stage and, where relevant, a separate funding state (recipe [label-financial-figures](../label-financial-figures/RECIPE.md)). Do not propose a contacted or replied stage without the read-back from step 4.
+5. [agent] Propose a pipeline stage and, where relevant, a separate funding state (recipe [label-financial-figures](../label-financial-figures/RECIPE.md)). Do not propose a contacted stage without the sent message, or a replied stage without the incoming reply, from step 4.
 6. [agent, person decides] Apply the CRM change only where the adopter's authority matrix allows record changes; otherwise leave a recommendation, with the search record, for the contact owner.
 
 ## Human touchpoints
@@ -61,7 +61,7 @@ Mailbox list, alias and domain list, CRM pipeline identifier, timezone, and whet
 
 ## Acceptance evidence
 
-How to check it, with synthetic cases until real use: a case where only the current domain was searched cannot be used to claim "no history"; a case with a draft and no sent message cannot move to a contacted or replied stage; every finding carries its search record.
+How to check it, with synthetic cases until real use: a case where only the current domain was searched cannot be used to claim "no history"; a case with a draft and no sent message cannot move to a contacted or replied stage; a case with a sent message and no incoming reply cannot move to a replied stage; every finding carries its search record.
 
 ## Evidence level
 

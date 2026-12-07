@@ -40,17 +40,26 @@ Exactly one per figure. If two could apply, take the more conservative one for c
 
 Never add interest, non-binding, binding or received amounts together, and never add any of the first three into cash. Report each funding state as its own line with its own total. Only received funds that are read back from the bank count as cash. Missing is not zero: a source that could not be read is reported as unknown, never as nil.
 
-Invented example, fictional company Fernhill Software Ltd; every amount is invented:
+Invented example. Fernhill Software Ltd is a fictional company and every amount is invented.
 
-- Wrong: "Cash and funding: 160,000 GBP."
-- Right: "Cash at bank 10,000 GBP (read back, bank statement, as at 4 January 2027 09:00 Europe/London, Fernhill Software Ltd). Funding, not cash: binding none (read back, contract store, as at 4 January 2027); non-binding 100,000 GBP (indicative term sheet, as at 4 January 2027); interest 50,000 GBP (call note, as at 4 January 2027)."
+Entity: Fernhill Software Ltd. Currency: GBP. As at: 2027-01-04 09:00 Europe/London. These three fields apply to every row below.
+
+| Line | Amount | Label | Source |
+|---|---|---|---|
+| Cash at bank | 60,000 | read back | bank statement; includes the 50,000 received on the next row |
+| Of which funding received | 50,000 | received | bank statement, cleared 2027-01-02, net of fees; already in cash at bank, never added again |
+| Funding binding, not yet paid | 0 | binding | contract store read back: no signed commitment |
+| Funding non-binding | 100,000 | non-binding | indicative term sheet |
+| Funding interest | 25,000 | interest | call note |
+
+Wrong: "Cash and funding: 235,000 GBP." It counts the received 50,000 twice and adds interest and non-binding amounts into cash. Right: the table as it stands, with no total across rows.
 
 ## Steps
 
 1. [agent] Identify the figure, the entity and the claim being made (cash, funding, revenue, cost, forecast, exposure or other).
 2. [agent] Read the authoritative source, or record that it could not be read and why. Never invent a number; missing is not zero.
 3. [agent] Assign one figure label from the list above, using the more conservative label where two could apply.
-4. [agent] Write next to the figure: the label, source, currency, as-at time with timezone, entity and any qualifier. Apply the funding rule: each funding state on its own line, none added into cash.
+4. [agent] Write next to the figure the label, source and any qualifier, and the currency, as-at time with timezone and entity, either on the same line or once in a header that states it applies to every row. Apply the funding rule: each funding state on its own line, none added into cash.
 5. [agent] If the figure travels in a Business Connect message, put only an assurance label in `evidence.label`, and put the figure label in the message body or a finance record. A figure label in `evidence.label` is invalid.
 6. [agent, person decides] Use outside the team of cash, runway, binding or received figures waits for the owner of the statement, under the adopter's authority matrix and disclosure owner. The agent prepares and shows; it does not send.
 

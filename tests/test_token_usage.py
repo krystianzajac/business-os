@@ -33,12 +33,14 @@ def emit_until_result():
         line = events[i]; i += 1
         print(line, flush=True)
         if '"type": "result"' in line:
-            return
+            return True
+    return False
 print(events[0], flush=True); i = 1
 for _ in sys.stdin:
-    emit_until_result()
     if i >= len(events):
-        break
+        break  # the recording ends here: the process exits without answering this owner message
+    if not emit_until_result():
+        break  # the recording stops mid-turn: the process exits
 """
 
 
@@ -76,10 +78,36 @@ class Replay(unittest.TestCase):
         self.assertTrue(out.error)
         self.assertIsNone(out.tokens)
 
-    def test_budget_stop_counts_the_response_that_crossed_it(self):
+    def test_budget_stop_is_not_a_clean_finish_so_tokens_are_unknown(self):
         out = self.replay("budget.jsonl", replies=())
         self.assertIn("error_max_budget_usd", out.error)
-        self.assertEqual({"input": 5000, "output": 1200, "cache_read": 90000, "cache_write": 30000}, out.tokens)
+        self.assertIsNone(out.tokens)
+
+    def test_interrupted_second_turn_does_not_keep_the_first_turns_total(self):
+        # Turn 1 finishes with a full total; the process then dies on turn 2 without a single event.
+        out = self.replay("interrupted.jsonl")
+        self.assertIn("ended before its turn finished", out.error)
+        self.assertEqual("result", out.events[-1]["type"])  # the last event seen is turn 1's result
+        self.assertIsNone(out.tokens)
+
+    def test_missing_counter_is_unknown_not_zero(self):
+        out = self.replay("missing_counter.jsonl")
+        self.assertEqual("", out.error)
+        self.assertIsNone(out.tokens)
+
+    def test_partial_or_mixed_counters_are_unknown(self):
+        full = {"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 4}
+        for usage in ({k: v for k, v in full.items() if k != "cache_read_input_tokens"}, dict(full, output_tokens=None),
+                      dict(full, input_tokens=-1), dict(full, input_tokens=True)):
+            tally = adapters.TokenTally()
+            tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": usage})
+            self.assertIsNone(tally.result(), usage)
+        tally = adapters.TokenTally()
+        tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full})
+        self.assertEqual({"input": 1, "output": 2, "cache_read": 3, "cache_write": 4}, tally.result())
+        mu = {"m": {"inputTokens": 1, "outputTokens": 2, "cacheReadInputTokens": 3, "cacheCreationInputTokens": 4}}
+        tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full, "modelUsage": mu})
+        self.assertIsNone(tally.result())  # one shape then the other: neither total is trustworthy
 
     def test_stream_stopping_mid_turn_makes_tokens_unknown(self):
         # Two owner messages but the fixture's second turn is cut off: the process ends before its result.

@@ -47,8 +47,14 @@ _USAGE = {"input": "input_tokens", "output": "output_tokens", "cache_read": "cac
           "cache_write": "cache_creation_input_tokens"}
 
 
-def _count(v) -> int:
-    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+def _counts(src, fields: dict):
+    """The four counters from one usage object, or None if any is missing or not a non-negative integer."""
+    if not isinstance(src, dict):
+        return None
+    vals = {k: src.get(f) for k, f in fields.items()}
+    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in vals.values()):
+        return None
+    return vals
 
 
 class TokenTally:
@@ -57,28 +63,31 @@ class TokenTally:
     Documented behaviour (Agent SDK "Track cost and usage", read 7 December 2026): in streaming input mode each
     owner turn emits its own result; `modelUsage` carries the running total for the whole process (all models),
     while `usage` covers only that turn's main loop. So the latest `modelUsage` is the conversation total, and
-    per-turn `usage` is summed only when no result carries `modelUsage` (an older Claude Code). On an error
-    result the per-turn `usage` can leave out the last response, and after a crash every field may be zeroed,
-    so an error result without a non-zero `modelUsage` makes the total unknown rather than an undercount."""
+    per-turn `usage` is summed only when no result carries `modelUsage` (an older Claude Code).
+    Unknown, never zero and never a stale total: any error result, any missing or malformed counter, or a
+    stream that mixes the two shapes makes the total unknown; the runner also discards it when the
+    conversation did not finish cleanly (see ClaudeCodeAdapter.run)."""
 
     def __init__(self):
         self.model_total, self.usage_sum, self.unknown = None, None, False
 
     def add(self, ev: dict) -> None:
-        mu = ev.get("modelUsage")
-        total = None
-        if isinstance(mu, dict) and mu:
-            total = {k: sum(_count(m.get(f)) for m in mu.values() if isinstance(m, dict)) for k, f in _MODEL_USAGE.items()}
-        if ev.get("is_error") and not (total and any(total.values())):
+        if ev.get("is_error"):
             self.unknown = True
             return
-        if total is not None:
-            self.model_total = total
-        u = ev.get("usage")
-        if isinstance(u, dict):
-            self.usage_sum = self.usage_sum or dict.fromkeys(TOKEN_KINDS, 0)
-            for k, f in _USAGE.items():
-                self.usage_sum[k] += _count(u.get(f))
+        mu = ev.get("modelUsage")
+        if isinstance(mu, dict) and mu:
+            per_model = [_counts(m, _MODEL_USAGE) for m in mu.values()]
+            if any(c is None for c in per_model) or self.usage_sum is not None:
+                self.unknown = True
+                return
+            self.model_total = {k: sum(c[k] for c in per_model) for k in TOKEN_KINDS}
+            return
+        turn = _counts(ev.get("usage"), _USAGE)
+        if turn is None or self.model_total is not None:
+            self.unknown = True
+            return
+        self.usage_sum = {k: (self.usage_sum or {}).get(k, 0) + turn[k] for k in TOKEN_KINDS}
 
     def result(self) -> Optional[dict]:
         if self.unknown:
@@ -263,8 +272,6 @@ class ClaudeCodeAdapter:
                 proc.kill()
                 proc.wait()
             out.exit_code = proc.returncode
-            if out.error and not (out.events and out.events[-1].get("type") == "result"):
-                out.tokens = None  # the conversation stopped mid-turn: the last total misses that turn
             if proc.returncode not in (0, None) and not out.error:
                 # The conversation ended with the process failing (for ssh, 255 is a dropped connection).
                 out.error = f"agent process exited with {proc.returncode}"
@@ -274,6 +281,8 @@ class ClaudeCodeAdapter:
                 out.error += f"; stderr: {err.strip()[:500]}"
             if out.error and not out.fatal:
                 out.fatal = classify_fatal(out.error)
+            if out.error:
+                out.tokens = None  # not finished cleanly: an earlier turn's total would be stale, so unknown
         return out
 
 

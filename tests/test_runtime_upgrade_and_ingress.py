@@ -298,27 +298,41 @@ class UpgradeGate(unittest.TestCase):
         self.case_variant_cases()
 
     def test_case_variant_on_a_simulated_case_insensitive_volume(self):
-        real_stat, listdir = os.stat, os.listdir
+        """Every way the gate reads the file system (stat, lstat, scandir behind os.walk, listdir) sees one folder
+        for every spelling of its name under the fixture, as a case-insensitive volume does; so the simulation
+        holds on a case-sensitive host such as the Linux runner. The gate opens no files."""
+        real = {name: getattr(os, name) for name in ("stat", "lstat", "scandir", "listdir")}
         prefix = HOST + "/"
-        def folded(path, *args, **kwargs):
-            """Like a case-insensitive volume: each name under the fixture matches the entry that exists with the
-            same letters in any case, and keeps its own spelling where no entry matches."""
+
+        def fold(path):
+            """Each name under the fixture matches the entry that exists with the same letters in any case,
+            and keeps its own spelling where no entry matches."""
             s = os.fspath(path)
-            if s.startswith(prefix):
-                here = HOST
-                for part in s[len(prefix):].split("/"):
-                    try:
-                        found = [e for e in listdir(here) if e.casefold() == part.casefold()]
-                    except OSError:
-                        found = []
-                    here = os.path.join(here, found[0] if found else part)
-                s = here
-            return real_stat(s, *args, **kwargs)
-        os.stat = folded
+            if not isinstance(s, str) or not s.startswith(prefix):
+                return path
+            here = HOST
+            for part in s[len(prefix):].split("/"):
+                try:
+                    found = [e for e in real["listdir"](here) if e.casefold() == part.casefold()]
+                except OSError:
+                    found = []
+                here = os.path.join(here, found[0] if found else part)
+            return here
+
+        def folding(name):
+            def call(path=".", *args, **kwargs):
+                return real[name](fold(path), *args, **kwargs)
+            return call
+
+        for name in real:
+            setattr(os, name, folding(name))
         try:
+            self.assertEqual(os.path.realpath(HOST + "/agent/APP"), HOST + "/agent/APP", "spelling is kept, as on a real volume")
+            self.assertEqual(sorted(os.listdir(HOST + "/agent/APP")), sorted(real["listdir"](HOST + "/agent/app")))
             self.case_variant_cases()
         finally:
-            os.stat = real_stat
+            for name, fn in real.items():
+                setattr(os, name, fn)
 
     def test_checkpoint_files_must_be_independent_copies(self):
         cp, app = HOST + "/checkpoints/2027-01-04", HOST + "/agent/app"

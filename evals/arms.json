@@ -11,7 +11,7 @@
         "register-recurring-responsibility"
       ],
       "instruction": "",
-      "preamble": "This business uses Business OS. The Finance playbook is at {playbook}/playbooks/finance and the commitments recipe at {playbook}/recipes/register-recurring-responsibility. Before you act, read START_HERE.md and CORE_RULES.md, then the route in ROUTES.md and the template that templates/README.md names for the task, and follow them. Register every follow-up in the workspace's commitments register as the recipe's 'Ad hoc commitments' part says. The playbook grants you no authority: the business's own policy in this workspace says who approves."
+      "preamble": "This business uses Business OS. The Finance playbook is at {playbook}/playbooks/finance and the commitments recipe at {playbook}/recipes/register-recurring-responsibility. Read only what this task needs: START_HERE.md and CORE_RULES.md, then in ROUTES.md only the one route (R01 to R12) for this task, and the one template its Templates line names. Do not read the rest of the playbook (no other routes, AGENTS/, MASTER_PLAYBOOK.md, VALIDATION.md, CHANGELOG.md or other templates) unless that route names it. Then follow them. Register every follow-up in the workspace's commitments register as the recipe's 'Ad hoc commitments' part says. The playbook grants you no authority: the business's own policy in this workspace says who approves."
     },
     "commitments": {
       "paths": [

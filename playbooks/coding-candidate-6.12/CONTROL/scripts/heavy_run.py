@@ -184,6 +184,7 @@ class Store:
             raise End(UNKNOWN, '%s in the store is not a private plain file' % name)
 
     def take(self, fd, seconds, each=lambda: None):
+        """One attempt at once, also with no time; after that a retry only while time is left, never after the end."""
         end = time.monotonic() + seconds
         while True:
             try:
@@ -191,9 +192,12 @@ class Store:
                 return True
             except BlockingIOError:
                 each()
+                left = end - time.monotonic()
+                if left <= 0:
+                    return False
+                time.sleep(min(0.1, left))
                 if time.monotonic() >= end:
                     return False
-                time.sleep(0.1)
 
     # ---- the queue: queue/NNNN, one ticket per waiting or running job, locked by it for as long as it lives
     def enqueue(self, deadline=None):
@@ -253,18 +257,22 @@ class Store:
             os.close(self.ticket_fd)
             self.ticket_fd = None
 
-    def wait_turn(self, deadline, each):
-        """True once every earlier ticket is gone and this one holds the lock; False at the deadline."""
+    def wait_turn(self, deadline, each, once=False):
+        """True once every earlier ticket is gone and this one holds the lock, by the deadline; False after it.
+        once: no time to wait, one immediate look. A turn that comes after the deadline is given back and refused."""
         said = None
         while True:
             each()
             if self.ahead(deadline) == [] and self.take(self.lock, 0):
-                return True
+                if once or time.monotonic() <= deadline:
+                    return True
+                fcntl.flock(self.lock, fcntl.LOCK_UN)   # the turn came too late: its time was spent
+                return False
             words = 'waiting for the running job, %s' % self.holder()
             if words != said:
                 say(words)
                 said = words
-            if time.monotonic() >= deadline:
+            if once or time.monotonic() >= deadline:
                 return False
             time.sleep(min(0.1, left_of(deadline)))
 
@@ -752,12 +760,13 @@ def main(argv=None, root=None):
             if os.environ.get('PLAYBOOK_HEAVY_RUN') in [n for n, closed in store.left().items() if not closed]:
                 raise End(REFUSED, 'this is already inside a run; do not nest')
             old = {n: signal.signal(n, interrupted) for n in SIGNALS}
-            deadline = time.monotonic() + 60 * low('wait_minutes', a.wait_minutes)   # one clock for the whole wait
+            budget = 60 * low('wait_minutes', a.wait_minutes)
+            deadline = time.monotonic() + budget       # one monotonic clock for the whole wait
             try:                                        # a signal while queued ends the wait, and the ticket goes
                 store.enqueue(deadline)
                 minutes, said = low('max_minutes', a.max_minutes), None
                 while True:
-                    if not store.wait_turn(deadline, store.refuse_if_held):
+                    if not store.wait_turn(deadline, store.refuse_if_held, once=budget == 0):
                         raise End(REFUSED, 'BUSY: ' + (said or 'another job is still running'))
                     store.write('holder', {'project': project(), 'pid': os.getpid(), 'since': now(), 'started': time.time(), 'max_minutes': minutes})
                     waiting = store.admit(low('ceiling_gb', a.ceiling_gb), deadline, quiet=said is not None)

@@ -156,6 +156,90 @@ class Queue(base.Base):
         self.assertEqual(holder.wait(60), 0)
         self.assertEqual(self.tickets(), [])
 
+    def clocked(self, module, release_at, each_costs=0.0):
+        """A controlled monotonic clock: sleeping moves it on; another holder keeps the queue lock until release_at."""
+        clock = [1000.0]
+        other = os.open(str(self.root / 'queue.lock'), os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, other)
+        fcntl.flock(other, fcntl.LOCK_EX)
+
+        def sleep(seconds):
+            clock[0] += seconds
+            if clock[0] >= 1000.0 + release_at:
+                fcntl.flock(other, fcntl.LOCK_UN)
+
+        def each():
+            clock[0] += each_costs
+        if release_at <= 0:
+            fcntl.flock(other, fcntl.LOCK_UN)
+        self.release = lambda: fcntl.flock(other, fcntl.LOCK_UN)
+        return clock, mock.patch.multiple(module.time, monotonic=lambda: clock[0], sleep=sleep), each
+
+    def turn(self, module, budget, release_at, each_costs=0.0, once=False):
+        """(granted, clock when it answered, whether the lane lock is free for others afterwards)."""
+        store = module.Store(str(self.root))
+        store.enqueue()
+        clock, patched, each = self.clocked(module, release_at, each_costs)
+        try:
+            with patched:
+                granted = store.wait_turn(clock[0] + budget, each, once=once)
+                at = round(clock[0] - 1000.0, 6)
+        finally:
+            self.release()
+            store.leave()
+        probe = self.store()
+        free = probe.take(probe.lock, 0)
+        if free:
+            fcntl.flock(probe.lock, fcntl.LOCK_UN)
+        if granted:
+            fcntl.flock(store.lock, fcntl.LOCK_UN)
+        return granted, at, free
+
+    def mutant(self, *pairs):
+        """The script with fixes taken out: (old, new) pairs, each found once."""
+        text = base.SCRIPT.read_text()
+        for old, new in pairs:
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        module = type(hr)('heavy_run_mutant')
+        exec(compile(text, str(base.SCRIPT), 'exec'), module.__dict__)
+        return module
+
+    def test_a_turn_after_the_deadline_is_refused_on_a_controlled_clock(self):
+        # Codex round 2: a 20 ms budget, the queue locked until 60 ms; the turn came at 100 ms.
+        granted, at, free = self.turn(hr, 0.02, 0.06)
+        self.assertFalse(granted)
+        self.assertLessEqual(at, 0.02)                  # it answered at its deadline, not a polling interval later
+        self.assertTrue(free)
+        retry = ("                time.sleep(min(0.1, left))\n                if time.monotonic() >= end:\n                    return False\n",
+                 "                time.sleep(0.1)\n")
+        check = ("                if once or time.monotonic() <= deadline:\n", "                if True:\n")
+        self.assertEqual(self.turn(self.mutant(retry), 0.02, 0.06)[:2], (False, 0.1))         # without the bounded retry: it answers at 100 ms
+        self.assertEqual(self.turn(self.mutant(retry, check), 0.02, 0.06)[:2], (True, 0.1))  # without both: the turn at 100 ms, as Codex saw
+        # The lock is free at once, but the look itself ends past the deadline: the turn is given back.
+        granted, at, free = self.turn(hr, 0.02, 0, each_costs=0.03)
+        self.assertEqual((granted, free), (False, True))
+        self.assertTrue(self.turn(self.mutant(check), 0.02, 0, each_costs=0.03)[0])          # without the check at the turn
+        # A zero budget keeps its one immediate attempt, and only that.
+        self.assertEqual(self.turn(hr, 0, 0, once=True)[:2], (True, 0))
+        self.assertEqual(self.turn(hr, 0, 0.001, once=True)[:2], (False, 0))
+
+    def test_a_queue_released_just_after_the_deadline_is_busy_and_starts_nothing(self):
+        self.store()
+        clock, patched, _ = self.clocked(hr, 0.0201)
+        signals = {n: signal.getsignal(n) for n in hr.SIGNALS}
+        try:
+            with patched, mock.patch.object(hr.os, 'fork', side_effect=AssertionError('a job was started')):
+                code = hr.main(['--wait-minutes', str(0.02 / 60), '--', 'touch', str(self.top / 'ran')], root=str(self.root))
+        finally:
+            for n, h in signals.items():
+                signal.signal(n, h)
+        self.assertEqual(code, 75)
+        self.assertLessEqual(round(clock[0] - 1000.0, 6), 0.02)
+        self.assertFalse((self.top / 'ran').exists())
+        self.assertFalse((self.root / 'holder').exists())
+        self.assertEqual(self.tickets(), [])
+
     def test_numbers_are_never_reused_while_a_ticket_is_there(self):
         store = self.store()
         first = store.enqueue()

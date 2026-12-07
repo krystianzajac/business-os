@@ -149,7 +149,11 @@ def check_package(root: Path, pkg: dict) -> list[str]:
 
 
 # Core modules each core version must pin, no more and no fewer. A version not listed here is rejected.
-CORE_MODULES = {"0.1": set(), "0.1.1": {"core/DURABLE_MEMORY.md"}}
+CORE_MODULES = {
+    "0.1": set(),
+    "0.1.1": {"core/DURABLE_MEMORY.md"},
+    "0.1.2": {"core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"},
+}
 
 
 def check_core(root: Path, core: dict) -> list[str]:

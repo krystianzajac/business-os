@@ -93,7 +93,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 
 | Component | Version | Path | Status |
 |---|---|---|---|
-| Common architecture | v0.1.1 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md) |
+| Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
 | Coding playbook | v6.11 | `playbooks/coding/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
 | GTM playbook | v1.2 | `playbooks/gtm/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), without its review records; pins common contract v0.1 |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |

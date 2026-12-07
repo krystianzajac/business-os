@@ -67,7 +67,7 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1.1"):
+        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1.2"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
@@ -184,7 +184,8 @@ class ValidateControls(Fixture):
 
     def test_omitted_core_module_entry_is_rejected(self):
         self._edit_core(lambda c: c.pop("modules"))
-        self.assertRejected("core: v0.1.1 requires module core/DURABLE_MEMORY.md, which releases.json does not pin")
+        self.assertRejected("core: v0.1.2 requires module core/DURABLE_MEMORY.md, which releases.json does not pin")
+        self.assertRejected("core: v0.1.2 requires module core/STOPS_AND_GATES.md, which releases.json does not pin")
 
     def test_unknown_core_version_or_extra_module_is_rejected(self):
         self._edit_core(lambda c: c.update(version="0.1"))

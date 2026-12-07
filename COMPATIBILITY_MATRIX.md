@@ -42,6 +42,10 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Common architecture v0.1.2
+
+v0.1.2 adds [`core/STOPS_AND_GATES.md`](core/STOPS_AND_GATES.md) beside the v0.1.1 module, pinned and required in the same way. Effect and migration are as for v0.1.1: no released package changes, and candidates keep their v0.2 pin and may add the module as a separate pin in their own reviewed change. Rollback: set the core back to v0.1.1 and remove the module and its entry.
+
 ## Common architecture v0.1.1
 
 v0.1.1 adds one module, [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), pinned by its own SHA-256 in `releases.json` and checked in CI. `core/COMMON_ARCHITECTURE.md` is unchanged, so every v0.1 pin and bundled copy stays valid.

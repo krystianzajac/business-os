@@ -289,6 +289,31 @@
       ]
     },
     {
+      "id": "ai-search-ready-site",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/ai-search-ready-site",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "agent-friendly-site",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/agent-friendly-site",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract",
+        "ai-search-ready-site"
+      ]
+    },
+    {
       "id": "customer-experience",
       "type": "playbook",
       "version": "1.0-candidate",

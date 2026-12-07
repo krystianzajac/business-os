@@ -22,10 +22,13 @@ Business OS is built and tested first with Claude Code, and any capable agent ca
 | Claude Code | Any other agent |
 |---|---|
 | `CLAUDE.md` | `AGENTS.md`, or that tool's own instruction file |
-| Hooks | That tool's pre-action checks, or a wrapper script that runs the check before the action |
+| Hook before an action (`PreToolUse`) | A check that runs at the same point and can block the action on every path to it: the tool's own pre-action hook, or an external check the agent cannot bypass (for example CI or branch protection). A wrapper the agent may skip is not enough for a mandatory control |
+| Hook at another event (`SessionStart`, `PostToolUse` and others) | The tool's hook for the same event, or a script run at that same point |
 | Skills | Plain instruction files, read when the task needs them |
-| Subagents | Separate sessions, each with its own context |
+| Subagents | Separate sessions, each with its own context. Where a role needs an independent identity, a separate session is not enough |
 | Slash commands | Named scripts |
+
+A mandatory control must keep its timing and stay enforced, not merely requested. If your tool cannot enforce it at the same point, hold the affected action and report the gap.
 
 If you are not Claude Code, adapt each step to your own tools, keep every safety rule even when you must implement it differently, and report any gap you could not bridge through the owner's feedback route.
 

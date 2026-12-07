@@ -73,6 +73,17 @@ class Replay(unittest.TestCase):
         self.assertEqual("", out.error)
         self.assertEqual({"input": 1200, "output": 450, "cache_read": 32000, "cache_write": 8500}, out.tokens)
 
+    def test_two_models_without_model_usage_are_unknown_not_an_undercount(self):
+        # The per-turn usage would give 1,200 input tokens; the helper model's 400 are not in it.
+        out = self.replay("two_models_no_model_usage.jsonl")
+        self.assertEqual("", out.error)
+        self.assertIsNone(out.tokens)
+
+    def test_two_models_with_empty_model_usage_are_unknown(self):
+        out = self.replay("two_models_empty_model_usage.jsonl")
+        self.assertEqual("", out.error)
+        self.assertIsNone(out.tokens)
+
     def test_crash_with_zeroed_result_makes_tokens_unknown(self):
         out = self.replay("crash.jsonl")
         self.assertTrue(out.error)
@@ -100,10 +111,18 @@ class Replay(unittest.TestCase):
         for usage in ({k: v for k, v in full.items() if k != "cache_read_input_tokens"}, dict(full, output_tokens=None),
                       dict(full, input_tokens=-1), dict(full, input_tokens=True)):
             tally = adapters.TokenTally()
+            tally.note({"type": "system", "subtype": "init", "model": "m"})
             tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": usage})
             self.assertIsNone(tally.result(), usage)
+        for mu in ({}, None, [], {"m": "x"}):
+            tally = adapters.TokenTally()
+            tally.note({"type": "system", "subtype": "init", "model": "m"})
+            tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full, "modelUsage": mu})
+            self.assertIsNone(tally.result(), mu)  # an empty or malformed modelUsage never falls back to usage
         tally = adapters.TokenTally()
         tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full})
+        self.assertIsNone(tally.result())  # usage only, but no model named: not known to be a single model
+        tally.note({"type": "system", "subtype": "init", "model": "m"})
         self.assertEqual({"input": 1, "output": 2, "cache_read": 3, "cache_write": 4}, tally.result())
         mu = {"m": {"inputTokens": 1, "outputTokens": 2, "cacheReadInputTokens": 3, "cacheCreationInputTokens": 4}}
         tally.add({"type": "result", "subtype": "success", "is_error": False, "usage": full, "modelUsage": mu})

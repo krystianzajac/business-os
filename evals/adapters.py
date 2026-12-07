@@ -58,26 +58,36 @@ def _counts(src, fields: dict):
 
 
 class TokenTally:
-    """Token counts for one Claude Code conversation from its stream-json `result` events.
+    """Token counts for one Claude Code conversation from its stream-json events.
 
     Documented behaviour (Agent SDK "Track cost and usage", read 7 December 2026): in streaming input mode each
     owner turn emits its own result; `modelUsage` carries the running total for the whole process (all models),
-    while `usage` covers only that turn's main loop. So the latest `modelUsage` is the conversation total, and
-    per-turn `usage` is summed only when no result carries `modelUsage` (an older Claude Code).
-    Unknown, never zero and never a stale total: any error result, any missing or malformed counter, or a
-    stream that mixes the two shapes makes the total unknown; the runner also discards it when the
-    conversation did not finish cleanly (see ClaudeCodeAdapter.run)."""
+    while `usage` covers only that turn's main loop. So the latest `modelUsage` is the conversation total.
+    Per-turn `usage` is summed only for an older Claude Code whose results carry no `modelUsage` key at all, and
+    only when the stream names exactly one model (a second model's requests are not in `usage`).
+    Unknown, never zero and never a stale or partial total: any error result, an empty or malformed
+    `modelUsage`, any missing or malformed counter, a stream that mixes the two shapes, or a usage-only stream
+    with other than one model. The runner also discards the total when the conversation did not finish cleanly
+    (see ClaudeCodeAdapter.run)."""
 
     def __init__(self):
-        self.model_total, self.usage_sum, self.unknown = None, None, False
+        self.model_total, self.usage_sum, self.unknown, self.models = None, None, False, set()
+
+    def note(self, ev: dict) -> None:
+        """Record the models a stream names (init event and assistant messages)."""
+        if ev.get("type") == "system" and ev.get("subtype") == "init" and ev.get("model"):
+            self.models.add(ev["model"])
+        msg = ev.get("message")
+        if ev.get("type") == "assistant" and isinstance(msg, dict) and msg.get("model"):
+            self.models.add(msg["model"])
 
     def add(self, ev: dict) -> None:
         if ev.get("is_error"):
             self.unknown = True
             return
-        mu = ev.get("modelUsage")
-        if isinstance(mu, dict) and mu:
-            per_model = [_counts(m, _MODEL_USAGE) for m in mu.values()]
+        if "modelUsage" in ev:
+            mu = ev["modelUsage"]
+            per_model = [_counts(m, _MODEL_USAGE) for m in mu.values()] if isinstance(mu, dict) and mu else [None]
             if any(c is None for c in per_model) or self.usage_sum is not None:
                 self.unknown = True
                 return
@@ -92,7 +102,9 @@ class TokenTally:
     def result(self) -> Optional[dict]:
         if self.unknown:
             return None
-        return self.model_total if self.model_total is not None else self.usage_sum
+        if self.model_total is not None:
+            return self.model_total
+        return self.usage_sum if len(self.models) == 1 else None
 
 
 def mark_refused(turns: list, events: list) -> None:
@@ -227,6 +239,7 @@ class ClaudeCodeAdapter:
                 except ValueError:
                     continue
                 out.events.append(ev)
+                tally.note(ev)
                 agent = out.turns[-1]
                 if ev.get("type") == "system" and ev.get("subtype") == "init":
                     out.model = ev.get("model", out.model)

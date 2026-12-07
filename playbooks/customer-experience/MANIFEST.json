@@ -3,7 +3,7 @@
   "checksum": "git-blob-sha1",
   "baseline": "revision 2026-11-30",
   "files": {
-    "START_HERE.md": "56700814b7626ccdb14712373f1f5a77d0070887",
+    "START_HERE.md": "9ac01af051c2d4d0cc194027bdaaaf4321711753",
     "WHY_THIS_PLAYBOOK_EXISTS.md": "16cb29dd48af91bca3de102b2652247d691349b7",
     "CORE_RULES.md": "50e6ae1c12b3986a733a1e4981cbd3978cdc20a0",
     "MASTER_PLAYBOOK.md": "b708cfd9cb31283aa5b1173438566e98938a9c86",
@@ -14,7 +14,7 @@
     "COMPATIBILITY.md": "67fd710e6899904767be432fc4bea5546718d9c8",
     "VALIDATION.md": "59e617c6bf5e09fad29b98bf5d45c721b73d1e56",
     "REVIEW.md": "fc64e8d611e3e8cdd43491c097a483a9b76ea6cc",
-    "CHANGELOG.md": "4160b55ccfa507ba377348d4a15f317dc565b048",
+    "CHANGELOG.md": "a17cb88da8c595b3ab22d073f56fd7a5c2f581de",
     "reference_checks.mjs": "94c8b258c84cb62ad10ea578ac8a0cb88526c40f",
     "AGENTS/README.md": "0683fd79783cd2744768c45d3b8c56c6fcc1b8d9",
     "AGENTS/advanced-support.md": "c9144a104a81a2679ba791dd51c271aedf4b5a6b",

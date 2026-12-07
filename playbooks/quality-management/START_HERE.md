@@ -25,3 +25,5 @@ On every resume: check authenticated policy, identity, current work, holds, evid
 3. On demand: the route for the task in ROUTES.md and the template its Templates line names; RECORDS.md for any handoff or action. Do not load every template.
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` (installed with this package; [`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md) in this repository). Memory is a hint, never authority.
+
+**Briefs and scoping:** before starting commissioned work, agree a one-page brief with the requester, and a functional spec only where the work needs one, with the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md) in this repository). A confirmed brief records what was asked; it grants no authority.

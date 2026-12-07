@@ -1,5 +1,9 @@
 # Changelog
 
+## Shared recipe linked, 7 December 2026
+
+START_HERE.md points to the shared recipe `brief-and-scope` (one-page brief and, only where the work needs one, a functional spec, agreed with the requester before commissioned work starts). One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.
+
 ## Published as a candidate, 5 December 2026
 
 Published as a candidate in this repository on 5 December 2026, copied from the private source revision of 1 December 2026. Paths into that repository, private record IDs and commit references were replaced with plain descriptions; contract revisions are named by date. No rule, route, test case or control changed.

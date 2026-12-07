@@ -2,7 +2,7 @@
 
 The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
 every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part has
-the first adopter's answer plus a marked TODO for the next. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
+two adopters' answers plus a marked TODO for more. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
 neither, the tests fail rather than skip.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -78,14 +78,14 @@ class Page(unittest.TestCase):
                         "6. Field lessons from adopters", "Sources"):
             self.assertIn(heading, self.sections, heading)
 
-    def test_field_lessons_has_one_filled_adopter_and_a_marked_todo_for_the_next(self):
+    def test_field_lessons_has_two_filled_adopters_and_a_marked_todo_for_more(self):
         body = self.sections["6. Field lessons from adopters"]
-        self.assertIn("### Adopter A", body)
-        self.assertIn("### Adopter B", body)
-        filled, _, pending = body.partition("### Adopter B")
+        filled, _, pending = body.partition("### Further adopters")
+        self.assertIn("### Adopter A", filled)
+        self.assertIn("### Adopter B", filled)
         self.assertNotIn("TODO", filled)
-        self.assertIn("**TODO: awaiting this adopter's answer on intake item 36.**", pending)
-        for rule in ("Rule 3", "Rule 5", "Rule 9"):
+        self.assertIn("**TODO: further answers on intake items 33 and 36", pending)
+        for rule in ("Rule 1", "Rule 3", "Rule 5", "Rule 9"):
             self.assertIn(rule, filled)
 
     def test_the_field_lessons_rules_are_in_the_rules(self):
@@ -96,6 +96,11 @@ class Page(unittest.TestCase):
         self.assertIn("A job skipped by its `if` condition reports success", rule_text[2])
         self.assertIn("A costed estimate before CI is switched on", self.sections["1. An Actions budget"])
         self.assertIn("**Reboot checklist for a self-hosted runner**", self.text)
+        self.assertIn("Never cancel a production deploy", rule_text[1])
+        self.assertIn("Deploy workflows run on merge", rule_text[3])
+        self.assertIn("at least one billed minute per job", rule_text[9])
+        self.assertIn("**A spend signal that does not depend on the bill.**", self.sections["1. An Actions budget"])
+        self.assertIn("spend visibility lost", self.sections["1. An Actions budget"])
 
     def test_the_candidate_readme_links_the_page(self):
         self.assertIn("[GITHUB.md](GITHUB.md)", (CANDIDATE / "README.md").read_text(encoding="utf-8"))

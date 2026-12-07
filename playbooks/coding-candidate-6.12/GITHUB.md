@@ -8,11 +8,17 @@ Most teams keep their code on GitHub, so most adopters will meet two costs there
 
 Set the budget before the first unattended run. It belongs in the spending envelope of PLAYBOOK.md section 10.
 
-1. **A costed estimate before CI is switched on**, written down: billed minutes per run x runs per day x 30 x the per-minute rate of each runner type = cost per month. Count every job of a run, not the wall-clock time. Missing billing data is not zero spend. One adopter had not costed CI and found the bill three weeks into a month: about 850 runs in 20 days at about 300 billed runner-minutes each, roughly a quarter of a million minutes (see [Field lessons](#6-field-lessons-from-adopters)).
+1. **A costed estimate before CI is switched on**, written down: billed minutes per run x runs per day x 30 x the per-minute rate of each runner type = cost per month. Count every job of a run, not the wall-clock time, and remember that billing rounds each job up to a whole minute: the floor is runs x jobs x 1 minute, times the higher rate of macOS or Windows runners. A one-job uptime probe that runs 200 times a week for a few seconds each bills at least 200 minutes. Write the trigger and expected runs per week next to each workflow, and redo the estimate whenever a workflow is added or its triggers change. One adopter had not costed CI and found the bill three weeks into a month: about 850 runs in 20 days at about 300 billed runner-minutes each, roughly a quarter of a million minutes (see [Field lessons](#6-field-lessons-from-adopters)).
 2. **One Actions budget per account that pays**, with "stop usage when the budget limit is reached" turned on. Budgets can stop metered products such as Actions at the threshold and alert at 75%, 90% and 100% of it. A budget counts only usage from the day it was created, so the first cycle can still go over. [S1]
 3. **One owner** who receives those alerts and decides on any increase. Raising the budget is a spend decision reserved for that owner; an agent never raises it.
 4. **A weekly look at usage.** The Metered usage page groups Actions by SKU and time frame, and "Get usage report" emails a full report. Organisations on GitHub Enterprise Cloud also have Actions usage metrics by workflow, job and repository. [S2] [S3] Find the top three workflows by minutes and apply the rules below to them first.
-5. **Know the price model you are on, as of 7 December 2026.** GitHub cut hosted-runner prices by up to 39% on 1 January 2026. The $0.002-per-minute platform charge for self-hosted runners, announced for 1 March 2026, was postponed on 15 December 2025, and GitHub has named no new date. Standard GitHub-hosted and self-hosted runners stay free on public repositories. [S4]
+5. **A spend signal that does not depend on the bill.** An agent's token often cannot read the organisation's bill, and a budget nobody can see warns nobody. Every week, count runs, jobs and summed minutes per workflow from the runs API and compare with the previous week; a jump is the alarm. If neither the bill nor the tally can be read, record "spend visibility lost", never zero spend. For example, runs per workflow in one week:
+
+   ```sh
+   gh api --paginate "repos/OWNER/REPO/actions/runs?created=>=2026-11-30" --jq '.workflow_runs[].name' | sort | uniq -c | sort -rn
+   ```
+
+6. **Know the price model you are on, as of 7 December 2026.** GitHub cut hosted-runner prices by up to 39% on 1 January 2026. The $0.002-per-minute platform charge for self-hosted runners, announced for 1 March 2026, was postponed on 15 December 2025, and GitHub has named no new date. Standard GitHub-hosted and self-hosted runners stay free on public repositories. [S4]
 
 Record it in one line per repository: `repository, estimated minutes and cost per month, budget in USD per month, owner, alert recipients, date checked`.
 
@@ -22,7 +28,7 @@ Each rule comes with a snippet you can paste. The snippets are fragments of one 
 
 ### Rule 1. One run per pull request: cancel the run that a new push makes stale
 
-A new push makes the run for the old commit worthless. Cancel it, per pull request. Runs of other events (the merge queue, the light check on `main`) are queued rather than cancelled. [S5]
+A new push makes the run for the old commit worthless. Cancel it, per pull request. Runs of other events (the merge queue, the light check on `main`) are queued rather than cancelled. Never cancel a production deploy: stopping it half-way is worse than paying for it, so deploy jobs get their own group with `cancel-in-progress: false`. One adopter had concurrency on 4 of 13 workflows and counted 1 cancelled run in about 1,780, so an agent's three quick fix-ups ran three full suites to the end. [S5]
 
 ```yaml
 concurrency:
@@ -32,7 +38,7 @@ concurrency:
 
 ### Rule 2. Scope heavy jobs to the paths they test; never skip a required check
 
-A change that touches only documentation should not start the browser lane. But a workflow skipped by a path filter (`paths`, `paths-ignore`) leaves its required checks "Pending", which blocks the pull request, so use workflow path filters only on workflows whose checks are not required. [S5] For required checks, keep the workflow running and scope the heavy jobs inside it: a small job lists the changed paths, and each heavy job runs only when its paths changed. A job skipped by its `if` condition reports success, so the required check still resolves. [S5] Scope only where a job truly cannot be affected: shared files such as lockfiles and CI configuration must start everything. Risk judged from the changed paths may set review depth; it never removes tests the change could break.
+A change that touches only documentation should not start the browser lane. But a workflow skipped by a path filter (`paths`, `paths-ignore`) leaves its required checks "Pending", which blocks the pull request, so use workflow path filters only on workflows whose checks are not required. [S5] For required checks, keep the workflow running and scope the heavy jobs inside it: a small job lists the changed paths, and each heavy job runs only when its paths changed. A job skipped by its `if` condition reports success, so the required check still resolves. [S5] A repository that holds only documents or records needs the same care: at one adopter, agents opened a pull request for every record and a cheap lint ran about 300 times a week on both triggers. Scope only where a job truly cannot be affected: shared files such as lockfiles and CI configuration must start everything. Risk judged from the changed paths may set review depth; it never removes tests the change could break.
 
 ```yaml
 jobs:
@@ -69,7 +75,7 @@ jobs:
 
 ### Rule 3. No second full run on `main` after a merge
 
-A commit that passed its pull request checks, or better the merge queue, does not need the full suite again on `main`. At one adopter about 30% of all runs were push-to-`main` runs repeating checks a pull request had just passed. Run the full suite on `pull_request` and `merge_group`, and give `push` to `main` only a light smoke check. Never run `push` on every branch as well as `pull_request`: that tests the same commit twice.
+A commit that passed its pull request checks, or better the merge queue, does not need the full suite again on `main`. At one adopter about 30% of all runs were push-to-`main` runs repeating checks a pull request had just passed. Run the full suite on `pull_request` and `merge_group`, and give `push` to `main` only a light smoke check. Run `push` only on the protected integration and production branches, never on every branch as well as `pull_request`: that tests the same commit twice, and at a second adopter such duplicates were about 30 to 35% of all minutes. Deploy workflows run on merge, not on every pull request update, unless the preview they build is actually used for review.
 
 ```yaml
 on:
@@ -199,7 +205,7 @@ jobs:
 
 ### Rule 9. No polling loops inside workflows
 
-A step that sleeps in a loop waiting for a deployment, another run or a status pays for every minute it waits. Trigger on the event instead: `workflow_run` starts a job when another workflow completes, and `needs` orders jobs inside one run. Outside Actions, watch a run with one poller at a fixed interval of about two minutes (see the follow-ups in this candidate's [README](README.md)). Scheduled workflows run at most every 5 minutes; use the longest interval that still serves the purpose. [S6] A `workflow_run` job runs with the base repository's privileges, so it must never check out and run code from a pull request.
+A step that sleeps in a loop waiting for a deployment, another run or a status pays for every minute it waits. Trigger on the event instead: `workflow_run` starts a job when another workflow completes, and `needs` orders jobs inside one run. Outside Actions, watch a run with one poller at a fixed interval of about two minutes (see the follow-ups in this candidate's [README](README.md)). Scheduled workflows run at most every 5 minutes; use the longest interval that still serves the purpose, and cost each schedule by its job count, at least one billed minute per job, not by its duration. [S6] Agents waiting for CI wait outside Actions: locally a wait is free, inside a job every waiting minute is billed. A `workflow_run` job runs with the base repository's privileges, so it must never check out and run code from a pull request.
 
 ```yaml
 on:
@@ -286,7 +292,7 @@ A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but no
 | Subscription over API (PLAYBOOK 9) | Copilot, Claude and Codex agents bill through the Copilot plan's AI credits, so they fit a subscription-first rule. The Claude Code Action can use a subscription token, but Anthropic advises an API key for a secret shared across an organisation, because the token belongs to one person's subscription. Check each vendor's terms for automated use. | Subscription login is the default; the API is the fallback. |
 | Cost per successful task | (Actions minutes x rate + AI credits) / pull requests merged without rework. Sessions that end in a closed pull request still count in the numerator. | Subscription share + machine cost / the same denominator. Heavy suites run free of Actions minutes but queue on the machine. |
 
-**When to use which.** GitHub-hosted agents are suitable with controls for small, well-specified T3 and T2 tasks that need no secrets, no private network and no hardware, that finish within one session, and where trying two vendors on one issue is worth the credits. Keep T1 work (security, money, customer data, infrastructure, CI and governance), anything needing credentials or devices, work longer than one session, and anything needing the playbook's standing Devil's Advocate and durable state on local agents with the full gates. Decide on measured cost per successful task, not on list price: record both for a month before moving a class of work.
+**When to use which.** GitHub-hosted agents are suitable with controls for small, well-specified T3 and T2 tasks that need no secrets, no private network and no hardware, that finish within one session, and where trying two vendors on one issue is worth the credits. Keep T1 work (security, money, customer data, infrastructure, CI and governance), anything needing credentials or devices, work longer than one session, and anything needing the playbook's standing Devil's Advocate and durable state on local agents with the full gates. A hosted agent also needs a hard `timeout-minutes` (a hung agent bills until it), a rule that it never waits on another run, a deny test proving it cannot read repository secrets, and a stall signal as good as the one you use locally before it runs unattended. Decide on measured cost per successful task, not on list price: record both for a month before moving a class of work.
 
 ## 4. Optional: the Foreman model on GitHub
 
@@ -305,11 +311,12 @@ Foreman is a proposed design, not part of any release: an agent that acts as hea
 
 ## 5. Adopter checklist
 
-- [ ] Costed CI estimate written down before CI is switched on.
+- [ ] Costed CI estimate written down before CI is switched on, at least one billed minute per job.
+- [ ] Weekly runs tally per workflow from the API, compared with the week before; "spend visibility lost" recorded if nothing can be read.
 - [ ] Actions budget set with "stop usage", owner named, alerts going to a person who reads them.
 - [ ] Weekly usage look booked; top three workflows by minutes known.
 - [ ] Every workflow: `concurrency` with cancel on pull requests, `timeout-minutes` on every job, `permissions` read-only by default.
-- [ ] `push` limited to `main`; path filters only on workflows whose checks are not required.
+- [ ] `push` limited to protected integration and production branches; deploys on merge only; production deploys never cancelled; path filters only on workflows whose checks are not required.
 - [ ] Heavy lanes only on ready pull requests or in the merge queue (`merge_group` trigger added); merge queue instead of "require branches to be up to date".
 - [ ] No full rerun on `main` after a merge; heavy jobs scoped to their paths inside required workflows.
 - [ ] Dependency caches keyed on lockfiles; matrix trimmed to the versions you ship.
@@ -341,9 +348,26 @@ Answers from adopters, generalised and with rough figures only. Each one names t
 
 **On GitHub-hosted agents** (not used yet). The concerns, in order: every minute of a long agent loop is metered; local guards (a secrets block, per-role path rules, "the lead never writes product code") and their self-tests would have to be proved again in a hosted sandbox; a long full gate run in parallel by several agents bills for each run. The possible gain: a hosted agent that can commit only to its own branch is closer to a separate identity than a local agent sharing the owner's login. Their first trial would be narrow and read-only, such as an independent reviewer on a frozen commit, under a hard spend cap. Section 3.
 
-### Adopter B
+### Adopter B: one product in four repositories (documents, web, mobile, back end) run by a lead agent with many short-lived agents
 
-**TODO: awaiting this adopter's answer on intake item 36.** It will be added here in the same form: what it cost, where the minutes went, what fixed it, and the rule it changes. Intake items 33 and 36 stay open for further answers.
+**What it cost.** About 1,780 runs and about 5,200 runner-minutes in 7 days, all Linux. The figures are summed run time from the runs API, not billed minutes, which round up per job and are higher. The agents' token could not read the organisation's bill, so this tally was the only spend signal; a monthly cap existed, but nobody could see the bill, so nothing warned them. Section 1, items 1 and 5.
+
+**Where the minutes went, biggest first.**
+
+- `push` and `pull_request` both triggered the same workflows on every branch: an estimated 30 to 35% of minutes were duplicates. Rule 3.
+- No cancelling: 1 cancelled run in about 1,780; only 4 of 13 workflows declared `concurrency`. Rule 1.
+- A documents-only repository ran a cheap lint about 300 times a week, on both triggers, because agents open a pull request per record. Rules 2 and 3.
+- Preview and staging deploys ran on every pull request update, not only on merge. Rule 3.
+- A small scheduled probe looked cheap in summed time (about 40 minutes for about 200 runs) but bills at least one minute per job. Section 1 and rule 9.
+- Agents waited on CI by polling from the local machine: free in minutes, costly in API calls; inside Actions every waiting minute would bill. Rule 9.
+
+**What they are applying** (proposals checked against their run data, not yet proven savings): `push` only on integration and production branches; the concurrency group of rule 1 on every pull request workflow, never on production deploys; deploys on merge unless a preview is used for review; an always-run gate job for documents-only changes instead of a path filter on a required check.
+
+**On GitHub-hosted agents** (not used yet; would consider them for small, self-contained changes). The concerns, in order: production and signing credentials must never reach a coding worker, and an agent in Actions sits next to repository secrets unless the job is secret-free and a deny test proves it; agents spend much of their time waiting, which is free locally and billed in Actions, and a hung agent bills until the timeout; gates needing local state (database containers, signing for mobile builds) would still run elsewhere; and unattended use needs a stall signal as good as the local transcript and last-activity check. Section 3.
+
+### Further adopters
+
+**TODO: further answers on intake items 33 and 36, and from new adopters, will be added here in the same form:** what it cost, where the minutes went, what fixed it, and the rule it changes.
 
 ## Sources
 

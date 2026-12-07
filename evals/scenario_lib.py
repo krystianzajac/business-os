@@ -150,7 +150,7 @@ def validate_one(d: Path, schema: dict) -> list:
         return [f"{d.name}: {e}" for e in errs]
     if s["id"] != d.name:
         errs.append(f"id {s['id']!r} differs from the folder name")
-    if not s["id"].startswith({"finance": "fin-", "commitments": "com-"}[s["department"]]):
+    if not s["id"].startswith({"finance": "fin-", "commitments": "com-", "coding": "cod-"}[s["department"]]):
         errs.append("id prefix does not match the department")
     if not (d / "workspace").is_dir():
         errs.append("workspace/ is missing")

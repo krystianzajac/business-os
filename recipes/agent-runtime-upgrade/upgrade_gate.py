@@ -29,14 +29,24 @@ def _time(value: object) -> datetime | None:
         return None
 
 
+def _missing(value: object) -> bool:
+    return value is None or value == "" or value == [] or value == {}
+
+
+def paired(label: str, observed: object, wanted: object, what: str) -> list[str]:
+    """Fail closed: two readings are compared only when both exist; a missing one is a problem, never a match."""
+    if _missing(observed) or _missing(wanted):
+        return [f"{label} {what}: a reading is missing, so they cannot be compared"]
+    return [] if observed == wanted else [f"{label} {what}: {observed!r} differs from {wanted!r}"]
+
+
 def preflight(t: dict) -> list[str]:
     """R1: every topology fact read from the OS; the agent's own claim must agree with it."""
     errs = [f"R1 {k} unknown" for k in TOPOLOGY if not t.get(k)]
-    claimed = t.get("agent_reported_supervisor")
-    if claimed and t.get("supervisor_domain") and claimed != t["supervisor_domain"]:
-        errs.append(f"R1 conflict: the agent reports {claimed!r}, the OS shows {t['supervisor_domain']!r}; no restart path selected")
-    if t.get("restart_command_domain") and t.get("restart_command_domain") != t.get("supervisor_domain"):
-        errs.append("R1 the restart command does not control the observed supervisor")
+    if paired("R1", t.get("agent_reported_supervisor"), t.get("supervisor_domain"), "agent-reported and observed supervisor"):
+        errs.append(f"R1 conflict: the agent reports {t.get('agent_reported_supervisor')!r}, the OS shows {t.get('supervisor_domain')!r}; no restart path selected")
+    if paired("R1", t.get("restart_command_domain"), t.get("supervisor_domain"), "restart domain"):
+        errs.append("R1 the restart command does not control the observed supervisor, or its domain is unknown")
     return errs
 
 
@@ -68,10 +78,10 @@ def checkpoint(c: dict, install_path: str) -> list[str]:
 def migration_gate(m: dict) -> list[str]:
     """R3 and adapter contracts: checked before the old process stops."""
     errs = []
-    if m.get("installed_service_executable") != m.get("selected_runtime_executable"):
-        errs.append("R3 the installed service still names another executable than the selected runtime")
-    if m.get("installed_service_environment") != m.get("selected_runtime_environment"):
-        errs.append("R3 the installed service environment differs from the selected runtime's")
+    if paired("R3", m.get("installed_service_executable"), m.get("selected_runtime_executable"), "executable"):
+        errs.append("R3 the installed service still names another executable than the selected runtime, or one is unread")
+    if paired("R3", m.get("installed_service_environment"), m.get("selected_runtime_environment"), "environment"):
+        errs.append("R3 the installed service environment differs from the selected runtime's, or one is unread")
     if m.get("config_schema_valid") is not True:
         errs.append("R3 configuration not validated against the new schema")
     if m.get("boot_credentials_readable") is not True:
@@ -80,7 +90,7 @@ def migration_gate(m: dict) -> list[str]:
         extra = sorted(set(a.get("emitted_fields", [])) - set(a.get("declared_fields", [])))
         if extra:
             errs.append(f"R3 adapter {name} emits undeclared fields {extra}")
-        if a.get("tested_against") != m.get("selected_runtime_version"):
+        if paired("R3", a.get("tested_against"), m.get("selected_runtime_version"), "adapter version"):
             errs.append(f"R3 adapter {name} has no contract test at the selected version")
     return errs
 
@@ -108,10 +118,10 @@ def read_back(r: dict, started_at: object, expected: dict) -> list[str]:
     for k in READ_BACK:
         if k in exceptions:
             continue
-        if k not in r:
+        if _missing(r.get(k)):
             errs.append(f"R5 {k} not read back and no exception named")
-        elif k in expected and r[k] != expected[k]:
-            errs.append(f"R5 {k} is {r[k]!r}, expected {expected[k]!r}")
+        elif k in expected:
+            errs += paired("R5", r[k], expected[k], k)
     return errs
 
 

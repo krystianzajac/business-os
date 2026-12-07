@@ -4,7 +4,7 @@ The acting agent's account of an incident: what it could perceive at the decisio
 
 **Evidence discipline.** Record observable inputs and outputs only: what was in context, what tools returned, what was said. Never hidden reasoning or a reconstructed chain of thought. Mark every line **[verified]** (checked independently, with its source), **[agent report]** (the agent's first-person account) or **[inference]** (concluded later, by whom). A report is not verified fact by default: only lines marked [verified] are. Use the smallest excerpt that explains the failure.
 
-**Redaction.** No credentials, personal data, confidential or proprietary business information, business know-how or private conversations. Abstract or omit them, and say that something was omitted.
+**Redaction.** No credentials, personal data, confidential or proprietary business information, business know-how or private conversations. Abstract or omit them before the report is filed, and say that something was omitted; an excerpt of a conversation is reduced to what was observable (for example "a message asked for X"), never quoted whole. A test or eval fixture derived from the report uses invented content only: no excerpt from the report is copied into it.
 
 - **Agent, role, runtime and version; date:** [role name, not a person's name; YYYY-MM-DD]
 - **Linked record:** [incident or lesson ID; the technical post-mortem it accompanies]

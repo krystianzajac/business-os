@@ -2,8 +2,8 @@
 """Reference shared-channel ingress policy for the agent-teams recipe ("Shared channels").
 
 Decides, before any model is called, whether a channel event may become an agent turn.
-Order: authenticate the event, decide eligibility, authorise sender and channel, and only then
-allow anything visible in the channel. Before that point the only output is an operator log line.
+Order: authenticate the event and check its source (surface, declared metadata, authorised sender and
+channel), then decide eligibility and retention, and only then allow anything visible in the channel. Before that point the only output is an operator log line.
 Standard library only; no network, no credentials.
 """
 from __future__ import annotations
@@ -45,14 +45,17 @@ def decide(event: dict, policy: Policy) -> Disposition:
     if not event.get("authenticated"):
         return Disposition("silent", "unauthenticated event")
     surface, kind = event.get("surface"), classify(event)
-    if kind not in policy.triggers.get(surface, set()):
-        keep = kind == "observation" and policy.keep_observations
-        return Disposition("silent", f"{kind} is not a trigger on {surface!r}", store_observation=keep)
+    # The source is checked before anything else is decided, retention included.
+    if surface not in policy.triggers:
+        return Disposition("silent", f"unknown surface {surface!r}")
     undeclared = set(event.get("metadata", {})) - policy.declared_metadata
     if undeclared:
         return Disposition("silent", f"undeclared metadata {sorted(undeclared)}")
     if event.get("sender") not in policy.authorised_senders or event.get("channel") not in policy.authorised_channels:
         return Disposition("silent", "sender or channel not authorised")
+    if kind not in policy.triggers[surface]:
+        keep = kind == "observation" and policy.keep_observations
+        return Disposition("silent", f"{kind} is not a trigger on {surface!r}", store_observation=keep)
     return Disposition("turn", f"{kind} on {surface}")
 
 

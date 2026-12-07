@@ -84,7 +84,7 @@ class UpgradeGate(unittest.TestCase):
 
     def test_u1_restart_command_for_another_domain_is_refused(self):
         errs = gate.evaluate(record(topology__restart_command_domain="user-service"))
-        self.assertIn("R1 the restart command does not control the observed supervisor", errs)
+        self.assertTrue(any(e.startswith("R1 the restart command does not control the observed supervisor") for e in errs), errs)
 
     def test_u2_restart_that_needs_the_old_agent_is_refused(self):
         errs = gate.evaluate(record(handoff__needs_old_agent_turn=True, handoff__survives_old_process=False))
@@ -122,6 +122,21 @@ class UpgradeGate(unittest.TestCase):
         errs = gate.evaluate(record(verifier__scheduled_at="2027-01-04T03:20:00Z", verifier__result=None))
         self.assertIn("R6 verifier not scheduled before the old process stopped", errs)
         self.assertIn("R6 verifier result is missing: failure", errs)
+
+    def test_missing_paired_readings_fail_closed(self):
+        cases = {
+            "R3 the installed service still names": dict(migration__installed_service_executable=None, migration__selected_runtime_executable=None),
+            "R3 the installed service environment": dict(migration__installed_service_environment=None, migration__selected_runtime_environment=None),
+            "R3 adapter chat has no contract test": dict(migration__selected_runtime_version=None,
+                                       migration__adapters={"chat": {"declared_fields": [], "emitted_fields": []}}),
+            "R1 conflict": dict(topology__agent_reported_supervisor=None),
+            "R1 the restart command": dict(topology__restart_command_domain=None),
+            "R5 runtime_version": dict(read_back__runtime_version=None, expected__runtime_version=None),
+            "R5 repository_commit": dict(expected__repository_commit=""),
+        }
+        for words, change in cases.items():
+            with self.subTest(words):
+                self.assertTrue(any(e.startswith(words) for e in gate.evaluate(record(**change))), gate.evaluate(record(**change)))
 
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -201,6 +216,16 @@ class SharedChannelIngress(unittest.TestCase):
                                             "channel": "c1", "metadata": {"bad": 1}}, self.policy)
                         self.assertEqual(d.outcome, "silent")
 
+    def test_observation_retained_only_from_an_authorised_source(self):
+        self.policy = ingress.Policy(**{**self.policy.__dict__, "keep_observations": True})
+        for change in ({"sender": "stranger"}, {"channel": "elsewhere"}, {"metadata": {"undeclared": 1}},
+                       {"surface": "unknown"}, {"authenticated": False}):
+            with self.subTest(change):
+                d = self.run_event(kind="observation", **change)
+                self.assertEqual((d.outcome, d.store_observation), ("silent", False))
+        self.assertTrue(self.run_event(kind="observation").store_observation)
+        self.assertEqual((self.model_calls, self.sent), ([], []))
+
     def test_observation_store_only_when_the_policy_allows(self):
         self.assertFalse(self.run_event(kind="observation").store_observation)
         self.policy = ingress.Policy(**{**self.policy.__dict__, "keep_observations": True})
@@ -227,7 +252,8 @@ class AgentExperienceReport(unittest.TestCase):
     def test_evidence_discipline_and_redaction(self):
         for words in ("Never hidden reasoning", "**[verified]**", "**[agent report]**", "**[inference]**",
                       "A report is not verified fact by default", "No credentials, personal data",
-                      "reviewed on its own", "link it from the lesson's permanent guard"):
+                      "reviewed on its own", "link it from the lesson's permanent guard",
+                      "before the report is filed", "uses invented content only"):
             self.assertIn(words, self.text)
 
     def test_linked_from_the_lessons_recipe_and_the_incident_runbook(self):

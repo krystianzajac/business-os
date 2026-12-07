@@ -1,6 +1,6 @@
 {
   "version": "1.0-candidate",
-  "common_candidate_commit": "revision 2026-11-28",
+  "common_candidate_commit": "revision 2026-11-30",
   "status": "UNAPPROVED",
   "external_actions_enabled": false,
   "default_mode": "DISABLED/SHADOW",

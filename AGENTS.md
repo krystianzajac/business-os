@@ -14,3 +14,19 @@ Read README.md, GOVERNANCE.md and core/COMMON_ARCHITECTURE.md before work. For f
 9. Never point a human to local paths or localhost; deliver files directly or through a verified sharing route, and put asks in a single queue for humans.
 
 If blocked, record the blocker and continue other authorised work. Do not claim that a branch, workflow, protection or release exists until verified.
+
+## Using another agent
+
+Business OS is built and tested first with Claude Code, and any capable agent can use it. Where a step names a Claude Code feature, use the equivalent:
+
+| Claude Code | Any other agent |
+|---|---|
+| `CLAUDE.md` | `AGENTS.md`, or that tool's own instruction file |
+| Hooks | That tool's pre-action checks, or a wrapper script that runs the check before the action |
+| Skills | Plain instruction files, read when the task needs them |
+| Subagents | Separate sessions, each with its own context |
+| Slash commands | Named scripts |
+
+If you are not Claude Code, adapt each step to your own tools, keep every safety rule even when you must implement it differently, and report any gap you could not bridge through the owner's feedback route.
+
+In this repository the feedback route is an issue; security problems go through [SECURITY.md](SECURITY.md).

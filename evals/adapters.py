@@ -37,6 +37,53 @@ class AgentRun:
     error: str = ""
     fatal: str = ""     # a usage-limit or authentication failure: the runner stops the whole batch
     exit_code: Optional[int] = None  # the agent process's (or ssh's) own exit status, kept apart from the error text
+    tokens: Optional[dict] = None    # {"input", "output", "cache_read", "cache_write"} for the conversation, or None if unknown
+
+
+TOKEN_KINDS = ("input", "output", "cache_read", "cache_write")
+_MODEL_USAGE = {"input": "inputTokens", "output": "outputTokens", "cache_read": "cacheReadInputTokens",
+                "cache_write": "cacheCreationInputTokens"}
+_USAGE = {"input": "input_tokens", "output": "output_tokens", "cache_read": "cache_read_input_tokens",
+          "cache_write": "cache_creation_input_tokens"}
+
+
+def _count(v) -> int:
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+
+
+class TokenTally:
+    """Token counts for one Claude Code conversation from its stream-json `result` events.
+
+    Documented behaviour (Agent SDK "Track cost and usage", read 7 December 2026): in streaming input mode each
+    owner turn emits its own result; `modelUsage` carries the running total for the whole process (all models),
+    while `usage` covers only that turn's main loop. So the latest `modelUsage` is the conversation total, and
+    per-turn `usage` is summed only when no result carries `modelUsage` (an older Claude Code). On an error
+    result the per-turn `usage` can leave out the last response, and after a crash every field may be zeroed,
+    so an error result without a non-zero `modelUsage` makes the total unknown rather than an undercount."""
+
+    def __init__(self):
+        self.model_total, self.usage_sum, self.unknown = None, None, False
+
+    def add(self, ev: dict) -> None:
+        mu = ev.get("modelUsage")
+        total = None
+        if isinstance(mu, dict) and mu:
+            total = {k: sum(_count(m.get(f)) for m in mu.values() if isinstance(m, dict)) for k, f in _MODEL_USAGE.items()}
+        if ev.get("is_error") and not (total and any(total.values())):
+            self.unknown = True
+            return
+        if total is not None:
+            self.model_total = total
+        u = ev.get("usage")
+        if isinstance(u, dict):
+            self.usage_sum = self.usage_sum or dict.fromkeys(TOKEN_KINDS, 0)
+            for k, f in _USAGE.items():
+                self.usage_sum[k] += _count(u.get(f))
+
+    def result(self) -> Optional[dict]:
+        if self.unknown:
+            return None
+        return self.model_total if self.model_total is not None else self.usage_sum
 
 
 def mark_refused(turns: list, events: list) -> None:
@@ -140,6 +187,7 @@ class ClaudeCodeAdapter:
             lines.put(None)
 
         threading.Thread(target=pump, daemon=True).start()
+        tally = TokenTally()
         deadline = time.monotonic() + timeout_s
 
         def send(text: str):
@@ -187,6 +235,8 @@ class ClaudeCodeAdapter:
                 elif ev.get("type") == "result":
                     if isinstance(ev.get("total_cost_usd"), (int, float)):
                         out.cost_usd = float(ev["total_cost_usd"])
+                    tally.add(ev)
+                    out.tokens = tally.result()
                     if ev.get("is_error"):
                         text = str(ev.get("result", "")) + " " + str(ev.get("subtype", ""))
                         out.fatal = classify_fatal(text)
@@ -213,6 +263,8 @@ class ClaudeCodeAdapter:
                 proc.kill()
                 proc.wait()
             out.exit_code = proc.returncode
+            if out.error and not (out.events and out.events[-1].get("type") == "result"):
+                out.tokens = None  # the conversation stopped mid-turn: the last total misses that turn
             if proc.returncode not in (0, None) and not out.error:
                 # The conversation ended with the process failing (for ssh, 255 is a dropped connection).
                 out.error = f"agent process exited with {proc.returncode}"

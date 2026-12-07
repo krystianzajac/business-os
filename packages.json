@@ -264,8 +264,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -282,8 +282,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -300,8 +300,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -318,8 +318,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -336,8 +336,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -354,8 +354,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -372,8 +372,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }
@@ -390,8 +390,8 @@
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-28",
-        "sha256": "7e49c5b5e1f39962623e451008745de4c7a6ef3b1082410e0f46e7d66e75e08f",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
       }

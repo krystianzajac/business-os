@@ -141,12 +141,33 @@ def overlaps(a: str, b: str) -> bool:
     return contains(a, b) or contains(b, a)
 
 
+class ScanError(OSError):
+    """A file-tree scan could not read something. The scan stops and the gate fails, naming the path."""
+
+
+def _raise_scan_error(err: OSError) -> None:
+    raise ScanError(err.errno, err.strerror or type(err).__name__, err.filename)
+
+
+def strict_walk(top: str):
+    """os.walk that fails closed: an unreadable folder or a failed enumeration anywhere, the top included,
+    raises ScanError instead of being skipped (os.walk ignores such errors unless given onerror)."""
+    return os.walk(top, onerror=_raise_scan_error, followlinks=False)
+
+
+def strict_lstat(path: str) -> os.stat_result:
+    try:
+        return os.lstat(path)
+    except OSError as e:
+        raise ScanError(e.errno, e.strerror or type(e).__name__, path) from e
+
+
 def installation_files(install: str) -> set[tuple[int, int]]:
-    """The identities of every regular file under the installation, links not followed."""
+    """The identities of every regular file under the installation, links not followed. Fails closed."""
     found = set()
-    for dirpath, _dirs, files in os.walk(install, followlinks=False):
+    for dirpath, _dirs, files in strict_walk(install):
         for f in files:
-            st = os.lstat(os.path.join(dirpath, f))
+            st = strict_lstat(os.path.join(dirpath, f))
             if stat.S_ISREG(st.st_mode):
                 found.add((st.st_dev, st.st_ino))
     return found
@@ -163,13 +184,13 @@ def copy_error(path: str, st: os.stat_result, install_ids: set[tuple[int, int]])
 
 def copies_error(path: str, kind: str, install_ids: set[tuple[int, int]]) -> str | None:
     """Every file a checkpoint item holds is an independent copy; a folder holds no links of any kind."""
-    st = os.lstat(path)
+    st = strict_lstat(path)
     if kind == "file":
         return copy_error(path, st, install_ids)
-    for dirpath, dirs, files in os.walk(path, followlinks=False):
+    for dirpath, dirs, files in strict_walk(path):
         for name in dirs + files:
             inner = os.path.join(dirpath, name)
-            ist = os.lstat(inner)
+            ist = strict_lstat(inner)
             if stat.S_ISLNK(ist.st_mode):
                 return f"holds a link ({os.path.relpath(inner, path)}), not a copy"
             if stat.S_ISREG(ist.st_mode):
@@ -273,6 +294,8 @@ def checkpoint(c: dict, install_path: object) -> list[str]:
             err = copies_error(resolved, kind, install_ids)
             if err:
                 errs.append(f"R4 checkpoint lacks {k}: {err}")
+        except ScanError as e:
+            errs.append(f"R4 checkpoint lacks {k}: could not read {e.filename} ({e.strerror}), so it cannot be checked")
         except (OSError, ValueError):
             errs.append(f"R4 checkpoint lacks {k}: it cannot be compared with the installation")
     if c.get("verified") is not True:

@@ -35,7 +35,7 @@ Not for a one-off session with no service behind it. Not a permission to upgrade
 7. [agent] **Read the live system back (R5).** Fresh readings: process ID and start time (after the upgrade began), executable and runtime version, service-manager state, platform connections, scheduled-job inventory, repository commit and rollback artefacts. Each expected item gets a pass or an explicit, named exception. An installer or restart that exited zero proves nothing.
 8. [agent, person decides] If a gate blocks a known-good installation, revert to the previous pinned procedure and record the unsupported topology. Never bypass a gate silently.
 
-The reference gate [`upgrade_gate.py`](upgrade_gate.py) checks steps 1 to 5 and 7 on a JSON record of what was observed. Run on the host being upgraded, it also checks the paths the record names, read-only. A malformed reading is reported as a failed reading and never cuts the report short. It proves the record is consistent and its paths are what they claim to be, not that the record is true.
+The reference gate [`upgrade_gate.py`](upgrade_gate.py) checks steps 1 to 5 and 7 on a JSON record of what was observed. Run on the host being upgraded, it also checks the paths the record names, read-only. A malformed reading is reported as a failed reading and never cuts the report short. A folder or entry it cannot read while scanning the installation or the checkpoint fails the check and is named; an unread tree is never reported as clean. It proves the record is consistent and its paths are what they claim to be, not that the record is true.
 
 ## Human touchpoints
 

@@ -355,6 +355,113 @@ class UpgradeGate(unittest.TestCase):
         other = os.lstat(HOST + "/checkpoints/2027-01-04/NOTES.md")
         self.assertIsNone(gate.copy_error("x", other, ids))
 
+    def scan_fixture(self):
+        cp = HOST + "/checkpoints/2027-01-04"
+        if not os.path.isdir(cp + "/patches-deep/sub"):
+            os.makedirs(cp + "/patches-deep/sub")
+            Path(cp, "patches-deep/sub/0001.patch").write_text("x", encoding="utf-8")
+            os.makedirs(cp + "/patches-locked")
+            Path(cp, "patches-locked/0001.patch").write_text("x", encoding="utf-8")
+            os.makedirs(HOST + "/locked-install/lib")
+            Path(HOST, "locked-install/lib/core.py").write_text("x", encoding="utf-8")
+        return cp
+
+    def scan_refusals(self, errs, path):
+        return [e for e in errs if e.startswith("R4 checkpoint lacks") and f"could not read {path}" in e]
+
+    def test_readable_copied_checkpoint_passes(self):
+        self.scan_fixture()
+        self.assertEqual(gate.evaluate(record(checkpoint__local_patches="patches-deep")), [])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "file permissions do not bind the superuser")
+    def test_unreadable_installation_root_refuses_the_checkpoint(self):
+        self.scan_fixture()
+        locked = HOST + "/locked-install"
+        os.chmod(locked, 0)
+        try:
+            errs = gate.evaluate(record(install_path=locked))
+        finally:
+            os.chmod(locked, 0o755)
+        self.assertTrue(self.scan_refusals(errs, locked), errs)
+        self.assertNotEqual(errs, [])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "file permissions do not bind the superuser")
+    def test_unreadable_patches_folder_refuses_the_checkpoint(self):
+        cp = self.scan_fixture()
+        locked = cp + "/patches-locked"
+        os.chmod(locked, 0)
+        try:
+            errs = gate.evaluate(record(checkpoint__local_patches="patches-locked"))
+        finally:
+            os.chmod(locked, 0o755)
+        self.assertTrue(self.scan_refusals(errs, locked), errs)
+
+    def with_scandir(self, fails_at, after_first=False):
+        """Make listing one folder fail: at once, or after its first entry (an error raised mid-enumeration)."""
+        real = os.scandir
+        class Partial:
+            def __init__(self, it):
+                self.it, self.n = it, 0
+            def __enter__(self):
+                return self
+            def __exit__(self, *exc):
+                self.it.close()
+            def __iter__(self):
+                return self
+            def __next__(self):
+                if self.n:
+                    raise OSError(5, "Input/output error", fails_at)
+                self.n += 1
+                return next(self.it)
+            def close(self):
+                self.it.close()
+        def fake(path="."):
+            if os.fspath(path) == fails_at:
+                if after_first:
+                    return Partial(real(path))
+                raise PermissionError(13, "Permission denied", fails_at)
+            return real(path)
+        return real, fake
+
+    def run_with_scandir(self, fails_at, after_first, **change):
+        real, fake = self.with_scandir(fails_at, after_first)
+        os.scandir = fake
+        try:
+            return gate.evaluate(record(**change))
+        finally:
+            os.scandir = real
+
+    def test_enumeration_errors_mid_walk_refuse_the_checkpoint(self):
+        cp = self.scan_fixture()
+        cases = {
+            "installation root": (HOST + "/agent/app", False, {}),
+            "installation subfolder": (HOST + "/agent/app/backup", False, {}),
+            "installation listing breaks partway": (HOST + "/agent/app", True, {}),
+            "patches subfolder": (cp + "/patches-deep/sub", False, {"checkpoint__local_patches": "patches-deep"}),
+            "patches listing breaks partway": (cp + "/patches-deep", True, {"checkpoint__local_patches": "patches-deep"}),
+        }
+        for why, (where, partway, change) in cases.items():
+            with self.subTest(why):
+                errs = self.run_with_scandir(where, partway, **change)
+                self.assertTrue(self.scan_refusals(errs, where), errs)
+
+    def test_an_unreadable_entry_refuses_the_checkpoint(self):
+        cp = self.scan_fixture()
+        for target, change in ((HOST + "/agent/venv-2/bin/python", {"install_path": HOST + "/agent"}),
+                               (cp + "/patches-deep/sub/0001.patch", {"checkpoint__local_patches": "patches-deep"})):
+            with self.subTest(target=target):
+                real = os.lstat
+                def fake(path, *args, **kwargs):
+                    if os.fspath(path) == target:
+                        raise PermissionError(13, "Permission denied", target)
+                    return real(path, *args, **kwargs)
+                os.lstat = fake
+                try:
+                    errs = gate.evaluate(record(**change))
+                finally:
+                    os.lstat = real
+                self.assertTrue(self.scan_refusals(errs, target), errs)
+
     def test_a_stage_that_raises_never_cuts_off_the_report(self):
         original = gate.checkpoint
         def broken(*args):

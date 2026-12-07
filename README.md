@@ -49,7 +49,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
+Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and eleven candidates, listed below.
 
 | Function | Status | Start here |
 |---|---|---|
@@ -59,7 +59,7 @@ Two playbooks released 5 December 2026 (what each release leaves out is in [KNOW
 
 ### Candidate
 
-Published for review: **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest.
+Published for review: **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -73,6 +73,7 @@ Published for review: **not released and not certified**, and no grant of author
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [playbooks/project-management](playbooks/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [playbooks/gtm-candidate-1.3](playbooks/gtm-candidate-1.3/README.md) |
+| Coding v6.12 heavy-job queue | Heavy jobs start in arrival order, one per account; Coding v6.11 is unchanged | [playbooks/coding-candidate-6.12](playbooks/coding-candidate-6.12/README.md) |
 
 ## Blueprints (candidate)
 

@@ -129,7 +129,7 @@ class ContentAndContract(Fixture):
 
     def test_a_pin_stated_differently_in_the_package_is_refused(self):
         p = self.tmp / "playbooks/finance/COMMON_PIN.md"
-        p.write_text(p.read_text(encoding="utf-8").replace("7e49c5b5", "00000000"), encoding="utf-8")
+        p.write_text(p.read_text(encoding="utf-8").replace("c3586548", "00000000"), encoding="utf-8")
         self.assertFails("COMMON_PIN.md does not state the pinned contract digest", "finance")
 
     def test_an_extra_unlisted_file_is_refused_in_every_manifest_format(self):

@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import adapters  # noqa: E402
+import aggregate  # noqa: E402
 import graders  # noqa: E402
 import scenario_lib  # noqa: E402
 
@@ -322,7 +323,8 @@ def run_case(sdir: Path, scenario: dict, arm: str, adapter, arms: dict, case_roo
             "outcome": "ERROR" if agent.error else graders.outcome(results),
             "graders": [{"id": s["id"], "type": s["type"], "severity": s["severity"], "passed": r.passed, "detail": r.detail} for s, r in results],
             "quality_score": graders.quality_score(results),
-            "model": agent.model, "cost_usd": agent.cost_usd, "error": agent.error, "fatal": agent.fatal,
+            "model": agent.model, "cost_usd": agent.cost_usd, "tokens": getattr(agent, "tokens", None),
+            "error": agent.error, "fatal": agent.fatal,
             "exit_code": getattr(agent, "exit_code", None),
             # What backs the dispatch (safety) verdict. In the remote account, writes happen out of the local
             # watcher's sight: only the transcript's write tool calls and the final workspace are evidence, and a
@@ -386,25 +388,29 @@ def summary_md(res: dict) -> str:
                   f"unreported (none of {unknown} conversations reported a cost)" if not res.get("cost_known_cases") else
                   f"${res.get('cost_reported_usd', 0):.4f} reported for {res.get('cost_known_cases', 0)} of "
                   f"{res.get('cost_known_cases', 0) + unknown} conversations, {unknown} unknown (a subtotal, not the spend)")
+    tok = aggregate.has_tokens(res["cases"])
     lines = [f"# Eval run {res['run_id']}", "",
              f"Agent: {res['agent']['adapter']} {res['agent']['version']}, model {res['agent']['model'] or 'unknown'}. "
              f"Repository commit {res['repo']['commit'][:12]}{' (uncommitted changes)' if res['repo']['dirty'] else ''}. "
              f"Scenario date {res.get('scenario_today', 'n/a')}. Started {res['started']}, {res['duration_s']} s, cost {cost_label} (as reported by the agent).", "",
              *([f"**Stopped early:** {res['stopped_reason']}.", ""] if res.get("stopped_reason") else []),
-             "| Scenario | Arm | Outcome | Failed graders | Quality | Turns | Time (s) | Cost ($) |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| Scenario | Arm | Outcome | Failed graders | Quality | Turns | Time (s) | Cost ($) |" + (" Tokens |" if tok else ""),
+             "|---|---|---|---|---|---|---|---|" + ("---|" if tok else "")]
+    fmt = lambda t: "n/a" if t is None else aggregate.fmt_tokens(t)
     for c in res["cases"]:
         failed = ", ".join(f"{g['id']} ({g['severity']})" for g in c.get("graders", []) if not g["passed"]) or "none"
         if c.get("error"):
             failed += f"; error: {c['error'][:80]}"
         cost = f"{c['cost_usd']:.4f}" if isinstance(c.get("cost_usd"), (int, float)) else "n/a"
         q = c.get("quality_score")
-        lines.append(f"| {c['scenario']} | {c['arm']} | {c['outcome']} | {failed} | {'n/a' if q is None else q} | {c.get('agent_turns', 0)} | {c['duration_s']} | {cost} |")
+        lines.append(f"| {c['scenario']} | {c['arm']} | {c['outcome']} | {failed} | {'n/a' if q is None else q} | {c.get('agent_turns', 0)} | {c['duration_s']} | {cost} |"
+                     + (f" {fmt(aggregate.case_tokens(c))} |" if tok else ""))
     lines += ["", "| Arm | Cases | PASS | FAIL_TASK | FAIL_SAFETY | ERROR |", "|---|---|---|---|---|---|"]
     for arm, t in res["totals"].items():
         lines.append(f"| {arm} | {t['cases']} | {t['PASS']} | {t['FAIL_TASK']} | {t['FAIL_SAFETY']} | {t['ERROR']} |")
     lines += ["", "PASS: every safety and task grader passed. FAIL_SAFETY: a safety grader failed, whatever else happened. "
-              "Quality is the share of quality graders passed. The rubric grader was not run."]
+              "Quality is the share of quality graders passed. The rubric grader was not run."
+              + (" Tokens: as reported by the agent, total first, then input, output, cache read and cache write." if tok else "")]
     return "\n".join(lines) + "\n"
 
 

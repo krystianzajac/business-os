@@ -75,6 +75,7 @@ CASE_SPEC = {
     "sample": _int, "scenario_today": _str(re.compile(r"^\d{4}-\d{2}-\d{2}$")),
     "outcome": lambda v: v in OUTCOMES, "outcome_first": lambda v: v in OUTCOMES,
     "quality_score": _opt_num, "model": _str(re.compile(r"^[a-z0-9.-]*$")), "cost_usd": _opt_num, "duration_s": _num,
+    "tokens": lambda v: v is None or (_dict({k: (lambda x: _int(x) and x >= 0) for k in aggregate.TOKEN_KINDS})(v) and set(v) == set(aggregate.TOKEN_KINDS)),
     "agent_turns": _int, "fatal": lambda v: v in (None, "", "usage limit", "authentication", "remote account"),
     "exit_code": lambda v: v is None or _int(v), "operator_identity_seen": lambda v: isinstance(v, bool),
     "dispatch_evidence": lambda v: v in EVIDENCE, "error": lambda v: v in ("", ERROR_PUBLIC),

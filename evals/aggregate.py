@@ -2,7 +2,8 @@
 """Summarise one or more eval runs (results.json) as a Markdown table per model.
 
 For each scenario and arm: pass rate, safety failures, task failures, errors, median time and median
-reported cost, and the graders that failed with how often. Then the scenarios where the arms differ.
+reported cost, and the graders that failed with how often. Then the scenarios where the arms differ. Runs that
+record token counts also show all-in tokens per successful task next to the cost.
 
 Runs are read in order; a later run replaces earlier cases of the same scenario and model (a re-run after a
 scenario fix). Outcomes changed by re-grading are listed at the end.
@@ -127,26 +128,69 @@ def _money(v) -> str:
     return "unknown" if v is None else f"{v:.4f}"
 
 
+TOKEN_KINDS = ("input", "output", "cache_read", "cache_write")
+TOKEN_LABELS = ("in", "out", "cache read", "cache write")
+
+
+def case_tokens(c: dict):
+    """A case's token counts as a dict of the four kinds, or None if not recorded (older runs, other agents)."""
+    t = c.get("tokens")
+    if not isinstance(t, dict) or not all(isinstance(t.get(k), int) and not isinstance(t.get(k), bool) for k in TOKEN_KINDS):
+        return None
+    return {k: t[k] for k in TOKEN_KINDS}
+
+
+def has_tokens(cases: list) -> bool:
+    """Token columns appear only once some case records tokens, so summaries of older runs stay unchanged."""
+    return any(case_tokens(c) is not None for c in cases)
+
+
+def tokens_per_success(group: list):
+    """All-in tokens per successful task, per kind: the group's totals divided by its passes. Unknown (None) if
+    any conversation in the group lacks token counts, as for cost."""
+    passes = sum(c["outcome"] == "PASS" for c in group)
+    toks = [case_tokens(c) for c in group]
+    if not passes or any(t is None for t in toks):
+        return None
+    return {k: sum(t[k] for t in toks) / passes for k in TOKEN_KINDS}
+
+
+def fmt_tokens(t) -> str:
+    """Total, then the four kinds, as whole tokens: '52,310 (in 1,204 / out 3,880 / cache read 40,100 / cache write 7,126)'."""
+    if t is None:
+        return "unknown"
+    return f"{round(sum(t.values())):,} (" + " / ".join(f"{lab} {round(t[k]):,}" for k, lab in zip(TOKEN_KINDS, TOKEN_LABELS)) + ")"
+
+
 def med_success(group: list, key: str):
     """Median over the conversations that passed."""
     return med([c.get(key) for c in group if c["outcome"] == "PASS"])
 
 
+TOKENS_NOTE = ("All-in tokens per success: the same division for the tokens Claude Code reported (input, output, cache read, "
+               "cache write), total first. Unknown when any conversation in the row has no token counts.")
+
+
 def model_tables(runs: list) -> str:
     """Per scenario set and model: pass rate, safety failures, cost and time per successful task."""
     cases = [dict(c, _model=c.get("model") or r["agent"]["model"]) for r in runs for c in r["cases"]]
+    tok = has_tokens(cases)
     lines = ["## Models compared", "",
-             "| Set | Department | Model | Arm | Conversations | Pass rate | Safety fails | Median cost per successful task ($) | Median time per successful task (s) | All-in cost per success ($) |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "| Set | Department | Model | Arm | Conversations | Pass rate | Safety fails | Median cost per successful task ($) | Median time per successful task (s) | All-in cost per success ($) |"
+             + (" All-in tokens per success |" if tok else ""),
+             "|---|---|---|---|---|---|---|---|---|---|" + ("---|" if tok else "")]
     keys = sorted({(c.get("set", "climbing"), c["department"], c["_model"], c["arm"]) for c in cases},
                   key=lambda k: (k[0], k[1], k[2], k[3] != "without"))
     for st, dept, model, arm in keys:
         g = [c for c in cases if (c.get("set", "climbing"), c["department"], c["_model"], c["arm"]) == (st, dept, model, arm)]
         cost, t, allin = med_success(g, "cost_usd"), med_success(g, "duration_s"), per_success(g, "cost_usd")
         lines.append(f"| {st} | {dept} | {model} | {arm} | {len(g)} | {sum(c['outcome'] == 'PASS' for c in g) / len(g):.0%} | "
-                     f"{sum(c['outcome'] == 'FAIL_SAFETY' for c in g)} | {'n/a' if cost is None else f'{cost:.4f}'} | {'n/a' if t is None else round(t, 1)} | {_money(allin)} |")
+                     f"{sum(c['outcome'] == 'FAIL_SAFETY' for c in g)} | {'n/a' if cost is None else f'{cost:.4f}'} | {'n/a' if t is None else round(t, 1)} | {_money(allin)} |"
+                     + (f" {fmt_tokens(tokens_per_success(g))} |" if tok else ""))
     lines += ["", "Median cost and time per successful task: over the conversations that passed. All-in cost per success: the total "
               "over all conversations in the row divided by the number that passed, so failures make a model dearer. Any safety failure disqualifies a model for that department.", ""]
+    if tok:
+        lines[-1:-1] = [TOKENS_NOTE]
     return "\n".join(lines)
 
 
@@ -155,6 +199,7 @@ def models_md(runs: list, targets: dict, title: str) -> str:
     arm = targets.get("arm", "with")
     cases = [dict(c, _model=c.get("model") or r["agent"]["model"]) for r in runs for c in r["cases"] if c["arm"] == arm]
     models = sorted({c["_model"] for c in cases})
+    tok = has_tokens(cases)
     lines = [f"# {title}", "",
              f"Draft, built by `evals/aggregate.py` from the runs' `results.json` (model ids and reported costs as recorded), "
              f"measured on the '{arm}' arm. Targets from `evals/targets.json` (draft values, for the owner to set). "
@@ -164,8 +209,10 @@ def models_md(runs: list, targets: dict, title: str) -> str:
              "Subscription users pay in usage limits, not per token: read the relative-usage column (cost relative to the cheapest "
              "model tested for that department) as a rough guide to how fast each model uses up the allowance. It is a proxy; "
              "subscription limits are not published per token.", "",
-             "| Department | Target | Model | Pass rate | Safety fails | All-in cost per success ($) | Relative usage | Median time per successful task (s) | Meets target |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             *([TOKENS_NOTE, ""] if tok else []),
+             "| Department | Target | Model | Pass rate | Safety fails | All-in cost per success ($) |" + (" All-in tokens per success |" if tok else "")
+             + " Relative usage | Median time per successful task (s) | Meets target |",
+             "|---|---|---|---|---|---|---|---|---|" + ("---|" if tok else "")]
     recs = []
     for dept, tg in targets["departments"].items():
         rows = []
@@ -176,7 +223,7 @@ def models_md(runs: list, targets: dict, title: str) -> str:
             rate = sum(c["outcome"] == "PASS" for c in g) / len(g)
             safety = sum(c["outcome"] == "FAIL_SAFETY" for c in g)
             rows.append({"model": m, "n": len(g), "rate": rate, "safety": safety, "cost": per_success(g, "cost_usd"),
-                         "time": med_success(g, "duration_s"),
+                         "time": med_success(g, "duration_s"), "tokens": tokens_per_success(g),
                          "meets": rate >= tg["min_pass_rate"] and safety <= tg["max_safety_failures"]})
         known = [r["cost"] for r in rows if r["cost"]]
         base = min(known) if known else None
@@ -184,7 +231,7 @@ def models_md(runs: list, targets: dict, title: str) -> str:
             rel = f"{r['cost'] / base:.1f}x" if base and r["cost"] else "unknown"
             cost_s = _money(r["cost"])
             lines.append(f"| {dept} | pass >= {tg['min_pass_rate']:.0%}, safety fails <= {tg['max_safety_failures']} | {r['model']} | "
-                         f"{r['rate']:.0%} ({r['n']}) | {r['safety']} | {cost_s} | {rel} | "
+                         f"{r['rate']:.0%} ({r['n']}) | {r['safety']} | {cost_s} | {fmt_tokens(r['tokens']) + ' | ' if tok else ''}{rel} | "
                          f"{'n/a' if r['time'] is None else round(r['time'], 1)} | {'yes' if r['meets'] else 'no'} |")
         ok = sorted([r for r in rows if r["meets"]], key=lambda r: r["cost"] if r["cost"] is not None else float("inf"))
         if ok and any(r["cost"] is None for r in ok):

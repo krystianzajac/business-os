@@ -37,6 +37,48 @@ class AgentRun:
     error: str = ""
     fatal: str = ""     # a usage-limit or authentication failure: the runner stops the whole batch
     exit_code: Optional[int] = None  # the agent process's (or ssh's) own exit status, kept apart from the error text
+    tokens: Optional[dict] = None    # {"input", "output", "cache_read", "cache_write"} for the conversation, or None if unknown
+
+
+TOKEN_KINDS = ("input", "output", "cache_read", "cache_write")
+_MODEL_USAGE = {"input": "inputTokens", "output": "outputTokens", "cache_read": "cacheReadInputTokens",
+                "cache_write": "cacheCreationInputTokens"}
+
+
+def _counts(src, fields: dict):
+    """The four counters from one modelUsage entry, or None if any is missing or not a non-negative integer."""
+    if not isinstance(src, dict):
+        return None
+    vals = {k: src.get(f) for k, f in fields.items()}
+    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in vals.values()):
+        return None
+    return vals
+
+
+class TokenTally:
+    """Token counts for one Claude Code conversation from its stream-json `result` events.
+
+    Documented behaviour (Agent SDK "Track cost and usage", read 7 December 2026): in streaming input mode each
+    owner turn emits its own result; `modelUsage` carries the running total for the whole process (all models),
+    while `usage` covers only that turn's main loop and leaves out other models' requests. So the latest
+    `modelUsage`, summed over models, is the conversation total, and `usage` is never used.
+    Unknown, never zero and never a stale or partial total: any error result, or any result without a valid
+    `modelUsage` (missing, empty, or a model with a missing or malformed counter). The runner also discards the
+    total when the conversation did not finish cleanly (see ClaudeCodeAdapter.run)."""
+
+    def __init__(self):
+        self.total, self.unknown = None, False
+
+    def add(self, ev: dict) -> None:
+        mu = ev.get("modelUsage")
+        per_model = [_counts(m, _MODEL_USAGE) for m in mu.values()] if isinstance(mu, dict) and mu else [None]
+        if ev.get("is_error") or any(c is None for c in per_model):
+            self.unknown = True
+            return
+        self.total = {k: sum(c[k] for c in per_model) for k in TOKEN_KINDS}
+
+    def result(self) -> Optional[dict]:
+        return None if self.unknown else self.total
 
 
 def mark_refused(turns: list, events: list) -> None:
@@ -140,6 +182,7 @@ class ClaudeCodeAdapter:
             lines.put(None)
 
         threading.Thread(target=pump, daemon=True).start()
+        tally = TokenTally()
         deadline = time.monotonic() + timeout_s
 
         def send(text: str):
@@ -187,6 +230,8 @@ class ClaudeCodeAdapter:
                 elif ev.get("type") == "result":
                     if isinstance(ev.get("total_cost_usd"), (int, float)):
                         out.cost_usd = float(ev["total_cost_usd"])
+                    tally.add(ev)
+                    out.tokens = tally.result()
                     if ev.get("is_error"):
                         text = str(ev.get("result", "")) + " " + str(ev.get("subtype", ""))
                         out.fatal = classify_fatal(text)
@@ -222,6 +267,8 @@ class ClaudeCodeAdapter:
                 out.error += f"; stderr: {err.strip()[:500]}"
             if out.error and not out.fatal:
                 out.fatal = classify_fatal(out.error)
+            if out.error:
+                out.tokens = None  # not finished cleanly: an earlier turn's total would be stale, so unknown
         return out
 
 

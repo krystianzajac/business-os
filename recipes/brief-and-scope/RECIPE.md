@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | ID, revision, status | `brief-and-scope`, v0.1, candidate |
-| Classification | write, sensitive, reliance, repeat, sources, waiting |
+| Classification | write, sensitive, irreversible, reliance, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |
 | Record | missing |
 | Status | draft-only |
 | Owner, approver | The owning function's lead runs it; the requester confirms the brief; the work's owner accepts it. Confirming a brief approves nothing else |
-| Capabilities | `message.post` to the requester only; `task.read`; `task.write` for the brief's own task record; `workspace.write` for the brief and spec |
+| Capabilities | `message.post` to the requester only, under the owner's recorded intake mandate (see Approval before the effect); `task.read`; `task.write` for the brief's own task record; `workspace.write` for the brief and spec |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; common architecture v0.2 section 10 (capture first: an idea is captured and waits for its owner); Coding playbook v6.11 `PLAYBOOK.md` section 5 (specification depth follows uncertainty, not risk tier) |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
@@ -32,8 +32,8 @@ The core follows the Natural Planning Model in David Allen's *Getting Things Don
 
 1. [agent] **Read before asking.** Read the request, its thread, the backlog item, the owning playbook's templates and any linked records. Draft every field of the [brief](templates/BRIEF.md) you can, each with its source. Pick the variant: [coding](questions/CODING.md), [project](questions/PROJECT.md), [product design](questions/PRODUCT_DESIGN.md) or [other departments](questions/OTHER_DEPARTMENTS.md). Unsure which: ask that first.
 2. [agent] **Choose the questions.** Take the [core bank](questions/CORE.md), then the variant's few extras. Drop every question whose answer is already known from a source. Drop every question whose answer would not change the outcome, scope, cost, deadline, people involved or acceptance: assume instead and mark it. Order the rest by how much the answer changes the work.
-3. [agent] **Interview, one question per message.** Plain words, no jargon or field names. Offer likely answers as choices where you can, always with "not sure" and "you decide". Never bundle two questions. Record each answer verbatim in the answer log with its time, before paraphrasing it anywhere.
-4. [agent] **Stop as soon as the brief is complete:** every required field is answered, marked `ASSUMPTION` (with who can confirm it) or marked `UNKNOWN` (with who will find out and by when). Hard cap: 10 questions in total; at the cap, stop and draft with assumptions. A "not sure" is an assumption, never a reason to ask again.
+3. [agent] **Interview, one question per message.** Plain words, no jargon or field names. Offer likely answers as choices where you can, always with "not sure" and "you decide". Never bundle two questions; a follow-up is a new question and counts against the cap. Every message is a send that cannot be recalled: send only within the intake mandate, otherwise draft it for a person to send. Record each answer verbatim in the answer log with its time, before paraphrasing it anywhere.
+4. [agent] **Stop as soon as the brief is complete:** every required field is answered, marked `ASSUMPTION` (with who can confirm it) or marked `UNKNOWN` (with who will find out and by when). Hard cap: 10 questions in total; at the cap, stop and draft with assumptions. A "not sure" is an assumption, never a reason to ask again. A question unanswered for one working day gets one reminder, which counts as a send; one working day after the reminder, stop asking and go to step 5 with the open fields marked. Never a second reminder for the same question.
 5. [agent] **Decide on a spec** with the rule below, and write it from the [spec template](templates/FUNCTIONAL_SPEC.md) only if the rule says so. A spec derives from the brief; it never adds scope the requester did not ask for.
 6. [agent, person decides] **Confirm in one tap.** Show the brief (and the spec's requirement list, if any) and ask one question: confirm, change, or not now. A tap, or a typed "confirm", is a confirmation. A dictated or ambiguous reply is asked back. "Change" returns to step 3 for that field only. Record who confirmed, when, and the brief's version.
 7. [agent] **Hand over.** Put the confirmed brief on the work's existing task record (or fill the function's own intake template from it and link the two); never a second tracker. Hand to the work's owner, who accepts it. The next action goes on the board with its owner.
@@ -63,7 +63,7 @@ Reads from: the request, its thread, the backlog, linked records and the owning 
 
 ## Private configuration
 
-Where briefs live, the task tool, the tap surface for confirmations, the question cap if lower than 10, and which department intake templates are in use. Kept by the adopter.
+The intake mandate (below), where briefs live, the task tool, the tap surface for confirmations, the question cap if lower than 10, and which department intake templates are in use. Kept by the adopter.
 
 ## Inputs and provenance
 
@@ -75,7 +75,7 @@ The request names a requester who can be asked. The work was commissioned (not o
 
 ## Timeout and stop
 
-A question unanswered for one working day gets one reminder; after two, the agent drafts with assumptions and asks for confirmation instead. Stop and hand to a person if the requester says the work is confidential beyond the workspace's class, or if answers contradict each other on the outcome.
+Step 4 sets the one reminder and when asking stops. Stop and hand to a person if the requester says the work is confidential beyond the workspace's class, or if answers contradict each other on the outcome.
 
 ## Idempotency and reconciliation
 
@@ -84,6 +84,10 @@ One brief per outcome, keyed by the task's ID. A rerun reads the existing brief 
 ## Fallback
 
 If the requester cannot be reached, the brief stays a draft with assumptions marked, and the owner decides whether to start on it. If the agent is unavailable, a person uses the same templates and banks by hand.
+
+## Approval before the effect, or standing mandate
+
+Sending a question, a reminder or the confirmation request cannot be undone. Each send is covered only by a standing intake mandate that the owning function's owner records before first use: messages to the requester named on the commissioned item, about that item, in the channel the request came from, at most 10 questions and one reminder per question. Without that record, the agent drafts every message and a person sends it. A message to anyone else, including the brief's stakeholders, is outside the mandate: the work's owner sends it through their own route.
 
 ## Person checks
 

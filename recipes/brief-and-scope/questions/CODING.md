@@ -8,7 +8,7 @@ The brief as a short product requirements document: who it is for, user stories,
 
 Ask after the core, only where the answer is not already in the brief, the board or the code.
 
-- **K1** (User story): Who will use this, and what are they trying to do at that moment? Becomes "as a [user], I want [capability], so that [benefit]".
+- **K1** (User story): Who will use this? What they are trying to do comes from K2. Becomes "as a [user], I want [capability], so that [benefit]".
 - **K2** (Main path): Walk me through one time it gets used, start to finish. Becomes the first acceptance criteria.
 - **K3** (Failure cases): What should happen when it goes wrong: a wrong entry, no connection, someone not allowed? Becomes the negative criteria. Never skip for anything that touches money, personal data or access.
 - **K4** (Unchanged): What works today that must keep working exactly as it does? Skip if: it is new and touches nothing existing.

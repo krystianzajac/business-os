@@ -20,7 +20,10 @@ BRIEF_SECTIONS = ("Outcome", "Why", "Done when", "Scope in", "Scope out", "Const
                   "Next action", "Assumptions and unknowns", "Spec needed?", "Answer log", "Confirmation")
 SPEC_SECTIONS = ("Users and situations", "Requirements and acceptance", "Quality requirements", "Data and interfaces",
                  "Out of scope", "Open questions and assumptions", "Trace")
-BANKS = {"CORE.md": 8, "CODING.md": 5, "PROJECT.md": 5, "PRODUCT_DESIGN.md": 5, "OTHER_DEPARTMENTS.md": 2}
+BANKS = {"CORE.md": 8, "CODING.md": 5, "PROJECT.md": 5, "PRODUCT_DESIGN.md": 6, "OTHER_DEPARTMENTS.md": 2}
+CANDIDATES = ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
+              "people-culture", "project-management", "quality-management")
+BUNDLED = re.compile(r",? and (?:who|what|when|whose|how|is|are|from|why)\b", re.I)
 QUESTION = re.compile(r"^- \*\*([A-Z]\d+)\*\* \(", re.M)
 
 
@@ -88,6 +91,21 @@ class Behaviour(unittest.TestCase):
     def test_captured_ideas_wait_for_their_owner(self):
         self.assertIn("Not for a captured idea", self.t)
 
+    def test_sending_is_irreversible_and_covered_by_a_named_mandate(self):
+        """Review of 8c1813d, finding 1: every send is classified, covered, and the reminder lives in a numbered step."""
+        cls = re.search(r"^\| Classification \| (.+) \|$", self.t, re.M).group(1).split(", ")
+        self.assertIn("irreversible", cls)
+        self.assertIn("draft-only", re.search(r"^\| Status \| (.+) \|$", self.t, re.M).group(1))
+        mandate = self.t.split("## Approval before the effect, or standing mandate")[1].split("\n## ")[0]
+        for words in ("standing intake mandate", "records before first use", "requester named on the commissioned item",
+                      "one reminder per question", "a person sends it", "outside the mandate"):
+            self.assertIn(words, mandate)
+        steps = self.t.split("## Steps")[1].split("\n## ")[0]
+        step4 = re.search(r"^4\. .+$", steps, re.M).group(0)
+        for words in ("one reminder", "counts as a send", "stop asking", "Never a second reminder"):
+            self.assertIn(words, step4)
+        self.assertNotIn("one reminder", self.t.split("## Timeout and stop")[1].split("\n## ")[0].replace("Step 4 sets the one reminder", ""))
+
 
 class Templates(unittest.TestCase):
     def test_the_brief_template_has_every_required_section(self):
@@ -118,6 +136,26 @@ class QuestionBanks(unittest.TestCase):
                 self.assertIn(section, headings(t), (name, section))
             if name != "CORE.md":
                 self.assertIn("Adds to the brief", headings(t), name)
+
+    def test_each_question_is_one_question(self):
+        """Review of 8c1813d, finding 2: no default bundles two questions; department questions included."""
+        for name in BANKS:
+            t = read(f"questions/{name}")
+            for line in re.findall(r"^- \*\*[A-Z]\d+\*\* \(.+$", t, re.M):
+                self.assertLessEqual(line.count("?"), 1, (name, line))
+                self.assertNotRegex(line.split("?")[0], BUNDLED, (name, line))
+        rows = [l.split(" | ")[1] for l in read("questions/OTHER_DEPARTMENTS.md").splitlines() if l.startswith("| ") and "](" in l]
+        self.assertEqual(len(rows), 9)
+        for q in rows:
+            self.assertEqual(q.count("?"), 1, q)
+            self.assertNotRegex(q.split("?")[0], BUNDLED, q)
+
+    def test_done_when_needs_evidence_and_asks_only_what_is_missing(self):
+        c3 = re.search(r"^- \*\*C3\*\* .+$", read("questions/CORE.md"), re.M).group(0)
+        self.assertNotIn("Never skip", c3)
+        for words in ("Skip if: the request or a linked source already gives checks", "cite it as the evidence", "ask only for the missing part"):
+            self.assertIn(words, c3)
+        self.assertIn("a follow-up is a new question and counts against the cap", read("RECIPE.md"))
 
     def test_the_core_covers_every_field_it_asks_about(self):
         t = read("questions/CORE.md")
@@ -160,6 +198,21 @@ class Examples(unittest.TestCase):
             log = f.read_text(encoding="utf-8").split("Answer log")[1].split("Confirmation")[0]
             rows = re.findall(r"^\| (\d+) \|", log, re.M)
             self.assertTrue(0 < len(rows) <= 10, f.name)
+
+
+class CandidateLinks(unittest.TestCase):
+    """Review of 8c1813d, finding 3: the candidates gain an optional reference, not a new intake requirement."""
+
+    def test_each_candidate_links_it_as_optional_and_adds_no_gate(self):
+        for p in CANDIDATES:
+            t = (ROOT / "playbooks" / p / "START_HERE.md").read_text(encoding="utf-8")
+            lines = [l for l in t.splitlines() if "brief-and-scope" in l]
+            self.assertEqual(len(lines), 1, p)
+            self.assertTrue(lines[0].startswith("**Briefs and scoping (optional reference):**"), p)
+            self.assertIn("It adds no gate, step or requirement to this playbook", lines[0])
+            for bad in ("before starting", "must", "agree a"):
+                self.assertNotIn(bad, lines[0], (p, bad))
+            self.assertIn("It is not required: no intake step or gate is added.", (ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"))
 
 
 class Links(unittest.TestCase):

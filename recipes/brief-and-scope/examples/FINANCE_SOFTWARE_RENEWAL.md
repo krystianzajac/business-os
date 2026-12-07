@@ -73,8 +73,8 @@ No: one owner, one decision, and the requester accepts it. The done-when is the 
 |---|---|---|---|
 | 1 | Is this a one-off, or something that will keep happening? | Every year, but just do this one. | Founder and CEO, 4 Dec 14:02 |
 | 2 | Is there anything it must not do? | Don't lock us in for a year if we might switch. But we're not switching now. | Founder and CEO, 4 Dec 14:03 |
-| 3 | Is money spent, owed or promised, and who approves it? | Yes, me if it's over the usual. And we only need four seats now, one person left. | Founder and CEO, 4 Dec 14:05 |
-| 4 | How will you know it's done? | It's renewed and I can see what we picked and why. | Founder and CEO, 4 Dec 14:06 |
+| 3 | Will this spend, owe or promise money? | Yes, and I sign it off if it's over the usual. We only need four seats now, one person left. | Founder and CEO, 4 Dec 14:05 |
+| 4 | What would you check to know it's done? | It's renewed and I can see what we picked and why. | Founder and CEO, 4 Dec 14:06 |
 
 Note from answer 1: the yearly renewal is recurring; registering it with `register-recurring-responsibility` is listed as a follow-on for the owner, not done by this brief.
 

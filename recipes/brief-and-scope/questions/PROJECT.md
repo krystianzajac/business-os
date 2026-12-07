@@ -9,9 +9,9 @@ The brief, then the Project management playbook's [project charter](../../../pla
 Ask after the core. The charter's own "How an agent runs it" steps then apply (overlap check, feasibility, Finance's figure, ratification); this bank does not repeat them.
 
 - **P1** (Objective): Which company goal or result does this serve? Skip if: the backlog item already links one. If none, write "no objective" for the sponsor to decide.
-- **P2** (Options): If we did nothing, what would happen? Was there a cheaper way you considered? Becomes the options, always including do nothing.
-- **P3** (Deliverables): What are the main pieces, and who says each one is good enough? Becomes work packages, each with one owner and an acceptance owner.
-- **P4** (Budget): Is there a budget, and who in Finance gives the figure? The agent never estimates money; no answer is `UNKNOWN` with the request to Finance.
+- **P2** (Options): If we did nothing, what would happen? Becomes the do nothing option; the agent drafts other options and shows them at confirmation.
+- **P3** (Deliverables): What are the main pieces of work? Becomes work packages; their owners and acceptance owners are proposed and agreed through the charter's own steps.
+- **P4** (Budget): Is there a budget already set for this? Finance gives the figure through the charter's own steps. The agent never estimates money; no answer is `UNKNOWN` with the request to Finance.
 - **P5** (Risks): What worries you most about this? Becomes the first entries in the RAID log.
 
 ## Adds to the brief

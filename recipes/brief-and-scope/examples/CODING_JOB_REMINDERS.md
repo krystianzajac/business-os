@@ -76,12 +76,12 @@ Yes, because: many behaviours (consent, timing, moves, cancellations, failed del
 | # | Question asked | Answer, verbatim | Who, when |
 |---|---|---|---|
 | 1 | When this is finished, what will be different? | Our customers' clients get a text the day before a job so they're in when the engineer turns up. | Head of Product, 2 Dec 09:12 |
-| 2 | How will you know it's done? What would you look at? | If I book a test job for tomorrow I get the text, and nobody who said no gets one. | Head of Product, 2 Dec 09:14 |
+| 2 | What would you check to know it's done? | If I book a test job for tomorrow I get the text, and nobody who said no gets one. | Head of Product, 2 Dec 09:14 |
 | 3 | Is there anything it must not do? | Nobody gets a text they didn't agree to. | Head of Product, 2 Dec 09:15 |
 | 4 | Is there anything people might expect it to include that it shouldn't? | Replies. Don't do replies yet. | Head of Product, 2 Dec 09:17 |
 | 5 | What should happen if a job is moved after the text went out, or the text can't be delivered? | Send the right one. And the office needs to know if it didn't arrive. | Head of Product, 2 Dec 09:20 |
 | 6 | What works today that must keep working exactly as it does? | The confirmation emails. | Head of Product, 2 Dec 09:21 |
-| 7 | Does it need to be done by a date? | Before the spring rush, so start of March. | Head of Product, 2 Dec 09:22 |
+| 7 | Does it need to be done by a particular date? | Before the spring rush, so start of March. | Head of Product, 2 Dec 09:22 |
 
 ### Confirmation
 

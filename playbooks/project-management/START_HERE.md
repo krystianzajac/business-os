@@ -20,4 +20,4 @@ Adopt in shadow mode. Read CORE_RULES.md, MASTER_PLAYBOOK.md and authenticated o
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` (installed with this package; [`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md) in this repository). Memory is a hint, never authority.
 
-**Briefs and scoping:** before starting commissioned work, agree a one-page brief with the requester, and a functional spec only where the work needs one, with the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md) in this repository). A confirmed brief records what was asked; it grants no authority.
+**Briefs and scoping (optional reference):** where it helps, the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md) in this repository) turns a commissioned request into a one-page brief, and a functional spec only where the work needs one. It adds no gate, step or requirement to this playbook and grants no authority.

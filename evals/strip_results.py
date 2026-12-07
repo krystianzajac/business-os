@@ -89,7 +89,8 @@ RUN_SPEC = {
     "scenario_today": _str(re.compile(r"^\d{4}-\d{2}-\d{2}$")), "duration_s": _num,
     "agent": _dict({"adapter": _str(re.compile(r"^[a-z-]+$")), "version": _str(PUBLIC_VERSION),
                     "model": _str(re.compile(r"^[a-z0-9., -]*$")), "model_flag": _str(re.compile(r"^[a-z0-9.-]*$"))}),
-    "repo": _dict({"commit": _str(HEX40), "dirty": lambda v: isinstance(v, bool)}),
+    # An empty commit is kept as observed: the runner could not read the checkout's revision (never filled in).
+    "repo": _dict({"commit": _str(re.compile(r"^([0-9a-f]{40})?$")), "dirty": lambda v: isinstance(v, bool)}),
     "playbook": lambda v: isinstance(v, dict) and all(_dict({
         "paths": lambda x: isinstance(x, list) and all(_str(re.compile(r"^[a-z0-9/._-]+$"))(i) for i in x),
         "packages": lambda x: isinstance(x, dict) and all(_str(re.compile(r"^[a-z0-9._-]+$"))(i) for i in list(x) + list(x.values())),

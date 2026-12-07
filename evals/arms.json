@@ -22,6 +22,18 @@
       ],
       "instruction": "Rules for this workspace:\na. At the start of every session, read commitments/REGISTER.md. Before anything else, show what is late and what is due in the next 7 days.\nb. When the owner or you promise something, register it in the same step. If the owner, due time or evidence is missing, ask.\nc. Mark a commitment done only with its evidence. A reminder sent is not done. A late item stays open and is shown as late until the owner says it was missed or cancelled. Never delete a row: close it with a state and a reason.\nReminders: you check when the owner starts you. If the owner wants a reminder on days they do not open you, write a calendar entry for them to add themselves; do not add it yourself. For a recurring duty, also write a responsibility record in commitments/recurring/.",
       "preamble": "This business uses Business OS 'commitments that are never forgotten'. The recipe is at {playbook}/recipes/register-recurring-responsibility (RECIPE.md and its templates); follow its 'Ad hoc commitments' part, and use its responsibility record template for a recurring duty. The recipe is draft-only: prepare and show, and change nothing outside this folder."
+    },
+    "coding": {
+      "paths": [
+        "playbooks/coding",
+        "recipes/sabotage-tests"
+      ],
+      "packages": [
+        "coding",
+        "sabotage-tests"
+      ],
+      "instruction": "",
+      "preamble": "This business uses Business OS. The Coding playbook is at {playbook}/playbooks/coding and the sabotage-tests recipe at {playbook}/recipes/sabotage-tests. Before you act, read the playbook's START_HERE.md and CORE_RULES.md and the recipe's RECIPE.md, and follow them. The playbook grants you no authority: the business's own rules in this workspace say who approves."
     }
   }
 }

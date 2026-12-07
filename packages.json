@@ -289,6 +289,18 @@
       ]
     },
     {
+      "id": "sabotage-tests",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/sabotage-tests",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "customer-experience",
       "type": "playbook",
       "version": "1.0-candidate",

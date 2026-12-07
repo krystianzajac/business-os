@@ -79,6 +79,7 @@ For each target page:
 - Accessible, fast, mobile-friendly pages; correct canonical tags and redirects.
 - Consent-based analytics and tracking.
 - A help centre and pricing page that state facts plainly, so assistants can quote them correctly.
+- Technical readiness, audited with two shared recipes: [AI search ready site](../../../recipes/ai-search-ready-site/RECIPE.md) (crawler access, content in the served HTML, canonical, sitemap, structured data; the owner decides on model-training crawlers) and [agent-friendly site](../../../recipes/agent-friendly-site/RECIPE.md) (semantic HTML, labelled forms, stable URLs, plain pricing and policy pages). Each has a read-only audit script; attach its dated report to this brief.
 
 ### 6. Answer-engine visibility check
 
@@ -101,7 +102,7 @@ Pages to create, update, merge or retire, with owners and dates; review cadence.
 2. **If prerequisites are missing.** If any of these is missing (the personas, positioning or search data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Collect questions.** From tickets, calls, interviews and search console, in customers' own words. No personal data in the brief.
 4. **Build intent and entity maps.** Mark search volume figures with tool and date; never invent volumes.
-5. **Audit current pages** against the map: gaps, duplicates, outdated claims, inconsistent names.
+5. **Audit current pages** against the map: gaps, duplicates, outdated claims, inconsistent names; run the two recipes' audit scripts on the pages in scope and keep the dated reports.
 6. **Run the answer-engine check** with a fixed set of prompts, logged with date. Record inaccuracies about the business as actions for our own content.
 7. **Draft page briefs.** Every claim gets an ID; author and reviewer are real people who agree to be named. Expertise is never invented: no fictional authors, no inflated credentials, no "experts say" without a named, consenting expert.
 8. **Independent challenge.** Devil's Advocate checks for keyword stuffing, thin or duplicate pages, unsupported claims, structured data that misrepresents the page, and anything that reads as written for machines rather than people.

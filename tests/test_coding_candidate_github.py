@@ -84,16 +84,20 @@ class Page(unittest.TestCase):
         self.assertIn("### Adopter A", filled)
         self.assertIn("### Adopter B", filled)
         self.assertNotIn("TODO", filled)
-        self.assertIn("**TODO: further answers on intake items 33 and 36", pending)
+        self.assertIn("**TODO: answers from further adopters will be added here", pending)
         for rule in ("Rule 1", "Rule 3", "Rule 5", "Rule 9"):
             self.assertIn(rule, filled)
 
     def test_the_field_lessons_rules_are_in_the_rules(self):
         rule_text = {n: body for n, body in rules(self.text)}
-        self.assertIn("about 30% of all runs", rule_text[3])
+        self.assertIn("nearly a third of all runs", rule_text[3])
         self.assertIn("turn off the up-to-date rule", rule_text[5])
         self.assertIn("more than twice without a new hypothesis", rule_text[10])
-        self.assertIn("A job skipped by its `if` condition reports success", rule_text[2])
+        self.assertIn("The comparison must fail closed.", rule_text[2])
+        self.assertIn("a job skipped by its `if` condition reports success", rule_text[2])
+        self.assertIn("a newer pending run replaces an older pending one", rule_text[1])
+        self.assertIn("records a relationship, not current permission", rule_text[10])
+        self.assertIn("Adopters must check both settings rather than assume them.", self.text)
         self.assertIn("A costed estimate before CI is switched on", self.sections["1. An Actions budget"])
         self.assertIn("**Reboot checklist for a self-hosted runner**", self.text)
         self.assertIn("Never cancel a production deploy", rule_text[1])
@@ -114,6 +118,12 @@ class Page(unittest.TestCase):
         self.assertTrue(listed)
         self.assertEqual(cited, listed)
         self.assertIn("Accessed 7 December 2026", self.sections["Sources"])
+
+    def test_the_public_text_points_at_no_private_record(self):
+        for path in (PAGE, CANDIDATE / "README.md"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"(?i)\bintake\b", path.name)
+            self.assertNotRegex(text, r"(?<![\w&(])#\d+\b", path.name)
 
     def test_the_checklist_is_a_list_of_open_boxes(self):
         boxes = re.findall(r"^- \[ \] ", self.sections["5. Adopter checklist"], re.M)
@@ -160,7 +170,7 @@ class Rules(unittest.TestCase):
         joined = "\n".join(self.snippets)
         for needle in ("cancel-in-progress", "needs.changes.outputs", "branches: [main]", "ready_for_review", "merge_group",
                        "cache:", "fail-fast",
-                       "timeout-minutes", "workflow_run", "author_association", "--max-turns"):
+                       "timeout-minutes", "workflow_run", "collaborators/", "--max-turns", "queue: max", "set -euo pipefail"):
             self.assertIn(needle, joined, needle)
 
 

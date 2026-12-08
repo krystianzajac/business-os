@@ -13,6 +13,7 @@ v6.11 lets one heavy job run at a time per account, but a waiting job takes the 
 - **A maximum hold time.** A holder is stopped by its own runner at `--max-minutes` (120 unless `limits.json` or the argument sets less). A waiter that sees a live holder past that limit and two minutes' grace calls it OVERDUE and names it; it never signals or takes over a live holder.
 - **The wait names the holder:** `waiting for the running job, held by project NAME, process PID, since TIME`.
 - **A signal while waiting ends only the wait.** SIGINT, SIGTERM and SIGHUP while queued exit with 130, 143 and 129, remove the ticket and run nothing.
+- **The load at each end of a hold.** The runner records the one-minute load average when its job starts and, only once the job's group is confirmed ended, at the end, in the run record and in `last`. An end more than one load per core above the start is said as `LOAD ROSE`, with both readings; a reading that cannot be taken, or an end that is not confirmed, is said as `LOAD UNKNOWN`, never as quiet or as a rise. A refusal before the job ran is recorded as `not started`. It is a signal to look, not proof: a one-minute average cannot name the source or show a short burst, and a job that runs more workers than the machine has cores can raise it by itself. It is best effort: the job's own exit code stands, even when nobody reads the runner's error output.
 
 ## One queue for every project of the account
 
@@ -21,6 +22,7 @@ Every project that runs as the same OS account shares one store and one queue: `
 ### How a project opts in
 
 1. Run every heavy job (full suite, browser lane, build, mutation, fuzz) through the script, never beside it: `python3 -I PATH/TO/heavy_run.py -- COMMAND ...`. A job started any other way is not in the queue and is not counted.
+   **Synthetic load is a heavy job.** CPU burners, stress loops and parallel copies of a suite, started to measure how tests behave under load, go through the queue like a full suite. One script per queue hold: the script that holds the ticket starts the load generator in the job's own process group (no `setsid`, `nohup` or `disown`), and a trap on exit kills it and waits for it to end (`trap 'kill $BURNER; wait $BURNER' EXIT`), so no generator outlives its ticket. A generator started beside the queue lands on another task's gate. Source: adopter feedback: a load experiment outside the queue contaminated a gate.
 2. Set `PLAYBOOK_HEAVY_PROJECT` to a short project name in the environment the job starts from, so that waiters see whose job holds the lane. Without it, the name of the folder the job was started in is shown.
 3. Keep `--max-minutes` at the longest honest run, so that a hung job frees the lane.
 4. Use the same script version in every project of the account. A v6.11 runner still respects the lock, but it does not take a ticket, so it can start ahead of queued jobs.
@@ -35,6 +37,8 @@ These change released Coding playbook text, so they wait for the release and are
   - **Update the branch before CI.** Before starting CI on a branch meant to merge, bring it up to date with its base, and merge nothing else into the base while that run is in flight.
   - **One poller per CI run.** Watch each run with one poller at a fixed interval of about two minutes; parallel watchers use up the hosting API's request limit. Cancel stale queued runs for an offline self-hosted runner.
 - Convention 6, added wording: a mutation is shown in place before the run and undone by hand edit, shown undone, never by a version-control reset.
+- `OPERATIONS/DISK.md`, heavy jobs row, and `PLAYBOOK.md` section 9, item 5: heavy jobs include synthetic load (CPU burners, stress loops, parallel copies of a suite); one script per queue hold; the generator is started by the script that holds the ticket and trapped on exit; no generator outlives its ticket.
+- `TEMPLATES/TASK_CARD.md`, the agent brief, one line for any task about timing or load: "Every load experiment goes through the heavy-job queue."
 
 From further adopter feedback. The first two change a review or stop rule, so they need the owner's approval at release:
 

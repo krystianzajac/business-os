@@ -4,6 +4,7 @@ import fcntl
 import importlib.util
 import os
 import signal
+import subprocess
 import sys
 import time
 import unittest
@@ -265,6 +266,77 @@ class Queue(base.Base):
             finally:
                 os.chdir(old)
         self.assertEqual(seen, [home, home])
+
+
+class Load(base.Base):
+    """The load average is recorded at the start and the end of each hold; a rise of more than one load per core is
+    reported as a signal to look. The readings are injected: a one-minute average cannot name a source or prove a short
+    burst, so these tests prove the threshold and the bookkeeping, not detection."""
+    def loads(self, *values):
+        return "m.LOAD_MARGIN=4.0;it=iter(%r);m.load=lambda:next(it)" % (list(values),)
+
+    def test_a_quiet_hold_records_both_readings_and_says_nothing(self):
+        r = self.go('--', 'true', patch=self.loads(2.0, 5.5))
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn('LOAD', r.stderr)
+        last = self.json('last')
+        self.assertEqual((last['load_start'], last['load_end'], last['load_rose']), (2.0, 5.5, 'no'))
+
+    def test_injected_readings_above_the_margin_are_reported_as_load_rose(self):
+        r = self.go('--', 'true', patch=self.loads(6.0, 29.0))
+        self.assertEqual(r.returncode, 0)               # reported, not judged: the job's own code stands
+        self.assertIn('LOAD ROSE: load average 6.00 at the start of this hold, 29.00 at its end', r.stderr)
+        last = self.json('last')
+        self.assertEqual((last['load_start'], last['load_end'], last['load_rose']), (6.0, 29.0, 'yes'))
+
+    def test_an_unreadable_load_is_unknown_never_quiet(self):
+        r = self.go('--', 'true', patch=self.loads(None, 3.0))
+        self.assertIn('LOAD UNKNOWN', r.stderr)
+        self.assertEqual(self.json('last')['load_rose'], 'unknown')
+
+    def test_a_closed_stderr_reader_never_changes_the_exit_code(self):
+        for readings in ((None, None), (6.0, 29.0), (6.0, None)):
+            self.root = self.top / ('closed%d' % len(os.listdir(self.top)))
+            for code in (0, 5):
+                p = subprocess.Popen(self.args('--', '/bin/sh', '-c', 'exit %d' % code, patch=self.loads(*readings)),
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                p.stderr.close()
+                self.assertEqual(p.wait(60), code, readings)
+                self.assertEqual(self.json('last')['code'], code, readings)
+                self.assertGone()
+
+    def test_an_unconfirmed_end_is_unknown_never_a_rise(self):
+        r = self.go('--', 'true', patch=self.loads(1.0, 99.0) + ";m.group_lives=lambda c,s:'unknown'")
+        self.assertEqual(r.returncode, 76)
+        self.assertNotIn('LOAD ROSE', r.stderr)
+        self.assertIn('LOAD UNKNOWN: the end of this hold is not confirmed', r.stderr)
+        self.assertIs(self.record()['closed'], False)
+
+    def test_a_refusal_before_the_job_ran_is_not_a_quiet_run(self):
+        r = self.go('--', 'true', patch=self.loads(None, None) + ";m.volume_is_supported=lambda p:('no','not this disk')")
+        self.assertEqual(r.returncode, 75)
+        self.assertNotIn('LOAD', r.stderr)
+        last = self.json('last')
+        self.assertEqual((last['load_end'], last['load_rose']), (None, 'not started'))
+
+    def test_the_start_reading_is_in_the_open_record(self):
+        run, _ = self.running(patch="m.load=lambda:1.25")
+        until(lambda: self.record().get('child'))
+        self.assertEqual(self.record()['load_start'], 1.25)
+        run.kill()
+
+    def test_the_reading(self):
+        self.assertIsInstance(hr.load(), float)
+        for broken in (OSError, AttributeError):
+            with mock.patch.object(hr.os, 'getloadavg', side_effect=broken):
+                self.assertIsNone(hr.load())
+        with mock.patch.object(hr.os, 'getloadavg', return_value=(float('nan'), 0.0, 0.0)):
+            self.assertIsNone(hr.load())
+        self.assertEqual(hr.load_rose(1.0, 1.0 + hr.LOAD_MARGIN)[0], 'no')
+        self.assertEqual(hr.load_rose(1.0, 1.1 + hr.LOAD_MARGIN)[0], 'yes')
+        self.assertEqual(hr.load_rose(0.0, hr.LOAD_MARGIN + 0.0009765625)[0], 'yes')   # compared unrounded
+        with mock.patch.object(hr.os, 'getloadavg', return_value=(1.23456, 0.0, 0.0)):
+            self.assertEqual(hr.load(), 1.23456)
 
 
 if __name__ == '__main__':

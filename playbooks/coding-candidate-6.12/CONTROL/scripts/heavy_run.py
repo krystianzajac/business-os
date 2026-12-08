@@ -13,6 +13,9 @@ It deletes one thing: its own folder, at the end of its own live run. It signals
 the child it started and has not reaped. A run without a recorded end is closed, folder kept, only when no process
 of it is alive (its child by number and start time, and its group); a live or unknown one refuses every later start.
 --accept closes it if it has ended; if not, the next start waits for that end instead of refusing.
+The one-minute load average is recorded when a hold starts and, once its job's group has ended, when it ends; an
+end more than one load per core above the start is reported as LOAD ROSE: a signal to look, not proof of a source.
+It is best effort and never changes the exit code.
 The limits are separate, and a ceiling (10 GB unless set) is not a total: all retained folders together at a
 start; the live folder; the tool cache while a job runs; and 1 GiB for the cache at a start. They are weighed,
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
@@ -44,6 +47,7 @@ NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
 TICKET = re.compile(r'[0-9]{20}\Z')
 GRACE = 120                                             # seconds past a holder's own time limit before it is called overdue
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+LOAD_MARGIN = float(os.cpu_count() or 1)                # end load more than this above the start is reported
 KINDS = {'darwin': ('apfs', 'hfs'), 'linux': ('ext2/ext3', 'xfs', 'tmpfs', 'btrfs')}
 
 
@@ -67,6 +71,40 @@ def output(*command, seconds=30):
 
 
 # ---- inspections: 'yes', 'no' or 'unknown', with a reason ------------------------------
+def load():
+    """The one-minute load average, or None when it cannot be read."""
+    try:
+        value = os.getloadavg()[0]
+    except (OSError, AttributeError):
+        return None
+    return value if math.isfinite(value) and value >= 0 else None        # compared unrounded, rounded only for display
+
+
+def say_best_effort(text):
+    """A diagnostic that can never change the exit code: if stderr is gone, what it could not take goes to /dev/null,
+    so the flush at interpreter exit cannot fail either."""
+    try:
+        say(text)
+    except (OSError, ValueError):
+        try:
+            fd = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(fd, sys.stderr.fileno())
+            os.close(fd)
+        except (OSError, ValueError):
+            pass
+
+
+def load_rose(start, end):
+    """(state, words): 'yes' the end is more than LOAD_MARGIN above the start, 'no', or 'unknown'."""
+    if start is None or end is None:
+        return 'unknown', 'LOAD UNKNOWN: the load average at the start or the end of this hold could not be read'
+    if end - start > LOAD_MARGIN:
+        return 'yes', ('LOAD ROSE: load average %.2f at the start of this hold, %.2f at its end, more than %.0f above. '
+                       'Load from outside the queue (a CPU burner, a stress loop, a parallel suite) may have spoiled '
+                       'this result; find it before you trust or retry the run' % (start, end, LOAD_MARGIN))
+    return 'no', ''
+
+
 def volume_is_supported(path):
     """By the kind of file system only; whether the disk is internal is not known and not claimed."""
     try:
@@ -570,7 +608,7 @@ def run(store, command, floor, ceiling, minutes):
         raise End(UNKNOWN, 'SIGCHLD cannot be set to its default; not starting')
     name = 'run-' + os.urandom(8).hex()
     path = os.path.join(store.path, name)
-    record = {'closed': False, 'started': now(), 'child': None}
+    record = {'closed': False, 'started': now(), 'child': None, 'load_start': load()}
     store.write(name + '.json', record)
     os.mkdir(name, 0o700, dir_fd=store.fd)
     folder = os.open(name, DIR, dir_fd=store.fd)
@@ -628,6 +666,12 @@ def run(store, command, floor, ceiling, minutes):
         status = os.waitpid(child, 0)[1]
         if not what:
             code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)
+    load_end, rose, rose_words = None, 'not started', ''   # a refusal before the job ran is not a quiet run
+    if child and group == 'no':                         # the hold ends here: the job and its group are done
+        load_end = load()
+        rose, rose_words = load_rose(record['load_start'], load_end)
+    elif child:
+        rose, rose_words = 'unknown', 'LOAD UNKNOWN: the end of this hold is not confirmed, so no end reading was compared'
     try:
         if group != 'no':                               # nothing is touched beside a process that may still write
             raise OSError(0, 'its group still has a live process' if group == 'yes' else 'whether its group has ended is unknown')
@@ -659,14 +703,17 @@ def run(store, command, floor, ceiling, minutes):
         code = code or (LEFT if group == 'no' else UNKNOWN)
         what += '%sLEFT OVER, look before you remove anything: %s. Why: %s' % (what and '. ', store.describe(name)[2], left)
     if group == 'no':                                   # else the record stays open: the next start refuses, stop is unknown
-        store.write(name + '.json', {'closed': True, 'ended': 'confirmed', 'when': now(), 'code': code, 'child': child or None})
-        store.write('last', {'run': name, 'ended': 'confirmed', 'code': code, 'what': what or 'the job ended by itself with %d' % code})
+        loads = {'load_start': record['load_start'], 'load_end': load_end, 'load_rose': rose}
+        store.write(name + '.json', dict(loads, closed=True, ended='confirmed', when=now(), code=code, child=child or None))
+        store.write('last', dict(loads, run=name, ended='confirmed', code=code, what=what or 'the job ended by itself with %d' % code))
     if not left:
         os.unlink(name + '.json', dir_fd=store.fd)
     for n in SIGNALS:
         signal.signal(n, old[n])
     if what:
         say(what)
+    if rose_words:
+        say_best_effort(rose_words)
     return code
 
 

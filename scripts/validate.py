@@ -22,7 +22,8 @@ Checks:
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
   6. No dangling file reference in a Markdown or HTML file: every relative link target
-     (Markdown link, href or src) exists, and every backticked path that starts with one of
+     (Markdown inline or reference-style link, HTML href or src, percent-encoding decoded) exists,
+     code examples (fenced blocks, inline code, HTML pre or code) excepted, and every backticked path that starts with one of
      this repository's top-level folders exists from the file's folder, one of its parent
      folders or the repository root (a package may have its own scripts/ folder). A path written
      relative to a package (for example `OPERATIONS/DISK.md`) or to an adopter's own
@@ -43,6 +44,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path, PurePosixPath
 
 MANIFEST_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")
@@ -367,32 +369,77 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
-MD_LINK = re.compile(r"\[[^\]]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
-HTML_REF = re.compile(r"\b(?:href|src)=[\"']([^\"']+)[\"']")
+# Inline link or image: [text](dest "title") or [text](<dest with spaces>).
+MD_LINK = re.compile(r"\]\(\s*(?:<([^<>\n]*)>|([^\s()<>]+))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
+# Reference-style definition: [label]: dest "title" (up to three spaces of indent).
+MD_DEF = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(?:<([^<>\n]*)>|(\S+))")
+# HTML href or src, quoted or not, with optional whitespace around the equals sign.
+HTML_REF = re.compile(r"(?i)\b(?:href|src)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))")
+INLINE_CODE = re.compile(r"(`+)(.+?)\1")
+HTML_CODE = re.compile(r"(?is)<code\b.*?</code>")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 CODE_SPAN = re.compile(r"`([^`\s]+)`")
 BLUEPRINT_LINE = re.compile(r"\*\*Blueprint:\*\* `(blueprints/[A-Za-z0-9_.-]+)`")
 TOP_LEVEL = ("blueprint-contract", "blueprints", "core", "design-kit", "docs", "evals", "playbooks", "recipes", "scripts", "tests")
 
 
+def _link_targets(line: str, is_html: bool) -> list[str]:
+    """Link destinations a reader would follow, outside code: Markdown inline and reference-style links, HTML href and src."""
+    if is_html:
+        line = HTML_CODE.sub("", line)
+        return [next(g for g in m.groups() if g is not None) for m in HTML_REF.finditer(line)]
+    line = INLINE_CODE.sub("", line)
+    found = [m.group(1) if m.group(1) is not None else m.group(2) for m in MD_LINK.finditer(line)]
+    d = MD_DEF.match(line)
+    if d:
+        found.append(d.group(1) if d.group(1) is not None else d.group(2))
+    return found + [next(g for g in m.groups() if g is not None) for m in HTML_REF.finditer(line)]
+
+
 def check_references(root: Path) -> list[str]:
-    """Every relative link and every repository-rooted backticked path in .md and .html files names a file that exists."""
+    """Every relative link and every repository-rooted backticked path in .md and .html files names a file that exists.
+    Fenced code blocks, inline code and HTML <pre> or <code> are examples, not links, and are skipped;
+    percent-encoding and HTML entities are decoded before the target is looked up."""
     errs: list[str] = []
     for path in sorted(iter_scan_files(root)):
         if path.suffix not in (".md", ".html"):
             continue
+        is_html = path.suffix == ".html"
         rel = path.relative_to(root).as_posix()
         entry_base = None  # an append-only feed entry names its Blueprint; its paths are relative to that folder
+        fence = None  # the opening fence while inside a fenced code block
+        in_pre = False
         for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if is_html:
+                if in_pre:
+                    if re.search(r"(?i)</pre\s*>", line):
+                        in_pre, line = False, re.split(r"(?i)</pre\s*>", line, 1)[1]
+                    else:
+                        continue
+                line = re.sub(r"(?is)<pre\b.*?</pre\s*>", "", line)
+                if re.search(r"(?i)<pre\b", line):
+                    in_pre, line = True, re.split(r"(?i)<pre\b", line, 1)[0]
+            else:
+                f = FENCE.match(line)
+                if fence:
+                    if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not line.strip().strip(fence[0]):
+                        fence = None
+                    continue
+                if f:
+                    fence = f.group(1)
+                    continue
             named = BLUEPRINT_LINE.search(line)
             if named:
                 entry_base = root / named.group(1)
-            for m in list(MD_LINK.finditer(line)) + list(HTML_REF.finditer(line)):
-                target = html.unescape(m.group(1)).split("#", 1)[0].split("?", 1)[0]
+            for raw in _link_targets(line, is_html):
+                target = urllib.parse.unquote(html.unescape(raw.strip())).split("#", 1)[0].split("?", 1)[0]
                 if not target or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("//"):
                     continue
                 full = root / target.lstrip("/") if target.startswith("/") else path.parent / target
                 if not full.exists():
                     errs.append(f"references: {rel}:{n} links to {target}, which does not exist")
+            if is_html:
+                continue
             for m in CODE_SPAN.finditer(MD_LINK.sub("", line)):
                 target = m.group(1).rstrip(".,;:").split("#", 1)[0]
                 parts = target.split("/")

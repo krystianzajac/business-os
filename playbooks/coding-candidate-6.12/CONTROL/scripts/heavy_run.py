@@ -13,8 +13,9 @@ It deletes one thing: its own folder, at the end of its own live run. It signals
 the child it started and has not reaped. A run without a recorded end is closed, folder kept, only when no process
 of it is alive (its child by number and start time, and its group); a live or unknown one refuses every later start.
 --accept closes it if it has ended; if not, the next start waits for that end instead of refusing.
-The one-minute load average is recorded when a hold starts and when it ends; an end more than one load per core
-above the start is reported as LOAD ROSE, because load from outside the queue may have spoiled the run's result.
+The one-minute load average is recorded when a hold starts and, once its job's group has ended, when it ends; an
+end more than one load per core above the start is reported as LOAD ROSE: a signal to look, not proof of a source.
+It is best effort and never changes the exit code.
 The limits are separate, and a ceiling (10 GB unless set) is not a total: all retained folders together at a
 start; the live folder; the tool cache while a job runs; and 1 GiB for the cache at a start. They are weighed,
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
@@ -76,7 +77,21 @@ def load():
         value = os.getloadavg()[0]
     except (OSError, AttributeError):
         return None
-    return round(value, 2) if math.isfinite(value) and value >= 0 else None
+    return value if math.isfinite(value) and value >= 0 else None        # compared unrounded, rounded only for display
+
+
+def say_best_effort(text):
+    """A diagnostic that can never change the exit code: if stderr is gone, what it could not take goes to /dev/null,
+    so the flush at interpreter exit cannot fail either."""
+    try:
+        say(text)
+    except (OSError, ValueError):
+        try:
+            fd = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(fd, sys.stderr.fileno())
+            os.close(fd)
+        except (OSError, ValueError):
+            pass
 
 
 def load_rose(start, end):
@@ -651,8 +666,12 @@ def run(store, command, floor, ceiling, minutes):
         status = os.waitpid(child, 0)[1]
         if not what:
             code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)
-    load_end = load()                                   # the hold ends here: the job and its group are done
-    rose, rose_words = load_rose(record['load_start'], load_end) if child else ('no', '')
+    load_end, rose, rose_words = None, 'not started', ''   # a refusal before the job ran is not a quiet run
+    if child and group == 'no':                         # the hold ends here: the job and its group are done
+        load_end = load()
+        rose, rose_words = load_rose(record['load_start'], load_end)
+    elif child:
+        rose, rose_words = 'unknown', 'LOAD UNKNOWN: the end of this hold is not confirmed, so no end reading was compared'
     try:
         if group != 'no':                               # nothing is touched beside a process that may still write
             raise OSError(0, 'its group still has a live process' if group == 'yes' else 'whether its group has ended is unknown')
@@ -694,7 +713,7 @@ def run(store, command, floor, ceiling, minutes):
     if what:
         say(what)
     if rose_words:
-        say(rose_words)
+        say_best_effort(rose_words)
     return code
 
 

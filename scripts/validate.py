@@ -21,6 +21,13 @@ Checks:
      (documentation ranges, loopback and one public probe target excepted).
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
+  6. No dangling file reference in a Markdown or HTML file: every relative link target
+     (Markdown link, href or src) exists, and every backticked path that starts with one of
+     this repository's top-level folders exists from the file's folder, one of its parent
+     folders or the repository root (a package may have its own scripts/ folder). A path written
+     relative to a package (for example `OPERATIONS/DISK.md`) or to an adopter's own
+     workspace is not checked: it is not a path in this repository. In an update feed entry
+     (blueprints/UPDATES.md), paths may also be relative to the entry's named Blueprint.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -360,6 +367,42 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
+MD_LINK = re.compile(r"\[[^\]]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
+HTML_REF = re.compile(r"\b(?:href|src)=[\"']([^\"']+)[\"']")
+CODE_SPAN = re.compile(r"`([^`\s]+)`")
+BLUEPRINT_LINE = re.compile(r"\*\*Blueprint:\*\* `(blueprints/[A-Za-z0-9_.-]+)`")
+TOP_LEVEL = ("blueprint-contract", "blueprints", "core", "design-kit", "docs", "evals", "playbooks", "recipes", "scripts", "tests")
+
+
+def check_references(root: Path) -> list[str]:
+    """Every relative link and every repository-rooted backticked path in .md and .html files names a file that exists."""
+    errs: list[str] = []
+    for path in sorted(iter_scan_files(root)):
+        if path.suffix not in (".md", ".html"):
+            continue
+        rel = path.relative_to(root).as_posix()
+        entry_base = None  # an append-only feed entry names its Blueprint; its paths are relative to that folder
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            named = BLUEPRINT_LINE.search(line)
+            if named:
+                entry_base = root / named.group(1)
+            for m in list(MD_LINK.finditer(line)) + list(HTML_REF.finditer(line)):
+                target = html.unescape(m.group(1)).split("#", 1)[0].split("?", 1)[0]
+                if not target or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("//"):
+                    continue
+                full = root / target.lstrip("/") if target.startswith("/") else path.parent / target
+                if not full.exists():
+                    errs.append(f"references: {rel}:{n} links to {target}, which does not exist")
+            for m in CODE_SPAN.finditer(MD_LINK.sub("", line)):
+                target = m.group(1).rstrip(".,;:").split("#", 1)[0]
+                parts = target.split("/")
+                if len(parts) > 1 and parts[0] in TOP_LEVEL and "." in parts[-1] and not any(c in target for c in "*<>{}[]$"):
+                    bases = [path.parent, *(a for a in path.parent.parents if a == root or root in a.parents)] + ([entry_base] if entry_base else [])
+                    if not any((b / target).exists() for b in bases):
+                        errs.append(f"references: {rel}:{n} names {target}, which does not exist")
+    return errs
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
@@ -391,6 +434,10 @@ def main(argv: list[str] | None = None) -> int:
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():
         print("PASS blueprints: every file is a regular file, no link or submodule")
+    ref_errs = check_references(root)
+    errors += ref_errs
+    if not ref_errs:
+        print("PASS references: every relative link and repository path named in Markdown or HTML exists")
     if not args.skip_scan:
         scan_errs = scan(root)
         errors += scan_errs

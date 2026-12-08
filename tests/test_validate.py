@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
+# The whole tree except Git metadata: the reference check needs every file a link may name.
+COPY = sorted(p.name for p in ROOT.iterdir() if p.name not in {".git", "__pycache__", ".pytest_cache", "dist"})
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -241,7 +242,9 @@ class ScanControls(Fixture):
         self.assertNotIn("home-directory", out)
         shutil.rmtree(self.tmp / "blueprints")
         code, out = self.validate()
-        self.assertEqual(code, 0, out)
+        # Only links into the removed blueprints/ folder may fail now; nothing else, and never the scan.
+        self.assertEqual([l for l in out.splitlines() if l.startswith("FAIL") and "blueprints/" not in l], [], out)
+        self.assertIn("PASS scan", out)
 
     def test_file_named_like_a_skipped_directory_is_still_scanned(self):
         for name in ("dist", "__pycache__", ".pytest_cache"):
@@ -269,6 +272,27 @@ class ScanControls(Fixture):
         planted.write_text("see /Users/" + "alexsmith/notes.txt and someone@" + "realcompany.co.uk\n")
         self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a personal home-directory path")
         self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a non-example email address")
+
+    def test_dangling_markdown_link_is_rejected(self):
+        (self.tmp / "docs/PLANTED.md").write_text("See the [writing standard](standards/MISSING.md).\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to standards/MISSING.md, which does not exist")
+
+    def test_dangling_html_link_is_rejected(self):
+        (self.tmp / "docs/PLANTED.html").write_text('<a href="nowhere.html">x</a>\n')
+        self.assertRejected("references: docs/PLANTED.html:1 links to nowhere.html, which does not exist")
+
+    def test_dangling_repository_path_is_rejected(self):
+        (self.tmp / "docs/PLANTED.md").write_text("Run `scripts/missing_tool.py` first.\n")
+        self.assertRejected("references: docs/PLANTED.md:1 names scripts/missing_tool.py, which does not exist")
+
+    def test_existing_and_external_references_pass(self):
+        (self.tmp / "docs/PLANTED.md").write_text(
+            "[Standard](standards/WRITING_STANDARD.md#scope-and-authority), [site](https://example.com/x), "
+            "[mail](mailto:someone@example.com), [here](#top), `docs/standards/WRITING_STANDARD.md`, "
+            "`OPERATIONS/DISK.md` (package-relative, not checked).\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        self.assertIn("PASS references", out)
 
     def test_binary_file_is_rejected(self):
         (self.tmp / "core/blob.bin").write_bytes(b"\x00\x01\x02")
@@ -502,7 +526,8 @@ class RecipeCheckIsOn(Fixture):
 
     def test_a_recipe_package_whose_entry_is_not_the_validated_recipe_is_refused(self):
         f = self.tmp / "packages.json"; good = f.read_text(encoding="utf-8"); shutil.copytree(self.tmp / "recipes/agent-teams", self.tmp / "other/agent-teams")
-        self.assertEqual(self.validate()[0], 0)
+        # The stray copy's relative links dangle (the reference check rightly says so); the package checks still pass.
+        self.assertEqual(validate.check_versions(self.tmp), [])
         ids = [p["id"] for p in json.loads(good)["packages"] if p["type"] == "recipe"]; self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(ids), {d.name for d in (self.tmp / "recipes").iterdir() if (d / "RECIPE.md").is_file()})
         self.assertLessEqual({"onboard-agent-identity", "qualify-agent-for-role", "agent-teams", "merge-verified-candidate", "independent-parallel-verification", "durable-memory-and-resume", "register-recurring-responsibility", "council-session"}, set(ids))

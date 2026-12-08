@@ -41,3 +41,11 @@ What they leave out, and how they differ from the earlier private editions:
 - Some pinned files still name earlier versions or history (see the top of this page). The design kit's README tells the reader to attach Coding v6.10 and GTM v1.1, the editions current when it was written; its prompts were not rechecked against Coding v6.11 and GTM v1.2. The [compatibility matrix](COMPATIBILITY_MATRIX.md) was recorded against Coding v6.10 and has not been redone for v6.11.
 - The eleven candidates, the recipes and the common architecture v0.2 candidate are not part of any release.
 - Nothing in a release is tested against live tools; the checks are offline.
+
+## The reference check
+
+`scripts/validate.py` check 6 fails on a dangling relative link or repository path. It reads Markdown inline links (balanced parentheses up to 32 deep, as cmark), reference-style definitions and HTML `href` or `src`, decodes entities and percent-encoding after classifying the URL, and skips fenced code, inline code and HTML `pre` or `code`. Known gaps, kept here rather than reviewed again:
+
+- It cannot see a document named only in prose, such as "the writing standard" before it had a file.
+- A link split across lines, an indented (four-space) code block and links built by a renderer extension are not parsed as Markdown would.
+- Paths written relative to a package (for example `OPERATIONS/DISK.md`) or to an adopter's workspace are not checked: they are not paths in this repository.

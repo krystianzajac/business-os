@@ -369,8 +369,9 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
-# Inline link or image: [text](dest "title") or [text](<dest with spaces>); dest may hold balanced parentheses.
-MD_LINK = re.compile(r"\]\(\s*(?:<([^<>\n]*)>|((?:[^\s()<>]|\([^\s()<>]*\))+))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
+# Inline links and images, [text](dest "title") or [text](<dest>), are parsed by _md_inline_links:
+# a bare destination may nest balanced parentheses up to MAX_PAREN_DEPTH (cmark's limit is 32).
+MAX_PAREN_DEPTH = 32
 # Reference-style definition: [label]: dest "title" (up to three spaces of indent).
 MD_DEF = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(?:<([^<>\n]*)>|(\S+))")
 # HTML href or src, quoted or not, with optional whitespace around the equals sign.
@@ -383,13 +384,72 @@ BLUEPRINT_LINE = re.compile(r"\*\*Blueprint:\*\* `(blueprints/[A-Za-z0-9_.-]+)`"
 TOP_LEVEL = ("blueprint-contract", "blueprints", "core", "design-kit", "docs", "evals", "playbooks", "recipes", "scripts", "tests")
 
 
+def _md_inline_links(line: str) -> list[tuple[int, int, str]]:
+    """(start, end, destination) of each inline Markdown link or image destination on the line."""
+    out, i, n = [], 0, len(line)
+    while True:
+        i = line.find("](", i)
+        if i < 0:
+            return out
+        start, k = i, i + 2
+        while k < n and line[k] in " \t":
+            k += 1
+        if k < n and line[k] == "<":
+            close = line.find(">", k + 1)
+            if close < 0 or "<" in line[k + 1:close]:
+                i += 2
+                continue
+            dest, k = line[k + 1:close], close + 1
+        else:
+            depth, d0 = 0, k
+            while k < n and not line[k].isspace():
+                c = line[k]
+                if c == "(":
+                    depth += 1
+                    if depth > MAX_PAREN_DEPTH:
+                        break
+                elif c == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif c == "<":
+                    break
+                k += 1
+            if depth != 0 or k == d0:
+                i += 2
+                continue
+            dest = line[d0:k]
+        while k < n and line[k] in " \t":
+            k += 1
+        if k < n and line[k] in "\"'(":
+            end_q = {'"': '"', "'": "'", "(": ")"}[line[k]]
+            close = line.find(end_q, k + 1)
+            if close < 0:
+                i += 2
+                continue
+            k = close + 1
+            while k < n and line[k] in " \t":
+                k += 1
+        if k < n and line[k] == ")":
+            out.append((start, k + 1, dest))
+            i = k + 1
+        else:
+            i += 2
+
+
+def _strip_md_links(line: str) -> str:
+    for start, end, _ in reversed(_md_inline_links(line)):
+        line = line[:start] + line[end:]
+    return line
+
+
 def _link_targets(line: str, is_html: bool) -> list[str]:
     """Link destinations a reader would follow, outside code: Markdown inline and reference-style links, HTML href and src."""
     if is_html:
         line = HTML_CODE.sub("", line)
         return [next(g for g in m.groups() if g is not None) for m in HTML_REF.finditer(line)]
     line = INLINE_CODE.sub("", line)
-    found = [m.group(1) if m.group(1) is not None else m.group(2) for m in MD_LINK.finditer(line)]
+    found = [dest for _, _, dest in _md_inline_links(line)]
     d = MD_DEF.match(line)
     if d:
         found.append(d.group(1) if d.group(1) is not None else d.group(2))
@@ -432,16 +492,20 @@ def check_references(root: Path) -> list[str]:
             if named:
                 entry_base = root / named.group(1)
             for raw in _link_targets(line, is_html):
+                url = html.unescape(raw.strip())
+                # Classify the raw URL before any percent decoding: notes%3Arough.md is a local file, not a scheme.
+                if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", url) or url.startswith("//"):
+                    continue
                 # Split off the fragment and query first, then decode: an encoded %23 or %3F stays part of the file name.
-                target = urllib.parse.unquote(html.unescape(raw.strip()).split("#", 1)[0].split("?", 1)[0])
-                if not target or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("//"):
+                target = urllib.parse.unquote(url.split("#", 1)[0].split("?", 1)[0])
+                if not target:
                     continue
                 full = root / target.lstrip("/") if target.startswith("/") else path.parent / target
                 if not full.exists():
                     errs.append(f"references: {rel}:{n} links to {target}, which does not exist")
             if is_html:
                 continue
-            for m in CODE_SPAN.finditer(MD_LINK.sub("", line)):
+            for m in CODE_SPAN.finditer(_strip_md_links(line)):
                 target = m.group(1).rstrip(".,;:").split("#", 1)[0]
                 parts = target.split("/")
                 if len(parts) > 1 and parts[0] in TOP_LEVEL and "." in parts[-1] and not any(c in target for c in "*<>{}[]$"):

@@ -319,6 +319,23 @@ class ScanControls(Fixture):
         (self.tmp / "docs/PLANTED.md").write_text("[a](no%20such.md)\n")
         self.assertRejected("references: docs/PLANTED.md:1 links to no such.md, which does not exist")
 
+    def test_balanced_parentheses_in_destination_are_checked(self):
+        (self.tmp / "docs/guide(v2).md").write_text("Guide.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[Guide](guide(v2).md) and [again](guide(v2).md#top \"t\").\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[Guide](guide(v3).md)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to guide(v3).md, which does not exist")
+
+    def test_encoded_hash_or_question_mark_stays_in_the_file_name(self):
+        (self.tmp / "docs/notes#1.md").write_text("Notes.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[n](notes%231.md) [m](notes%231.md#section)\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[n](notes%232.md) [q](what%3F.md?x=1)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to notes#2.md, which does not exist")
+        self.assertRejected("references: docs/PLANTED.md:1 links to what?.md, which does not exist")
+
     def test_code_examples_are_not_links(self):
         (self.tmp / "docs/PLANTED.md").write_text(
             "Example:\n\n```markdown\n[x](missing.md)\n[r]: missing-def.md\nRun `scripts/missing.py`.\n```\n\n"

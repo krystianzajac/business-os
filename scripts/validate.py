@@ -369,8 +369,8 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
-# Inline link or image: [text](dest "title") or [text](<dest with spaces>).
-MD_LINK = re.compile(r"\]\(\s*(?:<([^<>\n]*)>|([^\s()<>]+))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
+# Inline link or image: [text](dest "title") or [text](<dest with spaces>); dest may hold balanced parentheses.
+MD_LINK = re.compile(r"\]\(\s*(?:<([^<>\n]*)>|((?:[^\s()<>]|\([^\s()<>]*\))+))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
 # Reference-style definition: [label]: dest "title" (up to three spaces of indent).
 MD_DEF = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(?:<([^<>\n]*)>|(\S+))")
 # HTML href or src, quoted or not, with optional whitespace around the equals sign.
@@ -432,7 +432,8 @@ def check_references(root: Path) -> list[str]:
             if named:
                 entry_base = root / named.group(1)
             for raw in _link_targets(line, is_html):
-                target = urllib.parse.unquote(html.unescape(raw.strip())).split("#", 1)[0].split("?", 1)[0]
+                # Split off the fragment and query first, then decode: an encoded %23 or %3F stays part of the file name.
+                target = urllib.parse.unquote(html.unescape(raw.strip()).split("#", 1)[0].split("?", 1)[0])
                 if not target or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("//"):
                     continue
                 full = root / target.lstrip("/") if target.startswith("/") else path.parent / target

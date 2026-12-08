@@ -1,11 +1,19 @@
-"""The Coding v6.12 candidate's scratch items: one scratch subfolder per agent in the brief, a "Scratch paths written"
-line in the verifier and reviewer reports, and an optional supervisor listing of root-level scratch files.
+"""The Coding v6.12 candidate's scratch items: one scratch subfolder per concurrent writer, a complete
+"Scratch paths written" line in review reports, and an optional supervisor listing of root-level scratch files.
+
+The listing example is also run against a real folder: it must list only a root-level file newer than the marker.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
 """
 from __future__ import annotations
 
+import os
 import re
+import shlex
+import shutil
+import subprocess
+import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -13,35 +21,113 @@ ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "playbooks" / "coding-candidate-6.12" / "README.md"
 RELEASED = ROOT / "playbooks" / "coding"
 
+BRIEF = "`TEMPLATES/TASK_CARD.md`, the agent brief, and `AGENTS/lead.md`, "
+REPORT = "`AGENTS/independent-verifier.md` and `AGENTS/combined-reviewer.md`, "
+LISTING = "`AGENTS/lead.md`, the periodic supervision check, "
+
 
 def item(prefix: str) -> str:
     text = README.read_text(encoding="utf-8")
-    m = re.search(r"^- " + re.escape(prefix) + r"(.+)$", text, re.M)
-    if m is None:
-        raise AssertionError(f"candidate README item missing: {prefix}")
-    return m.group(1)
+    found = re.findall(r"^- " + re.escape(prefix) + r"(.+)$", text, re.M)
+    if len(found) != 1:
+        raise AssertionError(f"expected exactly one candidate README item starting {prefix!r}, found {len(found)}")
+    return found[0]
 
 
-class ScratchRule(unittest.TestCase):
+class BriefCoversEveryWriter(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rule = item(BRIEF)
+
     def test_brief_line(self) -> None:
-        rule = item("`TEMPLATES/TASK_CARD.md`, the agent brief (implementer, verifier and reviewer briefs), ")
         self.assertIn(
-            '"Use `<scratch>/<your-agent-name>/` for every temporary file; never write at the scratch root."', rule
+            '"Use `<scratch>/<your-agent-name>/` for every temporary file; never write at the scratch root."', self.rule
         )
 
-    def test_report_line_for_verifier_and_reviewer(self) -> None:
-        rule = item("`AGENTS/independent-verifier.md` and `AGENTS/combined-reviewer.md`, ")
-        self.assertIn("**Scratch paths written**", rule)
-        self.assertIn("under the agent's own subfolder", rule)
+    def test_every_role_and_evidence_process_is_covered(self) -> None:
+        for role in ("implementer", "independent verifier", "combined reviewer", "Devil's Advocate",
+                     "including a patrol it starts itself", "UX reviewer",
+                     "any coordinator, browser or test process that collects evidence for one of them"):
+            self.assertIn(role, self.rule)
 
-    def test_supervisor_check_is_optional_and_not_a_guard(self) -> None:
-        rule = item("`AGENTS/lead.md`, the periodic supervision check, ")
-        self.assertIn("**optional**", rule)
-        self.assertIn("newer than the session start", rule)
-        self.assertIn("It is a listing, not a guard", rule)
+    def test_lead_allocates_before_start(self) -> None:
+        self.assertIn("The lead allocates each concurrent writer a unique subfolder before it starts", self.rule)
+        self.assertIn("writes nothing until it has one", self.rule)
+        self.assertIn("writes under that role's subfolder", self.rule)
 
+    def test_write_fences_are_kept(self) -> None:
+        self.assertIn("The subfolder does not widen any write fence", self.rule)
+        self.assertIn("keeps its fence", self.rule)
+        self.assertIn("its trusted coordinator writes on its behalf", self.rule)
+
+
+class ReportIsCompleteAndUnambiguous(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rule = item(REPORT)
+
+    def test_complete_not_sampled(self) -> None:
+        self.assertIn("**Scratch paths written**", self.rule)
+        self.assertIn("listing every file the agent wrote in scratch, complete, not a sample", self.rule)
+        self.assertNotRegex(self.rule, r"listing (a|some) sample")
+
+    def test_paths_from_shared_root_including_children(self) -> None:
+        self.assertIn("Each path is given from the shared scratch root", self.rule)
+        self.assertIn("never a bare `result.log`", self.rule)
+        self.assertIn("includes outputs of child processes the agent started", self.rule)
+
+    def test_writes_outside_are_reported_where_they_are(self) -> None:
+        self.assertIn("Any write outside the assigned subfolder is reported with its actual location, and is a finding.",
+                      self.rule)
+
+    def test_all_review_roles_report(self) -> None:
+        self.assertIn("the same for the Devil's Advocate and UX reviewer", self.rule)
+
+
+class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
+    CMD = "find <scratch> -maxdepth 1 -type f -newer <scratch>/.session-start"
+
+    def setUp(self) -> None:
+        self.rule = item(LISTING)
+
+    def test_wording(self) -> None:
+        self.assertIn("**optional**", self.rule)
+        self.assertIn(f"`{self.CMD}`", self.rule)
+        self.assertIn("Both the depth limit and the time filter are needed", self.rule)
+        self.assertIn("cannot name the writer and cannot see a file already removed", self.rule)
+        self.assertIn("as unattributed, for investigation", self.rule)
+        self.assertIn("It is a listing, not a guard", self.rule)
+
+    def test_example_selects_only_newer_root_files(self) -> None:
+        find = shutil.which("find")
+        if find is None:
+            self.skipTest("find not available")
+        cmd = re.search(r"`(find <scratch> [^`]+)`", self.rule)
+        self.assertIsNotNone(cmd, "the listing example command is missing")
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            old_root = scratch / "old-root.txt"
+            marker = scratch / ".session-start"
+            sub = scratch / "agent-a"
+            sub.mkdir()
+            new_sub = sub / "new-in-subfolder.txt"
+            new_root = scratch / "new-root.txt"
+            for p in (old_root, marker, new_sub, new_root):
+                p.write_text("x", encoding="utf-8")
+            now = time.time()
+            os.utime(old_root, (now - 300, now - 300))
+            os.utime(marker, (now - 200, now - 200))
+            os.utime(new_sub, (now - 100, now - 100))
+            os.utime(new_root, (now - 100, now - 100))
+            argv = [a.replace("<scratch>", str(scratch)) for a in shlex.split(cmd.group(1))]
+            argv[0] = find
+            out = subprocess.run(argv, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual([Path(p).name for p in out], ["new-root.txt"])
+
+
+class TargetsExist(unittest.TestCase):
     def test_released_files_targeted_exist(self) -> None:
-        for rel in ("TEMPLATES/TASK_CARD.md", "AGENTS/independent-verifier.md", "AGENTS/combined-reviewer.md", "AGENTS/lead.md"):
+        for rel in ("TEMPLATES/TASK_CARD.md", "AGENTS/independent-verifier.md", "AGENTS/combined-reviewer.md",
+                    "AGENTS/devils-advocate.md", "AGENTS/ux-reviewer.md", "AGENTS/lead.md",
+                    "CONTROL/REVIEWER_WRITE_FENCE.md"):
             self.assertTrue((RELEASED / rel).is_file(), rel)
 
 

@@ -111,6 +111,7 @@ Example form: "Token `x` revoked 10:02; provider log shows denied use 10:04; doe
 | Root cause | |
 | Smallest enforceable fix and test | |
 | Lesson recorded and owner | |
+| Agent experience report, where an agent acted on a wrong picture of the state (optional; [template](../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md); first-person, not verified fact by default; reviewed separately from the technical cause) | |
 | Closed by and time | |
 
 ### 8. Open decisions and next actions

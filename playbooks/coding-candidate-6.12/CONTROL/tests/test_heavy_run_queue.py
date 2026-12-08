@@ -267,5 +267,47 @@ class Queue(base.Base):
         self.assertEqual(seen, [home, home])
 
 
+class Load(base.Base):
+    """The load average is recorded at the start and the end of each hold; a rise of more than one load per core is
+    reported, so a run spoiled by load from outside the queue is named by its own log."""
+    def loads(self, *values):
+        return "m.LOAD_MARGIN=4.0;it=iter(%r);m.load=lambda:next(it)" % (list(values),)
+
+    def test_a_quiet_hold_records_both_readings_and_says_nothing(self):
+        r = self.go('--', 'true', patch=self.loads(2.0, 5.5))
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn('LOAD', r.stderr)
+        last = self.json('last')
+        self.assertEqual((last['load_start'], last['load_end'], last['load_rose']), (2.0, 5.5, 'no'))
+
+    def test_a_burner_outside_the_queue_is_reported_by_the_holder(self):
+        r = self.go('--', 'true', patch=self.loads(6.0, 29.0))
+        self.assertEqual(r.returncode, 0)               # reported, not judged: the job's own code stands
+        self.assertIn('LOAD ROSE: load average 6.00 at the start of this hold, 29.00 at its end', r.stderr)
+        last = self.json('last')
+        self.assertEqual((last['load_start'], last['load_end'], last['load_rose']), (6.0, 29.0, 'yes'))
+
+    def test_an_unreadable_load_is_unknown_never_quiet(self):
+        r = self.go('--', 'true', patch=self.loads(None, 3.0))
+        self.assertIn('LOAD UNKNOWN', r.stderr)
+        self.assertEqual(self.json('last')['load_rose'], 'unknown')
+
+    def test_the_start_reading_is_in_the_open_record(self):
+        run, _ = self.running(patch="m.load=lambda:1.25")
+        until(lambda: self.record().get('child'))
+        self.assertEqual(self.record()['load_start'], 1.25)
+        run.kill()
+
+    def test_the_reading(self):
+        self.assertIsInstance(hr.load(), float)
+        for broken in (OSError, AttributeError):
+            with mock.patch.object(hr.os, 'getloadavg', side_effect=broken):
+                self.assertIsNone(hr.load())
+        with mock.patch.object(hr.os, 'getloadavg', return_value=(float('nan'), 0.0, 0.0)):
+            self.assertIsNone(hr.load())
+        self.assertEqual(hr.load_rose(1.0, 1.0 + hr.LOAD_MARGIN)[0], 'no')
+        self.assertEqual(hr.load_rose(1.0, 1.1 + hr.LOAD_MARGIN)[0], 'yes')
+
+
 if __name__ == '__main__':
     unittest.main()

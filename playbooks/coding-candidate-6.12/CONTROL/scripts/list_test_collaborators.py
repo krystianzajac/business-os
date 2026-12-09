@@ -11,14 +11,17 @@ Test files: test*.py and *_test.py; *.test.* and *.spec.* with a JavaScript or T
 script inside a __tests__ folder. It skips .git, node_modules, virtual environments, build output and symlinks.
 Static only. Python: import and from-import, relative imports included, resolved against --root, the test's own
 folder and each --python-path. JavaScript and TypeScript: import, export-from, require() and import() with a
-literal relative path; a ".js" path also finds the ".ts" or ".tsx" file. It does not see: imports built at run time,
+literal relative path; a ".js" path also finds the ".ts" or ".tsx" file. Those are literal import matches with the
+syntax unchecked, and the output says so. It does not see: imports built at run time,
 sys.path changes, importlib by path, pytest fixtures and conftest.py, path aliases, or package imports. A commented-out
 JavaScript import is still counted. Only direct imports of a target count; a test that reaches it through another
 file is not listed.
 
-Exit: 0 listed (a target no test imports says "none found"); 2 usage: no target, or a target missing, not a regular
-file or outside --root; 3 a test file could not be read or parsed, so the list is incomplete (it is still printed,
-and incomplete never passes for none).
+"none found" is said only after a complete scan: every folder listed and every test file read (and, for Python,
+parsed). Otherwise each unlistable folder and unreadable file is named, and a target with no match is reported as
+"no match in the files read; the scan is incomplete", never as none.
+Exit: 0 complete scan; 2 usage: no target, or a target missing, not a regular file or outside --root; 3 incomplete
+scan (the partial list is still printed).
 """
 from __future__ import annotations
 
@@ -31,6 +34,7 @@ import sys
 from pathlib import Path
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".tox", ".mypy_cache", ".next"}
+LITERAL = "literal import matches, syntax unchecked"
 JS_EXT = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 JS_TEST = re.compile(r"\.(?:test|spec)\.(?:ts|tsx|js|jsx|mjs|cjs)$")
 JS_IMPORT = re.compile(
@@ -46,8 +50,16 @@ def is_test(rel: Path) -> bool:
     return False
 
 
-def walk(root: Path):
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+def walk(root: Path, errors: list[str]):
+    def onerror(e: OSError) -> None:
+        where = Path(e.filename) if e.filename else root
+        try:
+            name = where.relative_to(root).as_posix() or "."
+        except ValueError:
+            name = str(where)
+        errors.append(f"UNLISTABLE {name}: {type(e).__name__}")
+
+    for dirpath, dirnames, filenames in os.walk(root, onerror=onerror, followlinks=False):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not (Path(dirpath) / d).is_symlink())
         for f in sorted(filenames):
             p = Path(dirpath) / f
@@ -137,9 +149,10 @@ def js_imports(root: Path, test: Path) -> set[Path]:
 
 
 def collect(root: Path, py_path: list[Path]) -> tuple[dict[Path, set[Path]], list[str]]:
+    """Imports per test file, and every reason the scan is incomplete."""
     imports: dict[Path, set[Path]] = {}
     unreadable: list[str] = []
-    for p in walk(root):
+    for p in walk(root, unreadable):
         rel = p.relative_to(root)
         if not is_test(rel):
             continue
@@ -149,7 +162,7 @@ def collect(root: Path, py_path: list[Path]) -> tuple[dict[Path, set[Path]], lis
             else:
                 imports[rel] = js_imports(root, p) - {rel}
         except (OSError, UnicodeDecodeError, SyntaxError, ValueError) as e:
-            unreadable.append(f"{rel.as_posix()}: {type(e).__name__}")
+            unreadable.append(f"UNREADABLE {rel.as_posix()}: {type(e).__name__}")
     return imports, unreadable
 
 
@@ -172,25 +185,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {f} is missing, not a regular file or outside {root}", file=sys.stderr)
             return 2
         targets.append(rel)
-    imports, unreadable = collect(root, [root / d for d in args.python_path])
+    imports, problems = collect(root, [root / d for d in args.python_path])
+    complete = not problems
+    literal = any(test.suffix != ".py" for test in imports)
     result = {
-        t.as_posix(): [{"test": test.as_posix(), "also_imports": sorted(i.as_posix() for i in imp - {t})}
+        t.as_posix(): [{"test": test.as_posix(), "method": "parsed" if test.suffix == ".py" else LITERAL,
+                        "also_imports": sorted(i.as_posix() for i in imp - {t})}
                        for test, imp in sorted(imports.items()) if t in imp]
         for t in targets
     }
     if args.json:
-        print(json.dumps({"root": str(root), "targets": result, "unreadable": unreadable}, indent=2))
+        print(json.dumps({"root": str(root), "complete": complete, "targets": result, "problems": problems}, indent=2))
     else:
         for t, tests in result.items():
             print(f"TARGET {t}")
-            if not tests:
-                print("  none found: no test file imports it directly")
+            if not tests and complete:
+                print("  none found: no test file imports it directly" +
+                      (f" (JavaScript and TypeScript tests: {LITERAL})" if literal else ""))
+            elif not tests:
+                print("  no match in the files read; the scan is incomplete")
             for row in tests:
-                print(f"  test {row['test']}")
+                print(f"  test {row['test']}" + ("" if row["method"] == "parsed" else f" ({LITERAL})"))
                 print(f"    also imports: {', '.join(row['also_imports']) or 'nothing else in the repository'}")
-        for u in unreadable:
-            print(f"UNREADABLE {u} (the list above is incomplete)")
-    return 3 if unreadable else 0
+        for u in problems:
+            print(f"{u} (the scan is incomplete)")
+    return 0 if complete else 3
 
 
 if __name__ == "__main__":

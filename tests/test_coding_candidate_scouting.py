@@ -45,6 +45,13 @@ class PageKeepsItsItems(unittest.TestCase):
         self.assertIn("**The implementer checks the scout brief.**", self.text)
         self.assertIn("the implementer works from the code, not the scout brief", self.text)
         self.assertIn("**A stale scout brief is rebuilt.**", self.text)
+        self.assertIn("Whenever the implementation base SHA differs from it, the Scout rebuilds the scout brief, checked "
+                      "against the actual base the implementer starts from.", self.text)
+        self.assertIn("rebuilds if membership (change sites, neighbours, callers, test collaborators) or contracts "
+                      "changed", self.text)
+        self.assertIn("no file the brief names has changed, but a new module now calls a change site. Membership "
+                      "changed, so the Scout rebuilds", self.text)
+        self.assertNotIn("any file it names has changed since", self.text)
         self.assertIn("A scout brief is never patched by the implementer.", self.text)
 
     def test_tier_never_lowered_and_review_not_replaced(self) -> None:
@@ -56,6 +63,15 @@ class PageKeepsItsItems(unittest.TestCase):
         self.assertIn("rework rounds to an accepted change; time from ready task to accepted change; cost, counting the "
                       "Scout's run as well as the implementer's", self.text)
         self.assertIn("If it lowers review coverage or test scope, revert it whatever it saves.", self.text)
+        self.assertIn("Keep scouting if rework rounds or total cost (Scout included) falls, neither rises, quality does "
+                      "not fall, and the median time from ready task to accepted change rises by no more than 25%. "
+                      "Otherwise revert.", self.text)
+        self.assertIn("before the first scouted task", self.text)
+
+    def test_helper_honesty_described(self) -> None:
+        self.assertIn("literal import matches, syntax unchecked, and say so", self.text)
+        self.assertIn("It says \"none found\" only after a complete scan with no unreadable file and no unlistable "
+                      "folder.", self.text)
 
     def test_source_is_unnamed(self) -> None:
         self.assertIn("a contributor suggested the method", self.text)
@@ -120,7 +136,9 @@ class TemplateAndScout(unittest.TestCase):
                       "**Tests to run:**", "**Open questions:**", "**Stale when:**", "**Implementer check"):
             self.assertIn(field, text)
         self.assertIn("the scout brief can raise it, never lower it", text)
-        self.assertIn("the Scout rebuilds the scout brief; do not patch it", text)
+        self.assertIn("**Stale when:** the implementation base SHA differs from the SHA above. Then the Scout rebuilds "
+                      "the scout brief; do not patch it.", text)
+        self.assertIn("A changed base can add a caller or a test without changing any file named here", text)
 
     def test_template_is_one_page(self) -> None:
         self.assertLessEqual(len(TEMPLATE.read_text(encoding="utf-8").split()), 500)
@@ -143,6 +161,6 @@ def load_tests(loader: unittest.TestLoader, standard: unittest.TestSuite, patter
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     suite.addTests(loader.loadTestsFromModule(module))
-    if suite.countTestCases() < 25:
+    if suite.countTestCases() < 30:
         raise ImportError("the candidate's list_test_collaborators tests were not found in %s" % TESTS)
     return suite

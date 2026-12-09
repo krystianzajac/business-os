@@ -30,7 +30,7 @@ Written by the Scout (`AGENTS/scout.md`) before implementation, when scouting is
 
 **Open questions:** [anything the Scout could not settle from the code; "none" if none]
 
-**Stale when:** the base has moved past the SHA above and `git diff --name-only <SHA> <new base>` lists any file named in this scout brief. Then the Scout rebuilds the scout brief; do not patch it. If no listed file changed, the implementer records the new SHA and that check on the task card.
+**Stale when:** the implementation base SHA differs from the SHA above. Then the Scout rebuilds the scout brief; do not patch it. A changed base can add a caller or a test without changing any file named here, so a diff of the named files is not enough. Optional shortcut: the Scout reruns caller and test discovery on the new base and rebuilds if any membership (change sites, neighbours, callers, test collaborators) or contract changed; if nothing changed, it records the new SHA and both discovery results on the task card.
 
 ---
 

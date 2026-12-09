@@ -1,9 +1,11 @@
 """list_test_collaborators.py: lists the tests that import a target and what else they import; writes nothing; refuses a
-bad target with 2; says an unreadable test with 3, never as "none found". Every case runs the script as a separate
-process and checks its exit code."""
+bad target with 2; an unreadable test or unlistable folder gives 3 and is named, and "none found" is never said then;
+JavaScript and TypeScript results are labelled as literal matches. Every case runs the script as a separate process and
+checks its exit code."""
 import hashlib
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "list_test_collaborators.py"
+LITERAL = "literal import matches, syntax unchecked"
 
 TREE = {
     "pkg/__init__.py": "",
@@ -94,10 +97,44 @@ class Lists(Base):
         rows = self.listed("pkg/core.py")["pkg/core.py"]
         self.assertNotIn("node_modules/dep/core.test.js", [r["test"] for r in rows])
 
-    def test_none_found_is_said(self):
+    def test_none_found_is_said_after_a_complete_scan(self):
         r = run(self.root, "pkg/unused.py")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("TARGET pkg/unused.py\n  none found: no test file imports it directly", r.stdout)
+        self.assertIn("TARGET pkg/unused.py\n  none found: no test file imports it directly "
+                      f"(JavaScript and TypeScript tests: {LITERAL})", r.stdout)
+        self.assertNotIn("incomplete", r.stdout)
+
+    def test_javascript_results_are_labelled_literal(self):
+        r = run(self.root, "web/src/cart.ts")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"  test web/src/cart.test.ts ({LITERAL})", r.stdout)
+        self.assertIn(f"  test web/src/__tests__/flow.js ({LITERAL})", r.stdout)
+        data = json.loads(run(self.root, "--json", "web/src/cart.ts").stdout)
+        self.assertTrue(data["complete"])
+        self.assertEqual({row["method"] for row in data["targets"]["web/src/cart.ts"]}, {LITERAL})
+        self.assertEqual(self.listed("pkg/core.py")["pkg/core.py"][0]["method"], "parsed")
+
+    def test_malformed_typescript_is_still_labelled(self):
+        (self.root / "web" / "src" / "bad.test.ts").write_text("import { from './price';\n", encoding="utf-8")
+        r = run(self.root, "web/src/price.ts")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"  test web/src/bad.test.ts ({LITERAL})", r.stdout)
+
+    def test_python_only_tree_has_no_literal_label(self):
+        for rel in [k for k in TREE if k.startswith(("web/", "node_modules/"))]:
+            (self.root / rel).unlink()
+        r = run(self.root, "pkg/unused.py")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("  none found: no test file imports it directly\n", r.stdout)
+        self.assertNotIn(LITERAL, r.stdout)
+
+    def test_a_new_caller_on_a_moved_base_changes_membership(self):
+        """The stale rule's case: no named file changes, but a new test or caller appears; discovery sees it."""
+        before = [row["test"] for row in self.listed("pkg/helper.py")["pkg/helper.py"]]
+        (self.root / "tests" / "test_new_caller.py").write_text("from pkg.helper import g\n", encoding="utf-8")
+        after = [row["test"] for row in self.listed("pkg/helper.py")["pkg/helper.py"]]
+        self.assertEqual(before, ["tests/test_core.py"])
+        self.assertEqual(after, ["tests/test_core.py", "tests/test_new_caller.py"])
 
     def test_text_output(self):
         r = run(self.root, "pkg/helper.py")
@@ -133,19 +170,39 @@ class Refuses(Base):
         (self.root / "tests" / "test_broken.py").write_text("def (:\n", encoding="utf-8")
         r = run(self.root, "pkg/unused.py")
         self.assertEqual(r.returncode, 3)
-        self.assertIn("UNREADABLE tests/test_broken.py: SyntaxError (the list above is incomplete)", r.stdout)
+        self.assertIn("UNREADABLE tests/test_broken.py: SyntaxError (the scan is incomplete)", r.stdout)
+        self.assertIn("TARGET pkg/unused.py\n  no match in the files read; the scan is incomplete", r.stdout)
+        self.assertNotIn("none found", r.stdout)
         r = run(self.root, "--json", "pkg/core.py")
         self.assertEqual(r.returncode, 3)
         data = json.loads(r.stdout)
+        self.assertFalse(data["complete"])
         self.assertEqual(len(data["targets"]["pkg/core.py"]), 2)
-        self.assertEqual(data["unreadable"], ["tests/test_broken.py: SyntaxError"])
+        self.assertEqual(data["problems"], ["UNREADABLE tests/test_broken.py: SyntaxError"])
+
+    def test_unlistable_folder_is_incomplete_not_none(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can list a folder without permission")
+        hidden = self.root / "tests" / "locked"
+        hidden.mkdir()
+        (hidden / "test_hidden.py").write_text("from pkg import unused\n", encoding="utf-8")
+        hidden.chmod(0)
+        self.addCleanup(hidden.chmod, stat.S_IRWXU)
+        r = run(self.root, "pkg/unused.py")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("UNLISTABLE tests/locked: PermissionError (the scan is incomplete)", r.stdout)
+        self.assertNotIn("none found", r.stdout)
 
 
 class ReadOnly(Base):
     def test_writes_nothing(self):
         before = snapshot(self.root)
-        for args in (("pkg/core.py", "web/src/cart.ts"), ("--json", "pkg/core.py"), ("pkg/nothing.py",)):
-            run(self.root, *args)
+        for args, code in ((("pkg/core.py", "web/src/cart.ts"), 0), (("--json", "pkg/core.py"), 0),
+                           (("pkg/nothing.py",), 2)):
+            r = run(self.root, *args)
+            self.assertEqual(r.returncode, code, (args, r.stdout, r.stderr))
+            if code == 0:
+                self.assertIn("pkg/core.py", r.stdout)
         self.assertEqual(snapshot(self.root), before)
 
 

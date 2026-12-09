@@ -22,7 +22,7 @@
       "version": "6.12",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0d6ab18ae5317dbf1aaaa8a0643d51811864f5377c2cf0d95a0bfe703e3b6df9",
+      "manifest_sha256": "f3eb0c25ce6cdb1c9b250d5fcf9134bbe4e22659dc58a5d0d8c4503cf2001ec1",
       "file_count": 106,
       "status": "release prepared",
       "published": false,

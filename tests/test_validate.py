@@ -683,9 +683,21 @@ class PackageControls(Fixture):
     def test_unpublished_release_with_an_unlisted_notice_is_refused(self):
         self._unpublish("design-kit")
         (self.tmp / "design-kit/NOTICE.md").write_text("# Notice\n")
+        (code, out), outdir = self.package("design-kit")
+        self.assertEqual(code, 1, out)
+        # The validator already refuses a file the manifest does not list, before the notice check runs.
+        self.assertIn("design-kit v1.0: unlisted file NOTICE.md", out)
+        self.assertFalse((outdir / "Design-Kit-v1.0.zip").exists())
+
+    def test_unpublished_release_with_a_missing_manifest_fails_cleanly(self):
+        # The validator's diagnostic is reported; the notice check never reads a missing manifest.
+        self._unpublish("design-kit")
+        (self.tmp / "design-kit/NOTICE.md").write_text("# Notice\n")
+        (self.tmp / "design-kit/MANIFEST.sha256").unlink()
         (code, out), _ = self.package("design-kit")
         self.assertEqual(code, 1, out)
-        self.assertIn("NOTICE.md is not listed in MANIFEST.sha256", out)
+        self.assertIn("design-kit v1.0: manifest MANIFEST.sha256 is missing", out)
+        self.assertNotIn("Traceback", out)
 
     def test_published_release_is_rebuilt_without_notice(self):
         self.assertFalse((self.tmp / "design-kit/NOTICE.md").exists())

@@ -17,6 +17,8 @@ For each candidate with a manifest:
 Usage: python3 -I scripts/check_candidate.py [--root PATH] [--contract FILE] (--all | ID ...)
 A digest match says only that the copy is the pinned revision; it does not assert compatibility.
 
+A registered candidate whose folder is missing fails.
+
 Exit status: 0 all checks run passed, 1 a check failed, 2 bad usage or unknown package,
 3 strict mode (--contract) selected a package with nothing to verify.
 """
@@ -125,8 +127,13 @@ def main(argv: list[str] | None = None) -> int:
     for i in ids:
         p = pkgs[i]
         base = root / p["path"]
+        if not base.is_dir():
+            # A registered candidate whose folder is gone is a failure, never "nothing to verify".
+            print(f"FAIL {i}: folder {p['path']} is missing")
+            failed = True
+            continue
         if "manifest" not in p:
-            print(f"NOTHING TO VERIFY {i}: no manifest and no checks of its own")
+            print(f"NOTHING TO VERIFY {i}: no manifest or pinned contract for this script to check (any checks of its own run separately in CI)")
             if args.contract is not None:
                 nothing = True
             continue

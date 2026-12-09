@@ -96,11 +96,12 @@ class PlaybookContractTests(unittest.TestCase):
     def test_public_package_does_not_embed_unapproved_private_repo_urls(self):
         # A generic URL to an organisation's own approved repo can appear in a
         # deployed project's instructions, but no private URL is shipped here.
+        # The one exception is this playbook's own public source, named by the credit line and NOTICE.md (v6.12).
         for p in ROOT.rglob("*.md"):
             if p.name == "test_playbook_contract.py":
                 continue
             data = p.read_text(encoding="utf-8")
-            self.assertNotRegex(data, r"https://github\.com/(?!example/|owner/|actions/|openai/codex-plugin-cc\b)[^/\s)]+/[^/\s)]+", p.as_posix())
+            self.assertNotRegex(data, r"https://github\.com/(?!example/|owner/|actions/|openai/codex-plugin-cc\b|krystianzajac/business-os\b)[^/\s)]+/[^/\s)]+", p.as_posix())
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,7 @@
 # Claude Code playbook v6.12 - start here
 
+Coding playbook v6.12, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
 **Company-neutral, one ZIP.** Install/adapt only the relevant parts. This is an engineering operating standard and tested starter kit, not a new issue tracker, a new software framework or permission to bypass your organisation's release rules.
 
 ## Copy-ready adoption instruction

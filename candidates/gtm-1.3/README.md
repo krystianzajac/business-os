@@ -1,5 +1,7 @@
 # GTM v1.3 candidate: templates
 
+GTM playbook v1.3 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
 **Candidate: not released, not certified.** Published for review only. These 17 templates and this README are not part of the released GTM v1.2 in [playbooks/gtm](../../playbooks/gtm/START_HERE.md), have no policy model, manifest or checks of their own, carry no certification and grant no authority. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
 Status: candidate additions for GTM v1.3 (not yet part of a released playbook). Released GTM v1.2 ([`playbooks/gtm/`](../../playbooks/gtm/START_HERE.md) in this repository; `.abos/packages/gtm/` once installed) is unchanged; at release these templates move into the playbook under `templates/`, and later template-only changes ship as patch releases. They implement the playbook's authority, risk tiers, claims and brand controls; they never grant authority. Filled-in templates belong in the business's own workspace, never inside the installed package. Where a template produces something customer-facing or a public claim, the playbook's approval rules apply.

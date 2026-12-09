@@ -1,5 +1,7 @@
 # Coding v6.13 candidate: what Coding v6.12 left out
 
+Coding playbook v6.13 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
 **Candidate: not released, not certified.** Published for review only. Nothing here is part of the Coding playbook in [playbooks/coding](../../playbooks/coding/START_HERE.md). It grants no authority.
 
 Coding v6.12 took in the heavy-job queue, one scratch subfolder per concurrent writer, scouting before implementation and three agent-team conventions. These items stay as candidates for a later release, each for the reason given.

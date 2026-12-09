@@ -6,7 +6,7 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
-| Coding playbook | 6.12 | `coding-v6.12` | 105 |
+| Coding playbook | 6.12 | `coding-v6.12` | 106 |
 
 Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. What v6.12 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v612).
 

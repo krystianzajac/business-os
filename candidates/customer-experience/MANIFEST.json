@@ -3,7 +3,7 @@
   "checksum": "git-blob-sha1",
   "baseline": "revision 2026-11-30",
   "files": {
-    "START_HERE.md": "3ce3d1231b7204be7f899b85b78dbb91db691c71",
+    "START_HERE.md": "9e6915a5251499d8dc0e09f595796216a546ab95",
     "WHY_THIS_PLAYBOOK_EXISTS.md": "16cb29dd48af91bca3de102b2652247d691349b7",
     "CORE_RULES.md": "50e6ae1c12b3986a733a1e4981cbd3978cdc20a0",
     "MASTER_PLAYBOOK.md": "b708cfd9cb31283aa5b1173438566e98938a9c86",
@@ -39,6 +39,7 @@
     "templates/README.md": "7e88a211ba473d52ce5689efc29ec63ab32ae374",
     "templates/REMEDY_DECISION_TABLE.md": "9200d2b00f9b5099fda7e4d657f9a1cfec8c7549",
     "templates/SEVERITY_AND_ESCALATION_MATRIX.md": "6773a67c89b526645250832a2f7620cb9d4f1a16",
-    "templates/SUPPORT_MACRO_LIBRARY.md": "7c1e2170f974bf4dd3b6c25b96b32960b1d7f660"
+    "templates/SUPPORT_MACRO_LIBRARY.md": "7c1e2170f974bf4dd3b6c25b96b32960b1d7f660",
+    "NOTICE.md": "fe631a9d53b162ffe2409c5beb933638d9a53e48"
   }
 }

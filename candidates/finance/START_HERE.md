@@ -1,5 +1,7 @@
 # Finance and fundraising playbook v1.0 candidate
 
+Finance and fundraising playbook v1.0 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
 **Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py finance` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
 Status: review candidate, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate amendment, revision 2026-11-30 (adds XFI-01..07; reconciliation table in VALIDATION.md). Commissioned under the frozen commissioning revision from the initial import of 27 November 2026; that revision and released pins are unchanged. Do not install as an approved standard. Reconcile against the adopted common version before release; retain existing stronger controls.

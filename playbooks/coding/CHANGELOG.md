@@ -7,6 +7,7 @@
 - One scratch subfolder per concurrent writer: the brief line in `TEMPLATES/TASK_CARD.md` and `AGENTS/lead.md`; a complete **Scratch paths written** line in the verifier, combined reviewer, Devil's Advocate and UX reviewer reports; an optional root-level scratch listing for the lead.
 - Scouting before implementation, as a measured trial: `OPERATIONS/SCOUTING.md`, `AGENTS/scout.md`, `TEMPLATES/SCOUT_BRIEF.md` and the read-only helper `CONTROL/scripts/list_test_collaborators.py` with its tests. One sentence each in `PLAYBOOK.md` sections 4 (a scout brief can raise a tier, never lower it) and 6 (Build step 2), and one line each in the implementer, lead, combined reviewer and independent verifier profiles and the task card. No core rule changes.
 - `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`: three conventions (a failure only under load is a bug, update the branch before CI, one poller per CI run) and convention 6 wording (a mutation is shown in place and undone by hand edit, never by a version-control reset). Task card: every load experiment goes through the heavy-job queue.
+- Adds `NOTICE.md` (credit line, source and licences) and the credit line under the title of `START_HERE.md`, so a copy of this folder alone keeps its licence terms.
 - The pre-tool guard is unchanged. No change to review independence, required tests or release authority. Source: adopter feedback and a contributor's suggestion (scouting).
 
 ## v6.11 - copies end, and heavy jobs queue (1 December 2026)

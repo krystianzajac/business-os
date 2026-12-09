@@ -2,8 +2,10 @@
 """Allowlist forward proxy for finance-agent. HTTPS CONNECT only, to the listed host:port pairs.
 usage: allowproxy.py --listen 127.0.0.1:3128 --allow <host>:443 [--allow ...] --log <file>
 Runs as the operator's admin account, so finance-agent can neither stop nor change it.
-One log line per request: <UTC time> <client> <ALLOW|DENY|FAIL> <method> <target> <bytes up> <bytes down>"""
-import argparse, select, socket, socketserver, threading, time
+One log line per request: <UTC time> <client> <ALLOW|DENY|FAIL> <method> <target> <bytes up> <bytes down>.
+ALLOW is written when the tunnel opens, so a connection still open is already on record; its byte counts are
+then "- -". Each direction is relayed by its own thread, so a slow reader on one side never stalls the other."""
+import argparse, socket, socketserver, threading, time
 
 p = argparse.ArgumentParser()
 p.add_argument("--listen", default="127.0.0.1:3128")
@@ -46,29 +48,45 @@ class H(socketserver.BaseRequestHandler):
             log(who, "FAIL", method, target, 0, 0, type(e).__name__)
             c.sendall(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             return
-        c.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
-        up = down = 0
-        c.settimeout(None)
-        u.settimeout(None)
+        log(who, "ALLOW", method, target, "-", "-")
         try:
-            while True:
-                r, _, _ = select.select([c, u], [], [], 300)
-                if not r:
-                    break
-                for s in r:
-                    d = s.recv(65536)
-                    if not d:
-                        raise EOFError
-                    (u if s is c else c).sendall(d)
-                    if s is c:
-                        up += len(d)
-                    else:
-                        down += len(d)
-        except (EOFError, OSError):
+            c.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            c.settimeout(IDLE)
+            u.settimeout(IDLE)
+            last = [time.monotonic()]      # the tunnel's last traffic, either way
+            back = threading.Thread(target=pipe, args=(u, c, last), daemon=True)
+            back.start()
+            pipe(c, u, last)
+            back.join()
+        except OSError:
             pass
         finally:
             u.close()
-            log(who, "ALLOW", method, target, up, down)
+
+
+IDLE = 300   # a tunnel with no traffic either way for five minutes closes, as before
+
+
+def pipe(src, dst, last):
+    """Copy one direction until it ends or the whole tunnel is idle, then pass the end on."""
+    try:
+        while True:
+            try:
+                d = src.recv(65536)
+            except socket.timeout:
+                if time.monotonic() - last[0] < IDLE:
+                    continue               # this side is quiet, the other is not
+                break
+            if not d:
+                break
+            last[0] = time.monotonic()
+            dst.sendall(d)
+    except OSError:
+        pass
+    try:
+        dst.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
 
 
 class S(socketserver.ThreadingTCPServer):

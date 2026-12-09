@@ -6,6 +6,16 @@ Only the newest entry for a Blueprint says whether it is **Ready to run** or **N
 
 **Tree** is the exact content to take: the Git tree ID of the Blueprint folder. A commit holds it when `git rev-parse <commit>:<Blueprint>` prints that ID.
 
+## UPD-0004
+
+- **Date:** 2026-12-09
+- **Blueprint:** `blueprints/finance-on-hermes`
+- **Version:** 13
+- **Status:** Ready to run
+- **Changed:** Fixes from a quality scan; no new step and no new permission. Checks in steps 20 and 30 now pass only when the check really ran, so a refused sudo or a failed search is a FAIL, never a PASS. Step 60 stops when it cannot list a records folder and fails a role left with no records. The byte search for the canary reads it as plain text, never as a pattern. The selftest's stand-in for sudo now works only inside the selftest's own temporary folder, never under a real sudo. The egress proxy logs each allowed connection when it opens and relays both directions at once, so a slow side no longer stalls the other. The records config refuses a path that climbs out of its root. The inputs reader refuses `.` and `..` in the provider path, escapes every value it writes into a role's config, gives a plain message for a malformed line or a missing argument, and runs nothing when imported. The report hand-off rehashes every file against the checksums its scan read, and its receipt names exactly those. The tool check also reads model requests that carry a query string.
+- **Do:** Take this tree instead of UPD-0003's. Run the selftest from a clean snapshot first; it must end `SELFTEST PASS 241/241`. On a Mac that already ran the kit, take it before the next step you run; nothing already done needs redoing, and the new proxy logging starts at the next run of step 50.
+- **Tree:** `1986f894ecf7889186557dd72ed2818b401104b8`
+
 ## UPD-0003
 
 - **Date:** 2026-12-06

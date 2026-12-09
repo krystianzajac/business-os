@@ -98,8 +98,7 @@ class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
 
     def test_example_selects_only_newer_root_files(self) -> None:
         find = shutil.which("find")
-        if find is None:
-            self.skipTest("find not available")
+        self.assertIsNotNone(find, "find is part of every supported system; its absence is a failure, not a skip")
         cmd = re.search(r"`(find <scratch> [^`]+)`", self.rule)
         self.assertIsNotNone(cmd, "the listing example command is missing")
         with tempfile.TemporaryDirectory() as tmp:

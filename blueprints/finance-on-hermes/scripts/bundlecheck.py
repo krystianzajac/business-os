@@ -9,6 +9,8 @@ name, any link, sub-folder (empty or not), empty, unreadable or writable entry (
 snapshot), a checksum that does not match, any expected credential or business term from the deny list (in
 names and contents), and anything that looks like a secret or an HTTP authorisation header. Findings never
 echo the matched text. notes.txt is bounded: at most 40 lines of at most 200 printable ASCII characters.
+A clean check also prints "DIGEST <sha256 of SHA256SUMS as read>": the hand-off rechecks the bundle against it.
+Read-only means mode bits: they stop other accounts, not the folder's owner, so what is offered is rehashed then.
 Exit 0 clean, 1 refused, 2 could not read."""
 import hashlib, os, re, stat, sys
 
@@ -108,6 +110,8 @@ def main(folder, denyfile, required):
                 refuse("%s does not match SHA256SUMS" % n)
     for f in found:
         print("REFUSED: %s" % f)
+    if not found:
+        print("DIGEST %s" % hashlib.sha256(text["SHA256SUMS"][0]).hexdigest())
     print("bundle check: %s (%d entries)" % ("CLEAN" if not found else "REFUSED", len(names)))
     return 1 if found else 0
 

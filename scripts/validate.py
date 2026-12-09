@@ -16,10 +16,11 @@ Checks:
      matches its own pinned hash.
   3. Every recipe has the contract header (recipes/recipe-contract/CONTRACT.md), and is draft-only
      unless its classification is complete, checked by another identity and linked.
-  4. A pattern scan of every tracked-looking file for credentials, real email
-     addresses, personal home-directory paths and routable IPv4 addresses
-     (documentation ranges, loopback and one public probe target excepted).
-     It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
+  4. A pattern scan for credentials, real email addresses, personal
+     home-directory paths and IPv4 addresses (documentation ranges, loopback,
+     0.0.0.0 and one public probe target excepted). It reads every file on disk;
+     build output (dist, __pycache__, .pytest_cache) is skipped only at the
+     root, and .git everywhere. A binary file fails it. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
@@ -51,18 +52,22 @@ SECRET_PATTERNS = {
     "1Password service token": re.compile(r"\bops_[A-Za-z0-9]{40,}\b"),
     "JSON web token": re.compile(r"\beyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}"),
     "credential assignment": re.compile(
-        r"(?i)\b(?:password|passwd|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"
+        # The name may carry a prefix (DB_PASSWORD); a value quoted, or bare with a letter and a digit (so code
+        # such as os.environ[...] and placeholders such as $VAR are not credentials).
+        r"(?i)(?<![a-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*"
+        r"(?:['\"][^'\"\s]{8,}['\"]|(?=[\w./+=-]*[a-z])(?=[\w./+=-]*\d)[\w./+=-]{8,}(?![^\s,;]))"
     ),
 }
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
 SAFE_EMAIL_DOMAINS = re.compile(r"(?i)(?:^|\.)(?:example\.(?:com|org|net)|example|invalid|test|localhost)$")
-HOME_PATH = re.compile(r"(?:/Users/|/home/|C:\\Users\\)([A-Za-z][A-Za-z0-9_.-]{2,})[/\\]")
-SAFE_HOME_NAMES = {"person", "owner", "example", "user", "runner", "you", "username"}
-IPV4 = re.compile(r"(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?![\d.])")
+HOME_PATH = re.compile(r"(?:/Users/|/home/|C:\\Users\\)([A-Za-z0-9][A-Za-z0-9_.-]*)")
+# finance-agent is the Finance on Hermes kit's own service account (blueprints/finance-on-hermes), not a person.
+SAFE_HOME_NAMES = {"person", "owner", "example", "user", "runner", "you", "username", "finance-agent"}
+IPV4 = re.compile(r"(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?!\.?\d)")   # a sentence's full stop may follow
 DOC_NETS = [ipaddress.IPv4Network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")]
 # Well-known public resolver used as a probe target that must be refused (blueprints/finance-on-hermes): nobody's own address.
 PUBLIC_PROBES = {ipaddress.IPv4Address("1.1.1.1")}
-SCAN_SKIP_DIRS = {".git", "__pycache__", "dist", ".pytest_cache"}
+ROOT_SKIP_DIRS = {"__pycache__", "dist", ".pytest_cache"}  # local build output, only at the root
 
 
 def sha256_file(path: Path) -> str:
@@ -295,9 +300,8 @@ def check_versions(root: Path) -> list[str]:
 
 def iter_scan_files(root: Path):
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-        # Under blueprints/ nothing is skipped: a Blueprint may name its own output folders.
-        if not Path(dirpath).relative_to(root).parts[:1] == ("blueprints",):
-            dirnames[:] = [d for d in dirnames if d not in SCAN_SKIP_DIRS]
+        # Build-output names are skipped only at the root; anywhere else (blueprints/ included) they are scanned.
+        dirnames[:] = [d for d in dirnames if d != ".git" and not (d in ROOT_SKIP_DIRS and Path(dirpath) == root)]
         for f in filenames:
             p = Path(dirpath) / f
             # A worktree's or submodule's .git is a pointer file: git metadata, never published.
@@ -312,7 +316,7 @@ def scan(root: Path) -> list[str]:
         rel = path.relative_to(root).as_posix()
         data = path.read_bytes()
         if b"\0" in data[:8192]:
-            errs.append(f"scan: {rel} is binary; binary files need a reviewed exception")
+            errs.append(f"scan: {rel} is binary; binary files are not allowed, and there is no exception list")
             continue
         text = data.decode("utf-8", errors="replace")
         for n, line in enumerate(text.splitlines(), 1):
@@ -323,7 +327,7 @@ def scan(root: Path) -> list[str]:
                 if not SAFE_EMAIL_DOMAINS.search(m.group(1)):
                     errs.append(f"scan: {rel}:{n} contains a non-example email address")
             for m in HOME_PATH.finditer(line):
-                if m.group(1).lower() not in SAFE_HOME_NAMES:
+                if m.group(1).rstrip(".").lower() not in SAFE_HOME_NAMES:
                     errs.append(f"scan: {rel}:{n} contains a personal home-directory path")
             for m in IPV4.finditer(line):
                 try:
@@ -360,6 +364,32 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
+PACKAGE_KEYS = {"id": str, "version": str, "path": str, "archive_root": str, "manifest": str,
+                "manifest_sha256": str, "file_count": int}
+CORE_KEYS = {"path": str, "sha256": str, "version": str, "copies": list}
+
+
+def inventory_error(inv: object) -> str | None:
+    """The fields validate.py reads, with their types; anything else makes the inventory unreadable (exit 2)."""
+    def bad(d: object, keys: dict) -> str | None:
+        if not isinstance(d, dict):
+            return "is not an object"
+        wrong = [k for k, t in keys.items() if not isinstance(d.get(k), t) or isinstance(d.get(k), bool)]
+        return f"lacks or mistypes {', '.join(wrong)}" if wrong else None
+    if not isinstance(inv, dict) or not isinstance(inv.get("packages"), list):
+        return "has no list of packages"
+    for i, p in enumerate(inv["packages"]):
+        if (e := bad(p, PACKAGE_KEYS)):
+            return f"package {i} {e}"
+    if (e := bad(inv.get("core"), CORE_KEYS)):
+        return f"core {e}"
+    mods = inv["core"].get("modules", [])
+    if not isinstance(mods, list) or not all(isinstance(m, dict) and isinstance(m.get("path"), str) and isinstance(m.get("sha256"), str) for m in mods) \
+            or not all(isinstance(c, str) for c in inv["core"]["copies"]):
+        return "core copies or modules are malformed"
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
@@ -371,14 +401,24 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"ERROR: cannot read releases.json: {exc}")
         return 2
+    shape = inventory_error(inventory)
+    if shape:
+        print(f"ERROR: releases.json {shape}")
+        return 2
 
     errors: list[str] = []
     for pkg in inventory["packages"]:
-        pkg_errs = check_package(root, pkg)
+        try:
+            pkg_errs = check_package(root, pkg)
+        except (OSError, ValueError) as exc:   # one unreadable package fails alone; the others are still checked
+            pkg_errs = [f"{pkg['id']} v{pkg['version']}: cannot be checked: {type(exc).__name__}: {exc}"]
         errors += pkg_errs
         if not pkg_errs:
             print(f"PASS {pkg['id']} v{pkg['version']}: {pkg['file_count']} files match {pkg['manifest']}")
-    core_errs = check_core(root, inventory["core"])
+    try:
+        core_errs = check_core(root, inventory["core"])
+    except (OSError, ValueError) as exc:
+        core_errs = [f"core: cannot be checked: {type(exc).__name__}: {exc}"]
     errors += core_errs
     if not core_errs:
         print(f"PASS core v{inventory['core']['version']}: canonical hash, {len(inventory['core']['copies'])} bundled copies and {len(inventory['core'].get('modules', []))} module(s) match")

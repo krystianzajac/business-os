@@ -24,6 +24,10 @@ TOPOLOGY = ("supervisor_domain", "service_identity", "process_owner", "executabl
 # Each checkpoint item: a name inside the checkpoint folder, and the kind of object it must be.
 CHECKPOINT = {"source_bundle": "file", "local_patches": "dir", "state_backup": "file",
               "migration_notes": "file", "checksums": "file"}
+# R5 readings that prove the new runtime is the one running: never waived by an exception.
+NEVER_WAIVED = ("process_id", "executable", "runtime_version", "supervisor_state")
+# R5 readings that need a value to compare with, unless an item that may be waived carries an exception.
+MUST_EXPECT = ("runtime_version", "repository_commit")
 READ_BACK = ("process_id", "executable", "runtime_version", "supervisor_state", "platform_connections",
              "scheduled_jobs", "repository_commit", "rollback_artefacts")
 # Field-specific readings. Everything not named here is an identifier: a non-blank string.
@@ -227,7 +231,11 @@ def paired(label: str, name: str, observed: object, wanted: object, what: str) -
 def preflight(t: dict) -> list[str]:
     """R1: every topology fact read from the OS; the agent's own claim must agree with it."""
     errs = [f"R1 {k} unknown or invalid: {e}" for k in TOPOLOGY if (e := reading_error(k, t.get(k)))]
-    if paired("R1", "supervisor", t.get("agent_reported_supervisor"), t.get("supervisor_domain"), "agent-reported and observed supervisor"):
+    if reading_error("supervisor", t.get("agent_reported_supervisor")):
+        errs.append("R1 the agent's own report of its supervisor is missing or unusable; no restart path selected")
+    elif reading_error("supervisor_domain", t.get("supervisor_domain")):
+        pass   # already reported above as unknown: nothing to compare with
+    elif paired("R1", "supervisor", t.get("agent_reported_supervisor"), t.get("supervisor_domain"), "agent-reported and observed supervisor"):
         errs.append(f"R1 conflict: the agent reports {t.get('agent_reported_supervisor')!r}, the OS shows {t.get('supervisor_domain')!r}; no restart path selected")
     if paired("R1", "supervisor", t.get("restart_command_domain"), t.get("supervisor_domain"), "restart domain"):
         errs.append("R1 the restart command does not control the observed supervisor, or its domain is unknown")
@@ -357,14 +365,22 @@ def read_back(r: dict, started_at: object, expected: dict) -> list[str]:
     exceptions = r.get("exceptions") or {}
     if not isinstance(exceptions, dict) or any(text_error(v) for v in exceptions.values()):
         return errs + ["R5 exceptions must map each item to a stated reason"]
-    for k in READ_BACK:
+    for k in sorted(set(exceptions) - set(READ_BACK), key=str):
+        errs.append(f"R5 exception for {k!r}: not a read-back item")
+    for k in NEVER_WAIVED:
         if k in exceptions:
+            errs.append(f"R5 {k} cannot be waived: it is the proof that the new runtime is running")
+    for k in MUST_EXPECT:
+        if (k in NEVER_WAIVED or k not in exceptions) and reading_error(k, expected.get(k)):
+            errs.append(f"R5 no expected {k} to compare the read-back with")
+    for k in READ_BACK:
+        if k in exceptions and k not in NEVER_WAIVED:
             continue
         err = reading_error(k, r.get(k))
         if err:
             errs.append(f"R5 {k} not read back and no exception named ({err})")
-        elif k in expected:
-            errs += paired("R5", k, r[k], expected[k], k)
+        elif k in expected or k in MUST_EXPECT:
+            errs += paired("R5", k, r[k], expected.get(k), k)
     return errs
 
 

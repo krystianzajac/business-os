@@ -3,7 +3,7 @@
 
     heavy_run.py [--floor-gb N] [--ceiling-gb N] [--max-minutes N] [--wait-minutes N] -- COMMAND ...
     heavy_run.py --hold | --stop --who NAME --why TEXT     nothing new starts; --stop also ends the running job
-    heavy_run.py --release | --accept RUNID --who NAME
+    heavy_run.py --release | --accept RUNID --who NAME | --reconcile RUNID --who NAME
 
 Every project of the account shares one queue: ~/.playbook-heavy, never a folder per project. Jobs start in the
 order they arrived; a later one never overtakes an earlier one. Waiting names the holder (PLAYBOOK_HEAVY_PROJECT, or
@@ -13,6 +13,8 @@ It deletes one thing: its own folder, at the end of its own live run. It signals
 the child it started and has not reaped. A run without a recorded end is closed, folder kept, only when no process
 of it is alive (its child by number and start time, and its group); a live or unknown one refuses every later start.
 --accept closes it if it has ended; if not, the next start waits for that end instead of refusing.
+A record that a v6.11 --accept closed ("accepted, outcome unknown") names no process, so its end cannot be proven:
+it refuses every start until a person who looked gives --reconcile RUNID --who NAME, stating that its job has ended.
 The one-minute load average is recorded when a hold starts and, once its job's group has ended, when it ends; an
 end more than one load per core above the start is reported as LOAD ROSE: a signal to look, not proof of a source.
 It is best effort and never changes the exit code.
@@ -45,6 +47,8 @@ DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 DEPTH = 100
 NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
 TICKET = re.compile(r'[0-9]{20}\Z')
+LEGACY = 'accepted, outcome unknown'                  # what a v6.11 --accept wrote: closed, with no process to check
+ONCE_LOOK = 1.0                                         # seconds for all the looks of one immediate attempt (--wait-minutes 0)
 GRACE = 120                                             # seconds past a holder's own time limit before it is called overdue
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 LOAD_MARGIN = float(os.cpu_count() or 1)                # end load more than this above the start is reported
@@ -408,10 +412,26 @@ class Store:
             self.write(name + '.json', dict(record, closed=True, ended='proven', how=words, when=now()))
         return state, words, record
 
+    def legacy(self):
+        """Runs closed by a v6.11 --accept with the outcome unknown, not yet reconciled by a person."""
+        found = []
+        for name, closed in self.left().items():
+            try:
+                record = self.read(name + '.json') if closed else None
+            except (End, OSError):
+                record = None
+            if isinstance(record, dict) and record.get('outcome') == LEGACY and not isinstance(record.get('reconciled'), dict):
+                found.append(name)
+        return found
+
     def admit(self, ceiling, deadline=None, quiet=False):
-        """Holding the lock. None: admitted. Words: an accepted job is still alive, so wait and ask again. Else it refuses."""
-        seconds = min(30, max(1, left_of(deadline)))
-        looked = {name: self.close_if_ended(name, seconds) for name, closed in self.left().items() if not closed}
+        """Holding the lock. None: admitted. Words: an accepted job is still alive, so wait and ask again. Else it refuses.
+        Every look shares the one deadline: each is bounded by the time left, with no minimum of its own."""
+        held = self.legacy()
+        if held:
+            raise End(REFUSED, 'these runs were closed by a v6.11 --accept, which recorded no process, so their jobs may still '
+                      'be alive: %s. Look whether each job has ended; then give --reconcile RUNID --who NAME' % ', '.join(held))
+        looked = {name: self.close_if_ended(name, min(30, left_of(deadline))) for name, closed in self.left().items() if not closed}
         total, unknown, refuse, wait = 0, [], [], []
         for name, closed in self.left().items():
             state, count, words = self.describe(name)
@@ -436,7 +456,7 @@ class Store:
         if name not in self.left():
             return REFUSED, 'there is no such run'
         if self.left()[name]:
-            return REFUSED, 'run %s is closed already' % name
+            return REFUSED, 'run %s is closed already%s' % (name, '; a v6.11 acceptance: once its job has ended, give --reconcile' if name in self.legacy() else '')
         state, words, record = self.close_if_ended(name, 30)
         tail = 'Nothing was removed or signalled: %s' % self.describe(name)[2]
         if state == 'no':
@@ -449,6 +469,16 @@ class Store:
         self.write(name + '.json', dict(record, accepted={'who': who, 'when': now()}))
         return 0, ('accepted, still open: %s. Nothing new starts until it has ended; the next start waits for that instead of '
                    'refusing. %s' % (words, tail))
+
+    def reconcile(self, name, who):
+        """Holding the lock. A person states that the job of a v6.11 acceptance has ended; nothing can check it."""
+        if name not in self.left():
+            return REFUSED, 'there is no such run'
+        if name not in self.legacy():
+            return REFUSED, 'run %s is not a v6.11 acceptance waiting to be reconciled; use --accept for an open run' % name
+        self.write(name + '.json', dict(self.read(name + '.json'), reconciled={'who': who, 'when': now()}))
+        return 0, ('reconciled: %s states that the job of run %s has ended. Nothing was checked, removed or signalled: %s'
+                   % (who[:100], name, self.describe(name)[2]))
 
     def cache(self):
         """Where tools keep what outlives a run, so that it does not end up in TMPDIR. Too large or unknown refuses."""
@@ -769,7 +799,7 @@ def main(argv=None, root=None):
     p = argparse.ArgumentParser(usage=__doc__.split('\n\n')[1], description=__doc__.split('\n\n')[2], allow_abbrev=False)
     for flag in ('hold', 'stop', 'release'):
         p.add_argument('--' + flag, action='store_true')
-    for flag in ('who', 'why', 'accept'):
+    for flag in ('who', 'why', 'accept', 'reconcile'):
         p.add_argument('--' + flag, default='')
     for flag in ('floor-gb', 'ceiling-gb', 'max-minutes', 'wait-minutes'):
         p.add_argument('--' + flag, type=float)
@@ -777,9 +807,10 @@ def main(argv=None, root=None):
     a = p.parse_args(argv)
     command = a.command[1:] if a.command[:1] == ['--'] else a.command
     given = [v for v in (a.floor_gb, a.ceiling_gb, a.max_minutes, a.wait_minutes) if v is not None]
-    if (a.hold + a.stop + a.release + bool(a.accept) + bool(command) != 1 or not all(math.isfinite(v) and v >= 0 for v in given)
-            or ((a.hold or a.stop or a.accept) and not a.who.strip()) or ((a.hold or a.stop) and not a.why.strip())):
-        p.error('one command, or one of --hold, --stop (with --who and --why), --release, --accept RUNID (with --who)')
+    if (a.hold + a.stop + a.release + bool(a.accept) + bool(a.reconcile) + bool(command) != 1
+            or not all(math.isfinite(v) and v >= 0 for v in given)
+            or ((a.hold or a.stop or a.accept or a.reconcile) and not a.who.strip()) or ((a.hold or a.stop) and not a.why.strip())):
+        p.error('one command, or one of --hold, --stop (with --who and --why), --release, --accept RUNID or --reconcile RUNID (with --who)')
     try:
         store = Store(root or os.path.join(os.path.realpath(pwd.getpwuid(os.geteuid()).pw_dir), '.playbook-heavy'))
         if a.hold or a.stop or a.release:
@@ -798,8 +829,9 @@ def main(argv=None, root=None):
                     code, text = 0, 'there was no hold'
             else:
                 code, text = store.stop(request)
-        elif a.accept:
-            code, text = store.accept(a.accept, a.who) if store.take(store.lock, 0) else (REFUSED, 'BUSY: a job is running; nothing was changed')
+        elif a.accept or a.reconcile:
+            act = store.accept if a.accept else store.reconcile
+            code, text = act(a.accept or a.reconcile, a.who) if store.take(store.lock, 0) else (REFUSED, 'BUSY: a job is running; nothing was changed')
         else:
             limits = store.limits()
             low = lambda key, value: limits[key] if value is None else min(limits[key], value)
@@ -816,7 +848,10 @@ def main(argv=None, root=None):
                     if not store.wait_turn(deadline, store.refuse_if_held, once=budget == 0):
                         raise End(REFUSED, 'BUSY: ' + (said or 'another job is still running'))
                     store.write('holder', {'project': project(), 'pid': os.getpid(), 'since': now(), 'started': time.time(), 'max_minutes': minutes})
-                    waiting = store.admit(low('ceiling_gb', a.ceiling_gb), deadline, quiet=said is not None)
+                    look_by = deadline if budget else time.monotonic() + ONCE_LOOK   # one immediate attempt still looks
+                    waiting = store.admit(low('ceiling_gb', a.ceiling_gb), look_by, quiet=said is not None)
+                    if waiting is None and budget and time.monotonic() > deadline:
+                        raise End(REFUSED, 'BUSY: the way was clear only after the wait deadline; the turn is given back')
                     if waiting is None:
                         break
                     fcntl.flock(store.lock, fcntl.LOCK_UN)  # --accept and --stop can act meanwhile; later tickets still wait

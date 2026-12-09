@@ -782,16 +782,41 @@ class Crash(Base):
         self.assertEqual(self.sh('true').returncode, 0)
         self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
 
+    OLD_ACCEPT = ("m.Store.accept=lambda s,n,w:(s.write(n+'.json',{'closed':True,'outcome':'accepted, outcome unknown',"
+                  "'looked_at_by':w,'when':m.now()}),(0,'closed'))[1]")    # what the v6.11 --accept wrote
+
+    def test_a_v611_acceptance_holds_every_start_until_a_person_reconciles_it(self):
+        # Codex review of 831347f, finding 1: an upgrade leaves v6.11 records that name no process.
+        for sabotage in (True, False):                  # without the hold, a job starts beside a live one
+            self.root = self.top / ('upgrade%d' % sabotage)
+            (self.top / 'beside').unlink() if (self.top / 'beside').exists() else None
+            other = self.crashed()
+            name = self.run_dir.name
+            self.assertEqual(self.go('--accept', name, '--who', 'lead', patch=self.OLD_ACCEPT).returncode, 0)
+            r = self.sh('touch %s' % (self.top / 'beside'), patch="m.Store.legacy=lambda s:[]" if sabotage else 'pass')
+            self.assertEqual(r.returncode, 0 if sabotage else 75, r.stderr)
+            self.assertEqual((self.top / 'beside').exists(), sabotage)
+            self.assertTrue(alive(other))
+            if sabotage:
+                self.end(other)
+                continue
+            self.assertIn('closed by a v6.11 --accept, which recorded no process, so their jobs may still be alive: %s' % name, r.stderr)
+            self.assertIn('give --reconcile RUNID --who NAME', r.stderr)
+            r = self.accept(name)
+            self.assertEqual(r.returncode, 75)
+            self.assertIn('give --reconcile', r.stderr)
+            self.assertEqual(self.go('--reconcile', name).returncode, 2)            # --who is required
+            self.assertEqual(self.go('--reconcile', 'run-' + 'b' * 16, '--who', 'lead').returncode, 75)
+            self.end(other)
+            r = self.go('--reconcile', name, '--who', 'lead')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('reconciled: lead states that the job of run %s has ended. Nothing was checked, removed or signalled' % name, r.stderr)
+            self.assertEqual(self.record()['reconciled']['who'], 'lead')
+            self.assertEqual(self.go('--reconcile', name, '--who', 'lead').returncode, 75)  # once only
+            self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 0)    # the first admission after it
+            self.assertTrue((self.top / 'ran').exists())
+
     def test_accepting_a_live_job_keeps_every_start_waiting_until_it_ends(self):
-        main = self.root
-        self.root = self.top / 'sabotage'               # the old acceptance closed the record on a name alone
-        other = self.crashed()
-        old = "m.Store.accept=lambda s,n,w:(s.write(n+'.json',{'closed':True,'outcome':'accepted, outcome unknown'}),(0,'closed'))[1]"
-        self.assertEqual(self.go('--accept', self.run_dir.name, '--who', 'lead', patch=old).returncode, 0)
-        self.assertEqual(self.sh('touch %s' % (self.top / 'beside')).returncode, 0)
-        self.assertTrue((self.top / 'beside').exists() and alive(other))     # a job started beside a live one
-        self.end(other)
-        self.root = main
         pid = self.crashed()
         name = self.run_dir.name
         r = self.accept()

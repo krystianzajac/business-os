@@ -1,4 +1,4 @@
-"""Coding v6.12 scouting: the page keeps its items, the template keeps every field, the Scout stays read-only, every
+"""Coding v6.12.0 scouting: the page keeps its items, the template keeps every field, the Scout stays read-only, every
 link resolves, the released text it links to still says what the page quotes, and the released files carry the
 lines the page describes. The helper's own tests run in playbooks/coding/CONTROL/tests.
 

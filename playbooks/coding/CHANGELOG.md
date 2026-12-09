@@ -1,6 +1,6 @@
 # Release history - shareable edition
 
-## v6.12 - heavy jobs in arrival order, one scratch subfolder per agent, scouting (9 December 2026)
+## v6.12.0 - heavy jobs in arrival order, one scratch subfolder per agent, scouting (9 December 2026)
 
 - `CONTROL/scripts/heavy_run.py`: heavy jobs start in arrival order. Each job takes a numbered ticket and holds a lock on it while it waits or runs; a dead waiter or holder gives up its place at once; `--accept` never ends the one-job guarantee; one deadline covers the whole wait; a waiter names the holder and calls one past its time limit OVERDUE, never signalling it; a signal while waiting ends only the wait; the one-minute load average is recorded at each end of a hold (`LOAD ROSE`, `LOAD UNKNOWN`). Every v6.11 guard is kept. `OPERATIONS/DISK.md` gains the queue and how a project opts in; synthetic load is a heavy job (`PLAYBOOK.md` section 9, item 5).
 - **Action on adoption:** use the same `heavy_run.py` in every project of the account. A v6.11 runner still respects the lock but takes no ticket, so it can start ahead of queued jobs. A run that a v6.11 `--accept` closed (`accepted, outcome unknown`) names no process, so after the upgrade it refuses every start until a person who saw its job end gives `--reconcile RUNID --who NAME`. One `--wait-minutes` deadline also covers the wait for an accepted job: a way that clears only after it gives the turn back.

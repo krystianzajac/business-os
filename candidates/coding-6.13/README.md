@@ -1,10 +1,10 @@
-# Coding v6.13 candidate: what Coding v6.12 left out
+# Coding v6.13.0-rc.1 candidate: what Coding v6.12.0 left out
 
-Coding playbook v6.13 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v6.13.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 **Candidate: not released, not certified.** Published for review only. Nothing here is part of the Coding playbook in [playbooks/coding](../../playbooks/coding/START_HERE.md). It grants no authority.
 
-Coding v6.12 took in the heavy-job queue, one scratch subfolder per concurrent writer, scouting before implementation and three agent-team conventions. These items stay as candidates for a later release, each for the reason given.
+Coding v6.12.0 took in the heavy-job queue, one scratch subfolder per concurrent writer, scouting before implementation and three agent-team conventions. These items stay as candidates for a later release, each for the reason given.
 
 ## Need the owner's approval at release
 
@@ -15,15 +15,15 @@ These change a review or stop rule (the first two) or add a check that does not 
 - `PLAYBOOK.md`, the `Waiting on you` queue: every ask carries **since** (the date first asked, shown as its age, oldest first), **recommend** (the recommended answer in one line) and **if no answer** (what happens if it is never answered, often "nothing breaks; it stays parked"). A recommendation whose answer leads to a gated action says so in its own text, for example "yes (then one approval)", never implying that no further approval is needed. A check refuses an ask with a field missing, a malformed or future date, or text too long to show. Asks older than a week appear as one information line in the daily summary; they never page anyone.
 - `OPERATIONS/DISK.md` and `heavy_run.py`, **a free-memory floor beside the disk floor.** A heavy job does not start while free memory is under a settable floor, read with the host's own memory reading rather than a second measure; a reading that cannot be taken refuses the start, as for the disk. Running several full suites at once on a host that also serves production can exhaust its memory.
 
-Not yet done for the last two: the check that refuses an incomplete ask, and the free-memory floor in `heavy_run.py`, which the v6.12 script does not implement.
+Not yet done for the last two: the check that refuses an incomplete ask, and the free-memory floor in `heavy_run.py`, which the v6.12.0 script does not implement.
 
 ## Guard hooks that fail closed
 
-A separate proposal makes the guard hooks fail closed, with a settings self-test. It needs a live qualification and a recovery drill before release, so it is planned for v6.13 and is not in this folder.
+A separate proposal makes the guard hooks fail closed, with a settings self-test. It needs a live qualification and a recovery drill before release, so it is planned for v6.13.0 and is not in this folder.
 
 ## Using GitHub (proposed new section)
 
-[GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.13: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part holds two adopters' answers, generalised, and a TODO for more. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.
+[GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.13.0: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part holds two adopters' answers, generalised, and a TODO for more. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.
 
 ## Checks
 

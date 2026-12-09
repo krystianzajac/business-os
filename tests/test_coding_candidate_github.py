@@ -1,4 +1,4 @@
-"""Checks the Coding v6.13 candidate's "Using GitHub" page (candidates/coding-6.13/GITHUB.md).
+"""Checks the Coding v6.13.0 candidate's "Using GitHub" page (candidates/coding-6.13/GITHUB.md).
 
 The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
 every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part has

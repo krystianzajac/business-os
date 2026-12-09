@@ -1,6 +1,6 @@
 # Using GitHub
 
-**Candidate for Coding v6.13: not released, not certified, no grant of authority.** This page proposes a new "Using GitHub" section for the Coding playbook. The Coding playbook in [playbooks/coding](../../playbooks/coding/START_HERE.md) is unchanged. Facts about GitHub are dated and sourced (see [Sources](#sources)); recheck them before you rely on a price or a limit, because both change often.
+**Candidate for Coding v6.13.0-rc.1: not released, not certified, no grant of authority.** This page proposes a new "Using GitHub" section for the Coding playbook. The Coding playbook in [playbooks/coding](../../playbooks/coding/START_HERE.md) is unchanged. Facts about GitHub are dated and sourced (see [Sources](#sources)); recheck them before you rely on a price or a limit, because both change often.
 
 Most teams keep their code on GitHub, so most adopters will meet two costs there: **Actions minutes** and **agent sessions**. Our own lesson: we used to burn far too many Actions minutes on runs nobody needed, such as every push to a draft, duplicate runs for the same commit, and a full suite where a quick check would do. The rules below stop that. Projects that do not use GitHub can skip this page.
 

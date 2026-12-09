@@ -1,4 +1,4 @@
-# Claude Code playbook v6.12
+# Claude Code playbook v6.12.0
 
 **Status:** Company-neutral default methodology, 21 November 2026. It is not a blanket installation of production controls or any third-party specification toolkit.
 

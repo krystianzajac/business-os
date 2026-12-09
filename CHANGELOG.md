@@ -2,13 +2,13 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Coding playbook v6.12 (prepared, not yet published)
+## Coding playbook v6.12.0 (prepared, not yet published)
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
-| Coding playbook | 6.12 | `coding-v6.12` | 106 |
+| Coding playbook | 6.12.0 | `coding-v6.12.0` | 106 |
 
-Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. What v6.12 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v612).
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. What v6.12.0 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
 
 ## Unreleased - common architecture v0.1.2 (proposed)
 

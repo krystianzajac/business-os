@@ -1,6 +1,6 @@
 # Scouting before implementation
 
-Added in v6.12. This page, [TEMPLATES/SCOUT_BRIEF.md](../TEMPLATES/SCOUT_BRIEF.md), [AGENTS/scout.md](../AGENTS/scout.md), `CONTROL/scripts/list_test_collaborators.py` and its tests describe one Build step. They grant no authority. It is a trial: it is kept only if the measurement below shows it helps.
+Added in v6.12.0. This page, [TEMPLATES/SCOUT_BRIEF.md](../TEMPLATES/SCOUT_BRIEF.md), [AGENTS/scout.md](../AGENTS/scout.md), `CONTROL/scripts/list_test_collaborators.py` and its tests describe one Build step. They grant no authority. It is a trial: it is kept only if the measurement below shows it helps.
 
 Source: a contributor suggested the method. Before a medium or large change, a separate run builds the context, and a fresh implementer gets only that brief. With a good brief, a smaller model implements well.
 

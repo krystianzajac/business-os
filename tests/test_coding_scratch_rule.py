@@ -1,4 +1,4 @@
-"""Coding v6.12: one scratch subfolder per concurrent writer, a complete "Scratch paths written" line in review
+"""Coding v6.12.0: one scratch subfolder per concurrent writer, a complete "Scratch paths written" line in review
 reports, and an optional supervisor listing of root-level scratch files, in the released playbook text.
 
 The listing example is also run against a real folder: it must list only a root-level file newer than the marker.

@@ -34,6 +34,8 @@ Raising a part resets the parts to its right to 0. When in doubt between two lev
 
 **The first version.** A document's first approved version is `1.0.0`. Earlier working copies are `0.x.y`, or drafts of `1.0.0` (`1.0.0-rc.1`).
 
+**Reviews and evidence.** A review, audit or test record names the exact version and date it checked, and is kept beside the document, not inside it. A document never carries a review of a different version: when the version changes, the review is redone or moved to the record of the version it checked.
+
 ## The header block to copy
 
 Put this at the top of every versioned document, filled in:

@@ -39,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate  # noqa: E402  (sibling module, standard library only)
+import check_versions  # noqa: E402  (sibling module, standard library only)
 
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 # Executable software, scripts and tests: Apache-2.0 (LICENSING.md). Every other file: CC BY-SA 4.0.
@@ -202,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL releases.json has no public repository address")
         return 2
     # The notice check reads the manifest, so it runs only once the package itself has passed.
-    errs = validate.check_package(root, pkg) or check_notice(root, pkg)
+    errs = validate.check_package(root, pkg) or check_notice(root, pkg) or check_versions.review_errors(root / pkg["path"], pkg["version"], pkg["path"])
     if errs:
         for e in errs:
             print(f"FAIL {e}")

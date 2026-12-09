@@ -86,6 +86,26 @@ class Versions(unittest.TestCase):
         self.edit("releases.json", "design-kit", tag="design-kit-v9.9")
         self.refused("is not design-kit-v1.0")
 
+    def test_a_review_for_another_version_is_refused(self):
+        # A v6.6 package once shipped "review of v6.4"; a review-like file names its own version or none.
+        d = self.tmp / "candidates/finance"
+        for name, title in (("REVIEW.md", "# Review of v6.4"), ("sub/WHOLE_SYSTEM_ADVERSARIAL_REVIEW.md", "# Adversarial review v1.0"), ("old-review.md", "# Review v1.0.0-rc.2")):
+            f = d / name; f.parent.mkdir(parents=True, exist_ok=True); keep = f.read_text(encoding="utf-8") if f.is_file() else None
+            f.write_text(title + "\n\nBody.\n", encoding="utf-8")
+            self.refused("a review record for v")
+            f.write_text(keep, encoding="utf-8") if keep is not None else f.unlink()
+        for title in ("# Adversarial review", "# Adversarial review v1.0.0-rc.1 (candidate)"):
+            (d / "OTHER_REVIEW.md").write_text(title + "\n\nBased on v0.3 of something else.\n", encoding="utf-8")
+            rc, out = self.run_check(); self.assertEqual(rc, 0, out)
+
+    def test_the_release_check_refuses_it_too(self):
+        f = self.tmp / "x" / "REVIEW.md"; f.parent.mkdir()
+        f.write_text("# Whole-system review of v6.4\n", encoding="utf-8")
+        self.assertTrue(check_versions.review_errors(f.parent, "6.6", "x"))
+        self.assertFalse(check_versions.review_errors(f.parent, "6.4", "x"))
+        self.assertFalse(check_versions.review_errors(f.parent, "6.4.0", "x"))
+        self.assertIn("check_versions.review_errors", (ROOT / "scripts/package_release.py").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

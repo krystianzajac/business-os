@@ -1,4 +1,4 @@
-# Adversarial review v1.0
+# Adversarial review v1.0.0-rc.1 (candidate)
 
 Author-led multi-perspective challenge, not a separate agent or an independent approval. Reviewed the commissioning baseline and candidate design before freezing. No actual customer or production system used. Central independent review remains required. Findings use severity relative to design risk.
 

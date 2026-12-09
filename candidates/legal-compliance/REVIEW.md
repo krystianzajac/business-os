@@ -1,4 +1,4 @@
-# Adversarial review v1.0 candidate
+# Adversarial review v1.0.0-rc.1 (candidate)
 
 Author-led, 28 November 2026. This is not an independent review: no separate model, agent or practitioner was invoked. The author applied hostile perspectives (experienced in-house counsel, sceptical CFO, affected customer or employee, security reviewer, small-business operator, regulator). Independent central review and a qualified legal practitioner's review are still required.
 

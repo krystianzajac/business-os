@@ -10,6 +10,8 @@ Standard library only, read-only, no credentials. Rules:
   4. For each playbook in packages.json, the first line of its entry file (START_HERE.md or README.md)
      names the version as vX.Y.Z or vX.Y.Z-rc.N; NOTICE.md, where present, names it in its credit line.
   5. A tag in releases.json is <id>-v<version>.
+  6. No package ships a review or evidence record for a different version: any *REVIEW*.md file in a
+     registered package (any case, any depth) whose title names a version must name the package's own.
 
 Usage: python3 -I scripts/check_versions.py [--root PATH]
 Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
@@ -30,6 +32,21 @@ CANDIDATE_STATES = {"candidate", "draft"}
 
 def full(v: str) -> str:
     return v + ".0" if re.fullmatch(r"\d+\.\d+", v) else v
+
+
+REVIEW_VERSION = re.compile(r"(?<![\w.])v(\d+\.\d+(?:\.\d+)?(?:-rc\.\d+)?)(?![\w.]|-rc)")
+
+
+def review_errors(base: Path, version: str, shown: str) -> list[str]:
+    """Rule 6, also run by package_release.py: a review-like file names its own package's version or none."""
+    errs = []
+    for f in sorted(p for p in base.rglob("*") if p.is_file() and p.suffix.lower() == ".md" and "review" in p.name.lower()):
+        lines = [l for l in f.read_text(encoding="utf-8").splitlines() if l.startswith("# ")]
+        named = REVIEW_VERSION.findall(lines[0]) if lines else []
+        wrong = sorted({v for v in named if full(v) != full(version)})
+        if wrong:
+            errs.append(f"{shown}/{f.relative_to(base).as_posix()}: a review record for v{', v'.join(wrong)} in a package at {version} (review records live under docs/reviews/)")
+    return errs
 
 
 def check_one(where: str, pid: str, version: object, status: str | None) -> list[str]:
@@ -72,9 +89,11 @@ def main(argv: list[str] | None = None) -> int:
         errs += check_one("packages.json", pid, version, status)
         if pid in released and isinstance(version, str) and full(version) != full(str(released[pid])):
             errs.append(f"packages.json {pid}: version {version!r} differs from releases.json {released[pid]!r}")
+        base = root / p.get("path", "")
+        if isinstance(version, str) and p.get("path") and base.is_dir():
+            errs += review_errors(base, version, p["path"])
         if p.get("type") != "playbook" or not isinstance(version, str) or (pid, version) in LEGACY:
             continue
-        base = root / p.get("path", "")
         entry = next((base / n for n in ("START_HERE.md", "README.md") if (base / n).is_file()), None)
         named = re.compile(rf"(?<![\w.])v{re.escape(version)}(?![\w.]|\.\d|-rc)")
         if entry is None:

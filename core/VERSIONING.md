@@ -31,9 +31,13 @@ Every package states the same version in:
 
 A release tag is **`<id>-vX.Y.Z`**, for example `coding-v6.12.0`. Tags made before this rule stay as they are and read as the full number: `coding-v6.11` is 6.11.0, `gtm-v1.2` is 1.2.0 and `design-kit-v1.0` is 1.0.0. The release tooling accepts both forms. A tag is never moved or reused.
 
+## Review and evidence records
+
+A package never ships a review or evidence record for a different version. Review records live outside packages, under [`docs/reviews/`](../docs/reviews/README.md), each stating the exact version and date it reviewed. If a package must carry one, its title names the reviewed version, which is the package's own; a candidate's `REVIEW.md` names its own `-rc.N` version or none.
+
 ## Checks
 
-`scripts/check_versions.py` runs in the `validate` workflow. It refuses any registered package or candidate whose version is not in this form, a candidate without `-rc.N`, a release with one, and an entry file whose first line does not name the version. Releases published before this rule keep their two-part numbers in `releases.json` and `packages.json` until their next release; the check lists them by name and accepts nothing else.
+`scripts/check_versions.py` runs in the `validate` workflow. It refuses any registered package or candidate whose version is not in this form, a candidate without `-rc.N`, a release with one, an entry file whose first line does not name the version, and any `*REVIEW*.md` file in a package whose title names a different version. `scripts/package_release.py` runs the same review check, so a release fails on it. Releases published before this rule keep their two-part numbers in `releases.json` and `packages.json` until their next release; the check lists them by name and accepts nothing else.
 
 ## Pre-release history
 

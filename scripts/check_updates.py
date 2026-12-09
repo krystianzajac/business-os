@@ -33,7 +33,8 @@ TREE_RE = re.compile(r"\b[0-9a-f]{40}\b")
 CHECKS = {
     "Date": re.compile(r"\d{4}-\d{2}-\d{2}"),
     "Blueprint": re.compile(r"`blueprints/[a-z0-9-]+`"),
-    "Version": re.compile(r"\d+(?:\.\d+)*"),
+    # Entries before core/VERSIONING.md say "13"; new entries give MAJOR.MINOR.PATCH, with -rc.N for a candidate.
+    "Version": re.compile(r"\d+(?:\.\d+)*(?:-rc\.\d+)?"),
     "Status": re.compile(r"Ready to run|Not ready"),
     "Tree": re.compile(r"`[0-9a-f]{40}`"),
 }

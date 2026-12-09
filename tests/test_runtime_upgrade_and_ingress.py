@@ -651,9 +651,9 @@ class AgentExperienceReport(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_versions_index_and_links(self):
         packages = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]}
-        self.assertEqual(packages["agent-runtime-upgrade"]["version"], "0.1-candidate")
-        self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.2-candidate")
-        self.assertIn("`durable-memory-and-resume`, v0.2, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
+        self.assertEqual(packages["agent-runtime-upgrade"]["version"], "0.1.0-rc.1")
+        self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.2.0-rc.1")
+        self.assertIn("`durable-memory-and-resume`, v0.2.0-rc.1, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
         self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "durable-memory-and-resume"])
         self.assertIn("(agent-runtime-upgrade/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
         self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "candidates" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))

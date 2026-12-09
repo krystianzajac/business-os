@@ -1,5 +1,7 @@
 # Changelog
 
+Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
+
 Shared recipes linked, 7 December 2026 (adopter feedback): ROUTES.md IT06 links the new shared recipe `agent-runtime-upgrade` (topology discovery, an external restart hand-off, a migration gate, recovery material outside the installation, a verifier scheduled before the stop, completion on a live read-back). The security incident runbook's recovery and closure table gains one optional row linking the Agent Experience Report template of the shared recipe `durable-memory-and-resume` (first-person, not verified fact by default). Both recipes are draft-only. No authority, gate or check changed: only ROUTES.md, the runbook, this change log and the manifest. Still a candidate.
 
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

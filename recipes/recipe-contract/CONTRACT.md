@@ -1,4 +1,4 @@
-# Recipe contract v0.1 (candidate)
+# Recipe contract v0.1.0-rc.1 (candidate)
 
 SPECIFIED. No authority. [V]: `scripts/validate.py`; [R]: the checker.
 
@@ -8,7 +8,7 @@ SPECIFIED. No authority. [V]: `scripts/validate.py`; [R]: the checker.
 |---|---|
 | Classification | triggers that apply, or `none`; `missing`; `disputed` (who, why, date) |
 | Classified by | a named identity, or `missing` |
-| Checked by | another name, who did not write or change it, `for vX.Y`, date (UTC); or `missing` |
+| Checked by | another name, who did not write or change it, `for vX.Y.Z-rc.N` (the recipe's own revision, in full; see `core/VERSIONING.md`), date (UTC); or `missing` |
 | Record | link to that review, or `missing` |
 | Status | `draft-only` or `checked` |
 

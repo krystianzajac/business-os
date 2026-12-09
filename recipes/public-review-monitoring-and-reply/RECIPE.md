@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `public-review-monitoring-and-reply`, v0.1, candidate |
+| ID, revision, status | `public-review-monitoring-and-reply`, v0.1.0-rc.1, candidate |
 | Classification | write, external, money, sensitive, irreversible, reliance, unattended, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |

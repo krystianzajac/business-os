@@ -77,7 +77,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 
 ## Blueprints (candidate)
 
-[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), version 13: a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
+[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), pre-release 0.13.0 (build 13): a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
 
 ## Shared recipes
 
@@ -122,8 +122,11 @@ python3 -I -m unittest discover -s tests -v
 python3 -I playbooks/gtm/VALIDATION/reference_checks.py
 python3 -I playbooks/gtm/VALIDATION/control_plane_checks.py
 python3 -I scripts/check_candidate.py --all
+python3 -I scripts/check_versions.py
 python3 -I evals/check.py
 ```
+
+`scripts/check_versions.py` checks that every package and candidate declares a version in the one scheme of [`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full, `X.Y.Z-rc.N` for a candidate, release tags `<id>-vX.Y.Z` (tags made before the rule, such as `coding-v6.11`, stay and read as 6.11.0).
 
 `scripts/check_candidate.py` checks each candidate's manifest against its complete file list. Its policy model and package checks run with Node.js 26.13.1, the version CI pins and the only one tested; the commands are in each START_HERE.md. Given `--contract <file>`, the script also verifies a copy of the pinned common contract and fails on a missing or different file; without it the result is "content checks only, compatibility not asserted". Candidates are not in `releases.json`.
 

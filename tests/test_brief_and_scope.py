@@ -62,7 +62,7 @@ class Contract(unittest.TestCase):
         pk = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "brief-and-scope"]
         self.assertEqual(len(pk), 1)
         self.assertEqual((pk[0]["type"], pk[0]["path"], pk[0]["entry"], pk[0]["version"]),
-                         ("recipe", "recipes/brief-and-scope", "RECIPE.md", "0.1-candidate"))
+                         ("recipe", "recipes/brief-and-scope", "RECIPE.md", "0.1.0-rc.1"))
         self.assertIn("recipe-contract", pk[0]["requires"])
         self.assertIn("(brief-and-scope/RECIPE.md)", (ROOT / "recipes/README.md").read_text(encoding="utf-8"))
 

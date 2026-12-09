@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `merge-verified-candidate`, v0.3, candidate |
+| ID, revision, status | `merge-verified-candidate`, v0.3.0-rc.1, candidate |
 | Classification | write, external, sensitive, irreversible, control, unattended, repeat, sources, waiting |
 | Classified by | the recipe author |
 | Checked by | missing |

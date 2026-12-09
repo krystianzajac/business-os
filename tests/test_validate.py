@@ -276,20 +276,20 @@ class ScanControls(Fixture):
 
 
 class RecipeControls(unittest.TestCase):
-    GOOD = {"Classification": "external, repeat", "Classified by": "agent:author", "Checked by": "agent:other, for v0.3, 2026-11-30", "Record": "https://example.com/review", "Status": "checked"}
+    GOOD = {"Classification": "external, repeat", "Classified by": "agent:author", "Checked by": "agent:other, for v0.3.0-rc.1, 2026-11-30", "Record": "https://example.com/review", "Status": "checked"}
 
     def text(self, first=True, **change):
         rows = {**self.GOOD, **{k.replace("_", " "): v for k, v in change.items()}}
-        return "# R\n\n| Field | Value |\n|---|---|\n| ID, revision, status | `r`, v0.3, candidate |\n" + "".join(f"| {k} | {v} |\n" for k, v in rows.items() if v is not None) + "| Owner, approver | a; b |\n| Capabilities | `x.y` |\n| Policy pins | core |\n" + (f"\n{validate.FIRST_STEP}\n" if first else "") + "\n## Outcome\n\nx\n"
+        return "# R\n\n| Field | Value |\n|---|---|\n| ID, revision, status | `r`, v0.3.0-rc.1, candidate |\n" + "".join(f"| {k} | {v} |\n" for k, v in rows.items() if v is not None) + "| Owner, approver | a; b |\n| Capabilities | `x.y` |\n| Policy pins | core |\n" + (f"\n{validate.FIRST_STEP}\n" if first else "") + "\n## Outcome\n\nx\n"
 
     def test_checked_and_draft_only_both_have_an_honest_form(self):
         self.assertEqual(validate.check_recipe(self.text()), [])
-        self.assertEqual(validate.check_recipe(self.text(Classification="none", Checked_by="human:owner, for v0.3, 2026-11-30")), [])
-        self.assertEqual(validate.check_recipe(self.text(Classification="`money`", Checked_by="human:owner, for v0.3, 2026-11-30")), [])
+        self.assertEqual(validate.check_recipe(self.text(Classification="none", Checked_by="human:owner, for v0.3.0-rc.1, 2026-11-30")), [])
+        self.assertEqual(validate.check_recipe(self.text(Classification="`money`", Checked_by="human:owner, for v0.3.0-rc.1, 2026-11-30")), [])
         self.assertEqual(validate.check_recipe(self.text(**{k.replace(" ", "_"): "missing" for k in self.GOOD if k != "Status"}, Status="draft-only")), [])
 
     def test_each_gap_forces_draft_only(self):
-        for change in ({"Classification": "missing"}, {"Classification": "disputed (agent:x, why, 2026-11-30)"}, {"Classification": "external, disputed"}, {"Classification": "harmless"}, {"Classification": "none, external"}, {"Classified_by": "missing"}, {"Classified_by": "me"}, {"Checked_by": "missing"}, {"Checked_by": "agent:other"}, {"Checked_by": "agent:author, for v0.3, 2026-11-30"}, {"Checked_by": "agent:other, for v0.2, 2026-11-30"}, {"Checked_by": "agent:other, for v0.3, soon"}, {"Checked_by": "agent:other, for v0.3, 2099-01-01"}, {"Checked_by": "agent:other, for v0.3, 2026-99-99"}, {"Record": "missing"}, {"Record": "see the thread"}, {"Record": "https://"}):
+        for change in ({"Classification": "missing"}, {"Classification": "disputed (agent:x, why, 2026-11-30)"}, {"Classification": "external, disputed"}, {"Classification": "harmless"}, {"Classification": "none, external"}, {"Classified_by": "missing"}, {"Classified_by": "me"}, {"Checked_by": "missing"}, {"Checked_by": "agent:other"}, {"Checked_by": "agent:author, for v0.3.0-rc.1, 2026-11-30"}, {"Checked_by": "agent:other, for v0.2, 2026-11-30"}, {"Checked_by": "agent:other, for v0.3.0-rc.1, soon"}, {"Checked_by": "agent:other, for v0.3.0-rc.1, 2099-01-01"}, {"Checked_by": "agent:other, for v0.3.0-rc.1, 2026-99-99"}, {"Record": "missing"}, {"Record": "see the thread"}, {"Record": "https://"}):
             errs = validate.check_recipe(self.text(**change)); self.assertTrue(any("must be draft-only" in e for e in errs), change)
             self.assertEqual(validate.check_recipe(self.text(**{**change, "Status": "draft-only"})), [], change)
         for c in validate.PERSON_CHECKS:
@@ -314,9 +314,9 @@ class RecipeControls(unittest.TestCase):
 
     def test_check_date_is_no_later_than_today_utc(self):
         for n in (-400, -1, 0):
-            self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(n)}")), [], n)
+            self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(n)}")), [], n)
         for n in (1, 2, 400):
-            self.assertTrue(any("date" in e for e in validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(n)}"))), n)
+            self.assertTrue(any("date" in e for e in validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(n)}"))), n)
 
     def test_check_date_uses_utc_and_not_local_time(self):
         import os, time
@@ -324,16 +324,16 @@ class RecipeControls(unittest.TestCase):
         try:
             for zone in ("Etc/GMT+12", "Etc/GMT-14", "UTC"):
                 os.environ["TZ"] = zone; time.tzset()
-                self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(0)}")), [], zone)
-                self.assertNotEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(1)}")), [], zone)
+                self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(0)}")), [], zone)
+                self.assertNotEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(1)}")), [], zone)
         finally:
             os.environ.pop("TZ", None) if keep is None else os.environ.__setitem__("TZ", keep); time.tzset()
 
     def test_exactly_one_well_formed_revision_row(self):
-        row = "| ID, revision, status | `r`, v0.3, candidate |\n"
+        row = "| ID, revision, status | `r`, v0.3.0-rc.1, candidate |\n"
         for status in ("checked", "draft-only"):
             t = self.text(Status=status)
-            for new in (row + row, row + row.replace("v0.3", "v0.2"), row + row.replace("ID, revision", "id,  revision"), "", row.replace("v0.3", "v3"), row.replace("v0.3", "0.3"), row.replace("v0.3", "v0.3, v0.4"), row.replace("`r`", ""), row.replace(", candidate", ""), row.replace("candidate", "released")):
+            for new in (row + row, row + row.replace("v0.3", "v0.2"), row + row.replace("ID, revision", "id,  revision"), "", row.replace("v0.3", "v3"), row.replace("v0.3", "0.3"), row.replace("v0.3", "v0.3, v0.4"), row.replace("`r`", ""), row.replace(", candidate", ""), row.replace("candidate", "released"), row.replace("v0.3.0-rc.1", "v0.3"), row.replace("-rc.1", "")):
                 self.assertNotEqual(validate.check_recipe(t.replace(row, new)), [], (status, new))
             self.assertEqual(validate.check_recipe(t.replace("candidate |", "candidate (draft, not approved); more |")), [])
 
@@ -358,7 +358,7 @@ class RecipeControls(unittest.TestCase):
         for status in ("draft-only", "checked"):
             good = self.text(Status=status); self.assertEqual(validate.check_recipe(good), [])
             lines = good.split("\n## ")[0].split("\n")
-            extras = [f.format(n, "checked") for n in self.NAMES for f in self.ROW_FORMS] + [f.format(n, "`r`, v0.2, candidate") for n in self.REVISIONS for f in self.ROW_FORMS] + list(self.LINES)
+            extras = [f.format(n, "checked") for n in self.NAMES for f in self.ROW_FORMS] + [f.format(n, "`r`, v0.2.0-rc.1, candidate") for n in self.REVISIONS for f in self.ROW_FORMS] + list(self.LINES)
             for at in (1, 3, 5, len(lines) - 5, len(lines) - 3, len(lines) - 1):  # after the title, in the table, at its end, around the first step
                 for extra in extras:
                     t = "\n".join(lines[:at] + [extra] + lines[at:]) + "\n## " + good.split("\n## ", 1)[1]
@@ -412,7 +412,7 @@ class RecipeControls(unittest.TestCase):
                 self.assertNotEqual(validate.check_recipe(self.text(Status=status) + f"\n{t}\n"), [], t)
 
     def test_one_name_is_one_identity(self):
-        self.assertTrue(any("same" in e for e in validate.check_recipe(self.text(Classified_by="agent:p", Checked_by="human:p, for v0.3, 2026-11-30"))))
+        self.assertTrue(any("same" in e for e in validate.check_recipe(self.text(Classified_by="agent:p", Checked_by="human:p, for v0.3.0-rc.1, 2026-11-30"))))
 
     def test_record_is_not_the_recipe_itself(self):
         for link in ("https://example.com/x/recipes/r/RECIPE.md", "https://example.com/blob/main/recipes/r/RECIPE.md#x", "https://example.com/recipes/r/"):
@@ -496,7 +496,7 @@ class RecipeCheckIsOn(Fixture):
         f = self.tmp / "packages.json"; good = f.read_text(encoding="utf-8")
         self.assertEqual(self.validate()[0], 0)
         for p in (p for p in json.loads(good)["packages"] if (self.tmp / p["path"] / "RECIPE.md").is_file()):
-            for version in ("9.9-candidate", p["version"].replace("-candidate", ""), ""):
+            for version in ("9.9.9-rc.1", p["version"].split("-rc.")[0], p["version"].rsplit(".0-rc.", 1)[0] + "-candidate", ""):
                 d = json.loads(good); next(x for x in d["packages"] if x["id"] == p["id"])["version"] = version
                 f.write_text(json.dumps(d), encoding="utf-8"); self.assertRejected(f"package {p['id']}")
 
@@ -703,6 +703,15 @@ class PackageControls(Fixture):
         self.assertFalse((self.tmp / "design-kit/NOTICE.md").exists())
         (code, out), _ = self.package("design-kit")
         self.assertEqual(code, 0, out)
+
+    def test_old_and_new_tag_forms_both_match_the_pin(self):
+        # core/VERSIONING.md: gtm-v1.2 and gtm-v1.2.0 name the same release; a different version still fails.
+        for v in ("1.2", "1.2.0"):
+            (code, out), _ = self.package("gtm", "--expect-version", v)
+            self.assertEqual(code, 0, (v, out))
+        for v in ("1.2.1", "1.20", "1.2.0-rc.1"):
+            (code, out), _ = self.package("gtm", "--expect-version", v)
+            self.assertEqual(code, 1, (v, out))
 
     def test_unknown_package_is_rejected(self):
         (code, out), _ = self.package("finance")

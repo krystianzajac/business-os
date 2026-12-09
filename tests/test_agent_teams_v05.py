@@ -23,9 +23,9 @@ class AgentTeamsV05(unittest.TestCase):
         return m.group(1)
 
     def test_revision_matches_the_package_registry(self) -> None:
-        self.assertIn("`agent-teams`, v0.5, candidate", self.text)
+        self.assertIn("`agent-teams`, v0.5.0-rc.1, candidate", self.text)
         packages = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
-        self.assertEqual([p["version"] for p in packages if p["id"] == "agent-teams"], ["0.5-candidate"])
+        self.assertEqual([p["version"] for p in packages if p["id"] == "agent-teams"], ["0.5.0-rc.1"])
 
     def test_every_relative_link_resolves(self) -> None:
         links = [l for l in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", self.text) if not l.startswith("http")]

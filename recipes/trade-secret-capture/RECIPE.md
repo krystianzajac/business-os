@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `trade-secret-capture`, v0.1, candidate |
+| ID, revision, status | `trade-secret-capture`, v0.1.0-rc.1, candidate |
 | Classification | write, external, sensitive, irreversible, control, reliance, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |

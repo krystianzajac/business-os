@@ -46,6 +46,11 @@ SOFTWARE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".sh", ".yml", ".yaml"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
+def full_version(v: str) -> str:
+    """core/VERSIONING.md: a tag made before the rule (coding-v6.11) reads as the full number (6.11.0)."""
+    return v + ".0" if re.fullmatch(r"\d+\.\d+", v) else v
+
+
 def asset_name(pkg: dict) -> str:
     """The ZIP's file name: space-free, so a downloaded asset keeps the name its .sha256 file gives."""
     return re.sub(r"[ _]+", "-", pkg["archive_root"]) + ".zip"
@@ -186,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     if pkg is None:
         print(f"FAIL unknown package {args.package!r}")
         return 2
-    if args.expect_version is not None and args.expect_version != pkg["version"]:
+    if args.expect_version is not None and full_version(args.expect_version) != full_version(pkg["version"]):
         print(f"FAIL tag version {args.expect_version} does not match pinned version {pkg['version']}")
         return 1
     if not args.commit or not COMMIT.fullmatch(args.commit):

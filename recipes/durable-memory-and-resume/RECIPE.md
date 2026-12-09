@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `durable-memory-and-resume`, v0.2, candidate |
+| ID, revision, status | `durable-memory-and-resume`, v0.2.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

@@ -1,5 +1,5 @@
-"""The Coding v6.12 candidate's scratch items: one scratch subfolder per concurrent writer, a complete
-"Scratch paths written" line in review reports, and an optional supervisor listing of root-level scratch files.
+"""Coding v6.12.0: one scratch subfolder per concurrent writer, a complete "Scratch paths written" line in review
+reports, and an optional supervisor listing of root-level scratch files, in the released playbook text.
 
 The listing example is also run against a real folder: it must list only a root-level file newer than the marker.
 
@@ -18,19 +18,19 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = ROOT / "candidates" / "coding-6.12" / "README.md"
 RELEASED = ROOT / "playbooks" / "coding"
 
-BRIEF = "`TEMPLATES/TASK_CARD.md`, the agent brief, and `AGENTS/lead.md`, "
-REPORT = "`AGENTS/independent-verifier.md` and `AGENTS/combined-reviewer.md`, "
-LISTING = "`AGENTS/lead.md`, the periodic supervision check, "
+BRIEF = "**One scratch subfolder per concurrent writer.**"
+REPORT = "**Scratch paths written:**"
+LISTING = "**Scratch root listing (periodic supervision check, optional):**"
+REVIEWERS = ("AGENTS/independent-verifier.md", "AGENTS/combined-reviewer.md", "AGENTS/devils-advocate.md", "AGENTS/ux-reviewer.md")
 
 
-def item(prefix: str) -> str:
-    text = README.read_text(encoding="utf-8")
-    found = re.findall(r"^- " + re.escape(prefix) + r"(.+)$", text, re.M)
+def item(prefix: str, rel: str = "AGENTS/lead.md") -> str:
+    text = (RELEASED / rel).read_text(encoding="utf-8")
+    found = [line for line in text.splitlines() if line.startswith(prefix)]
     if len(found) != 1:
-        raise AssertionError(f"expected exactly one candidate README item starting {prefix!r}, found {len(found)}")
+        raise AssertionError(f"expected exactly one paragraph starting {prefix!r} in {rel}, found {len(found)}")
     return found[0]
 
 
@@ -62,10 +62,10 @@ class BriefCoversEveryWriter(unittest.TestCase):
 
 class ReportIsCompleteAndUnambiguous(unittest.TestCase):
     def setUp(self) -> None:
-        self.rule = item(REPORT)
+        self.rule = item(REPORT, "AGENTS/independent-verifier.md")
 
     def test_complete_not_sampled(self) -> None:
-        self.assertIn("**Scratch paths written**", self.rule)
+        self.assertIn("**Scratch paths written:**", self.rule)
         self.assertIn("listing every file the agent wrote in scratch, complete, not a sample", self.rule)
         self.assertNotRegex(self.rule, r"listing (a|some) sample")
 
@@ -78,8 +78,9 @@ class ReportIsCompleteAndUnambiguous(unittest.TestCase):
         self.assertIn("Any write outside the assigned subfolder is reported with its actual location, and is a finding.",
                       self.rule)
 
-    def test_all_review_roles_report(self) -> None:
-        self.assertIn("the same for the Devil's Advocate and UX reviewer", self.rule)
+    def test_all_review_roles_report_the_same_line(self) -> None:
+        for rel in REVIEWERS:
+            self.assertEqual(item(REPORT, rel), self.rule, rel)
 
 
 class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
@@ -89,7 +90,7 @@ class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
         self.rule = item(LISTING)
 
     def test_wording(self) -> None:
-        self.assertIn("**optional**", self.rule)
+        self.assertIn("optional", self.rule)
         self.assertIn(f"`{self.CMD}`", self.rule)
         self.assertIn("Both the depth limit and the time filter are needed", self.rule)
         self.assertIn("cannot name the writer and cannot see a file already removed", self.rule)
@@ -121,6 +122,12 @@ class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
             argv[0] = find
             out = subprocess.run(argv, capture_output=True, text=True, check=True).stdout.split()
         self.assertEqual([Path(p).name for p in out], ["new-root.txt"])
+
+
+class BriefLineInTheTaskCard(unittest.TestCase):
+    def test_task_card_carries_the_brief_line(self) -> None:
+        text = (RELEASED / "TEMPLATES" / "TASK_CARD.md").read_text(encoding="utf-8")
+        self.assertIn('"Use `<scratch>/<your-agent-name>/` for every temporary file; never write at the scratch root."', text)
 
 
 class TargetsExist(unittest.TestCase):

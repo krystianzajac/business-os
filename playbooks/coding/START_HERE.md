@@ -1,10 +1,14 @@
-# Claude Code playbook v6.11 - start here
+# Claude Code playbook v6.12.0 - start here
+
+Coding playbook v6.12.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
 
 **Company-neutral, one ZIP.** Install/adapt only the relevant parts. This is an engineering operating standard and tested starter kit, not a new issue tracker, a new software framework or permission to bypass your organisation's release rules.
 
 ## Copy-ready adoption instruction
 
-> Adopt this playbook v6.11 for the project, beginning with START_HERE.md and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use BOOTSTRAP/FIRST_HOUR.md before starting safe work; finish the relevant release prerequisites before shipping.
+> Adopt this playbook v6.12.0 for the project, beginning with START_HERE.md and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use BOOTSTRAP/FIRST_HOUR.md before starting safe work; finish the relevant release prerequisites before shipping.
 
 ## First hour (the lead does this, without inventing permissions)
 

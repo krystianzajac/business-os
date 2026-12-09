@@ -42,6 +42,10 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Coding v6.12.0
+
+v6.12.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v6.12.0 is still not migrated to the common contract. It adds the heavy-job queue, scratch subfolders, scouting and three conventions inside the playbook. It follows `core/DURABLE_MEMORY.md` as v6.11 did; it does not pin `core/STOPS_AND_GATES.md`. Migration from v6.11: use the same `heavy_run.py` in every project of the account (a v6.11 runner takes no ticket). Rollback: reinstall v6.11. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
+
 ## Common architecture v0.1.2
 
 v0.1.2 adds [`core/STOPS_AND_GATES.md`](core/STOPS_AND_GATES.md) beside the v0.1.1 module, pinned and required in the same way. Effect and migration are as for v0.1.1: no released package changes, and candidates keep their v0.2 pin and may add the module as a separate pin in their own reviewed change. Rollback: set the core back to v0.1.1 and remove the module and its entry.

@@ -241,6 +241,53 @@ class Queue(base.Base):
         self.assertFalse((self.root / 'holder').exists())
         self.assertEqual(self.tickets(), [])
 
+    def admission(self, budget, admit=None, look=None, mutant=None):
+        """hr.main on a controlled clock with one open run record: (code, clock at the end, seconds each look was given, forked)."""
+        module = mutant or hr
+        self.calls = getattr(self, 'calls', 0) + 1
+        self.root = self.top / ('admission%d' % self.calls)    # in this process the lane lock stays with each call's store
+        store = self.store()
+        store.write('run-' + 'c' * 16 + '.json', {'closed': False, 'child': 999999, 'start': None})
+        clock, patched, _ = self.clocked(module, 0)
+        given, forked = [], []
+        def close_if_ended(s, n, seconds):
+            given.append(seconds)
+            return ('yes', 'alive', {'accepted': {'who': 'lead'}}) if admit is None else ('no', 'ended', None)
+        patches = [mock.patch.object(module.Store, 'close_if_ended', close_if_ended),
+                   mock.patch.object(module.os, 'fork', side_effect=lambda: forked.append(1) or (_ for _ in ()).throw(module.End(75, 'x')))]
+        if admit is not None:
+            patches.append(mock.patch.object(module.Store, 'admit', lambda s, c, d=None, quiet=False, o=module.Store.admit: admit(clock, o, s, c, d, quiet)))
+        signals = {n: signal.getsignal(n) for n in hr.SIGNALS}
+        try:
+            with patched, patches[0], patches[1], (patches[2] if admit is not None else mock.patch.object(module, 'GRACE', module.GRACE)):
+                code = module.main(['--wait-minutes', str(budget / 60), '--', 'touch', str(self.top / 'ran')], root=str(self.root))
+        finally:
+            for n, h in signals.items():
+                signal.signal(n, h)
+        return code, round(clock[0] - 1000.0, 6), given, bool(forked)
+
+    def test_the_wait_for_accepted_work_keeps_the_one_deadline_on_a_controlled_clock(self):
+        # Codex review of 831347f, finding 2. An end proven only after the deadline gives the turn back.
+        def late(clock, real, s, c, d, quiet):
+            clock[0] += 0.05                            # the look took 50 ms; the budget was 20 ms
+            return None
+        code, at, _, forked = self.admission(0.02, admit=late)
+        self.assertEqual((code, forked), (75, False))
+        self.assertFalse((self.top / 'ran').exists())
+        check = ("                    if waiting is None and budget and time.monotonic() > deadline:\n", "                    if False:\n")
+        self.assertTrue(self.admission(0.02, admit=late, mutant=self.mutant(check))[3])     # without the check: it starts
+        # Each look is bounded by the time left, with no minimum of its own.
+        code, at, given, forked = self.admission(0.02)
+        self.assertEqual((code, forked), (75, False))
+        self.assertTrue(given and all(0 <= g <= 0.02 for g in given), given)
+        floor = ("close_if_ended(name, min(30, left_of(deadline)))", "close_if_ended(name, min(30, max(1, left_of(deadline))))")
+        self.assertTrue(all(g == 1 for g in self.admission(0.02, mutant=self.mutant(floor))[2]))
+        # A zero budget keeps one immediate attempt: its looks share one second, and nothing waits.
+        code, at, given, forked = self.admission(0)
+        self.assertEqual((code, forked), (75, False))
+        self.assertEqual(len(given), 1)
+        self.assertTrue(0 < given[0] <= hr.ONCE_LOOK, given)
+
     def test_numbers_are_never_reused_while_a_ticket_is_there(self):
         store = self.store()
         first = store.enqueue()
@@ -251,6 +298,24 @@ class Queue(base.Base):
         store.leave()
         self.assertEqual(other.ahead(), [])
         other.leave()
+
+    def test_a_crashed_draft_is_swept_and_a_live_one_kept(self):
+        # B37: a process that died between creating its draft ticket and renaming it leaves .new-<hex>.
+        store = self.store()
+        store.enqueue(); store.leave()
+        q = self.root / 'queue'
+        for n in range(3):
+            (q / ('.new-%016x' % n)).write_bytes(b'')
+        live = os.open(q / '.new-ffffffffffffffff', os.O_RDWR | os.O_CREAT, 0o600)
+        fcntl.flock(live, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            other = self.store()
+            other.enqueue()
+            left = sorted(n for n in os.listdir(q) if n.startswith('.new-'))
+            self.assertEqual(left, ['.new-ffffffffffffffff'])
+            other.leave()
+        finally:
+            os.close(live)
 
     def test_one_store_for_every_project_of_the_account(self):
         import pwd

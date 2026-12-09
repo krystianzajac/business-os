@@ -42,8 +42,8 @@ class PlaybookContractTests(unittest.TestCase):
         for f in ("TEMPLATES/AGENTS.md", "TEMPLATES/CLAUDE.md", "BOOTSTRAP/PROJECT_LAUNCH.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md"):
             self.assertIn(f, x)
             self.assertTrue((ROOT / f).is_file(), f)
-        start_version = re.search(r"playbook v(\d+\.\d+)", x, re.I)
-        core_version = re.search(r"rules \(v(\d+\.\d+)\)", read("CORE_RULES.md"), re.I)
+        start_version = re.search(r"playbook v(\d+\.\d+\.\d+)", x, re.I)       # MAJOR.MINOR.PATCH in full since 6.12.0
+        core_version = re.search(r"rules \(v(\d+\.\d+\.\d+)\)", read("CORE_RULES.md"), re.I)
         self.assertIsNotNone(start_version)
         self.assertIsNotNone(core_version)
         self.assertEqual(start_version.group(1), core_version.group(1))
@@ -96,11 +96,12 @@ class PlaybookContractTests(unittest.TestCase):
     def test_public_package_does_not_embed_unapproved_private_repo_urls(self):
         # A generic URL to an organisation's own approved repo can appear in a
         # deployed project's instructions, but no private URL is shipped here.
+        # The one exception is this playbook's own public source, named by the credit line and NOTICE.md (v6.12.0).
         for p in ROOT.rglob("*.md"):
             if p.name == "test_playbook_contract.py":
                 continue
             data = p.read_text(encoding="utf-8")
-            self.assertNotRegex(data, r"https://github\.com/(?!example/|owner/|actions/|openai/codex-plugin-cc\b)[^/\s)]+/[^/\s)]+", p.as_posix())
+            self.assertNotRegex(data, r"https://github\.com/(?!example/|owner/|actions/|openai/codex-plugin-cc\b|krystianzajac/business-os\b)[^/\s)]+/[^/\s)]+", p.as_posix())
 
 if __name__ == "__main__":
     unittest.main()

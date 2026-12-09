@@ -46,7 +46,7 @@ Suggested order for a new business: signature authority matrix, obligations and 
 
 ## The worked example company (fictional)
 
-All worked examples use **Fernhill Software Ltd**, the fictional UK trades scheduling software company from `../../gtm-1.3/README.md` and the Finance templates (`../../finance/templates/README.md`). Fernhill, its people, contracts, suppliers, record IDs and every figure and date below are invented for illustration. Roles are named by title only.
+All worked examples use **Fernhill Software Ltd**, the fictional UK trades scheduling software company from `../../../playbooks/gtm/TEMPLATES/README.md` and the Finance templates (`../../finance/templates/README.md`). Fernhill, its people, contracts, suppliers, record IDs and every figure and date below are invented for illustration. Roles are named by title only.
 
 - **Entity.** One private company limited by shares, registered in England and Wales; no subsidiaries. 14 staff (16 from January 2027), about 900 paying customers, almost all trades businesses in Great Britain, a handful in Northern Ireland. No customers outside the UK. Year end 31 March.
 - **Customer contracts.** Self-serve customers accept Fernhill's online subscription terms when they sign up (Core £39, Plus £55 per user per month plus VAT). Firms over 10 staff buy through inside sales on a master services agreement (MSA) plus order form; 85 of them pay on 30-day invoice terms. Some sole traders may be consumers for some purposes; the qualified owner has been asked to advise (open question LQ-2026-03).

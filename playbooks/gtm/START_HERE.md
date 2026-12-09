@@ -1,6 +1,8 @@
-# Universal GTM Playbook v1.2
+# Universal GTM Playbook v1.3
 
-27 November 2026 | Common architecture aligned release | Adoption-ready design, not operational authorisation
+GTM playbook v1.3, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+9 December 2026 | Practitioner templates release | Adoption-ready design, not operational authorisation
 
 An autonomous commercial operating system for AI agents and their human principals. Designed for B2B, B2C, B2B2C, self-serve SaaS, services, e-commerce and mixed models. No business-specific details are embedded. This is a portable Markdown system, not executable agent infrastructure.
 
@@ -21,7 +23,7 @@ Read CORE_RULES.md and COMMON/COMPATIBILITY.md (verify pinned COMMON/COMMON_ARCH
 - AGENTS/: role contracts. Roles are logical, not a requirement to purchase one agent per role.
 - ROUTES/: route library, end-to-end work and completion tests.
 - SECURITY/: data, security, claims and jurisdiction controls.
-- CONFIG/: private deployment template; TEMPLATES/: reusable operational records.
+- CONFIG/: private deployment template; TEMPLATES/: reusable operational records and 17 practitioner templates (start at TEMPLATES/README.md).
 - VALIDATION/: 74 deployment acceptance scenarios and two illustrative offline reference test suites.
 - CHANGELOG.md: versions.
 

@@ -67,7 +67,7 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1.2"):
+        for pkg in ("coding v6.11", "gtm v1.3", "design-kit v1.0", "core v0.1.2"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
@@ -77,11 +77,11 @@ class ValidateControls(Fixture):
 
     def test_missing_file_is_rejected(self):
         (self.tmp / "playbooks/gtm/CORE_RULES.md").unlink()
-        self.assertRejected("gtm v1.2: listed file CORE_RULES.md is missing")
+        self.assertRejected("gtm v1.3: listed file CORE_RULES.md is missing")
 
     def test_unlisted_file_is_rejected(self):
         (self.tmp / "playbooks/gtm/NOTES.md").write_text("extra\n")
-        self.assertRejected("gtm v1.2: unlisted file NOTES.md")
+        self.assertRejected("gtm v1.3: unlisted file NOTES.md")
 
     def test_rewritten_manifest_is_rejected_by_pin(self):
         # Tamper a file AND update its manifest line, so the manifest is internally consistent.
@@ -104,14 +104,14 @@ class ValidateControls(Fixture):
 
     def test_symlink_is_rejected(self):
         (self.tmp / "playbooks/gtm/link.md").symlink_to(self.tmp / "playbooks/gtm/CORE_RULES.md")
-        self.assertRejected("gtm v1.2: symlink link.md is not allowed")
+        self.assertRejected("gtm v1.3: symlink link.md is not allowed")
 
     def test_symlinked_directory_is_rejected(self):
         target = self.tmp.parent / (self.tmp.name + "-outside")
         target.mkdir()
         self.addCleanup(shutil.rmtree, target, True)
         (self.tmp / "playbooks/gtm/linkdir").symlink_to(target, target_is_directory=True)
-        self.assertRejected("gtm v1.2: symlinked directory linkdir")
+        self.assertRejected("gtm v1.3: symlinked directory linkdir")
 
     def _edit_inventory(self, pkg_id, **fields):
         import json
@@ -589,7 +589,7 @@ class PackageControls(Fixture):
         apache = "LICENSES/Apache-2.0.txt"
         for pkg, root_name, zip_name, count, tag, software in (
             ("coding", "Coding Playbook v6.11", "Coding-Playbook-v6.11.zip", 99, "coding-v6.11", True),
-            ("gtm", "Universal_GTM_Playbook_v1.2", "Universal-GTM-Playbook-v1.2.zip", 58, "gtm-v1.2", True),
+            ("gtm", "Universal_GTM_Playbook_v1.3", "Universal-GTM-Playbook-v1.3.zip", 77, "gtm-v1.3", True),
             ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):
             with self.subTest(pkg=pkg):
@@ -644,7 +644,7 @@ class PackageControls(Fixture):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
         self.assertIn("licence material", out)
-        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.3.zip").exists())
 
     def test_missing_repository_is_rejected(self):
         inv = self.tmp / "releases.json"
@@ -662,9 +662,9 @@ class PackageControls(Fixture):
         self.assertEqual(code, 1, out)
 
     def test_tag_version_mismatch_is_rejected(self):
-        (code, out), _ = self.package("gtm", "--expect-version", "1.3")
+        (code, out), _ = self.package("gtm", "--expect-version", "1.4")
         self.assertEqual(code, 1, out)
-        self.assertIn("does not match pinned version 1.2", out)
+        self.assertIn("does not match pinned version 1.3", out)
 
     def _unpublish(self, pkg_id):
         inv = self.tmp / "releases.json"
@@ -713,12 +713,12 @@ class PackageControls(Fixture):
         p.write_bytes(p.read_bytes() + b" ")
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
-        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.3.zip").exists())
 
     def test_tampered_zip_is_detected(self):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 0, out)
-        good = outdir / "Universal-GTM-Playbook-v1.2.zip"
+        good = outdir / "Universal-GTM-Playbook-v1.3.zip"
         bad = outdir / "bad.zip"
         pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         with zipfile.ZipFile(good) as src, zipfile.ZipFile(bad, "w") as dst:
@@ -739,7 +739,7 @@ class VerifyZipControls(Fixture):
         self.out = self.tmp / "out"
         code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
         self.assertEqual(code, 0, out)
-        self.good = self.out / "Universal-GTM-Playbook-v1.2.zip"
+        self.good = self.out / "Universal-GTM-Playbook-v1.3.zip"
         self.pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         repo = json.loads((self.tmp / "releases.json").read_text())["repository"]
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT)
@@ -764,21 +764,21 @@ class VerifyZipControls(Fixture):
     def test_missing_or_changed_release_file_is_detected(self):
         for rel in ("LICENSE", "LICENSING.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):
             with self.subTest(rel=rel):
-                name = f"Universal_GTM_Playbook_v1.2/{rel}"
+                name = f"Universal_GTM_Playbook_v1.3/{rel}"
                 errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename == name else (i, d))
                 self.assertTrue(any(f"lacks the release file {rel}" in e for e in errs), errs)
                 errs = self.rebuild(edit=lambda i, d: (i, d + b"x") if i.filename == name else (i, d))
                 self.assertTrue(any(f"release file {rel} differs" in e for e in errs), errs)
 
     def test_extra_entry_is_detected(self):
-        errs = self.rebuild(extra=[("Universal_GTM_Playbook_v1.2/EXTRA.md", b"x")])
+        errs = self.rebuild(extra=[("Universal_GTM_Playbook_v1.3/EXTRA.md", b"x")])
         self.assertTrue(any("unlisted entries" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 62" in e for e in errs), errs)
+        self.assertTrue(any("entries, expected 81" in e for e in errs), errs)
 
     def test_missing_entry_is_detected(self):
         errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename.endswith("/START_HERE.md") else (i, d))
         self.assertTrue(any("lacks START_HERE.md" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 62" in e for e in errs), errs)
+        self.assertTrue(any("entries, expected 81" in e for e in errs), errs)
 
     def test_entry_outside_root_is_detected(self):
         errs = self.rebuild(extra=[("../escape.md", b"x")])

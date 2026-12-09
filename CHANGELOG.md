@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## GTM playbook v1.3 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 1.3 | `gtm-v1.3` | 77 |
+
+Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Release notes and the published asset hash are added when the maintainer publishes the release.
+
 ## Unreleased - common architecture v0.1.2 (proposed)
 
 Adds [`core/STOPS_AND_GATES.md`](core/STOPS_AND_GATES.md), from adopter feedback: a blocked path is a reported stop, never a quieter workaround; approval gates for wording, publishing and send-or-spend are separate, one gate per request, and no yes carries over to another. Additive; pinned by SHA-256 and required by `scripts/validate.py` for v0.1.2. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v012). No package is released by this change.

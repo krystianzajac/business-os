@@ -1,4 +1,4 @@
-# Common architecture compatibility - GTM v1.2
+# Common architecture compatibility - GTM v1.3
 
 Pinned baseline: COMMON/COMMON_ARCHITECTURE.md (v0.1, proposed). The snapshot references the historical v1.1 baseline intentionally. SHA-256: 89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b. No new live permission is granted by adoption. The common contract governs shared interfaces; the GTM domain retains stricter existing controls. In a conflict, hold affected work, record the issue and continue unrelated authorised work. Never reinterpret the common contract as a grant to relax GTM approval requirements.
 

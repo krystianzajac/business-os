@@ -1,4 +1,4 @@
-# Master playbook v1.2
+# Master playbook v1.3
 
 ## Operating model
 Human owner sets mandate -> Lead converts strategy into goals and a portfolio of tasks -> specialists execute route graphs -> Devil's Advocate and Verifier challenge and test -> authorised human or standing policy grants release -> Executor checks and commits -> RevOps reconciles outcomes -> Lead learns and replans. Human owners retain accountability. An agent can occupy multiple logical roles only when independence is preserved; the author cannot act as its sole independent reviewer or verifier. An isolated fresh review context or separate model/agent is preferred; where independence is unavailable, hold consequential release for a human. A designated execution service may be shared, but checks cannot be bypassed.

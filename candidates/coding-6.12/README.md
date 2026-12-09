@@ -1,5 +1,7 @@
 # Coding v6.12 candidate: heavy jobs in arrival order
 
+Coding playbook v6.12 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
 **Candidate: not released, not certified.** Published for review only. This README, `CONTROL/scripts/heavy_run.py` and its tests, and [GITHUB.md](GITHUB.md) are not part of the released Coding v6.11 in [playbooks/coding](../../playbooks/coding/START_HERE.md), which is unchanged and keeps its pin in `releases.json`. They grant no authority. At release the script and tests replace their v6.11 copies, with the changelog, manifest, `OPERATIONS/DISK.md` wording and version bump. Source: adopter feedback.
 
 ## What changes from v6.11

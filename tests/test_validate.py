@@ -666,6 +666,32 @@ class PackageControls(Fixture):
         self.assertEqual(code, 1, out)
         self.assertIn("does not match pinned version 1.2", out)
 
+    def _unpublish(self, pkg_id):
+        inv = self.tmp / "releases.json"
+        data = json.loads(inv.read_text())
+        next(p for p in data["packages"] if p["id"] == pkg_id)["published"] = False
+        inv.write_text(json.dumps(data))
+
+    def test_unpublished_release_without_notice_is_refused(self):
+        # A release not yet published must carry NOTICE.md; design-kit has none, so its build is refused.
+        self._unpublish("design-kit")
+        (code, out), outdir = self.package("design-kit")
+        self.assertEqual(code, 1, out)
+        self.assertIn("design-kit v1.0: NOTICE.md is missing from the package folder", out)
+        self.assertFalse((outdir / "Design-Kit-v1.0.zip").exists())
+
+    def test_unpublished_release_with_an_unlisted_notice_is_refused(self):
+        self._unpublish("design-kit")
+        (self.tmp / "design-kit/NOTICE.md").write_text("# Notice\n")
+        (code, out), _ = self.package("design-kit")
+        self.assertEqual(code, 1, out)
+        self.assertIn("NOTICE.md is not listed in MANIFEST.sha256", out)
+
+    def test_published_release_is_rebuilt_without_notice(self):
+        self.assertFalse((self.tmp / "design-kit/NOTICE.md").exists())
+        (code, out), _ = self.package("design-kit")
+        self.assertEqual(code, 0, out)
+
     def test_unknown_package_is_rejected(self):
         (code, out), _ = self.package("finance")
         self.assertEqual(code, 2, out)

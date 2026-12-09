@@ -8,10 +8,12 @@ Everything in this folder is a candidate: published for review, **not released a
 | `gtm-1.3` | Additions proposed for GTM v1.3 |
 | `coding-6.12` | Additions proposed for Coding v6.12 |
 
+Each folder carries its own `NOTICE.md` (credit line, source and licences) and the credit line under its title, because adopters often copy only the folder. Keep them in any copy.
+
 `packages.json` lists each one with status `candidate`; `scripts/check_candidate.py --all` checks those with a manifest, and the `validate` workflow runs it and each candidate's own checks. Their limits are in [KNOWN_LIMITS.md](../KNOWN_LIMITS.md).
 
 ## How a candidate gets released
 
 1. Its content is complete and checked in CI, and anything it depends on is published.
-2. A pull request moves it into its released folder (for an addition, into the released playbook), bumps the version, and adds the manifest, the `releases.json` pin, the change log entry and the compatibility matrix row. `scripts/package_release.py` must build its ZIP and re-check the manifest inside it.
+2. A pull request moves it into its released folder (for an addition, into the released playbook), bumps the version, and adds the manifest (listing `NOTICE.md`), the `releases.json` pin, the change log entry and the compatibility matrix row. `scripts/package_release.py` must build its ZIP and re-check the manifest inside it.
 3. The maintainer approves the release. A release tag then builds a draft GitHub release, which the maintainer publishes.

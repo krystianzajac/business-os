@@ -94,7 +94,7 @@ Sellers quote the approved price list only. Discounts follow the approved discou
 | Capacity (and stock, where relevant) confirmed for promised dates and quantities: by whom, reference | |
 | Post-delivery evaluation: who requests it, when, and who acts on the result | |
 
-Send it through the cross-functional handover envelope (`playbooks/gtm/TEMPLATES/CROSS_FUNCTIONAL_HANDOVER.md`). The deal is not complete until CX acknowledges.
+Send it through the cross-functional handover envelope ([CROSS_FUNCTIONAL_HANDOVER.md](CROSS_FUNCTIONAL_HANDOVER.md)). The deal is not complete until CX acknowledges.
 
 ### 8. Measures
 
@@ -109,7 +109,7 @@ Stage conversion rates, cycle time by stage, win rate by segment and source, win
 5. **Back-test.** Apply the stage and forecast rules to last year's deals: would Commit have been right? Adjust before adoption.
 6. **Agree the handover** with the CX lead: fields, timing, acknowledgement.
 7. **Independent challenge.** Devil's Advocate checks for exit criteria that are really activities, forecast categories that rely on seller optimism, and handovers that hide promises.
-8. **What an agent may do alone (T0).** Analyse the pipeline, draft call preparation, summarise calls the customer agreed could be recorded, update internal CRM fields within granted access, flag stalled deals, prepare forecasts for human review.
+8. **What an agent may do alone (T0).** Analyse the pipeline, draft call preparation, summarise calls the customer agreed could be recorded, update non-sensitive internal CRM fields with no downstream effect within granted access, flag stalled deals, prepare forecasts for human review. An update that touches sensitive data, or that can trigger a message or any other external action, takes the highest applicable tier instead (sensitive processing is T3; see [AUTHORITY.md](../OPERATIONS/AUTHORITY.md)).
 9. **What it may not do alone.** Send new external messages or proposals (T2, exact approval), agree prices, discounts, terms or contracts (T3), start outreach (approved outbound route only), promise features, or mark a deal won without billing evidence.
 10. **Run the forecast** each week from CRM evidence, showing category movements and reasons, and send to the owner.
 11. **Store** the approved playbook in the private workspace with version and approval reference.

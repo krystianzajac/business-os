@@ -4,7 +4,7 @@
 
 An outbound sequence is a planned series of first-contact messages (email, phone, professional network messages) to prospects who have not asked to hear from you. Done well, it reaches a small number of well-chosen businesses with a relevant, honest message and makes it easy to say no. Done badly, it is spam, it breaches privacy and marketing law, and it damages the brand and the sending domain.
 
-This template designs sequences that sit inside the playbook's data and channel limits (`playbooks/gtm/SECURITY/DATA_AND_CHANNELS.md`) and its outbound route (`playbooks/gtm/ROUTES/outbound.md`): verified eligibility per recipient, lawful data sources, suppression checked twice, frequency and volume caps, stop thresholds, and human approval. Agents prepare outbound; they never start it alone.
+This template designs sequences that sit inside the playbook's data and channel limits ([SECURITY/DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md)) and its outbound route ([ROUTES/outbound.md](../ROUTES/outbound.md)): verified eligibility per recipient, lawful data sources, suppression checked twice, frequency and volume caps, stop thresholds, and human approval. Agents prepare outbound; they never start it alone.
 
 ## When to use (and when not)
 

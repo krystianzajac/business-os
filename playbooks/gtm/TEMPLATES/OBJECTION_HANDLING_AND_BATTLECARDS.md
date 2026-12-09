@@ -95,7 +95,7 @@ Open decisions and next actions:
 5. **Draft battlecards** from the competitor analysis. Re-verify every competitor fact against its dated public source; anything older than its re-check date is removed or marked unknown.
 6. **Ethics and claims pass.** No disparagement, no claims about a competitor's intent or finances, comparisons like-for-like and dated, qualifiers adjacent.
 7. **Independent challenge.** Devil's Advocate role-plays the sceptical buyer against each response: does it dodge, mislead or overstate?
-8. **What the agent may do alone (T0).** Analysis, drafting, internal updates, PROPOSED claims entries, flagging expiring claims on cards.
+8. **What the agent may do alone (T0).** Analysis, drafting, non-sensitive internal updates with no downstream effect, PROPOSED claims entries, flagging expiring claims on cards. An update that touches sensitive data, or that can trigger a message or any other external action, takes the highest applicable tier instead (sensitive processing is T3; see [AUTHORITY.md](../OPERATIONS/AUTHORITY.md)).
 9. **What it may not do alone.** Approve claims; publish or send cards outside the sales team; use a card in an external message without the message's own approval (T2); quote a price or discount outside the approved list (T3).
 10. **Approval.** The head of sales or growth approves cards for internal use; claims are approved in the register by their named approvers. Store versioned cards in the private workspace.
 11. **Refresh.** Re-verify competitor facts on the competitor analysis schedule and whenever a claim on a card changes status.

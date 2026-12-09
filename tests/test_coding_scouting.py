@@ -1,23 +1,20 @@
-"""The Coding v6.12 candidate's scouting: the page keeps its items, the template keeps every field, the Scout stays
-read-only, every link resolves and the released text it links to still says what the page quotes. Also runs the
-candidate's list_test_collaborators.py tests with the repository tests.
+"""Coding v6.12 scouting: the page keeps its items, the template keeps every field, the Scout stays read-only, every
+link resolves, the released text it links to still says what the page quotes, and the released files carry the
+lines the page describes. The helper's own tests run in playbooks/coding/CONTROL/tests.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
 """
 from __future__ import annotations
 
-import importlib.util
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CANDIDATE = ROOT / "candidates" / "coding-6.12"
 RELEASED = ROOT / "playbooks" / "coding"
-PAGE = CANDIDATE / "SCOUTING.md"
-TEMPLATE = CANDIDATE / "TEMPLATES" / "SCOUT_BRIEF.md"
-SCOUT = CANDIDATE / "AGENTS" / "scout.md"
-TESTS = CANDIDATE / "CONTROL" / "tests"
+PAGE = RELEASED / "OPERATIONS" / "SCOUTING.md"
+TEMPLATE = RELEASED / "TEMPLATES" / "SCOUT_BRIEF.md"
+SCOUT = RELEASED / "AGENTS" / "scout.md"
 
 
 def anchor(heading: str) -> str:
@@ -31,7 +28,7 @@ class PageKeepsItsItems(unittest.TestCase):
     def test_items(self) -> None:
         for heading in ("## 1. The step, in the Build stage", "## 2. The template",
                         "## 3. The scout brief feeds the tier and the review", "## 4. Measure it, then keep or revert",
-                        "## 5. Optional helper: list test collaborators", "## Release follow-ups", "## Limits"):
+                        "## 5. Optional helper: list test collaborators", "## Limits"):
             self.assertIn(heading, self.text)
 
     def test_when_and_who(self) -> None:
@@ -79,14 +76,28 @@ class PageKeepsItsItems(unittest.TestCase):
     def test_chosen_names(self) -> None:
         self.assertIn("We call the step **scouting**. The role is **the Scout**. Its output is **the scout brief**",
                       self.text)
-        for f in (PAGE, TEMPLATE, SCOUT, CANDIDATE / "README.md"):
+        for f in (PAGE, TEMPLATE, SCOUT):
             self.assertLessEqual(f.read_text(encoding="utf-8").lower().count("context brief"), 1 if f == PAGE else 0,
                                  f.name)
 
-    def test_candidate_grants_nothing(self) -> None:
+    def test_grants_nothing(self) -> None:
         self.assertIn("They grant no authority.", self.text)
         self.assertIn("It grants no authority", TEMPLATE.read_text(encoding="utf-8"))
-        self.assertIn("**Candidate: not released, not certified.**", self.text)
+
+    def test_released_files_carry_the_lines(self) -> None:
+        lines = {
+            "PLAYBOOK.md": ("**Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous",
+                            "A scout brief's blast radius can raise a task's tier; it never lowers the tier set by the protected tier policy."),
+            "AGENTS/implementer.md": ("**Scout brief:** where the task has a scout brief, check it against the code at its SHA before coding",),
+            "AGENTS/combined-reviewer.md": ("**Scout brief coverage:**",),
+            "AGENTS/independent-verifier.md": ("**Scout brief coverage:**",),
+            "AGENTS/lead.md": ("start the Scout for each task that needs a scout brief",),
+            "TEMPLATES/TASK_CARD.md": ("**Scout brief:** [link and SHA / not required: T3, or one module with a clear plan]",),
+        }
+        for rel, needles in lines.items():
+            text = (RELEASED / rel).read_text(encoding="utf-8")
+            for n in needles:
+                self.assertIn(n, text, rel)
 
 
 class LinksInsteadOfDuplicating(unittest.TestCase):
@@ -109,7 +120,7 @@ class LinksInsteadOfDuplicating(unittest.TestCase):
                 self.assertIn(q, text, rel)
 
     def test_every_relative_link_resolves(self) -> None:
-        for page in (PAGE, CANDIDATE / "README.md", TEMPLATE, SCOUT):
+        for page in (PAGE, TEMPLATE, SCOUT):
             for target in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
                 if target.startswith("https://"):
                     continue
@@ -151,16 +162,3 @@ class TemplateAndScout(unittest.TestCase):
         self.assertIn("Write nothing in the repository.", text)
         self.assertIn("the lead decides it, and a scout brief never lowers the tier", text)
 
-
-def load_tests(loader: unittest.TestLoader, standard: unittest.TestSuite, pattern: str | None) -> unittest.TestSuite:
-    suite = unittest.TestSuite()
-    for case in (PageKeepsItsItems, LinksInsteadOfDuplicating, TemplateAndScout):
-        suite.addTests(loader.loadTestsFromTestCase(case))
-    spec = importlib.util.spec_from_file_location("coding_candidate_list_test_collaborators",
-                                                  TESTS / "test_list_test_collaborators.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    suite.addTests(loader.loadTestsFromModule(module))
-    if suite.countTestCases() < 30:
-        raise ImportError("the candidate's list_test_collaborators tests were not found in %s" % TESTS)
-    return suite

@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Coding playbook v6.12 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 6.12 | `coding-v6.12` | 105 |
+
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. What v6.12 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v612).
+
 ## Unreleased - common architecture v0.1.2 (proposed)
 
 Adds [`core/STOPS_AND_GATES.md`](core/STOPS_AND_GATES.md), from adopter feedback: a blocked path is a reported stop, never a quieter workaround; approval gates for wording, publishing and send-or-spend are separate, one gate per request, and no yes carries over to another. Additive; pinned by SHA-256 and required by `scripts/validate.py` for v0.1.2. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v012). No package is released by this change.

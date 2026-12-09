@@ -53,13 +53,13 @@ Two playbooks released 5 December 2026 (what each release leaves out is in [KNOW
 
 | Function | Status | Start here |
 |---|---|---|
-| Coding (software delivery) | [Released 5 December 2026, v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) | [playbooks/coding](playbooks/coding/START_HERE.md) |
+| Coding (software delivery) | [Released 5 December 2026, v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11); v6.12 release prepared, not yet published | [playbooks/coding](playbooks/coding/START_HERE.md) |
 | Go-to-market (GTM) | [Released 5 December 2026, v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
 ### Candidate
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
+Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.13 candidate is the part of the v6.12 candidate that v6.12 left out, checked in CI.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -73,7 +73,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
 | GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [candidates/gtm-1.3](candidates/gtm-1.3/README.md) |
-| Coding v6.12 heavy-job queue | Heavy jobs start in arrival order, one per account; Coding v6.11 is unchanged | [candidates/coding-6.12](candidates/coding-6.12/README.md) |
+| Coding v6.13 | What Coding v6.12 left out: items that need the owner's approval, and the Using GitHub page | [candidates/coding-6.13](candidates/coding-6.13/README.md) |
 
 ## Blueprints (candidate)
 
@@ -95,7 +95,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 | Component | Version | Path | Status |
 |---|---|---|---|
 | Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
-| Coding playbook | v6.11 | `playbooks/coding/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
+| Coding playbook | v6.12 | `playbooks/coding/` | v6.12 release prepared, not yet published; v6.11 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
 | GTM playbook | v1.2 | `playbooks/gtm/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), without its review records; pins common contract v0.1 |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 

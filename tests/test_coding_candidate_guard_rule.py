@@ -1,4 +1,4 @@
-"""The Coding v6.12 candidate's guard-refusal item keeps a refusal a stop: a suspected false positive does not lift it,
+"""The Coding v6.13 candidate's guard-refusal item keeps a refusal a stop: a suspected false positive does not lift it,
 and a named retry is allowed only for a form-only refusal, with the resulting action checked by the same controls first.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = ROOT / "candidates" / "coding-6.12" / "README.md"
+README = ROOT / "candidates" / "coding-6.13" / "README.md"
 GUARD = ROOT / "playbooks" / "coding" / "CONTROL" / "scripts" / "pretool_guard.py"
 
 

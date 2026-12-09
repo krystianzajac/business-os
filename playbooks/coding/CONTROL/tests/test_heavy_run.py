@@ -123,6 +123,15 @@ class Base(unittest.TestCase):
     def hold(self, who='lead', why='disk alert', **kw):
         return self.go('--hold', '--who', who, '--why', why, **kw)
 
+    def line_with(self, p, word):
+        """The first line p says that holds word; the lines before it are kept in self.before."""
+        self.before = []
+        for line in iter(p.stderr.readline, ''):
+            if word in line:
+                return line
+            self.before.append(line)
+        self.fail('%r was never said: %r' % (word, self.before))
+
     def assertGone(self):
         self.assertFalse(os.path.lexists(str(self.run_dir)))
 
@@ -318,7 +327,7 @@ class Exits(Base):
 
     def test_no_command_is_printed_for_a_person_to_paste(self):
         d = self.root / ('run-' + 'a' * 16)
-        self.store()
+        self.store().write(d.name + '.json', {'closed': False, 'child': None})     # its runner died before its job started
         (d / 'locked').mkdir(parents=True)
         os.chmod(d / 'locked', 0)
         texts = [self.sh('true').stderr, self.accept(d.name).stderr, self.stop().stderr]
@@ -337,8 +346,8 @@ class Exits(Base):
             self.assertNotIn(word, source)
 
     def test_it_deletes_one_thing(self):
-        source = SCRIPT.read_text()                     # its folder; its closed record; the hold somebody lifts; entries of its folder
-        self.assertEqual((source.count('os.rmdir('), source.count('os.unlink(')), (2, 3))
+        source = SCRIPT.read_text()                     # its folder; its closed record; the hold somebody lifts; entries of its folder;
+        self.assertEqual((source.count('os.rmdir('), source.count('os.unlink(')), (2, 6))   # its own ticket; a ticket nobody holds; its own holder record
         self.assertEqual(source.count('empty('), 3)     # defined, called for the folder, calling itself
 
     def test_a_suite_that_unlocks_what_it_locked_is_unaffected(self):
@@ -384,8 +393,8 @@ class Exits(Base):
             self.assertEqual(r.returncode, 0 if can else 75)
             self.assertIn('only its record is left', r.stderr)
             self.assertEqual('it can go' in r.stderr, can, record)
-        store.write(name + '.json', {'closed': False})
-        self.assertIn('it can go too', self.accept(name).stderr)    # closed by now
+        store.write(name + '.json', {'closed': False, 'child': None})
+        self.assertIn('it can go too', self.accept(name).stderr)    # closed by now: its job never started
 
     def test_what_was_seen_is_named(self):
         self.store()
@@ -445,14 +454,16 @@ class Exits(Base):
                 self.assertEqual((self.run_dir / 'f').exists(), text != 'true')
                 self.assertTrue(self.run_dir.is_dir())
                 self.assertIs(self.record()['closed'], False)
-                self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 75)
+                look = 'm.job_lives=lambda c,t,s:%r' % state              # what a later look sees, as the runner saw it
+                self.assertEqual(self.sh('touch %s' % (self.top / 'ran'), patch=look).returncode, 75)
                 s = self.stop()
                 self.assertEqual(s.returncode, 76)
                 self.assertIn('UNKNOWN', s.stderr)
                 self.assertNotIn('STOPPED', s.stderr)
                 self.go('--release')
                 self.assertFalse((self.top / 'ran').exists())
-                self.assertEqual(self.accept().returncode, 0)
+                self.assertEqual(self.go('--accept', self.run_dir.name, '--who', 'lead', patch=look).returncode, 0)
+                self.assertIs(self.record()['closed'], False)              # accepted, but not proven ended
                 self.assertTrue(self.run_dir.is_dir())
 
     def test_a_running_stop_is_unknown_when_the_group_did_not_end(self):
@@ -551,7 +562,7 @@ class Limits(Base):
         store.write(d.name + '.json', {'closed': True})
         r = self.sh('dd if=/dev/zero of="$TMPDIR/f" bs=1048576 count=3 2>/dev/null; mkdir -p "$PWTEST_CACHE_DIR"; dd if=/dev/zero of="$PWTEST_CACHE_DIR/f" bs=1048576 count=3 2>/dev/null; sleep 1.5; rm "$TMPDIR/f"', '--ceiling-gb', '0.00390625')
         self.assertEqual(r.returncode, 0, r.stderr)
-        for text in (self.go('--help').stdout, (SCRIPT.parents[2] / 'OPERATIONS/DISK.md').read_text()):
+        for text in (self.go('--help').stdout, (SCRIPT.parents[2] / "OPERATIONS/DISK.md").read_text()):
             text = ' '.join(text.split())
             for word in ('retained folders together', 'the live folder', 'the tool cache', '1 GiB', 'not a total'):
                 self.assertIn(word, text)
@@ -742,38 +753,127 @@ class YesNoUnknown(Base):
 
 
 class Crash(Base):
-    def test_a_run_without_a_recorded_end_refuses_until_somebody_accepts_it(self):
+    def test_a_dead_runner_s_live_job_refuses_and_its_proven_end_closes_the_record(self):
         pid = self.crashed('printf x > "$TMPDIR/f"; exec sleep 60')
         until(lambda: (self.run_dir / 'f').exists())
         name = self.run_dir.name
-        for alive_ in (True, False):
-            for _ in range(2):
-                r = self.sh('touch %s' % (self.top / 'ran'))
-                self.assertEqual(r.returncode, 75)
-                self.assertIn('left over: %s: 0.00 GB' % self.run_dir, r.stderr)
-                self.assertIn('still be alive: %s. Look, then give --accept' % name, r.stderr)
-            r = self.stop()
-            self.assertEqual(r.returncode, 76)
-            self.assertIn(name, r.stderr)
-            self.assertNotIn('STOPPED', r.stderr)
-            self.go('--release')
-            self.assertEqual(alive(pid), alive_)        # nothing signals it
-            self.end(pid)
+        for _ in range(2):
+            r = self.sh('touch %s' % (self.top / 'ran'))
+            self.assertEqual(r.returncode, 75)
+            self.assertIn('left over: %s: 0.00 GB' % self.run_dir, r.stderr)
+            self.assertIn('may still be alive: %s (its job (process %d or its group) is alive). Look, then give --accept' % (name, pid), r.stderr)
+        r = self.stop()
+        self.assertEqual(r.returncode, 76)
+        self.assertIn(name, r.stderr)
+        self.assertNotIn('STOPPED', r.stderr)
+        self.go('--release')
+        self.assertTrue(alive(pid))                     # nothing signals it
+        self.end(pid)
         self.assertFalse((self.top / 'ran').exists())
+        off = "m.Store.close_if_ended=lambda s,n,t:('unnamed','off',None)"   # without the look, it still refuses
+        self.assertEqual(self.sh('touch %s' % (self.top / 'ran'), patch=off).returncode, 75)
+        self.assertIs(self.record()['closed'], False)
+        r = self.sh('touch %s' % (self.top / 'ran'))
+        self.assertEqual(r.returncode, 0, r.stderr)     # no --accept: the end was proven
+        record = self.record()
+        self.assertEqual((record['closed'], record['ended'], record['how']), (True, 'proven', 'no process of its job (%d) is alive' % pid))
+        self.assertNotIn('looked_at_by', record)
+        self.assertTrue((self.run_dir / 'f').exists())  # the folder stays
+        self.assertEqual(self.sh('true').returncode, 0)
+        self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
+
+    def test_accepting_a_live_job_keeps_every_start_waiting_until_it_ends(self):
+        main = self.root
+        self.root = self.top / 'sabotage'               # the old acceptance closed the record on a name alone
+        other = self.crashed()
+        old = "m.Store.accept=lambda s,n,w:(s.write(n+'.json',{'closed':True,'outcome':'accepted, outcome unknown'}),(0,'closed'))[1]"
+        self.assertEqual(self.go('--accept', self.run_dir.name, '--who', 'lead', patch=old).returncode, 0)
+        self.assertEqual(self.sh('touch %s' % (self.top / 'beside')).returncode, 0)
+        self.assertTrue((self.top / 'beside').exists() and alive(other))     # a job started beside a live one
+        self.end(other)
+        self.root = main
+        pid = self.crashed()
+        name = self.run_dir.name
+        r = self.accept()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('accepted, still open: its job (process %d or its group) is alive. Nothing new starts until it has ended' % pid, r.stderr)
+        record = self.record()
+        self.assertEqual((record['closed'], record['accepted']['who']), (False, 'lead'))
+        self.assertEqual(self.accept(who='other').returncode, 75)
+        self.assertEqual(self.record(), record)
+        began = time.monotonic()
+        r = self.sh('touch %s' % (self.top / 'ran'), '--wait-minutes', '0.03')
+        self.assertEqual(r.returncode, 75)
+        self.assertLess(time.monotonic() - began, 10)
+        self.assertIn('BUSY: waiting for the end of an accepted job: %s' % name, r.stderr)
+        waiter = self.spawn('--', '/bin/sh', '-c', 'touch %s' % (self.top / 'ran'))
+        self.line_with(waiter, 'waiting for the end of an accepted job')
+        time.sleep(1)
+        self.assertIsNone(waiter.poll())
+        self.assertFalse((self.top / 'ran').exists())
+        self.assertTrue(alive(pid))                     # nothing signals it
+        self.end(pid)
+        self.assertEqual(waiter.wait(30), 0)
+        self.assertTrue((self.top / 'ran').exists())
+        record = self.record()
+        self.assertEqual((record['closed'], record['ended'], record['accepted']['who']), (True, 'proven', 'lead'))
+
+    def test_accept_closes_only_on_a_proven_end(self):
+        pid = self.crashed()
+        self.end(pid)
         r = self.accept()
         self.assertEqual(r.returncode, 0)
-        self.assertIn('Nothing was removed or signalled, and nobody looked here whether its job is alive', r.stderr)
-        self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
-        self.go('--release')
+        self.assertIn('closed: no process of its job (%d) is alive. Nothing was removed or signalled' % pid, r.stderr)
         record = self.record()
-        self.assertEqual((record['closed'], record['looked_at_by']), (True, 'lead'))
+        self.assertEqual((record['closed'], record['ended'], record['looked_at_by']), (True, 'proven', 'lead'))
         self.assertRegex(record['when'], r'^\d{4}-\d\d-\d\dT')
-        self.assertTrue((self.run_dir / 'f').exists())
-        r = self.sh('touch %s' % (self.top / 'ran'))
+        self.root = self.top / 'unknown'
+        pid = self.crashed()
+        self.end(pid)
+        r = self.go('--accept', self.run_dir.name, '--who', 'lead', patch="m.job_lives=lambda c,t,s:'unknown'")
         self.assertEqual(r.returncode, 0)
-        self.assertIn('left over: %s: 0.00 GB' % self.run_dir, r.stderr)
-        self.assertTrue((self.run_dir / 'f').exists())
-        self.assertEqual(self.stop().returncode, 0)
+        self.assertIn('accepted, still open: whether its job (process %d) is alive is unknown' % pid, r.stderr)
+        self.assertEqual(self.sh('true', '--wait-minutes', '0.01', patch="m.job_lives=lambda c,t,s:'unknown'").returncode, 75)
+        self.assertEqual(self.sh('true').returncode, 0)
+
+    def test_a_job_whose_runner_dies_before_its_word_never_runs(self):
+        die = "m.started_at=lambda p:m.os.kill(m.os.getpid(),9)"  # the runner dies after it forked, before it said go
+        skip = ";m.job=lambda c,e,g,j=m.job:(lambda p:(m.os.write(p[1],b'g'),j(c,e,p)))(m.os.pipe())"
+        mark = self.top / 'ran'
+        for sabotage in (False, True):                  # a child that does not wait for the word runs without its runner
+            self.root = self.top / ('r%d' % sabotage)
+            r = self.sh('touch %s' % mark, patch=die + (skip if sabotage else ''))
+            self.assertEqual(r.returncode, -9)
+            child = self.record()['child']
+            self.assertIsInstance(child, int)
+            self.assertTrue(until(lambda: hr.job_lives(child, None, 10) == 'no'))
+            time.sleep(0.5)
+            self.assertEqual(mark.exists(), sabotage)
+            if not sabotage:
+                self.assertEqual(self.sh('true').returncode, 0)
+                self.assertEqual(self.record()['ended'], 'proven')
+
+    def test_a_job_is_alive_by_number_start_time_and_group(self):
+        me, at, other = os.getpid(), 'Mon Dec  7 10:00:00 2026', 'Tue Dec  8 11:00:00 2026'
+        mine = '%d 1 S %s\n' % (me, other)
+        for text, start, want in (('', at, 'unknown'), ('9 9 S %s\n' % at, at, 'unknown'), (mine + '9 9\n', at, 'unknown'),
+                                  (mine + '9 9 S %s\n' % at, at, 'yes'), (mine + '9 9 Z %s\n' % at, at, 'no'),
+                                  (mine + '9 3 S %s\n' % at, ' '.join(at.split()), 'yes'), (mine + '9 3 S %s\n' % other, ' '.join(at.split()), 'no'),
+                                  (mine + '9 3 S %s\n' % other, None, 'yes'), (mine + '12 9 R %s\n' % other, at, 'yes'),
+                                  (mine + '12 9 Z %s\n' % other, at, 'no'), (mine + '19 3 S %s\n' % at, at, 'no')):
+            with mock.patch.object(hr, 'output', return_value=text):
+                self.assertEqual(hr.job_lives(9, start, 1), want, (text, start))
+        for record, want in (({'child': None}, 'no'), ({}, 'unnamed'), ({'child': 'x'}, 'unnamed'), ({'child': 1}, 'unnamed'), ({'child': True}, 'unnamed'),
+                             ({'child': 9, 'start': 3}, 'unnamed'), ({'child': None, 'start': None}, 'unnamed')):
+            self.assertEqual(hr.inspect(record, 1)[0], want, record)
+        p = subprocess.Popen(['sleep', '60'], start_new_session=True)
+        self.pids.append(p.pid)
+        start = hr.started_at(p.pid)
+        self.assertTrue(start)
+        self.assertEqual((hr.job_lives(p.pid, start, 10), hr.job_lives(p.pid, 'never', 10)), ('yes', 'yes'))   # its group lives
+        p.kill()
+        p.wait()
+        self.assertEqual(hr.job_lives(p.pid, start, 10), 'no')
 
     def test_background_work_of_a_dead_runner(self):
         # The direct command has ended, its group lives, the runner is dead and every lock is free.
@@ -829,9 +929,12 @@ class Crash(Base):
             self.assertEqual(self.sh('true', timeout=30).returncode, 75, text)
             self.assertEqual(self.stop().returncode, 76, text)
             self.go('--release')
-            if text not in ('folder',):
-                self.assertEqual(self.accept(name).returncode, 0, text)
-                self.assertEqual(self.sh('true').returncode, 0, text)
+            r = self.accept(name)                       # it names no process: its end cannot be proven, so it stays open
+            self.assertEqual(r.returncode, 76, text)
+            self.assertIn('stays open', r.stderr)
+            for word in ('by hand', 'remove it', 'rm -'):
+                self.assertNotIn(word, r.stderr)
+            self.assertEqual(self.sh('true').returncode, 75, text)
             self.assertTrue((self.root / name).exists())
 
     def test_leftovers_together_over_the_ceiling_refuse(self):
@@ -857,28 +960,24 @@ class Crash(Base):
                  "  return f(*a,**b)\n"
                  " return g\n"
                  "for n in ('mkdir','rename','open','fork','unlink','rmdir','killpg','waitpid'): setattr(os,n,w(getattr(os,n)))\n")
-        steps = opened = 0
+        steps = 0
         for n in range(1, 80):
             self.root = self.top / ('r%d' % n)
             first = self.sh('true', patch='exec(%r)' % (patch % n))
-            before = sorted(os.listdir(self.root)) if self.root.exists() else []
+            records = [p for p in self.root.glob('run-*.json')] if self.root.exists() else []
+            for child in [json.loads(p.read_text()).get('child') for p in records]:
+                self.assertTrue(child is None or until(lambda: hr.job_lives(child, None, 10) == 'no'))
             again = self.sh('touch %s' % (self.top / 'ran'))
-            runs = {p[:20] for p in before if p.startswith('run-') and '.new' not in p}
-            if again.returncode == 75:
-                opened += 1
-                self.assertFalse((self.top / 'ran').exists())
-                for name in runs:
-                    self.assertEqual(self.accept(name).returncode, 0)
-                self.assertLessEqual(set(p for p in before if p.startswith('run-') and '.new' not in p), set(os.listdir(self.root)))
-                self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 0)
+            self.assertEqual(again.returncode, 0, (n, again.stderr))     # every crash is reclaimed without --accept
             self.assertTrue((self.top / 'ran').exists(), (n, again.stderr))
             (self.top / 'ran').unlink()
+            for p in records:
+                self.assertFalse(p.exists() and json.loads(p.read_text()).get('closed') is not True, (n, p.name))
             steps += first.returncode == -9
             if first.returncode == 0:
                 break
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertGreater(steps, 12)
-        self.assertGreater(opened, 8)
 
     def test_nothing_is_signalled_on_the_word_of_a_file(self):
         p = subprocess.Popen(['sleep', '60'], start_new_session=True)
@@ -943,7 +1042,7 @@ class HoldAndStop(Base):
         self.assertEqual(run.wait(20), 75)
         self.assertFalse((self.top / 'ran').exists())
         self.go('--release')
-        slow = self.spawn('--', '/bin/sh', '-c', 'touch %s; sleep 5' % (self.top / 'ran'), patch="m.os.fork=lambda f=m.os.fork:[c for c in [f()] if c==0 or not m.time.sleep(2)][0]")
+        slow = self.spawn('--', '/bin/sh', '-c', 'touch %s; sleep 5' % (self.top / 'ran'), patch="m.os.write=lambda fd,b,w=m.os.write:(w(fd,b),b==b'g' and m.time.sleep(2))[0]")   # slow after its word, still in the gate
         self.assertTrue(until(lambda: (self.top / 'ran').exists()))
         began = time.monotonic()
         self.assertEqual(self.hold().returncode, 0)
@@ -1007,15 +1106,14 @@ class HoldAndStop(Base):
         self.go('--release')
         # stop first, then accept: stop is unknown, accept then closes, and nothing says the job ended
         other = 'run-' + 'b' * 16
-        store.write(other + '.json', {'closed': False})
+        store.write(other + '.json', {'closed': False, 'child': None})
         r = self.stop()
         self.assertEqual(r.returncode, 76)
         self.assertNotIn('STOPPED', r.stderr)
         self.go('--release')
         self.assertEqual(self.accept(other).returncode, 0)
         record = json.loads((self.root / (other + '.json')).read_text())
-        self.assertEqual(record['outcome'], 'accepted, outcome unknown')
-        self.assertNotIn('ended', record)
+        self.assertEqual((record['ended'], record['looked_at_by']), ('proven', 'lead'))       # proven by a look, never 'confirmed' by its runner
         self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
 
     def test_stopped_only_on_a_confirmed_end(self):
@@ -1171,7 +1269,7 @@ class RepeatedCopies(Base):
         self.assertGone()
 
     def test_without_the_private_folder_they_stay(self):
-        r = self.loop(patch="m.job=lambda c,e,g=m.job:g(c,m.os.environ)")
+        r = self.loop(patch="m.job=lambda c,e,w,g=m.job:g(c,m.os.environ,w)")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.copies(self.out()), 60)
 

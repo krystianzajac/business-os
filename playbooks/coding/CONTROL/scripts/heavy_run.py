@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Run one heavy job at a time for this account, in one private temporary folder.
+"""Run one heavy job at a time for this account, in order of arrival, in one private temporary folder.
 
     heavy_run.py [--floor-gb N] [--ceiling-gb N] [--max-minutes N] [--wait-minutes N] -- COMMAND ...
     heavy_run.py --hold | --stop --who NAME --why TEXT     nothing new starts; --stop also ends the running job
     heavy_run.py --release | --accept RUNID --who NAME
 
+Every project of the account shares one queue: ~/.playbook-heavy, never a folder per project. Jobs start in the
+order they arrived; a later one never overtakes an earlier one. Waiting names the holder (PLAYBOOK_HEAVY_PROJECT, or
+the folder it was started in, and its process). A holder is stopped by its own runner at --max-minutes; a dead one
+gives up its place at once. A signal while waiting ends only the wait. One --wait-minutes covers the whole wait.
 It deletes one thing: its own folder, at the end of its own live run. It signals one thing: the group of
-the child it started and has not reaped. It judges no other run: one without a recorded end refuses every
-later start until somebody who looked at it gives --accept, which closes the record and leaves the folder.
+the child it started and has not reaped. A run without a recorded end is closed, folder kept, only when no process
+of it is alive (its child by number and start time, and its group); a live or unknown one refuses every later start.
+--accept closes it if it has ended; if not, the next start waits for that end instead of refusing.
+The one-minute load average is recorded when a hold starts and, once its job's group has ended, when it ends; an
+end more than one load per core above the start is reported as LOAD ROSE: a signal to look, not proof of a source.
+It is best effort and never changes the exit code.
 The limits are separate, and a ceiling (10 GB unless set) is not a total: all retained folders together at a
 start; the live folder; the tool cache while a job runs; and 1 GiB for the cache at a start. They are weighed,
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
@@ -36,7 +44,10 @@ GB, CACHE_GB, LEFT, REFUSED, UNKNOWN = 1024 ** 3, 1.0, 74, 75, 76
 DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 DEPTH = 100
 NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
+TICKET = re.compile(r'[0-9]{20}\Z')
+GRACE = 120                                             # seconds past a holder's own time limit before it is called overdue
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+LOAD_MARGIN = float(os.cpu_count() or 1)                # end load more than this above the start is reported
 KINDS = {'darwin': ('apfs', 'hfs'), 'linux': ('ext2/ext3', 'xfs', 'tmpfs', 'btrfs')}
 
 
@@ -60,6 +71,40 @@ def output(*command, seconds=30):
 
 
 # ---- inspections: 'yes', 'no' or 'unknown', with a reason ------------------------------
+def load():
+    """The one-minute load average, or None when it cannot be read."""
+    try:
+        value = os.getloadavg()[0]
+    except (OSError, AttributeError):
+        return None
+    return value if math.isfinite(value) and value >= 0 else None        # compared unrounded, rounded only for display
+
+
+def say_best_effort(text):
+    """A diagnostic that can never change the exit code: if stderr is gone, what it could not take goes to /dev/null,
+    so the flush at interpreter exit cannot fail either."""
+    try:
+        say(text)
+    except (OSError, ValueError):
+        try:
+            fd = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(fd, sys.stderr.fileno())
+            os.close(fd)
+        except (OSError, ValueError):
+            pass
+
+
+def load_rose(start, end):
+    """(state, words): 'yes' the end is more than LOAD_MARGIN above the start, 'no', or 'unknown'."""
+    if start is None or end is None:
+        return 'unknown', 'LOAD UNKNOWN: the load average at the start or the end of this hold could not be read'
+    if end - start > LOAD_MARGIN:
+        return 'yes', ('LOAD ROSE: load average %.2f at the start of this hold, %.2f at its end, more than %.0f above. '
+                       'Load from outside the queue (a CPU burner, a stress loop, a parallel suite) may have spoiled '
+                       'this result; find it before you trust or retry the run' % (start, end, LOAD_MARGIN))
+    return 'no', ''
+
+
 def volume_is_supported(path):
     """By the kind of file system only; whether the disk is internal is not known and not claimed."""
     try:
@@ -177,6 +222,7 @@ class Store:
             raise End(UNKNOWN, '%s in the store is not a private plain file' % name)
 
     def take(self, fd, seconds, each=lambda: None):
+        """One attempt at once, also with no time; after that a retry only while time is left, never after the end."""
         end = time.monotonic() + seconds
         while True:
             try:
@@ -184,9 +230,112 @@ class Store:
                 return True
             except BlockingIOError:
                 each()
+                left = end - time.monotonic()
+                if left <= 0:
+                    return False
+                time.sleep(min(0.1, left))
                 if time.monotonic() >= end:
                     return False
-                time.sleep(0.1)
+
+    # ---- the queue: queue/NNNN, one ticket per waiting or running job, locked by it for as long as it lives
+    def enqueue(self, deadline=None):
+        """A ticket one higher than every ticket there. Locked before it gets its name, so no live ticket ever looks dead."""
+        try:
+            os.mkdir('queue', 0o700, dir_fd=self.fd)
+        except FileExistsError:
+            pass
+        self.queue = os.open('queue', DIR, dir_fd=self.fd)
+        info = os.fstat(self.queue)
+        if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise End(REFUSED, 'the queue in the store is not private to this account')
+        self.counter = self.file('queue.lock')
+        if not self.take(self.counter, left_of(deadline)):
+            raise End(REFUSED, 'BUSY: the queue stayed locked until the wait limit; not starting')
+        try:
+            names = [n for n in os.listdir(self.queue) if TICKET.match(n)]
+            draft = '.new-' + os.urandom(8).hex()
+            fd = os.open(draft, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.queue)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.ticket = '%020d' % (max(map(int, names), default=0) + 1)
+            os.rename(draft, self.ticket, src_dir_fd=self.queue, dst_dir_fd=self.queue)
+            self.ticket_fd = fd
+        finally:
+            fcntl.flock(self.counter, fcntl.LOCK_UN)
+        return self.ticket
+
+    def ahead(self, deadline=None):
+        """The live tickets before this one, or None when the queue stayed locked until the deadline.
+        A ticket nobody holds belonged to a process that died: it goes."""
+        live = []
+        if not self.take(self.counter, left_of(deadline)):  # held for a listing only; numbers are never given out twice
+            return None
+        try:
+            for name in sorted(n for n in os.listdir(self.queue) if TICKET.match(n) and n < self.ticket):
+                try:
+                    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.queue)
+                except FileNotFoundError:
+                    continue
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                    os.unlink(name, dir_fd=self.queue)
+                except BlockingIOError:
+                    live.append(name)
+                finally:
+                    os.close(fd)
+        finally:
+            fcntl.flock(self.counter, fcntl.LOCK_UN)
+        return live
+
+    def leave(self):
+        if getattr(self, 'ticket_fd', None) is not None:
+            try:
+                os.unlink(self.ticket, dir_fd=self.queue)
+            except FileNotFoundError:
+                pass
+            os.close(self.ticket_fd)
+            self.ticket_fd = None
+
+    def wait_turn(self, deadline, each, once=False):
+        """True once every earlier ticket is gone and this one holds the lock, by the deadline; False after it.
+        once: no time to wait, one immediate look. A turn that comes after the deadline is given back and refused."""
+        said = None
+        while True:
+            each()
+            if self.ahead(deadline) == [] and self.take(self.lock, 0):
+                if once or time.monotonic() <= deadline:
+                    return True
+                fcntl.flock(self.lock, fcntl.LOCK_UN)   # the turn came too late: its time was spent
+                return False
+            words = 'waiting for the running job, %s' % self.holder()
+            if words != said:
+                say(words)
+                said = words
+            if once or time.monotonic() >= deadline:
+                return False
+            time.sleep(min(0.1, left_of(deadline)))
+
+    def unhold(self):
+        """Removes the holder record if it names this process."""
+        try:
+            if (self.read('holder') or {}).get('pid') == os.getpid():
+                os.unlink('holder', dir_fd=self.fd)
+        except (End, OSError):
+            pass
+
+    def holder(self):
+        """Who holds the lane, in words: its project and process, and whether it is past its own time limit. Only words:
+        nothing is signalled or judged on what this file says; a dead holder's lock and ticket are freed by the system."""
+        try:
+            h = self.read('holder') or {}
+        except End:
+            h = {}
+        if not h:
+            return 'holder not known'
+        words = 'held by project %s, process %s, since %s' % (str(h.get('project'))[:80], h.get('pid'), str(h.get('since'))[:25])
+        limit = h.get('max_minutes')
+        if type(h.get('started')) in (int, float) and type(limit) in (int, float) and time.time() > h['started'] + limit * 60 + GRACE:
+            words += '. OVERDUE: past its own time limit of %s minutes; its runner should have stopped it. Look at it' % limit
+        return words
 
     def read(self, name):
         """The JSON object, None when there is none. Anything else is unknown."""
@@ -246,26 +395,60 @@ class Store:
         os.close(fd)
         return state, total, '%s: %s%.2f GB%s' % (path, '' if state == 'no' else 'size unknown, at least ', total / GB, seen and '. Seen: ' + '; '.join(seen[:3]) or '')
 
-    def admit(self, ceiling):
-        total, unknown, still_open = 0, [], []
+    def close_if_ended(self, name, seconds):
+        """Holding the lock: closes the open record of a run whose job is proven ended, in one rename. (state, words, record)"""
+        try:
+            record = self.read(name + '.json')
+        except (End, OSError):
+            record = None
+        if record is None or record.get('closed') is not False:
+            return 'unnamed', 'its record is missing or unreadable, so its end cannot be proven', record
+        state, words = inspect(record, seconds)
+        if state == 'no':
+            self.write(name + '.json', dict(record, closed=True, ended='proven', how=words, when=now()))
+        return state, words, record
+
+    def admit(self, ceiling, deadline=None, quiet=False):
+        """Holding the lock. None: admitted. Words: an accepted job is still alive, so wait and ask again. Else it refuses."""
+        seconds = min(30, max(1, left_of(deadline)))
+        looked = {name: self.close_if_ended(name, seconds) for name, closed in self.left().items() if not closed}
+        total, unknown, refuse, wait = 0, [], [], []
         for name, closed in self.left().items():
             state, count, words = self.describe(name)
-            say('left over: %s. Look before you remove anything' % words)
+            if not quiet:
+                say('left over: %s. Look before you remove anything' % words)
             total, unknown = total + count, unknown + [name] * (state != 'no')
-            still_open += [name] * (not closed)
-        if still_open:
-            raise End(REFUSED, 'these runs did not record their end, and their jobs may still be alive: %s. Look, then give --accept RUNID' % ', '.join(still_open))
+            if not closed:
+                job, why, record = looked.get(name, ('unnamed', 'it was opened meanwhile', None))
+                accepted = isinstance((record or {}).get('accepted'), dict) and job != 'unnamed'
+                (wait if accepted else refuse).append('%s (%s)' % (name, why))
+        if refuse:
+            raise End(REFUSED, 'these runs did not record their end, and their jobs may still be alive: %s. Look, then give --accept RUNID; '
+                      'a run that names no process stays open' % ', '.join(refuse))
+        if wait:
+            return 'waiting for the end of an accepted job: %s' % ', '.join(wait)
         if total > ceiling * GB or unknown:
             raise End(UNKNOWN if unknown else REFUSED, 'what is left over is %s. Look inside first: a disk may be mounted there' % (
                 'of unknown size' if unknown else 'together over the ceiling (%.2f GB)' % ceiling))
 
     def accept(self, name, who):
+        """Holding the lock. Closes the record only on a proven end; else marks it accepted, so that starts wait for that end."""
         if name not in self.left():
             return REFUSED, 'there is no such run'
         if self.left()[name]:
             return REFUSED, 'run %s is closed already' % name
-        self.write(name + '.json', {'closed': True, 'outcome': 'accepted, outcome unknown', 'looked_at_by': who, 'when': now()})
-        return 0, 'closed. Nothing was removed or signalled, and nobody looked here whether its job is alive: %s' % self.describe(name)[2]
+        state, words, record = self.close_if_ended(name, 30)
+        tail = 'Nothing was removed or signalled: %s' % self.describe(name)[2]
+        if state == 'no':
+            self.write(name + '.json', dict(self.read(name + '.json'), looked_at_by=who))
+            return 0, 'closed: %s. %s' % (words, tail)
+        if state == 'unnamed':
+            return UNKNOWN, 'run %s stays open: %s. Nothing was changed. %s' % (name, words, tail)
+        if isinstance(record.get('accepted'), dict):
+            return REFUSED, 'run %s was accepted already by %s; %s' % (name, str(record['accepted'].get('who'))[:100], words)
+        self.write(name + '.json', dict(record, accepted={'who': who, 'when': now()}))
+        return 0, ('accepted, still open: %s. Nothing new starts until it has ended; the next start waits for that instead of '
+                   'refusing. %s' % (words, tail))
 
     def cache(self):
         """Where tools keep what outlives a run, so that it does not end up in TMPDIR. Too large or unknown refuses."""
@@ -303,6 +486,11 @@ class Store:
         if unconfirmed:
             return UNKNOWN, 'UNKNOWN: the lock is free, but its runner confirmed no end for %s' % ', '.join(unconfirmed)
         return 0, 'STOPPED. Last word of the runner: %s' % last.get('what') if live else 'On hold. No open run record. Earlier accepted jobs: not known.'
+
+
+def left_of(deadline):
+    """Seconds until a deadline on the monotonic clock; ten when there is none."""
+    return 10 if deadline is None else max(0.0, deadline - time.monotonic())
 
 
 def now():
@@ -344,12 +532,16 @@ def empty(fd, mount, depth, errors):
 
 
 # ---- the job ---------------------------------------------------------------------------
-def job(command, env):
-    """In the child: never returns."""
+def job(command, env, go):
+    """In the child: never returns. Runs the command only on the runner's word; if the runner dies first, nothing."""
     try:
+        os.close(go[1])
         os.setsid()
         for n in SIGNALS + (signal.SIGPIPE,):
             signal.signal(n, signal.SIG_DFL)
+        if os.read(go[0], 1) != b'g':
+            os._exit(126)
+        os.close(go[0])
         os.execvpe(command[0], command, env)
     except OSError as exc:
         os.write(2, ('heavy_run: cannot run the command: %s\n' % exc.strerror).encode())
@@ -378,6 +570,35 @@ def group_lives(child, seconds):
     return 'yes' if any(r[1] == str(child) and not r[2].startswith('Z') for r in rows) else 'no'
 
 
+def started_at(pid):
+    """When the process began, as ps tells it, or None. Only compared with what ps tells later."""
+    return ' '.join(output('/bin/ps', '-o', 'lstart=', '-p', str(pid), seconds=10).split()) or None
+
+
+def job_lives(child, start, seconds):
+    """'yes', 'no' or 'unknown', of the job of a run whose runner is gone: its child, by number and start time, and any
+    live process of its group. A later process that took the number and leads a group of that number counts as alive."""
+    rows = [r.split(None, 3) for r in output('/bin/ps', '-axo', 'pid=,pgid=,stat=,lstart=', seconds=seconds).splitlines()]
+    if any(len(r) < 4 for r in rows) or not any(r[0] == str(os.getpid()) for r in rows):
+        return 'unknown'                                # the list must hold this process, or it is not complete
+    for pid, group, state, began in rows:
+        if not state.startswith('Z') and (group == str(child) or pid == str(child) and start in (None, ' '.join(began.split()))):
+            return 'yes'
+    return 'no'
+
+
+def inspect(record, seconds):
+    """(state, words) of the job of an open run record: 'no' proven ended, 'yes', 'unknown', or 'unnamed'."""
+    child, start = record.get('child', ''), record.get('start')
+    if child is None and 'start' not in record:
+        return 'no', 'its runner ended before its job was started'   # a child never runs before its number is recorded
+    if type(child) is not int or child <= 1 or not (start is None or isinstance(start, str)):
+        return 'unnamed', 'its record names no process, so its end cannot be proven'
+    state = job_lives(child, start, seconds)
+    return state, {'no': 'no process of its job (%d) is alive' % child, 'yes': 'its job (process %d or its group) is alive' % child,
+                   'unknown': 'whether its job (process %d) is alive is unknown' % child}[state]
+
+
 def run(store, command, floor, ceiling, minutes):
     """Holds the lock; no run is open. Returns the exit code."""
     caught, child, code, what, left, group = [], 0, REFUSED, '', '', 'no'
@@ -387,7 +608,8 @@ def run(store, command, floor, ceiling, minutes):
         raise End(UNKNOWN, 'SIGCHLD cannot be set to its default; not starting')
     name = 'run-' + os.urandom(8).hex()
     path = os.path.join(store.path, name)
-    store.write(name + '.json', {'closed': False, 'started': now()})
+    record = {'closed': False, 'started': now(), 'child': None, 'load_start': load()}
+    store.write(name + '.json', record)
     os.mkdir(name, 0o700, dir_fd=store.fd)
     folder = os.open(name, DIR, dir_fd=store.fd)
     mount, mine = mount_of(folder), os.fstat(folder)
@@ -401,13 +623,23 @@ def run(store, command, floor, ceiling, minutes):
                    PWTEST_CACHE_DIR=os.path.join(store.path, 'cache', 'playwright'))
         if not store.take(store.gate, 10):
             raise End(UNKNOWN, 'the gate is held; not starting')
-        try:                                            # a hold and this admission exclude each other
-            store.refuse_if_held()
-            child = os.fork()
-            if child == 0:
-                job(command, env)                       # never returns, whatever happens
+        go = os.pipe()                                  # the child runs nothing before its number is in the record
+        try:
+            try:                                        # a hold and this admission exclude each other
+                store.refuse_if_held()
+                child = os.fork()
+                if child == 0:
+                    job(command, env, go)               # never returns, whatever happens
+                store.write(name + '.json', dict(record, child=child, start=None))
+                store.write(name + '.json', dict(record, child=child, start=started_at(child)))
+                os.write(go[1], b'g')                   # still inside the gate: no hold returns between admission and start
+            finally:
+                fcntl.flock(store.gate, fcntl.LOCK_UN)
+                os.close(go[0])
+        except BrokenPipeError:
+            pass                                        # it ended already; its status says how
         finally:
-            fcntl.flock(store.gate, fcntl.LOCK_UN)
+            os.close(go[1])
         watch(store, child, folder, cache, floor, ceiling, minutes, caught)
     except End as exc:
         code, what = exc.code, str(exc)
@@ -434,6 +666,12 @@ def run(store, command, floor, ceiling, minutes):
         status = os.waitpid(child, 0)[1]
         if not what:
             code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)
+    load_end, rose, rose_words = None, 'not started', ''   # a refusal before the job ran is not a quiet run
+    if child and group == 'no':                         # the hold ends here: the job and its group are done
+        load_end = load()
+        rose, rose_words = load_rose(record['load_start'], load_end)
+    elif child:
+        rose, rose_words = 'unknown', 'LOAD UNKNOWN: the end of this hold is not confirmed, so no end reading was compared'
     try:
         if group != 'no':                               # nothing is touched beside a process that may still write
             raise OSError(0, 'its group still has a live process' if group == 'yes' else 'whether its group has ended is unknown')
@@ -465,14 +703,17 @@ def run(store, command, floor, ceiling, minutes):
         code = code or (LEFT if group == 'no' else UNKNOWN)
         what += '%sLEFT OVER, look before you remove anything: %s. Why: %s' % (what and '. ', store.describe(name)[2], left)
     if group == 'no':                                   # else the record stays open: the next start refuses, stop is unknown
-        store.write(name + '.json', {'closed': True, 'ended': 'confirmed', 'when': now(), 'code': code})
-        store.write('last', {'run': name, 'ended': 'confirmed', 'code': code, 'what': what or 'the job ended by itself with %d' % code})
+        loads = {'load_start': record['load_start'], 'load_end': load_end, 'load_rose': rose}
+        store.write(name + '.json', dict(loads, closed=True, ended='confirmed', when=now(), code=code, child=child or None))
+        store.write('last', dict(loads, run=name, ended='confirmed', code=code, what=what or 'the job ended by itself with %d' % code))
     if not left:
         os.unlink(name + '.json', dir_fd=store.fd)
     for n in SIGNALS:
         signal.signal(n, old[n])
     if what:
         say(what)
+    if rose_words:
+        say_best_effort(rose_words)
     return code
 
 
@@ -507,6 +748,21 @@ def watch(store, child, folder, cache, floor, ceiling, minutes, caught):
             if hold and hold.get('stop'):
                 raise End(REFUSED, 'stopped for %s: %s' % (str(hold.get('who'))[:100], str(hold.get('why'))[:200]))
         time.sleep(0.05)
+
+
+def interrupted(number, _frame):
+    raise End(128 + number, 'stopped by a signal while waiting; nothing ran')
+
+
+def project():
+    """The name a waiting job is shown: PLAYBOOK_HEAVY_PROJECT, or the last part of the folder it was started in."""
+    name = os.environ.get('PLAYBOOK_HEAVY_PROJECT', '').strip()
+    if not name:
+        try:
+            name = os.path.basename(os.getcwd())
+        except OSError:
+            name = 'unknown'
+    return name[:80]
 
 
 def main(argv=None, root=None):
@@ -548,14 +804,36 @@ def main(argv=None, root=None):
             limits = store.limits()
             low = lambda key, value: limits[key] if value is None else min(limits[key], value)
             store.refuse_if_held()
-            if not store.take(store.lock, 0):
-                if os.environ.get('PLAYBOOK_HEAVY_RUN') in [n for n, closed in store.left().items() if not closed]:
-                    raise End(REFUSED, 'this is already inside a run; do not nest')
-                say('waiting for the running job')
-                if not store.take(store.lock, 60 * low('wait_minutes', a.wait_minutes), store.refuse_if_held):
-                    raise End(REFUSED, 'BUSY: another job is still running')
-            store.admit(low('ceiling_gb', a.ceiling_gb))
-            return run(store, command, (limits['floor_gb'], limits['floor_share'], a.floor_gb or 0), low('ceiling_gb', a.ceiling_gb), low('max_minutes', a.max_minutes))
+            if os.environ.get('PLAYBOOK_HEAVY_RUN') in [n for n, closed in store.left().items() if not closed]:
+                raise End(REFUSED, 'this is already inside a run; do not nest')
+            old = {n: signal.signal(n, interrupted) for n in SIGNALS}
+            budget = 60 * low('wait_minutes', a.wait_minutes)
+            deadline = time.monotonic() + budget       # one monotonic clock for the whole wait
+            try:                                        # a signal while queued ends the wait, and the ticket goes
+                store.enqueue(deadline)
+                minutes, said = low('max_minutes', a.max_minutes), None
+                while True:
+                    if not store.wait_turn(deadline, store.refuse_if_held, once=budget == 0):
+                        raise End(REFUSED, 'BUSY: ' + (said or 'another job is still running'))
+                    store.write('holder', {'project': project(), 'pid': os.getpid(), 'since': now(), 'started': time.time(), 'max_minutes': minutes})
+                    waiting = store.admit(low('ceiling_gb', a.ceiling_gb), deadline, quiet=said is not None)
+                    if waiting is None:
+                        break
+                    fcntl.flock(store.lock, fcntl.LOCK_UN)  # --accept and --stop can act meanwhile; later tickets still wait
+                    if waiting != said:
+                        say(waiting)
+                        said = waiting
+                    if time.monotonic() >= deadline:
+                        raise End(REFUSED, 'BUSY: ' + waiting)
+                    time.sleep(min(0.5, left_of(deadline)))
+                for n in SIGNALS:
+                    signal.signal(n, old[n])
+                return run(store, command, (limits['floor_gb'], limits['floor_share'], a.floor_gb or 0), low('ceiling_gb', a.ceiling_gb), minutes)
+            finally:
+                for n in SIGNALS:
+                    signal.signal(n, old[n])
+                store.unhold()
+                store.leave()
     except End as exc:
         code, text = exc.code, str(exc)
     except OSError as exc:

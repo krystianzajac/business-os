@@ -7,6 +7,18 @@
 3. **"Pause" means `heavy_run.py --stop --who NAME --why TEXT`** (or `--hold`, which lets the running job finish), not a message: agents read messages late and go on starting runs. It reports STOPPED only on the runner's own word; BUSY and UNKNOWN are not stopped, and an idle stop says only that no run record is open: a job somebody accepted may still be alive. `--release` ends the hold.
 4. **What a run or a crash leaves is shown and never removed by a program.** A run that did not record its end (a crash, or a group that couldn't be confirmed ended) refuses every later run, with its id, path and size, until somebody who looked gives `heavy_run.py --accept RUNID --who NAME`. That closes the record; it deletes nothing and signals nothing. The folder stays, is named at every start and counts against the ceiling; an accepted leftover whose size can't be read (locked, over 100 deep, a disk mounted inside, not a folder) refuses every start, which names what it saw; whoever wants it gone looks (a disk may be mounted inside, a job may still be alive) and removes it by hand.
 
+## Heavy jobs: one per account, in arrival order
+
+Each job takes a numbered ticket in `~/.playbook-heavy/queue/` and holds a lock on it while it waits or runs; it starts only when no earlier ticket is alive, so a later job never overtakes an earlier one. A dead waiter or holder gives up its place at once. `--wait-minutes` is one deadline for the whole wait; a turn that comes after it is given back and refused (BUSY, 75). A waiter names the holder (`held by project NAME, process PID, since TIME`) and calls a live holder past `--max-minutes` and two minutes' grace OVERDUE; it never signals or takes over a live holder. `--accept` never ends the one-job guarantee: a job still alive is marked accepted and later starts wait for its end. The runner records the one-minute load average at each end of a hold and says `LOAD ROSE` or `LOAD UNKNOWN`: a signal to look, not proof.
+
+Every project that runs as the same OS account shares one store and one queue, `~/.playbook-heavy`, from the account's own home folder. Another OS account has its own queue; jobs of different accounts are not ordered against each other. To opt in:
+
+1. Run every heavy job (full suite, browser lane, build, mutation, fuzz) through the script, never beside it: `python3 -I PATH/TO/heavy_run.py -- COMMAND ...`. A job started any other way is not in the queue and is not counted.
+2. **Synthetic load is a heavy job.** CPU burners, stress loops and parallel copies of a suite, started to measure how tests behave under load, go through the queue like a full suite. One script per queue hold: the script that holds the ticket starts the load generator in the job's own process group (no `setsid`, `nohup` or `disown`), and a trap on exit kills it and waits for it to end (`trap 'kill $BURNER; wait $BURNER' EXIT`), so no generator outlives its ticket.
+3. Set `PLAYBOOK_HEAVY_PROJECT` to a short project name, so waiters see whose job holds the lane.
+4. Keep `--max-minutes` at the longest honest run, so that a hung job frees the lane.
+5. Use the same script version in every project of the account. A v6.11 runner still respects the lock, but takes no ticket, so it can start ahead of queued jobs.
+
 ## Where copies end
 
 Copies are ordered all over this playbook; this is where they end. Remove a worktree or checkout with `git worktree remove PATH` (it refuses uncommitted work: look before forcing). What `heavy_run.py` left: point 4 above. Don't remove by variable, wildcard or age, and never remove what this session can't show it made: list it for the owner.
@@ -16,7 +28,7 @@ Copies are ordered all over this playbook; this is where they end. Remove a work
 | Worktree, branch checkout | One per task, in one folder named in the setup record, with the task and owner in its name | Implementer at task close; lead at session end and at resume |
 | Verification checkout | One per verifier: the next frozen SHA is checked out in it, and checked to be clean and exact. Text and code only: media, datasets and build output are never copied into it | Verifier at PASS/FAIL, if no further round is due; otherwise at task close |
 | Dependencies | Shared, or cloned copy-on-write (`cp -c` on APFS, `cp --reflink=always` on Btrfs/XFS) from one install per lockfile hash; never installed once per copy. An untrusted candidate never writes to the shared install | Lead when no open task uses that lockfile |
-| Heavy jobs (suite, browser, build, mutation, fuzz) | Only through `heavy_run.py`: one per account, own folder, floor, ceiling and time limit. A stopped, refused or unknown job is not a PASS | The runner when the run ends; after a crash a person or the lead, by hand, after looking |
+| Heavy jobs (suite, browser, build, mutation, fuzz, synthetic load) | Only through `heavy_run.py`: one per account, in arrival order, own folder, floor, ceiling and time limit. A stopped, refused or unknown job is not a PASS | The runner when the run ends; after a crash a person or the lead, by hand, after looking |
 | Mutation and breakage runs | Copy only the files under test, never the tree | The runner |
 | Screenshots, videos, traces, logs | Last run only, plus what a finding or release record cites; the record itself is kept | Whoever starts the next run |
 | Xcode `DerivedData` | Named per task (`-derivedDataPath`) inside the worktree; the default folder is keyed by path, so it outlives the worktree | With the worktree |

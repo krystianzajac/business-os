@@ -1,0 +1,18 @@
+{
+  "settings_keys": ["$schema", "hooks", "permissions"],
+  "env_keys": [],
+  "guarded_events": ["PreToolUse"],
+  "guards": [
+    {
+      "event": "PreToolUse",
+      "matcher": "Bash|Read|Write|Edit|MultiEdit|Grep|Glob",
+      "handler": {
+        "type": "command",
+        "command": "python3",
+        "args": ["${CLAUDE_PROJECT_DIR}/tools/playbook/pretool_guard.py"]
+      },
+      "max_timeout": 10,
+      "deny_probe": {"tool_name": "Bash", "tool_input": {"command": "git reset --hard HEAD"}}
+    }
+  ]
+}

@@ -128,7 +128,7 @@ class ContentAndContract(Fixture):
         self.assertIn("NOTHING TO VERIFY gtm-1.3-candidate", out)
 
     def test_a_pin_stated_differently_in_the_package_is_refused(self):
-        p = self.tmp / "playbooks/finance/COMMON_PIN.md"
+        p = self.tmp / "candidates/finance/COMMON_PIN.md"
         p.write_text(p.read_text(encoding="utf-8").replace("c3586548", "00000000"), encoding="utf-8")
         self.assertFails("COMMON_PIN.md does not state the pinned contract digest", "finance")
 
@@ -140,14 +140,14 @@ class ContentAndContract(Fixture):
             extra.unlink()
 
     def test_a_missing_or_changed_file_is_refused(self):
-        base = self.tmp / "playbooks/customer-experience"
+        base = self.tmp / "candidates/customer-experience"
         (base / "ROUTES.md").write_text("changed\n", encoding="utf-8")
         self.assertFails("ROUTES.md does not match its manifest hash", "customer-experience")
         (base / "CORE_RULES.md").unlink()
         self.assertFails("listed file CORE_RULES.md is missing", "customer-experience")
 
     def test_a_symlink_is_refused(self):
-        base = self.tmp / "playbooks/operations"
+        base = self.tmp / "candidates/operations"
         (base / "link.md").symlink_to(base / "CORE_RULES.md")
         self.assertFails("symlink link.md is not allowed", "operations")
 
@@ -158,7 +158,7 @@ class QualityPackageCheck(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="quality-"))
         self.pkg = self.tmp / "quality-management"
-        shutil.copytree(ROOT / "playbooks/quality-management", self.pkg)
+        shutil.copytree(ROOT / "candidates/quality-management", self.pkg)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

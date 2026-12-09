@@ -1,4 +1,4 @@
-"""Runs the Coding v6.12 candidate's heavy_run tests (playbooks/coding-candidate-6.12/CONTROL/tests) with the repository tests.
+"""Runs the Coding v6.12 candidate's heavy_run tests (candidates/coding-6.12/CONTROL/tests) with the repository tests.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
 """
@@ -8,7 +8,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-TESTS = Path(__file__).resolve().parent.parent / "playbooks" / "coding-candidate-6.12" / "CONTROL" / "tests"
+TESTS = Path(__file__).resolve().parent.parent / "candidates" / "coding-6.12" / "CONTROL" / "tests"
 
 
 def load_tests(loader: unittest.TestLoader, standard: unittest.TestSuite, pattern: str | None) -> unittest.TestSuite:

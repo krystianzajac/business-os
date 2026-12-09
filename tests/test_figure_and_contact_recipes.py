@@ -84,7 +84,7 @@ class ContactEvidence(unittest.TestCase):
 
     def test_index_and_finance_r10_agree(self):
         index = (ROOT / "recipes" / "README.md").read_text(encoding="utf-8")
-        routes = (ROOT / "playbooks" / "finance" / "ROUTES.md").read_text(encoding="utf-8")
+        routes = (ROOT / "candidates" / "finance" / "ROUTES.md").read_text(encoding="utf-8")
         self.assertIn("a contacted stage on the sent message, a replied stage on the party's incoming reply", index)
         self.assertIn("a contacted stage needs the outgoing message read back from the sent folder, and a replied stage needs the party's incoming reply", routes)
         for t in (index, routes):
@@ -96,7 +96,7 @@ class FinanceRegistry(unittest.TestCase):
     def test_finance_declares_the_recipes_its_rules_link(self):
         pk = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]}
         declared = pk["finance"].get("recipes", [])
-        finance = ROOT / "playbooks" / "finance"
+        finance = ROOT / "candidates" / "finance"
         linked = set(re.findall(r"\(\.\./\.\./recipes/([a-z0-9-]+)/RECIPE\.md\)",
                                 (finance / "CORE_RULES.md").read_text(encoding="utf-8") + (finance / "ROUTES.md").read_text(encoding="utf-8")))
         self.assertEqual(linked, {"label-financial-figures", "verify-contact-and-pipeline-history"})

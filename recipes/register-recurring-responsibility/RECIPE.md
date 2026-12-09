@@ -1,4 +1,4 @@
-# Recipe: register a recurring responsibility
+# Recipe: register a recurring responsibility (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

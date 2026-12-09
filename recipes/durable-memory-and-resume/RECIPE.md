@@ -1,4 +1,4 @@
-# Recipe: durable memory and resume for any function
+# Recipe: durable memory and resume for any function (v0.2.0-rc.1)
 
 | Field | Value |
 |---|---|

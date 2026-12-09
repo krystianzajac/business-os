@@ -579,6 +579,12 @@ class RecipeCheckIsOn(Fixture):
 
 
 class PackageControls(Fixture):
+    def setUp(self):
+        super().setUp()
+        # The copy is not a git checkout; SourceControls proves the source check on a real one.
+        patcher = mock.patch.object(package_release, "check_source", return_value=[])
+        patcher.start(); self.addCleanup(patcher.stop)
+
     def package(self, pkg, *extra):
         out = self.tmp / "out"
         if not any(a.startswith("--commit") for a in extra):
@@ -713,6 +719,55 @@ class PackageControls(Fixture):
             (code, out), _ = self.package("gtm", "--expect-version", v)
             self.assertEqual(code, 1, (v, out))
 
+    def test_a_failed_build_leaves_no_zip_or_checksum_behind(self):
+        # B32: a ZIP that fails its own re-check, and a .sha256 from an earlier run, are both removed.
+        (code, out), outdir = self.package("gtm")
+        self.assertEqual(code, 0, out)
+        z = outdir / "Universal-GTM-Playbook-v1.2.zip"; s = outdir / "Universal-GTM-Playbook-v1.2.zip.sha256"
+        self.assertTrue(z.exists() and s.exists())
+        with mock.patch.object(package_release, "verify_zip", return_value=["simulated failure"]):
+            (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(z.exists(), out); self.assertFalse(s.exists(), out)
+        # An earlier failure (here a tampered tree) also leaves no stale output of the same asset.
+        self.assertEqual(self.package("gtm")[0][0], 0)
+        p = self.tmp / "playbooks/gtm/START_HERE.md"; p.write_bytes(p.read_bytes() + b" ")
+        (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(z.exists(), out); self.assertFalse(s.exists(), out)
+
+    def test_a_record_for_another_version_never_reaches_the_zip(self):
+        # Codex review 2026-12-09, item 7: build the real package with a stale record listed in its manifest
+        # (pin and count updated, as a maintainer would) and inspect the outcome, not the source.
+        cases = (("REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
+                 ("EVIDENCE.md", "# Acceptance evidence for v0.9.0\n"),
+                 ("notes/WHOLE_SYSTEM_REVIEW.md", "# Review of v1.2\n\nReviewed: coding 1.2\n\nBased on v1.1.\n"))
+        for rel, body in cases:
+            with self.subTest(rel=rel):
+                base = self.tmp / "playbooks/gtm"; f = base / rel; f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(body, encoding="utf-8")
+                man = base / "SHA256SUMS.txt"; keep_man = man.read_text(encoding="utf-8")
+                rows = sorted(keep_man.splitlines() + [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {rel}"], key=lambda l: l.split("  ", 1)[1])
+                man.write_text("\n".join(rows) + "\n", encoding="utf-8")
+                inv = self.tmp / "releases.json"; keep_inv = inv.read_text(encoding="utf-8"); data = json.loads(keep_inv)
+                pkg = next(p for p in data["packages"] if p["id"] == "gtm")
+                pkg["manifest_sha256"] = hashlib.sha256(man.read_bytes()).hexdigest(); pkg["file_count"] += 1
+                inv.write_text(json.dumps(data), encoding="utf-8")
+                self.assertEqual(validate.check_package(self.tmp, pkg), [])  # the package itself is consistent
+                (code, out), outdir = self.package("gtm")
+                self.assertEqual(code, 1, out)
+                self.assertIn(rel, out)
+                self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists(), out)
+                f.unlink(); man.write_text(keep_man, encoding="utf-8"); inv.write_text(keep_inv, encoding="utf-8")
+        (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 0, out)
+
+    def test_the_docstring_does_not_promise_identical_bytes_across_zlib_builds(self):
+        # B31: the bytes are the same for the same commit, Python and zlib; the manifest proves content.
+        doc = package_release.__doc__
+        self.assertIn("zlib", doc)
+        self.assertNotIn("always yields the same bytes", doc)
+
     def test_unknown_package_is_rejected(self):
         (code, out), _ = self.package("finance")
         self.assertEqual(code, 2, out)
@@ -745,6 +800,8 @@ class VerifyZipControls(Fixture):
 
     def setUp(self):
         super().setUp()
+        patcher = mock.patch.object(package_release, "check_source", return_value=[])
+        patcher.start(); self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
         code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
         self.assertEqual(code, 0, out)
@@ -801,6 +858,59 @@ class VerifyZipControls(Fixture):
 
         errs = self.rebuild(edit=edit)
         self.assertTrue(any("packed manifest does not match" in e for e in errs), errs)
+
+
+class SourceControls(unittest.TestCase):
+    """B30: the archive is built only from a clean checkout whose HEAD is the --commit it names."""
+
+    ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.tmp), *args], check=True, capture_output=True, text=True, env={**os.environ, **self.ENV}).stdout.strip()
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="pb-source-"))
+        for name in ("releases.json", "design-kit", "LICENSE", "LICENSING.md", "LICENSES"):
+            src = ROOT / name
+            shutil.copytree(src, self.tmp / name) if src.is_dir() else shutil.copy2(src, self.tmp / name)
+        (self.tmp / "README.md").write_text("x\n")
+        self.git("init", "-q"); self.git("add", "-A"); self.git("commit", "-q", "-m", "c")
+        self.head = self.git("rev-parse", "HEAD")
+        self.patch = mock.patch.dict(os.environ, self.ENV); self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop(); shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def build(self, commit=None):
+        return run(package_release.main, ["design-kit", "--root", str(self.tmp), "--out", str(Path(tempfile.mkdtemp(dir=self.tmp.parent))), "--commit", commit or self.head])
+
+    def test_a_clean_checkout_at_the_commit_builds(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "README.md").write_text("changed outside the package\n")
+        self.assertEqual(self.build()[0], 0)
+
+    def test_another_commit_is_refused(self):
+        code, out = self.build("f" * 40)
+        self.assertEqual(code, 1, out)
+        self.assertIn("is not the checked-out HEAD", out)
+
+    def test_changes_in_the_package_or_licence_files_are_refused(self):
+        for rel, mode in (("design-kit/README.md", "edit"), ("design-kit/EXTRA.md", "new"), ("LICENSE", "edit"), ("LICENSES/Apache-2.0.txt", "edit"), ("releases.json", "edit")):
+            with self.subTest(rel=rel):
+                p = self.tmp / rel; keep = p.read_bytes() if p.exists() else None
+                p.write_bytes((keep or b"") + b"\n")
+                code, out = self.build()
+                self.assertEqual(code, 1, out)
+                self.assertIn("uncommitted or untracked changes", out)
+                p.write_bytes(keep) if keep is not None else p.unlink()
+
+    def test_no_git_checkout_is_refused(self):
+        shutil.rmtree(self.tmp / ".git")
+        code, out = self.build()
+        self.assertEqual(code, 2, out)
+        self.assertIn("cannot confirm the source", out)
 
 
 def validate_inventory(root):

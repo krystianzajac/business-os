@@ -1,4 +1,4 @@
-# Recipe: monitor public reviews and reply
+# Recipe: monitor public reviews and reply (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

@@ -82,7 +82,7 @@ class Feed(Repo):
 
     def test_new_entry_for_a_tree_change_passes(self):
         t2 = self.change_tree()
-        self.feed(entry(2, t2), entry(1, self.t1))
+        self.feed(entry(2, t2, version="1.0.0"), entry(1, self.t1))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
@@ -100,7 +100,7 @@ class Feed(Repo):
         self.assertFails("already on the base was edited")
 
     def test_same_version_status_change_as_a_new_entry_passes(self):
-        self.feed(entry(2, self.t1, status="Not ready"), entry(1, self.t1))
+        self.feed(entry(2, self.t1, status="Not ready", version="1.0.0"), entry(1, self.t1))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
@@ -129,6 +129,27 @@ class Feed(Repo):
         self.feed(entry(2, self.t1[:12]), entry(1, self.t1))
         self.assertFails("Tree")
 
+    # Codex review 2026-12-09, item 4: a new entry's Version is MAJOR.MINOR.PATCH (core/VERSIONING.md);
+    # only entries already on the base keep a pre-rule build number.
+    def test_a_new_entry_needs_a_full_version(self):
+        for v in ("14", "2", "1.0", ".".join("1000"), "01.0.0", "1.0.0-rc.0", "1.0.0-beta"):
+            with self.subTest(v=v):
+                self.feed(entry(2, self.t1, status="Not ready", version=v), entry(1, self.t1))
+                code, out = self.check()
+                self.assertEqual(code, 1, out)
+                self.assertIn("Version", out)
+        for v in ("1.0.0", "0.13.1", "1.0.0-rc.2"):
+            with self.subTest(v=v):
+                self.feed(entry(2, self.t1, status="Not ready", version=v), entry(1, self.t1))
+                code, out = self.check()
+                self.assertEqual(code, 0, out)
+
+    def test_a_pre_rule_build_number_on_the_base_is_kept(self):
+        # The base fixture's entry says "1", like the real feed's "13": it stays valid while unchanged.
+        self.assertIn("- **Version:** 1\n", (self.tmp / "blueprints/UPDATES.md").read_text())
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
     def test_unknown_status_fails(self):
         self.feed(entry(2, self.t1, status="Ready"), entry(1, self.t1))
         self.assertFails("Status 'Ready' is not valid")
@@ -149,7 +170,7 @@ class Feed(Repo):
 
     def test_removed_folder_withdrawn_by_a_new_not_ready_entry_passes(self):
         shutil.rmtree(self.tmp / "blueprints/demo")
-        self.feed(entry(2, self.t1, status="Not ready"), entry(1, self.t1))
+        self.feed(entry(2, self.t1, status="Not ready", version="1.0.0"), entry(1, self.t1))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
@@ -166,7 +187,7 @@ class Feed(Repo):
         self.base = self.commit()
         (self.tmp / "blueprints/demo").mkdir()
         (self.tmp / "blueprints/demo/START-HERE.md").write_text("v1\n")
-        self.feed(entry(1, self.tree()))
+        self.feed(entry(1, self.tree(), version="1.0.0"))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 

@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0 candidate
+# Validation and acceptance v1.0.0-rc.1 (candidate)
 
 ## Actual evidence
 2026-11-28, author-led. PACKAGE: inventory, manifest, JSON parse of CONFIG.example.json (all routes disabled, external actions false) and a Unicode scan for U+2013 and U+2014 run in the authoring environment; no clean ZIP extraction test. POLICY_MODEL: 25/25 synthetic cases pass with `node policy_model.js`; spot mutation checks (disabling the automatic-decision, goalpost, probe-evidence, stale-pack, surveillance, concentration and rebaseline guards) each made at least one case fail. It is a serial in-memory example with plain-object fixtures. It does not model authentication, real identities, concurrency, record tampering, jurisdiction rules, fairness statistics, appeal handling or IT revocation. A fixture `verifier` string is not an independent identity. AGENT_ACCEPTANCE and LIVE_INTEGRATION: not executed; blocked pending installation and approved sandbox. All live routes disabled.

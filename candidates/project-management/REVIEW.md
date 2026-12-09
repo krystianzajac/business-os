@@ -1,4 +1,7 @@
 # Adversarial review v1.0.0-rc.1 (candidate)
+
+Reviewed: project-management 1.0.0-rc.1
+
 Author-led five perspectives: experienced PM, sceptical CFO, customer, security/risk and small-business operator. No independent reviewer invoked. Findings incorporated into candidate; independent review remains required.
 | Finding | Severity | Disposition / fix | Verification and residual |
 |---|---|---|---|

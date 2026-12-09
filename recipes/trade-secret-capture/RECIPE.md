@@ -1,4 +1,4 @@
-# Recipe: capture and protect trade secrets
+# Recipe: capture and protect trade secrets (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

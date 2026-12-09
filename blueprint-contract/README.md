@@ -1,4 +1,4 @@
-# Blueprints: the contract (v0alpha1)
+# Blueprints: the contract v0.1.0-rc.1 (API v0alpha1)
 
 | Field | Value |
 |---|---|

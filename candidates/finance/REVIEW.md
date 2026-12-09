@@ -1,5 +1,7 @@
 # Adversarial review v1.0.0-rc.1 (candidate)
 
+Reviewed: finance 1.0.0-rc.1
+
 Author-led, 27 November 2026. No separately invoked independent model or practitioner; these are deliberately hostile perspectives applied by the author, not third-party assurance. Review target: v1.0 candidate design on isolated branch; exact final revision and status in draft PR. Findings tracked to design fixes and test evidence; real agent/live verification remains open. Before authoring, challenged premise that all finance work should be autonomous, that a bank or ledger should be replaced, and that fundraising deserves permanent staff. Adopted pooled roles, optional fundraising, read/draft immediate, independently controlled posting, human release, no parallel ledger.
 
 | ID / perspective / severity | Attack or failure | Disposition and fix | Verification and residual |

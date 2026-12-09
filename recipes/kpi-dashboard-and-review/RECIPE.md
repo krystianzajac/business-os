@@ -1,4 +1,4 @@
-# Recipe: keep a KPI dashboard and review it
+# Recipe: keep a KPI dashboard and review it (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

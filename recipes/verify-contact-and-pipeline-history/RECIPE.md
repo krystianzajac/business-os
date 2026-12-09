@@ -1,4 +1,4 @@
-# Recipe: verify contact and pipeline history
+# Recipe: verify contact and pipeline history (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

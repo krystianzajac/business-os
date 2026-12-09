@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0 candidate
+# Validation and acceptance v1.0.0-rc.1 (candidate)
 
 ## Status: one-signer route
 The one-signer route (AGENTS/human-roles.md, Minimum human cover) remains disabled (`one_signer_route.enabled` false, caps, period and reconciliation deadline zero) pending independent review of the bounded design added on 2026-11-29 in response to an independent assurance finding (priority 1: unbounded single-signer payments), and a real trial that exercises payment lines through it. The first Finance templates acceptance trial exercised no payment lines. P37-P51 are synthetic model cases only, not acceptance evidence.

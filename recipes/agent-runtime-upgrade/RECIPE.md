@@ -1,4 +1,4 @@
-# Recipe: upgrade a long-lived agent's runtime and prove it came back
+# Recipe: upgrade a long-lived agent's runtime and prove it came back (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

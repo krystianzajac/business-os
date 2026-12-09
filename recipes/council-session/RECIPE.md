@@ -1,4 +1,4 @@
-# Recipe: convene and run a manual advisory council
+# Recipe: convene and run a manual advisory council (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

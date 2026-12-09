@@ -1,4 +1,4 @@
-# Recipe: run a lead agent with a standing team
+# Recipe: run a lead agent with a standing team (v0.5.0-rc.1)
 
 | Field | Value |
 |---|---|

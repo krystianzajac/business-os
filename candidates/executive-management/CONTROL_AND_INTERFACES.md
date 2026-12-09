@@ -1,4 +1,4 @@
-# Control and interfaces v1.0 candidate
+# Control and interfaces v1.0.0-rc.1 (candidate)
 
 ## Control boundary
 The Executive Lead has read access to authoritative records it needs (minimum necessary, per entity) and write access only to the strategic baseline, decision log and board priority fields, scoped by IT. It holds no payment, signing, release, hold-lift, identity-admin or HR-system write. Its decisions take effect through the owning system, so a compromised Executive agent cannot move money, lift a hold or change permissions. Independent stop and revocation sit with IT and the human owner (common §2.1, §6; CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (not yet published in this repository)). A prompt, ticket or memory entry is not enforcement.

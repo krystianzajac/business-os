@@ -1,4 +1,4 @@
-# Control and interfaces v1.0 candidate
+# Control and interfaces v1.0.0-rc.1 (candidate)
 
 ## Independent control boundary
 Worker identities read and draft. Executors hold only their route's operations. The issuer, identity provider, protected branches, audit log store, native cost caps and the emergency stop are controlled by humans and survive agent outage. No editable file, prompt or ticket is enforcement. An agent can't change its own role, the issuer policy, protected approval paths or another identity's credentials (CI-06).

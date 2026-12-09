@@ -1,4 +1,4 @@
-# Recipe: merge an independently verified frozen commit
+# Recipe: merge an independently verified frozen commit (v0.3.0-rc.1)
 
 | Field | Value |
 |---|---|

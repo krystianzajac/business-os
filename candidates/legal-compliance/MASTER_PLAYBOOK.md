@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 
 ## Scope
 Contract intake, drafting, review, clause comparison and negotiation preparation; obligations, notices, renewals and terminations; third-party and vendor terms; licensing, IP and publication; corporate records, filings and board materials (company secretarial support); regulatory monitoring and the policy register; data protection coordination; incident reporting determinations; disputes, claims, insurance, legal holds and external counsel; employment-law coordination with People; due diligence. Jurisdiction is private configuration, verified at deployment by a qualified person.

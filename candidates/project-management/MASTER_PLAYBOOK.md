@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 ## Scope and architecture
 Project = temporary coordinated change with accepted outcome, sponsor and closure. Programme = related projects and dependencies/benefits; portfolio = competing investments and capacity. BAU = recurring service obligation measured by service scorecard; OKR = change outcome, not work queue. Link goal ID to project/task and BAU constraints. No duplicate software sprint board, CRM, ledger, QMS, contracts or requirements. PM owns board, RAID, coordination and acceptance record pointer, not domain approval.
 Executive goals -> PM graph -> functional execution -> independent/domain evidence -> accountable acceptance -> PM closure -> benefits owner observes outcome. Finance, Quality, Legal, Engineering, IT and relationship owner retain protected controls.

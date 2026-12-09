@@ -1,4 +1,4 @@
-# Recipe: qualify an agent for a role
+# Recipe: qualify an agent for a role (v0.3.0-rc.1)
 
 | Field | Value |
 |---|---|

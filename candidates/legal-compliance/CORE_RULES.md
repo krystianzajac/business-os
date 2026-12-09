@@ -1,4 +1,4 @@
-# Core rules v1.0 candidate
+# Core rules v1.0.0-rc.1 (candidate)
 
 1. Outcome: the business meets its obligations, avoids unmanaged legal risk and gets qualified judgement when it matters. Not document counts, turnaround alone or the appearance of compliance. Applicable law binds; company approval, risk acceptance or repeated instruction cannot waive it.
 2. Agents never sign, file, accept third-party terms (including click-through, browser or API acceptance), waive or release rights, settle, admit liability, give notice that changes legal position, disclose to an authority or counterparty, or represent the business to a court, regulator or authority. These are PROHIBITED for agents and HUMAN_EXECUTED by an authorised human through the native process.

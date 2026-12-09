@@ -1,5 +1,7 @@
 # Adversarial review v1.0.0-rc.1 (candidate)
 
+Reviewed: executive-management 1.0.0-rc.1
+
 Author-led, 28 November 2026. This is not an independent review: no separate model, agent or practitioner was invoked. The author applied hostile perspectives (experienced executive, sceptical CFO, affected employee or customer, security reviewer, small-business operator). Independent central review is still required.
 
 Brief challenge before drafting: rejected a standing executive agent team (weekly loop plus shared DA is enough for most), a new strategy tool or dashboard (use the board and existing records), and any Executive override right (the obvious super-agent failure).

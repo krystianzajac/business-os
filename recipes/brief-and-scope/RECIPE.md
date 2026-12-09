@@ -1,4 +1,4 @@
-# Recipe: turn a request into a confirmed brief, and a spec when the work needs one
+# Recipe: turn a request into a confirmed brief, and a spec when the work needs one (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

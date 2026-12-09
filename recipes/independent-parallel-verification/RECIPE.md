@@ -1,4 +1,4 @@
-# Recipe: independent verification of a frozen commit
+# Recipe: independent verification of a frozen commit (v0.2.0-rc.1)
 
 | Field | Value |
 |---|---|

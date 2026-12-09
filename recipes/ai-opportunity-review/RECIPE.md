@@ -1,4 +1,4 @@
-# Recipe: review AI opportunities in a function
+# Recipe: review AI opportunities in a function (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

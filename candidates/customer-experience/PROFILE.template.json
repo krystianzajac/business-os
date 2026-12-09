@@ -1,7 +1,7 @@
 {
-  "version": "1.0-candidate",
+  "version": "1.0.0-rc.1",
   "common": {
-    "version": "0.2-candidate",
+    "version": "0.2.0-rc.1",
     "commit": "revision 2026-11-30"
   },
   "entity": null,

@@ -1,5 +1,7 @@
 # Adversarial review v1.0.0-rc.1 (candidate)
 
+Reviewed: it-cybersecurity 1.0.0-rc.1
+
 Author-led, 28 November 2026. No separate model, agent or practitioner was invoked. The perspectives below are hostile readings by the author, not independent assurance.
 
 Before drafting we challenged the brief: does IT need a standing agent team (no, a shared capability with pooled specialists); should containment be fully human (no, privilege-reducing actions on IT-issued agent identities can be standing, everything else can't); should we build an inventory or identity store (no, use existing ones); should host isolation be mandatory (K-2 says recommended; we require it for consequential routes in the default config and raise the question upstream).

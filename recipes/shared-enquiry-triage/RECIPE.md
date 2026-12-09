@@ -1,4 +1,4 @@
-# Recipe: triage a shared enquiry queue
+# Recipe: triage a shared enquiry queue (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

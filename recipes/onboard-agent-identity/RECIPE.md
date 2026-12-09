@@ -1,4 +1,4 @@
-# Recipe: onboard an agent identity
+# Recipe: onboard an agent identity (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

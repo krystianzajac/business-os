@@ -321,6 +321,7 @@
       "path": "candidates/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.json",
+      "manifest_sha256": "b380db75d6378b7a96c3d56ea4b8bb4743790e9d277635a64c418ae85e42b285",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -339,6 +340,7 @@
       "path": "candidates/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "f6509f83470c2df8c27fdadcbd857716bfe5911e304a5d09f654d295e8ff156e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -357,6 +359,7 @@
       "path": "candidates/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "db0238249213e2f04f98bb826a147357e78b44426cc8c887515697e3f0b35efc",
       "requires": [],
       "recipes": [
         "label-financial-figures",
@@ -379,6 +382,7 @@
       "path": "candidates/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "2e5206d25610e7229286eced5958d938ff24aec96b673036ce499943ef1d95ae",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -401,6 +405,7 @@
       "path": "candidates/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "dbaf5ad952e54ff1cec6ccc72d77e3775e9643511b80f612f95047ebeb5160a0",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -419,6 +424,7 @@
       "path": "candidates/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "9878cb9ccc50a2df4bd9f9a28debdaeadc764b82cff1865d2167210478fe4cdb",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -437,6 +443,7 @@
       "path": "candidates/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "14864401a3376d89631dd2945b4f90b51da314066579238a2c9e3773bf6a4ed8",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -455,6 +462,7 @@
       "path": "candidates/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "dea364924bc24a3fdcae78c98686b2eb57b200832eeef80794191b7df878c730",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -473,6 +481,7 @@
       "path": "candidates/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "7f43829b528c188a156322950172d502a6fac1bce0b6ea710f08585610fa6052",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

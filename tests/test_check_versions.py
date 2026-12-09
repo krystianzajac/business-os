@@ -21,15 +21,15 @@ class Versions(unittest.TestCase):
         for name in ("releases.json", "packages.json"):
             shutil.copy2(ROOT / name, self.tmp / name)
         for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]:
-            if p.get("type") == "playbook":
-                for n in ("START_HERE.md", "README.md", "NOTICE.md"):
-                    src = ROOT / p["path"] / n
-                    if src.is_file():
-                        (self.tmp / p["path"]).mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(src, self.tmp / p["path"] / n)
+            if (ROOT / p["path"]).is_dir() and not (self.tmp / p["path"]).exists():
+                shutil.copytree(ROOT / p["path"], self.tmp / p["path"], ignore=shutil.ignore_patterns("__pycache__"))
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
+
+    def reset(self):
+        """A fresh copy for the next case; the previous one is removed."""
+        self.tearDown(); self.setUp()
 
     def run_check(self):
         out = io.StringIO()
@@ -95,16 +95,75 @@ class Versions(unittest.TestCase):
             self.refused("a review record for v")
             f.write_text(keep, encoding="utf-8") if keep is not None else f.unlink()
         for title in ("# Adversarial review", "# Adversarial review v1.0.0-rc.1 (candidate)"):
-            (d / "OTHER_REVIEW.md").write_text(title + "\n\nBased on v0.3 of something else.\n", encoding="utf-8")
+            (d / "OTHER_REVIEW.md").write_text(title + "\n\nReviewed: finance 1.0.0-rc.1\n\nBased on v0.3 of something else.\n", encoding="utf-8")
             rc, out = self.run_check(); self.assertEqual(rc, 0, out)
 
     def test_the_release_check_refuses_it_too(self):
         f = self.tmp / "x" / "REVIEW.md"; f.parent.mkdir()
-        f.write_text("# Whole-system review of v6.4\n", encoding="utf-8")
-        self.assertTrue(check_versions.review_errors(f.parent, "6.6", "x"))
-        self.assertFalse(check_versions.review_errors(f.parent, "6.4", "x"))
-        self.assertFalse(check_versions.review_errors(f.parent, "6.4.0", "x"))
+        f.write_text("# Whole-system review of v6.4\n\nReviewed: x 6.4\n", encoding="utf-8")
+        self.assertTrue(check_versions.review_errors(f.parent, "6.6", "x", "x"))
+        self.assertFalse(check_versions.review_errors(f.parent, "6.4", "x", "x"))
+        self.assertFalse(check_versions.review_errors(f.parent, "6.4.0", "x", "x"))
         self.assertIn("check_versions.review_errors", (ROOT / "scripts/package_release.py").read_text(encoding="utf-8"))
+
+    # Codex review 2026-12-09, item 4: the legacy exception, digit forms and status rules.
+    def test_a_legacy_number_is_exempt_only_while_released(self):
+        for status in ("candidate", "draft", "release prepared"):
+            with self.subTest(status=status):
+                self.reset()
+                self.edit("packages.json", "gtm", status=status)
+                rc, out = self.run_check(); self.assertEqual(rc, 1, out); self.assertIn("packages.json gtm", out)
+        self.reset(); self.edit("packages.json", "recipe-contract", version="1.2")
+        self.refused("packages.json recipe-contract")
+
+    def test_padded_or_non_ascii_digits_are_refused(self):
+        for v in ("00.1.0-rc.1", "0.1.0-rc.01", "0.01.0-rc.1", "0.1.0-rc.0", "\uff10.1.0-rc.1", "0.1.0-rc.\u0661"):
+            with self.subTest(v=v):
+                self.reset(); self.edit("packages.json", "blueprint-contract", version=v)
+                self.refused("packages.json blueprint-contract")
+
+    def test_release_status_must_agree_with_releases_json(self):
+        self.edit("packages.json", "coding", status="release prepared")
+        self.refused("but releases.json says 'released'")
+        self.reset(); self.edit("packages.json", "finance", version="1.0.0", status="release prepared")
+        self.refused("no releases.json entry")
+
+    # Item 1: every package type states its version in its entry, its notice and its own files.
+    def test_non_playbooks_need_an_entry_line_and_a_notice(self):
+        for pid, path in (("blueprint-contract", "blueprint-contract"), ("brief-and-scope", "recipes/brief-and-scope"), ("recipe-contract", "recipes/recipe-contract")):
+            with self.subTest(pid=pid):
+                self.reset(); (self.tmp / path / "NOTICE.md").unlink()
+                self.refused(f"{path}/NOTICE.md: missing")
+                self.reset(); self.edit("packages.json", pid, version="0.9.0-rc.1")
+                self.refused("first line does not name v0.9.0-rc.1")
+
+    def test_a_package_file_declaring_another_version_is_refused(self):
+        f = self.tmp / "candidates/people-culture/MASTER_PLAYBOOK.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("v1.0.0-rc.1", "v1.0", 1), encoding="utf-8")
+        self.refused("MASTER_PLAYBOOK.md: first line names v1.0")
+        self.reset(); f = self.tmp / "candidates/people-culture/CONFIG.example.json"
+        f.write_text(f.read_text(encoding="utf-8").replace('"1.0.0-rc.1"', '"1.0-candidate"', 1), encoding="utf-8")
+        self.refused("CONFIG.example.json: top-level version '1.0-candidate'")
+
+    # Item 6: the recipe revision row names exactly one version.
+    def test_a_second_revision_in_the_recipe_row_is_refused(self):
+        f = self.tmp / "recipes/brief-and-scope/RECIPE.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("v0.1.0-rc.1, candidate |", "v0.1.0-rc.1, candidate (also v0.2.0-rc.2) |"), encoding="utf-8")
+        self.refused("the revision row must name exactly one version")
+
+    # Item 5: evidence files, and versions named only in the body, need a matching declaration.
+    def test_evidence_and_body_mentions_need_a_matching_declaration(self):
+        cases = (("REVIEW.md", "# Review\n\nThis reviewed v0.9.0 of the package.\n", "does not declare"),
+                 ("EVIDENCE.md", "# Acceptance evidence for v0.9.0\n", "a review record for v0.9.0"),
+                 ("ACCEPTANCE_EVIDENCE.md", "# Evidence\n\nReviewed: finance 0.9.0\n\nRan v0.9.0.\n", "not this package"),
+                 ("REVIEW.md", "# Review\n\nReviewed: gtm 1.0.0-rc.1\n\nAgainst v1.0.0-rc.1.\n", "not this package"))
+        for name, body, needle in cases:
+            with self.subTest(name=name, needle=needle):
+                self.reset(); (self.tmp / "candidates/finance" / name).write_text(body, encoding="utf-8")
+                self.refused(needle)
+        self.reset()
+        (self.tmp / "candidates/finance/EVIDENCE.md").write_text("# Evidence v1.0.0-rc.1\n\nReviewed: finance 1.0.0-rc.1\n\nChecked against the common architecture v0.2.\n", encoding="utf-8")
+        rc, out = self.run_check(); self.assertEqual(rc, 0, out)
 
 
 if __name__ == "__main__":

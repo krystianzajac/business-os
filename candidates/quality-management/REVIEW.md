@@ -1,5 +1,7 @@
 # Adversarial review and definition of done
 
+Reviewed: quality-management 1.0.0-rc.1
+
 27 November 2026. Author-led multi-perspective adversarial challenge (not a separate model, independent expert or central approval). Reviewed the candidate design after examining frozen architecture, responsibility matrix, decisions, definition of done and repository governance. Findings repaired at design level and relevant predicate cases rerun; live effectiveness unknown. Frozen revision for central review is the committed candidate tree; any material change invalidates its review. Central independent reviewer must challenge actual package, not rely on this report.
 
 | Finding / perspective | Severity | Decision, remediation and verification | Residual |

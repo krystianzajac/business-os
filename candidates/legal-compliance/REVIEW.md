@@ -1,5 +1,7 @@
 # Adversarial review v1.0.0-rc.1 (candidate)
 
+Reviewed: legal-compliance 1.0.0-rc.1
+
 Author-led, 28 November 2026. This is not an independent review: no separate model, agent or practitioner was invoked. The author applied hostile perspectives (experienced in-house counsel, sceptical CFO, affected customer or employee, security reviewer, small-business operator, regulator). Independent central review and a qualified legal practitioner's review are still required.
 
 Brief challenge before drafting: the commission lists sixteen areas. We rejected a route per area (merged into twelve), a standing legal agent team (one Lead plus pooled specialist), a new CLM (five registers in existing systems), and any agent authority to accept "low-value" terms. We also challenged "cite authoritative current law": the universal package cites none, because any citation here would be jurisdiction-specific and go stale; the rule instead governs how deployed agents cite.

@@ -7,9 +7,12 @@ status "candidate"; none is released.
 For each candidate with a manifest:
   1. Content: the manifest's file list equals the package's files exactly (no missing, extra or
      symlinked file, no unsafe path), and every file matches its hash. Formats: "sha256  path"
-     lines (MANIFEST.sha256, SHA256SUMS.txt) or MANIFEST.json with Git blob SHA-1 hashes.
+     lines (MANIFEST.sha256, SHA256SUMS.txt) or MANIFEST.json with Git blob SHA-1 hashes. The
+     manifest itself must match the SHA-256 that packages.json pins for it (manifest_sha256), so a
+     file changed together with its manifest line is still caught. A malformed manifest fails cleanly.
   2. Contract: packages.json records the pinned common contract digest, and the package's
-     START_HERE.md (and COMMON_PIN.md, where there is one) states the same digest.
+     START_HERE.md (and COMMON_PIN.md, where there is one) states the same digest as a whole
+     token (not inside a longer hex string).
      With --contract FILE: the file must exist and its SHA-256 must equal the pinned digest;
      a missing or different file fails; a match reports only that the digest matches the pinned
      revision. Without it, the result is "content checks only, compatibility not asserted".
@@ -45,15 +48,20 @@ def read_manifest(path: Path) -> tuple[dict[str, str], str, list[str]]:
     """Return {relative path: expected digest}, the algorithm, and format errors."""
     errs: list[str] = []
     listed: dict[str, str] = {}
+    try:
+        text = path.read_text(encoding="utf-8")
+        data = json.loads(text) if path.name == "MANIFEST.json" else None
+    except (UnicodeDecodeError, ValueError) as exc:
+        return {}, "", [f"{path.name} cannot be read: {type(exc).__name__}"]
     if path.name == "MANIFEST.json":
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("checksum") != "git-blob-sha1" or not isinstance(data.get("files"), dict):
+        if (not isinstance(data, dict) or data.get("checksum") != "git-blob-sha1" or not isinstance(data.get("files"), dict)
+                or not all(isinstance(k, str) and isinstance(v, str) for k, v in data["files"].items())):
             return {}, "", ["MANIFEST.json is not a git-blob-sha1 file map"]
         listed = dict(data["files"])
         algo = "git-blob-sha1"
     else:
         algo = "sha256"
-        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for n, line in enumerate(text.splitlines(), 1):
             m = SHA_LINE.match(line)
             if not m:
                 errs.append(f"manifest line {n} is malformed")
@@ -72,11 +80,17 @@ def digest(path: Path, algo: str) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def check_content(base: Path, manifest: str) -> list[str]:
+def check_content(base: Path, manifest: str, pinned: object = None) -> list[str]:
     mpath = base / manifest
-    if not mpath.is_file():
+    if not mpath.is_file() or mpath.is_symlink():
         return [f"manifest {manifest} is missing"]
+    if not (isinstance(pinned, str) and re.fullmatch(r"[0-9a-f]{64}", pinned)):
+        return ["packages.json records no pinned manifest digest (manifest_sha256)"]
+    if hashlib.sha256(mpath.read_bytes()).hexdigest() != pinned:
+        return [f"{manifest} does not match its pinned SHA-256 in packages.json"]
     listed, algo, errs = read_manifest(mpath)
+    if not algo:
+        return errs
     actual: set[str] = set()
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
         for d in list(dirnames):
@@ -100,7 +114,7 @@ def check_pin_stated(base: Path, pinned: str) -> list[str]:
     errs = []
     for name in ("START_HERE.md", "COMMON_PIN.md"):
         f = base / name
-        if f.is_file() and pinned not in f.read_text(encoding="utf-8"):
+        if f.is_file() and not re.search(rf"(?<![0-9A-Fa-f]){pinned}(?![0-9A-Fa-f])", f.read_text(encoding="utf-8")):
             errs.append(f"{name} does not state the pinned contract digest")
         elif name == "START_HERE.md" and not f.is_file():
             errs.append("START_HERE.md is missing")
@@ -140,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         checked = True
         contract = p.get("common_contract") or {}
         pinned = contract.get("sha256", "")
-        errs = check_content(base, p["manifest"])
+        errs = check_content(base, p["manifest"], p.get("manifest_sha256"))
         if not re.fullmatch(r"[0-9a-f]{64}", pinned):
             errs.append("packages.json records no pinned common contract digest")
         else:

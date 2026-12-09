@@ -1,5 +1,7 @@
 # Adversarial review v1.0.0-rc.1 (candidate)
 
+Reviewed: people-culture 1.0.0-rc.1
+
 Author-led, 28 November 2026. No separately invoked model, practitioner or vendor reviewed this package; these are hostile perspectives applied by the author, not independent assurance. Before drafting I challenged whether People needs a standing agent team (no: one pooled capability), whether agents should be evaluated like employees (no: different rights, different record class, but the same discipline of fixed criteria and fair evidence), and whether role changes need a committee (no: one human decision on one frozen, independently verified pack).
 
 | ID, perspective, severity | Attack or failure | Disposition and fix | Verification and residual |

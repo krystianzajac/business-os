@@ -4,7 +4,9 @@
 Standard library only. The archive holds the package directory exactly as
 committed (manifest included) under its original top-level folder name, so it
 unpacks the same way as the source release. Entries are sorted and timestamped
-deterministically, so the same commit always yields the same bytes. The ZIP's
+deterministically, so the same commit built with the same Python and zlib gives the
+same bytes; another zlib may compress differently, which changes the ZIP's hash but
+not its content. The ZIP's
 own hash differs from the original source archive, whose packer used other
 timestamps; content integrity is proved by the package's internal manifest,
 which this script re-checks inside the finished ZIP.
@@ -14,8 +16,12 @@ licence material and the source identification, none of them in the manifest:
 LICENSE (CC BY-SA 4.0), LICENSING.md, LICENSES/Apache-2.0.txt when the package
 holds software, and SOURCE.txt (package, version, tag, public repository,
 exact commit, which files are under which licence, and an attribution line).
-The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions), so the
-same commit always yields the same bytes.
+The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions) and must be the
+checked-out HEAD, with no uncommitted or untracked change in the package folder, the
+licence files or releases.json: so the package and the licence material added beside it
+are exactly that commit's, although only the package is in its manifest.
+
+On any failure after the build starts, neither <asset>.zip nor <asset>.zip.sha256 is left.
 
 Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X]
 Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the archive
@@ -33,6 +39,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -45,6 +52,27 @@ FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 # Executable software, scripts and tests: Apache-2.0 (LICENSING.md). Every other file: CC BY-SA 4.0.
 SOFTWARE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".sh", ".yml", ".yaml"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
+
+
+def check_source(root: Path, commit: str, paths: list[str]) -> list[str]:
+    """The archive's files must be the named commit's: HEAD is that commit, and nothing it packs is changed."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout
+    try:
+        head = git("rev-parse", "--verify", "HEAD").strip()
+        dirty = git("status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--", *paths)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SourceUnknown(f"cannot confirm the source: {root} is not a git checkout git can read ({type(exc).__name__})")
+    if head != commit:
+        return [f"--commit {commit} is not the checked-out HEAD {head}"]
+    if dirty.strip():
+        return ["uncommitted or untracked changes in what the archive packs: "
+                + ", ".join(sorted({l[3:] for l in dirty.splitlines()}))]
+    return []
+
+
+class SourceUnknown(Exception):
+    pass
 
 
 def full_version(v: str) -> str:
@@ -202,13 +230,26 @@ def main(argv: list[str] | None = None) -> int:
     if not re.fullmatch(r"https://\S+", repository):
         print("FAIL releases.json has no public repository address")
         return 2
-    # The notice check reads the manifest, so it runs only once the package itself has passed.
-    errs = validate.check_package(root, pkg) or check_notice(root, pkg) or check_versions.review_errors(root / pkg["path"], pkg["version"], pkg["path"])
+    out = args.out if args.out.is_absolute() else root / args.out
+    target = out / asset_name(pkg)
+    checksum = out / f"{target.name}.sha256"
+    for stale in (target, checksum):
+        stale.unlink(missing_ok=True)
+    try:
+        errs = check_source(root, args.commit, [pkg["path"], "LICENSE", "LICENSING.md", "LICENSES", "releases.json"])
+    except SourceUnknown as exc:
+        print(f"FAIL {exc}")
+        return 2
     if errs:
         for e in errs:
             print(f"FAIL {e}")
         return 1
-    out = args.out if args.out.is_absolute() else root / args.out
+    # The notice check reads the manifest, so it runs only once the package itself has passed.
+    errs = validate.check_package(root, pkg) or check_notice(root, pkg) or check_versions.review_errors(root / pkg["path"], pkg["version"], pkg["path"], pkg["id"])
+    if errs:
+        for e in errs:
+            print(f"FAIL {e}")
+        return 1
     try:
         added = release_files(root, pkg, repository, args.commit)
     except OSError as exc:
@@ -218,14 +259,19 @@ def main(argv: list[str] | None = None) -> int:
     if clash:
         print(f"FAIL the package already holds {clash}; the release files would overwrite it")
         return 1
-    target = build(root, pkg, out, added)
-    errs = verify_zip(target, pkg, added)
+    try:
+        target = build(root, pkg, out, added)
+        errs = verify_zip(target, pkg, added)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
     if errs:
+        target.unlink(missing_ok=True)
         for e in errs:
             print(f"FAIL {e}")
         return 1
     digest = validate.sha256_file(target)
-    (out / f"{target.name}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+    checksum.write_text(f"{digest}  {target.name}\n", encoding="utf-8")
     print(f"PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
     return 0
 

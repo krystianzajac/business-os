@@ -1,4 +1,4 @@
-# Recipe: verb and object
+# Recipe: verb and object (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|

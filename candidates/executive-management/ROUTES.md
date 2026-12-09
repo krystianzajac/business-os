@@ -1,4 +1,4 @@
-# Executive routes v1.0 candidate
+# Executive routes v1.0.0-rc.1 (candidate)
 
 Every route: verify identity, epoch, baseline revision and authority -> read authoritative sources -> classify against the baseline -> prepare -> DA challenge if E2/E3 -> freeze the pack -> rightful decision -> write the decision record -> handoff with acknowledgement -> verify downstream effect. All routes are disabled by this document. Missing evidence holds the affected item with owner and due date.
 

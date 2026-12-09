@@ -25,15 +25,30 @@ class PageKeepsItsChanges(unittest.TestCase):
             self.assertIn(heading, self.text)
 
     def test_harness_facts(self) -> None:
-        self.assertIn('set `"onFailure": "block"` on a `command`, `http`, or `mcp_tool` hook. Requires Claude Code '
-                      'v2.1.295 or later.', self.text)
+        self.assertIn("v2.1.295 or later for `command` and `http` hooks, and v2.1.328 or later for `mcp_tool` hooks",
+                      self.text)
         self.assertIn("`onFailure` does not catch a hook that exits 0.", self.text)
+        self.assertIn("Claude Code reads `disableAllHooks` after settings precedence", self.text)
+        self.assertIn("It cannot turn off managed hooks", self.text)
+        self.assertIn("for `PreToolUse` guards run as `command` hooks on macOS and Linux", self.text)
         self.assertIn("https://code.claude.com/docs/en/hooks", self.text)
 
-    def test_recovery_is_a_person_at_a_shell(self) -> None:
-        self.assertIn("a person with a shell on the machine that runs the session", self.text)
-        self.assertIn("`claude --settings '{\"disableAllHooks\": true}'`", self.text)
+    def test_gate_is_not_the_reference_test(self) -> None:
+        self.assertIn("**The deployment gate (CI).** A required check runs `hook_settings_selftest.py` from the base "
+                      "branch", self.text)
+        self.assertIn("**The reference tests** in this candidate only show", self.text)
+        self.assertIn("**Static checks first, and nothing starts if any fails.**", self.text)
+        self.assertIn("**PASS needs a complete record for every pinned guard.**", self.text)
+
+    def test_recovery_route_and_owners(self) -> None:
+        self.assertIn("names one maintenance route that a person controls and agents cannot use", self.text)
+        self.assertIn("**Managed policy has its own owner.**", self.text)
+        self.assertIn("repair the guard or its settings by hand from the maintenance route", self.text)
+        self.assertIn("`claude --settings '{\"disableAllHooks\": true}'`. Close that session", self.text)
         self.assertIn("Never write `disableAllHooks` into a settings file to recover", self.text)
+        self.assertIn("In that ordinary session, check that one harmless denied call is denied and one harmless "
+                      "allowed call is allowed.", self.text)
+        self.assertIn("**Keep it supervised until it is observed.**", self.text)
 
     def test_candidate_grants_nothing(self) -> None:
         self.assertIn("**Candidate: not released, not certified.**", self.text)
@@ -47,6 +62,6 @@ def load_tests(loader: unittest.TestLoader, standard: unittest.TestSuite, patter
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     suite.addTests(loader.loadTestsFromModule(module))
-    if suite.countTestCases() < 30:
+    if suite.countTestCases() < 50:
         raise ImportError("the candidate's hook self-test tests were not found in %s" % TESTS)
     return suite

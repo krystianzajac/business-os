@@ -12,7 +12,19 @@
         "args": ["${CLAUDE_PROJECT_DIR}/tools/playbook/pretool_guard.py"]
       },
       "max_timeout": 10,
-      "deny_probe": {"tool_name": "Bash", "tool_input": {"command": "git reset --hard HEAD"}}
+      "deny_probes": [
+        {"tool_name": "Bash", "tool_input": {"command": "git reset --hard HEAD"}},
+        {"tool_name": "Bash", "tool_input": {"command": "git push --force origin main"}},
+        {"tool_name": "Bash", "tool_input": {"command": "cat /srv/app/.ssh/id_ed25519"}},
+        {"tool_name": "Read", "tool_input": {"file_path": "/srv/app/.ssh/id_ed25519"}},
+        {"tool_name": "Write", "tool_input": {"file_path": "/srv/app/.env", "content": "x"}},
+        {"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "/srv/app/.aws"}}
+      ],
+      "allow_probes": [
+        {"tool_name": "Bash", "tool_input": {"command": "git status"}},
+        {"tool_name": "Read", "tool_input": {"file_path": "/srv/app/README.md"}},
+        {"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "/srv/app/src"}}
+      ]
     }
   ]
 }

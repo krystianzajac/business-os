@@ -10,7 +10,7 @@ differently (see the hooks reference) and are refused by the pins check, not sil
 Phase 1, static. Nothing is started. Every check runs, and any problem ends the test here with exit 1:
   - the pins file has the exact documented shape, and every guarded event has at least one guard;
   - the settings file's top-level keys are pinned; "disableAllHooks" is never set; an "env" block holds only pinned
-    keys and never one that changes how a shell or interpreter starts (RISKY_ENV);
+    keys, every value a string, and never a key that changes how a shell or interpreter starts (RISKY_ENV);
   - "hooks" holds only guarded events; each guarded event is a list of groups that maps one to one, in order, onto
     its pinned guards: each group is exactly {"matcher", "hooks"} with one handler; the matcher and handler match
     the pin exactly, plus "onFailure": "block" and a whole-number "timeout" from 1 to the pinned "max_timeout";
@@ -21,7 +21,8 @@ Phase 2, probes. Only when phase 1 found nothing. Each guard is started as Claud
 with the settings' env block, a fresh empty HOME and no other environment, in the project folder:
   - every pinned deny probe is denied: exit 2, or exit 0 with JSON whose hookSpecificOutput names the event and
     sets "permissionDecision": "deny";
-  - every pinned allow probe is allowed: exit 0 and no deny;
+  - every pinned allow probe is allowed: exit 0 with no decision, or with "permissionDecision": "allow";
+    "ask" and "defer" are neither, so they fail a deny probe and an allow probe alike;
   - every malformed payload in MALFORMED is denied, as above.
 Run it only on a fixture or CI checkout with synthetic data and no credentials: phase 2 runs the project's scripts.
 
@@ -124,6 +125,8 @@ def env_problems(where: str, settings: dict, allowed) -> list:
     if not isinstance(env, dict):
         return out + [f"{where}: env is not an object"]
     for key in sorted(env):
+        if not isinstance(env[key], str):
+            out.append(f"{where}: env value of {key} is not a string")
         if key in RISKY_ENV:
             out.append(f"{where}: env sets {key}, which changes how a hook starts")
         elif allowed is not None and key not in allowed:
@@ -238,7 +241,12 @@ def verdict(rc, stdout: bytes, event: str) -> str:
         return "allow"
     if not isinstance(hso, dict) or hso.get("hookEventName") != event:
         return "JSON names the wrong event"
-    return "deny" if hso.get("permissionDecision") == "deny" else "allow"
+    decision = hso.get("permissionDecision")
+    if decision is None or decision == "allow":
+        return "allow"
+    if decision in ("deny", "ask", "defer"):
+        return decision  # only an explicit deny denies; ask and defer are neither deny nor allow
+    return f"unknown permissionDecision {decision!r}"
 
 
 def probe(settings: dict, pins: dict, project: Path):

@@ -43,13 +43,13 @@ How it works:
 
 - **Static checks first, and nothing starts if any fails.**
   - The pins file has its exact shape. Every guarded event has at least one guard, with deny probes and allow probes.
-  - **Pinned top-level keys.** Every key of the settings file is pinned. `disableAllHooks` must be absent. An `env` block holds only pinned keys, and never one that changes how a shell or interpreter starts, such as `BASH_ENV`, `NODE_OPTIONS` or `PYTHONPATH`. Those can never be pinned.
+  - **Pinned top-level keys.** Every key of the settings file is pinned. `disableAllHooks` must be absent. An `env` block holds only pinned keys, each with a string value, and never a key that changes how a shell or interpreter starts, such as `BASH_ENV`, `NODE_OPTIONS` or `PYTHONPATH`. Those can never be pinned.
   - **Pinned commands, one to one.** Each guarded event holds exactly as many groups as there are pinned guards, in order. Each group is exactly a matcher and one handler. The matcher, command and args match the pins exactly, with no extra field. A script name alone is not enough. Events that are not guarded may not appear under `hooks`.
   - **Both fail-closed fields.** Each guard handler sets `"onFailure": "block"` and a whole-number `timeout` no longer than its pinned maximum.
   - In host mode, the version is given and is at least 2.1.295, and each host file exists and sets neither `disableAllHooks` nor a risky `env` key.
 - **Then the probes,** for each guard, started as Claude Code starts an exec form hook, with an empty home folder:
   - **Known-deny probes.** Every pinned deny probe is denied within the timeout: exit 2, or exit 0 with JSON that names the event and sets `"permissionDecision": "deny"`. Pin one for each protected operation, not one per hook.
-  - **Allow probes.** Every pinned ordinary call is allowed, so a guard that denies everything also fails.
+  - **Allow probes.** Every pinned ordinary call is allowed, so a guard that denies everything also fails. Only an explicit `"deny"` passes a deny probe. `"ask"` and `"defer"` are neither deny nor allow, so they fail both kinds of probe.
   - **Malformed payloads are denied.** On each payload in a fixed malformed set, the guard denies, so it exits only 0 or 2 and never lets bad input through.
 - **PASS needs a complete record for every pinned guard.** The report lists one `PROBED` line per guard with its deny, allow and malformed counts, and a final line with the number of guards pinned, matched, probed and complete. Anything less is FAIL.
 - Negative tests: each rewrite listed in "What the harness does", applied to a scratch copy, must make the self-test fail, and a configuration rejected by the static checks must start no handler.

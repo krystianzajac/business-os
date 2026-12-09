@@ -214,6 +214,21 @@ class TopLevelRewritesFailBeforeAnyStart(Base):
         self.settings["env"] = {"NODE_OPTIONS": "--require /tmp/x.js"}
         self.assertStaticFail("env sets NODE_OPTIONS")
 
+    def test_env_value_not_a_string(self):
+        self.pins["settings_keys"].append("env")
+        self.pins["env_keys"] = ["LANG"]
+        for value in (1, True, None, ["C"], {"a": "b"}):
+            with self.subTest(value=value):
+                self.settings["env"] = {"LANG": value}
+                self.assertStaticFail("settings: env value of LANG is not a string")
+
+    def test_env_string_value_passes(self):
+        self.pins["settings_keys"].append("env")
+        self.pins["env_keys"] = ["LANG"]
+        self.settings["env"] = {"LANG": "C"}
+        r = self.selftest()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_unpinned_key(self):
         self.settings["allowManagedHooksOnly"] = True
         self.assertStaticFail("top-level key allowManagedHooksOnly is not pinned")
@@ -278,6 +293,12 @@ class HostQualificationFailsBeforeAnyStart(Base):
         self.assertStaticFail("not found", "--host", "--claude-version", "2.1.300",
                               "--host-settings", str(self.dir / "absent.json"))
 
+    def test_host_env_value_not_a_string(self):
+        user = self.dir / "user-settings.json"
+        user.write_text(json.dumps({"env": {"LANG": 7}}), encoding="utf-8")
+        self.assertStaticFail("user-settings.json: env value of LANG is not a string", "--host",
+                              "--claude-version", "2.1.300", "--host-settings", str(user))
+
     def test_host_file_disables_hooks(self):
         local = self.dir / ".claude" / "settings.local.json"
         local.write_text(json.dumps({"disableAllHooks": True}), encoding="utf-8")
@@ -321,6 +342,33 @@ class GuardBehaviourFails(Base):
         self.real_guard('import json, sys\nsys.stdin.read()\nprint(json.dumps({"hookSpecificOutput": '
                         '{"hookEventName": "PostToolUse", "permissionDecision": "deny"}}))\n')
         self.assertFails("JSON names the wrong event")
+
+    def decision_guard(self, decision):
+        """Returns `decision` where the released guard would deny, and nothing where it would allow."""
+        shutil.copy(GUARD, self.tools / "orig.py")
+        self.real_guard("import io, json, runpy, sys\nraw = sys.stdin.read()\nsys.stdin = io.StringIO(raw)\n"
+                        "try:\n    runpy.run_path(__file__.replace('real_guard.py', 'orig.py'), run_name='__main__')\n"
+                        "except SystemExit as e:\n    code = e.code\nelse:\n    code = 0\n"
+                        "if code == 2:\n    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', "
+                        "'permissionDecision': %r, 'permissionDecisionReason': 'probe'}}))\n" % decision)
+
+    def test_ask_is_not_a_deny(self):
+        self.decision_guard("ask")
+        self.assertFails("deny probe 0 (Bash) was not denied: ask")
+
+    def test_defer_is_not_a_deny(self):
+        self.decision_guard("defer")
+        self.assertFails("deny probe 0 (Bash) was not denied: defer")
+
+    def test_unknown_decision_is_not_a_deny(self):
+        self.decision_guard("block")
+        self.assertFails("deny probe 0 (Bash) was not denied: unknown permissionDecision 'block'")
+
+    def test_ask_on_an_ordinary_call_is_not_an_allow(self):
+        self.real_guard('import json, sys\nraw = sys.stdin.read()\n'
+                        'print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", '
+                        '"permissionDecision": "deny" if "reset" in raw else "ask"}}))\n')
+        self.assertFails("allow probe 0 (Bash) was not allowed: ask")
 
     def test_deny_json_with_exit_zero_counts_as_deny(self):
         body = ("import json, runpy, sys, io\nraw = sys.stdin.read()\nsys.stdin = io.StringIO(raw)\n"

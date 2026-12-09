@@ -256,6 +256,7 @@ class Store:
         if not self.take(self.counter, left_of(deadline)):
             raise End(REFUSED, 'BUSY: the queue stayed locked until the wait limit; not starting')
         try:
+            self.sweep_drafts()
             names = [n for n in os.listdir(self.queue) if TICKET.match(n)]
             draft = '.new-' + os.urandom(8).hex()
             fd = os.open(draft, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.queue)
@@ -266,6 +267,24 @@ class Store:
         finally:
             fcntl.flock(self.counter, fcntl.LOCK_UN)
         return self.ticket
+
+    def sweep_drafts(self):
+        """Drafts are made and renamed under the queue lock, which the caller holds: one nobody has locked
+        belonged to a process that died before renaming it, and goes."""
+        for name in os.listdir(self.queue):
+            if not name.startswith('.new-'):
+                continue
+            try:
+                fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.queue)
+            except OSError:
+                continue
+            try:
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                os.unlink(name, dir_fd=self.queue)
+            except (BlockingIOError, FileNotFoundError):
+                pass
+            finally:
+                os.close(fd)
 
     def ahead(self, deadline=None):
         """The live tickets before this one, or None when the queue stayed locked until the deadline.

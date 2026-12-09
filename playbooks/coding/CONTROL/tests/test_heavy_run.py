@@ -347,7 +347,8 @@ class Exits(Base):
 
     def test_it_deletes_one_thing(self):
         source = SCRIPT.read_text()                     # its folder; its closed record; the hold somebody lifts; entries of its folder;
-        self.assertEqual((source.count('os.rmdir('), source.count('os.unlink(')), (2, 6))   # its own ticket; a ticket nobody holds; its own holder record
+        self.assertEqual((source.count('os.rmdir('), source.count('os.unlink(')), (2, 7))   # its own ticket; a ticket nobody holds; its own holder record;
+        # a draft ticket nobody holds (B37: left by a process that died before renaming it)
         self.assertEqual(source.count('empty('), 3)     # defined, called for the folder, calling itself
 
     def test_a_suite_that_unlocks_what_it_locked_is_unaffected(self):

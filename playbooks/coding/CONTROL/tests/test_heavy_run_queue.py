@@ -299,6 +299,24 @@ class Queue(base.Base):
         self.assertEqual(other.ahead(), [])
         other.leave()
 
+    def test_a_crashed_draft_is_swept_and_a_live_one_kept(self):
+        # B37: a process that died between creating its draft ticket and renaming it leaves .new-<hex>.
+        store = self.store()
+        store.enqueue(); store.leave()
+        q = self.root / 'queue'
+        for n in range(3):
+            (q / ('.new-%016x' % n)).write_bytes(b'')
+        live = os.open(q / '.new-ffffffffffffffff', os.O_RDWR | os.O_CREAT, 0o600)
+        fcntl.flock(live, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            other = self.store()
+            other.enqueue()
+            left = sorted(n for n in os.listdir(q) if n.startswith('.new-'))
+            self.assertEqual(left, ['.new-ffffffffffffffff'])
+            other.leave()
+        finally:
+            os.close(live)
+
     def test_one_store_for_every_project_of_the_account(self):
         import pwd
         seen = []

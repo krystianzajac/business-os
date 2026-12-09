@@ -16,7 +16,7 @@
       "id": "coding",
       "type": "playbook",
       "version": "6.12.0",
-      "status": "released",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",

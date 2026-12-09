@@ -127,6 +127,14 @@ class ContentAndContract(Fixture):
         self.assertEqual(rc, 0, out)
         self.assertIn("NOTHING TO VERIFY gtm-1.3-candidate", out)
 
+    def test_a_registered_candidate_with_no_folder_fails(self):
+        p = next(p for p in CANDIDATES if "manifest" not in p)
+        shutil.rmtree(self.tmp / p["path"])
+        rc, out = run(self.tmp, "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn(f"FAIL {p['id']}: folder {p['path']} is missing", out)
+        self.assertNotIn(f"NOTHING TO VERIFY {p['id']}", out)
+
     def test_a_pin_stated_differently_in_the_package_is_refused(self):
         p = self.tmp / "candidates/finance/COMMON_PIN.md"
         p.write_text(p.read_text(encoding="utf-8").replace("c3586548", "00000000"), encoding="utf-8")

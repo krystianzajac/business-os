@@ -2,11 +2,11 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## GTM playbook v1.3 (prepared, not yet published)
+## GTM playbook v1.3.0 (prepared, not yet published)
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
-| Universal GTM playbook | 1.3 | `gtm-v1.3` | 77 |
+| Universal GTM playbook | 1.3.0 | `gtm-v1.3.0` | 77 |
 
 Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Release notes and the published asset hash are added when the maintainer publishes the release.
 

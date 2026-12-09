@@ -8,7 +8,7 @@ Evidence level for every row: **SPECIFIED** (document comparison), except where 
 
 | Package | Pins core v0.1? | Bundled core identical to canonical? | Overall |
 |---|---|---|---|
-| Universal GTM v1.3 (and v1.2) | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
+| Universal GTM v1.3.0 (and v1.2) | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
 | Coding v6.10 | No | Not bundled | Not migrated; compatible vocabulary in places, gaps listed below |
 | Design kit v1.0 | Carries a copy | Yes (checked in CI) | Aligned |
 
@@ -16,7 +16,7 @@ Canonical core SHA-256: `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033e
 
 ## Universal GTM v1.2
 
-GTM v1.3 adds practitioner templates only; its common contract pin, bundled copy and adapter are unchanged, so every finding below holds for v1.3.
+GTM v1.3.0 adds practitioner templates only; its common contract pin, bundled copy and adapter are unchanged, so every finding below holds for v1.3.0.
 
 | Core section | GTM v1.2 | Finding |
 |---|---|---|

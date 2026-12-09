@@ -1,6 +1,6 @@
 # Practitioner templates
 
-Added in GTM v1.3: 17 practitioner templates, beside the operational records in this folder (RECORDS.md, CROSS_FUNCTIONAL_HANDOVER.md). Later template-only changes ship as patch releases. They implement the playbook's authority, risk tiers, claims and brand controls; they never grant authority. Filled-in templates belong in the business's own workspace, never inside the installed package. Where a template produces something customer-facing or a public claim, the playbook's approval rules apply.
+Added in GTM v1.3.0: 17 practitioner templates, beside the operational records in this folder (RECORDS.md, CROSS_FUNCTIONAL_HANDOVER.md). Later template-only changes ship as patch releases. They implement the playbook's authority, risk tiers, claims and brand controls; they never grant authority. Filled-in templates belong in the business's own workspace, never inside the installed package. Where a template produces something customer-facing or a public claim, the playbook's approval rules apply.
 
 ## Task to template
 

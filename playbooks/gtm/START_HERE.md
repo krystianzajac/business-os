@@ -1,6 +1,8 @@
-# Universal GTM Playbook v1.3
+# Universal GTM Playbook v1.3.0
 
-GTM playbook v1.3, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v1.3.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
 
 9 December 2026 | Practitioner templates release | Adoption-ready design, not operational authorisation
 

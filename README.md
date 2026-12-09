@@ -49,12 +49,12 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below. GTM v1.3 is prepared for release and not yet published.
+Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below. GTM v1.3.0 is prepared for release and not yet published.
 
 | Function | Status | Start here |
 |---|---|---|
 | Coding (software delivery) | [Released 5 December 2026, v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) | [playbooks/coding](playbooks/coding/START_HERE.md) |
-| Go-to-market (GTM) | [Released 5 December 2026, v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); v1.3 (adds 17 practitioner templates) prepared, not yet published | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
+| Go-to-market (GTM) | [Released 5 December 2026, v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); v1.3.0 (adds 17 practitioner templates) prepared, not yet published | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
 ### Candidate
@@ -95,7 +95,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 |---|---|---|---|
 | Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
 | Coding playbook | v6.11 | `playbooks/coding/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
-| GTM playbook | v1.3 | `playbooks/gtm/` | Release prepared, not yet published; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), without its review records; pins common contract v0.1 |
+| GTM playbook | v1.3.0 | `playbooks/gtm/` | Release prepared, not yet published; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2), without its review records; pins common contract v0.1 |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 
 Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, tag, release date and link, the published ZIP's name and SHA-256, its manifest's pinned SHA-256 and its file count. Release notes: [CHANGELOG.md](CHANGELOG.md). Changing a pin is a reviewed release change.

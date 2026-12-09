@@ -94,6 +94,13 @@ Run, from this folder: `python3 -I -m unittest discover -s CONTROL/tests -p 'tes
 - The probes show that the pinned payloads are denied or allowed. They do not show that every bad call is denied.
 - It cannot stop anyone with a shell as the same account from starting a session with hooks off.
 
+## Release preconditions
+
+This stays a candidate until both are done and recorded:
+
+- live host qualification on a real host: the installed version, every settings source, and one harmless allowed and one harmless denied call recorded through the harness;
+- one observed recovery drill along the named maintenance route.
+
 ## Success and rollback
 
 Success: in a month of work, no guard change merges while any listed rewrite would pass, and the recovery has been walked through once by the owner. Rollback: drop the `onFailure` field, which returns the harness default of fail open, and the self-test row. Nothing else depends on them.

@@ -55,6 +55,10 @@ From an adopter's report: agents that share one scratch folder each write only i
 
 Success: no report in a month records an overwritten or missing scratch file from another agent. Rollback: remove these lines; nothing else depends on them.
 
+## Scouting before implementation (proposed)
+
+[SCOUTING.md](SCOUTING.md) proposes one Build step for Coding v6.12, from a contributor's suggestion: scouting. Before a T1 or T2 change that touches more than one module or is ambiguous, the Scout, read-only and in a fresh context, writes the scout brief ([TEMPLATES/SCOUT_BRIEF.md](TEMPLATES/SCOUT_BRIEF.md), [AGENTS/scout.md](AGENTS/scout.md)), one page built at an exact SHA; the implementer checks it against the code before coding; T3 skips it. The scout brief feeds the tier decision and the reviewer's coverage check. It links to the rules that already cover small context and model choice rather than restating them. It is a measured trial, kept or reverted by rework rounds, time to accepted change and cost. An optional read-only helper, `CONTROL/scripts/list_test_collaborators.py`, lists test collaborators, with tests.
+
 ## Using GitHub (proposed new section)
 
 [GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.12: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part holds two adopters' answers, generalised, and a TODO for more. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.

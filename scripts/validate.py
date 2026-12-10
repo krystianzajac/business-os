@@ -56,7 +56,7 @@ SECRET_PATTERNS = {
         # reference), or bare with a letter and a digit (so code such as os.environ[...] and placeholders such as
         # $VAR are not credentials).
         r"(?i)(?<![a-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*"
-        r"(?:['\"](?!\$\{?[A-Za-z_][A-Za-z0-9_]*\}?['\"])[^'\"\s]{8,}['\"]|(?=[\w./+=-]*[a-z])(?=[\w./+=-]*\d)[\w./+=-]{8,}(?![^\s,;]))"
+        r"(?:['\"](?!\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})['\"])[^'\"\s]{8,}['\"]|(?=[\w./+=-]*[a-z])(?=[\w./+=-]*\d)[\w./+=-]{8,}(?![^\s,;]))"
     ),
 }
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")

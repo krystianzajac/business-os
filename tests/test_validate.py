@@ -302,6 +302,12 @@ class ScanControls(Fixture):
             self.plant(line)
             self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
 
+    def test_an_unmatched_brace_gets_no_variable_exemption(self):
+        # Codex final recheck on ops PR 206: only $NAME or ${NAME} is a whole-variable reference.
+        for line in ('password="' + "${SERVICE_PASSWORD" + '"', 'password="' + "$SERVICE_PASSWORD}" + '"'):
+            self.plant(line)
+            self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
+
     def test_b27_short_home_names_and_an_address_ending_a_sentence_are_found(self):
         for path in ("/Users/" + "kz/notes.txt", "/home/" + "alexsmith and more", "C:\\Users\\" + "alexsmith."):
             self.plant("see " + path)

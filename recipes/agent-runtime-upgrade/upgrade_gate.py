@@ -356,9 +356,12 @@ def verifier(v: dict, stop_at: object) -> list[str]:
     return errs
 
 
-def read_back(r: dict, started_at: object, expected: dict) -> list[str]:
-    """R5: completion is a fresh reading of the live system."""
+def read_back(r: dict, started_at: object, expected: dict, selected: object = None) -> list[str]:
+    """R5: completion is a fresh reading of the live system, against the version the migration selected."""
     errs = []
+    want = expected.get("runtime_version")
+    if reading_error("runtime_version", want) or reading_error("runtime_version", selected) or want != selected:
+        errs.append(f"R5 the expected runtime_version {want!r} is not the version the migration selected ({selected!r})")
     begin, proc = _time(started_at), _time(r.get("process_start_time"))
     if not (begin and proc and proc > begin):
         errs.append("R5 the running process did not start after the upgrade began")
@@ -394,7 +397,8 @@ def evaluate(rec: dict) -> list[str]:
         ("R4", lambda: checkpoint(part("checkpoint"), rec.get("install_path"))),
         ("R3", lambda: migration_gate(part("migration"))),
         ("R6", lambda: verifier(part("verifier"), rec.get("old_process_stopped_at"))),
-        ("R5", lambda: read_back(part("read_back"), rec.get("upgrade_started_at"), part("expected"))),
+        ("R5", lambda: read_back(part("read_back"), rec.get("upgrade_started_at"), part("expected"),
+                                 part("migration").get("selected_runtime_version"))),
     )
     errs: list[str] = []
     for label, stage in stages:

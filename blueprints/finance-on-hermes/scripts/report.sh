@@ -142,10 +142,13 @@ if python3 -I "$K/bundlecheck.py" "$NEW" "$DENY" "$(echo $need | tr ' ' ',')"; t
   # Scanned again where it is offered, read-only once more: what is offered is exactly what passed.
   dg=$(python3 -I "$K/bundlecheck.py" "$OUT" "$DENY" "$(echo $need | tr ' ' ',')" | sed -n 's/^DIGEST //p') && [ -n "$dg" ] \
     || { chmod -R u+w "$OUT"; rm -rf "$OUT"; stop "the bundle failed its second scan after the move and was deleted; nothing is offered"; }
-  cat "$OUT/versions.txt" "$OUT/results.txt"
-  # The hand-off: every file is rehashed now against the SHA256SUMS the scan read, so the receipt names that.
-  [ "$(shasum -a 256 "$OUT/SHA256SUMS" | cut -c1-64)" = "$dg" ] && (cd "$OUT" && shasum -a 256 -c SHA256SUMS > /dev/null) \
+  # The hand-off, before anything is shown or offered: SHA256SUMS is the one the scan read, the folder holds
+  # exactly the files it lists plus itself (nothing added, nothing missing), and every file is rehashed against it.
+  [ "$(shasum -a 256 "$OUT/SHA256SUMS" | cut -c1-64)" = "$dg" ] \
+    && [ "$(ls -A "$OUT" | sort)" = "$({ cut -c67- "$OUT/SHA256SUMS"; echo SHA256SUMS; } | sort)" ] \
+    && (cd "$OUT" && shasum -a 256 -c SHA256SUMS > /dev/null) \
     || { chmod -R u+w "$OUT"; rm -rf "$OUT"; stop "the bundle changed after its scan and was deleted; nothing is offered"; }
+  cat "$OUT/versions.txt" "$OUT/results.txt"
   echo "SCREENED:${need:- nothing (no stage recorded)}"
   echo "Read-only. The operator reads every file, then copies only this bundle to the business's own private store, for its own owner (never to Business OS):"
   echo "BUNDLE $OUT sha256=$dg"

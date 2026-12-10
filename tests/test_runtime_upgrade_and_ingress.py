@@ -154,6 +154,14 @@ class UpgradeGate(unittest.TestCase):
         errs = gate.evaluate(record(expected=None, read_back__runtime_version="1.9"))
         self.assertIn("R5 no expected runtime_version to compare the read-back with", errs)
 
+    def test_b34_the_expected_version_is_the_one_the_migration_selected(self):
+        # Review round 1 (Codex): selected 2.0, expected and observed both 1.9, and the gate passed.
+        errs = gate.evaluate(record(expected__runtime_version="1.9", read_back__runtime_version="1.9"))
+        self.assertIn("R5 the expected runtime_version '1.9' is not the version the migration selected ('2.0')", errs)
+        errs = gate.evaluate(record(migration__selected_runtime_version=None))
+        self.assertTrue(any(e.startswith("R5 the expected runtime_version") for e in errs), errs)
+        self.assertEqual(gate.evaluate(record()), [], "control: a consistent record still passes")
+
     def test_b34_the_core_readings_cannot_be_waived(self):
         for key in ("process_id", "executable", "runtime_version", "supervisor_state"):
             with self.subTest(key):

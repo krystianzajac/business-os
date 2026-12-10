@@ -858,11 +858,25 @@ printf 'kit=13\n' > "$Q/bundle/versions.txt"; printf 'OVERALL PASS\n' > "$Q/bund
 (cd "$Q/bundle" && shasum -a 256 ./*.txt | sed 's|  \./|  |' > SHA256SUMS); chmod 0400 "$Q/bundle"/*; chmod 0500 "$Q/bundle"; printf 'canary\tperiwinkle\n' > "$Q/deny"
 d=$(python3 -I "$K/bundlecheck.py" "$Q/bundle" "$Q/deny" "" | sed -n 's/^DIGEST //p'); chmod 0700 "$Q/bundle"
 check "27u B44 the bundle check names the SHA256SUMS digest it verified, for the hand-off to recheck" test "$d" = "$(shasum -a 256 "$Q/bundle/SHA256SUMS" | cut -c1-64)"
-check "27v B44 report.sh rechecks every file against that digest at the hand-off" sh -c "grep -q 'DIGEST' '$K/report.sh' && grep -q 'shasum -a 256 -c' '$K/report.sh'"
+# B44's hand-off recheck is exercised by 28b and 28c below, on a real bundle.
 want='["mcp__finance_memory__bm_read"]'
 printf '%s\n' "{\"path\":\"/v1/chat/completions\",\"tools\":$want}" "{\"path\":\"/v1/chat/completions?stream=1\",\"tools\":[\"terminal\"]}" > "$Q/standin.log"
 echo '{"data":[{"name":"terminal","enabled":false}]}' > "$Q/toolsets.json"
 check "27w B45 a chat request with a query string is still checked" sh -c "python3 -I '$K/c6check.py' '$Q/standin.log' '$Q/toolsets.json' bm_read | grep -q 'RESULT C6-tools FAIL 1 of 2'"
+
+# 28. Review round 2: the hand-off checks the whole file set and every file before it shows or offers anything.
+# A python3 stand-in runs the real one, then, after the scan of the offered folder, changes it as a state file says.
+fresh handoff; k 10-create-user.sh; mkdir -p "$OPS/evidence" "$OPS/private"
+RP=$(PATH=$ORIGPATH command -v python3)
+printf '#!/bin/sh\n"%s" "$@"; rc=$?\nS=$FA_TEST_ROOT/state; O=$FA_TEST_ROOT/opt/bos/finance-ops/report-back\ncase "$*" in *bundlecheck.py*"$O "*)\n  [ -f "$S/tamper-extra" ] && { chmod u+w "$O"; echo "benign" > "$O/extra.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-change" ] && { chmod u+w "$O/results.txt"; echo "INJECTED-ROW" >> "$O/results.txt"; chmod u-w "$O/results.txt"; };;\nesac\nexit $rc\n' "$RP" > "$T/stub/python3"; chmod +x "$T/stub/python3"
+kk report.sh; r=$?
+check "28a control: with nothing changed the bundle is offered" sh -c "[ $r = 0 ] && tail -1 '$T/out' | grep -q '^BUNDLE '"
+touch "$S/tamper-extra"; kk report.sh; r=$?; rm -f "$S/tamper-extra"
+check "28b an extra benign file after the scan: nothing is offered and the bundle is deleted" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && ! grep -q '^SCREENED' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-change"; kk report.sh; r=$?; rm -f "$S/tamper-change"
+check "28c a changed file after the scan: nothing of it is shown, nothing is offered, the bundle is deleted" \
+  sh -c "[ $r = 1 ] && ! grep -q 'INJECTED-ROW' '$T/out' && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
 
 n=$((pass + fail))
 if [ "$fail" = 0 ]; then echo "SELFTEST PASS $pass/$n"; else echo "SELFTEST FAIL $fail of $n failed"; exit 1; fi

@@ -142,11 +142,12 @@ if python3 -I "$K/bundlecheck.py" "$NEW" "$DENY" "$(echo $need | tr ' ' ',')"; t
   # Scanned again where it is offered, read-only once more: what is offered is exactly what passed.
   dg=$(python3 -I "$K/bundlecheck.py" "$OUT" "$DENY" "$(echo $need | tr ' ' ',')" | sed -n 's/^DIGEST //p') && [ -n "$dg" ] \
     || { chmod -R u+w "$OUT"; rm -rf "$OUT"; stop "the bundle failed its second scan after the move and was deleted; nothing is offered"; }
-  # The hand-off, before anything is shown or offered: SHA256SUMS is the one the scan read, the folder holds
-  # exactly the files it lists plus itself (nothing added, nothing missing), and every file is rehashed against it.
-  [ "$(shasum -a 256 "$OUT/SHA256SUMS" | cut -c1-64)" = "$dg" ] \
+  # The hand-off, before anything is shown or offered: the same full check again (allowlist, regular read-only
+  # files, no link, checksums, deny list), naming the same SHA256SUMS digest, and the folder holds exactly the
+  # files SHA256SUMS lists plus itself (nothing added, nothing missing).
+  hd=$(python3 -I "$K/bundlecheck.py" "$OUT" "$DENY" "$(echo $need | tr ' ' ',')" | sed -n 's/^DIGEST //p') \
+    && [ -n "$hd" ] && [ "$hd" = "$dg" ] \
     && [ "$(ls -A "$OUT" | sort)" = "$({ cut -c67- "$OUT/SHA256SUMS"; echo SHA256SUMS; } | sort)" ] \
-    && (cd "$OUT" && shasum -a 256 -c SHA256SUMS > /dev/null) \
     || { chmod -R u+w "$OUT"; rm -rf "$OUT"; stop "the bundle changed after its scan and was deleted; nothing is offered"; }
   cat "$OUT/versions.txt" "$OUT/results.txt"
   echo "SCREENED:${need:- nothing (no stage recorded)}"

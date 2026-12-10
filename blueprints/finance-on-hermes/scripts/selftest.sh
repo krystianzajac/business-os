@@ -868,7 +868,7 @@ check "27w B45 a chat request with a query string is still checked" sh -c "pytho
 # A python3 stand-in runs the real one, then, after the scan of the offered folder, changes it as a state file says.
 fresh handoff; k 10-create-user.sh; mkdir -p "$OPS/evidence" "$OPS/private"
 RP=$(PATH=$ORIGPATH command -v python3)
-printf '#!/bin/sh\n"%s" "$@"; rc=$?\nS=$FA_TEST_ROOT/state; O=$FA_TEST_ROOT/opt/bos/finance-ops/report-back\ncase "$*" in *bundlecheck.py*"$O "*)\n  [ -f "$S/tamper-extra" ] && { chmod u+w "$O"; echo "benign" > "$O/extra.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-change" ] && { chmod u+w "$O/results.txt"; echo "INJECTED-ROW" >> "$O/results.txt"; chmod u-w "$O/results.txt"; };;\nesac\nexit $rc\n' "$RP" > "$T/stub/python3"; chmod +x "$T/stub/python3"
+printf '#!/bin/sh\n"%s" "$@"; rc=$?\nS=$FA_TEST_ROOT/state; O=$FA_TEST_ROOT/opt/bos/finance-ops/report-back\ncase "$*" in *bundlecheck.py*"$O "*)\n  [ -f "$S/tamper-extra" ] && { chmod u+w "$O"; echo "benign" > "$O/extra.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-change" ] && { chmod u+w "$O/results.txt"; echo "INJECTED-ROW" >> "$O/results.txt"; chmod u-w "$O/results.txt"; }\n  [ -f "$S/tamper-link" ] && { chmod u+w "$O"; cp "$O/results.txt" "$FA_TEST_ROOT/same.txt"; rm -f "$O/results.txt"; ln -s "$FA_TEST_ROOT/same.txt" "$O/results.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-writable" ] && chmod u+w "$O/results.txt"\n  rm -f "$S"/tamper-*;;\nesac\nexit $rc\n' "$RP" > "$T/stub/python3"; chmod +x "$T/stub/python3"
 kk report.sh; r=$?
 check "28a control: with nothing changed the bundle is offered" sh -c "[ $r = 0 ] && tail -1 '$T/out' | grep -q '^BUNDLE '"
 touch "$S/tamper-extra"; kk report.sh; r=$?; rm -f "$S/tamper-extra"
@@ -877,6 +877,12 @@ check "28b an extra benign file after the scan: nothing is offered and the bundl
 touch "$S/tamper-change"; kk report.sh; r=$?; rm -f "$S/tamper-change"
 check "28c a changed file after the scan: nothing of it is shown, nothing is offered, the bundle is deleted" \
   sh -c "[ $r = 1 ] && ! grep -q 'INJECTED-ROW' '$T/out' && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-link"; kk report.sh; r=$?
+check "28d integrity round: a file swapped for a link to the same bytes after the scan is refused at the hand-off" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-writable"; kk report.sh; r=$?
+check "28e integrity round: a file made writable after the scan is refused at the hand-off" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
 
 n=$((pass + fail))
 if [ "$fail" = 0 ]; then echo "SELFTEST PASS $pass/$n"; else echo "SELFTEST FAIL $fail of $n failed"; exit 1; fi

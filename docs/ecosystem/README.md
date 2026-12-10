@@ -11,9 +11,8 @@ An operating system for AI-powered businesses, in development. We aim to make au
 | Ecosystem documents | Manifesto, architecture, scope, roadmap and governance | This folder |
 | Recipes | Procedures shared across functions or tools, declared by package id | [recipes/](../../recipes/README.md) |
 | Business Connect | Software: agent identity, structured messages, outbox, inbox and agent directory | Separate repository: `business-os-connect` |
-| Mission Control | Software: source-backed dashboard of decisions, function KPIs, agents and stalled work | Separate repository: `business-os-mission-control` |
 
-Everything except the two software products lives in this repository. Candidates are not adopted or released.
+Everything except Business Connect lives in this repository. Candidates are not adopted or released.
 
 ## Principles
 

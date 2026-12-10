@@ -52,10 +52,11 @@ SECRET_PATTERNS = {
     "1Password service token": re.compile(r"\bops_[A-Za-z0-9]{40,}\b"),
     "JSON web token": re.compile(r"\beyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}"),
     "credential assignment": re.compile(
-        # The name may carry a prefix (DB_PASSWORD); a value quoted, or bare with a letter and a digit (so code
-        # such as os.environ[...] and placeholders such as $VAR are not credentials).
+        # The name may carry a prefix (DB_PASSWORD); a value quoted (but not one that is wholly a $VAR or ${VAR}
+        # reference), or bare with a letter and a digit (so code such as os.environ[...] and placeholders such as
+        # $VAR are not credentials).
         r"(?i)(?<![a-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*"
-        r"(?:['\"][^'\"\s]{8,}['\"]|(?=[\w./+=-]*[a-z])(?=[\w./+=-]*\d)[\w./+=-]{8,}(?![^\s,;]))"
+        r"(?:['\"](?!\$\{?[A-Za-z_][A-Za-z0-9_]*\}?['\"])[^'\"\s]{8,}['\"]|(?=[\w./+=-]*[a-z])(?=[\w./+=-]*\d)[\w./+=-]{8,}(?![^\s,;]))"
     ),
 }
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
@@ -364,29 +365,27 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
-PACKAGE_KEYS = {"id": str, "version": str, "path": str, "archive_root": str, "manifest": str,
-                "manifest_sha256": str, "file_count": int}
-CORE_KEYS = {"path": str, "sha256": str, "version": str, "copies": list}
+PACKAGE_FIELDS = {"id": str, "version": str, "path": str, "manifest": str, "manifest_sha256": str,
+                  "file_count": int, "archive_root": str}
+CORE_FIELDS = {"path": str, "version": str, "sha256": str, "copies": list}
+
+
+def fields_ok(record, fields: dict) -> bool:
+    return isinstance(record, dict) and all(
+        isinstance(record.get(k), kind) and not isinstance(record.get(k), bool) for k, kind in fields.items())
 
 
 def inventory_error(inv: object) -> str | None:
-    """The fields validate.py reads, with their types; anything else makes the inventory unreadable (exit 2)."""
-    def bad(d: object, keys: dict) -> str | None:
-        if not isinstance(d, dict):
-            return "is not an object"
-        wrong = [k for k, t in keys.items() if not isinstance(d.get(k), t) or isinstance(d.get(k), bool)]
-        return f"lacks or mistypes {', '.join(wrong)}" if wrong else None
-    if not isinstance(inv, dict) or not isinstance(inv.get("packages"), list):
-        return "has no list of packages"
-    for i, p in enumerate(inv["packages"]):
-        if (e := bad(p, PACKAGE_KEYS)):
-            return f"package {i} {e}"
-    if (e := bad(inv.get("core"), CORE_KEYS)):
-        return f"core {e}"
+    """None, or why releases.json is unreadable (exit 2): it needs a core and a non-empty list of packages."""
+    if not isinstance(inv, dict) or not isinstance(inv.get("packages"), list) or not inv["packages"]:
+        return "needs a non-empty list of packages"
+    if not all(fields_ok(p, PACKAGE_FIELDS) for p in inv["packages"]):
+        return f"every package needs {', '.join(PACKAGE_FIELDS)} of the right type"
+    if not fields_ok(inv.get("core"), CORE_FIELDS) or not all(isinstance(c, str) for c in inv["core"]["copies"]):
+        return f"core needs {', '.join(CORE_FIELDS)} (copies a list of paths)"
     mods = inv["core"].get("modules", [])
-    if not isinstance(mods, list) or not all(isinstance(m, dict) and isinstance(m.get("path"), str) and isinstance(m.get("sha256"), str) for m in mods) \
-            or not all(isinstance(c, str) for c in inv["core"]["copies"]):
-        return "core copies or modules are malformed"
+    if not isinstance(mods, list) or not all(isinstance(m, dict) and isinstance(m.get("path"), str) and isinstance(m.get("sha256"), str) for m in mods):
+        return "core modules are malformed"
     return None
 
 

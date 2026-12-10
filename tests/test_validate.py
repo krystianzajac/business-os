@@ -294,9 +294,13 @@ class ScanControls(Fixture):
                      "export API_KEY=" + "a1b2c3d4e5f6"):
             self.plant(line)
             self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
-        self.plant("password: str\napi_key = os.environ['X']\nsecret=$SECRET_VALUE\npassword_hint: see the vault\naccess_token=<your token>")
+        self.plant("password: str\napi_key = os.environ['X']\nsecret=$SECRET_VALUE\npassword_hint: see the vault\naccess_token=<your token>\n"
+                   'DB_PASSWORD="$DB_PASSWORD"\npassword=\'${SERVICE_PASSWORD}\'\napi_key: "$OPENAI_API_KEY"')
         code, out = self.validate()
         self.assertEqual(code, 0, out)
+        for line in ('password="$' + 'ecretPa55!"', 'DB_PASSWORD="${' + 'X}tail-hunter2"', "api_key='$" + "TOKEN.hunter2x'"):
+            self.plant(line)
+            self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
 
     def test_b27_short_home_names_and_an_address_ending_a_sentence_are_found(self):
         for path in ("/Users/" + "kz/notes.txt", "/home/" + "alexsmith and more", "C:\\Users\\" + "alexsmith."):
@@ -312,6 +316,8 @@ class ScanControls(Fixture):
     def test_b29_a_malformed_inventory_exits_2_and_a_bad_package_fails_alone(self):
         inv = json.loads((self.tmp / "releases.json").read_text())
         for bad in ([], {"packages": inv["packages"]}, {**inv, "packages": [{"id": "x"}]}, {**inv, "packages": "x"},
+                    {**inv, "packages": []}, {**inv, "packages": {}}, {**inv, "packages": ["x"]},
+                    {**inv, "packages": [{**inv["packages"][0], "file_count": True}]}, {**inv, "core": {**inv["core"], "path": 1}},
                     {**inv, "core": {**inv["core"], "copies": None}}, {**inv, "packages": [{**inv["packages"][0], "file_count": "7"}]}):
             (self.tmp / "releases.json").write_text(json.dumps(bad))
             code, out = self.validate()

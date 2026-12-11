@@ -777,5 +777,38 @@ class OwnerScriptTests(unittest.TestCase):
         self.assertIsNone(o("When is it due?"))
 
 
+
+class StripResultsQuality(unittest.TestCase):
+    """Quality finding B46 (scan of b66af97)."""
+
+    def setUp(self):
+        import strip_results
+        self.sr = strip_results
+        self.tmp = Path(tempfile.mkdtemp(prefix="strip-b46-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_malformed_results_are_errors_not_exceptions(self):
+        for res, words in (([], "results.json is not an object"), ({"cases": [7]}, "case 1 is not an object"),
+                           ({"cases": {"a": 1}}, "run field 'cases' has an unexpected value or type")):
+            with self.subTest(res=res):
+                self.assertTrue(any(words in e for e in self.sr.results_errors(res, "r")), self.sr.results_errors(res, "r"))
+
+    def test_note_check_applies_only_to_an_output_that_uses_the_note(self):
+        run = self.tmp / "run1"
+        run.mkdir()
+        (run / "results.json").write_text("{}")
+        (self.tmp / "elsewhere.md").write_text("x")
+        os.symlink(self.tmp / "elsewhere.md", self.tmp / "NOTE.md")
+        (self.tmp / "GENERATED.json").write_text(json.dumps({"MODELS.md": {"tool": "aggregate-models", "runs": ["run1"]}}))
+        self.assertEqual(self.sr.recipe_errors(self.tmp), [])
+        (self.tmp / "GENERATED.json").write_text(json.dumps({"summary.md": {"tool": "aggregate", "runs": ["run1"], "note": "NOTE.md"}}))
+        self.assertEqual(self.sr.recipe_errors(self.tmp), ["summary.md: NOTE.md is missing or a link"])
+
+    def test_no_unused_pattern(self):
+        self.assertFalse(hasattr(self.sr, "SAFE_TEXT"))
+
+
 if __name__ == "__main__":
     unittest.main()

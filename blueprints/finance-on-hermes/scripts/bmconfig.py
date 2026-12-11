@@ -2,10 +2,14 @@
 """Print a basic-memory 1.0.0 config.json with exactly one local project, locked to a path root.
 usage: bmconfig.py <project name> <project path> <project root>
 Keys checked in the basic-memory 1.0.0 wheel (config_models.py). Anything not set keeps its default."""
-import json, sys
+import json, os, sys
 
+if len(sys.argv) != 4:
+    sys.exit(__doc__)
 name, path, root = sys.argv[1:4]
-if not path.startswith(root.rstrip("/") + "/"):
+# Resolved first, so "../" (or a link) cannot climb out of the root while the text still starts with it.
+real, real_root = os.path.realpath(path), os.path.realpath(root)
+if not real.startswith(real_root.rstrip("/") + "/"):
     sys.exit("project path must sit under the project root")
 print(json.dumps({
     "env": "user",

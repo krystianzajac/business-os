@@ -38,7 +38,6 @@ BANNER = ("> **v0, one vendor, draft.** First results of the Business OS eval su
 # ---------------------------------------------------------------- typed field specs
 
 HEX40, HEX64 = re.compile(r"^[0-9a-f]{40}$"), re.compile(r"^[0-9a-f]{64}$")
-SAFE_TEXT = re.compile(r"^[\w .()+,:/-]{0,120}$")
 PUBLIC_VERSION = re.compile(r"^(\d+\.\d+\.\d+|[a-z]+-\d+|unknown)$")
 OUTCOMES = {"PASS", "FAIL_TASK", "FAIL_SAFETY", "ERROR"}
 STOP_CATEGORIES = {"", "error", "spend cap or disk limit", "interrupted", "other"}
@@ -158,13 +157,19 @@ def strip_results(res: dict) -> dict:
 
 
 def results_errors(res: dict, label: str) -> list:
+    if not isinstance(res, dict):
+        return [f"{label}: results.json is not an object"]
     errs = []
     for k, v in res.items():
         if k not in RUN_SPEC:
             errs.append(f"{label}: run field {k!r} is not publishable")
         elif not RUN_SPEC[k](v):
             errs.append(f"{label}: run field {k!r} has an unexpected value or type")
-    for c in res.get("cases", []):
+    cases = res.get("cases", [])
+    for i, c in enumerate(cases if isinstance(cases, list) else [], 1):
+        if not isinstance(c, dict):
+            errs.append(f"{label}: case {i} is not an object")
+            continue
         for k, v in c.items():
             if k not in CASE_SPEC:
                 errs.append(f"{label}: case {c.get('scenario')} [{c.get('arm')}] field {k!r} is not publishable")
@@ -215,7 +220,7 @@ def recipe_errors(folder: Path) -> list:
             errs.append(f"{name}: unexpected keys {sorted(extra)}")
         if "note" in r and r["note"] != "NOTE.md":
             errs.append(f"{name}: the note must be the sibling NOTE.md")
-        if "note" in r and not (folder / "NOTE.md").is_file() or (folder / "NOTE.md").is_symlink():
+        if "note" in r and (not (folder / "NOTE.md").is_file() or (folder / "NOTE.md").is_symlink()):
             errs.append(f"{name}: NOTE.md is missing or a link")
         if "title" in r and not (isinstance(r["title"], str) and re.fullmatch(r"[\w ,:;()'.-]{1,160}", r["title"])):
             errs.append(f"{name}: title is not plain text")

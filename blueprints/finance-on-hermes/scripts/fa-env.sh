@@ -3,7 +3,11 @@
 # FA_TEST_ROOT is for selftest.sh only: it moves every path under a temporary folder and replaces sudo with a stub.
 T=${FA_TEST_ROOT:-}
 if [ -n "$T" ]; then
-  case $T in *fa-selftest*) ;; *) echo "STOP: FA_TEST_ROOT must be a selftest folder"; exit 1;; esac
+  # Only a folder inside the one selftest.sh made in $TMPDIR, with no climb out of it, and never under a real
+  # sudo or as root: the stubs then replace sudo, so a stray FA_TEST_ROOT must never reach a real run.
+  _r=${T#"${TMPDIR:-/tmp}"/fa-selftest.}
+  case $_r in "$T"|*/../*|*/..|../*|..) echo "STOP: FA_TEST_ROOT must be a selftest folder"; exit 1;; */?*) ;; *) echo "STOP: FA_TEST_ROOT must be a selftest folder"; exit 1;; esac
+  [ -z "${SUDO_USER:-}" ] && [ "$(id -u)" != 0 ] || { echo "STOP: the selftest never runs under sudo or as root"; exit 1; }
   SUDO=$T/stub/sudo; HOMES=$T/Users; LD=$T/operator/.finance-kit
 else
   SUDO=sudo; HOMES=/Users; LD=$HOME/.finance-kit
@@ -217,6 +221,20 @@ route_verdict() { # route_verdict <check> <label> <admin comparison exit> <probe
   case $_codes in *" $_prc "*) ;; *) result "$_c" FAIL "$_l: a tool error, not a block (admin exit $_ctl, finance-agent exit $_prc)"; return;; esac
   if [ "$_ctl" = 0 ]; then result "$_c" PASS "$_l blocked (finance-agent exit $_prc); the same route works for the admin (exit 0)"
   else result "$_c" NOT-CHECKED "$_l: inconclusive, the same route fails for the admin too (admin exit $_ctl, finance-agent exit $_prc)"; fi; }
+cannot() { # cannot <check> <user> <test flag> <path>: PASS only if a shell really ran as the user and the test
+  # said no. A refused sudo or a missing user prints nothing: a check that could not run is a FAIL, never a PASS.
+  _a=$($SUDO -u "$2" sh -c 'if test "$1" "$2"; then echo CAN; else echo CANNOT; fi' _ "$3" "$4" 2> /dev/null)
+  case $_a in
+    CANNOT) result "$1" PASS "$2 cannot test $3 $4";;
+    CAN) result "$1" FAIL "$2 can: test $3 $4";;
+    *) result "$1" FAIL "the check as $2 could not run";;
+  esac; }
+nowrite() { # nowrite <check> <path...>: PASS only if find ran to the end and found nothing group- or world-writable
+  _c=$1; shift
+  if _w=$($SUDO find "$@" \( -perm -g+w -o -perm -o+w \) ! -type l -print 2> /dev/null); then
+    if [ -z "$_w" ]; then result "$_c" PASS "no group or world write"
+    else result "$_c" FAIL "writable: $(printf '%s\n' "$_w" | sed -n 1p)"; fi
+  else result "$_c" FAIL "the check could not run (find failed)"; fi; }
 blocked() { # blocked <check> <label> "<expected exit codes>" <command...>: e.g. curl 7 or 28, dig 9
   _c=$1; _l=$2; _codes=" $3 "; shift 3
   _rc=0; "$@" > /dev/null 2>&1 || _rc=$?
@@ -257,7 +275,7 @@ bytescan() { # bytescan <word> <dir...>: count of the word in every file under t
   # Exit 2 if a dir is missing or any file is unreadable: an incomplete scan is never a zero.
   _w=$1; shift
   for _d in "$@"; do $SCAN test -d "$_d" || { echo "missing: $_d" >&2; return 2; }; done
-  _rc=0; _o=$($SCAN env LC_ALL=C grep -r -a -o -- "$_w" "$@" 2> /dev/null) || _rc=$?
+  _rc=0; _o=$($SCAN env LC_ALL=C grep -r -a -o -F -- "$_w" "$@" 2> /dev/null) || _rc=$?
   [ "$_rc" -le 1 ] || { echo "unreadable entries under: $*" >&2; return 2; }
   if [ -z "$_o" ]; then echo 0; else printf '%s\n' "$_o" | wc -l | tr -d ' '; fi; }
 

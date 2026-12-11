@@ -4,6 +4,7 @@ Every chat request that reached the stand-in must offer exactly the five memory 
 response must have the expected schema with no built-in toolset enabled. A missing request, a missing field
 or an unreadable file is a failure, never an empty list. Exit 0 PASS, 1 FAIL, 2 could not check."""
 import json, sys
+from urllib.parse import urlsplit
 
 log, toolsets, names = sys.argv[1:4]
 want = sorted("mcp__finance_memory__" + t for t in names.split())
@@ -18,7 +19,7 @@ def result(check, ok, detail):
 
 try:
     recs = [json.loads(l) for l in open(log) if l.strip()]
-    chat = [r for r in recs if isinstance(r, dict) and str(r.get("path", "")).endswith("/chat/completions")]
+    chat = [r for r in recs if isinstance(r, dict) and urlsplit(str(r.get("path", ""))).path.endswith("/chat/completions")]
     if not chat:
         result("C6-tools", False, "no chat request reached the stand-in")
     else:

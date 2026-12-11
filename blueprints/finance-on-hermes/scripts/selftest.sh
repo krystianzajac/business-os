@@ -27,6 +27,7 @@ while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "s
 echo "sudo $*" >> "$S/log"
 case $1 in
   chown|chflags) exit 0;;
+  ls) [ -f "$S/fail-ls" ] && exit 1;;                               # fail-ls: a listing that cannot be read
   kill) grep -v "^$2 " "$S/ps" > "$S/ps.new"; mv "$S/ps.new" "$S/ps"; exit 0;;
   rm) case "$*" in *-rf*) [ -f "$S/fail-rm" ] && exit 1;; esac;;   # fail-rm: a folder that will not go
   mkdir) if [ -f "$S/race-mkdir" ]; then rm -f "$S/race-mkdir"; eval "t=\${$#}"; mkdir -p "$t"; echo other > "$t/other"; fi;;
@@ -770,6 +771,118 @@ inputs_sub; echo "boot=x uid=1 time=1 hosts=y" > "$B/etc/egress-proof"; chmod 50
 check "26b base unable to open its evidence file leaves no receipt" sh -c "[ $r = 1 ] && grep -q 'cannot write' '$T/out' && [ ! -e '$B/etc/egress-proof' ]"
 echo "boot=x uid=1 time=1 hosts=y" > "$B/etc/egress-proof"; k 70-accept.sh egress --dry-run
 check "26c a dry run removes nothing" test -e "$B/etc/egress-proof"
+
+# 27. Quality findings (scan of the published tree): every check fails closed when it cannot run.
+fresh quality; mkdir -p "$T/q"; Q=$T/q
+echo x > "$Q/rw"; echo x > "$Q/ro"; chmod 444 "$Q/ro"
+envsh cannot H3 finance-agent -w "$Q/rw" > "$T/out" 2>&1
+check "27a B24 a user that can write the file is a FAIL" grep -q 'RESULT H3 FAIL' "$T/out"
+envsh cannot H3 finance-agent -w "$Q/ro" > "$T/out" 2>&1
+check "27b B24 a user that really ran and cannot write it is a PASS" grep -q 'RESULT H3 PASS' "$T/out"
+touch "$S/nosudo"; envsh cannot H3 finance-agent -w "$Q/ro" > "$T/out" 2>&1
+check "27c B24 a refused sudo is a FAIL, never a PASS" grep -q 'RESULT H3 FAIL.*could not run' "$T/out"
+envsh nowrite H1 "$Q" > "$T/out" 2>&1; rm -f "$S/nosudo"
+check "27d B24 a refused find is a FAIL, never 'no write'" grep -q 'RESULT H1 FAIL.*could not run' "$T/out"
+chmod 644 "$Q/rw"; envsh nowrite H1 "$Q" > "$T/out" 2>&1
+check "27e B24 a tree with no group or world write passes" grep -q 'RESULT H1 PASS' "$T/out"
+chmod 664 "$Q/rw"; envsh nowrite H1 "$Q" > "$T/out" 2>&1
+check "27f B24 a group-writable file fails" grep -q 'RESULT H1 FAIL writable' "$T/out"
+check "27g B24 steps 20 and 30 have no check that passes when its command fails" \
+  sh -c "! grep -nE '&& result [A-Z0-9-]+ FAIL.*\|\| result [A-Z0-9-]+ PASS' '$K/20-install-hermes.sh' '$K/30-install-bm.sh' && ! grep -n 'find .* | head' '$K/20-install-hermes.sh'"
+printf '%s\n' 'x[1] and x[1]' 'x1' > "$Q/scan.txt"
+check "27h B38 bytescan counts the word literally, never as a pattern" test "$(envsh bytescan 'x[1]' "$Q"):$(envsh bytescan 'a.c' "$Q")" = "2:0"
+fresh records60; mkdir -p "${LG%/*}"; : > "$LG"
+for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r" "$B/kit/records/$r"; done
+touch "$S/fail-ls"; k 60-load-records.sh --dry-run; r=$?; rm -f "$S/fail-ls"
+check "27i B39 a records folder that cannot be listed stops step 60; it is not taken as empty" sh -c "[ $r = 1 ] && grep -q 'cannot list' '$T/out'"
+mkdir -p "$B/etc" "$B/bm/venv/bin"; echo '(version 1)(allow default)' > "$B/etc/nonet.sb"; printf '#!/bin/sh\nexit 0\n' > "$B/bm/venv/bin/bm"; chmod +x "$B/bm/venv/bin/bm"
+k 60-load-records.sh; r=$?
+check "27j B39 a role left with no records is a FAIL, not an INFO" sh -c "[ $r = 1 ] && grep -q 'RESULT L1-loaded-lead FAIL' '$T/out'"
+r=0; FA_TEST_ROOT=/opt/elsewhere/fa-selftest-x/t sh -c ". '$K/fa-env.sh'; echo reached" > "$T/out" 2>&1 || r=$?
+check "27k B40 a test root outside this selftest's temporary folder is refused" sh -c "[ $r = 1 ] && ! grep -q reached '$T/out'"
+r=0; SUDO_USER=someone sh -c ". '$K/fa-env.sh'; echo reached" > "$T/out" 2>&1 || r=$?
+check "27l B40 a test root under a real sudo is refused" sh -c "[ $r = 1 ] && ! grep -q reached '$T/out'"
+r=0; FA_TEST_ROOT=$T/../../x sh -c ". '$K/fa-env.sh'; echo reached" > "$T/out" 2>&1 || r=$?
+check "27m B40 a test root that climbs out with .. is refused" sh -c "[ $r = 1 ] && ! grep -q reached '$T/out'"
+check "27n B41 the proxy logs ALLOW when the tunnel opens, and relays both ways at once" \
+  python3 -I - "$K/allowproxy.py" "$Q/proxy.log" <<'EOF'
+import os, socket, subprocess, sys, threading, time
+proxy, logf = sys.argv[1:3]
+up = socket.socket(); up.bind(("127.0.0.1", 0)); up.listen(1); uport = up.getsockname()[1]
+pp = socket.socket(); pp.bind(("127.0.0.1", 0)); pport = pp.getsockname()[1]; pp.close()
+N = 8 << 20
+def upstream():          # sends N bytes before it reads anything: a one-way relay at a time deadlocks here
+    s, _ = up.accept(); s.sendall(b"d" * N); got = 0
+    while got < N:
+        d = s.recv(65536)
+        if not d: break
+        got += len(d)
+    s.close()
+threading.Thread(target=upstream, daemon=True).start()
+p = subprocess.Popen([sys.executable, "-I", proxy, "--listen", "127.0.0.1:%d" % pport, "--allow", "127.0.0.1:%d" % uport, "--log", logf])
+try:
+    for _ in range(50):
+        try: c = socket.create_connection(("127.0.0.1", pport), timeout=2); break
+        except OSError: time.sleep(0.1)
+    c.settimeout(20); c.sendall(b"CONNECT 127.0.0.1:%d HTTP/1.1\r\n\r\n" % uport)
+    head = b""
+    while b"\r\n\r\n" not in head: head += c.recv(1)
+    assert b" 200 " in head, head
+    time.sleep(0.5)
+    assert any(l.split()[2:5] == ["ALLOW", "CONNECT", "127.0.0.1:%d" % uport] for l in open(logf)), "no ALLOW row while the tunnel is open"
+    threading.Thread(target=lambda: c.sendall(b"u" * N), daemon=True).start()
+    got = 0
+    while got < N:
+        d = c.recv(65536)
+        if not d: break
+        got += len(d)
+    assert got == N, got
+finally:
+    p.kill()
+EOF
+check "27o B42 bmconfig refuses a project path that climbs out of the root with .." \
+  sh -c "! python3 -I '$K/bmconfig.py' x /r/records/../../etc /r/records > /dev/null 2>&1 && python3 -I '$K/bmconfig.py' x /r/records/x /r/records > /dev/null"
+inputs_live; printf '%s\n' 'HOME=/a' 'NOEQUALS' > "$Q/bmenv"; printf '%s\n' 'x: 1' '@BMENV@' > "$Q/t.in"
+r=0; python3 -I "$K/inputs.py" render "$OPS/inputs.env" "$Q/t.in" lead /b svc "$Q/bmenv" > "$T/out" 2>&1 || r=$?
+check "27p B43 a bm-env line without '=' is refused with a message, not a traceback" sh -c "[ $r = 1 ] && ! grep -q Traceback '$T/out' && grep -q 'line 2' '$T/out'"
+printf '%s\n' 'HOME=/a"b\c' > "$Q/bmenv"
+printf '%s\n' '      HOME: "/a\"b\\c"' > "$Q/want"; python3 -I "$K/inputs.py" render "$OPS/inputs.env" "$Q/t.in" lead /b svc "$Q/bmenv" > "$T/out" 2>&1
+check "27q B43 values reach the YAML escaped" grep -qxFf "$Q/want" "$T/out"
+sed 's|^BASE_URL=.*|BASE_URL=https://provider.selftest.invalid/v1/../x|' "$OPS/inputs.env" > "$Q/dots.env"
+check "27r B43 a BASE_URL path with .. is refused" sh -c "! python3 -I '$K/inputs.py' check '$Q/dots.env' > /dev/null 2>&1"
+r=0; python3 -I "$K/inputs.py" get "$OPS/inputs.env" > "$T/out" 2>&1 || r=$?
+check "27s B43 a missing argument is a usage message, not an IndexError" sh -c "[ $r != 0 ] && ! grep -q Traceback '$T/out'"
+check "27t B43 importing inputs.py runs nothing" python3 -I -c "import sys; sys.argv = ['x']; sys.path.insert(0, '$K'); import inputs"
+mkdir -p "$Q/bundle"; for f in versions hashes results; do echo "x" > "$Q/bundle/$f.txt"; done
+printf 'kit=13\n' > "$Q/bundle/versions.txt"; printf 'OVERALL PASS\n' > "$Q/bundle/results.txt"; printf '%064d  a.txt\n' 0 > "$Q/bundle/hashes.txt"
+(cd "$Q/bundle" && shasum -a 256 ./*.txt | sed 's|  \./|  |' > SHA256SUMS); chmod 0400 "$Q/bundle"/*; chmod 0500 "$Q/bundle"; printf 'canary\tperiwinkle\n' > "$Q/deny"
+d=$(python3 -I "$K/bundlecheck.py" "$Q/bundle" "$Q/deny" "" | sed -n 's/^DIGEST //p'); chmod 0700 "$Q/bundle"
+check "27u B44 the bundle check names the SHA256SUMS digest it verified, for the hand-off to recheck" test "$d" = "$(shasum -a 256 "$Q/bundle/SHA256SUMS" | cut -c1-64)"
+# B44's hand-off recheck is exercised by 28b and 28c below, on a real bundle.
+want='["mcp__finance_memory__bm_read"]'
+printf '%s\n' "{\"path\":\"/v1/chat/completions\",\"tools\":$want}" "{\"path\":\"/v1/chat/completions?stream=1\",\"tools\":[\"terminal\"]}" > "$Q/standin.log"
+echo '{"data":[{"name":"terminal","enabled":false}]}' > "$Q/toolsets.json"
+check "27w B45 a chat request with a query string is still checked" sh -c "python3 -I '$K/c6check.py' '$Q/standin.log' '$Q/toolsets.json' bm_read | grep -q 'RESULT C6-tools FAIL 1 of 2'"
+
+# 28. Review round 2: the hand-off checks the whole file set and every file before it shows or offers anything.
+# A python3 stand-in runs the real one, then, after the scan of the offered folder, changes it as a state file says.
+fresh handoff; k 10-create-user.sh; mkdir -p "$OPS/evidence" "$OPS/private"
+RP=$(PATH=$ORIGPATH command -v python3)
+printf '#!/bin/sh\n"%s" "$@"; rc=$?\nS=$FA_TEST_ROOT/state; O=$FA_TEST_ROOT/opt/bos/finance-ops/report-back\ncase "$*" in *bundlecheck.py*"$O "*)\n  [ -f "$S/tamper-extra" ] && { chmod u+w "$O"; echo "benign" > "$O/extra.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-change" ] && { chmod u+w "$O/results.txt"; echo "INJECTED-ROW" >> "$O/results.txt"; chmod u-w "$O/results.txt"; }\n  [ -f "$S/tamper-link" ] && { chmod u+w "$O"; cp "$O/results.txt" "$FA_TEST_ROOT/same.txt"; rm -f "$O/results.txt"; ln -s "$FA_TEST_ROOT/same.txt" "$O/results.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-writable" ] && chmod u+w "$O/results.txt"\n  rm -f "$S"/tamper-*;;\nesac\nexit $rc\n' "$RP" > "$T/stub/python3"; chmod +x "$T/stub/python3"
+kk report.sh; r=$?
+check "28a control: with nothing changed the bundle is offered" sh -c "[ $r = 0 ] && tail -1 '$T/out' | grep -q '^BUNDLE '"
+touch "$S/tamper-extra"; kk report.sh; r=$?; rm -f "$S/tamper-extra"
+check "28b an extra benign file after the scan: nothing is offered and the bundle is deleted" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && ! grep -q '^SCREENED' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-change"; kk report.sh; r=$?; rm -f "$S/tamper-change"
+check "28c a changed file after the scan: nothing of it is shown, nothing is offered, the bundle is deleted" \
+  sh -c "[ $r = 1 ] && ! grep -q 'INJECTED-ROW' '$T/out' && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-link"; kk report.sh; r=$?
+check "28d integrity round: a file swapped for a link to the same bytes after the scan is refused at the hand-off" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-writable"; kk report.sh; r=$?
+check "28e integrity round: a file made writable after the scan is refused at the hand-off" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
 
 n=$((pass + fail))
 if [ "$fail" = 0 ]; then echo "SELFTEST PASS $pass/$n"; else echo "SELFTEST FAIL $fail of $n failed"; exit 1; fi

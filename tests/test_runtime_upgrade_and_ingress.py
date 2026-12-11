@@ -145,6 +145,41 @@ class UpgradeGate(unittest.TestCase):
     def test_u5_wrong_version_read_back(self):
         self.assertTrue(any(e.startswith("R5 runtime_version") for e in gate.evaluate(record(read_back__runtime_version="1.9"))))
 
+    # Quality findings B34 and B35 (scan of b66af97).
+    def test_b34_the_expected_version_and_commit_are_required(self):
+        for key in ("runtime_version", "repository_commit"):
+            with self.subTest(key):
+                errs = gate.evaluate(record(**{f"expected__{key}": None}))
+                self.assertIn(f"R5 no expected {key} to compare the read-back with", errs)
+        errs = gate.evaluate(record(expected=None, read_back__runtime_version="1.9"))
+        self.assertIn("R5 no expected runtime_version to compare the read-back with", errs)
+
+    def test_b34_the_expected_version_is_the_one_the_migration_selected(self):
+        # Review round 1 (Codex): selected 2.0, expected and observed both 1.9, and the gate passed.
+        errs = gate.evaluate(record(expected__runtime_version="1.9", read_back__runtime_version="1.9"))
+        self.assertIn("R5 the expected runtime_version '1.9' is not the version the migration selected ('2.0')", errs)
+        errs = gate.evaluate(record(migration__selected_runtime_version=None))
+        self.assertTrue(any(e.startswith("R5 the expected runtime_version") for e in errs), errs)
+        self.assertEqual(gate.evaluate(record()), [], "control: a consistent record still passes")
+
+    def test_b34_the_core_readings_cannot_be_waived(self):
+        for key in ("process_id", "executable", "runtime_version", "supervisor_state"):
+            with self.subTest(key):
+                errs = gate.evaluate(record(**{f"read_back__{key}": None}, read_back__exceptions={key: "not applicable"}))
+                self.assertIn(f"R5 {key} cannot be waived: it is the proof that the new runtime is running", errs)
+        waived = record(read_back__repository_commit=None, expected__repository_commit=None,
+                        read_back__exceptions={"repository_commit": "installed from a release archive, no checkout"})
+        self.assertEqual(gate.evaluate(waived), [], "control: an item outside the core may carry a named exception")
+        self.assertIn("R5 exception for 'anything': not a read-back item", gate.evaluate(record(read_back__exceptions={"anything": "x"})))
+
+    def test_b35_a_missing_agent_report_is_not_a_conflict_with_none(self):
+        errs = gate.evaluate(record(topology__agent_reported_supervisor=None))
+        self.assertIn("R1 the agent's own report of its supervisor is missing or unusable; no restart path selected", errs)
+        self.assertFalse(any("None" in e for e in errs), errs)
+        errs = gate.evaluate(record(topology__supervisor_domain=None))
+        self.assertFalse(any(e.startswith("R1 conflict") for e in errs), errs)
+        self.assertTrue(any(e.startswith("R1 supervisor_domain unknown") for e in errs), errs)
+
     def test_u6_verifier_after_the_stop_or_missing_result_fails(self):
         errs = gate.evaluate(record(verifier__scheduled_at="2027-01-04T03:20:00Z", verifier__result=None))
         self.assertIn("R6 verifier not scheduled before the old process stopped", errs)
@@ -156,7 +191,7 @@ class UpgradeGate(unittest.TestCase):
             "R3 the installed service environment": dict(migration__installed_service_environment=None, migration__selected_runtime_environment=None),
             "R3 adapter chat has no contract test": dict(migration__selected_runtime_version=None,
                                        migration__adapters={"chat": {"declared_fields": [], "emitted_fields": []}}),
-            "R1 conflict": dict(topology__agent_reported_supervisor=None),
+            "R1 the agent's own report of its supervisor is missing": dict(topology__agent_reported_supervisor=None),
             "R1 the restart command": dict(topology__restart_command_domain=None),
             "R5 runtime_version": dict(read_back__runtime_version=None, expected__runtime_version=None),
             "R5 repository_commit": dict(expected__repository_commit=""),
@@ -171,7 +206,7 @@ class UpgradeGate(unittest.TestCase):
                 cases = {
                     "R3 the installed service still names": dict(migration__installed_service_executable=bad, migration__selected_runtime_executable=bad),
                     "R3 the installed service environment": dict(migration__installed_service_environment=bad, migration__selected_runtime_environment=bad),
-                    "R1 conflict": dict(topology__agent_reported_supervisor=bad, topology__supervisor_domain=bad),
+                    "R1 the agent's own report of its supervisor is missing": dict(topology__agent_reported_supervisor=bad, topology__supervisor_domain=bad),
                     "R1 executable unknown": dict(topology__executable=bad),
                     "R4 checkpoint lacks state_backup": dict(checkpoint__state_backup=bad),
                     "R5 runtime_version": dict(read_back__runtime_version=bad, expected__runtime_version=bad),
@@ -387,28 +422,30 @@ class UpgradeGate(unittest.TestCase):
         self.scan_fixture()
         self.assertEqual(gate.evaluate(record(checkpoint__local_patches="patches-deep")), [])
 
-    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "file permissions do not bind the superuser")
+    def evaluate_locked(self, locked, force_simulated=False, **change):
+        """chmod 0 makes the folder unreadable; where that does not bind (the superuser), the refusal is simulated."""
+        os.chmod(locked, 0)
+        try:
+            if force_simulated or os.access(locked, os.R_OK | os.X_OK):
+                return self.run_with_scandir(locked, False, **change)
+            return gate.evaluate(record(**change))
+        finally:
+            os.chmod(locked, 0o755)
+
     def test_unreadable_installation_root_refuses_the_checkpoint(self):
         self.scan_fixture()
         locked = HOST + "/locked-install"
-        os.chmod(locked, 0)
-        try:
-            errs = gate.evaluate(record(install_path=locked))
-        finally:
-            os.chmod(locked, 0o755)
-        self.assertTrue(self.scan_refusals(errs, locked), errs)
-        self.assertNotEqual(errs, [])
+        for simulated in (False, True):
+            errs = self.evaluate_locked(locked, simulated, install_path=locked)
+            self.assertTrue(self.scan_refusals(errs, locked), errs)
+            self.assertNotEqual(errs, [])
 
-    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "file permissions do not bind the superuser")
     def test_unreadable_patches_folder_refuses_the_checkpoint(self):
         cp = self.scan_fixture()
         locked = cp + "/patches-locked"
-        os.chmod(locked, 0)
-        try:
-            errs = gate.evaluate(record(checkpoint__local_patches="patches-locked"))
-        finally:
-            os.chmod(locked, 0o755)
-        self.assertTrue(self.scan_refusals(errs, locked), errs)
+        for simulated in (False, True):
+            errs = self.evaluate_locked(locked, simulated, checkpoint__local_patches="patches-locked")
+            self.assertTrue(self.scan_refusals(errs, locked), errs)
 
     def with_scandir(self, fails_at, after_first=False):
         """Make listing one folder fail: at once, or after its first entry (an error raised mid-enumeration)."""
@@ -593,6 +630,21 @@ class SharedChannelIngress(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(self.run_event(authenticated=value, kind="mention").outcome, "silent")
         self.assertEqual((self.model_calls, self.sent), ([], []))
+
+    # Quality finding B36 (scan of b66af97): a malformed event is silent, never an exception.
+    def test_b36_malformed_fields_are_silent_and_never_raise(self):
+        for change in ({"metadata": None}, {"metadata": ["thread"]}, {"metadata": "thread"}, {"sender": ["u1"]},
+                       {"channel": {"c1": 1}}, {"surface": ["group"]}, {"kind": ["mention"]}, {"sender": None}):
+            with self.subTest(change):
+                d = self.run_event(**{"kind": "mention", **change})
+                self.assertEqual(d.outcome, "silent")
+        for event in (None, [], "mention", 7):
+            with self.subTest(event=event):
+                self.assertEqual(ingress.handle(event, self.policy, lambda e: "x", self.sent.append, self.logs.append).outcome, "silent")
+        self.assertEqual((self.model_calls, self.sent), ([], []))
+
+    def test_b36_the_module_states_that_the_caller_authenticates(self):
+        self.assertIn("The caller authenticates", ingress.__doc__)
 
     def test_triggers_only_narrow_never_promote_observation_or_noise(self):
         for kinds in ({"mention", "observation"}, {"noise"}, {"garbage"}):

@@ -1,8 +1,8 @@
-# Recipe: review AI opportunities in a function
+# Recipe: review AI opportunities in a function (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `ai-opportunity-review`, v0.1, candidate |
+| ID, revision, status | `ai-opportunity-review`, v0.1.0-rc.1, candidate |
 | Classification | write, external, money, sensitive, irreversible, reliance, repeat, sources, waiting, trial |
 | Classified by | missing |
 | Checked by | missing |

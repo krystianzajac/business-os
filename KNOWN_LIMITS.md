@@ -17,7 +17,7 @@ The candidate functions are back, as candidates: nine department playbooks (`can
 - Their own checks (synthetic policy models, package checks and manifests with complete file lists) run in the `validate` workflow on Node.js 26.13.1. They test each playbook's model, not live enforcement. The GTM v1.3 templates have no policy model, manifest or checks of their own.
 - Commit references, private record IDs and paths into the earlier private repository were replaced with plain descriptions; contract revisions are named by date. Each change log names the private source revision it was copied from, by date. Field inputs from the founder's own practice are described, not identified.
 
-One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, version 13), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
+One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, pre-release 0.13.0, build 13; its next release will be 1.0.0), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
 
 - It was cleared by an independent adversarial review for a first Stage 1 run with invented records only. It has not yet run on a real machine: every live check (egress lock, sign-in, acceptance, teardown) is unproven until a business runs it.
 - It targets macOS only. CI runs its offline selftest on a macOS runner, where every system command is a stub; the selftest proves the scripts' safety logic, not the live system.

@@ -1,8 +1,8 @@
-# Recipe: turn a request into a confirmed brief, and a spec when the work needs one
+# Recipe: turn a request into a confirmed brief, and a spec when the work needs one (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `brief-and-scope`, v0.1, candidate |
+| ID, revision, status | `brief-and-scope`, v0.1.0-rc.1, candidate |
 | Classification | write, sensitive, irreversible, reliance, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |

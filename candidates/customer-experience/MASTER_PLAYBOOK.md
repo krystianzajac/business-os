@@ -1,4 +1,4 @@
-# Master playbook v1.0
+# Master playbook v1.0.0-rc.1
 
 ## Operating model and responsibilities
 

@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 
 ## Mission and scope
 Universal for startups, SMEs, multi-entity groups; supports cash/accrual accounting according to qualified policy, goods, services, recurring revenue and mixed models. Finance owns reliable accounting, receivables/payables, treasury visibility, budgets, scenario analysis, reporting, statutory calendar and finance aspects of financing. Optional modules: fundraising (R10), debt/grants (R11), group/FX (R12), advanced inventory/project/unit economics (R09 with Ops). Not an accounting standard, tax adviser, licensed investment manager, payroll system, debt collector, bank, audit firm or replacement ERP. Legal/qualified professionals determine jurisdiction-specific treatment and reserved decisions.

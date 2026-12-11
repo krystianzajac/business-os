@@ -1,8 +1,8 @@
-# Recipe: verb and object
+# Recipe: verb and object (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `recipe-id`, v0.1, candidate |
+| ID, revision, status | `recipe-id`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

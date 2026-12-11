@@ -1,5 +1,7 @@
 # Adversarial review
 
+Reviewed: operations 1.0.0-rc.1
+
 Author-led structured adversarial challenge; no independently invoked model or external practitioner available in this session. Perspectives: experienced operations practitioner, sceptical CFO, affected customer, security/risk reviewer, small-business operator. Reviewed v1.0 candidate content and synthetic oracle; independent central review remains mandatory. Findings closed at design level only, not operationally verified.
 
 | ID / severity / perspective | Failure evidence (fictional challenge) | Decision, fix and verification | Residual |

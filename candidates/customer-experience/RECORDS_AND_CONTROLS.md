@@ -1,4 +1,4 @@
-# Records, authority and execution controls v1.0
+# Records, authority and execution controls v1.0.0-rc.1
 
 ## Semantic crosswalk and route modes
 Local CX classes C0=INTERNAL_LOW, C1=ROUTINE_BOUNDED, C2=NEW_OR_CHANGED, C3=CONSEQUENTIAL, C4=PROHIBITED. C0 example non-sensitive internal draft with no trigger; C1 verified approved service reply; C2 novel bounded advice; C3 sensitive telemetry, money, significant harm, unsafe service change or legal obligation; C4 unlawful disclosure, identity bypass, deception, unsupported dangerous action. Risk is actual effect including aggregate and automation triggers; unknown takes stricter path. Incoming Coding T1 may be consequential, not GTM T1; preserve original class, policy and rationale and independently reclassify. Never infer authority from sender.

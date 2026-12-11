@@ -1,4 +1,4 @@
-# Validation and acceptance, v1.0 candidate
+# Validation and acceptance, v1.0.0-rc.1 (candidate)
 
 Date: 27 November 2026. Owner: functional author. No deployed agent, physical inspection or production system tested. Evidence vocabulary and test types are separate. Review frozen package in draft PR; central independent review outstanding.
 

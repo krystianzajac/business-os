@@ -1,6 +1,6 @@
-# Coding v6.12 candidate: heavy jobs in arrival order
+# Coding v6.12.0-rc.1 candidate: heavy jobs in arrival order
 
-Coding playbook v6.12 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v6.12.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 **Candidate: not released, not certified.** Published for review only. This README, `CONTROL/scripts/heavy_run.py` and its tests, and [GITHUB.md](GITHUB.md) are not part of the released Coding v6.11 in [playbooks/coding](../../playbooks/coding/START_HERE.md), which is unchanged and keeps its pin in `releases.json`. They grant no authority. At release the script and tests replace their v6.11 copies, with the changelog, manifest, `OPERATIONS/DISK.md` wording and version bump. Source: adopter feedback.
 
@@ -71,3 +71,9 @@ Success: no report in a month records an overwritten or missing scratch file fro
 ## Checks
 
 `python3 -I -B -m unittest discover -s CONTROL/tests` from this folder runs the full v6.11 suite against the candidate script plus `test_heavy_run_queue.py`. The repository's `tests/test_coding_candidate_heavy_run.py` runs the same suite in CI.
+
+**Versioning:** this playbook and the documents you build with it (SOPs, processes, policies, templates) follow one scheme, MAJOR.MINOR.PATCH, with drafts marked `-rc.N`; see the shared [versioning recipe](../../recipes/versioning/RECIPE.md) and [`core/VERSIONING.md`](../../core/VERSIONING.md).
+
+## Changes
+
+- Version written in full, 9 December 2026: this candidate is 6.12.0-rc.1 under `core/VERSIONING.md` (it was "v6.12 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.

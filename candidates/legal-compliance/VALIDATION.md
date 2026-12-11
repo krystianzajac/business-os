@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0 candidate
+# Validation and acceptance v1.0.0-rc.1 (candidate)
 
 ## What was tested (author-run, 2026-11-28)
 - PACKAGE: file inventory; `CONFIG.example.json` parses with every route disabled, `external_actions_enabled: false` and both `agent_may_*` flags false; Unicode scan of every file for U+2013 and U+2014 (none); SHA-256 manifest verified with `shasum -a 256 -c MANIFEST.sha256`; common contract hash checked against revision 2026-11-28. No clean ZIP extraction test; no CI run.

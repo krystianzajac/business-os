@@ -1,5 +1,7 @@
 # Changelog
 
+Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
+
 Shared recipes linked, 7 December 2026 (adopter feedback): CORE_RULES.md rule 3 links the new shared recipe `label-financial-figures` (one figure label per figure; funding states never added into cash), and ROUTES.md R10 links the new shared recipe `verify-contact-and-pipeline-history` (recorded searches; the sent message before a contacted stage, the party's incoming reply before a replied stage). Both recipes are draft-only, and the Finance entry in packages.json declares both. One sentence added to rule 3 and one clause extended in R10; no authority, gate, template or check changed: only CORE_RULES.md, ROUTES.md, this change log, the manifest and the registry entry. Still a candidate.
 
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

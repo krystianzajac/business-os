@@ -1,8 +1,8 @@
-# Recipe: run a lead agent with a standing team
+# Recipe: run a lead agent with a standing team (v0.5.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-teams`, v0.5, candidate (draft, not approved) |
+| ID, revision, status | `agent-teams`, v0.5.0-rc.1, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

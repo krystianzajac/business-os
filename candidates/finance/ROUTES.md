@@ -1,4 +1,4 @@
-# Finance routes v1.0 candidate
+# Finance routes v1.0.0-rc.1 (candidate)
 
 All routes follow: identify entity/source/owner -> check readiness, period, law, access and authority -> prepare with source pointers and deterministic controls -> challenge early for novel/material plans -> freeze operation and acceptance -> independent verification -> authorised dispatch (if eligible) -> read back and reconcile -> acknowledge, monitor and learn. Apply CORE_RULES.md and CONTROL_AND_INTERFACES.md, including side effects of ostensibly internal updates. If required evidence is missing, hold affected item in exception queue with owner/due; do not guess. No route enabled by this document. A posted or sent item is not necessarily paid, collected or delivered.
 

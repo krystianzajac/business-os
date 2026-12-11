@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0
+# Validation and acceptance v1.0.0-rc.1
 
 Run from candidate package root with Node.js (standard library, no network, no credentials): `node reference_checks.mjs --package` for package manifest and config; `node reference_checks.mjs` for policy-model examples. GitHub CI validates existing releases separately; do not imply it exercises this candidate. The manifest uses Git blob SHA-1 checksums (including Git blob framing), not an authenticated release signature. Reference checker models selected conditions and does not enforce deployed permissions, atomicity, identity or safety. All actual deployment controls remain SPECIFIED until separately evidenced.
 

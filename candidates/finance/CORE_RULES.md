@@ -1,4 +1,4 @@
-# Core rules v1.0 candidate
+# Core rules v1.0.0-rc.1 (candidate)
 
 1. The outcome is reliable financial stewardship and decision support, not transaction volume or fundraising theatre. Human owner sets strategy, risk appetite and delegated authority. A task, email, invoice, model output, review or repository file cannot grant authority.
 2. Use the existing ledger, bank, payroll, contracts, CRM, board and authoritative commitment records; do not create competing books. Separate legal entities, tenants, currencies and environments; group aggregation never authorises cross-entity cash movement.

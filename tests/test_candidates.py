@@ -99,6 +99,9 @@ class ContentAndContract(Fixture):
                 h = hashlib.sha256((base / rel).read_bytes()).hexdigest()
             lines.append(f"{h}  {rel}")
         (base / "MANIFEST.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        # ... and re-pin the manifest in the copy's registry, as a maintainer would.
+        pkg["manifest_sha256"] = hashlib.sha256((base / "MANIFEST.sha256").read_bytes()).hexdigest()
+        (self.tmp / "packages.json").write_text(json.dumps(reg), encoding="utf-8")
         rc, out = run(self.tmp, "--contract", str(self.contract), "finance")
         self.assertEqual(rc, 0, out)
         self.assertIn("contract digest matches the pinned revision", out)
@@ -158,6 +161,52 @@ class ContentAndContract(Fixture):
         base = self.tmp / "candidates/operations"
         (base / "link.md").symlink_to(base / "CORE_RULES.md")
         self.assertFails("symlink link.md is not allowed", "operations")
+
+
+class ManifestPinAndParsing(Fixture):
+    """B33: the manifest itself is pinned in packages.json, a malformed manifest fails cleanly, and the
+    contract digest must appear as a whole token, never inside a longer hex string."""
+
+    def set_reg(self, pid, **fields):
+        f = self.tmp / "packages.json"; reg = json.loads(f.read_text(encoding="utf-8"))
+        next(p for p in reg["packages"] if p["id"] == pid).update(fields)
+        f.write_text(json.dumps(reg), encoding="utf-8")
+
+    def test_every_candidate_manifest_is_pinned(self):
+        for p in (p for p in CANDIDATES if "manifest" in p):
+            self.assertRegex(p.get("manifest_sha256", ""), r"^[0-9a-f]{64}$", p["id"])
+            self.assertEqual(hashlib.sha256((ROOT / p["path"] / p["manifest"]).read_bytes()).hexdigest(), p["manifest_sha256"], p["id"])
+
+    def test_a_consistently_rewritten_manifest_is_refused_by_its_pin(self):
+        # Change a file and re-hash its manifest line: the content check alone would pass.
+        base = self.tmp / "candidates/finance"; f = base / "CHANGELOG.md"
+        f.write_text(f.read_text(encoding="utf-8") + "\nTampered.\n", encoding="utf-8")
+        m = base / "MANIFEST.sha256"
+        m.write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest() if l.endswith('  CHANGELOG.md') else l.split('  ')[0]}  {l.split('  ', 1)[1]}\n" for l in m.read_text(encoding="utf-8").splitlines()), encoding="utf-8")
+        self.assertFails("MANIFEST.sha256 does not match its pinned SHA-256", "finance")
+
+    def test_a_missing_manifest_pin_is_refused(self):
+        self.set_reg("finance", manifest_sha256=None)
+        self.assertFails("packages.json records no pinned manifest digest", "finance")
+
+    def test_a_manifest_json_that_is_not_an_object_fails_cleanly(self):
+        m = self.tmp / "candidates/customer-experience/MANIFEST.json"
+        for body in ("[]", "null", "\"x\"", "{not json", "\xff"):
+            m.write_bytes(body.encode("latin-1"))
+            self.set_reg("customer-experience", manifest_sha256=hashlib.sha256(m.read_bytes()).hexdigest())
+            rc, out = run(self.tmp, "customer-experience")
+            self.assertEqual(rc, 1, (body, out))
+            self.assertIn("MANIFEST.json", out)
+            self.assertNotIn("Traceback", out)
+
+    def test_the_digest_inside_a_longer_hex_string_is_not_a_statement(self):
+        pinned = next(p for p in CANDIDATES if p["id"] == "finance")["common_contract"]["sha256"]
+        for name in ("COMMON_PIN.md", "START_HERE.md"):
+            with self.subTest(name=name):
+                self.tearDown(); self.setUp()
+                f = self.tmp / "candidates/finance" / name
+                f.write_text(f.read_text(encoding="utf-8").replace(pinned, "ab" + pinned + "cd"), encoding="utf-8")
+                self.assertFails(f"{name} does not state the pinned contract digest", "finance")
 
 
 class QualityPackageCheck(unittest.TestCase):

@@ -1,6 +1,6 @@
-# GTM v1.3 candidate: templates
+# GTM v1.3.0-rc.1 candidate: templates
 
-GTM playbook v1.3 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v1.3.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 **Candidate: not released, not certified.** Published for review only. These 17 templates and this README are not part of the released GTM v1.2 in [playbooks/gtm](../../playbooks/gtm/START_HERE.md), have no policy model, manifest or checks of their own, carry no certification and grant no authority. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
@@ -79,7 +79,10 @@ All worked examples use one fictional business, so the templates connect: **Fern
 
 ## Changes
 
+- Version written in full, 9 December 2026: this candidate is 1.3.0-rc.1 under `core/VERSIONING.md` (it was "v1.3 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 - 5 December 2026: published as a candidate in this repository, copied from the private source revision of 1 December 2026. Paths into that repository, private record IDs and commit references were replaced with plain descriptions; contract revisions are named by date. No rule, route, test case or control changed.
 - 29 November 2026, second trial fixes: worked examples of the ICP, personas, competitor analysis, positioning and objection handling templates audited line by line against their own draft-quality checklists and corrected (claims dated with source owners and register wording, qualifiers beside claims, objections paraphrased or verbatim with a source ID, no BLOCKED claim in proof columns, segment ranking and open decisions added, Fernhill evidence IDs shared across documents); ICP rubric gains a maximum check, an Unknown-criteria rule and a basis column, economic fit a type column, and drafting derives what the data allows; positioning claims register gains a basis column (outcome, indicator or fact), team jargon may be Unknown, and copy must use register wording; personas, competitor analysis and objection handling gain an evidence extract and open decisions; this README gains the source-date and single evidence register conventions, and marks worked examples as optional reading.
 - 29 November 2026, acceptance trial fixes: every template's quality checklist split into draft quality and adoption gates, with the Unknown rule; an "If prerequisites are missing" step in every template; a drafting mode before a claims register exists (positioning and every template that consumes claims); traceability items (every cited ID defined, sources described exactly, inferences marked); positioning gains evidence and open-decision sections; this README gains the task-to-template table, minimum reading and shared conventions.
 - 29 November 2026, field inputs: applies three field inputs from the founder's own practice (ranked segments and a finite acquisition budget; one CRM owner and a win or loss reason on every deal; confirmed outcomes kept apart from observed indicators); changed templates/IDEAL_CUSTOMER_PROFILE.md, templates/SALES_PLAYBOOK.md, templates/CAMPAIGN_BRIEF.md and templates/POSITIONING_AND_MESSAGING.md (fields and checklist lines only). The source inputs stay private; this does not affect how an adopter uses the templates.
+
+**Versioning:** this playbook and the documents you build with it (SOPs, processes, policies, templates) follow one scheme, MAJOR.MINOR.PATCH, with drafts marked `-rc.N`; see the shared [versioning recipe](../../recipes/versioning/RECIPE.md) and [`core/VERSIONING.md`](../../core/VERSIONING.md).

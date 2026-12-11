@@ -1,8 +1,8 @@
-# Recipe: onboard an agent identity
+# Recipe: onboard an agent identity (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `onboard-agent-identity`, v0.1, candidate (draft, not approved) |
+| ID, revision, status | `onboard-agent-identity`, v0.1.0-rc.1, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

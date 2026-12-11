@@ -7,7 +7,9 @@ Each business runs it on its own machine, under its own authority; Business OS n
 
 | Blueprint | Version | Start here |
 |---|---|---|
-| Finance on Hermes, stage 1 | 13 | [finance-on-hermes/START-HERE.md](finance-on-hermes/START-HERE.md) |
+| Finance on Hermes, stage 1 | 0.13.0 (pre-release) | [finance-on-hermes/START-HERE.md](finance-on-hermes/START-HERE.md) |
+
+Versions follow [`core/VERSIONING.md`](../core/VERSIONING.md). Finance on Hermes builds 1 to 13 ("Version: 13" in the feed) were pre-release and are recorded as 0.13.0; its next release will be 1.0.0, known internally as v14 while it is prepared.
 
 - [UPDATES.md](UPDATES.md): the feed of changes, newest first. Check it before adopting anything.
 - [ADOPTER-AGENT.md](ADOPTER-AGENT.md): the instructions a business's own Claude Code follows to pick up changes.

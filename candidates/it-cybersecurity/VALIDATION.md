@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0 candidate
+# Validation and acceptance v1.0.0-rc.1 (candidate)
 
 ## What was actually tested (author-led, 28 November 2026)
 - PACKAGE: file inventory, `CONFIG.example.json` parses with every route and module disabled, U+2013 and U+2014 scan returned none, manifest generated and checked with `shasum -a 256 -c MANIFEST.sha256`. No clean ZIP extraction test; no repository CI run locally.

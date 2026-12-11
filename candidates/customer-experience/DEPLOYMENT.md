@@ -1,4 +1,4 @@
-# Deployment and recovery v1.0
+# Deployment and recovery v1.0.0-rc.1
 
 Candidate only; approve compatible core pin before live installation. Keep existing systems and stronger controls. Never store completed profile in universal repo.
 

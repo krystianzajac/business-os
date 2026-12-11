@@ -1,7 +1,8 @@
 name: release
 
 # Builds a standalone ZIP for one package from a version tag:
-#   coding-v6.10, gtm-v1.2, design-kit-v1.0
+#   coding-v6.12.0, gtm-v1.3.0, design-kit-v1.0.0 (core/VERSIONING.md); tags made before the rule,
+#   such as coding-v6.11, gtm-v1.2 and design-kit-v1.0, stay valid and read as X.Y.0
 # The tag must point at a commit on main and its version must equal the pin in
 # releases.json. The GitHub release is created as a DRAFT: publishing it is the
 # maintainer's decision (GOVERNANCE.md, "Maintainer approval is required for

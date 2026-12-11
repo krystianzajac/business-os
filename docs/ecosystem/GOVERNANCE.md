@@ -2,7 +2,7 @@
 
 The repository owner is the initial human maintainer. The lead architect coordinates ecosystem contracts and review; package and software owners own their deliverables. Repository access is not business authority. Use dedicated branches and PRs, no overwrite, force-push, bypass or unauthorised merge.
 
-One authoritative record per task. This repository is the home of cross-product decisions, the common architecture, playbooks, recipes and packaging. Software work stays in the Business Connect and Mission Control repositories.
+One authoritative record per task. This repository is the home of cross-product decisions, the common architecture, playbooks, recipes and packaging. Software work stays in the Business Connect repository.
 
 Version pins, compatibility, evidence, owners, migration and rollback accompany contract changes. Recheck live evidence before escalating decisions. Material closure records outcome, evidence, lesson or reason none, canonical reference or N/A, accountable function. Stable finding IDs prevent repeated reviews.
 

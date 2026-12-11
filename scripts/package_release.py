@@ -21,7 +21,8 @@ checked-out HEAD, with no uncommitted or untracked change in the package folder,
 licence files or releases.json: so the package and the licence material added beside it
 are exactly that commit's, although only the package is in its manifest.
 
-On any failure after the build starts, neither <asset>.zip nor <asset>.zip.sha256 is left.
+On any failure after the build starts, including a failure to write the checksum, neither
+<asset>.zip nor <asset>.zip.sha256 is left, and the exit status is not zero.
 
 Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X]
 Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the archive
@@ -270,8 +271,17 @@ def main(argv: list[str] | None = None) -> int:
         for e in errs:
             print(f"FAIL {e}")
         return 1
-    digest = validate.sha256_file(target)
-    checksum.write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+    # B32: a ZIP is never left without its checksum. If the checksum cannot be written, both go.
+    try:
+        digest = validate.sha256_file(target)
+        checksum.write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+    except BaseException as exc:
+        target.unlink(missing_ok=True)
+        checksum.unlink(missing_ok=True)
+        if not isinstance(exc, Exception):
+            raise
+        print(f"FAIL cannot write the checksum, so the ZIP was removed too: {type(exc).__name__}: {exc}")
+        return 1
     print(f"PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
     return 0
 

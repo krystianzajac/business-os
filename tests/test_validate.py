@@ -762,6 +762,60 @@ class PackageControls(Fixture):
         (code, out), _ = self.package("gtm")
         self.assertEqual(code, 0, out)
 
+    def add_listed_record(self, rel, body):
+        """Add a record to the GTM 1.2 package and list it in the manifest, pin and count, as a maintainer would."""
+        base = self.tmp / "playbooks/gtm"; f = base / rel; f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(body, encoding="utf-8")
+        man = base / "SHA256SUMS.txt"
+        rows = sorted(man.read_text(encoding="utf-8").splitlines() + [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {rel}"], key=lambda l: l.split("  ", 1)[1])
+        man.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        inv = self.tmp / "releases.json"; data = json.loads(inv.read_text(encoding="utf-8"))
+        pkg = next(p for p in data["packages"] if p["id"] == "gtm")
+        pkg["manifest_sha256"] = hashlib.sha256(man.read_bytes()).hexdigest(); pkg["file_count"] += 1
+        inv.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(validate.check_package(self.tmp, pkg), [])  # the package itself is consistent
+
+    def test_completed_evidence_for_an_old_version_is_refused_however_it_names_it(self):
+        # Codex final review 2026-12-11, item 7: a completed GTM 0.9.0 record whose only version reference is its
+        # declaration, the same under TEMPLATES/, or one naming the old version without the v, never ships.
+        cases = (("REVIEW.md", "# Release review\n\nReviewed: gtm 0.9.0\n\nAll checks passed.\n"),
+                 ("TEMPLATES/RELEASE_REVIEW.md", "# Release review of v0.9.0\n\nReviewed: gtm 0.9.0\n\nAll checks passed.\n"),
+                 ("TEMPLATES/ACCEPTANCE_EVIDENCE.md", "# Acceptance evidence\n\nReviewed: gtm 0.9.0\n"),
+                 ("EVIDENCE.md", "# Acceptance evidence\n\nThe version accepted was 0.9.0, on 2026-11-30.\n"),
+                 ("EVIDENCE.md", "# Acceptance evidence for 0.9.0\n\nReviewed: gtm 1.2\n"))
+        for rel, body in cases:
+            with self.subTest(rel=rel, body=body):
+                self.tearDown(); self.setUp()
+                self.add_listed_record(rel, body)
+                (code, out), outdir = self.package("gtm")
+                self.assertEqual(code, 1, out)
+                self.assertIn(rel, out)
+                self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists(), out)
+        # A blank form under templates/ still ships, and so does a record of this version.
+        for rel, body in (("TEMPLATES/RELEASE_REVIEW.md", "# Release review\n\nReviewed: <package id> <version>\n\nResult:\n"),
+                          ("REVIEW.md", "# Release review\n\nReviewed: gtm 1.2\n\nChecked against common architecture 0.1.\n")):
+            with self.subTest(rel=rel, body=body):
+                self.tearDown(); self.setUp()
+                self.add_listed_record(rel, body)
+                (code, out), _ = self.package("gtm")
+                self.assertEqual(code, 0, out)
+
+    def test_a_failed_checksum_write_leaves_no_zip_or_checksum_behind(self):
+        # Codex final review 2026-12-11, B32: the checksum write fails after the ZIP passed its re-check.
+        real = Path.write_text
+        def broken(path, data, *a, **k):
+            if path.name.endswith(".zip.sha256"):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(data[:10])  # a partial checksum, then the disk fails
+                raise OSError(28, "No space left on device")
+            return real(path, data, *a, **k)
+        with mock.patch.object(Path, "write_text", broken):
+            (code, out), outdir = self.package("gtm")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("FAIL", out)
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists(), out)
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip.sha256").exists(), out)
+
     def test_the_docstring_does_not_promise_identical_bytes_across_zlib_builds(self):
         # B31: the bytes are the same for the same commit, Python and zlib; the manifest proves content.
         doc = package_release.__doc__

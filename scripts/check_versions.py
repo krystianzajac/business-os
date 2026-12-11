@@ -17,10 +17,12 @@ Standard library only, read-only, no credentials. Rules:
      top-level "version" is set, names the package's own (CHANGELOG.md, which keeps history, is exempt).
   5. A tag in releases.json is <id>-v<version>.
   6. No package ships a review or evidence record for a different version. A file whose name contains
-     REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
-     every package, if it names any version anywhere, it carries the line
+     REVIEW or EVIDENCE (any case) and ends in .md, wherever it sits: its title may name only the package's
+     version; and, in every package, if it names any version anywhere (vX.Y, vX.Y.Z or a bare X.Y.Z, each
+     with or without -rc.N) or carries any filled-in "Reviewed:" line, it carries exactly one line
      "Reviewed: <package id> <version>" naming this package and version, so cited dependencies are allowed.
-     Blank forms under a templates/ folder (for example a management review agenda) are not records.
+     A form under a templates/ folder (for example a management review agenda) is checked on its title and
+     on any filled-in "Reviewed:" line; its worked examples may cite the business's own document versions.
 
 Usage: python3 -I scripts/check_versions.py [--root PATH]
 Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
@@ -42,7 +44,13 @@ RELEASE_STATES = {"released", "release prepared"}
 ENTRY_NAMES = ("START_HERE.md", "README.md", "RECIPE.md", "CONTRACT.md")
 # A version as written in prose: v1.2, v1.2.3, v1.2.3-rc.4 (ASCII digits only).
 MENTION = re.compile(r"(?<![\w.])v([0-9]+(?:\.[0-9]+){1,3}(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
+# A bare three-part version, as a record or a revision cell may write one without the v: 0.9.0, 0.2.0-rc.2.
+BARE = re.compile(r"(?<![\w.])([0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
+# Any version in a recipe's revision cell, with or without the v: one version there is the rule, so 0.2 counts too.
+ANY_VERSION = re.compile(r"(?<![\w.])v?([0-9]+(?:\.[0-9]+){1,3}(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
 REVIEWED = re.compile(r"^Reviewed: ([a-z0-9-]+) v?(\S+)$", re.M)
+# Any filled-in declaration; a blank form's placeholder ("Reviewed: <package id> <version>") is not one.
+ANY_REVIEWED = re.compile(r"^Reviewed:(?![ \t]*<)", re.M)
 # Titles that declare a version. A script's first-line comment often names the release a feature came in, so it is not read.
 SCRIPT_SUFFIXES = {".md"}
 
@@ -55,28 +63,39 @@ def named(version: str) -> re.Pattern:
     return re.compile(rf"(?<![\w.])v{re.escape(version)}(?![\w.]|\.[0-9]|-rc)")
 
 
-def is_record(f: Path, base: Path) -> bool:
-    """A review or evidence record. A blank form under a templates folder is not a record of this package."""
+def is_record(f: Path) -> bool:
+    """A review or evidence record, wherever it sits: a completed form under templates/ is checked too."""
     up = f.name.upper()
-    in_templates = any(part.lower() == "templates" for part in f.relative_to(base).parts[:-1])
-    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up) and not in_templates
+    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up)
+
+
+def is_form(f: Path, base: Path) -> bool:
+    """A form under a templates folder, whose worked examples may cite the business's own document versions."""
+    return any(part.lower() == "templates" for part in f.relative_to(base).parts[:-1])
+
+
+def versions_in(text: str) -> set[str]:
+    """Every version a record names: v-prefixed (vX.Y and longer) or a bare X.Y.Z."""
+    return set(MENTION.findall(text)) | set(BARE.findall(text))
 
 
 def review_errors(base: Path, version: str, shown: str, pid: str) -> list[str]:
     """Rule 6, also run by package_release.py, so a release fails on it."""
     errs = []
-    for f in sorted(p for p in base.rglob("*") if p.is_file() and is_record(p, base)):
+    for f in sorted(p for p in base.rglob("*") if p.is_file() and is_record(p)):
         rel = f"{shown}/{f.relative_to(base).as_posix()}"
         text = f.read_text(encoding="utf-8")
         titles = [l for l in text.splitlines() if l.startswith("# ")]
-        wrong = sorted({v for v in MENTION.findall(titles[0] if titles else "") if full(v) != full(version)})
+        wrong = sorted({v for v in versions_in(titles[0] if titles else "") if full(v) != full(version)})
         if wrong:
             errs.append(f"{rel}: a review record for v{', v'.join(wrong)} in a package at {version} (review records live under docs/reviews/)")
             continue
-        if not MENTION.search(text):
+        # A declaration alone names a version: a record for 0.9.0 may say so only in its Reviewed line. A form's
+        # worked example may cite a business's own SOP v1.1, so a form is held to its title and to any declaration.
+        if not ANY_REVIEWED.search(text) and (is_form(f, base) or not versions_in(text)):
             continue
         decl = REVIEWED.findall(text)
-        if len(decl) != 1:
+        if len(decl) != 1 or len(ANY_REVIEWED.findall(text)) != 1:
             errs.append(f"{rel}: names a version but does not declare exactly one 'Reviewed: {pid} {version}' line")
         elif decl[0][0] != pid or full(decl[0][1]) != full(version):
             errs.append(f"{rel}: declares 'Reviewed: {decl[0][0]} {decl[0][1]}', not this package ({pid} {version})")
@@ -183,7 +202,8 @@ def main(argv: list[str] | None = None) -> int:
                 errs.append(f"{entry.relative_to(root).as_posix()}: first line does not name v{version}")
             if p.get("type") == "recipe":
                 rows = [l for l in lines if l.startswith("| ID, revision, status |")]
-                found = MENTION.findall(rows[0]) if len(rows) == 1 else []
+                cell = rows[0].split("|")[2] if len(rows) == 1 and rows[0].count("|") >= 3 else ""
+                found = ANY_VERSION.findall(cell)
                 if len(rows) != 1 or [full(v) for v in found] != [version]:
                     errs.append(f"{entry.relative_to(root).as_posix()}: the revision row must name exactly one version, v{version} (found {found or 'none'})")
         notice = base / "NOTICE.md"

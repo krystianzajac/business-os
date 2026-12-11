@@ -151,6 +151,35 @@ class Versions(unittest.TestCase):
         f.write_text(f.read_text(encoding="utf-8").replace("v0.1.0-rc.1, candidate |", "v0.1.0-rc.1, candidate (also v0.2.0-rc.2) |"), encoding="utf-8")
         self.refused("the revision row must name exactly one version")
 
+    def test_a_second_unprefixed_revision_in_the_recipe_row_is_refused(self):
+        # Codex final review 2026-12-11, item 6: the second version need not carry a v.
+        for cell in ("v0.1.0-rc.1, candidate (also 0.2.0-rc.2)", "v0.1.0-rc.1, candidate (was 0.0.9)", "v0.1.0-rc.1, candidate (next 0.2)"):
+            with self.subTest(cell=cell):
+                self.reset(); f = self.tmp / "recipes/versioning/RECIPE.md"
+                f.write_text(f.read_text(encoding="utf-8").replace("v0.1.0-rc.1, candidate |", cell + " |"), encoding="utf-8")
+                self.refused("the revision row must name exactly one version")
+
+    def test_the_written_rule_promises_only_what_is_checked(self):
+        # Codex final review 2026-12-11, item 1: no package type is promised a change list the checks do not require.
+        rule = (ROOT / "core/VERSIONING.md").read_text(encoding="utf-8")
+        where = rule.split("## Where the version appears", 1)[1].split("\n## ", 1)[0]
+        checks = rule.split("## Checks", 1)[1].split("\n## ", 1)[0]
+        self.assertNotIn("4. its `CHANGELOG.md` (or the change list in its `README.md`), newest version first.", where)
+        self.assertNotIn("missing from any place listed above", checks)
+        self.assertIn("not checked", where)
+        self.assertIn("recipe", where.split("change", 1)[1])
+
+    def test_a_record_naming_another_version_without_the_v_is_refused(self):
+        d = self.tmp / "x"; d.mkdir(); f = d / "EVIDENCE.md"
+        for body in ("# Evidence\n\nReviewed: x 0.9.0\n", "# Evidence\n\nAccepted 0.9.0.\n", "# Evidence for 0.9.0\n\nReviewed: x 1.0.0\n"):
+            with self.subTest(body=body):
+                f.write_text(body, encoding="utf-8")
+                self.assertTrue(check_versions.review_errors(d, "1.0.0", "x", "x"))
+        t = d / "templates" / "REVIEW.md"; t.parent.mkdir(); t.write_text("# Review of v0.9.0\n\nReviewed: x 0.9.0\n", encoding="utf-8"); f.unlink()
+        self.assertTrue(check_versions.review_errors(d, "1.0.0", "x", "x"))
+        t.write_text("# Review\n\nReviewed: <package id> <version>\n", encoding="utf-8")
+        self.assertFalse(check_versions.review_errors(d, "1.0.0", "x", "x"))
+
     # Item 5: evidence files, and versions named only in the body, need a matching declaration.
     def test_evidence_and_body_mentions_need_a_matching_declaration(self):
         cases = (("REVIEW.md", "# Review\n\nThis reviewed v0.9.0 of the package.\n", "does not declare"),

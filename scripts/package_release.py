@@ -22,6 +22,9 @@ Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the arch
 folder name with spaces and underscores turned into hyphens: GitHub renames
 release assets with spaces, which would break the checksum file. Inside the
 ZIP the folder keeps its original name.
+
+A release not yet published must hold NOTICE.md in its package folder, listed in
+its manifest; without it the build fails. Releases already published are exempt.
 """
 from __future__ import annotations
 
@@ -51,6 +54,25 @@ def asset_name(pkg: dict) -> str:
 def software_files(root: Path, pkg: dict) -> list[str]:
     base = root / pkg["path"]
     return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file() and p.suffix in SOFTWARE_SUFFIXES)
+
+
+def check_notice(root: Path, pkg: dict) -> list[str]:
+    """Every release not yet published carries NOTICE.md (the credit line and licence notice) in its own folder,
+    listed in its manifest, because adopters often copy only that folder. Releases published before the rule
+    are immutable and are rebuilt as they were."""
+    if pkg.get("published") is True:
+        return []
+    label = f"{pkg['id']} v{pkg['version']}"
+    notice = root / pkg["path"] / "NOTICE.md"
+    if not notice.is_file() or notice.is_symlink():
+        return [f"{label}: NOTICE.md is missing from the package folder"]
+    mpath = root / pkg["path"] / pkg["manifest"]
+    if not mpath.is_file():
+        return [f"{label}: manifest {pkg['manifest']} is missing"]
+    manifest = mpath.read_text(encoding="utf-8")
+    if not any(m and m.group(2) == "NOTICE.md" for m in map(validate.MANIFEST_LINE.match, manifest.splitlines())):
+        return [f"{label}: NOTICE.md is not listed in {pkg['manifest']}"]
+    return []
 
 
 def release_files(root: Path, pkg: dict, repository: str, commit: str) -> dict[str, bytes]:
@@ -174,7 +196,8 @@ def main(argv: list[str] | None = None) -> int:
     if not re.fullmatch(r"https://\S+", repository):
         print("FAIL releases.json has no public repository address")
         return 2
-    errs = validate.check_package(root, pkg)
+    # The notice check reads the manifest, so it runs only once the package itself has passed.
+    errs = validate.check_package(root, pkg) or check_notice(root, pkg)
     if errs:
         for e in errs:
             print(f"FAIL {e}")

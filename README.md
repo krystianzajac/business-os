@@ -59,21 +59,21 @@ Two playbooks released 5 December 2026 (what each release leaves out is in [KNOW
 
 ### Candidate
 
-Published for review: **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
+Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
 
 | Function | In one line | Start here |
 |---|---|---|
-| Customer experience | Durable customer outcomes, not fast ticket closure | [playbooks/customer-experience](playbooks/customer-experience/START_HERE.md) |
-| Executive management | One strategy, one portfolio and one decision queue, with no override of other functions | [playbooks/executive-management](playbooks/executive-management/START_HERE.md) |
-| Finance and fundraising | A trustworthy financial picture, without a self-authorising treasury | [playbooks/finance](playbooks/finance/START_HERE.md) |
-| IT and cybersecurity | Identities, credentials, infrastructure, recovery and cyber containment | [playbooks/it-cybersecurity](playbooks/it-cybersecurity/START_HERE.md) |
-| Legal and compliance | Registers, deadlines and drafts; judgement goes to a qualified person, no legal advice | [playbooks/legal-compliance](playbooks/legal-compliance/START_HERE.md) |
-| Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [playbooks/operations](playbooks/operations/START_HERE.md) |
-| People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [playbooks/people-culture](playbooks/people-culture/START_HERE.md) |
-| Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [playbooks/project-management](playbooks/project-management/START_HERE.md) |
-| Quality management | Prevent customer harm by making correct outcomes demonstrable | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
-| GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [playbooks/gtm-candidate-1.3](playbooks/gtm-candidate-1.3/README.md) |
-| Coding v6.12 heavy-job queue | Heavy jobs start in arrival order, one per account; Coding v6.11 is unchanged | [playbooks/coding-candidate-6.12](playbooks/coding-candidate-6.12/README.md) |
+| Customer experience | Durable customer outcomes, not fast ticket closure | [candidates/customer-experience](candidates/customer-experience/START_HERE.md) |
+| Executive management | One strategy, one portfolio and one decision queue, with no override of other functions | [candidates/executive-management](candidates/executive-management/START_HERE.md) |
+| Finance and fundraising | A trustworthy financial picture, without a self-authorising treasury | [candidates/finance](candidates/finance/START_HERE.md) |
+| IT and cybersecurity | Identities, credentials, infrastructure, recovery and cyber containment | [candidates/it-cybersecurity](candidates/it-cybersecurity/START_HERE.md) |
+| Legal and compliance | Registers, deadlines and drafts; judgement goes to a qualified person, no legal advice | [candidates/legal-compliance](candidates/legal-compliance/START_HERE.md) |
+| Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [candidates/operations](candidates/operations/START_HERE.md) |
+| People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [candidates/people-culture](candidates/people-culture/START_HERE.md) |
+| Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
+| Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
+| GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [candidates/gtm-1.3](candidates/gtm-1.3/README.md) |
+| Coding v6.12 heavy-job queue | Heavy jobs start in arrival order, one per account; Coding v6.11 is unchanged | [candidates/coding-6.12](candidates/coding-6.12/README.md) |
 
 ## Blueprints (candidate)
 
@@ -131,7 +131,7 @@ The `validate` workflow runs all of these on every pull request and on `main`, w
 
 ## Release packaging
 
-`scripts/package_release.py <coding|gtm|design-kit> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git).
+`scripts/package_release.py <coding|gtm|design-kit> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. A release not yet published must also hold `NOTICE.md` (credit line, source and licences) in its own folder, listed in its manifest, or the build fails; adopters often copy only the package folder. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git).
 
 The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. The first releases are [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) and [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), published 5 December 2026. The ZIPs are named without spaces (`Coding-Playbook-v6.11.zip`, `Universal-GTM-Playbook-v1.2.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
 

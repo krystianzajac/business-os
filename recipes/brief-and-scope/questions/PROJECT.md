@@ -2,7 +2,7 @@
 
 ## Produces
 
-The brief, then the Project management playbook's [project charter](../../../playbooks/project-management/templates/PROJECT_CHARTER.md), filled from the brief's answers: objectives, scope in and out, deliverables and their acceptance owners, stakeholders, constraints, risks, milestones and the budget reference. Use the charter only for a project in that playbook's sense: more than one function or work package, with a closure. One function's work package stays a brief on the board.
+The brief, then the Project management playbook's [project charter](../../../candidates/project-management/templates/PROJECT_CHARTER.md), filled from the brief's answers: objectives, scope in and out, deliverables and their acceptance owners, stakeholders, constraints, risks, milestones and the budget reference. Use the charter only for a project in that playbook's sense: more than one function or work package, with a closure. One function's work package stays a brief on the board.
 
 ## Questions
 

@@ -209,7 +209,7 @@ class RunnerEndToEnd(unittest.TestCase):
     def test_playbook_root_is_copied_and_recorded(self):
         alt = self.work / "alt-checkout"
         shutil.copytree(ROOT / "recipes", alt / "recipes")
-        shutil.copytree(ROOT / "playbooks" / "finance", alt / "playbooks" / "finance")
+        shutil.copytree(ROOT / "candidates" / "finance", alt / "candidates" / "finance")
         shutil.copy2(ROOT / "packages.json", alt / "packages.json")
         rec = alt / "recipes" / "register-recurring-responsibility" / "RECIPE.md"
         rec.write_text(rec.read_text(encoding="utf-8") + "\nMarker for the alternative checkout.\n", encoding="utf-8")

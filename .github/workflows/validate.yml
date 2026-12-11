@@ -78,7 +78,7 @@ jobs:
       - name: Candidate playbooks, own offline checks (empty environment)
         working-directory: ${{ runner.temp }}
         env:
-          PB: ${{ github.workspace }}/playbooks
+          PB: ${{ github.workspace }}/candidates
         run: |
           NODE="$(command -v node)"
           run() { env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" "$@"; }

@@ -55,6 +55,10 @@ From an adopter's report: agents that share one scratch folder each write only i
 
 Success: no report in a month records an overwritten or missing scratch file from another agent. Rollback: remove these lines; nothing else depends on them.
 
+## Guard hooks fail closed (proposed)
+
+[GUARD_HOOKS.md](GUARD_HOOKS.md) proposes four changes for Coding v6.12, from a member's report: every guard hook fails closed with a short timeout; a settings self-test in CI pins the guard commands, the fail-closed fields and the top-level keys, starts no handler if any of those fails, then probes each guard with deny, allow and malformed payloads, and passes only with a complete record for every pinned guard; a lock-out recovery through a named maintenance route that a person controls; and reviewers read the settings file as well as the scripts, with the supervisor's prose about a guard verified like code. It adds a reference self-test, `CONTROL/scripts/hook_settings_selftest.py`, with negative tests. The reviewer item changes a review rule, so it needs the owner's approval at release.
+
 ## Using GitHub (proposed new section)
 
 [GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.12: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part holds two adopters' answers, generalised, and a TODO for more. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.

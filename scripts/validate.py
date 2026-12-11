@@ -21,6 +21,14 @@ Checks:
      (documentation ranges, loopback and one public probe target excepted).
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
+  6. No dangling file reference in a Markdown or HTML file: every relative link target
+     (Markdown inline or reference-style link, HTML href or src, percent-encoding decoded) exists,
+     code examples (fenced blocks, inline code, HTML pre or code) excepted, and every backticked path that starts with one of
+     this repository's top-level folders exists from the file's folder, one of its parent
+     folders or the repository root (a package may have its own scripts/ folder). A path written
+     relative to a package (for example `OPERATIONS/DISK.md`) or to an adopter's own
+     workspace is not checked: it is not a path in this repository. In an update feed entry
+     (blueprints/UPDATES.md), paths may also be relative to the entry's named Blueprint.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -36,6 +44,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path, PurePosixPath
 
 MANIFEST_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")
@@ -360,6 +369,152 @@ def check_blueprint_files(root: Path) -> list[str]:
     return errs
 
 
+# Inline links and images, [text](dest "title") or [text](<dest>), are parsed by _md_inline_links:
+# a bare destination may nest balanced parentheses up to MAX_PAREN_DEPTH (cmark's limit is 32).
+MAX_PAREN_DEPTH = 32
+# Reference-style definition: [label]: dest "title" (up to three spaces of indent).
+MD_DEF = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(?:<([^<>\n]*)>|(\S+))")
+# HTML href or src, quoted or not, with optional whitespace around the equals sign.
+HTML_REF = re.compile(r"(?i)\b(?:href|src)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))")
+INLINE_CODE = re.compile(r"(`+)(.+?)\1")
+HTML_CODE = re.compile(r"(?is)<code\b.*?</code>")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+CODE_SPAN = re.compile(r"`([^`\s]+)`")
+BLUEPRINT_LINE = re.compile(r"\*\*Blueprint:\*\* `(blueprints/[A-Za-z0-9_.-]+)`")
+TOP_LEVEL = ("blueprint-contract", "blueprints", "core", "design-kit", "docs", "evals", "playbooks", "recipes", "scripts", "tests")
+
+
+def _md_inline_links(line: str) -> list[tuple[int, int, str]]:
+    """(start, end, destination) of each inline Markdown link or image destination on the line."""
+    out, i, n = [], 0, len(line)
+    while True:
+        i = line.find("](", i)
+        if i < 0:
+            return out
+        start, k = i, i + 2
+        while k < n and line[k] in " \t":
+            k += 1
+        if k < n and line[k] == "<":
+            close = line.find(">", k + 1)
+            if close < 0 or "<" in line[k + 1:close]:
+                i += 2
+                continue
+            dest, k = line[k + 1:close], close + 1
+        else:
+            depth, d0 = 0, k
+            while k < n and not line[k].isspace():
+                c = line[k]
+                if c == "(":
+                    depth += 1
+                    if depth > MAX_PAREN_DEPTH:
+                        break
+                elif c == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif c == "<":
+                    break
+                k += 1
+            if depth != 0 or k == d0:
+                i += 2
+                continue
+            dest = line[d0:k]
+        while k < n and line[k] in " \t":
+            k += 1
+        if k < n and line[k] in "\"'(":
+            end_q = {'"': '"', "'": "'", "(": ")"}[line[k]]
+            close = line.find(end_q, k + 1)
+            if close < 0:
+                i += 2
+                continue
+            k = close + 1
+            while k < n and line[k] in " \t":
+                k += 1
+        if k < n and line[k] == ")":
+            out.append((start, k + 1, dest))
+            i = k + 1
+        else:
+            i += 2
+
+
+def _strip_md_links(line: str) -> str:
+    for start, end, _ in reversed(_md_inline_links(line)):
+        line = line[:start] + line[end:]
+    return line
+
+
+def _link_targets(line: str, is_html: bool) -> list[str]:
+    """Link destinations a reader would follow, outside code: Markdown inline and reference-style links, HTML href and src."""
+    if is_html:
+        line = HTML_CODE.sub("", line)
+        return [next(g for g in m.groups() if g is not None) for m in HTML_REF.finditer(line)]
+    line = INLINE_CODE.sub("", line)
+    found = [dest for _, _, dest in _md_inline_links(line)]
+    d = MD_DEF.match(line)
+    if d:
+        found.append(d.group(1) if d.group(1) is not None else d.group(2))
+    return found + [next(g for g in m.groups() if g is not None) for m in HTML_REF.finditer(line)]
+
+
+def check_references(root: Path) -> list[str]:
+    """Every relative link and every repository-rooted backticked path in .md and .html files names a file that exists.
+    Fenced code blocks, inline code and HTML <pre> or <code> are examples, not links, and are skipped;
+    percent-encoding and HTML entities are decoded before the target is looked up."""
+    errs: list[str] = []
+    for path in sorted(iter_scan_files(root)):
+        if path.suffix not in (".md", ".html"):
+            continue
+        is_html = path.suffix == ".html"
+        rel = path.relative_to(root).as_posix()
+        entry_base = None  # an append-only feed entry names its Blueprint; its paths are relative to that folder
+        fence = None  # the opening fence while inside a fenced code block
+        in_pre = False
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if is_html:
+                if in_pre:
+                    if re.search(r"(?i)</pre\s*>", line):
+                        in_pre, line = False, re.split(r"(?i)</pre\s*>", line, 1)[1]
+                    else:
+                        continue
+                line = re.sub(r"(?is)<pre\b.*?</pre\s*>", "", line)
+                if re.search(r"(?i)<pre\b", line):
+                    in_pre, line = True, re.split(r"(?i)<pre\b", line, 1)[0]
+            else:
+                f = FENCE.match(line)
+                if fence:
+                    if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not line.strip().strip(fence[0]):
+                        fence = None
+                    continue
+                if f:
+                    fence = f.group(1)
+                    continue
+            named = BLUEPRINT_LINE.search(line)
+            if named:
+                entry_base = root / named.group(1)
+            for raw in _link_targets(line, is_html):
+                url = html.unescape(raw.strip())
+                # Classify the raw URL before any percent decoding: notes%3Arough.md is a local file, not a scheme.
+                if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", url) or url.startswith("//"):
+                    continue
+                # Split off the fragment and query first, then decode: an encoded %23 or %3F stays part of the file name.
+                target = urllib.parse.unquote(url.split("#", 1)[0].split("?", 1)[0])
+                if not target:
+                    continue
+                full = root / target.lstrip("/") if target.startswith("/") else path.parent / target
+                if not full.exists():
+                    errs.append(f"references: {rel}:{n} links to {target}, which does not exist")
+            if is_html:
+                continue
+            for m in CODE_SPAN.finditer(_strip_md_links(line)):
+                target = m.group(1).rstrip(".,;:").split("#", 1)[0]
+                parts = target.split("/")
+                if len(parts) > 1 and parts[0] in TOP_LEVEL and "." in parts[-1] and not any(c in target for c in "*<>{}[]$"):
+                    bases = [path.parent, *(a for a in path.parent.parents if a == root or root in a.parents)] + ([entry_base] if entry_base else [])
+                    if not any((b / target).exists() for b in bases):
+                        errs.append(f"references: {rel}:{n} names {target}, which does not exist")
+    return errs
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
@@ -391,6 +546,10 @@ def main(argv: list[str] | None = None) -> int:
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():
         print("PASS blueprints: every file is a regular file, no link or submodule")
+    ref_errs = check_references(root)
+    errors += ref_errs
+    if not ref_errs:
+        print("PASS references: every relative link and repository path named in Markdown or HTML exists")
     if not args.skip_scan:
         scan_errs = scan(root)
         errors += scan_errs

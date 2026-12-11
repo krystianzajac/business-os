@@ -21,7 +21,7 @@ One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprin
 
 - It was cleared by an independent adversarial review for a first Stage 1 run with invented records only. It has not yet run on a real machine: every live check (egress lock, sign-in, acceptance, teardown) is unproven until a business runs it.
 - It targets macOS only. CI runs its offline selftest on a macOS runner, where every system command is a stub; the selftest proves the scripts' safety logic, not the live system.
-- It was copied byte for byte from its private record, apart from the candidate banner and status line at the top of START-HERE.md, the report-back wording (START-HERE sections 2 and 7, the last prompt of `scripts/report.sh`), a PDF copy of START-HERE left out, and its wording for the machine it runs on, now "the host". It still names a handover, trials and a runtime contract that are not public, and says "the pilot business" for the business it was written for; any business can follow it.
+- It was copied byte for byte from its private record, apart from the candidate banner and status line at the top of START-HERE.md, the report-back wording (START-HERE sections 2 and 7, the last prompt of `blueprints/finance-on-hermes/scripts/report.sh`), a PDF copy of START-HERE left out, and its wording for the machine it runs on, now "the host". It still names a handover, trials and a runtime contract that are not public, and says "the pilot business" for the business it was written for; any business can follow it.
 - Its section 7 builds a report-back bundle. That bundle is for the business's own owner and private store: an adopter sends nothing to Business OS ([blueprints/ADOPTER-AGENT.md](blueprints/ADOPTER-AGENT.md)).
 - `blueprints/UPDATES.md` names each change by an entry id and the folder's Git tree ID; `scripts/check_updates.py` keeps old entries unchanged and requires an entry for every tree change. Release tags for Blueprints do not exist yet.
 - The scan's one exception, the public resolver address `1.1.1.1`, is a probe target the kit's egress checks expect to be refused.
@@ -41,3 +41,11 @@ What they leave out, and how they differ from the earlier private editions:
 - Some pinned files still name earlier versions or history (see the top of this page). The design kit's README tells the reader to attach Coding v6.10 and GTM v1.1, the editions current when it was written; its prompts were not rechecked against Coding v6.11 and GTM v1.2. The [compatibility matrix](COMPATIBILITY_MATRIX.md) was recorded against Coding v6.10 and has not been redone for v6.11.
 - The eleven candidates, the recipes and the common architecture v0.2 candidate are not part of any release.
 - Nothing in a release is tested against live tools; the checks are offline.
+
+## The reference check
+
+`scripts/validate.py` check 6 fails on a dangling relative link or repository path. It reads Markdown inline links (balanced parentheses up to 32 deep, as cmark), reference-style definitions and HTML `href` or `src`, decodes entities and percent-encoding after classifying the URL, and skips fenced code, inline code and HTML `pre` or `code`. Known gaps, kept here rather than reviewed again:
+
+- It cannot see a document named only in prose, such as "the writing standard" before it had a file.
+- A link split across lines, an indented (four-space) code block and links built by a renderer extension are not parsed as Markdown would.
+- Paths written relative to a package (for example `OPERATIONS/DISK.md`) or to an adopter's workspace are not checked: they are not paths in this repository.

@@ -51,7 +51,7 @@ Agents prepare approved inputs (starters, leavers, approved changes, leave balan
 Templates: [Contractor engagement checklist (UK)](templates/CONTRACTOR_ENGAGEMENT_CHECKLIST.md) (non-employee engagements); payroll inputs have no dedicated template yet.
 
 ## R09 Policy and internal communication
-Draft policies and announcements to the writing standard; adviser reviews legal content; people owner approves; publish only the approved version with effective date and supersession. Sensitive announcements (restructuring, redundancy) are human-led and timed with the adviser.
+Draft policies and announcements to the [writing standard](../../docs/standards/WRITING_STANDARD.md); adviser reviews legal content; people owner approves; publish only the approved version with effective date and supersession. Sensitive announcements (restructuring, redundancy) are human-led and timed with the adviser.
 Templates: none dedicated yet.
 
 ## R10 Succession, continuity and knowledge transfer

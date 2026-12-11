@@ -24,7 +24,7 @@ Use when a new agent joins or one borrows a human's credentials. This is a point
 
 ## Sequence
 
-Detail lives in the Business Connect repository: `recipes/agent-github-app-auth/RECIPE.md` and `recipes/onboard-codex-agent/RECIPE.md`. They name one vendor and one platform; the sequence below is vendor-neutral.
+Detail lives in the Business Connect repository: [recipes/agent-github-app-auth/RECIPE.md](https://github.com/krystianzajac/business-os-connect/blob/main/recipes/agent-github-app-auth/RECIPE.md) and [recipes/onboard-codex-agent/RECIPE.md](https://github.com/krystianzajac/business-os-connect/blob/main/recipes/onboard-codex-agent/RECIPE.md). They name one vendor and one platform; the sequence below is vendor-neutral.
 
 1. Separate OS user, standard (non-admin). Owner step. See `onboard-codex-agent`, Isolation.
 2. Own platform identity, one per agent (for GitHub, a separate App). Owner registers it. See `agent-github-app-auth`, Owner steps.

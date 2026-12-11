@@ -44,6 +44,6 @@ Specifications, not results. Record test ID, version and config, expected, obser
 6 Validation PASS subset POLICY_MODEL; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED.
 7 Adversarial review PASS author-led only; independent review BLOCKED (maintainer).
 8 GitHub: branch exists; draft PR, CI and commit SHA owned by the integrating maintainer. Release not authorised.
-9 to 15: culture first at onboarding (R04), writing standard applied, collaboration via common envelope, field lesson generalised (R03), credential isolation SPECIFIED, mission integrity via baseline comparison (S33), RSP applied (REVIEW.md R12). Evidence levels as above.
+9 to 15: culture first at onboarding (R04), [writing standard](../../docs/standards/WRITING_STANDARD.md) applied, collaboration via common envelope, field lesson generalised (R03), credential isolation SPECIFIED, mission integrity via baseline comparison (S33), RSP applied (REVIEW.md R12). Evidence levels as above.
 
 No production readiness and no legal-compliance claim. Jurisdiction rules must be verified by qualified advisers at deployment.

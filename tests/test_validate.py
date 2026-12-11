@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
+# The whole tree except Git metadata: the reference check needs every file a link may name.
+COPY = sorted(p.name for p in ROOT.iterdir() if p.name not in {".git", "__pycache__", ".pytest_cache", "dist"})
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -241,7 +242,16 @@ class ScanControls(Fixture):
         self.assertNotIn("home-directory", out)
         shutil.rmtree(self.tmp / "blueprints")
         code, out = self.validate()
-        self.assertEqual(code, 0, out)
+        # Removing blueprints/ leaves only references into that folder dangling: every failure must be
+        # a reference diagnostic whose missing target is under blueprints/, and the scan still passes.
+        self.assertEqual(code, 1, out)
+        fails = [l for l in out.splitlines() if l.startswith("FAIL ")]
+        self.assertTrue(fails, out)
+        for l in fails:
+            m = re.fullmatch(r"FAIL references: \S+:\d+ (?:links to|names) (\S+), which does not exist", l)
+            self.assertIsNotNone(m, l)
+            self.assertRegex(m.group(1), r"^(?:\.\./)*blueprints/", l)
+        self.assertIn("PASS scan", out)
 
     def test_file_named_like_a_skipped_directory_is_still_scanned(self):
         for name in ("dist", "__pycache__", ".pytest_cache"):
@@ -269,6 +279,101 @@ class ScanControls(Fixture):
         planted.write_text("see /Users/" + "alexsmith/notes.txt and someone@" + "realcompany.co.uk\n")
         self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a personal home-directory path")
         self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a non-example email address")
+
+    def test_dangling_markdown_link_is_rejected(self):
+        (self.tmp / "docs/PLANTED.md").write_text("See the [writing standard](standards/MISSING.md).\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to standards/MISSING.md, which does not exist")
+
+    def test_dangling_html_link_is_rejected(self):
+        (self.tmp / "docs/PLANTED.html").write_text('<a href="nowhere.html">x</a>\n')
+        self.assertRejected("references: docs/PLANTED.html:1 links to nowhere.html, which does not exist")
+
+    def test_dangling_repository_path_is_rejected(self):
+        (self.tmp / "docs/PLANTED.md").write_text("Run `scripts/missing_tool.py` first.\n")
+        self.assertRejected("references: docs/PLANTED.md:1 names scripts/missing_tool.py, which does not exist")
+
+    def test_dangling_reference_style_link_is_rejected(self):
+        (self.tmp / "docs/PLANTED.md").write_text("See the [writing standard][ws].\n\n[ws]: standards/MISSING.md \"Title\"\n")
+        self.assertRejected("references: docs/PLANTED.md:3 links to standards/MISSING.md, which does not exist")
+
+    def test_existing_reference_style_link_passes(self):
+        (self.tmp / "docs/PLANTED.md").write_text("See the [writing standard][ws].\n\n  [ws]: <standards/WRITING_STANDARD.md>\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+
+    def test_html_attribute_with_spaces_round_equals_is_rejected(self):
+        (self.tmp / "docs/PLANTED.html").write_text('<a href = "nowhere.html">x</a> <img SRC= missing.png>\n')
+        self.assertRejected("references: docs/PLANTED.html:1 links to nowhere.html, which does not exist")
+        self.assertRejected("references: docs/PLANTED.html:1 links to missing.png, which does not exist")
+
+    def test_dangling_markdown_line_with_inline_html_is_rejected(self):
+        (self.tmp / "docs/PLANTED.md").write_text('Diagram: <img src = "gone.svg" alt="x">\n')
+        self.assertRejected("references: docs/PLANTED.md:1 links to gone.svg, which does not exist")
+
+    def test_percent_encoded_and_angle_bracket_paths_resolve(self):
+        (self.tmp / "docs/my file.md").write_text("Target.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[a](my%20file.md) [b](<my file.md>) [c](my%20file.md#part \"t\")\n")
+        (self.tmp / "docs/PLANTED.html").write_text('<a href="my%20file.md">a</a> <a href="my&#32;file.md">b</a>\n')
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[a](no%20such.md)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to no such.md, which does not exist")
+
+    def test_balanced_parentheses_in_destination_are_checked(self):
+        (self.tmp / "docs/guide(v2).md").write_text("Guide.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[Guide](guide(v2).md) and [again](guide(v2).md#top \"t\").\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[Guide](guide(v3).md)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to guide(v3).md, which does not exist")
+
+    def test_encoded_hash_or_question_mark_stays_in_the_file_name(self):
+        (self.tmp / "docs/notes#1.md").write_text("Notes.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[n](notes%231.md) [m](notes%231.md#section)\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[n](notes%232.md) [q](what%3F.md?x=1)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to notes#2.md, which does not exist")
+        self.assertRejected("references: docs/PLANTED.md:1 links to what?.md, which does not exist")
+
+    def test_nested_parentheses_in_destination_are_checked(self):
+        (self.tmp / "docs/guide(v2(draft)).md").write_text("Guide.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[Guide](guide(v2(draft)).md) and [b](<guide(v2(draft)).md> 't').\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[Guide](guide(v2(final)).md)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to guide(v2(final)).md, which does not exist")
+
+    def test_encoded_colon_is_a_local_path_not_a_scheme(self):
+        (self.tmp / "docs/notes:rough.md").write_text("Notes.\n")
+        (self.tmp / "docs/PLANTED.md").write_text("[n](notes%3Arough.md) [web](https://example.com/a%3Ab) [mail](mailto:x@example.com)\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "docs/PLANTED.md").write_text("[n](notes%3Afinal.md)\n")
+        self.assertRejected("references: docs/PLANTED.md:1 links to notes:final.md, which does not exist")
+
+    def test_code_examples_are_not_links(self):
+        (self.tmp / "docs/PLANTED.md").write_text(
+            "Example:\n\n```markdown\n[x](missing.md)\n[r]: missing-def.md\nRun `scripts/missing.py`.\n```\n\n"
+            "~~~~\n<a href=\"missing.html\">x</a>\n```\nstill inside\n~~~~\n\n"
+            "Write `[x](missing.md)` or ``[y](gone.md)`` inline.\n")
+        (self.tmp / "docs/PLANTED.html").write_text(
+            '<p><code>&lt;a href="missing.html"&gt;</code></p>\n<pre>\n<a href="gone.html">x</a>\n</pre>\n')
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        # A link after the fence closes is checked again.
+        with (self.tmp / "docs/PLANTED.md").open("a") as fh:
+            fh.write("\n[after](after-fence.md)\n")
+        self.assertRejected("references: docs/PLANTED.md:17 links to after-fence.md, which does not exist")
+
+    def test_existing_and_external_references_pass(self):
+        (self.tmp / "docs/PLANTED.md").write_text(
+            "[Standard](standards/WRITING_STANDARD.md#scope-and-authority), [site](https://example.com/x), "
+            "[mail](mailto:someone@example.com), [here](#top), `docs/standards/WRITING_STANDARD.md`, "
+            "`OPERATIONS/DISK.md` (package-relative, not checked).\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        self.assertIn("PASS references", out)
 
     def test_binary_file_is_rejected(self):
         (self.tmp / "core/blob.bin").write_bytes(b"\x00\x01\x02")
@@ -502,7 +607,11 @@ class RecipeCheckIsOn(Fixture):
 
     def test_a_recipe_package_whose_entry_is_not_the_validated_recipe_is_refused(self):
         f = self.tmp / "packages.json"; good = f.read_text(encoding="utf-8"); shutil.copytree(self.tmp / "recipes/agent-teams", self.tmp / "other/agent-teams")
-        self.assertEqual(self.validate()[0], 0)
+        # Make the stray copy self-contained: keep each link's text, drop its relative target, so the full
+        # validator still passes on the extra copy before the package entries are changed.
+        for md in (self.tmp / "other/agent-teams").rglob("*.md"):
+            md.write_text(re.sub(r"\[([^\]]*)\]\((?!https?:)[^)]*\)", r"\1", md.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertEqual(self.validate()[0], 0, self.validate()[1])
         ids = [p["id"] for p in json.loads(good)["packages"] if p["type"] == "recipe"]; self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(ids), {d.name for d in (self.tmp / "recipes").iterdir() if (d / "RECIPE.md").is_file()})
         self.assertLessEqual({"onboard-agent-identity", "qualify-agent-for-role", "agent-teams", "merge-verified-candidate", "independent-parallel-verification", "durable-memory-and-resume", "register-recurring-responsibility", "council-session"}, set(ids))

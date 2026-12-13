@@ -20,7 +20,7 @@ The draft has the change that was asked for and nothing else: no lost edits, no 
 
 ## When to use, and not
 
-From adopter feedback. For block-based content systems where a person may have the same draft open. Use when an agent changes a draft page or post through the API. Not for a live page, and never to publish.
+For block-based content systems where a person may have the same draft open. Use when an agent changes a draft page or post through the API. Not for a live page, and never to publish.
 
 ## Steps
 

@@ -69,4 +69,4 @@ SPECIFIED.
 
 ## Origin
 
-Adopter feedback, 7 December 2026. Changed here: made usable by any function; pinned to common architecture v0.2.
+First published 7 December 2026, for use by any function, pinned to common architecture v0.2.

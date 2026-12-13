@@ -72,4 +72,4 @@ Synthetic cases. Each fails against a procedure that treats a successful install
 
 ## Evidence level
 
-SPECIFIED. The reference gate has offline tests on synthetic records; no live upgrade has been checked against this recipe. Credit: adopter feedback.
+SPECIFIED. The reference gate has offline tests on synthetic records; no live upgrade has been checked against this recipe.

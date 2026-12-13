@@ -1,0 +1,86 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "product-reviewer",
+    "version": "0.1.0",
+    "description": "Independent product reviewer: checks evidence, scores, gates and designs from the source records. Never drafts or decides."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "product-management",
+        "revision": "0c61d025531cab332771263b572de18063583701"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "analytics.read",
+        "backlog.read",
+        "documents.read",
+        "support-themes.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://product-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "stale-gate-evidence-held"
+    ],
+    "memory": {
+      "read": [
+        "product.decisions",
+        "product.evidence",
+        "product.reviews"
+      ],
+      "write": [
+        "product.protected-reviews",
+        "product.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-evidence-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of scores, gate evidence and declined requests, sent straight to the Product owner.",
+        "cron": "0 9 8 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

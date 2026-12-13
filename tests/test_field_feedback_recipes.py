@@ -91,6 +91,7 @@ class Safeguards(unittest.TestCase):
         self.assertIn('a blank field stops the release', text("brief-and-scope"))
         self.assertIn('"nothing today" included', text("register-recurring-responsibility"))
         self.assertIn("a meeting with no join is flagged", text("register-recurring-responsibility"))
+        self.assertIn("a plain scheduled script, not a model, reads the register", text("register-recurring-responsibility"))
         self.assertIn("follow the stricter one meanwhile", text("durable-memory-and-resume"))
 
 

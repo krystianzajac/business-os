@@ -53,6 +53,7 @@ Do not use it:
 | Criteria frozen on | [date, before the window's evidence is read] |
 | Required capabilities | [wake mode EVENT / SCHEDULED / SESSION / HUMAN_ASSISTED; connectors; persistence; read and write scope] |
 | Permissions class | [identical to current holder / widened / narrowed] |
+| Accountable role? (People role register) | [yes / no; Unknown counts as yes] |
 
 ### 2. Trigger and diagnosis
 
@@ -75,7 +76,7 @@ Platform limit: the runtime cannot do what the role requires. Fix the capability
 | Field | Value |
 |---|---|
 | Decision | [assign / retain / reassign / improvement period / no change] |
-| Decided by | [Executive Lead within mandate (identical permissions) / owner plus IT (widened) / People and human (any human role)] |
+| Decided by | [Executive Lead within mandate (role not accountable, identical permissions) / named human (accountable role) / owner plus IT (widened) / People and human (any human role)] |
 | Authority reference | [AUTH-NNN] |
 | Decision log ID | [DEC-YYYY-NNN] |
 | Effective date | |
@@ -106,13 +107,13 @@ Open decisions and next actions:
 4. **Gather evidence read-only** from the board, decision log, review records and IT capability register.
 5. **Diagnose cause.** Compare required against verified capability. A mismatch is a platform limit; record no fault.
 6. **List candidates** whose verified capability fits. Ask People for a qualification recommendation.
-7. **Check permissions.** Identical permissions: within the Lead's mandate. Widened: owner decision plus IT. Any human: People and a human.
+7. **Check accountability, then permissions.** Accountable role, or not known: a human decides and the Lead only proposes. Not accountable, with identical permissions: within the Lead's mandate. Widened: owner decision plus IT. Any human: People and a human.
 8. **Challenge.** Send to the Devil's Advocate.
 9. **Decide or queue.** Decide in-mandate cases and log them; otherwise queue one decision-ready item.
 10. **Run the transition** with IT: revoke, reconcile, provision, read back. The new holder starts only after read-back.
 11. **Use the previous holder well.** Where useful and independent, propose the previous holder as reviewer of the new holder's output.
-12. **What the agent may do alone.** Draft criteria, gather evidence, diagnose, list candidates, decide identical-permission swaps on fixed criteria within mandate, reconcile pending work.
-13. **What the agent may not do alone.** Assign itself or promote itself, change criteria during a window, widen any permission, provision or revoke identities (IT does), or touch any human role.
+12. **What the agent may do alone.** Draft criteria, gather evidence, diagnose, list candidates, decide identical-permission swaps of roles that are not accountable, on fixed criteria within mandate, reconcile pending work.
+13. **What the agent may not do alone.** Appoint to an accountable role, assign or promote itself, change criteria during a window, widen any permission, provision or revoke identities (IT does), or touch any human role.
 14. **Decisions that stay with the human owner.** Any change that widens permissions or autonomy; accountable roles; any human role or employment consequence (with People); disputes over a diagnosis.
 
 ## Quality checklist
@@ -127,7 +128,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Evidence figures have source, as-of and denominator.
 - [ ] Diagnosis distinguishes platform limit from execution shortfall, with reasoning.
 - [ ] No fault is recorded for a platform limit.
-- [ ] The decider named matches the permissions class.
+- [ ] The decider named matches the accountability and permissions class.
 - [ ] No agent assigned itself.
 - [ ] Missing prerequisites, pending approvals and open questions are listed under "Open decisions and next actions", each with an owner.
 
@@ -136,7 +137,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Criteria written for this record are approved before any assessment.
 - [ ] People's recommendation is recorded.
 - [ ] Devil's Advocate findings are recorded and closed or accepted by the decider.
-- [ ] The decision is logged with its authority reference, by the decider the permissions class requires.
+- [ ] The decision is logged with its authority reference, by the decider that accountability and the permissions class require.
 - [ ] Revocation, reconciliation, provisioning and read-back are all done, by IT where IT owns the step, before the new holder starts.
 - [ ] A next review date is set.
 
@@ -157,6 +158,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Criteria frozen on | 1 Nov 2026 |
 | Required capabilities | SCHEDULED wake mode; read access to PM board and decision queue; persistence of last sweep state; no write except exception notes |
 | Permissions class | Identical to current holder |
+| Accountable role? | No (People role register PRR-2026.3) |
 
 ### 2. Trigger and diagnosis
 
@@ -176,7 +178,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### 4. Decision
 
-Reassign to Runtime B. Decided by the Executive Lead within mandate (identical permissions), AUTH-014, logged as DEC-2026-055 on 1 Dec 2026, effective 7 Dec 2026. DA challenge: "Is Runtime B's scheduler independent of the same host?" IT confirmed separate scheduler host; closed.
+Reassign to Runtime B. Decided by the Executive Lead within mandate (role not accountable, identical permissions), AUTH-014, logged as DEC-2026-055 on 1 Dec 2026, effective 7 Dec 2026. DA challenge: "Is Runtime B's scheduler independent of the same host?" IT confirmed separate scheduler host; closed.
 
 ### 5. Transition
 

@@ -51,7 +51,7 @@ class Fixture(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_every_candidate_with_a_manifest_pins_an_unavailable_contract(self):
         with_manifest = [p for p in CANDIDATES if "manifest" in p]
-        self.assertEqual(len(with_manifest), 10)
+        self.assertEqual(len(with_manifest), 11)
         for p in with_manifest:
             c = p["common_contract"]
             self.assertRegex(c["sha256"], r"^[0-9a-f]{64}$")

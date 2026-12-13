@@ -453,6 +453,24 @@
       }
     },
     {
+      "id": "hardware-firmware",
+      "type": "playbook",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "playbooks/hardware-firmware",
+      "entry": "START_HERE.md",
+      "manifest": "MANIFEST.sha256",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      }
+    },
+    {
       "id": "project-management",
       "type": "playbook",
       "version": "1.0-candidate",

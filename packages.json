@@ -441,10 +441,11 @@
       "path": "candidates/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "9c8d11f682d25fef92c1c6feef5aa92864063f9d0fdbbe7b11a0b4da538e2900",
+      "manifest_sha256": "f0bd8c3f49a5d04abdc48e24be2d2c5ef309540e436752fbad6fe4925f46b41e",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
+        "choose-follow-up-route",
         "label-financial-figures",
         "register-recurring-responsibility",
         "verify-contact-and-pipeline-history"

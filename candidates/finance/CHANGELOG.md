@@ -2,6 +2,8 @@
 
 Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/finance-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
 
+Briefs and investor wording, 13 December 2026 (adopter feedback): R10 says what investors and lenders are told, including that a material fact is never hidden, that counsel decides on a required notice, and that such a notice never waits for an absent finance owner. MASTER_PLAYBOOK.md describes a weekday brief and a meeting brief. Acceptance cases A34 to A39 are new. R10 also links the shared recipe `choose-follow-up-route`, which is draft-only, and packages.json declares it. No route, gate or authority is added.
+
 Handover alignment, 13 December 2026: the Legal interface names the contract request form and the executed copy; the Product and Engineering interface also names Hardware and Research; the spend request points contract terms to Legal; R05 says who the insurance owner is. No route, gate or authority changes.
 
 Review round 1 fix, 13 December 2026: the share event checklist now records, for each event, whether a step applies, who decided and from what source. Approvals follow what Legal names, and shares paid for with something other than money can complete on counsel's written confirmation. No rule, gate or route changed.

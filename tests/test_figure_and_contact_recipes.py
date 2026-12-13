@@ -99,7 +99,7 @@ class FinanceRegistry(unittest.TestCase):
         finance = ROOT / "candidates" / "finance"
         linked = set(re.findall(r"\(\.\./\.\./recipes/([a-z0-9-]+)/RECIPE\.md\)",
                                 (finance / "CORE_RULES.md").read_text(encoding="utf-8") + (finance / "ROUTES.md").read_text(encoding="utf-8")))
-        self.assertEqual(linked, {"label-financial-figures", "verify-contact-and-pipeline-history"})
+        self.assertEqual(linked, {"choose-follow-up-route", "label-financial-figures", "verify-contact-and-pipeline-history"})
         self.assertLessEqual(linked, set(declared))
         for i in declared:
             self.assertEqual(pk[i]["type"], "recipe", i)

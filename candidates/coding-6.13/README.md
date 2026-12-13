@@ -35,6 +35,15 @@ A separate proposal makes the guard hooks fail closed, with a settings self-test
 
 [GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.13.0: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part holds two adopters' answers, generalised, and a TODO for more. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.
 
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
+
+- **Failure signals:** "tests pass" claims the verifier could not reproduce; reviews waiting too long; defects that reached users; rollbacks; a broken main branch; corrections the owner had to repeat.
+- **Metric:** pass claims checked that week that the verifier could not reproduce, out of all pass claims checked that week.
+
+At release this section moves into `OPERATIONS/LESSONS_AND_IMPROVEMENT.md`. Released Coding v6.12.0 is unchanged and does not have it.
+
 ## Checks
 
 `tests/test_coding_candidate_github.py`, `tests/test_coding_candidate_guard_rule.py`, `tests/test_coding_candidate_heavy_run.py` and `tests/test_coding_candidate_additions.py` check this folder in CI.

@@ -282,6 +282,63 @@ def check_merge_rule(root: Path) -> list[str]:
     return errs
 
 
+RETRO_HEADING = "## Weekly self-improvement retro"
+# Releases finished before the section was required, by major.minor. Their files are pinned. Never add a later one.
+RETRO_EXEMPT = {"coding": ("6.11", "6.12"), "gtm": ("1.2", "1.3")}
+
+
+def retro_sections(base: Path) -> list[tuple[Path, str]]:
+    """Every retro section in a package's own pages, outside code blocks: (file, text up to the next heading of its level)."""
+    found = []
+    for f in sorted(base.rglob("*.md")):
+        text = re.sub(r"^(```|~~~).*?^\1[^\n]*$|<!--.*?-->", "", f.read_text(encoding="utf-8"), flags=re.M | re.S)
+        found += [(f, m.group(1)) for m in re.finditer(rf"^{re.escape(RETRO_HEADING)}[ \t]*\n(.*?)(?=^##? |\Z)", text, re.M | re.S)]
+    return found
+
+
+def check_playbook_retros(root: Path) -> list[str]:
+    """Every playbook has one retro section: the pinned core rule, the recipe, its own failure signals and one metric.
+
+    The releases in RETRO_EXEMPT may go without it. Every candidate and every later release needs it.
+    """
+    errs: list[str] = []
+    rule, recipe = root / "core/WEEKLY_RETRO.md", root / "recipes/weekly-retro/RECIPE.md"
+    digest = sha256_file(rule) if rule.is_file() else ""
+    books = [p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("type") == "playbook"]
+    folders = {p["path"] for p in books}
+    for parent in ("playbooks", "candidates"):
+        if (root / parent).is_dir():
+            errs += [f"{parent}/{d.name} is not listed as a playbook in packages.json" for d in sorted((root / parent).iterdir())
+                     if d.is_dir() and f"{parent}/{d.name}" not in folders]
+    have = {p["id"]: retro_sections(root / p["path"]) for p in books}
+    seen: dict[str, str] = {}
+    for p in books:
+        found = have[p["id"]]
+        line = ".".join(str(p.get("version", "")).split(".")[:2])
+        if not found and p.get("status") in ("released", "release prepared") and line in RETRO_EXEMPT.get(p["id"], ()):
+            continue
+        if len(found) != 1:
+            errs.append(f"playbook {p['id']}: {len(found) or 'no'} '{RETRO_HEADING}' section{'s' if found else ''}; it needs exactly one")
+            continue
+        f, text = found[0]
+        links = {(f.parent / l).resolve() for l in re.findall(r"\]\(([^)\s#]+)\)", text) if "://" not in l}
+        for target, what in ((rule, "core rule"), (recipe, "recipe")):
+            if target.resolve() not in links or not target.is_file():
+                errs.append(f"playbook {p['id']}: its retro section does not link the {what} {target.relative_to(root).as_posix()}")
+        if not digest or digest not in text:
+            errs.append(f"playbook {p['id']}: its retro section does not state the SHA-256 of core/WEEKLY_RETRO.md")
+        for label, least in (("Failure signals", 3), ("Metric", 1)):
+            lines = re.findall(rf"^- \*\*{label}:\*\*(.*)$", text, re.M)
+            parts = [x for x in lines[0].split(";") if len(re.findall(r"[A-Za-z]{2,}", x)) >= 2] if len(lines) == 1 else []
+            if len(parts) < least or "[" in "".join(lines):
+                errs.append(f"playbook {p['id']}: its retro section needs one '{label}' line" + (f" with at least {least} signals, separated by semicolons" if least > 1 else ""))
+            elif (key := f"{label}: {lines[0].strip().lower()}") in seen:
+                errs.append(f"playbook {p['id']}: its {label.lower()} are copied from {seen[key]}; name its own")
+            else:
+                seen[key] = p["id"]
+    return errs
+
+
 def check_versions(root: Path) -> list[str]:
     errs = []
     for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"]:
@@ -388,6 +445,11 @@ def main(argv: list[str] | None = None) -> int:
         errors += recipe_errs
         if not recipe_errs:
             print("PASS recipes: every header is complete, and draft-only unless checked (fields present, not proof that they are true)")
+    if (root / "packages.json").is_file():
+        retro_errs = check_playbook_retros(root)
+        errors += retro_errs
+        if not retro_errs:
+            print("PASS playbooks: every one has its weekly retro section, or is a release from before the section was required")
     bp_errs = check_blueprint_files(root)
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():

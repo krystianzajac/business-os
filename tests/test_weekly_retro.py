@@ -48,12 +48,9 @@ class Rule(unittest.TestCase):
         for d in CANDIDATES:
             self.assertEqual(packages[d]["core_modules"], [{"path": "core/WEEKLY_RETRO.md", "sha256": sha}], d)
             self.assertIn("weekly-retro", packages[d]["recipes"], d)
-            lines = [l for l in (ROOT / "candidates" / d / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").splitlines()
-                     if l.startswith("**Weekly self-improvement retro:**")]
-            self.assertEqual(len(lines), 1, d)
-            for words in (sha, "(../../core/WEEKLY_RETRO.md)", "(../../recipes/weekly-retro/RECIPE.md)"):
-                self.assertIn(words, lines[0], d)
-            sources.add(lines[0].split("Typical failures to look for here: ")[1])
+            found = validate.retro_sections(ROOT / "candidates" / d)
+            self.assertEqual([f.name for f, _ in found], ["MASTER_PLAYBOOK.md"], d)
+            sources.add(re.search(r"^- \*\*Failure signals:\*\* (.+)$", found[0][1], re.M).group(1))
         self.assertEqual(len(sources), len(CANDIDATES), "each playbook names its own failure sources")
 
 
@@ -177,7 +174,7 @@ class Checker(unittest.TestCase):
         waiting = self.change(SECOND, "held: 0 of 14 promises, [promise log](https://example.com/ops/promises)", "unproven: no promises were sent this week")
         waiting = self.change(waiting, "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 0 | 1 | 1 |")
         self.assertEqual(check_retro.check(waiting, FIRST), [])
-        quiet = ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
+        quiet = ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n- Playbook metric: orders due on time\n- This week's figure: 3\n"
                  "- Previous retro: 2026-11-27\n\n" + re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |"))
         table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 11 + "|\n"
         rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)") for l in waiting.splitlines() if l.startswith("| 2026-11-27-")]
@@ -237,7 +234,7 @@ class Checker(unittest.TestCase):
         rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)").replace("GUARD_PENDING: the count form will refuse a missing aisle, by 2026-12-04", "GUARDED: the count form, [rule](https://example.com/r)")
                 for l in SECOND.splitlines() if l.startswith("| 2026-11-27-")]
         looked = re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |").replace("| Incidents | 0 |", "| Incidents | 1 |")
-        return ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
+        return ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n- Playbook metric: orders due on time\n- This week's figure: 3\n"
                 "- Previous retro: 2026-11-27\n\n" + looked + "## Last week's rows\n\n" + table + "\n".join(rows)
                 + "\n\n## This week's failures\n\n" + table + f"| 2026-12-04-1 | {label} | A delivery was late | Incidents | The port closed | none | {self.NONE} "
                 "| [Lesson 16](https://example.com/feedback/16) | QUARANTINED, from [log](https://example.com/s) | Late deliveries: 1 now, 0 expected | not checked |\n"
@@ -291,6 +288,36 @@ class Checker(unittest.TestCase):
     def test_a_carried_lesson_may_be_adopted_but_keeps_its_source(self):
         self.assertEqual(check_retro.check(SECOND, self.change(FIRST, self.ADOPTED, "QUARANTINED")), [])
         self.assertRefused("source changed", self.change(SECOND, "[the owner's comment](https://example.com/ops/comments/88)", "[a message](https://example.com/m/1)"), FIRST)
+
+    FIGURE = "- This week's figure: 17 of 20\n"
+
+    def test_the_playbooks_own_metric_is_named(self):
+        line = next(l for l in FIRST.splitlines() if l.startswith("- Playbook metric:")) + "\n"
+        for new in ("", "- Playbook metric: \n", "- Playbook metric: [the metric]\n", line + line):
+            self.assertRefused("does not name the metric", self.change(FIRST, line, new))
+
+    def test_this_weeks_figure_is_a_measurement_in_its_own_field(self):
+        for new in ("figures for week 47 are still being collected", "week 47", "47 figures still to come", "about 17 of 20", "85%", "17/20", "", "[a number]", "PASS 17", "0.5 of 1", "17 of 20.5", "17.0 of 20"):
+            with self.subTest(new):
+                self.assertRefused("is not a number, 'N of M'", self.change(FIRST, self.FIGURE, f"- This week's figure: {new}\n"))
+        self.assertRefused("is not there exactly once", self.change(FIRST, self.FIGURE, ""))
+        self.assertRefused("is not there exactly once", self.change(FIRST, self.FIGURE, self.FIGURE * 2))
+        self.assertRefused("is not there exactly once", self.change(FIRST, self.FIGURE, "").replace("by the date first promised, out", "by the date first promised: 17 of 20, out"))
+        self.assertRefused("out of 0", self.change(FIRST, "17 of 20", "0 of 0"))
+        for new in ("21 of 20", "9007199254740993 of 9007199254740992", "1,021 of 1,020"):
+            self.assertRefused("more than the whole", self.change(FIRST, "17 of 20", new))
+        whole = self.change(FIRST, ", out of all orders first promised for that week", "")
+        self.assertEqual(check_retro.check(self.change(whole, "17 of 20", "2.5")), [], "a metric that is not a ratio may have a decimal")
+        self.assertRefused("is 'N of M' when the metric says 'out of'", self.change(FIRST, "17 of 20", "17"))
+        for new in ("0 of 20", "1,017 of 1,020", "17 of 20; three were one day late"):
+            self.assertEqual(check_retro.check(self.change(FIRST, "17 of 20", new)), [], new)
+
+    def test_no_figure_needs_a_status_and_a_reason(self):
+        for new in ("NO DATA:", "WITHHELD: n/a", "NO DATA: 47", "NO DATA: none", "WITHHELD: pending", "NO DATA: unknown", "WITHHELD: TBD", "NO DATA: [reason]"):
+            self.assertRefused("gives no reason", self.change(FIRST, "17 of 20", new))
+        self.assertRefused("is not a number, 'N of M'", self.change(FIRST, "17 of 20", "NO DATA"))
+        for new in ("NO DATA: no orders were due", "WITHHELD: below the minimum group size", "WITHHELD: confidentiality", "NO DATA: shutdown"):
+            self.assertEqual(check_retro.check(self.change(FIRST, "17 of 20", new)), [])
 
     def test_a_result_needs_a_number(self):
         self.assertRefused("no number read from the metric", self.change(SECOND, "held: 0 of 14 promises,", "held: looks fine,"), FIRST)

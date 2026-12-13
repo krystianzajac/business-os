@@ -29,7 +29,12 @@ GRAPHS: intake -> identity + entitlement -> severity and scope -> evidence/hypot
 
 Priority: P0 credible immediate harm or critical security/service incident; P1 major impact, material exposure or imminent rights/SLA breach; P2 normal impaired outcome; P3 information/adoption. Priority is not risk or approval. Assess breadth, criticality, vulnerable/affected persons, actual deadlines, dependency and urgency; unknown credible harm -> P0 triage. P0 bypass normal decision queue via actual tested emergency route; reserve capacity for urgent work. No invented response times; contract, law and approved coverage determine deadlines. Normal decisions batched with options, recommendation, cost, deadline, effect of inaction. Block affected node only.
 
-**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: repeat contacts and reopened cases, updates promised to a customer but not sent, cases closed without the customer confirming, stale knowledge articles, and replies the owner had to correct.
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
+
+- **Failure signals:** missed SLAs; updates promised to a customer but not sent; reopened tickets and repeat contacts; cases closed without proof of the outcome, or with no reply recorded as satisfied; stale knowledge articles; replies the owner had to correct.
+- **Metric:** tickets closed in the agreed window that were reopened, out of all tickets closed in that window.
 
 ## Balanced scorecard (definitions before targets)
 

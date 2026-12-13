@@ -42,7 +42,12 @@ GOALS: outcome, metric definition, baseline, target, deadline, accountable human
 
 Every loop has private numeric time/cost/attempt bounds and owner/backup; default disabled if missing. No idle polling where real events work; if scheduler absent, manual checklist NOT AUTOMATED. SLA based on actual coverage (including out-of-hours incident fallback). Missing data is not zero.
 
-**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: unreconciled or unknown payments, figures reported without a source or date, missed close, tax or filing steps, invoices chased late or twice, and corrections by the qualified reviewer.
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
+
+- **Failure signals:** late closes; reconciliation breaks; figures reported without a source or date; missed tax or filing steps; invoices chased late or twice; corrections by the qualified reviewer.
+- **Metric:** reconciliation breaks still open past the owner's time limit.
 
 ## Balanced scorecard (baseline before targets)
 Owner sets source, denominator, as-of period, segmentation, confidence, target and counter-metric. Controller verifies against source and frozen definitions; do not silently change denominator.

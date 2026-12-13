@@ -2,6 +2,8 @@
 
 - Playbook and version: [ ]
 - Held by: [ ]
+- Playbook metric: [the metric, as your playbook words it]
+- This week's figure: [a number, or N of M; or NO DATA: and the reason; or WITHHELD: and the reason]
 - Previous retro: [link, or "none: first retro"]
 
 ## Where we looked

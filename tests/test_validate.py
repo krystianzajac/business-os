@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
+COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "candidates", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -198,6 +198,93 @@ class ValidateControls(Fixture):
         p = self.tmp / "core/COMMON_ARCHITECTURE.md"
         p.write_bytes(p.read_bytes() + b"\n")
         self.assertRejected("core: core/COMMON_ARCHITECTURE.md does not match its pinned SHA-256")
+
+
+class PlaybookRetros(Fixture):
+    """Every playbook carries its own weekly retro section."""
+    MASTER = "candidates/finance/MASTER_PLAYBOOK.md"
+
+    def errors(self):
+        return validate.check_playbook_retros(self.tmp)
+
+    def edit(self, rel, change):
+        f = self.tmp / rel
+        before = f.read_text(encoding="utf-8")
+        after = change(before)
+        self.assertNotEqual(before, after)
+        f.write_text(after, encoding="utf-8")
+
+    def assertRetro(self, needle):
+        errs = self.errors()
+        self.assertTrue(any(needle in e for e in errs), errs)
+
+    def test_every_playbook_passes_as_published(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_any_playbook_without_the_section_is_rejected(self):
+        books = [p for p in json.loads((self.tmp / "packages.json").read_text(encoding="utf-8"))["packages"] if p["type"] == "playbook"]
+        for p in books:
+            for f, _ in validate.retro_sections(self.tmp / p["path"]):
+                with self.subTest(p["id"]):
+                    text = f.read_text(encoding="utf-8")
+                    f.write_text(text.replace(validate.RETRO_HEADING, "## Something else"), encoding="utf-8")
+                    self.assertRetro(f"playbook {p['id']}: no '## Weekly self-improvement retro' section")
+                    f.write_text(text, encoding="utf-8")
+        self.edit(self.MASTER, lambda t: t.replace(validate.RETRO_HEADING, "## Something else"))
+        self.assertRejected("playbook finance: no '## Weekly self-improvement retro' section")
+
+    def test_only_the_releases_from_before_the_rule_are_exempt(self):
+        f = self.tmp / "packages.json"
+        original = f.read_text(encoding="utf-8")
+        for pid, version, status, exempt in (
+            ("coding", "6.12.0", "release prepared", True), ("coding", "6.12.0", "released", True), ("gtm", "1.3.0", "release prepared", True),
+            ("coding", "6.13.0", "release prepared", False), ("gtm", "1.4.0", "released", False), ("gtm", "1.30.0", "released", False),
+            ("gtm", "1.3.0", "candidate", False), ("coding", "1.3.0", "released", False),
+        ):
+            with self.subTest(pid=pid, version=version, status=status):
+                data = json.loads(original)
+                next(p for p in data["packages"] if p["id"] == pid).update(version=version, status=status)
+                f.write_text(json.dumps(data), encoding="utf-8")
+                missing = f"playbook {pid}: no '## Weekly self-improvement retro' section; it needs exactly one"
+                self.assertEqual(self.errors(), [] if exempt else [missing])
+
+    def test_the_next_coding_version_is_not_exempt(self):
+        self.edit("candidates/coding-6.13/README.md", lambda t: t.replace(validate.RETRO_HEADING, "## Something else"))
+        self.assertRetro("playbook coding-6.13-candidate: no '## Weekly self-improvement retro' section")
+
+    def test_a_new_playbook_is_covered(self):
+        for parent in ("playbooks", "candidates"):
+            (self.tmp / parent / "new-team").mkdir()
+            self.assertRetro(f"{parent}/new-team is not listed as a playbook in packages.json")
+        self.edit("packages.json", lambda t: t.replace('"packages": [', '"packages": [{"id": "new-team", "type": "playbook", "status": "candidate", "path": "candidates/new-team"},', 1))
+        self.assertRetro("playbook new-team: no '## Weekly self-improvement retro' section")
+
+    def test_a_hidden_or_second_section_does_not_count(self):
+        section = validate.RETRO_HEADING + "\n"
+        self.edit(self.MASTER, lambda t: t.replace(section, "```\n" + section + "```\n"))
+        self.assertRetro("playbook finance: no ")
+        self.edit(self.MASTER, lambda t: t.replace("```\n" + section + "```\n", section) + "\n" + section)
+        self.assertRetro("playbook finance: 2 ")
+
+    def test_links_pin_signals_and_metric_are_required(self):
+        original = (self.tmp / self.MASTER).read_text(encoding="utf-8")
+        for change, needle in (
+            (lambda t: t.replace("(../../core/WEEKLY_RETRO.md)", "(../../core/STOPS_AND_GATES.md)"), "does not link the core rule"),
+            (lambda t: t.replace("(../../recipes/weekly-retro/RECIPE.md)", "(../../recipes/README.md)"), "does not link the recipe"),
+            (lambda t: re.sub(r"(WEEKLY_RETRO\.md\); SHA-256 `)[0-9a-f]{64}", r"\g<1>" + "0" * 64, t), "does not state the SHA-256"),
+            (lambda t: re.sub(r"(Failure signals:\*\*).*", r"\1 late closes; reconciliation breaks.", t), "needs one 'Failure signals' line"),
+            (lambda t: re.sub(r"\n- \*\*Metric:.*", "", t), "needs one 'Metric' line"),
+            (lambda t: re.sub(r"(Metric:\*\*).*", r"\1 [one metric here]", t), "needs one 'Metric' line"),
+        ):
+            with self.subTest(needle):
+                self.edit(self.MASTER, change)
+                self.assertRetro("playbook finance: its retro section " + needle)
+                (self.tmp / self.MASTER).write_text(original, encoding="utf-8")
+
+    def test_signals_copied_from_another_playbook_are_rejected(self):
+        own = re.search(r"- \*\*Failure signals:.*", (self.tmp / self.MASTER).read_text(encoding="utf-8")).group(0)
+        self.edit("candidates/operations/MASTER_PLAYBOOK.md", lambda t: re.sub(r"- \*\*Failure signals:.*", lambda m: own, t))
+        self.assertRetro("playbook operations: its failure signals are copied from finance")
 
 
 class ScanControls(Fixture):

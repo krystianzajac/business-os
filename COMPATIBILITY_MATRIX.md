@@ -54,10 +54,10 @@ v0.1.3 adds [`core/WEEKLY_RETRO.md`](core/WEEKLY_RETRO.md) beside the two earlie
 
 | Package | Effect of v0.1.3 | Migration |
 |---|---|---|
-| Coding v6.12.0, GTM v1.3.0, design kit v1.0 | Unaffected; released files unchanged | Coding and GTM add the pin and their own failure sources in their next version |
-| The nine department candidates | Pin the module in `packages.json` (`core_modules`) and, with their own failure sources, in `MASTER_PLAYBOOK.md`; their v0.2 candidate pin is unchanged | Done in this change. A later change to the module fails `scripts/check_candidate.py` until each playbook re-pins it on purpose |
+| Coding v6.12.0, GTM v1.3.0, design kit v1.0 | Unaffected; released files unchanged and exempt from the section | The Coding section waits in `candidates/coding-6.13` and moves into the playbook at release; GTM 1.4 adds its own |
+| The nine department candidates | Pin the module in `packages.json` (`core_modules`) and, in a section with their own failure signals and metric, in `MASTER_PLAYBOOK.md`; their v0.2 candidate pin is unchanged | Done in this change. A later change to the module fails `scripts/check_candidate.py` until each playbook re-pins it on purpose |
 
-Rollback: set the core back to v0.1.2, remove the module and its entry, and remove each candidate's line and `core_modules` entry. Evidence level: SPECIFIED, except the pin checks and the recipe's form checker, which are TESTED LOCALLY.
+Rollback: set the core back to v0.1.2, remove the module and its entry, and remove each playbook's section, its `core_modules` entry and the section check. Evidence level: SPECIFIED, except the pin checks and the recipe's form checker, which are TESTED LOCALLY.
 
 ## Common architecture v0.1.2
 

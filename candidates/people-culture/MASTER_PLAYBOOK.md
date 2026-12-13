@@ -52,7 +52,12 @@ Priority: safety and safeguarding, legal deadlines (right to work, notice period
 
 No idle polling where events exist; manual checklist NOT AUTOMATED where no scheduler. Missing data is not zero.
 
-**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: late joiner or leaver steps, overdue training, agent evaluations not held on time, role register gaps, and drafts the HR owner had to correct. Use counts only, never details of a person or case.
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
+
+- **Failure signals:** late joiner or leaver steps; overdue training; agent evaluations not held on time; role register gaps; drafts the people owner had to correct. Use counts only, never details of a person or case.
+- **Metric:** joiner and leaver steps due that week that were not done by their due date, out of all joiner and leaver steps due that week. Share it only above the minimum group size; below that, only the people owner sees it.
 
 ## Balanced scorecard (baseline before targets)
 | Measure | Definition and guardrail |

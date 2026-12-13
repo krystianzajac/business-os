@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [Project management](../../../playbooks/project-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Project management](../../../candidates/project-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [project-planner](project-planner.blueprint.json), [project-reviewer](project-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Planner** (agent) | Combines the playbook's [PM Lead](../../../playbooks/project-management/AGENTS/lead.md) and [planner and controller](../../../playbooks/project-management/AGENTS/planner-controller.md): drafts charters, plans, status, changes and closures | Changes the live board, reserves people or money, accepts work, contacts a customer or reviews its own work |
-| **Reviewer** (agent) | Combines the [devil's advocate](../../../playbooks/project-management/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/project-management/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Planner** (agent) | Combines the playbook's [PM Lead](../../../candidates/project-management/AGENTS/lead.md) and [planner and controller](../../../candidates/project-management/AGENTS/planner-controller.md): drafts charters, plans, status, changes and closures | Changes the live board, reserves people or money, accepts work, contacts a customer or reviews its own work |
+| **Reviewer** (agent) | Combines the [devil's advocate](../../../candidates/project-management/AGENTS/devils-advocate.md) and [verifier](../../../candidates/project-management/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **Sponsor** | Approves the charter, changes and closure | Waives a safety, quality or legal gate |
 | **Executive owner** | Sets priorities and the limit on work in progress | Lets a new baseline happen silently |
 | **Resource owners** | Confirm people and time | Let a planner assume capacity |
@@ -78,7 +78,7 @@ For suspected fraud, serious harm, or a finding about the planner's conduct, sav
 
 Neither agent can open the other's drafts, so a carrier takes each item across: a named person, or a program the business controls. Nothing passes through memory, because in `shadow` mode each agent's memory is private to it.
 
-| Step | Who | Where it is | What happens |
+| Step | Who | Where the item is | What happens |
 |---|---|---|---|
 | 1 | Planner | `board` or `documents`, as a draft | Saves the draft and gives its place and ID. Scheduled duties do the same |
 | 2 | Carrier | The reviewer's task | Opens the draft by its ID, calculates its SHA-256 fingerprint, and puts the exact text, ID, fingerprint and as-of date in the task. Says which role the reviewer takes, and whether it has already challenged or checked this ID or an earlier version of it. The agents cannot calculate a fingerprint. For a scheduled sample, gives the reviewer the full list of that period's drafts first, then the ones it picks |

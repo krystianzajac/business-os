@@ -19,15 +19,15 @@ RULE = """**Not for cases about the business's own people.**
 - **What is kept:** the source records stay as they are. Only the reviewer, which is the verifier or the devil's advocate, saves what it has, in `protected-findings`. Only the independent person opens that place, and does so every working day.
 - **What the carrier does:** passes on that ID and sentence to the independent person and nothing else, and holds the item until the business says how it goes on.
 - **Who handles it:** the business, under its own policy, outside the agent team.
-- **Danger to a person:** the agent still saves the normal urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops.
-- **A matter about the independent person:** the agent saves nothing and says only "Stopped." The business needs its own route for this.
+- **Danger to a person:** the agent still saves the normal urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops. The independent person gets a copy of that warning, unless the agent said only "Stopped."
+- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." If there is also a danger to a person, the rule on danger above still applies. The business needs its own route for this.
 
 Known limits: the carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents."""
 TOLD = ("did, failed to do or hid, or could gain from, or if you are unsure, stop work on that item.", "a late task or an ordinary mistake is not enough to stop.",
         "Do not describe the matter or hint at it in any draft, review, warning or answer.",
         'your final answer gives only its ID and "Stopped: a matter for the independent person."',
         "with the danger and the first step only, naming nobody and hinting at nobody.", "If you cannot do that, only stop.",
-        'If the matter may be about the independent person, whom your task names, save nothing and say only "Stopped."')
+        'If the matter may be about the independent person, whom your task names, save nothing about the matter and say only "Stopped." The rule on a danger to a person still applies.')
 SAVED = ("Save no review of it. Save what you have as a separate draft in protected-findings, with exactly \"For the independent person only\" as its "
          "title and first line, and do not mention that draft anywhere.")
 LINES = ("Urgent: what it is, in a few words\nSource: the records that show it\nWhat it says: the facts\nNot known: what is missing\n"
@@ -57,6 +57,8 @@ def problems(sheet: str, owner: str, deputy: str) -> list[str]:
          or "ppoints the independent person" not in people or "Act for their own area" not in people, "somebody is missing from the people"),
         (not warnings or any("If n" not in w or "deputy" not in w.split("If n")[1] for w in warnings), "a warning that nobody confirms goes nowhere"),
         ("Warnings first" not in step(2) or "stays open until somebody confirms" not in step(2), "a warning can wait or be forgotten"),
+        ("passes on only the danger and the first step, and holds the item" not in step(2), "a warning can tell the usual people about a matter"),
+        ("the independent person gets a copy of the warning at the same time, unless the agent said only \"Stopped.\"" not in step(2), "the person a danger is about may be the only one who knows"),
         ('marked "Stopped"' not in step(2) or "goes no further" not in step(2), "a stopped item can go on to the reviewer"),
         (not -1 < step(5).find("Any warning first") < step(5).find('every item marked "Stopped"') < step(5).find("Nothing else goes out before that") < step(5).find("gives the draft and the review"),
          "a review can go out before a stopped item is held"),

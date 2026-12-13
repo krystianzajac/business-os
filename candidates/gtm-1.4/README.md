@@ -10,7 +10,10 @@ Use the released templates first: [playbooks/gtm/TEMPLATES](../../playbooks/gtm/
 |---|---|
 | [SALES_METHODS.md](SALES_METHODS.md) | Quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events, loyalty |
 | [MARKETING_METHODS.md](MARKETING_METHODS.md) | Press, reputation and crisis, communities, case studies, creators, brand accounts and rollout, print, concepts and reporting |
+| [REVIEW_AND_APPROVALS.md](REVIEW_AND_APPROVALS.md) | Claims word for word, one approval per gate, reviews of the rendered result, and a script that checks the hand-off |
+| [LIVE_TEAM.md](LIVE_TEAM.md) | What must not quietly lapse in a live team: waiting asks, standing duties, conflicts, live assets and the queue, with a script that checks the board |
+| [ROUTE_ADDITIONS.md](ROUTE_ADDITIONS.md) | Small additions to the claims, social, outbound, paid, website and video routes, with a script that checks a plan before it starts |
 | [GAPS-NEXT.md](GAPS-NEXT.md) | What GTM is still missing, where v1.4 should put it and how it would be checked |
 | [FIELD_TEST_1.md](FIELD_TEST_1.md) | What happened when fresh agents used GTM v1.3.0 for a campaign brief and an outbound sequence, and the fixes proposed |
 
-`tests/test_gtm_next_methods.py` checks that each method has steps, a record and a check, and that the gap list and the methods agree. It does not prove that a method works.
+`tests/test_gtm_next_methods.py` checks that each method has steps, a record and a check, and that the gap list and the methods agree. It does not prove that a method works. `tests/test_gtm_next_handoff.py`, `tests/test_gtm_next_board.py` and `tests/test_gtm_next_preflight.py` break one rule at a time and check that the script refuses it.

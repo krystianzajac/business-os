@@ -16,7 +16,7 @@
       "id": "coding",
       "type": "playbook",
       "version": "6.12.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "playbooks",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -42,7 +42,7 @@
       "id": "gtm",
       "type": "playbook",
       "version": "1.3.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -123,7 +123,7 @@
     {
       "id": "agent-teams",
       "type": "recipe",
-      "version": "0.5-candidate",
+      "version": "0.6-candidate",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/agent-teams",
@@ -159,7 +159,7 @@
     {
       "id": "durable-memory-and-resume",
       "type": "recipe",
-      "version": "0.2-candidate",
+      "version": "0.3-candidate",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/durable-memory-and-resume",
@@ -171,7 +171,7 @@
     {
       "id": "register-recurring-responsibility",
       "type": "recipe",
-      "version": "0.1-candidate",
+      "version": "0.2-candidate",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/register-recurring-responsibility",
@@ -255,7 +255,7 @@
     {
       "id": "brief-and-scope",
       "type": "recipe",
-      "version": "0.1-candidate",
+      "version": "0.2-candidate",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/brief-and-scope",
@@ -295,6 +295,66 @@
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/agent-runtime-upgrade",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "cold-email-send-watch-and-resume",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/cold-email-send-watch-and-resume",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "drafter-reviewer-owner-loop",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/drafter-reviewer-owner-loop",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "render-brand-graphics-from-html",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/render-brand-graphics-from-html",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "edit-cms-draft-safely",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/edit-cms-draft-safely",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "choose-follow-up-route",
+      "type": "recipe",
+      "version": "0.1-candidate",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/choose-follow-up-route",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

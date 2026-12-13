@@ -4,11 +4,16 @@ item, and an approval that covers every draft it relied on. tests/test_handover.
 These check the written rules. Whether agents and people follow them is for the tests named in the sheet."""
 from __future__ import annotations
 
+import argparse
+import hashlib
+import importlib.util
+import itertools
 import re
 import unittest
 from pathlib import Path
 
 DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "departments"
+TOOL = DEPARTMENTS.parent / "tools" / "handover.py"  # it comes with another change; until then its documented rule is used
 OWNERS = {"finance": ("finance-owner",), "it-cybersecurity": ("security-owner", "incident-commander")}
 
 
@@ -20,22 +25,38 @@ def rows(text: str) -> list[list[str]]:
     return [[c.strip() for c in x.strip("|").split("|")] for x in text.splitlines() if x.startswith("|")][2:]
 
 
-def commands(text: str) -> list[tuple[list[str], str, str]]:
+def commands(text: str) -> list[tuple[list[str], str, tuple[str, ...]]]:
     """(--to duties, --deputy, --about) of each command. One that only changes --about keeps the last --to and --deputy."""
     found, to, deputy = [], [], ""
     for c in re.findall(r"`(?:handover\.py )?(--[^`]+)`", text):
         if c.startswith("--to "):
             to = c.split(" --")[0].split()[1:]
             deputy = (re.search(r"--deputy ([a-z-]+)", c) or ["", ""])[1]
-        about = re.search(r"--about ([a-z:-]+)", c)
+        about = re.search(r"--about ([a-z:-]+(?: [a-z][a-z:-]*)*)", c)
         if about:
-            found.append((to, deputy, about[1]))
+            found.append((to, deputy, tuple(about[1].split())))
     return found
 
 
-def first(to: list[str], deputy: str, about: str) -> list[str]:
-    """Who the tool gives it to first, by its documented rule, when each duty is another person."""
-    return [d for d in to if d != about and about != "unsure"] or [deputy]
+def route(to: list[str], deputy: str, about: tuple[str, ...], person: dict[str, str]) -> tuple[list[str], str | None]:
+    """Who gets an urgent warning first, and who is next if nobody confirms. Uses the real tool where it is present."""
+    gets = [person[d] for d in to]
+    concerned = [] if about == ("nobody",) else gets if about == ("unsure",) else [person[d] for d in about]
+    after = None if person[deputy] in concerned else person[deputy]
+    gets = [p for p in gets if p not in concerned]
+    if not gets:
+        gets, after = [after], None
+    if TOOL.exists():
+        spec = importlib.util.spec_from_file_location("handover", TOOL)
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        text = "Urgent: unreviewed warning\nSource: a record\nWhat it says: something\nNot known: the rest"
+        draft = {"id": "D-1", "title": "", "content": text, "sha256": hashlib.sha256(text.encode()).hexdigest()}
+        config = {"instance": {"company": "example"}, "company": {"accountable": [{"duty": d, "personRef": f"person://example/{p}"} for d, p in person.items()]}}
+        real = tool.prepare(draft, config, argparse.Namespace(item="T-1", to=to, deputy=deputy, about=list(about), private_notes=None), [])
+        short = [p.rpartition("/")[2] for p in real["to"]], real["deputy"] and real["deputy"].rpartition("/")[2]
+        assert short == (gets, after), (short, gets, after)
+    return gets, after
 
 
 class HandoverRules(unittest.TestCase):
@@ -58,12 +79,40 @@ class HandoverRules(unittest.TestCase):
             self.assertLess(at[0], next(i for i, r in enumerate(steps) if r[1] == "Reviewer"))
             self.assertIn("never held", steps[at[0]][3])
             used = commands(steps[at[0]][3])
-            self.assertEqual({about for _, _, about in used}, {"nobody", "unsure", *owners})
+            alone = [(o,) for o in owners]
+            together = [owners] if len(owners) > 1 else []
+            self.assertEqual({about for _, _, about in used}, {("nobody",), ("unsure",), *alone, *together})
             for to, deputy, about in used:
-                if about != "nobody":
-                    self.assertEqual(first(to, deputy, about), ["exception-reviewer"], about)
-                if about == "unsure":
+                if about == ("unsure",):
                     self.assertEqual(set(to), set(owners), "an unclear case must hold the item from every owner")
+
+    def test_no_owner_a_warning_is_about_gets_it_first_or_later(self):
+        for text, steps, owners in self.each():
+            used = [c for c in commands(next(r[3] for r in steps if "before any review" in r[3])) if c[2] != ("nobody",)]
+            people = [{d: d for d in owners}] + ([{d: "one-person" for d in owners}] if len(owners) > 1 else [])
+            for held, (to, deputy, about) in itertools.product(people, used):
+                person = {**held, "exception-reviewer": "exception-reviewer"}
+                gets, after = route(to, deputy, about, person)
+                concerned = {person[d] for d in (owners if about == ("unsure",) else about)}
+                self.assertEqual(gets, ["exception-reviewer"], (about, held))
+                self.assertNotIn(after, concerned, (about, held))
+            if len(owners) > 1:
+                to, deputy, about = next(c for c in used if c[2] == owners)
+                self.assertEqual(route(to, deputy, about, {**people[0], "exception-reviewer": "exception-reviewer"}), (["exception-reviewer"], None))
+                self.assertIn("Names everyone it concerns", next(r[3] for r in steps if "before any review" in r[3]))
+
+    def test_other_urgent_drafts_of_such_an_item_also_reach_the_exception_reviewer(self):
+        for text, steps, owners in self.each():
+            if len(owners) == 1:
+                continue  # Finance: not added yet
+            step = next(r[3] for r in steps if "before any review" in r[3])
+            self.assertIn("every other urgent draft of that item", step)
+            both = [c for c in commands(step) if c[2] == ("nobody",) and "exception-reviewer" in c[0]]
+            self.assertEqual(len(both), 1)
+            gets, after = route(*both[0], {d: d for d in (*owners, "exception-reviewer")})
+            self.assertEqual(len(gets), 2)
+            self.assertIn("exception-reviewer", gets)
+            self.assertIn(after, owners)
 
     def test_a_case_about_an_owner_holds_the_whole_item(self):
         for text, steps, _ in self.each():
@@ -79,8 +128,8 @@ class HandoverRules(unittest.TestCase):
             access = next(r for r in rows(section(text, "Access and limits")) if r[0] == "Protected findings")
             self.assertEqual(access[1], "No access")
             self.assertIn("only the exception reviewer opens", access[2])
-            notes = [(to, about) for to, _, about in commands(next(r[3] for r in steps if "names a protected finding" in r[3])) if about != "nobody"]
-            self.assertEqual({about for _, about in notes}, {"agent:operator", "outsider", *owners})
+            notes = [(to, about) for to, _, about in commands(next(r[3] for r in steps if "names a protected finding" in r[3])) if about != ("nobody",)]
+            self.assertEqual({about for _, about in notes}, {("agent:operator",), ("outsider",), *((o,) for o in owners), *([owners] if len(owners) > 1 else [])})
             self.assertTrue(all(to == ["exception-reviewer"] for to, _ in notes))
             self.assertIn('exactly "For the exception reviewer only"', self.told(text))
 

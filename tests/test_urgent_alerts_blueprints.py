@@ -1,4 +1,5 @@
-"""Urgent alerts and protected findings: the team sheet says who gets them. A draft, which can repeat planted text, never does."""
+"""Urgent warnings and protected findings on our team sheets: what the shared check in tests/test_handover.py (contract) does
+not cover. These read the written rules. Whether a carrier follows them is for the tests named in the sheet."""
 from __future__ import annotations
 
 import re
@@ -8,62 +9,47 @@ from pathlib import Path
 DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "departments"
 OWNERS = {"customer-experience": "CX owner", "operations": "Operations owner", "people-culture": "People owner",
           "project-management": "sponsor", "executive-management": "business owner"}
+HEADING = "For the independent contact only"
+
+
+def section(sheet: str, heading: str) -> str:
+    return sheet.partition(f"\n## {heading}\n")[2].partition("\n## ")[0]
 
 
 def problems(sheet: str, owner: str) -> list[str]:
-    errs = []
-    flat = " ".join(sheet.split())
-    carrier = re.findall(r"^\| Urgent \| Carrier \|.*$", sheet, re.M)
-    if len(carrier) != 1:
-        return ["not exactly one Urgent row for the carrier"]
-    for part in ("the table below, never from a draft or a record", "unreviewed", "exact copy", "acknowledge"):
-        if part not in carrier[0]:
-            errs.append(f"the carrier's Urgent row lacks {part!r}")
-    if re.search(r"(?:people|person|those|whom?) (?:it|the draft|the alert) names|who must open it", flat, re.I):
-        errs.append("a draft chooses who gets it")
-    if "Do not write who should get an alert" not in flat:
-        errs.append("the drafting agent is not told to leave out who gets an alert")
-    table = re.search(r"^## Where an urgent alert goes\n\n(.*?)(?=^## )", sheet, re.M | re.S)
-    if not table:
-        return errs + ["no table of who gets an urgent alert"]
-    rows = [[c.strip() for c in line.strip("|").split("|")] for line in table.group(1).splitlines() if line.startswith("| ")][1:]
-    about = [r for r in rows if r[0].startswith(f"About the {owner}")]
-    if len(about) != 1 or f"Never the {owner}" not in about[0][1] or owner in about[0][1].replace(f"Never the {owner}", ""):
-        errs.append(f"no safe route for a matter about the {owner}")
-    if not any(r[0].startswith("Unclear") for r in rows):
-        errs.append("no route for an unclear matter")
-    if "verified deputy" not in table.group(1):
-        errs.append("no verified deputy")
-    return errs
-
-
-def review_problems(sheet: str, owner: str) -> list[str]:
-    """A review goes to the department owner, so it must not warn an owner whom a protected finding is about."""
-    errs = []
+    duty = owner.lower().replace(" ", "-")
+    steps = section(sheet, "How work passes between them")
+    rows = [[c.strip() for c in line.strip("|").split("|")] for line in steps.splitlines() if line.startswith("| ")][1:]
+    texts = re.findall(r"^### \w+\n\n```text\n(.*?)\n```$", sheet, re.M | re.S)
     told = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", sheet, re.M | re.S).group(1)
-    if not re.search(rf"finding about the conduct of the \w+ or the {owner}, also save a separate draft in protected-findings", told):
-        errs.append(f"the reviewer is not told to protect a finding about the {owner}")
-    for part in ("without pointing to the person you suspect, put it only in protected-findings", "Do not mention a protected finding in the review"):
-        if part not in told:
-            errs.append(f"the reviewer's text lacks {part!r}")
-    held = [line for line in re.findall(r"^\| 4 \| Carrier \|.*$", sheet, re.M) if "holds the review until the person who opens that finding releases it" in line]
-    if len(held) != 1:
-        errs.append("the carrier does not hold a review that comes with a protected finding")
-    return errs
+    hold = [r[3] for r in rows if "**The hold.**" in r[3]]
+    opens = [r for r in rows if r[2].startswith("`protected-findings`")]
+    private = re.findall(r"--kind private --to ([a-z -]+?) --about", steps)
+    return [why for bad, why in (
+        (f"The carrier is never the {owner}" not in steps, "the carrier may be the owner"),
+        (not re.search(rf"--about {duty}\b", steps), "no command for a matter about the owner"),
+        ("independent-contact --deputy" not in steps, "a warning about the owner does not also go to the independent contact"),
+        ("`nobody` only if" not in steps, "nothing limits the answer `nobody`"),
+        (not private or set(private) != {"independent-contact"}, "a protected finding may go to somebody other than the independent contact"),
+        ([r[1] for r in opens] != ["Independent contact"], "somebody other than the independent contact opens a protected finding"),
+        (len(hold) != 1 or "every other draft and review" not in hold[0] or "--to independent-contact" not in hold[0], "the hold does not cover the draft and the review"),
+        (len(hold) != 1 or "An urgent warning is never held" not in hold[0], "the hold can stop an urgent warning"),
+        (not opens or not re.search(rf"Decides what the {owner} .*may see and when, and who decides", opens[0][3]), "nobody independent decides what the owner may see"),
+        (any("Do not write who should get" not in t for t in texts) or len(texts) != 2, "an agent may choose who gets a warning"),
+        (any("yes, no or unsure" not in t for t in texts), "an agent does not say whether a matter concerns the owner"),
+        (HEADING not in told or 'do not write "urgent"' not in told, "the reviewer is not told how to head a protected finding"),
+        ("without pointing to the person you suspect" not in told or "Do not mention a protected finding in the review" not in told, "the review may warn the person suspected"),
+        ("Releasing a held item has not been tried" not in steps, "the untested release is not stated"),
+    ) if bad]
 
 
-class UrgentAlerts(unittest.TestCase):
-    def test_the_sheet_and_not_the_draft_decides_who_gets_an_alert(self):
+class UrgentAndProtected(unittest.TestCase):
+    def test_our_sheets_keep_a_matter_from_the_person_it_is_about(self):
         present = [d for d in OWNERS if (DEPARTMENTS / d).is_dir()]
         self.assertTrue(present)
         for d in present:
             with self.subTest(d):
                 self.assertEqual(problems((DEPARTMENTS / d / "README.md").read_text(encoding="utf-8"), OWNERS[d]), [])
-
-    def test_a_review_cannot_warn_the_person_a_finding_is_about(self):
-        for d in (d for d in OWNERS if (DEPARTMENTS / d).is_dir()):
-            with self.subTest(d):
-                self.assertEqual(review_problems((DEPARTMENTS / d / "README.md").read_text(encoding="utf-8"), OWNERS[d]), [])
 
 
 if __name__ == "__main__":

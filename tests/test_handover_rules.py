@@ -81,7 +81,18 @@ class HandoverRules(unittest.TestCase):
             for role in ("Operator", "Reviewer"):
                 told = re.search(rf"^### {role}\n\n```text\n(.*?)\n```$", text, flags=re.M | re.S).group(1)
                 self.assertIn("team list in your task", told)
-            self.assertIn('"independent person" if it may concern somebody on the team list, if you are unsure or if the list is missing', text)
+            self.assertIn('"business owner" if it may concern the independent person, "independent person" if it may concern somebody else on the team list, if you are unsure or if the list is missing', text)
+
+    def test_a_case_about_the_independent_person_goes_to_the_business_owner(self):
+        for text, steps, _ in self.each():
+            self.assertIn("A case about the independent person goes to the business owner, who then does everything", section(text, WHO))
+            for words in ("before any review", "names a protected finding"):
+                self.assertIn('"business owner"', steps[self.step(steps, words)][3])
+            self.assertIn("If a finding may concern the independent person, do not save it", self.told(text))
+
+    def test_a_sensitive_warning_still_reaches_the_people_who_must_act(self):
+        for text, steps, _ in self.each():
+            self.assertIn("passes its safety facts at once to the people who must act, except anyone it may concern", section(text, WHO))
 
     def test_a_sensitive_case_holds_the_whole_item(self):
         for text, steps, _ in self.each():

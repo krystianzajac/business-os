@@ -82,7 +82,7 @@
       {
         "id": "monthly-case-sample",
         "ownerRole": "reviewer",
-        "description": "Sample of closed cases, remedies and notices, sent straight to the CX owner.",
+        "description": "Sample of closed cases, remedies and notices, for the CX owner.",
         "cron": "0 9 8 * *",
         "timezone": "Europe/London"
       }

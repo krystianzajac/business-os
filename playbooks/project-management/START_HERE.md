@@ -1,8 +1,29 @@
-# Project management playbook v1.0.0-rc.1 (candidate)
+# Project management playbook v1.0.0
 
-Project management playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Project management playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py project-management` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `project-management-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "v0.2 adoption requires central approval, compatible pin and receiver testing, preservation of stronger controls, rollback to prior approved configuration without stale revocations." | UPSTREAM.md |
+| "No release pin change or live authority." | this page |
+| "Adopt in shadow mode." | this page |
+| "DEPLOYMENT.md governs enablement after approved compatible pins and independent controls." | this page |
+| "Manual disclosure review before publication." | VALIDATION.md |
+| "2 Architecture PASS design, adoption BLOCKED" | VALIDATION.md |
+| "3 Operating PASS specified, scheduler BLOCKED" | VALIDATION.md |
+| "4 Routes PASS specified, enforcement BLOCKED" | VALIDATION.md |
+| "6 POLICY_MODEL execution recorded below, agent/live BLOCKED" | VALIDATION.md |
+| "7 design review PASS author-led, independent review BLOCKED" | VALIDATION.md |
+| "8 GitHub draft PR and CI to verify, release BLOCKED." | VALIDATION.md |
+| "A16 and A17 not run." | VALIDATION.md |
+| "live boundaries, holds, contact slots and reservations remain untested." | VALIDATION.md |
+| "No production readiness claim." | VALIDATION.md |
 
 Design review only; Common Architecture v0.2 review candidate at revision 2026-11-30. No release pin change or live authority.
 ## Adoption instruction

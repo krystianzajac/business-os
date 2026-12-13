@@ -37,7 +37,7 @@ Do not use it:
 
 | Item | CSAT | NPS |
 |---|---|---|
-| Question | "How satisfied were you with the help you received?" 1 to 5 | "How likely are you to recommend [product] to a colleague or friend?" 0 to 10 |
+| Question | "How satisfied were you with the help you received?" 1 to 5 | "Would you tell someone in your trade to use [product]?" 0 (never) to 10 (certainly) |
 | Follow-up question | "What could we have done better?" (optional, free text) | "What is the main reason for your score?" (optional, free text) |
 | Permission question | "May we contact you about your answer?" yes or no | Same |
 | Who | Contact on a case with verified resolution | Account administrators and named users |
@@ -45,6 +45,8 @@ Do not use it:
 | Exclusions | | |
 | Calculation | Satisfied (4 or 5) / responses x 100 | % promoters (9 to 10) minus % detractors (0 to 6) |
 | Reported with | Response rate, volume, by channel and priority | Response rate, volume, by segment, plan and tenure; margin of error at low volume |
+
+NPS and Net Promoter Score are trademarks of their owners. This playbook has no connection with them. The question above is our own wording, so do not compare your score with published benchmarks or with scores from another wording.
 
 ### 2. Cadence and contact limits
 

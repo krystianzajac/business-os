@@ -24,7 +24,7 @@ Use this when installing the package, or when a business with projects already r
 ## Day-one minimum
 
 - [ ] Entity, Executive owner and authenticated decision channel identified; PM Lead identity recorded
-- [ ] Read-only access to the board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (not yet published in this repository))
+- [ ] Read-only access to the board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository))
 - [ ] Board columns mapped to record states; automations listed, none trusted yet
 - [ ] Inventory: running projects with sponsor, acceptance owner and baseline; overdue or unowned work packages; disputed baselines; critical blockers
 - [ ] WIP counted at the agreed unit; over-limit items listed, not stopped

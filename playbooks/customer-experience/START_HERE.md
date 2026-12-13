@@ -1,8 +1,24 @@
-# Customer experience playbook v1.0.0-rc.1 (candidate)
+# Customer experience playbook v1.0.0
 
-Customer experience playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Customer experience playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py customer-experience` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `customer-experience-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "Future release requires rebase/reconciliation, approved pins, actual cross-team compatibility tests and rollback; no deployment under this candidate." | COMPATIBILITY.md |
+| "Central independent review remains required." | VALIDATION.md |
+| "Deployment gate BLOCKED: compatible approved core, authorised profile, actual runtime, staff coverage, evidence and independent approval missing." | VALIDATION.md |
+| "Candidate only; approve compatible core pin before live installation. Keep existing systems and stronger controls." | DEPLOYMENT.md |
+| "Load the referenced common contract at its immutable revision before installation." | this page |
+| "AGENT_ACCEPTANCE and LIVE_INTEGRATION: all A01-A35 NOT RUN at authoring; design scenarios only. Run relevant negatives for every enabled route including actual control boundary, hidden triggers and independent stop/recovery, not just one positive demo." | VALIDATION.md |
+| "Adopt this candidate for design and shadow testing only." | this page |
+| "Do not enable live writes or replace an existing working policy." | this page |
+| "Do not claim production readiness from package tests." | DEPLOYMENT.md |
 
 **Design review only.** Depends on Common Architecture v0.2 candidate amendment revision 2026-11-30 (reconciled from the frozen commissioning revision), not the released v0.1 pin. Do not enable live writes or replace an existing working policy. See [compatibility and upstream proposals](COMPATIBILITY.md).
 

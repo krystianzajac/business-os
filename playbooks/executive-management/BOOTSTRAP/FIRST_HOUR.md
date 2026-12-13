@@ -23,7 +23,7 @@ Use this when installing the package or when the human owner changes. For a busi
 
 - [ ] Owner, entity and authenticated decision channel identified; identity of the Executive Lead runtime recorded
 - [ ] Existing governance located: strategy, board or tracker, decision log, risk registers, board minutes, investor reporting
-- [ ] Read-only access confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (not yet published in this repository)); no live writes
+- [ ] Read-only access confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository)); no live writes
 - [ ] Draft governance charter (`../templates/GOVERNANCE_CHARTER.md`) put to the owner as one decision
 - [ ] Decision register location agreed; open decisions and their deadlines listed
 - [ ] Current WIP counted at the agreed unit; over-limit items listed, not stopped

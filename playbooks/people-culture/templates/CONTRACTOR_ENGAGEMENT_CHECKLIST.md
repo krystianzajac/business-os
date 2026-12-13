@@ -75,7 +75,7 @@ Record the facts as they will actually be, not as the contract says. Typical con
 | Other clients and business on own account | |
 | Length and exclusivity | |
 
-**Off-payroll working rules (IR35).** These apply where an individual provides services through their own intermediary, usually a personal service company. Who must decide the status depends on the client: in the public sector and for medium or large private sector clients, the client decides and issues a status determination statement with reasons; for small private sector clients, the contractor's intermediary decides. Whether a business is small is set by tests that HMRC guidance describes and that can change; confirm the current position with the accountant.
+**Off-payroll working rules (IR35).** These tax rules matter when the person works for you through a company or other body of their own. Who must decide the status depends on the client: in the public sector and for medium or large private sector clients, the client decides and issues a status determination statement with reasons; for small private sector clients, the contractor's intermediary decides. Whether a business is small is set by tests that HMRC guidance describes and that can change; confirm the current position with the accountant.
 
 | Field | Entry |
 |---|---|

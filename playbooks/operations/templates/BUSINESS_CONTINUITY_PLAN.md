@@ -49,10 +49,10 @@ Do not use it:
 
 ### 2. Critical activities
 
-| # | Activity | Maximum tolerable disruption | Recovery time target | Minimum service level during disruption | Owner | Deputy |
+| # | Activity | Longest stop we can accept | Working again within | Least we must still deliver meanwhile | Owner | Deputy |
 |---|---|---|---|---|---|---|
 
-The maximum tolerable disruption is how long the activity can stop before harm becomes unacceptable (contractual breach, safety, cash). The recovery time target must be shorter.
+For the longest stop, ask when the damage would be too great: a broken contract, a danger to people or no cash. "Working again within" must be shorter than that.
 
 ### 3. Dependencies and single points of failure
 
@@ -129,7 +129,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
-- [ ] Every critical activity has a maximum tolerable disruption (marked "proposed" until the owner sets it), a shorter recovery target, an owner and a deputy or a stated gap.
+- [ ] Every critical activity has a longest stop we can accept (marked "proposed" until the owner sets it), a shorter recovery target, an owner and a deputy or a stated gap.
 - [ ] Every single point of failure is listed with mitigation or an owned gap.
 - [ ] Critical dependencies show lead time (normal and worst case) and whether a substitute exists; each one without a substitute has a chosen contingency or an owned gap.
 - [ ] Every pre-approved workaround cites an existing authority; others say "decision required".
@@ -155,7 +155,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 **Critical activities.**
 
-| # | Activity | Max tolerable disruption | Recovery target | Minimum service | Owner / deputy |
+| # | Activity | Longest stop we can accept | Working again within | Least we must still deliver | Owner / deputy |
 |---|---|---|---|---|---|
 | 1 | Field Kit dispatch | 5 working days | 3 working days | Contracted orders dispatched; new orders taken as estimates only | Finance and operations manager / operations assistant |
 | 2 | Setup Day visits | 10 working days per booked customer | 5 working days | Remote onboarding offered for booked visits | Customer success lead / onboarding specialist |

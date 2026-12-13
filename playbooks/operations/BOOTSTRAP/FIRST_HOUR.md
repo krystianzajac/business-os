@@ -25,7 +25,7 @@ Use this when installing the package, or when a business with operations already
 ## Day-one minimum
 
 - [ ] Entity, accountable Ops owner and authenticated decision channel identified; Ops Lead identity recorded
-- [ ] Read-only access to stock, purchasing, orders and board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (not yet published in this repository))
+- [ ] Read-only access to stock, purchasing, orders and board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository))
 - [ ] What is sold and the fulfilment model mapped; irrelevant routes marked N/A with a reason
 - [ ] Open commitments listed: orders with confirmed dates, open POs, reservations, visits booked
 - [ ] Active Quality holds, open NCRs and unknown-custody items listed, with the owner of each

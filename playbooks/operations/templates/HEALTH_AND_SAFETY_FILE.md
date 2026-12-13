@@ -51,7 +51,7 @@ A site with an unanswered permit question is not ready to occupy.
 |---|---|---|
 | A | Site, activity or position | Include home working, lone working and visits |
 | B | Hazard | Prompts: electrical, pressure, tools and machines, manual handling, height, substances, driving, fire, screens, stress |
-| C | Who may be harmed and how | Include visitors and contractors |
+| C | People at risk, and what could happen to them | Include visitors and contractors |
 | D | Controls in place, with evidence | Remove the hazard first; protective equipment is the last resort |
 | E | Remaining risk | The competent person's rating, on their own scale |
 | F | Further action, owner, due | |

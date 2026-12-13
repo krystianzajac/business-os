@@ -1,4 +1,4 @@
-# Master playbook v1.0.0-rc.1 (candidate)
+# Master playbook v1.0.0
 ## Scope and architecture
 Project = temporary coordinated change with accepted outcome, sponsor and closure. Programme = related projects and dependencies/benefits; portfolio = competing investments and capacity. BAU = recurring service obligation measured by service scorecard; OKR = change outcome, not work queue. Link goal ID to project/task and BAU constraints. No duplicate software sprint board, CRM, ledger, QMS, contracts or requirements. PM owns board, RAID, coordination and acceptance record pointer, not domain approval.
 Executive goals -> PM graph -> functional execution -> independent/domain evidence -> accountable acceptance -> PM closure -> benefits owner observes outcome. Finance, Quality, Legal, Engineering, IT and relationship owner retain protected controls.
@@ -17,7 +17,7 @@ Cadence defaults configurable: event-driven changed dependency/capacity/hold/rev
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
 
 - **Failure signals:** missed milestones; blockers with no named owner; status reports that proved wrong; reviews waiting too long; work started outside the agreed scope.
-- **Metric:** milestones accepted by the original committed date, out of the milestones due that week.
+- **Metric:** milestones originally committed for that week that were accepted by that date, out of all milestones originally committed for that week.
 
 ## Balanced scorecard
 For each metric record baseline, target, window, numerator, denominator, provenance, freshness, owner. Predictability = accepted milestones by original committed date / due milestones; report cancellations and rebaseline separately. Lead time median/p90 ready-to-accepted plus open ageing. Dependency resolution median/p90 blocked duration plus aged open blockers and late acknowledgements. Cost variance actual minus authorised budget from Finance, forecast at completion and uncertain exposure separate. Benefit = observed outcome minus baseline against target/window, attribution and uncertainty explicit. Quality = escaped material failures per accepted deliverable, rework, rejected acceptance and safety incidents. Human decision time/latency, agent cost per accepted outcome, missed loops/recovery. Never reward hiding scope, changing baseline, closing tickets or reducing approval count at expense of harm. Owner view priorities, critical path, confidence, cost/benefit, decisions and next owner; links not duplicate reports.

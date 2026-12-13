@@ -1,12 +1,22 @@
 # Change log
 
+## v1.0.0, 13 December 2026
+
+First release. The folder moves from `candidates/operations` to `playbooks/operations`, and the candidate wording is replaced. No rule, route, gate or authority changed since 1.0.0-rc.1. Not tried in a business.
+
+One measure changed: the metric in "Weekly self-improvement retro" in MASTER_PLAYBOOK.md. It now counts orders by the week they were first promised for, so an order that is promised again for a later date can no longer drop out of the count. The retro duty itself still starts only when the shared rule and recipe are approved.
+
+A few labels and sentences that stood close to a standard, official guidance or a survey method are now in our own words: templates/BUSINESS_CONTINUITY_PLAN.md, templates/HEALTH_AND_SAFETY_FILE.md. Their meaning is unchanged.
+
+Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex has reviewed the changes, but no qualified expert has checked the content.
+
 Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/operations-v1.0-candidate.md`, because a package does not carry a review of an earlier version. VALIDATION.md now states the condition that only that record held. No rule, route or control changed.
 
 Review correction, 13 December 2026: check P37 now treats a last check recorded as Unknown as out of use, the same as the status formula in the equipment register. No rule or template changed.
 
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
 
-Gaps filled from two private gap analyses, 13 December 2026. New routes O12 (health and safety), O13 (equipment, workplace and office) and O14 (optional manufacturing module). Eight new templates: sales and operations review, installation readiness and proof, cross-border and site transfer, health and safety file, equipment and maintenance register, workplace and office routine, contract manufacturer file (with mistake-proofing and process audits), design-to-cost review. Small additions to five existing templates: negotiation record and three checks (supplier onboarding), carrier variant (supplier scorecard), return grading, shipping rules and staff supply (order-to-delivery), logistics pools and own-crew comparison (cost-to-serve), logistics scenarios (continuity plan). First-hour question 13, three owner fields and three inert route entries in CONFIG.template.json, synthetic checks P37 to P41, acceptance cases A26 and A27. Handovers matched with Legal and Quality: terms go on Legal's contract request form, incidents that may need reporting reach Legal and the insurance owner the same day, and calibration dates come from Quality's record. Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
+Gaps filled, 13 December 2026. New routes O12 (health and safety), O13 (equipment, workplace and office) and O14 (optional manufacturing module). Eight new templates: sales and operations review, installation readiness and proof, cross-border and site transfer, health and safety file, equipment and maintenance register, workplace and office routine, contract manufacturer file (with mistake-proofing and process audits), design-to-cost review. Small additions to five existing templates: negotiation record and three checks (supplier onboarding), carrier variant (supplier scorecard), return grading, shipping rules and staff supply (order-to-delivery), logistics pools and own-crew comparison (cost-to-serve), logistics scenarios (continuity plan). First-hour question 13, three owner fields and three inert route entries in CONFIG.template.json, synthetic checks P37 to P41, acceptance cases A26 and A27. Handovers matched with Legal and Quality: terms go on Legal's contract request form, incidents that may need reporting reach Legal and the insurance owner the same day, and calibration dates come from Quality's record. Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
 
 Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 
@@ -18,7 +28,7 @@ Published as a candidate in this repository on 5 December 2026, copied from the 
 
 Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: capture first takes precedence over every route, template, step and example; the third: faults, incidents and standing duties don't wait), finish as soon as possible: an idea is captured and waits for the owner (common v0.2 §10). No authority or gate changed.
 
-Field inputs 2026-11-29: applied two field inputs from the founder's own practice, one checked against public standards for close copying (count value agreed to the ledger; lead times and substitutes for critical dependencies); changed templates/BUSINESS_CONTINUITY_PLAN.md, templates/STOCK_COUNT_PROCEDURE.md, CHANGELOG.md, MANIFEST.sha256. Fields and checklist lines only; no rule, authority or gate changed.
+Field inputs 2026-11-29: applied two field inputs (count value agreed to the ledger; lead times and substitutes for critical dependencies); changed templates/BUSINESS_CONTINUITY_PLAN.md, templates/STOCK_COUNT_PROCEDURE.md, CHANGELOG.md, MANIFEST.sha256. Fields and checklist lines only; no rule, authority or gate changed.
 
 v1.0 candidate common pin, 29 November 2026. Removed the bundled copy of the common architecture (about 4,460 words) and added COMMON_PIN.md recording the pinned commit and SHA-256 of the canonical file. No rule or authority text changed.
 

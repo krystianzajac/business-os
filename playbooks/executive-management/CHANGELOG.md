@@ -1,12 +1,18 @@
 # Changelog
 
+## v1.0.0, 13 December 2026
+
+First release. The folder moves from `candidates/executive-management` to `playbooks/executive-management`, and the candidate wording is replaced. No rule, route, gate or authority changed since 1.0.0-rc.1. Not tried in a business.
+
+Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex has reviewed the changes, but no qualified expert has checked the content.
+
 Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/executive-management-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
 
 Review correction, 13 December 2026: in the meetings template an agent only proposes to cancel or move a meeting. A named person decides, and a formal meeting also needs Legal's notice check and the person whom the articles allow. One agenda field and case X34 added.
 
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
 
-Gaps filled from two private gap analyses, 13 December 2026. New route E11 (sustainability review). Four new templates: meetings and minutes, monthly function report, sustainability review, founder diary and brief. E05 links the shared recipe `kpi-dashboard-and-review` and E10 links `ai-opportunity-review`. One inert route in CONFIG.example.json, synthetic cases X30 to X33, acceptance cases A16 to A18 (not run). E06 now matches People: only a human appoints anyone, human or agent, to an accountable role, and an agent lead may only propose (X19 tests it). Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
+Gaps filled, 13 December 2026. New route E11 (sustainability review). Four new templates: meetings and minutes, monthly function report, sustainability review, founder diary and brief. E05 links the shared recipe `kpi-dashboard-and-review` and E10 links `ai-opportunity-review`. One inert route in CONFIG.example.json, synthetic cases X30 to X33, acceptance cases A16 to A18 (not run). E06 now matches People: only a human appoints anyone, human or agent, to an accountable role, and an agent lead may only propose (X19 tests it). Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
 
 Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 
@@ -20,7 +26,7 @@ Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: ca
 
 Trial lessons 2026-11-29: every template's quality checklist split into draft quality and adoption gates (approvals, independent review, acknowledgements, external actions and checks needing data not yet supplied moved to gates; no control removed), with the Unknown rule; an "If prerequisites are missing" step in every template; worked examples audited line by line against their own draft-quality checklists and corrected; templates/README.md gains a task-to-template table and the two-part checklist convention. Applies the lessons of the first GTM templates acceptance trial (record not public). No rule, authority or gate weakened.
 
-Field inputs 2026-11-29: applied three field inputs from the founder's own practice (judge process adoption from sampled transactions; audit findings stay open as evidence requests; a quarterly introduce, retain or retire decision per offering); changed templates/OPERATING_RHYTHM.md, templates/QUARTERLY_BUSINESS_REVIEW.md, CHANGELOG.md, MANIFEST.sha256. Checklist lines and agenda text only; no rule, authority or gate changed.
+Field inputs 2026-11-29: applied three field inputs (judge process adoption from sampled transactions; audit findings stay open as evidence requests; a quarterly introduce, retain or retire decision per offering); changed templates/OPERATING_RHYTHM.md, templates/QUARTERLY_BUSINESS_REVIEW.md, CHANGELOG.md, MANIFEST.sha256. Checklist lines and agenda text only; no rule, authority or gate changed.
 
 ## 1.1 candidate, 2026-11-29
 Practitioner layer added against the playbook completeness standard (not yet published in this repository) and the gap analysis. New `templates/` (ten templates with index: governance charter, strategy one-pager, quarterly OKRs, operating rhythm, decision memo and log, corporate risk register, board and investor update, quarterly business review pack, owner-unavailability delegation card, agent role assignment record), each with quality checklist and a fictional Fernhill worked example, implementing ADR-026 to ADR-030. New `AGENTS/` role files (Executive Lead, analyst, Devil's Advocate, verifier) and `BOOTSTRAP/FIRST_HOUR.md` (ten questions with safe defaults). ROUTES.md gains a "Templates:" line per route; rules and authority text unchanged. START_HERE.md gains reading order and package contents. Policy model unchanged (29/29). No release, live enablement or independent review.

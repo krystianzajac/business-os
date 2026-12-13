@@ -1,8 +1,8 @@
 # Notice
 
-Customer experience playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Customer experience playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `candidates/customer-experience`. Candidate: not released, no release tag. Name the commit you copied from.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/customer-experience`. Release: tag customer-experience-v1.0.0; the exact commit is in SOURCE.txt in the release ZIP.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 

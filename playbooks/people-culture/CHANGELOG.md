@@ -1,12 +1,22 @@
 # Changelog
 
+## v1.0.0, 13 December 2026
+
+First release. The folder moves from `candidates/people-culture` to `playbooks/people-culture`, and the candidate wording is replaced. No rule, route, gate or authority changed since 1.0.0-rc.1. Not tried in a business.
+
+One measure changed: the metric in "Weekly self-improvement retro" in MASTER_PLAYBOOK.md. It now says exactly what is counted: steps due that week that were not done by their due date, out of all joiner and leaver steps due that week. The retro duty itself still starts only when the shared rule and recipe are approved.
+
+A few labels and sentences that stood close to a standard, official guidance or a survey method are now in our own words: templates/CONTRACTOR_ENGAGEMENT_CHECKLIST.md. Their meaning is unchanged.
+
+Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex has reviewed the changes, but no qualified expert has checked the content.
+
 Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/people-culture-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
 
 Review correction, 13 December 2026: an acceptance counts only when the policy's current version is recorded and the person accepted that version. Stated in the policy pack and checked in case T03.
 
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
 
-Gaps filled from two private gap analyses, 13 December 2026. New route R11 (team experience and culture). Four new templates: team experience programme, company policy pack, pay, benefits and promises review, training and product knowledge plan; R05, R08 and R09 now name their templates. Additions to five existing templates: knowledge capture and promise check (offboarding), follow-through, conversation with People and support plan (one-to-one), agency terms and candidate paper sharing (hiring), what may be offered (contractor), product pack and next-step running (onboarding). One inert route in CONFIG.example.json, synthetic cases T01 to T05, acceptance cases A17 to A19 (not run). R07 gains a trigger for staff personal data requests. Handovers matched with IT and Legal: a leaver's access closes on IT's record of a refused sign-in, and contracts go on Legal's request form. Owner choices are template fields, not policy. No existing rule, reserved decision or gate was weakened. Still a candidate.
+Gaps filled, 13 December 2026. New route R11 (team experience and culture). Four new templates: team experience programme, company policy pack, pay, benefits and promises review, training and product knowledge plan; R05, R08 and R09 now name their templates. Additions to five existing templates: knowledge capture and promise check (offboarding), follow-through, conversation with People and support plan (one-to-one), agency terms and candidate paper sharing (hiring), what may be offered (contractor), product pack and next-step running (onboarding). One inert route in CONFIG.example.json, synthetic cases T01 to T05, acceptance cases A17 to A19 (not run). R07 gains a trigger for staff personal data requests. Handovers matched with IT and Legal: a leaver's access closes on IT's record of a refused sign-in, and contracts go on Legal's request form. Owner choices are template fields, not policy. No existing rule, reserved decision or gate was weakened. Still a candidate.
 
 Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 
@@ -19,7 +29,7 @@ Published as a candidate in this repository on 5 December 2026, copied from the 
 Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: capture first takes precedence over every route, template, step and example; the third: faults, incidents and standing duties don't wait), finish as soon as possible: an idea is captured and waits for the owner (common v0.2 §10). No authority or gate changed.
 
 ## 1.0 candidate field inputs, 2026-11-29
-Applies two field inputs from the founder's own practice (policy, equipment and emergency contact rows at onboarding; a competence check per stage and day-90 starter feedback); changed templates/ONBOARDING_PLAN.md (checklist rows, competence check, starter feedback and quality checklist lines only); no control weakened.
+Applies two field inputs (policy, equipment and emergency contact rows at onboarding; a competence check per stage and day-90 starter feedback); changed templates/ONBOARDING_PLAN.md (checklist rows, competence check, starter feedback and quality checklist lines only); no control weakened.
 
 ## 1.0 candidate practitioner layer, 2026-11-29
 Adds the practitioner layer identified in a gap analysis (not public) (People and culture practitioner layers 4/12). New templates/ (nine templates plus README index: role card in one format for humans and agents, hiring scorecard and structured interview kit, agent qualification record wrapping recipes/qualify-agent-for-role, onboarding plan with 30/60/90 and agent first-week checklist, offboarding checklist with access read-back, one-to-one and performance review, skills and succession matrix, UK contractor engagement checklist with generic IR35 considerations and a pointer to HMRC guidance and qualified advice, management overhead log per ADR-032), each with may and may-not boundaries, quality checklist and a worked example for fictional Fernhill linked to Executive's role assignment record RAR-2026-007. New AGENTS/ (People Lead, pooled specialist, DA, verifier, human role cards, README) and BOOTSTRAP/FIRST_HOUR.md (twelve questions with safe defaults). ROUTES.md gains a Templates line per route; no rule or authority text changed. START_HERE.md gains package contents and reading order. No control weakened; policy model unchanged (25/25). Still a candidate.

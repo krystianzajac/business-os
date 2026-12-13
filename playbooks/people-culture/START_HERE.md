@@ -1,10 +1,31 @@
-# People and culture playbook v1.0.0-rc.1 candidate
+# People and culture playbook v1.0.0
 
-People and culture playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+People and culture playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py people-culture` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `people-culture-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
-Status: review candidate, no operational authorisation and no legal-compliance claim. Compatibility target: Common Architecture v0.2 candidate, revision 2026-11-30 (XFI-01 to XFI-07, scenarios 30 to 33). Released pins are unchanged. Do not install as an approved standard; reconcile against the adopted common version before release and keep existing stronger HR, legal and access controls.
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "Do not install as an approved standard; reconcile against the adopted common version before release and keep existing stronger HR, legal and access controls." | this page |
+| "Copy-ready adoption instruction (only after reviewed release)" | this page |
+| "No live action until the relevant installation gate is passed." | this page |
+| "adoption BLOCKED pending central decision (maintainer)" | VALIDATION.md |
+| "real triggers BLOCKED (IT)" | VALIDATION.md |
+| "enforcement BLOCKED (people owner, IT)" | VALIDATION.md |
+| "no clean extraction test (architect)" | VALIDATION.md |
+| "independent review BLOCKED (maintainer)" | VALIDATION.md |
+| "Release not authorised." | VALIDATION.md |
+| "AGENT_ACCEPTANCE and LIVE_INTEGRATION: not executed; blocked pending installation and approved sandbox. All live routes disabled." | VALIDATION.md |
+| "Run credential isolation CI-01 to CI-10 before any connector." | DEPLOYMENT.md |
+| Credential isolation for People agents: "common CI-01 to CI-10; not run" | VALIDATION.md |
+| "Adviser confirms jurisdiction rules before any human-facing route." | DEPLOYMENT.md |
+| "No production readiness and no legal-compliance claim. Jurisdiction rules must be verified by qualified advisers at deployment." | VALIDATION.md |
+
+Status: released text, no operational authorisation and no legal-compliance claim. Compatibility target: Common Architecture v0.2 candidate, revision 2026-11-30 (XFI-01 to XFI-07, scenarios 30 to 33). Released pins are unchanged. Do not install as an approved standard; reconcile against the adopted common version before release and keep existing stronger HR, legal and access controls.
 
 In this playbook "people" means everyone who does the work: human staff and AI agents. The two are treated differently where law, rights and dignity require it. Agents are not employees. Humans are not optimisation targets.
 

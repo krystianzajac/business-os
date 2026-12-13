@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## GTM playbook v1.3.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 1.3.0 | `gtm-v1.3.0` | 77 |
+
+Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Release notes and the published asset hash are added when the maintainer publishes the release.
+
 ## Unreleased - one versioning scheme (proposed)
 
 [`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full for everything shipped, `X.Y.Z-rc.N` for candidates, tags `<id>-vX.Y.Z` (existing tags stay; `coding-v6.11` reads as 6.11.0). Candidates renamed (the nine department playbooks 1.0.0-rc.1, GTM 1.3.0-rc.1, Coding 6.12.0-rc.1, every recipe X.Y.0-rc.1, the recipe and Blueprint contracts 0.1.0-rc.1); Finance on Hermes builds 1 to 13 recorded as pre-release 0.13.0. New recipe [`versioning`](recipes/versioning/RECIPE.md) for a business's own documents. `scripts/check_versions.py` runs in CI. No released pin or tag changes.

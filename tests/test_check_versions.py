@@ -111,8 +111,8 @@ class Versions(unittest.TestCase):
         for status in ("candidate", "draft", "release prepared"):
             with self.subTest(status=status):
                 self.reset()
-                self.edit("packages.json", "gtm", status=status)
-                rc, out = self.run_check(); self.assertEqual(rc, 1, out); self.assertIn("packages.json gtm", out)
+                self.edit("packages.json", "coding", status=status)
+                rc, out = self.run_check(); self.assertEqual(rc, 1, out); self.assertIn("packages.json coding", out)
         self.reset(); self.edit("packages.json", "recipe-contract", version="1.2")
         self.refused("packages.json recipe-contract")
 

@@ -42,4 +42,4 @@ Suggested order at installation: governance charter, decision log, operating rhy
 
 ## The worked example company (fictional)
 
-All worked examples use **Fernhill**, the fictional UK trades scheduling software company from `../../gtm-1.3/README.md`: 14 staff, about 900 paying customers, founder-led, a small board and a group of seed investors. Roles are named by title only. Fernhill and every figure, record ID and date about it are invented for illustration.
+All worked examples use **Fernhill**, the fictional UK trades scheduling software company from `../../../playbooks/gtm/TEMPLATES/README.md`: 14 staff, about 900 paying customers, founder-led, a small board and a group of seed investors. Roles are named by title only. Fernhill and every figure, record ID and date about it are invented for illustration.

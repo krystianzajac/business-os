@@ -200,6 +200,7 @@ class Templates(unittest.TestCase):
                          ("and nothing else, and holds the item", "and holds the item"),
                          ("outside the agent team.\n- **Danger", "with the agents.\n- **Danger"),
                          ("naming nobody and hinting at nobody", "naming the person"),
+                         ("The independent person gets a copy of that warning", "Nobody else gets that warning"),
                          ("the agent saves nothing about the matter and says only", "the agent says"),
                          ("the rule on danger above still applies", "it waits"),
                          ("Known limits: the carrier learns", "The carrier learns")):
@@ -411,7 +412,13 @@ class Templates(unittest.TestCase):
                     (self.book / "ROUTES.md").write_text(before, encoding="utf-8")
         self.edit("COOKBOOK.md", "| [filled in](CORE_RULES.md) |", "| pay a supplier |")
         self.fails("COOKBOOK.md: needs a link or 'Not applicable:' in column 'Recipe'")
-        self.edit("COOKBOOK.md", "| pay a supplier |", "| Not applicable: no shared job yet |")
+        self.edit("COOKBOOK.md", "| pay a supplier |", "| Not applicable: |")
+        self.fails("COOKBOOK.md: needs a link or 'Not applicable:' in column 'Recipe'")
+        self.edit("COOKBOOK.md", "| Not applicable: |", "| Not applicable: no shared job yet |")
+        self.passes()
+        self.edit("ROUTES.md", "| R3 | Buy | Lead | shadow | None. | none |", "| R3 | Recipes | Lead | shadow | recipes/gone/RECIPE.md | none |")
+        self.fails("ROUTES.md: needs a link or 'none' in column 'Recipes', not 'recipes/gone/RECIPE.md'")
+        self.edit("ROUTES.md", "| R3 | Recipes | Lead | shadow | recipes/gone/RECIPE.md | none |", "| R3 | Recipes | Lead | shadow | none | none |")
         self.passes()
 
 

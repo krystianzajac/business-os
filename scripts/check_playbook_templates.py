@@ -35,7 +35,8 @@ AGENT, NOT_AGENTS = "AGENTS/agent.md", ("README.md", "human-roles.md")
 REQUIRED = ("START_HERE.md", "CORE_RULES.md", "MASTER_PLAYBOOK.md", "ROUTES.md", "COOKBOOK.md", "BOOTSTRAP/FIRST_HOUR.md", "DEPLOYMENT.md",
             "CONTROL_AND_INTERFACES.md", "VALIDATION.md", "REVIEW.md", "KNOWN_LIMITS.md", "CHANGELOG.md",
             "WHY_THIS_PLAYBOOK_EXISTS.md", "AGENTS/README.md", AGENT, DEVIL)
-LINKED = {"ROUTES.md": (("Recipes", "Forms"), "none"), "COOKBOOK.md": (("Recipe",), "Not applicable:")}
+LINKED = {"ROUTES.md": (("Recipes", "Forms"), "none", r"none\.?"), "COOKBOOK.md": (("Recipe",), "Not applicable:", r"not applicable: *\S.*")}
+RULER = re.compile(r"\|[ :|-]*-[ :|-]*")
 HEADER = re.compile(r"\A---\n.*?^---\n", re.M | re.S)
 RUNTIME = re.compile(r"^(?:hooks|autoCompactWindow):.*\n(?:[ \t]+.*\n)*", re.M)  # an agent header may also hold these settings
 NO_VERSION_RULE = ("CHANGELOG.md", "COMMON_ARCHITECTURE.md")  # history, and a pinned copy of the shared contract
@@ -167,17 +168,20 @@ def check_links(base: Path, files: list[str], doc: str = "START_HERE.md") -> lis
 
 def check_cells(doc: str, text: str) -> list[str]:
     """In the tables of LINKED, a recipe or form is a link, several with commas between them, or the stated absence."""
-    columns, absent = LINKED[doc]
-    link, errs, at = r"\[[^\]]+\]\((?:<[^>\n]+>|[^)\s]+)\)", [], {}
-    for line in text.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
-        if not cells:
+    columns, absent, stated = LINKED[doc]
+    link = r"\[[^\]]+\]\((?:<[^>\n]+>|[^)\s]+)\)"
+    errs, at, lines = [], {}, [l.strip() for l in text.splitlines()]
+    for n, line in enumerate(lines):
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if not line.startswith("|"):
             at = {}
-        elif any(c in columns for c in cells):
+        elif RULER.fullmatch(line):
+            continue
+        elif RULER.fullmatch((lines + [""])[n + 1]):  # only the row above the ruler is a header
             at = {i: c for i, c in enumerate(cells) if c in columns}
-        elif not re.fullmatch(r"[\s|:-]+", line):
-            errs += [f"needs a link or '{absent}' in column '{name}', not '{cells[i] if i < len(cells) else ''}'" for i, name in at.items()
-                     if i >= len(cells) or not (re.fullmatch(rf"{link}(?:, {link})*", cells[i]) or re.match(rf"{absent}(?:\.?$|(?<=:) \S)", cells[i], re.I))]
+        else:
+            errs += [f"needs a link or '{absent}' in column '{name}', not '{cell}'" for i, name in at.items()
+                     for cell in ["".join(cells[i:i + 1])] if not re.fullmatch(rf"{link}(?:, {link})*|{stated}", cell, re.I)]
     return errs
 
 

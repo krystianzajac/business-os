@@ -136,7 +136,7 @@ Lessons from adopters, restated in general terms. Same rules as above: this is a
 
 **Drafted so far:** FF-GTM-01, 03, 04 and 05 in [REVIEW_AND_APPROVALS.md](REVIEW_AND_APPROVALS.md), FF-GTM-06 to 13 in [LIVE_TEAM.md](LIVE_TEAM.md), and FF-GTM-02, 14 to 20, 22 to 24, 26 and 27 in [ROUTE_ADDITIONS.md](ROUTE_ADDITIONS.md). FF-GTM-21 is a recipe; 25 and 28 are still only listed. Each page says what its check covers and what it cannot see.
 
-FF-GTM-29 to 37 come from [field test 1](FIELD_TEST_1.md), a run of the released v1.3.0 with fresh agents and an invented business.
+FF-GTM-29 to 37 come from [field test 1](../../docs/reviews/gtm-1.3.0-field-test-1.md), a run of the released v1.3.0 with fresh agents and an invented business.
 
 | ID | What 1.4 adds | Place | Check in 1.4 |
 |---|---|---|---|

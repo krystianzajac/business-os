@@ -48,7 +48,7 @@ class Rule(unittest.TestCase):
         for d in CANDIDATES:
             self.assertEqual(packages[d]["core_modules"], [{"path": "core/WEEKLY_RETRO.md", "sha256": sha}], d)
             self.assertIn("weekly-retro", packages[d]["recipes"], d)
-            lines = [l for l in (ROOT / "playbooks" / d / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").splitlines()
+            lines = [l for l in (ROOT / "candidates" / d / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").splitlines()
                      if l.startswith("**Weekly self-improvement retro:**")]
             self.assertEqual(len(lines), 1, d)
             for words in (sha, "(../../core/WEEKLY_RETRO.md)", "(../../recipes/weekly-retro/RECIPE.md)"):

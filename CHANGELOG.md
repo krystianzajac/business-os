@@ -6,6 +6,22 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 Adds [`core/WEEKLY_RETRO.md`](core/WEEKLY_RETRO.md): every agent team that runs a playbook holds a weekly self-improvement retro, where each failure gets a process change, a lesson filed upstream, a metric and a check the week after. Adds the recipe [`weekly-retro`](recipes/weekly-retro/RECIPE.md) with a template, a weekly duty in the Business OS Connect responsibilities format, a checker and invented examples. The nine department candidates pin the module by path and SHA-256, in `packages.json` and in their `MASTER_PLAYBOOK.md`, and `scripts/check_candidate.py` checks both. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v013). No package is released by this change; Coding v6.11 and GTM v1.2 are unchanged.
 
+## Coding playbook v6.12.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 6.12.0 | `coding-v6.12.0` | 106 |
+
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. What v6.12.0 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
+
+## GTM playbook v1.3.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 1.3.0 | `gtm-v1.3.0` | 77 |
+
+Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Release notes and the published asset hash are added when the maintainer publishes the release.
+
 ## Unreleased - common architecture v0.1.2 (proposed)
 
 Adds [`core/STOPS_AND_GATES.md`](core/STOPS_AND_GATES.md), from adopter feedback: a blocked path is a reported stop, never a quieter workaround; approval gates for wording, publishing and send-or-spend are separate, one gate per request, and no yes carries over to another. Additive; pinned by SHA-256 and required by `scripts/validate.py` for v0.1.2. Compatibility and migration: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#common-architecture-v012). No package is released by this change.

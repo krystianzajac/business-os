@@ -1,5 +1,9 @@
 # Validation and adversarial review
 
+## v6.12.0 - heavy-job queue, scratch subfolders, scouting (9 December 2026)
+
+`heavy_run.py` runs the full v6.11 suite plus `test_heavy_run_queue.py` (order, dead waiter and holder, deadline, overdue holder, signals while waiting, load readings). `list_test_collaborators.py` is tested as a process for every exit code and for the absence of misleading text. The scratch and scouting wording is checked by the repository's `tests/test_coding_scratch_rule.py` and `tests/test_coding_scouting.py`, which also run the root-level listing example against a real folder. Tested on macOS (APFS) and in the `validate` workflow on Linux. Not tested: the queue across OS accounts (not ordered by design), a hostile process of the same account, or whether scouting helps: that is the trial's measurement.
+
 ## v6.11 - disk (1 December 2026)
 
 Tested on macOS (APFS) by breaking single lines of `heavy_run.py` and of the probe's disk policy and checking that the named test fails; the regression of a test helper that leaves a copy per test, in a suite run again and again, is reproduced with and without each guard. No claim is made for Linux beyond what the `validate` workflow shows for a given revision. Limits are provisional. Not tested: real Xcode, Gradle, simulator or scanner caches, a scheduled probe on a live host, or a hostile process of the same account.

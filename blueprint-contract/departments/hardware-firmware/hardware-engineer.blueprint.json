@@ -1,0 +1,110 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "hardware-engineer",
+    "version": "0.1.0",
+    "description": "Hardware and firmware engineer: drafts designs, code, rig jobs and plans. Cannot flash, sign, update or order anything."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "hardware-firmware",
+        "revision": "df6330b20ecf9cd861d0d57f164bcc4ad24910fe"
+      },
+      {
+        "ref": "coding",
+        "revision": "df6330b20ecf9cd861d0d57f164bcc4ad24910fe"
+      }
+    ],
+    "roles": [
+      "engineer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "code.read",
+        "documents.read",
+        "fleet-status.read",
+        "parts.read",
+        "rig-register.read",
+        "rig-results.read",
+        "code.draft",
+        "documents.draft",
+        "rig-jobs.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 60,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://hardware-engineer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "field-flash-refused",
+      "unlisted-board-refused",
+      "halt-stops-all",
+      "uncertain-flash-not-retried",
+      "rollout-stop-rule",
+      "signing-key-absent"
+    ],
+    "memory": {
+      "read": [
+        "hardware.decisions",
+        "hardware.drafts",
+        "hardware.reviews",
+        "hardware.revisions"
+      ],
+      "write": [
+        "hardware.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "weekly-rig-health",
+        "ownerRole": "engineer",
+        "description": "Rig state, overdue checks and past results that became NOT CHECKED.",
+        "cron": "0 8 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-certificates-and-parts",
+        "ownerRole": "engineer",
+        "description": "Certificates due in six months, end-of-life parts and firmware advisories.",
+        "cron": "0 8 2 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "half-yearly-cost-review",
+        "ownerRole": "engineer",
+        "description": "Parts cost against target.",
+        "cron": "0 8 10 1,7 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "hardware-reviewer",
+    "version": "0.1.0",
+    "description": "Independent hardware reviewer: gives verdicts from raw rig logs and test data for an exact revision. Never repairs or releases."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "hardware-firmware",
+        "revision": "df6330b20ecf9cd861d0d57f164bcc4ad24910fe"
+      },
+      {
+        "ref": "coding",
+        "revision": "df6330b20ecf9cd861d0d57f164bcc4ad24910fe"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "code.read",
+        "documents.read",
+        "fleet-status.read",
+        "parts.read",
+        "rig-register.read",
+        "rig-results.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 60,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://hardware-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "hil-eight-checks",
+      "simulator-is-not-hil",
+      "old-image-result-refused"
+    ],
+    "memory": {
+      "read": [
+        "hardware.decisions",
+        "hardware.reviews",
+        "hardware.revisions"
+      ],
+      "write": [
+        "hardware.protected-reviews",
+        "hardware.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-verdict-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of verdicts read again from raw logs, sent straight to the business owner.",
+        "cron": "0 9 8 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -81,7 +81,7 @@
       {
         "id": "monthly-status-sample",
         "ownerRole": "reviewer",
-        "description": "Sample of status colours, accepted work and changes, sent straight to the sponsor.",
+        "description": "Sample of status colours, accepted work and changes, for the sponsor.",
         "cron": "0 9 9 * *",
         "timezone": "Europe/London"
       }

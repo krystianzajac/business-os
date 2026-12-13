@@ -112,7 +112,7 @@ def check(step, h, register, entries, draft, today):
         yield 'the draft is not the version in the hand-off'
     yield from claims(h, register, entries, draft.decode('utf-8'), today)
     if not any(r['form'].strip() and r['artifact_sha256'] == sha for r in h['renders']):
-        yield 'no render of this version was opened: the source alone is not a review'
+        yield 'no render of this version was opened: reading only the source is not a review'
     if step == 'challenge':
         return
     yield from challenged(h)

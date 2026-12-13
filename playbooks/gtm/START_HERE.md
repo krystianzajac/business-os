@@ -8,6 +8,15 @@ Versioning: this playbook and the documents you build with it follow one scheme,
 
 An autonomous commercial operating system for AI agents and their human principals. Designed for B2B, B2C, B2B2C, self-serve SaaS, services, e-commerce and mixed models. No business-specific details are embedded. This is a portable Markdown system, not executable agent infrastructure.
 
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
+
 ## Human adoption (read first)
 1. Read WHY_THIS_PLAYBOOK_EXISTS.md, MASTER_PLAYBOOK.md, COMMON/COMMON_ARCHITECTURE.md and COMMON/COMPATIBILITY.md. Pin the common baseline before adoption; configure shared owners and interfaces or explicitly mark standalone scope.
 2. Appoint a human accountable owner, budget owner, risk/privacy owner and incident contact; one person may fill several roles, but independent review stays mandatory (a small firm: OPERATIONS/DEPLOYMENT_RUNBOOK.md, installation step 4). Appoint the Lead agent. Establish an authenticated decision channel.

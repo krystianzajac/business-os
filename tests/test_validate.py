@@ -723,7 +723,7 @@ class PackageControls(Fixture):
         # B32: a ZIP that fails its own re-check, and a .sha256 from an earlier run, are both removed.
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 0, out)
-        z = outdir / "Universal-GTM-Playbook-v1.3.0.zip"; s = outdir / "Universal-GTM-Playbook-v1.3.0.zip.sha256"
+        z = outdir / "Universal-GTM-Playbook-v2.0.0.zip"; s = outdir / "Universal-GTM-Playbook-v2.0.0.zip.sha256"
         self.assertTrue(z.exists() and s.exists())
         with mock.patch.object(package_release, "verify_zip", return_value=["simulated failure"]):
             (code, out), _ = self.package("gtm")
@@ -757,7 +757,7 @@ class PackageControls(Fixture):
                 (code, out), outdir = self.package("gtm")
                 self.assertEqual(code, 1, out)
                 self.assertIn(rel, out)
-                self.assertFalse((outdir / "Universal-GTM-Playbook-v1.3.0.zip").exists(), out)
+                self.assertFalse((outdir / "Universal-GTM-Playbook-v2.0.0.zip").exists(), out)
                 f.unlink(); man.write_text(keep_man, encoding="utf-8"); inv.write_text(keep_inv, encoding="utf-8")
         (code, out), _ = self.package("gtm")
         self.assertEqual(code, 0, out)

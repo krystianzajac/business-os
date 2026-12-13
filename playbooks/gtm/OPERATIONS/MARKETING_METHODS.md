@@ -2,7 +2,7 @@
 
 **Added in GTM v2.0.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
-**For every method here.** The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. Whether a standing approval covers one of these is decided by [AUTHORITY.md](AUTHORITY.md), "Approval registry" and "Approval types and boundaries": it counts only for exactly what it names, and only while it is in force. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
+**For every method here.** Use only the methods that fit your business. The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. Whether a standing approval covers one of these is decided by [AUTHORITY.md](AUTHORITY.md), "Approval registry" and "Approval types and boundaries": it counts only for exactly what it names, and only while it is in force. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
 
 ## Public relations and media
 

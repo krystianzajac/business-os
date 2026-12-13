@@ -2,7 +2,7 @@
 
 **Added in GTM v2.0.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
-**For every method here.** The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. Whether a standing approval covers one of these is decided by [AUTHORITY.md](AUTHORITY.md), "Approval registry" and "Approval types and boundaries": it counts only for exactly what it names, and only while it is in force. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
+**For every method here.** Use only the methods that fit your business. The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. Whether a standing approval covers one of these is decided by [AUTHORITY.md](AUTHORITY.md), "Approval registry" and "Approval types and boundaries": it counts only for exactly what it names, and only while it is in force. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
 
 ## Quotes, discounts and price changes
 
@@ -83,7 +83,7 @@
 
 *Extends PARTNER_PROGRAMME, whose sections 4 to 6 apply to all four.*
 
-1. **Consultancies and specifiers.** List who recommends or specifies products like yours and what they need: data sheets, drawings, specification wording, test reports. Give only approved, versioned documents and tell them when one changes. Keep their advice independent: no reward for specifying unless Legal has confirmed that it is allowed and how it must be disclosed.
+1. **Consultancies and specifiers.** List who recommends or specifies products like yours and what technical documents they need. Give only approved, versioned documents and tell them when one changes. Keep their advice independent: no reward for specifying unless Legal has confirmed that it is allowed and how it must be disclosed.
 2. **Distributors abroad.** Compare at least two. Check legal existence, owners, references, what else they sell, after-sales ability and sanctions, with Finance and Legal. Agree in writing: territory, whether it is exclusive and for how long, targets, prices and currency, who holds stock, who handles product rules, returns and complaints, use of the name, and how it ends. Start with a trial period (*owner decides* exclusivity). Onboard with training, approved documents and one named contact on each side, and review after 90 days.
 3. **Endorsements from other organisations.** Write down exactly what the other party permits: the words, the logo, where, until when, and which product version. "Approved by" is a claim and needs the document that says so. A benefit that the other party offers is described only in its own agreed words. When the permission ends, remove every use.
 4. **Rebates and credits from others.** Look each quarter for schemes that help customers buy. Log the scheme, its official source, who qualifies, the product requirement, dates and who applies. Say "may qualify" with the official link; never promise the money or fill in a customer's declaration.

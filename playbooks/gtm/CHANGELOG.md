@@ -13,6 +13,7 @@ The first number goes up because a team that changes nothing no longer meets the
 - **Routes** (OPERATIONS/ROUTE_ADDITIONS.md): run check_preflight.py before outbound, before a paid campaign, before and after approved website copy is replaced, before a public action, before comments and before a video; test each absolute word in a claim; follow the reviewer's list on that page.
 - **A team that is already live** (OPERATIONS/LIVE_TEAM.md): export the board and run check_board.py once a day; give each ask a chase-by date and each duty a mechanism and a trace; turn conflicting instructions into one open question; ask at once whether criticised live work comes down; keep the list of live assets; copy private requests to the board; let only work with a task, an owner and a period into the queue.
 - **Models** (OPERATIONS/BOOTSTRAP_AND_RUNTIME.md, "Model routing"): the lead names a model for every agent it starts; independent review runs on one at least as capable as the model that did the work; the most expensive model needs a reason, recorded with the task; before relying on a review, check which model it actually ran on.
+- **How we work** (START_HERE.md): work by the four principles. Compare the work with the last plan the owner approved; delete or simplify before you add; give every commitment an owner and a date; ask for independent views before a decision that is hard or costly to reverse.
 
 **Only if you use that part**
 
@@ -26,6 +27,8 @@ Adds sixteen sales and marketing methods (OPERATIONS/SALES_METHODS.md, OPERATION
 Changes to existing text, from a [test of v1.3.0 with an invented business](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/gtm-1.3.0-field-test-1.md): no outbound message copy before the T3 approval and channel matrix, also when an owner asks for a sample; every template checklist starts with "every section is present", and the output ends with the filled-in checklist; claim wording is read inside a real sentence before approval; the opt-out word cannot answer a question in the message; steps fall on their owner's working days and reviews after the last step; expired claims start a sweep; outbound has fields for data retention and rights requests; independent review stays mandatory in a small firm; the missing Finance template is explained. The outbound worked example follows the new rules. In the worked examples, the approved claims and the copy that uses them are whole sentences with the qualifier inside, as OPERATIONS/REVIEW_AND_APPROVALS.md asks. Every output gives its open decisions just before the completed checklist.
 
 MASTER_PLAYBOOK.md names GTM's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved.
+
+The first page now states the four principles that apply to all work under this playbook.
 
 Model choice: in Claude Code, an agent started without a named model normally runs on the lead's model, so the routing rule could fail without anyone noticing. The rule now says to name one, and AGENTS/lead.md points to it. GTM's role files never had a line that sets a model.
 

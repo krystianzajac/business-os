@@ -66,6 +66,15 @@ jobs:
       - name: Candidate playbooks, manifests and file lists
         run: python3 -I -B scripts/check_candidate.py --all
 
+      # The common architecture v0.2 candidate is published byte for byte in core/v0.2-candidate/. Strict mode on every
+      # candidate that pins it: a missing or different contract fails. (--all would also select candidates with nothing to
+      # verify, which strict mode never reports as success.)
+      - name: Candidate playbooks against the published v0.2 contract (strict)
+        run: |
+          ids="$(python3 -I -c 'import json; print(" ".join(p["id"] for p in json.load(open("packages.json"))["packages"] if p.get("status") == "candidate" and p.get("type") == "playbook" and p.get("common_contract")))')"
+          test -n "$ids"
+          python3 -I -B scripts/check_candidate.py --contract core/v0.2-candidate/COMMON_ARCHITECTURE.md $ids
+
       - name: Candidate playbooks, own offline checks (empty environment)
         working-directory: ${{ runner.temp }}
         env:

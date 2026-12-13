@@ -4,7 +4,8 @@
 Usage: python3 -I check_retro.py RETRO.md [--previous EARLIER.md ...]   (every earlier retro, in any order)
 Exit status: 0 the form is complete, 1 it is not, 2 bad usage or an unreadable file.
 
-It proves that the parts are there and agree with each other and with the previous retro, not that they are true.
+It proves that the parts are there and agree with each other and with every earlier retro, not that they are true.
+Each earlier retro is checked too, oldest first, so the running count is built up from the rows and never taken on trust.
 """
 from __future__ import annotations
 
@@ -188,13 +189,21 @@ def read_history(previous: tuple[str, ...], date: datetime.date) -> tuple[list[d
         return [], ["the earlier retros do not each have their own date before this one"]
     if not old[0]["previous"].lower().startswith("none"):
         errs.append("the first retro is missing: give every earlier retro with --previous, so that a class that came back is seen")
-    for a, b in zip(old, old[1:]):
-        if (b["date"] - a["date"]).days > 7 and not any(r["Source"] == "Missed duties" for r in b["tables"][THIS]):
-            errs.append(f"a retro between {a['date']} and {b['date']} is missing")
     return old, errs
 
 
 def check(text: str, *previous: str) -> list[str]:
+    """This retro, then each earlier one against those before it: a wrong balance or a lost row in any week is found."""
+    errs = check_one(text, *previous)
+    dated = [(parse(t)[0]["date"], t) for t in previous]
+    if all(d for d, _ in dated):
+        dated.sort(key=lambda x: x[0])
+        for n, (date, t) in enumerate(dated):
+            errs += [f"earlier retro {date}: {e}" for e in check_one(t, *(old for _, old in dated[:n]))]
+    return list(dict.fromkeys(errs))
+
+
+def check_one(text: str, *previous: str) -> list[str]:
     retro, errs = parse(text)
     if errs:
         return errs

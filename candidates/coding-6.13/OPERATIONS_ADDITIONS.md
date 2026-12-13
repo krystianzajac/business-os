@@ -56,7 +56,7 @@ Joins `CONTROL/README.md`. A separate proposal says that every project keeps its
 - **The hook runs reviewed code only.** A hook that runs from a working checkout runs whatever branch someone left there. Give it its own checkout that no agent works in, and record the reviewed commit somewhere else. The routine health check runs this and reports any output; moving to a newer commit is a reviewed change, never an automatic pull:
 
   ```sh
-  test -n "$REVIEWED" && test "$(git -C "$HOOKS" rev-parse HEAD)" = "$REVIEWED" &&
+  test "$(git -C "$HOOKS" rev-parse HEAD)" = "$REVIEWED" &&
     changes=$(git -C "$HOOKS" status --porcelain) && test -z "$changes" ||
     { echo "REPORT: the guard is not the reviewed commit, unchanged"; exit 1; }
   ```

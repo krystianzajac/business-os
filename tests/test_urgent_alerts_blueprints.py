@@ -16,10 +16,12 @@ RULES = (
     "That person decides who sees the item's other drafts, which are held until then. Every other case follows the normal route.",
     "A case concerns a person if it is about something they did, failed to do or hid, or if they could gain from it staying unseen. "
     "Being named in a record, or having to decide about it, is not enough.",
-    "A case about the independent person goes to the business owner.",
+    "A case about the independent person goes to the business owner, who then does everything the independent person does for that item.",
     "An urgent warning is never held. If it is a sensitive case, the independent person passes its safety facts at once to the people who "
     "must act, except anyone it may concern.",
     "the people come from the overlay, never from a draft")
+TOLD = ("If a finding may concern the independent person, do not save it, because that person opens protected-findings. Say only "
+        '"business owner" in your final answer, with the ID of the draft you checked and no facts.')
 LINES = ("Urgent: what it is, in a few words\nSource: the records that show it\nWhat it says: the facts\nNot known: what is missing\n"
          "What to do now: the first step a person should take\n")
 
@@ -63,6 +65,9 @@ def problems(sheet: str, owner: str, deputy: str) -> list[str]:
              or 'Give its facts only for "normal route"' not in t for t in texts), "an agent does not say which route a warning takes"),
         (not texts or "do not name it or hint at it in any other draft" not in texts[0], "an ordinary draft may hint at a sensitive case"),
         ('"For the independent person only", and do not write "urgent"' not in reviewer, "the reviewer is not told how to head a protected finding"),
+        (TOLD not in reviewer, "the reviewer may save a finding where the person it is about can open it"),
+        (any('If it may concern the independent person, say "business owner" instead' not in t for t in texts) or 'says "business owner", does the same' not in step(2)
+         or 'says "business owner", gives the business owner' not in step(5) or "went to the independent person or the business owner" not in step(6), "a case about the independent person reaches them first"),
         ("the ID of each protected finding, and nothing else about it" not in reviewer, "the carrier learns what a protected finding says"),
         ("without pointing to the person you suspect" not in reviewer or "Do not mention a protected finding in the review" not in reviewer, "the review may warn the person suspected"),
     ) if bad]

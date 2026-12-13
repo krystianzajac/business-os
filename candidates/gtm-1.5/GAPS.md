@@ -6,15 +6,15 @@
 
 ## Not covered yet
 
-| ID | Gap | Place | Check |
-|---|---|---|---|
-| SAL-11 | Sales is brought into new products late | LAUNCH_PLAN | A told-at gate from Product management |
-| SAL-12 | Sales is not told when a release slips | LAUNCH_PLAN | Date told and customers affected |
-| 272, SAL-15 | Product feedback and demand heard by Sales do not reach Product | SALES_PLAYBOOK | A request ID from Product management |
-| MKT-01 | Award and certification marks are not cleared again after a rebrand | BRAND_BOOK | Permission date per mark |
-| FF-GTM-25 | One duty per rule, with its reason and its check; text shared by role cards lives once | CORE_RULES, role cards | No duty is lost: each old one maps to a new rule |
-| FF-GTM-28 | A candidate template is pinned again only after someone who did not write it has read the change; otherwise the pin is labelled unreviewed | Candidate README, release notes | A new pin with neither a reviewer nor the label is refused |
-| FF-GTM-36, in part | v1.4.0 says that independent review stays mandatory for a small firm. It does not yet say how such a firm meets each of the other adoption steps | START_HERE | A two-person firm can name how it meets each step |
+| Gap | Place | Check |
+|---|---|---|
+| Sales is brought into new products late | LAUNCH_PLAN | A told-at gate from Product management |
+| Sales is not told when a release slips | LAUNCH_PLAN | Date told and customers affected |
+| Product feedback and demand heard by Sales do not reach Product | SALES_PLAYBOOK | A request ID from Product management |
+| Award and certification marks are not cleared again after a rebrand | BRAND_BOOK | Permission date per mark |
+| One duty per rule, with its reason and its check; text shared by role cards lives once | CORE_RULES, role cards | No duty is lost: each old one maps to a new rule |
+| A candidate template is pinned again only after someone who did not write it has read the change; otherwise the pin is labelled unreviewed | Candidate README, release notes | A new pin with neither a reviewer nor the label is refused |
+| v1.4.0 says that independent review stays mandatory for a small firm. It does not yet say how such a firm meets each of the other adoption steps | START_HERE | A two-person firm can name how it meets each step |
 
 ## For the owner to decide
 

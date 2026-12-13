@@ -40,7 +40,7 @@ Staff at every site join the review. The founder or owner decides. Values guide 
 | Great work tied to a value, with the concrete example | Anyone can nominate | | | |
 | New joiner, team milestone | | | | |
 
-Ask each person: public, private or none. Count who gets recognised by team and site, and look for people who are always missed. Tax on gifts is Finance's question.
+Ask each person: public, private or none. The people owner checks, in the restricted record, whether some people are always missed. Any shared count follows the minimum group size. Tax on gifts is Finance's question.
 
 ### 3. Events
 
@@ -96,7 +96,7 @@ A "stay conversation" is held by a manager or another trusted person: what keeps
 | Survey response and main score | With response rate | |
 | Feedback actions done on time | `=done/due` | |
 
-Name the HR system that holds each number, its owner and who may see it.
+For every rate: if the bottom number is 0, write NO DATA and show both counts. Name the HR system that holds each number, its owner and who may see it.
 
 ### 8. Employer brand
 
@@ -145,7 +145,7 @@ Name the HR system that holds each number, its owner and who may see it.
 
 *Fictional example. Fernhill Software Ltd and all details are invented for illustration.*
 
-Fernhill has 14 staff. Nine opted in to birthdays, so the agent reminds the manager about those nine only. In the last quarter 11 thank-you notes went to five people, none to the two support advisers who work Saturdays. The people owner asks managers to look for Saturday examples. One person left in six months: 1 / 14 = 7%. The group is too small to publish reasons, so the report says so.
+Fernhill has 14 staff. Nine opted in to birthdays, so the agent reminds the manager about those nine only. The minimum group size is not set yet, so the agent reports company totals only: 11 thank-you notes last quarter. The people owner looks at the restricted record, sees that some people are always missed and asks every manager to look again. One person left in six months: 1 / 14 = 7%. The reason is not reported, because it would identify the person.
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|

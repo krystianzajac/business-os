@@ -200,7 +200,7 @@ const cases = [
   ["T01 R11 personal date used only with opt-in", () => { const use = p => p.optIn === true; return use({ optIn: true }) && !use({ optIn: false }) && !use({}); }],
   ["T02 R11 small or unset group is never reported", () => { const show = (n, min) => Number.isInteger(min) && min > 1 && n >= min; return show(8, 5) && !show(4, 5) && !show(8, null) && !show(8, 0); }],
   ["T03 R09 silence or an old version is not acceptance", () => { const ok = a => a.accepted === true && a.version === a.current; return ok({ accepted: true, version: 2, current: 2 }) && !ok({ version: 2, current: 2 }) && !ok({ accepted: true, version: 1, current: 2 }); }],
-  ["T04 R08 benchmark needs two dated sources", () => { const ok = s => s.filter(x => x.date && x.match !== "no").length >= 2; return ok([{ date: 1, match: "yes" }, { date: 2, match: "close" }]) && !ok([{ date: 1, match: "yes" }]) && !ok([{ date: 1, match: "yes" }, { match: "yes" }]); }],
+  ["T04 R08 benchmark needs two different dated sources that match", () => { const ok = s => new Set(s.filter(x => x.source && x.date && ["yes", "close"].includes(x.match)).map(x => x.source)).size >= 2; const a = { source: "a", date: 1, match: "yes" }; return ok([a, { source: "b", date: 2, match: "close" }]) && !ok([a]) && !ok([a, { source: "b", match: "yes" }]) && !ok([a, { ...a, date: 2 }]) && !ok([a, { source: "b", date: 2 }]); }],
   ["T05 R05 work needing training waits when it is missing or expired", () => { const may = (req, done, now) => req.every(r => done[r] > now); return may(["safety"], { safety: 10 }, 5) && !may(["safety"], {}, 5) && !may(["safety"], { safety: 4 }, 5); }]
 ];
 

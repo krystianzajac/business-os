@@ -18,7 +18,7 @@ Do not use it to decide one person's pay, to share a person's pay with colleague
 |---|---|
 | Roles and levels | Role cards |
 | Current pay and benefits | HR record, restricted |
-| Market evidence | At least two dated sources per role family |
+| Market evidence | At least two different dated sources per role family |
 | Budget and forecast | Finance |
 | Promises | Offer letters, reviews, emails and meeting notes the person or manager points to |
 
@@ -36,7 +36,7 @@ The people owner decides how openly ranges are shared, within local law.
 | Role family and level | Place | Source, date, sample | Low, middle, high | Same job? (yes, close, no) | Our range | Gap |
 |---|---|---|---|---|---|---|
 
-Gap: `=our_midpoint/market_middle-1`. Use "close" matches with care and say why. One source is a hint, not a benchmark.
+Gap: `=IF(market_middle=0,"NO DATA",our_midpoint/market_middle-1)`. Use "close" matches with care and say why. One source is a hint, not a benchmark.
 
 ### 3. Yearly review
 

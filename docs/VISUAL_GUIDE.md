@@ -4,7 +4,7 @@
 
 ## 1. What we are building
 
-Humans set direction, agents deliver outcomes. One repository holds the common architecture, playbooks and shared recipes; two separate software products support management and collaboration.
+Humans set direction, agents deliver outcomes. One repository holds the common architecture, playbooks and shared recipes; a separate software product supports collaboration.
 
 ```mermaid
 flowchart TB
@@ -15,7 +15,6 @@ flowchart TB
     P["Playbooks<br/>How each function operates"]
     C["Recipes<br/>Procedures shared across functions"]
   end
-  M["Mission Control software<br/>How we manage"]
   B["Business Connect software<br/>How agents collaborate"]
   S["Existing business systems<br/>CRM, ledger, task board, QMS and tools"]
   H -->|Approved mandate| A
@@ -23,14 +22,12 @@ flowchart TB
   K -->|Governs| P
   P -->|Declares| C
   P -->|Operating rules and procedures| A
-  A -->|Evidence and decisions| M
-  M -->|Management by exception| H
   A <-->|Scoped capabilities and handoffs| B
   B <-->|Optional adapters| S
   A -.->|Qualified native access| S
 ```
 
-Mission Control is not a new ledger or task board. Business Connect is optional where native controls meet the same requirements. Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
+Business Connect is optional where native controls meet the same requirements. Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
 
 ## 2. The autonomous business team
 
@@ -164,7 +161,7 @@ Protect against gradual mission drift, including well-intentioned requests, with
 ```mermaid
 flowchart LR
   A["Agents and tools"] --> E["Verified evidence and source records"]
-  E --> M["Mission Control<br/>Health, outcomes, commitments and exceptions"]
+  E --> M["Management view<br/>Health, outcomes, commitments and exceptions"]
   M --> Q{"Human decision actually required?"}
   Q -->|Yes| H["Concise decision request<br/>Evidence, options, recommendation and deadline"]
   Q -->|No| N["No interruption<br/>Continue authorised work"]

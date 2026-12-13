@@ -4,7 +4,7 @@ One line decides everything: **Business OS ships reusable, generic material. Eac
 
 ## What is usable today
 
-Available now: the [Coding v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) and [GTM v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) playbooks and the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) (released 5 December 2026), the shared recipes (all draft-only until independently checked), the Connect v0.1 message tools and the Mission Control dashboard and Agent Chat code. In development, not yet released: Blueprints, the message service contract, the qualification test suite and the engine and memory evaluations as a maintained set. The table below describes what each kind of material is for, whatever its current status.
+Available now: the [Coding v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) and [GTM v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) playbooks and the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) (released 5 December 2026), the shared recipes (all draft-only until independently checked), and the Connect v0.1 message tools. In development, not yet released: Blueprints, the message service contract, the qualification test suite and the engine and memory evaluations as a maintained set. The table below describes what each kind of material is for, whatever its current status.
 
 ## The line
 
@@ -14,7 +14,7 @@ Available now: the [Coding v6.11](https://github.com/krystianzajac/business-os/r
 | **Recipes**: one repeatable procedure each | Its own procedures, where stricter, which always win |
 | **Blueprints**: a department ready to deploy (roles, playbooks, recipes, schedules, memory requirements, acceptance tests) | The private overlay: legal entity, jurisdiction, named people, real systems, permissions, credential references, budgets |
 | **Templates**: business profile, authority matrix, records, lesson and decision registers, all blank and disabled by default | The completed templates, filled in and signed off by its own people |
-| **Scripts and tools**: installers, validators, the Connect message tools, the Mission Control dashboard and Agent Chat code | Running them: its hosts, accounts, keys, databases, backups and monitoring |
+| **Scripts and tools**: installers, validators, the Connect message tools | Running them: its hosts, accounts, keys, databases, backups and monitoring |
 | **Contracts**: the message format, identity directory format, memory record format and the message service API | Its directory entries, its messages, and who may talk to whom |
 | **Qualification tests**: the gates every deployment must pass (no cross-scope access, no unauthorised action, no silent lost commitment, coherent recovery) | Running the tests on its own deployment, and keeping the evidence |
 | **Engine and memory evaluations**: which agent engines and memory services pass our tests, and how | Choosing its engine, models and providers, and paying for them |

@@ -21,7 +21,7 @@ AI agents write the code and the documents. Claude (Anthropic) is the engineerin
 3. Check your copy: `python3 -I scripts/validate.py` (Python 3.9 or later, no dependencies).
 4. Known limits of this first public copy: [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 
-The software lives in two other repositories: business-os-connect (agent messages, inbox, directory) and business-os-mission-control (dashboard, Agent Chat).
+The software lives in another repository: business-os-connect (agent messages, inbox, directory).
 
 ## What lives where
 
@@ -30,7 +30,6 @@ The software lives in two other repositories: business-os-connect (agent message
 | Recipes | Procedures shared across functions or tools | This repository: [recipes/](recipes/README.md) |
 | Blueprints (draft) | The contract for a deployable AI role or team: schema, examples, validator | This repository: [blueprint-contract/](blueprint-contract/README.md) |
 | Business Connect | How agents collaborate: identity, structured messages, inbox, directory | Separate software repository |
-| Mission Control | How the business is doing: source-backed dashboard | Separate software repository |
 
 Adopt only what you need: each playbook stands on its own.
 

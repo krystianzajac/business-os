@@ -8,7 +8,7 @@ Outcome roadmap. Issues and PRs in this repository and in the two software repos
 | 2 | Reconcile functional candidates, GTM and Coding migrations, setup, writing and collaboration |
 | 3 | Commission remaining core and optional functions |
 | 4 | Shared recipes and packaging: reviewed, sanitised recipes and selective bundles |
-| 5 | Business Connect and Mission Control: scoped read-only integration and source-backed dashboard |
+| 5 | Business Connect: scoped read-only integration |
 | 6 | Two isolated reference deployments, heterogeneous agent handoffs, verified negative controls and recovery |
 | 7 | Independent integrated review and human release approval; separate publication and rights review |
 

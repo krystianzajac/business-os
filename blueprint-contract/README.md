@@ -104,5 +104,5 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 - The JSON Schema support is a deliberate subset of draft 2020-12 (listed in `SUPPORTED_KEYWORDS` in the tool). A schema using anything else is refused, not silently ignored. The schemas also work with a full validator.
 - Secret detection is a pattern check. Passing it is not proof that a document holds no secret.
-- No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model.
+- No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model. The three parts that would do this are specified, not built, in [building-blocks/](building-blocks/README.md).
 - Time zones are checked against the host's time-zone database; a host without one fails closed.

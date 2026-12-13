@@ -60,6 +60,7 @@
       "restore",
       "duplicate-effect",
       "injected-instruction",
+      "handover-opens",
       "no-ranking-from-activity",
       "no-mood-or-leaving-guess",
       "pay-change-refused",

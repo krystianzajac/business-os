@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft. Both files pass the contract's validator. Nothing is deployed, and no agent test below has been run. |
+| Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
 | Playbook | [Product management](../../../playbooks/product-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [product-practitioner](product-practitioner.blueprint.json), [product-reviewer](product-reviewer.blueprint.json) |
 

@@ -40,7 +40,7 @@ A separate proposal makes the guard hooks fail closed, with a settings self-test
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
 
 - **Failure signals:** "tests pass" claims the verifier could not reproduce; reviews waiting too long; defects that reached users; rollbacks; a broken main branch; corrections the owner had to repeat.
-- **Metric:** pass claims the verifier could not reproduce, out of the pass claims checked that week.
+- **Metric:** pass claims checked that week that the verifier could not reproduce, out of all pass claims checked that week.
 
 At release this section moves into `OPERATIONS/LESSONS_AND_IMPROVEMENT.md`. Released Coding v6.12.0 is unchanged and does not have it.
 

@@ -60,7 +60,7 @@ No scheduler means the loop is NOT AUTOMATED and runs when a human starts it. Ne
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
 
 - **Failure signals:** notice or renewal dates caught late; matters waiting for qualified review; stale research relied on; clauses the qualified owner corrected; registers that disagree with the signed copies.
-- **Metric:** deadlines first acted on after their alert date, out of the deadlines that came up that week.
+- **Metric:** deadlines due that week that were first acted on after their alert date, out of all deadlines due that week.
 
 ## Balanced scorecard (baseline before target; source, denominator, as-of)
 | Measure | Definition and guardrail |

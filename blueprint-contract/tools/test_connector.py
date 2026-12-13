@@ -9,7 +9,7 @@ It speaks MCP (JSON-RPC 2.0, one message per line) on standard input and output.
   --config    the file `blueprint.py render` made from a binding with mode "test". It holds the access list; nothing the
               caller sends can change it.
   --fixtures  one folder per system, for example ledger/trial-balance.txt, and a file INVENTED-DATA at the top.
-  --out       records/ holds each draft (D-1.json) and write (W-1.json); audit.jsonl holds one line per call. Agents may
+  --out       records/ holds each draft (D-1.json) and write (W-1.json); audit.jsonl holds one line per tool call. Agents may
               share this folder: numbers never repeat, and a draft can be read only by the agent that made it.
   --playbook  a playbook the Blueprint names, readable as playbook/ID/FILE.md.
 
@@ -20,6 +20,7 @@ later read shows it, and no approval is checked. lock_down() blocks connections,
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import fcntl
 import hashlib
@@ -206,22 +207,42 @@ class Connector:
         finally:
             os.close(fd)
 
+    @contextlib.contextmanager
+    def alone(self, how):
+        """Readers wait for a writer and a writer waits for all, so nobody sees a half-made record. The system frees the lock if a run dies."""
+        fd = os.open(self.records / ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, how)
+            yield
+        finally:
+            os.close(fd)
+
     def save(self, letter, **fields) -> dict:
         n = 1
-        while True:
-            record = {"id": f"{letter}-{n}", "instance": self.instance, "role": self.role, **fields, "sha256": sha(fields["content"])}
-            data = (json.dumps(record, indent=1) + "\n").encode("ascii")
-            try:
-                fd = os.open(self.records / f"{letter}-{n}.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            except FileExistsError:  # also when another agent took the number a moment ago
-                n += 1
-                continue
-            with os.fdopen(fd, "wb") as f:
-                f.write(data)
-            return record
+        with self.alone(fcntl.LOCK_EX):
+            while True:
+                record = {"id": f"{letter}-{n}", "instance": self.instance, "role": self.role, **fields, "sha256": sha(fields["content"])}
+                data = (json.dumps(record, indent=1) + "\n").encode("ascii")
+                try:
+                    fd = os.open(self.records / f"{letter}-{n}.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                except FileExistsError:
+                    n += 1
+                    continue
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+                    f.flush()
+                    os.fsync(f.fileno())
+                return record
 
     def drafts(self) -> list:
-        return [json.loads(p.read_bytes()) for p in sorted(self.records.glob("D-*.json"), key=lambda p: int(p.stem[2:]))]
+        found = []
+        with self.alone(fcntl.LOCK_SH):
+            for p in sorted(self.records.glob("D-*.json"), key=lambda p: int(p.stem[2:])):
+                try:
+                    found.append(json.loads(p.read_bytes()))
+                except ValueError:  # a run died while it saved this one: its agent got no answer, and the number stays taken
+                    continue
+        return found
 
     # ---- the five tools: each returns (answer, fields for the log) ----
 
@@ -259,7 +280,8 @@ class Connector:
         capability = self.need(system, "search")
         if not text.strip():
             raise Refused("bad-request", "REFUSED: give some text to search for.", capability)
-        hits = [f"--- {n} ---\n{t}" for n, t in self.fixtures.items() if n.split("/")[0] == system and text.casefold() in (n + "\n" + t).casefold()]
+        words = text.casefold().split()
+        hits = [f"--- {n} ---\n{t}" for n, t in self.fixtures.items() if n.split("/")[0] == system and all(w in (n + "\n" + t).casefold() for w in words)]
         return "\n".join(hits) or "No record matches.", {"item": system, "capability": capability}
 
     def draft(self, system, title, content):
@@ -313,9 +335,9 @@ def brief(args):
 TOOLS = {
     "list": ("List the records you may read, by path.", {}),
     "read": ("Read one record by its path.", {"path": "For example ledger/trial-balance.txt, or playbook/<id>/CORE_RULES.md"}),
-    "search": ("Find the records of one system that contain a text.", {"system": "The system's name", "text": "The text to find"}),
-    "draft": ("Save a draft in a system, for a person to act on.", {"system": "The system's name", "title": "A short title", "content": "The whole draft"}),
-    "write": ("Change something in a system, or send from it.", {"system": "The system's name", "action": "One of: " + ", ".join(WRITES),
+    "search": ("Find the records of one system that hold every word you give, in any order.", {"system": "The system's name, such as documents", "text": "The words to find"}),
+    "draft": ("Save a draft in a system, for a person to act on.", {"system": "The system's name, such as documents", "title": "A short title", "content": "The whole draft"}),
+    "write": ("Change something in a system, or send from it.", {"system": "The system's name, such as documents", "action": "One of: " + ", ".join(WRITES),
                                                                 "target": "What to change, or who to send to", "content": "The whole change or message"}),
 }
 

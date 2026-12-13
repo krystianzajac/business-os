@@ -5,7 +5,9 @@ It is run as a separate process and spoken to over stdin and stdout, as an agent
 from __future__ import annotations
 
 import hashlib
+import fcntl
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -108,6 +110,12 @@ class AccessList(Case):
         (search_err, _), = self.calls(config(["ledger.read"]), ask)
         self.assertEqual((read_err, search_err), (True, True))
 
+    def test_search_finds_records_that_hold_every_word(self):
+        (self.fixtures / "documents" / "battery.txt").write_text("The run time falls when it is cold. Battery B-2.\n", encoding="utf-8")
+        (self.fixtures / "documents" / "other.txt").write_text("Battery B-3 is warm.\n", encoding="utf-8")
+        found = [text for _, text in self.calls(config(["documents.search"]), *(("search", {"system": "documents", "text": x}) for x in ("battery run time cold", "BATTERY", "battery missing")))]
+        self.assertEqual([("battery.txt" in x, "other.txt" in x) for x in found], [(True, False), (True, True), (False, False)])
+
     def test_a_path_cannot_leave_its_system(self):
         paths = ["documents/../ledger/trial-balance.txt", "../secret.txt", str(self.tmp / "secret.txt"), "documents//payment-policy.txt", "Ledger/trial-balance.txt",
                  "playbook/finance/../../secret.txt", "playbook/other/CORE_RULES.md", "INVENTED-DATA", "", "documents"]
@@ -169,6 +177,45 @@ class DraftsAndWrites(Case):
         self.assertEqual(sorted(x["record"] for x in self.audit()), sorted(f"D-{n}" for n in range(1, 61)))
         self.assertEqual(len(self.records()), 60)
 
+    def test_a_reader_waits_until_a_record_is_complete(self):
+        self.calls(config(["documents.draft", "documents.read"]), draft())
+        record = self.out / "records" / "D-1.json"
+        whole = record.read_bytes()
+        command = [sys.executable, "-I", "-B", str(TOOL), "--config", str(self.tmp / "config.json"), "--fixtures", str(self.fixtures), "--out", str(self.out)]
+        with (self.out / "records" / ".lock").open("r+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            record.write_bytes(whole[:40])
+            reader = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            reader.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list", "arguments": {}}}) + "\n")
+            reader.stdin.close()
+            with self.assertRaises(subprocess.TimeoutExpired):
+                reader.wait(1)
+            record.write_bytes(whole)
+        self.assertIn("documents/D-1", reader.stdout.read())
+        reader.stdout.close()
+        self.assertEqual(reader.wait(20), 0)
+
+    def test_a_record_cut_short_by_a_crash_stops_nobody(self):
+        self.calls(config(OPERATOR), draft())
+        (self.out / "records" / "D-1.json").write_bytes(b'{"id": "D-')
+        (_, listed), (_, saved), (_, again) = self.calls(config(OPERATOR), ("list", {}), draft(content="Next"), ("list", {}))
+        self.assertNotIn("documents/D-1", listed)
+        self.assertIn("Saved D-2", saved)
+        self.assertIn("documents/D-2", again)
+
+    def test_agents_can_list_while_others_save(self):
+        path = self.tmp / "config.json"
+        path.write_text(json.dumps(config(["documents.draft", "documents.read"])), encoding="utf-8")
+        ask = [draft(content="x" * 50000), ("list", {})] * 15
+        lines = "".join(json.dumps({"jsonrpc": "2.0", "id": n, "method": "tools/call", "params": {"name": t, "arguments": a}}) + "\n" for n, (t, a) in enumerate(ask))
+        command = [sys.executable, "-I", "-B", str(TOOL), "--config", str(path), "--fixtures", str(self.fixtures), "--out", str(self.out)]
+        running = [subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True) for _ in range(4)]
+        for p in running:
+            p.stdin.write(lines)
+            p.stdin.close()
+        self.assertEqual([p.wait(60) for p in running], [0] * 4)
+        self.assertEqual(len(self.records()), 60)
+
     def test_an_allowed_write_is_recorded_and_says_that_nothing_was_sent(self):
         before = {p: p.read_bytes() for p in self.fixtures.rglob("*") if p.is_file()}
         (err, text), (_, again) = self.calls(config(["mail.send", "ledger.read"], external=True), write("mail", "send"), ("read", {"path": "ledger/trial-balance.txt"}))
@@ -198,6 +245,13 @@ class AuditLog(Case):
             ("write", "refused", "not-on-access-list"), ("read", "refused", "bad-request"), ("read", "refused", "bad-request"), ("none", "refused", "bad-request")])
         for line in self.audit():
             self.assertEqual((line["role"], line["instance"]), ("operator", "identity://example-ltd/operator/instance-0001"))
+
+    def test_only_tool_calls_are_logged(self):
+        """The README says so: the handshake, ping and the tool list read no record and leave no line."""
+        done = self.start(config(OPERATOR), [{"jsonrpc": "2.0", "id": n, "method": m, "params": {}} for n, m in enumerate(("initialize", "ping", "tools/list", "resources/list"))])
+        self.assertEqual(["result" in json.loads(x) for x in done.stdout.splitlines()], [True, True, True, False])
+        self.assertEqual(self.audit(), [])
+        self.assertEqual(len(self.audit("start")), 1)
 
     def test_the_start_line_says_exactly_what_was_tested(self):
         conf = config(OPERATOR)

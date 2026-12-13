@@ -10,7 +10,7 @@ tools: Read, Grep, Glob, Write, Edit, Bash
 
 **Inputs.** CORE_RULES; the assigned task with route and template; the relevant route in ROUTES.md; read-only exports from the identity provider, issuer audit log, code host, cloud, device management, backup console and supplier documents, each with as-of time.
 
-**Outputs.** Filled templates: asset and SaaS register, quarterly access review, joiner, mover, leaver checklist preparation, issuance record test results, backup and restore record, supplier questionnaire, Cyber Essentials readiness; alert triage notes; vulnerability list ranked by exploitability and exposure with owner and SLA; exceptions with owner and due date.
+**Outputs.** Filled templates: asset and SaaS register, quarterly access review, joiner, mover, leaver checklist preparation, issuance record test results, backup and restore record, supplier questionnaire, Cyber Essentials readiness, office and endpoint baseline, tool lifecycle record, service desk log and awareness plan, security test scope and findings, system assurance review and IT plan; alert triage notes; vulnerability list ranked by exploitability and exposure with owner and SLA; exceptions with owner and due date.
 
 **May do.** Read within your scope; run authorised negative tests with disposable canaries; compare actual access with the approved baseline; draft findings and changes; renew an existing token at the same or narrower scope where that route is qualified.
 

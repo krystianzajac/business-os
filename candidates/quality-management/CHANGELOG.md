@@ -1,5 +1,17 @@
 # Changelog
 
+## Review round 1 fix, 13 December 2026
+
+An audit action that its new owner has not accepted stays open with Quality. RECORDS.md already said so; scenario A32 and the functional audit pack now say the same. No route, gate or authority changes.
+
+## Handover alignment, 13 December 2026
+
+Handover rows for Hardware and firmware and for CAPA or audit action owners; a CAPA action is assigned only when its owner accepts it; one technical file and certificate list per product. No route, gate or authority changes.
+
+## Gap fill, 13 December 2026
+
+Three templates: functional audit pack, product compliance and certification file, information security management readiness. R09 and R10 gain short sections and links; START_HERE.md, templates/README.md and VALIDATION.md (A31 to A34) follow. No route added. No rule, gate, authority or policy model case changed. Standards are cited by name; no text is reproduced. Still a candidate.
+
 ## Shared recipe linked, 7 December 2026
 
 START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

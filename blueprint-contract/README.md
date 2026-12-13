@@ -39,6 +39,7 @@ Also never: transcripts, live memories, customer data, production databases, clo
 |---|---|
 | `schema/` | JSON Schemas (draft 2020-12): `common`, `base`, `blueprint`, `company-overlay`, `instance-binding` |
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
+| `departments/` | [Draft Blueprints per department](departments/README.md), one file per agent, with a team sheet |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 

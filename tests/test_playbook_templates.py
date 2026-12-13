@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -28,19 +29,29 @@ def fill(text: str) -> str:
 
 
 class Templates(unittest.TestCase):
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="playbook-templates-"))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        shutil.copytree(ROOT / c.HOME, self.tmp / c.HOME)
-        self.book = self.tmp / "candidates/finance"
+    @classmethod
+    def setUpClass(cls):
+        """One filled-in repository for the whole class; each test changes its own copy."""
+        cls.made = Path(tempfile.mkdtemp(prefix="playbook-templates-"))
+        cls.addClassCleanup(shutil.rmtree, cls.made, ignore_errors=True)
+        shutil.copytree(ROOT / c.HOME, cls.made / c.HOME)
         for name, text in c.read_templates(ROOT).items():
-            out = self.book / ("AGENTS/lead.md" if name == c.AGENT else name)
+            out = cls.made / "candidates/finance" / ("AGENTS/lead.md" if name == c.AGENT else name)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(fill(text), encoding="utf-8")
-        self.packages({"candidates/finance": "finance"})
-        self.waiting()
-        self.git("init", "-q", "-b", "main")
-        self.base = self.commit()
+        made = cls()
+        made.tmp = cls.made
+        made.packages({"candidates/finance": "finance"})
+        made.waiting()
+        made.git("init", "-q", "-b", "main")
+        cls.first = made.commit()
+
+    def setUp(self):
+        home = Path(tempfile.mkdtemp(prefix="playbook-templates-"))
+        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
+        self.tmp, self.base = home / "repo", self.first
+        self.book = self.tmp / "candidates/finance"
+        shutil.copytree(self.made, self.tmp)
 
     def git(self, *args: str) -> str:
         return subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
@@ -105,13 +116,14 @@ class Templates(unittest.TestCase):
                 self.fails(f"MASTER_PLAYBOOK.md: has no section '{part}'")
         self.setUp()
         self.edit("MASTER_PLAYBOOK.md", "4. **Dry run.**", "4. **Later.**")
-        self.fails("'### First-week setup' has nothing for '4. **Dry run.**")
+        self.fails("'### First-week setup' needs, in this order, '4. **Dry run.**")
 
     def test_a_playbook_made_from_the_templates_passes(self):
         self.passes()
 
     def test_own_text_and_headings_may_be_added(self):
-        self.edit("MASTER_PLAYBOOK.md", "## Roles\n", "## Our own part\n\nText.\n\n## Roles\n\nMore text.\n")
+        self.edit("MASTER_PLAYBOOK.md", "## Roles\n", "## Our own part\n\nText.\n\n## Roles\n")
+        self.edit("MASTER_PLAYBOOK.md", "## Risk, authority and modes\n", "More text.\n\n| A | B |\n|---|---|\n| c | d |\n\n## Risk, authority and modes\n")
         self.passes()
 
     def test_a_missing_document_fails(self):
@@ -137,7 +149,7 @@ class Templates(unittest.TestCase):
     def test_an_empty_field_fails_even_beside_fixed_text(self):
         self.edit("REVIEW.md", "## Open points\n\nfilled in\n", "## Open points\n")
         self.edit("MASTER_PLAYBOOK.md", "next action. Steps live on the existing board.\n\nfilled in\n", "next action. Steps live on the existing board.\n")
-        self.fails("'## Open points' has nothing for", "'### GRAPHS' has nothing for")
+        self.fails("'## Open points' needs, in this order,", "'### GRAPHS' needs, in this order,")
 
     def test_a_leftover_field_or_instruction_fails(self):
         for text in ("\n[FILL: more]\n", "\n> Instruction: do this.\n"):
@@ -154,7 +166,7 @@ class Templates(unittest.TestCase):
 
     def test_an_agent_without_its_header_fails(self):
         self.edit("AGENTS/lead.md", "tools: filled in\n", "")
-        self.fails("AGENTS/lead.md: the part above the first section has nothing for 'tools:")
+        self.fails("AGENTS/lead.md: the part above the first section needs, in this order, 'tools:")
 
     def test_the_devils_advocate_cannot_be_narrowed(self):
         name = "AGENTS/devils-advocate.md"
@@ -175,24 +187,26 @@ class Templates(unittest.TestCase):
         self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v1'")
         self.setUp()
         self.edit("MASTER_PLAYBOOK.md", "| Challenges anything the team does, where", "| Challenges spending, where")
-        self.fails("MASTER_PLAYBOOK.md: '## Roles' has nothing for")
+        self.fails("MASTER_PLAYBOOK.md: '## Roles' needs, in this order,")
 
     def test_the_people_and_routes_are_the_same_everywhere(self):
-        for old, new in (("Never the team's owner or the owner's deputy |\n| Exception", "|\n| Exception"),
-                         ("| Exception reviewer |", "| Reviewer |"),
-                         ("goes to the owner's deputy.", "goes to the Lead."),
-                         ("If it may concern both of them, it goes to the business owner.", ""),
+        for old, new in (("Never the team's owner or the owner's deputy |\n| Business", "|\n| Business"),
                          ("| Independent person |", "| Adviser |"),
-                         ("goes to the independent person.", "waits."),
-                         ("goes to the business owner, or", "goes to the owner, or")):
+                         ("Opens every private finding and handles", "Handles"),
+                         (", or where that is unsure,", ""),
+                         ("goes to the independent person and to nobody else", "goes to the owner's deputy"),
+                         ("That person decides who sees", "The owner decides who sees"),
+                         ("is not enough.", "is enough."),
+                         ("A case about the independent person goes to the business owner.", ""),
+                         ("An urgent warning is never held.", "A warning waits.")):
             with self.subTest(old):
                 self.setUp()
                 self.edit("AGENTS/README.md", old, new)
-                self.fails("AGENTS/README.md: '## People and routes' has nothing for")
+                self.fails("AGENTS/README.md: '## People and routes' needs, in this order,")
 
     def test_the_setup_asks_for_the_people_by_name(self):
         self.edit("BOOTSTRAP/FIRST_HOUR.md", ", the independent person included", "")
-        self.fails("BOOTSTRAP/FIRST_HOUR.md: '## Owner questions, with safe defaults' has nothing for")
+        self.fails("BOOTSTRAP/FIRST_HOUR.md: '## Owner questions, with safe defaults' needs, in this order,")
 
     def test_another_playbook_with_a_version_fails(self):
         for text in ("Coding v6.10 protected release", "GTM v1.2 remains intact", "GTM 1.3 remains intact", "the Coding playbook 6.12.0", "Quality playbook v1.0",
@@ -254,6 +268,86 @@ class Templates(unittest.TestCase):
         before = self.commit()
         shutil.move(str(self.tmp / "away"), str(self.tmp / c.HOME))
         self.assertEqual(self.check(before)[0], 0)
+
+
+    # Findings of the independent review, round 1.
+
+    def test_a_removed_template_is_seen_with_or_without_the_document(self):
+        for name in c.read_templates(ROOT):
+            with self.subTest(name):
+                self.setUp()
+                (self.tmp / c.HOME / name).unlink()
+                if name != c.AGENT:
+                    (self.book / name).unlink()
+                code, out = self.check()
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(name, out)
+
+    def test_a_template_dropped_from_the_list_too_is_seen_against_the_base(self):
+        (self.tmp / c.HOME / "REVIEW.md").unlink()
+        (self.book / "REVIEW.md").unlink()
+        with mock.patch.object(c, "REQUIRED", tuple(n for n in c.REQUIRED if n != "REVIEW.md")):
+            self.fails("templates/playbook/REVIEW.md was removed")
+
+    def test_text_outside_the_fields_fails(self):
+        for name, old in (("AGENTS/devils-advocate.md", "## Purpose\n"), ("AGENTS/lead.md", "## Purpose\n"), ("REVIEW.md", "## Who reviewed what\n"),
+                          ("MASTER_PLAYBOOK.md", "### The sequence\n"), ("MASTER_PLAYBOOK.md", "2. **Loops.**"), ("CONTROL_AND_INTERFACES.md", "## Who decides conflicts\n")):
+            with self.subTest(f"{name} {old}"):
+                self.setUp()
+                self.edit(name, old, "Only finance work may be reviewed.\n\n" + old)
+                self.fails(f"{name}: ")
+
+    def test_fixed_lines_keep_their_order(self):
+        text = (self.book / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8")
+        step = re.search(r"(?m)^5\. \*\*Review\.\*\*.*\n", text)[0]
+        (self.book / "MASTER_PLAYBOOK.md").write_text(text.replace(step, "").replace("1. **Goals.**", step + "1. **Goals.**"), encoding="utf-8")
+        self.fails("MASTER_PLAYBOOK.md: '### First-week setup' needs, in this order, '1. **Goals.**")
+
+    def test_tables_and_lists_may_have_more_rows(self):
+        self.edit("MASTER_PLAYBOOK.md", "| filled in | filled in | filled in |\n| Devil", "| Lead | Goals | Approve |\n| Verifier | Checks | Edit |\n| Devil")
+        self.add("BOOTSTRAP/FIRST_HOUR.md", "- [ ] one more\n- [ ] and another\n")
+        self.edit("BOOTSTRAP/FIRST_HOUR.md", "| 2 | filled in | filled in |\n", "| 2 | a | b |\n| 3 | c | d |\n")
+        self.passes()
+
+    def test_runtime_settings_in_an_agent_header(self):
+        self.edit("AGENTS/lead.md", "tools: filled in\n", "tools: Read\nautoCompactWindow: 100\nhooks:\n  PreToolUse:\n    - matcher: Bash\n")
+        self.passes()
+        self.edit("AGENTS/lead.md", "tools: Read\n", "tools: Read\nscope: finance only\n")
+        self.fails("AGENTS/lead.md: the part above the first section")
+
+    def test_every_form_of_link_in_start_here(self):
+        self.add("START_HERE.md", '''
+[ROUTES.md](ROUTES.md "Routes"), [REVIEW.md](<REVIEW.md>), [REVIEW.md][r], [VALIDATION.md][], [CHANGELOG.md].
+
+[r]: REVIEW.md "Review"
+[VALIDATION.md]: VALIDATION.md
+[changelog.md]: <CHANGELOG.md>
+''')
+        self.passes()
+        for bad in ('[x](GONE.md "Title")', "[x](<GONE.md>)", "[x][g]\n\n[g]: GONE.md 'T'"):
+            with self.subTest(bad):
+                self.setUp()
+                self.add("START_HERE.md", f"\n{bad}\n")
+                self.fails("START_HERE.md: links to GONE.md, which is not there")
+        self.setUp()
+        self.add("START_HERE.md", "\n[ROUTES.md][nowhere]\n")
+        self.fails("START_HERE.md: names ROUTES.md without a link")
+
+    def test_package_ids_with_a_version_fail(self):
+        self.packages({"candidates/finance": "finance", "candidates/stock": "stock-control"})
+        shutil.copytree(self.book, self.tmp / "candidates/stock")
+        for text in ("customer-experience v1.2", "people-culture playbook v1.0", "coding-v6.12.0", "gtm-1.4-candidate", "stock-control v2.1"):
+            with self.subTest(text):
+                (self.book / "NOTE.md").write_text(f"See {text}.\n")
+                self.fails("candidates/finance/NOTE.md: names another playbook with a version")
+        (self.book / "NOTE.md").write_text("We changed it v1.2 ago. See finance-v1.0.\n")
+        self.passes()
+
+    def test_a_role_at_the_path_of_the_template_counts(self):
+        (self.book / "AGENTS/lead.md").rename(self.book / "AGENTS/agent.md")
+        self.passes()
+        self.edit("AGENTS/agent.md", "## Handover\n", "")
+        self.fails("AGENTS/agent.md: has no section '## Handover'")
 
 
 if __name__ == "__main__":

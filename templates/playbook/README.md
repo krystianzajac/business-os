@@ -7,7 +7,7 @@ One template for each standing document, so that every playbook has the same str
 1. Copy the template and keep its `Template:` line. It says which version the document follows.
 2. Follow each `> Instruction:` line, then delete it.
 3. Replace each `[FILL: ...]` field with this playbook's own text.
-4. Keep all other text word for word. A section with a field may have extra text. A section without one may not. The devil's advocate is the same in every playbook, apart from its reading list, examples and contacts.
+4. Keep all other text word for word and in the same order. Write your own text only in place of a field, or under a heading of your own. Tables and lists may have more rows. The devil's advocate is the same in every playbook, apart from its reading list, examples and contacts.
 5. Keep every heading, in order. If a section does not apply, write `Not applicable:` and the reason in its field. You may add your own headings, except in `devils-advocate.md`.
 6. Refer to another playbook by name only, never with a version number. Exact versions belong in one machine-readable file. Only CHANGELOG.md may mention old versions.
 7. In START_HERE.md, make every file name a relative link.

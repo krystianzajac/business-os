@@ -5,13 +5,13 @@ Standard library and git only, read-only, no credentials. Rules:
   1. Every folder in playbooks/ and candidates/ is listed as a playbook in packages.json.
   2. A playbook has every standing document, at least one agent role file, and the devil's advocate.
   3. Each document states the current version of its template, and has every template heading once, in order.
-  4. A template's plain text is fixed: each line appears in the same section. A section without a [FILL: ...]
-     field is copied exactly. Every devil's advocate file has the same definition and no section of its own.
-     No field or instruction is left over, and every section has text.
+  4. A template's plain text is fixed: the same lines, in the same order. Text of its own goes only where the template has
+     a [FILL: ...] field on a line alone, in more rows of a table or list, or under a heading of its own.
+     Every devil's advocate file has the same definition and no heading of its own.
   5. No page except CHANGELOG.md and a pinned COMMON_ARCHITECTURE.md names another playbook together with a version number.
   6. In START_HERE.md every name of a file in the package is a link, and every relative link works.
   7. Playbooks in not-refreshed.json are reported, not failed. One that passes must leave the list.
-  8. Against --base REV: no name is added to that list, and a template that changed has a higher version.
+  8. Against --base REV: no name is added to that list, no template is removed, and a template that changed has a higher version.
 
 Usage: python3 -I scripts/check_playbook_templates.py [--root PATH] [--base REV]
 Exit status: 0 pass, 1 a rule failed, 2 the templates or git could not be read.
@@ -24,11 +24,16 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 HOME = "templates/playbook"
 WAITING = f"{HOME}/not-refreshed.json"
 DEVIL = "AGENTS/devils-advocate.md"
 AGENT, NOT_AGENTS = "AGENTS/agent.md", ("README.md", "human-roles.md")
+REQUIRED = ("START_HERE.md", "CORE_RULES.md", "MASTER_PLAYBOOK.md", "ROUTES.md", "BOOTSTRAP/FIRST_HOUR.md", "DEPLOYMENT.md",
+            "CONTROL_AND_INTERFACES.md", "VALIDATION.md", "REVIEW.md", "KNOWN_LIMITS.md", "CHANGELOG.md",
+            "WHY_THIS_PLAYBOOK_EXISTS.md", "AGENTS/README.md", AGENT, DEVIL)
+RUNTIME = re.compile(r"^(?:hooks|autoCompactWindow):.*\n(?:[ \t]+.*\n)*", re.M)  # an agent header may also hold these settings
 NO_VERSION_RULE = ("CHANGELOG.md", "COMMON_ARCHITECTURE.md")  # history, and a pinned copy of the shared contract
 STATES = re.compile(r"^Template: (\S+) v([1-9]\d*)$", re.M)
 FIELD = re.compile(r"\[FILL(?::[^\]]*)?\]")
@@ -37,7 +42,7 @@ NAMES = {
     "coding": "coding", "gtm": "gtm|go-to-market", "customer-experience": "customer experience|cx",
     "executive-management": "executive management|executive", "finance": "finance and fundraising|finance",
     "hardware-firmware": "hardware and firmware(?: engineering)?|hardware|firmware",
-    "it-cybersecurity": "it and cybersecurity|it and security|it", "legal-compliance": "legal and compliance|legal",
+    "it-cybersecurity": "it and cybersecurity|it and security|(?-i:IT)", "legal-compliance": "legal and compliance|legal",
     "operations": "operations|ops", "people-culture": "people and culture|people",
     "product-management": "product management|product", "project-management": "project management|pm",
     "quality-management": "quality management|quality", "research-development": r"research and development|r&d|research",
@@ -63,13 +68,28 @@ def sections(text: str) -> list[tuple[str, list[str]]]:
     return out
 
 
-def fixed(lines: list[str]) -> list[str]:
-    return [l for l in lines if not l.startswith("> Instruction:")]
+def pattern(rule: str) -> str:
+    """The lines that may stand where the template has this one."""
+    if FIELD.fullmatch(rule):
+        return r"(?:[^\n]+\n)+"
+    if not FIELD.search(rule):
+        return re.escape(rule) + r"\n"
+    cell = r"(?:\\.|[^|\\\n])*[^|\s](?:\\.|[^|\\\n])*" if rule.startswith("|") else r"[^\n]*\S[^\n]*"
+    line = cell.join(re.escape(p) for p in FIELD.split(rule)) + r"\n"
+    if not re.match(r"\||- \[ \]|\d+\.", rule):
+        return line
+    return f"{line}(?:{re.sub(r'[0-9]+', '[0-9]+', cell.join(re.escape(p) for p in FIELD.split(rule)))}" + r"\n)*"
 
 
-def matches(wanted: str, line: str) -> bool:
-    """Does the line hold the template line, with any text in place of each field?"""
-    return re.fullmatch(".*\\S.*".join(re.escape(p) for p in FIELD.split(wanted)), line) is not None
+def differs(rules: list[str], lines: list[str]) -> str:
+    """What is wrong with the lines of one section, or '' if nothing is."""
+    text = "".join(l + "\n" for l in lines)
+    if re.fullmatch("".join(map(pattern, rules)), text):
+        return ""
+    for n in range(1, len(rules) + 1):
+        if not re.match("".join(map(pattern, rules[:n])), text):
+            return f"needs, in this order, '{rules[n - 1][:70]}'"
+    return "has text outside its fields"
 
 
 def compare(template: str, text: str) -> list[str]:
@@ -83,7 +103,7 @@ def compare(template: str, text: str) -> list[str]:
     errs = []
     if FIELD.search(text) or "[FILL" in text or re.search(r"^\s*> Instruction:", text, re.M):
         errs.append("still has a template field or instruction")
-    want, have = sections(template), sections(text)
+    want, have = sections(template), sections(RUNTIME.sub("", text) if name.startswith("AGENTS/") else text)
     heads = [h for h, _ in want]
     found = [h for h, _ in have if h in heads]
     missing = [h for h in heads if h not in found]
@@ -96,45 +116,41 @@ def compare(template: str, text: str) -> list[str]:
         errs.append(f"adds the section '{own[0]}'; this file has only the template's sections")
     body = dict(reversed(have))
     for head, lines in want:
-        if head not in body:
-            continue
-        mine, rules = body[head], fixed(lines)
-        where = f"'{head}'" if head else "the part above the first section"
-        if head and lines and not any(FIELD.search(l) for l in rules):
-            if rules and " ".join(mine) != " ".join(rules):
-                errs.append(f"{where} must be copied from the template word for word")
-            continue
-        left = list(mine)  # each line counts once, so fixed text never fills an empty field
-        for rule in sorted(rules, key=lambda l: -len(FIELD.sub("", l))):
-            hit = next((m for m in left if matches(rule, m)), None)
-            if hit is None:
-                errs.append(f"{where} has nothing for '{rule[:70]}'")
-            else:
-                left.remove(hit)
+        rules = [l for l in lines if not l.startswith("> Instruction:")]
+        if head in body and (rules or body[head]):
+            where = f"'{head}'" if head else "the part above the first section"
+            if wrong := differs(rules, body[head]):
+                errs.append(f"{where} {wrong}")
     return errs
 
 
-def versions_of_others(text: str, own: str) -> list[str]:
+def versions_of_others(text: str, own: str, ids: list[str]) -> list[str]:
     """Places that name another playbook with a version, such as 'Coding v6.10'."""
     found = []
-    for pid, names in NAMES.items():
+    for pid in sorted({*NAMES, *ids}):
+        names = f"{re.escape(pid)}|{NAMES.get(pid, re.escape(pid))}"
         if own == pid or own.startswith(pid + "-"):
             continue
         loose = "?" if pid in ("coding", "gtm") else ""  # these two are often written without the v
         found += [squash(m.group(0)) for m in re.finditer(
-            rf"(?i)(?<![\w-])(?:{names})(?: playbook)?[\s,(*`]+(?:version |v|playbook ){loose}\d+\.\d+[\w.-]*", text)]
+            rf"(?i)(?<![\w-])(?:{names})(?: playbook)?[-\s,(*`:@]+(?:version |v|playbook ){loose}\d+\.\d+[\w.-]*", text)]
     return found
 
 
 def check_links(base: Path, files: list[str]) -> list[str]:
     """START_HERE.md: every file of the package that is named is a link, and every relative link has a target."""
     text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / "START_HERE.md").read_text(encoding="utf-8"), flags=re.M | re.S)
+    inline = r"\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+[^)]*)?\)"
+    defined = r"(?m)^ {0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?.*$"
+    places = {k.lower(): v for k, v in re.findall(defined, text)}
+    targets = [v for _, v in re.findall(inline, text)] + list(places.values())
     errs = []
-    for target in re.findall(r"\]\(([^)\s]+)\)", text):
-        path = target.split("#")[0]
-        if path and "://" not in target and not target.startswith("mailto:") and not (base / path).exists():
+    for target in targets:
+        path = unquote(target.split("#")[0])
+        if path and not re.match(r"[a-z][a-z0-9+.-]*:", target) and not (base / path).exists():
             errs.append(f"links to {target}, which is not there")
-    rest = re.sub(r"\[[^\]]*\]\([^)]*\)", " ", text)
+    rest = re.sub(inline, " ", re.sub(defined, "", text))
+    rest = re.sub(r"\[([^\]]+)\](?:\[([^\]]*)\])?", lambda m: " " if (m[2] or m[1]).lower() in places else m[0], rest)
     rest = re.sub(r"`[^`\n]*\s[^`\n]*`", " ", rest)  # a command in code marks is not a reference
     for name in sorted({n for f in files for n in (f, f.rsplit("/", 1)[-1])}):
         if re.search(rf"(?<![\w/.-]){re.escape(name)}(?![\w/-])", rest):
@@ -142,10 +158,10 @@ def check_links(base: Path, files: list[str]) -> list[str]:
     return errs
 
 
-def check_playbook(base: Path, pid: str, templates: dict[str, str]) -> list[str]:
+def check_playbook(base: Path, pid: str, templates: dict[str, str], ids: list[str]) -> list[str]:
     files = sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file())
     agents = [f for f in files if re.fullmatch(r"AGENTS/[^/]+\.md", f) and f.split("/")[1] not in NOT_AGENTS]
-    pairs = [(t, t) for t in templates if t != AGENT] + [(f, DEVIL if "advocate" in f.lower() else AGENT) for f in agents if f not in templates]
+    pairs = [(t, t) for t in templates if t != AGENT] + [(f, DEVIL if "advocate" in f.lower() else AGENT) for f in agents if f != DEVIL]
     errs = [] if any(t == AGENT for _, t in pairs) else ["AGENTS/ has no agent role file"]
     for name, template in pairs:
         if name not in files:
@@ -155,7 +171,7 @@ def check_playbook(base: Path, pid: str, templates: dict[str, str]) -> list[str]
     for name in files:
         if name.endswith(".md") and name.rsplit("/", 1)[-1] not in NO_VERSION_RULE:
             errs += [f"{name}: names another playbook with a version, '{v}'"
-                     for v in versions_of_others((base / name).read_text(encoding="utf-8"), pid)]
+                     for v in versions_of_others((base / name).read_text(encoding="utf-8"), pid, ids)]
     if "START_HERE.md" in files:
         errs += [f"START_HERE.md: {e}" for e in check_links(base, files)]
     return errs
@@ -166,9 +182,8 @@ def read_templates(root: Path) -> dict[str, str]:
     home = root / HOME
     found = {p.relative_to(home).as_posix(): p.read_text(encoding="utf-8") for p in sorted(home.rglob("*.md"))}
     found.pop("README.md", None)
-    for name in (AGENT, DEVIL, "START_HERE.md", "MASTER_PLAYBOOK.md"):
-        if name not in found:
-            raise ValueError(f"{HOME}/{name} is missing")
+    if set(found) != set(REQUIRED):
+        raise ValueError(f"{HOME} and the list of required templates differ: {', '.join(sorted(set(found) ^ set(REQUIRED)))}")
     for name, text in found.items():
         if [s[0] for s in STATES.findall(text)] != [name[:-3]]:
             raise ValueError(f"{HOME}/{name} needs exactly one line 'Template: {name[:-3]} v<number>'")
@@ -183,10 +198,13 @@ def check_base(root: Path, base: str, templates: dict[str, str], waiting: list[s
     old = git("ls-tree", "-r", "--name-only", base, "--", HOME).splitlines()
     if not old:
         return []  # first publication
+    changed = git("diff", "--name-only", base, "--", HOME).splitlines()
     before = json.loads(git("show", f"{base}:{WAITING}")) if WAITING in old else []
     errs = [f"{WAITING}: {n} was added; names can only be removed" for n in waiting if n not in before]
+    errs += [f"{f} was removed; every playbook needs it" for f in old
+             if f.endswith(".md") and f != f"{HOME}/README.md" and f[len(HOME) + 1:] not in templates]
     for name, text in templates.items():
-        if f"{HOME}/{name}" not in old:
+        if f"{HOME}/{name}" not in old or f"{HOME}/{name}" not in changed:
             continue
         was = git("show", f"{base}:{HOME}/{name}")
         if was != text and int(STATES.findall(text)[0][1]) <= int(STATES.findall(was)[0][1]):
@@ -216,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
         if pid is None or path not in folders:
             errs.append(f"{path}: " + ("is not listed as a playbook in packages.json" if pid is None else "is not in playbooks/ or candidates/"))
             continue
-        found = check_playbook(root / path, pid, templates)
+        found = check_playbook(root / path, pid, templates, list(books.values()))
         if pid not in waiting:
             errs += [f"{path}/{e}" for e in found]
             if not found:

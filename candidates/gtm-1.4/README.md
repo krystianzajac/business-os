@@ -1,0 +1,15 @@
+# GTM v1.4 candidate: methods and gap list
+
+GTM playbook v1.4 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+**Candidate: not released, not certified.** Published for review only. These pages are not part of GTM v1.3 in [playbooks/gtm](../../playbooks/gtm/START_HERE.md), have no policy model or manifest of their own, carry no certification and grant no authority. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+
+Use the released templates first: [playbooks/gtm/TEMPLATES](../../playbooks/gtm/TEMPLATES/README.md). These pages cover work that no template there covers yet.
+
+| Page | What it holds |
+|---|---|
+| [SALES_METHODS.md](SALES_METHODS.md) | Quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events, loyalty |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md) | Press, reputation and crisis, communities, case studies, creators, brand accounts and rollout, print, concepts and reporting |
+| [GAPS-NEXT.md](GAPS-NEXT.md) | What GTM is still missing, where v1.4 should put it and how it would be checked |
+
+`tests/test_gtm_next_methods.py` checks that each method has steps, a record and a check, and that the gap list and the methods agree. It does not prove that a method works.

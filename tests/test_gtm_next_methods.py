@@ -9,8 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# The candidate has one name on main and another once all candidates share one folder.
-FOLDER = next(p for p in (ROOT / "candidates" / "gtm-1.3", ROOT / "playbooks" / "gtm-candidate-1.3") if (p / "GAPS-NEXT.md").is_file())
+FOLDER = ROOT / "candidates" / "gtm-1.4"
 PAGES = ("SALES_METHODS.md", "MARKETING_METHODS.md")
 
 

@@ -1,6 +1,6 @@
 # GTM v1.3 candidate: templates
 
-**Candidate: not released, not certified.** Published for review only. These 17 templates, the two pages of draft methods for 1.4, the gap list and this README are not part of the released GTM v1.2 in [playbooks/gtm](../gtm/START_HERE.md), have no policy model, manifest or checks of their own, carry no certification and grant no authority. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Candidate: not released, not certified.** Published for review only. These 17 templates and this README are not part of the released GTM v1.2 in [playbooks/gtm](../gtm/START_HERE.md), have no policy model, manifest or checks of their own, carry no certification and grant no authority. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
 Status: candidate additions for GTM v1.3 (not yet part of a released playbook). Released GTM v1.2 ([`playbooks/gtm/`](../gtm/START_HERE.md) in this repository; `.abos/packages/gtm/` once installed) is unchanged; at release these templates move into the playbook under `templates/`, and later template-only changes ship as patch releases. They implement the playbook's authority, risk tiers, claims and brand controls; they never grant authority. Filled-in templates belong in the business's own workspace, never inside the installed package. Where a template produces something customer-facing or a public claim, the playbook's approval rules apply.
 
@@ -27,8 +27,6 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Contact prospects who have not asked to hear from us | [Outbound sequences](templates/OUTBOUND_SEQUENCES.md) | T3 approval and channel matrix (without them, only the decision request) | outbound; sales |
 | Work with referrers, resellers or partners | [Partner programme](templates/PARTNER_PROGRAMME.md) | ICP, pricing, Finance unit economics model | partner; partnerships |
 | Why do we win or lose deals? | [Win/loss interview guide](templates/WIN_LOSS_INTERVIEW_GUIDE.md) | Sales playbook, CRM deal data | market-research; research-strategy |
-
-For work that no template covers, see the drafts for GTM 1.4: [sales methods](SALES_METHODS.md) (quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events, loyalty) and [marketing methods](MARKETING_METHODS.md) (press, reputation and crisis, communities, case studies, creators, brand accounts and rollout, print, concepts and reporting).
 
 ## Minimum reading for a drafting task
 

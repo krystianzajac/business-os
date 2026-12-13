@@ -1,6 +1,6 @@
 # Sales and business development methods
 
-**Candidate for GTM 1.4: not released, not certified, not yet used on live work.** It grants no authority. It extends GTM 1.2 and the 1.3 templates; where they are stricter, they win. [GAPS-NEXT.md](GAPS-NEXT.md) lists every gap and where it is answered.
+**Candidate for GTM 1.4: not released, not certified, not yet used on live work.** It grants no authority. It extends GTM 1.3; where that is stricter, it wins. [GAPS-NEXT.md](GAPS-NEXT.md) lists every gap and where it is answered.
 
 **For every method here.** The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
 

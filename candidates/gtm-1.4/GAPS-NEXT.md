@@ -1,6 +1,6 @@
 # Gaps for GTM 1.4: Sales, Marketing and Business development
 
-**A work list, not a release.** Nothing here changes GTM 1.2 or the 1.3 templates. The procedures themselves are drafted in [SALES_METHODS.md](SALES_METHODS.md) and [MARKETING_METHODS.md](MARKETING_METHODS.md); this page only says what is missing and where it is answered. Each row says what a scope analysis and an audit analysis found partly covered (P) or missing (M), where GTM 1.4 should put it and how it would be checked.
+**A work list, not a release.** Nothing here changes GTM 1.3; template names below are its released templates, in [playbooks/gtm/TEMPLATES](../../playbooks/gtm/TEMPLATES/README.md). The procedures themselves are drafted in [SALES_METHODS.md](SALES_METHODS.md) and [MARKETING_METHODS.md](MARKETING_METHODS.md); this page only says what is missing and where it is answered. Each row says what a scope analysis and an audit analysis found partly covered (P) or missing (M), where GTM 1.4 should put it and how it would be checked.
 
 **How to read the IDs.** A number (such as 277) is a row of the scope analysis. SAL, MKT, DES and CX numbers are rows of the audit analysis. Both analyses are private; the gap is restated here in general terms. A gap found by both appears once.
 

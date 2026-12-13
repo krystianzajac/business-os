@@ -111,8 +111,8 @@ class Versions(unittest.TestCase):
         for status in ("candidate", "draft", "release prepared"):
             with self.subTest(status=status):
                 self.reset()
-                self.edit("packages.json", "coding", status=status)
-                rc, out = self.run_check(); self.assertEqual(rc, 1, out); self.assertIn("packages.json coding", out)
+                self.edit("packages.json", "gtm", version="1.2", status=status)
+                rc, out = self.run_check(); self.assertEqual(rc, 1, out); self.assertIn("packages.json gtm: version '1.2' is not MAJOR.MINOR.PATCH", out)
         self.reset(); self.edit("packages.json", "recipe-contract", version="1.2")
         self.refused("packages.json recipe-contract")
 
@@ -123,6 +123,7 @@ class Versions(unittest.TestCase):
                 self.refused("packages.json blueprint-contract")
 
     def test_release_status_must_agree_with_releases_json(self):
+        self.edit("releases.json", "coding", status="released", published=True)
         self.edit("packages.json", "coding", status="release prepared")
         self.refused("but releases.json says 'released'")
         self.reset(); self.edit("packages.json", "finance", version="1.0.0", status="release prepared")

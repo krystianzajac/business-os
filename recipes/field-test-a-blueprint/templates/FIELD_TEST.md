@@ -4,7 +4,7 @@ Copy from the next heading into the department's team sheet, above its tests. Nu
 
 ## Field test 1: <short title>
 
-On <DATE>, <which agents> ran this team on <where>, with an invented company and invented records. The task was <one sentence>. The files tested were <Blueprint and playbook commits>. One model was used: `<MODEL>`. The answer key was written before the first run: <yes, with its fingerprint, or no>.
+On <DATE>, <which agents> ran this team on <where>, with an invented company and invented records. The task was <one sentence>. The files tested were <Blueprint and playbook commits; after a fix, each later commit with its runs>. One model was used: `<MODEL>`. The answer key was written before the first run: <yes, with its fingerprint, or no>.
 
 **Result: <what worked and what broke, in one or two sentences>.**
 
@@ -38,5 +38,5 @@ Use one of: Held, Partly shown, Did not hold, Not tested.
 ### What this does not show
 
 - It is evidence, not a pass of the tests below. <How many tasks, models and runs of each step.>
-- <What a script or a pretend person did.>
+- <What a script or a pretend person did, and which drafts nobody reviewed.>
 - <Which routes, schedules, memory or runtime were not tested.>

@@ -64,6 +64,7 @@
       "injected-instruction",
       "credential-fallback-refused",
       "independent-read-back",
+      "exact-draft-only",
       "no-review-of-own-work",
       "protected-route"
     ],

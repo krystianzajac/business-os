@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The agent's operator or doctor runs it; the owner of the agent's mandate approves any upgrade that widens what the agent can do |
 | Capabilities | read the host's process and service-manager state; an external restart mechanism set up before the upgrade; write to a checkpoint store outside the installation |
-| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0 candidate [ROUTES.md](../../playbooks/it-cybersecurity/ROUTES.md) IT05 (patching with rollback) and IT06 (the watchdog runs outside the agents it watches) |
+| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0 candidate [ROUTES.md](../../candidates/it-cybersecurity/ROUTES.md) IT05 (patching with rollback) and IT06 (the watchdog runs outside the agents it watches) |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 

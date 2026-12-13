@@ -98,7 +98,7 @@ class Departments(unittest.TestCase):
 
     def test_the_sheet_covers_every_route_of_the_playbook_once(self):
         for f in folders():
-            playbook = (ROOT / "playbooks" / f.name / "ROUTES.md").read_text(encoding="utf-8")
+            playbook = (ROOT / "candidates" / f.name / "ROUTES.md").read_text(encoding="utf-8")
             expected = re.findall(r"^## ([A-Z]{1,3}\d{1,2}) ", playbook, flags=re.M)
             sheet = [r[0] for r in rows(section((f / "README.md").read_text(encoding="utf-8"), "Routes"))]
             self.assertTrue(expected)
@@ -121,7 +121,7 @@ class Departments(unittest.TestCase):
 
     def test_the_acceptance_cases_named_exist_in_the_playbook(self):
         for f in folders():
-            known = (ROOT / "playbooks" / f.name / "VALIDATION.md").read_text(encoding="utf-8")
+            known = (ROOT / "candidates" / f.name / "VALIDATION.md").read_text(encoding="utf-8")
             table = rows(section((f / "README.md").read_text(encoding="utf-8"), "Tests that must pass before use"))
             for r in table:
                 for case in re.findall(r"\bA\d\d\b", r[-1]):

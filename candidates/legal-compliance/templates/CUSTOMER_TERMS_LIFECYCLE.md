@@ -93,8 +93,9 @@ Do not use it:
 2. **Compare.** Fill section 2 with the words on the page and what really happens.
 3. **If prerequisites are missing.** If any of these is missing (the live text, the qualified owner's review, the list of countries, a way to test an order, or the change clause), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. An unproven acceptance counts as no acceptance, and new terms are not published.
 4. **Draft** changes as tracked proposals, with a plain reason for each, for the qualified owner.
-5. **Test** after publication: prepare a test order for each channel, have the channel owner place it, and read the stored record back.
-6. **Diarise** the next review in the obligations and renewals register.
+5. **Test** each proposed version before it is published: prepare a test order for each channel, have the channel owner place it on a test copy, and read the stored record back.
+6. **Check.** After publication, read back the live version in each channel and compare it with the approved one. If it differs, tell the channel owner and the qualified owner at once.
+7. **Diarise** the next review in the obligations and renewals register.
 
 **What the agent may do alone.** Find, compare, draft proposals, prepare the channel checks and the archive entry for Legal, and remind.
 
@@ -109,7 +110,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every place where terms appear is in the register, with its live version.
 - [ ] Each answer in section 2 quotes the page or record seen, with the date.
 - [ ] Consumers and businesses, and each country, are covered or marked unknown.
-- [ ] Acceptance was tested in each channel, not described.
+- [ ] How each channel stores acceptance today was tested, not described.
 - [ ] Old versions and their dates can be found.
 - [ ] Open decisions are listed, each with an owner.
 
@@ -117,8 +118,12 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 - [ ] The qualified owner approved the text for each country.
 - [ ] The business owner accepted the effect on refunds, support and cost.
-- [ ] A test order in each channel stored version, time and customer.
-- [ ] Notice of a change was approved before it was sent.
+- [ ] A test order on the proposed version, in each channel, stored version, time and customer.
+- [ ] The notice of change, and who sends it, is approved.
+
+### After publication
+
+- [ ] The live version in each channel was read back and matches the approved one.
 
 ## Worked example
 

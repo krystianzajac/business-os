@@ -16,7 +16,10 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 def routes() -> dict[str, str]:
     text = (BASE / "ROUTES.md").read_text(encoding="utf-8")
     parts = re.split(r"^## (L\d\d) ", text, flags=re.M)
-    return dict(zip(parts[1::2], parts[2::2]))
+    names = parts[1::2]
+    if len(names) != len(set(names)):
+        raise ValueError(f"a route heading is repeated: {names}")
+    return dict(zip(names, parts[2::2]))
 
 
 def templates() -> list[Path]:
@@ -78,6 +81,20 @@ class Structure(unittest.TestCase):
         for name, ids in expected.items():
             body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
             self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
+
+    def test_a_gate_never_asks_for_proof_that_only_exists_afterwards(self):
+        """Publishing, sending and filing are approved first. The proof that it worked has its own list."""
+        for name, after, proof in (("CUSTOMER_TERMS_LIFECYCLE.md", "### After publication", "live version"),
+                                   ("REGULATOR_CORRESPONDENCE_LOG.md", "### After sending", "receipt"),
+                                   ("INVENTION_AND_KNOW_HOW_RECORD.md", "### After filing", "receipt")):
+            with self.subTest(name):
+                text = (BASE / "templates" / name).read_text(encoding="utf-8")
+                gates, then = text.split("### Adoption gates")[1].split("\n## ")[0].split(after)
+                self.assertNotIn(proof, gates)
+                self.assertNotRegex(gates, r"and sent it|was sent\b|was opened and stored")
+                self.assertIn(proof, then)
+        steps = (BASE / "templates/CUSTOMER_TERMS_LIFECYCLE.md").read_text(encoding="utf-8").split("## How an agent runs it")[1]
+        self.assertLess(steps.index("before it is published"), steps.index("After publication, read back"))
 
     def test_relative_links_resolve(self):
         for p in BASE.rglob("*.md"):

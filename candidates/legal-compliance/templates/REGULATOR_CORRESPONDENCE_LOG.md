@@ -82,8 +82,9 @@ No record is changed, moved or deleted once a request is known or expected. Lega
 2. **Check it is genuine** before anyone replies, pays or clicks.
 3. **If prerequisites are missing.** If any of these is missing (the original, the confirmed deadline, the facts from their owner, the qualified owner's view, or an approver), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. An unconfirmed deadline is treated as the earliest date it could be.
 4. **Prepare** section 3 and a draft in plain, factual words: answer what was asked, no guesses, nothing volunteered without the qualified owner.
-5. **Hand over** for approval and sending; store the receipt.
-6. **Track** promises until each is done and the body has been told, if it needs to be.
+5. **Hand over** for approval, with the name of the person who sends it.
+6. **Confirm** that it was sent: open and store the receipt. Without one, the item stays open, and the qualified owner is told the same day and decides what to do before anyone sends it again.
+7. **Track** promises until each is done and the body has been told, if it needs to be.
 
 **What the agent may do alone.** Log, check authenticity, collect facts, draft, compare with earlier answers, and remind.
 
@@ -105,8 +106,11 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 ### Adoption gates (before the output is used or published)
 
 - [ ] The qualified owner confirmed the duty, the deadline and the text.
-- [ ] The person allowed to speak for the business approved and sent it.
-- [ ] The receipt was opened and stored.
+- [ ] The person allowed to speak for the business approved this exact text and named who sends it.
+
+### After sending
+
+- [ ] The receipt was opened and stored. Until then, it does not count as sent.
 
 ## Worked example
 

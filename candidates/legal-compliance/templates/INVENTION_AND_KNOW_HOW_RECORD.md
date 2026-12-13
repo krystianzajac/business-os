@@ -131,7 +131,10 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] The attorney advised before the first public showing.
 - [ ] Every contributor's assignment is signed.
 - [ ] The business owner decided, with a budget.
-- [ ] The receipt for each filing was opened and stored.
+
+### After filing
+
+- [ ] The receipt for each filing was opened and stored. Until then, it does not count as filed.
 
 ## Worked example
 

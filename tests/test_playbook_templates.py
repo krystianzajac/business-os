@@ -25,6 +25,7 @@ ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"
 
 
 def fill(text: str) -> str:
+    text = re.sub(r"\[FILL: (links or none|link to the recipe)\]", "[filled in](CORE_RULES.md)", text)
     return c.FIELD.sub("filled in", re.sub(r"(?m)^> Instruction:.*\n", "", text)).replace("\n\n\n", "\n\n")
 
 
@@ -199,7 +200,8 @@ class Templates(unittest.TestCase):
                          ("and nothing else, and holds the item", "and holds the item"),
                          ("outside the agent team.\n- **Danger", "with the agents.\n- **Danger"),
                          ("naming nobody and hinting at nobody", "naming the person"),
-                         ("the agent saves nothing and says only", "the agent says"),
+                         ("the agent saves nothing about the matter and says only", "the agent says"),
+                         ("the rule on danger above still applies", "it waits"),
                          ("Known limits: the carrier learns", "The carrier learns")):
             with self.subTest(old):
                 self.setUp()
@@ -392,6 +394,25 @@ class Templates(unittest.TestCase):
                 self.setUp()
                 self.add("START_HERE.md", f"\n{bad}\n")
                 self.fails("START_HERE.md: links to REVIEW.md missing, which is not there")
+
+
+    def test_a_named_recipe_or_form_is_a_link_or_none(self):
+        (self.book / "FORMS").mkdir()
+        (self.book / "FORMS/A.md").write_text("# Form\n")
+        row = "| filled in | filled in | filled in | filled in | [filled in](CORE_RULES.md) | [filled in](CORE_RULES.md) |"
+        self.edit("ROUTES.md", row, row + "\n| R2 | Pay | Lead | shadow | none | [A](FORMS/A.md), [B](<FORMS/A.md>) |\n| R3 | Buy | Lead | shadow | None. | none |")
+        self.passes()
+        for bad in ("../../recipes/gone/RECIPE.md", "`FORMS/A.md`", "[A](FORMS/A.md) and FORMS/B.md", "none yet"):
+            for cells in (f"| {bad} | none |", f"| none | {bad} |"):
+                with self.subTest(cells):
+                    before = (self.book / "ROUTES.md").read_text(encoding="utf-8")
+                    self.edit("ROUTES.md", "| R3 | Buy | Lead | shadow | None. | none |", f"| R3 | Buy | Lead | shadow {cells}")
+                    self.fails("ROUTES.md: needs a link or 'none' in column")
+                    (self.book / "ROUTES.md").write_text(before, encoding="utf-8")
+        self.edit("COOKBOOK.md", "| [filled in](CORE_RULES.md) |", "| pay a supplier |")
+        self.fails("COOKBOOK.md: needs a link or 'Not applicable:' in column 'Recipe'")
+        self.edit("COOKBOOK.md", "| pay a supplier |", "| Not applicable: no shared job yet |")
+        self.passes()
 
 
 if __name__ == "__main__":

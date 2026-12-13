@@ -81,7 +81,7 @@
       {
         "id": "monthly-report-sample",
         "ownerRole": "reviewer",
-        "description": "Sample of figures, decisions and omitted items, sent straight to the business owner.",
+        "description": "Sample of figures, decisions and omitted items, for the business owner.",
         "cron": "0 9 10 * *",
         "timezone": "Europe/London"
       }

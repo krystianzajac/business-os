@@ -1,6 +1,6 @@
 # GTM v2.1.0-rc.1: what v2.0.0 still lacks
 
-**A work list, not a release.** It changes nothing in the released playbook and grants no authority. The gaps come from two private analyses and from adopters, restated in general terms.
+**A work list, not a release.** It changes nothing in the released playbook and grants no authority.
 
 **Rule for the next version.** Extend an existing route or template before adding one. Where the owner must decide, add a field with a safe default of "hold", never a policy.
 

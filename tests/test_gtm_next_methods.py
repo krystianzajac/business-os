@@ -17,12 +17,36 @@ def read(name: str) -> str:
     return (FOLDER / name).read_text(encoding="utf-8")
 
 
+# A public page teaches a general rule. It never points to a private record or tells a real event.
+PRIVATE = re.compile(
+    r"\b(?:(?:ADR|RM|RR|FF|FO|XFI)-(?:[A-Z]+-)?|CC-[A-Z]+)\d+|\bK-\d+\b|programme evidence|field (?:observation|input|feedback)"
+    r"|adopter feedback|own practice|gap analys|private (?:source|gap|record id|analys)|two private|acceptance trial"
+    r"|founder (?:reported|found|said)", re.I)
+
+
 class Methods(unittest.TestCase):
+    def test_no_page_points_to_a_private_record_or_a_real_event(self):
+        for text in ("see ADR-012", "RM-PB-001", "decision K-1", "FF-GTM-29", "from adopter feedback", "the founder's own practice",
+                     "two private analyses", "programme evidence", "field observations", "private record IDs"):
+            self.assertRegex(text, PRIVATE)
+        for folder in (ROOT / "playbooks/gtm", ROOT / "candidates/gtm-2.1"):
+            for page in sorted(p for p in folder.rglob("*") if p.is_file()):
+                for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+                    self.assertNotRegex(line, PRIVATE, f"{page.relative_to(ROOT)}:{number}")
+
     def sections(self):
         for page in PAGES:
             for part in re.split(r"^## ", read(page), flags=re.M)[1:]:
                 title, body = part.split("\n", 1)
                 yield page, title, body
+
+    def test_the_lead_names_a_model_and_no_role_file_inherits_one(self):
+        section = read("BOOTSTRAP_AND_RUNTIME.md").split("## Model routing\n")[1].split("\n## ")[0]
+        self.assertIn("always name one", section)
+        agents = FOLDER.parent / "AGENTS"
+        self.assertIn('"Model routing"', (agents / "lead.md").read_text(encoding="utf-8"))
+        for page in agents.glob("*.md"):
+            self.assertNotRegex(page.read_text(encoding="utf-8"), r"(?im)^\s*model\s*:", page.name)
 
     def test_each_method_has_steps_a_record_and_a_check(self):
         for page, title, body in self.sections():

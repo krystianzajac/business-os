@@ -18,12 +18,33 @@ Interfaces: Executive objectives/portfolio; Product requirements; Engineering co
 
 ## Templates by route
 Templates execute the routes; they grant no authority and change no rule above (index in templates/README.md).
-- Intake/charter. Templates: [project charter](templates/PROJECT_CHARTER.md); [RAID log](templates/RAID_LOG.md) (seeded assumptions).
-- Plan/reserve. Templates: [plan and milestone tracker](templates/PLAN_AND_MILESTONE_TRACKER.md); [capacity and WIP board rules](templates/CAPACITY_AND_WIP_BOARD_RULES.md); [dependency map](templates/DEPENDENCY_MAP.md).
-- Monitor/unblock. Templates: [weekly status report](templates/WEEKLY_STATUS_REPORT.md); [RAID log](templates/RAID_LOG.md); [dependency map](templates/DEPENDENCY_MAP.md); [project decision log](templates/PROJECT_DECISION_LOG.md).
-- Change/rebaseline. Templates: [change request](templates/CHANGE_REQUEST.md); [project decision log](templates/PROJECT_DECISION_LOG.md).
-- Accept/handover. Templates: [closure and handover record](templates/CLOSURE_AND_HANDOVER.md) (acceptance evidence and handover rows).
-- Customer delivery. Templates: [customer delivery pack](templates/CUSTOMER_DELIVERY_PACK.md); [RAID log](templates/RAID_LOG.md).
-- Portfolio. Templates: [capacity and WIP board rules](templates/CAPACITY_AND_WIP_BOARD_RULES.md); portfolio roll-up in [weekly status report](templates/WEEKLY_STATUS_REPORT.md); [dependency map](templates/DEPENDENCY_MAP.md) function view; Executive's decision memo and log for displacement.
-- Close/benefits. Templates: [closure and handover record](templates/CLOSURE_AND_HANDOVER.md); [lessons learned record](templates/LESSONS_LEARNED.md).
-- Incident/recover. Templates: [RAID log](templates/RAID_LOG.md) (issue pointer to the owning incident or hold record); [lessons learned record](templates/LESSONS_LEARNED.md).
+
+## PM01 Intake/charter
+Templates: [project charter](templates/PROJECT_CHARTER.md); [RAID log](templates/RAID_LOG.md) (seeded assumptions).
+
+## PM02 Backlog grooming
+Templates: none; the owner decides on the one page described in the table above.
+
+## PM03 Plan/reserve
+Templates: [plan and milestone tracker](templates/PLAN_AND_MILESTONE_TRACKER.md); [capacity and WIP board rules](templates/CAPACITY_AND_WIP_BOARD_RULES.md); [dependency map](templates/DEPENDENCY_MAP.md).
+
+## PM04 Monitor/unblock
+Templates: [weekly status report](templates/WEEKLY_STATUS_REPORT.md); [RAID log](templates/RAID_LOG.md); [dependency map](templates/DEPENDENCY_MAP.md); [project decision log](templates/PROJECT_DECISION_LOG.md).
+
+## PM05 Change/rebaseline
+Templates: [change request](templates/CHANGE_REQUEST.md); [project decision log](templates/PROJECT_DECISION_LOG.md).
+
+## PM06 Accept/handover
+Templates: [closure and handover record](templates/CLOSURE_AND_HANDOVER.md) (acceptance evidence and handover rows).
+
+## PM07 Customer delivery
+Templates: [customer delivery pack](templates/CUSTOMER_DELIVERY_PACK.md); [RAID log](templates/RAID_LOG.md).
+
+## PM08 Portfolio
+Templates: [capacity and WIP board rules](templates/CAPACITY_AND_WIP_BOARD_RULES.md); portfolio roll-up in [weekly status report](templates/WEEKLY_STATUS_REPORT.md); [dependency map](templates/DEPENDENCY_MAP.md) function view; Executive's decision memo and log for displacement.
+
+## PM09 Close/benefits
+Templates: [closure and handover record](templates/CLOSURE_AND_HANDOVER.md); [lessons learned record](templates/LESSONS_LEARNED.md).
+
+## PM10 Incident/recover
+Templates: [RAID log](templates/RAID_LOG.md) (issue pointer to the owning incident or hold record); [lessons learned record](templates/LESSONS_LEARNED.md).

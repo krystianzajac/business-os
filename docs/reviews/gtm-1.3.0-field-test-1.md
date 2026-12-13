@@ -1,6 +1,6 @@
 # Field test 1: GTM v1.3.0 with fresh agents
 
-**One run with an invented business, not proof that the playbook works.** Run on 13 December 2026 on the released package `gtm-v1.3.0`. It changes nothing in v1.3.0. The fixes below are in v1.4.0, except the last part of row 9 (see [GAPS.md](GAPS.md)). "FF-GTM" numbers are private work-list IDs.
+**A test of GTM 1.3.0 only. It is not evidence for v1.4.0 or any later version, which has not been field-tested.** One run with an invented business, not proof that the playbook works. Run on 13 December 2026 on the released package `gtm-v1.3.0`. It changes nothing in v1.3.0. v1.4.0 takes up the fixes proposed below, except the last part of row 9 (see the [gap list](../../candidates/gtm-1.5/GAPS.md)); nobody has tested whether they work. "FF-GTM" numbers are private work-list IDs.
 
 ## What was done
 

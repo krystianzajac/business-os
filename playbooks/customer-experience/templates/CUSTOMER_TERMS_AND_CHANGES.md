@@ -24,10 +24,12 @@ Do not use it to interpret the law, decide fault or write final legal wording.
 
 ## Template
 
-### 1. Terms register
+### 1. Where terms are shown and accepted
 
-| Document and version | Customers and countries | Legally reviewed, date | Next review | Shown where | Accepted how | Owner |
-|---|---|---|---|---|---|---|
+Legal's customer terms register holds the document, version, customers, countries and review dates. Use its IDs and do not copy those columns. If a page shows another version, tell Legal and the page owner.
+
+| Legal's register ID | Version found on the page | Shown where | Accepted how | Page owner | Last checked |
+|---|---|---|---|---|---|
 
 ### 2. Journey check
 
@@ -92,7 +94,9 @@ Cancellation: as easy as joining, confirmed in writing with the end date, final 
 | What they sell, where, to whom; fit and conflicts (GTM) | |
 | Credit asked; Finance's check, limit, terms, review date | |
 | Terms accepted (version); tax and delivery details verified | |
-| Decision by Sales and Finance together; reason; told by, date | |
+| Sales recommends, with reason | |
+| Finance's check result | |
+| Decided by the person named in the authority matrix; reason; told by, date | |
 
 The owner sets the criteria for approval. The same criteria apply to everyone; refusals state what would change the answer.
 
@@ -103,8 +107,8 @@ The owner sets the criteria for approval. The same criteria apply to everyone; r
 
 ## How an agent runs it
 
-1. Build the register and walk the buying journey as a customer would, in a test account.
-2. **If prerequisites are missing.** With no legal review date or notice period, show Unknown and list it in section 8. No notice goes out and no price changes on an assumption.
+1. Fill section 1 from Legal's register and walk the buying journey as a customer would, in a test account.
+2. **If prerequisites are missing.** With no register ID, legal review date or notice period, show Unknown and list it in section 8. No notice goes out and no price changes on an assumption.
 3. Draft notices, lists and macros; get each approval; check the exclusion list twice with a person.
 4. Remind owners of reviews, renewals and warranty ends.
 5. For a damage claim, start the record and alert the owners within the same working day.

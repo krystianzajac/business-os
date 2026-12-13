@@ -44,7 +44,7 @@ The support prepares every route. Ideas wait until the owner has marked them do.
 | R8 | Case themes, help article draft | Knowledge owner publishes; Product decides | Counts, and the version the article covers | cases, help-articles, incidents |
 | R9 | Closing check and survey request | Confirms the outcome and closes | Outcome proved, not only a sent reply | cases, incidents |
 | R10 | Service report, random quality sample with draft scores, launch readiness | Gives the final score; approves service levels | Sample really random; figures recalculated | cases, help-articles, documents |
-| R11 | Terms register, notice draft, damage claim record | Legal, CX, GTM and Finance approve; a person sends | Every approval for that kind of notice; no view on fault | documents, entitlements, cases |
+| R11 | Where terms are shown and accepted, notice draft, damage claim record | Legal, CX, GTM and Finance approve; a person sends | Every approval for that kind of notice; no view on fault | documents, entitlements, cases |
 
 ## Access and limits
 

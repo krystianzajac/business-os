@@ -39,10 +39,11 @@ cases.push(["S30 firm unexpired promise",promise(c,5),true],["S30 expired reserv
 ["S32 marketing held while contact unresolved",chase({purpose:"marketing",contactUnresolved:true,relationshipOwnerSlot:true}),false],["S32 essential notice qualified",chase({purpose:"essential",contactUnresolved:true,qualifiedAuthority:true}),true],
 ["S33 cumulative over baseline",portfolio({cumulative:12,approvedBaseline:10}),"executive_decision"],["S33 in mandate proceeds",portfolio({cumulative:9,approvedBaseline:10}),"proceed"],["S33 unknown coverage",portfolio({coverageUnknown:true,cumulative:1,approvedBaseline:10}),"unknown"]);
 // Customer delivery route: synthetic gates only.
-const start=x=>["suitable","permits","customerReady","acceptanceAgreed","peopleReady","contactsTested"].every(k=>x[k]===true);
-const s0={suitable:true,permits:true,customerReady:true,acceptanceAgreed:true,peopleReady:true,contactsTested:true};
-const share=v=>v.tested===true&&v.relationshipOwner===true&&!v.fields.some(f=>["margin","cost","other_customer","internal_note"].includes(f));
-cases.push(["CD1 all start gates met",start(s0),true],["CD2 customer not ready blocks travel",start({...s0,customerReady:false}),false],["CD3 unknown gate blocks",start({...s0,permits:undefined}),false],
-["CD4 tested view shared",share({tested:true,relationshipOwner:true,fields:["milestones"]}),true],["CD5 view with margin refused",share({tested:true,relationshipOwner:true,fields:["milestones","margin"]}),false],["CD6 untested view refused",share({relationshipOwner:true,fields:["milestones"]}),false]);
+const start=x=>["suitable","permits","customerReady","acceptanceAgreed","peopleReady","contactsTested","payClausesConfirmed"].every(k=>x[k]===true)&&(x.overseas===false||(x.overseas===true&&x.functionCheckPlanned===true&&x.engineeringCover===true));
+const s0={suitable:true,permits:true,customerReady:true,acceptanceAgreed:true,peopleReady:true,contactsTested:true,payClausesConfirmed:true,overseas:false};
+const VIEW={customer:["own_milestones","own_actions","open_decisions","accepted_evidence"],partner:["own_packages","site_facts","safety"]};
+const share=v=>v.tested===true&&v.relationshipOwner===true&&!!VIEW[v.viewer]&&v.fields.every(f=>VIEW[v.viewer].includes(f));
+cases.push(["CD1 all start gates met",start(s0),true],["CD2 customer not ready blocks travel",start({...s0,customerReady:false}),false],["CD3 any unknown gate blocks, overseas needs function check and cover",Object.keys(s0).some(k=>start({...s0,[k]:undefined}))||start({...s0,overseas:true})||!start({...s0,overseas:true,functionCheckPlanned:true,engineeringCover:true}),false],
+["CD4 tested view shared",share({viewer:"customer",tested:true,relationshipOwner:true,fields:["own_milestones"]}),true],["CD5 view with any field not on the viewer's list refused",["margin","contract_value","own_milestones","new_field"].some(f=>share({viewer:"partner",tested:true,relationshipOwner:true,fields:["site_facts",f]})),false],["CD6 untested view refused",share({viewer:"customer",relationshipOwner:true,fields:["own_milestones"]}),false]);
 for(const [id,a,e] of cases)if(a!==e)throw Error(id+": "+a+" expected "+e);return cases.length;}
 if(typeof module!=="undefined"&&require.main===module)console.log(run()+" synthetic POLICY_MODEL cases passed");

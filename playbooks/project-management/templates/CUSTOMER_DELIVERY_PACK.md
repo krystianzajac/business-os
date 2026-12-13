@@ -33,6 +33,7 @@ Do not use it for internal projects, to send anything to a customer without the 
 | Customer declared the site or data ready before people travel | Operations or customer record | | |
 | Acceptance evidence agreed: which photos, tests or sign-off | Contract and specification | | |
 | Delivery people passed section 6 | People, Operations | | |
+| Section 5: emergency contacts tested, and Legal confirmed who pays | This pack | Relationship owner, Legal | |
 | Overseas: function check after installation and engineering cover reserved | Operations, Engineering | | |
 
 A gate not met blocks that work only. The customer hears early, from the relationship owner.
@@ -45,7 +46,7 @@ A gate not met blocks that work only. The customer hears early, from the relatio
 | Delivery partner | Own work packages, site facts needed, safety information | Customer contract value, other partners | |
 | Internal team | Full project | Restricted people and legal records | |
 
-Test each view with a test account before sharing it. Remove access at closure.
+A view shows only the fields on its "Sees" list; a new field stays hidden until it is added there on purpose. Test each view with a test account before sharing it. Remove access at closure.
 
 ### 3. Project measures
 
@@ -57,6 +58,8 @@ Test each view with a test account before sharing it. Remove access at closure.
 | Changes: number, days, cost | From change requests | | |
 | Problems after handover, first 30 days | Count by cause | | |
 | Cost against budget | Finance figure only, internal | | |
+
+If the bottom number is 0, write NO DATA and show both counts.
 
 ### 4. Customer report
 
@@ -78,6 +81,8 @@ It can be drafted automatically from the board on the agreed day. A person check
 | Is property, data or supply to the customer at risk? | Stop the affected work; call the customer's named contact and our incident owner | Next |
 | Would carrying on make it worse or hide evidence? | Stop; take photos; call the delivery lead | Next |
 | Does the fix change scope, cost, date or safety? | Hold; [change request](CHANGE_REQUEST.md) | Delivery lead decides, log it |
+
+Nothing here limits a right to stop work that people already have by law, contract or site rules.
 
 | Contact | Name held in the private copy | Phone tested on | Deputy | Hours |
 |---|---|---|---|---|

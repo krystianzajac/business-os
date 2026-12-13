@@ -5,6 +5,7 @@ Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_preflight.py'
 from __future__ import annotations
 
 import copy
+import datetime
 import json
 import subprocess
 import sys
@@ -17,10 +18,14 @@ FOLDER = ROOT / "playbooks" / "gtm"
 SCRIPT = FOLDER / "VALIDATION" / "check_preflight.py"
 REACH = {"explains": "not reached", "stop_test": "No reply from 100 verified buyers", "smallest_activity": 100, "counts": "verified contacts", "review": "2030-04-01"}
 VALUE = {"explains": "not valued", "stop_test": "No order after 10 conversations", "smallest_activity": 10, "counts": "conversations", "review": "2030-04-01"}
+TODAY = datetime.date.today()
+COSTS = [{"cost": c, "amount": a, "source": "closed month"} for c, a in (("goods or service", 9000), ("delivery", 2000), ("payment fees", 600), ("returns", 400))]
 PLANS = {
     "claim": {"text": "Every user sees the report.", "absolute_words_checked": [{"word": "every", "plans": ["all"], "settings": ["all"], "holds": True}]},
     "outbound_test": {"explanations": [REACH, VALUE], "commitment": "order"},
     "paid": {"spend": 100, "condition": "10 paying customers", "condition_met": True},
+    "ad_brake": {"finance_sales": 20000, "costs": COSTS, "good_until": (TODAY + datetime.timedelta(days=20)).isoformat(), "profit_floor_percent": "10",
+                 "net_sales": 20000, "ad_spend": 4000, "previous_net_sales": 15000, "previous_ad_spend": 3000},
     "replace_copy": {"stage": "close", "preview_approved_by": "owner", "waived_in_writing_by": "", "approved_copy": "page-v3.html", "saved_copy": "page-v2.html", "live_matches_approved_copy": True},
     "public_action": {"action": "comment", "expected_account": "Example Ltd", "account_on_screen": "Example Ltd", "seconds_before": 5},
     "comments": {"comments": [{"theme": "pricing", "at": "2030-03-15T09:00"}, {"theme": "pricing", "at": "2030-03-15T12:00"}, {"theme": "hiring", "at": "2030-03-15T09:10"}]},
@@ -75,6 +80,46 @@ class Preflight(unittest.TestCase):
         self.refused("spend nothing", "paid", condition_met=False)
         self.passes("paid", spend=0, condition_met=False)
         self.passes("paid", condition="", condition_met=False)
+
+    def frozen(self, why, **fields):
+        code, out = self.run_it("ad_brake", {**copy.deepcopy(PLANS["ad_brake"]), **fields})
+        self.assertEqual(code, 1, out)
+        self.assertIn("freeze: ", out)
+        self.assertIn(why, out)
+        self.assertNotRegex(out, r"\d")                         # a freeze shows no figure
+
+    def test_the_brake_freezes_on_margins_that_are_out_of_date(self):
+        for day in ((TODAY - datetime.timedelta(days=2)).isoformat(), "", "soon"):
+            self.frozen("out of date", good_until=day)
+        self.frozen("profit floor", profit_floor_percent="")
+        for field in ("finance_sales", "ad_spend"):
+            self.frozen("to measure", **{field: 0})
+
+    def test_the_brake_freezes_when_a_cost_is_missing(self):
+        for i, row in enumerate(COSTS):
+            others = COSTS[:i] + COSTS[i + 1:]
+            self.frozen(row["cost"], costs=others)
+            self.frozen(row["cost"], costs=[*others, {**row, "source": " "}])
+            self.frozen(row["cost"], costs=[*COSTS, row])
+        self.frozen("packing", costs=[*COSTS, {"cost": "packing", "amount": 0, "source": ""}])
+        self.passes("ad_brake", costs=[*COSTS[:3], {"cost": "returns", "amount": 0, "source": "Finance: no returns on this service"}])
+
+    def test_the_brake_compares_the_total_and_the_last_extra_spend(self):
+        """The worked example in MEASUREMENT.md: 4.40 in total is enough, and 2.00 for the last 1,000 is not."""
+        example = {"net_sales": 22000, "ad_spend": 5000, "previous_net_sales": 20000, "previous_ad_spend": 4000}
+        self.refused("the last extra spend brought 2.00 in sales for each 1 spent, and 3.33 is needed", "ad_brake", **example)
+        self.assertNotIn("the total", self.run_it("ad_brake", {**PLANS["ad_brake"], **example})[1])
+        self.refused("the total brought 3.00", "ad_brake", net_sales=12000, previous_net_sales=12000, previous_ad_spend=4000)
+        self.passes("ad_brake", net_sales=10000, ad_spend=3000, previous_net_sales=10000, previous_ad_spend=3000)     # exactly 3.33
+        self.refused("the total", "ad_brake", net_sales=9999, ad_spend=3000, previous_net_sales=9999, previous_ad_spend=3000)
+        for before in (4000, 5000):                             # spend did not rise, and sales fell: only the total counts
+            self.passes("ad_brake", previous_net_sales=24000, previous_ad_spend=before)
+        self.refused("does not cover the profit floor", "ad_brake", profit_floor_percent="40")
+        text = (FOLDER / "OPERATIONS" / "MEASUREMENT.md").read_text(encoding="utf-8")
+        for words in ("8,000 / 20,000 = 40%", "1 / 0.30 = 3.33", "| Sales per 1 spent | 5.00 | 4.40 | 2.00 |", "| Left after advertising, at 40% | 4,000 | 3,800 | -200 |"):
+            self.assertIn(words, text)
+        margin = 1 - sum(c["amount"] for c in COSTS) / 20000
+        self.assertEqual([round(s * margin - a) for s, a in ((20000, 4000), (22000, 5000), (2000, 1000))], [4000, 3800, -200])
 
     def test_replaced_copy_needs_an_owner_preview_and_a_way_back(self):
         self.refused("preview", "replace_copy", preview_approved_by="")
@@ -133,7 +178,7 @@ class Preflight(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_the_page_covers_the_items_and_states_the_limits(self):
         text = (FOLDER / "OPERATIONS" / "ROUTE_ADDITIONS.md").read_text(encoding="utf-8")
-        routes = {"outbound_test": "outbound", "public_action": "organic-social", "comments": "organic-social", "paid": "paid-campaign",
+        routes = {"outbound_test": "outbound", "public_action": "organic-social", "comments": "organic-social", "paid": "paid-campaign", "ad_brake": "paid-campaign",
                   "replace_copy": "website-search", "video": "creative-video"}
         for kind, route in routes.items():
             self.assertIn("`%s`: " % kind, text)

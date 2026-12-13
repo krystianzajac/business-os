@@ -13,6 +13,7 @@ Plan costed test; verify creative, platform targeting and landing page; reserve 
 
 - **Search groups.** Give each one intent and one theme from the intent map (TEMPLATES/SEO_AND_AI_SEARCH_BRIEF.md), with matching ad text and the brief's naming pattern. List excluded searches before launch; update them from real searches at each review.
 - **Cost ceiling.** Highest cost per primary outcome, and the spend after which it is read: *owner decides*. Until then, hold the launch. Above it, pause and report.
+- **Advertising brake.** Before any increase, and weekly, run `ad_brake` in OPERATIONS/ROUTE_ADDITIONS.md and follow "Advertising brake" in OPERATIONS/MEASUREMENT.md. Out-of-date margins or a missing cost freeze every increase.
 - **Variants.** Swap only approved variants, at the point set in the brief. When none is left, pause and ask; never write a new one.
 
 Before this route acts, run the preflight check `paid` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).

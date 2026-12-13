@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks one plan before its route starts: check_preflight.py KIND PLAN.json
 
-KIND is claim, outbound_test, paid, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
+KIND is claim, outbound_test, paid, ad_brake, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
 Exit 0: nothing found. 1: refused, one line for each reason. 2: an input is not usable, which is never a pass.
 It only reads, it approves nothing, and every other check in this playbook still applies.
 """
@@ -9,13 +9,17 @@ import datetime
 import json
 import re
 import sys
+from fractions import Fraction
 
 ABSOLUTE = re.compile(r'\b(every|everyone|always|never|all|any|only|none)\b', re.I)
 LONGEST_SECONDS = 60
+COSTS = ('goods or service', 'delivery', 'payment fees', 'returns')
 FIELDS = {
     'claim': {'text': str, 'absolute_words_checked': [{'word': str, 'plans': list, 'settings': list, 'holds': bool}]},
     'outbound_test': {'explanations': [{'explains': str, 'stop_test': str, 'smallest_activity': int, 'counts': str, 'review': str}], 'commitment': str},
     'paid': {'spend': int, 'condition': str, 'condition_met': bool},
+    'ad_brake': {'finance_sales': int, 'costs': [{'cost': str, 'amount': int, 'source': str}], 'good_until': str, 'profit_floor_percent': str,
+                 'net_sales': int, 'ad_spend': int, 'previous_net_sales': int, 'previous_ad_spend': int},
     'replace_copy': {'stage': str, 'preview_approved_by': str, 'waived_in_writing_by': str, 'approved_copy': str, 'saved_copy': str, 'live_matches_approved_copy': bool},
     'public_action': {'action': str, 'expected_account': str, 'account_on_screen': str, 'seconds_before': int},
     'comments': {'comments': [{'theme': str, 'at': str}]},
@@ -81,6 +85,32 @@ def paid(p):
         yield 'the owner\'s condition is not met, so spend nothing: %s' % p['condition']
 
 
+def ad_brake(p):
+    """With an input missing or out of date it freezes and shows no figure: a wrong number is worse than none."""
+    frozen, names = [], [c['cost'] for c in p['costs']]
+    for cost in dict.fromkeys([*COSTS, *names]):
+        if names.count(cost) != 1 or not all(c['source'].strip() for c in p['costs'] if c['cost'] == cost):
+            frozen.append('%s needs one amount with its source from Finance' % cost)
+    good_until = date(p['good_until'])
+    if good_until is None or good_until < datetime.date.today():
+        frozen.append('the margin figures are out of date, or have no last day')
+    if not re.fullmatch(r'\d{1,2}(\.\d+)?', p['profit_floor_percent']):
+        frozen.append('the owner has not set the profit floor')
+    if not p['finance_sales'] or not p['ad_spend']:
+        frozen.append('there are no sales or no advertising spend to measure')
+    if frozen:
+        yield from ('freeze: ' + f for f in frozen)
+        return
+    left = 1 - Fraction(sum(c['amount'] for c in p['costs']), p['finance_sales']) - Fraction(p['profit_floor_percent']) / 100
+    if left <= 0:
+        yield 'the margin does not cover the profit floor, so no advertising can'
+        return
+    for what, sales, spend in (('the total', p['net_sales'], p['ad_spend']),
+                               ('the last extra spend', p['net_sales'] - p['previous_net_sales'], p['ad_spend'] - p['previous_ad_spend'])):
+        if spend > 0 and sales * left < spend:
+            yield '%s brought %.2f in sales for each 1 spent, and %.2f is needed: no increase' % (what, sales / spend, 1 / left)
+
+
 def replace_copy(p):
     if not p['preview_approved_by'].strip() and not p['waived_in_writing_by'].strip():
         yield 'the owner has neither approved a preview nor waived it in writing'
@@ -129,7 +159,7 @@ def video(p):
         yield 'this version holds changes nobody asked for: %d' % p['unexplained_changes']
 
 
-CHECKS = {'claim': claim, 'outbound_test': outbound_test, 'paid': paid, 'replace_copy': replace_copy,
+CHECKS = {'claim': claim, 'outbound_test': outbound_test, 'paid': paid, 'ad_brake': ad_brake, 'replace_copy': replace_copy,
           'public_action': public_action, 'comments': comments, 'video': video}
 
 

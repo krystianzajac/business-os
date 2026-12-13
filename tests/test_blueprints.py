@@ -686,18 +686,22 @@ class SecurityFloor(Examples):
                 self.weaken(lambda d: d["spec"]["memory"]["read"].append(scope))
                 self.assertRejected("floor:", scope)
 
-    def test_a_parent_scope_cannot_reach_protected_findings(self):
-        self.weaken(lambda d: (d["spec"]["memory"]["read"].append("finance"), d["spec"]["memory"]["write"].append("finance.protected-reviews")))
-        self.assertRejected("floor:", "'finance'")
-
-    def test_a_parent_scope_in_another_blueprint_cannot_reach_them_either(self):
+    def test_a_whole_team_read_is_refused_for_one_agent_checked_alone(self):
+        """No reviewer is in the set: validate, render and manifest must refuse it without knowing who writes findings."""
         self.weaken(lambda d: d["spec"]["memory"]["read"].append("finance"))
-        self.assertEqual(self.errors(), [])
-        reviewer = self.doc(BP)
-        reviewer["metadata"]["name"] = "finance-reviewer"
-        reviewer["spec"]["memory"] = {"read": [], "write": ["finance.protected-reviews"], "retentionDays": 90}
-        self.put("finance-reviewer.blueprint.json", reviewer)
         self.assertRejected("floor: Blueprint finance-operations", "'finance'")
+        for fn in (lambda: blueprint.render(self.files()), lambda: blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp)):
+            with self.assertRaises(ValueError) as cm:
+                fn()
+            self.assertIn("floor:", str(cm.exception))
+
+    def test_protected_findings_have_one_place_so_no_wider_named_scope_can_reach_them(self):
+        good = self.doc(BP)
+        for scope in ("protected-reviews", "finance.audit.protected-reviews", "finance.protected-reviews.open", "protected-reviews.finance"):
+            with self.subTest(scope=scope):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["memory"]["write"].append(scope))
+                self.assertRejected("floor:", scope)
 
     def test_writing_protected_findings_is_allowed(self):
         self.weaken(lambda d: d["spec"]["memory"]["write"].append("finance.protected-reviews"))

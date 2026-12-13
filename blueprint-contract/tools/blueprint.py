@@ -78,7 +78,7 @@ TEST_ENDPOINT = "test://"  # reserved: the only kind of endpoint the test connec
 # the other minimum controls: default deny, a required journal, approved-only memory and no live state in the image.
 FLOOR_TESTS = {"policy-deny", "cross-boundary-deny", "credential-fallback-refused", "revoked-grant", "restore", "duplicate-effect", "injected-instruction"}
 FLOOR_LIMITS = {"concurrency": 2, "runMinutes": 60, "runsPerDay": None}  # the highest value allowed; None: any, but it must be stated
-PROTECTED = "protected-reviews"  # a memory scope holding this part is written by a reviewer and read by people only
+PROTECTED = "protected-reviews"  # <team>.protected-reviews is written by a reviewer and read by people only
 
 
 # --------------------------------------------------------------------------
@@ -413,11 +413,14 @@ def load_set(files, validator=None):
 
 def security_floor() -> dict:
     """The floor as data, recorded in every release manifest."""
-    return {"tests": sorted(FLOOR_TESTS), "limits": dict(FLOOR_LIMITS), "neverRead": PROTECTED}
+    return {"tests": sorted(FLOOR_TESTS), "limits": dict(FLOOR_LIMITS), "neverRead": f"<team>.{PROTECTED}", "wholeTeamRead": False}
 
 
-def check_floor(ds: DocSet, bp) -> list:
-    """A Blueprint may tighten the floor, never loosen it. There is no override."""
+def check_floor(bp) -> list:
+    """A Blueprint may tighten the floor, never loosen it. There is no override.
+
+    Each rule is decided from this one document, so an agent validated or rendered alone gets the same answer as in its team.
+    """
     errs, s, name = [], bp["spec"], bp["metadata"]["name"]
     missing = sorted(FLOOR_TESTS - set(s["tests"]))
     if missing:
@@ -427,16 +430,20 @@ def check_floor(ds: DocSet, bp) -> list:
             errs.append(f"floor: Blueprint {name}: states no limit for {key}")
         elif highest is not None and s["limits"][key] > highest:
             errs.append(f"floor: Blueprint {name}: {key} {s['limits'][key]} is above the floor's {highest}")
-    # Protected findings, wherever a Blueprint in the set writes them, and every parent scope that would reach them.
-    protected = {w for b in ds.by_kind["Blueprint"].values() for w in b["spec"]["memory"]["write"] if PROTECTED in w.split(".")}
+    # Protected findings live only at <team>.protected-reviews, so the one wider scope that could reach them is the bare team name.
+    for w in s["memory"]["write"]:
+        if PROTECTED in w.split(".") and w.split(".")[1:] != [PROTECTED]:
+            errs.append(f"floor: Blueprint {name}: memory write {w!r} must be <team>.{PROTECTED}, or a wider read could reach it unseen")
     for r in s["memory"]["read"]:
-        if PROTECTED in r.split(".") or any(w.startswith(r + ".") for w in protected):
+        if PROTECTED in r.split("."):
             errs.append(f"floor: Blueprint {name}: memory read {r!r} reaches protected findings, which only people read")
+        elif "." not in r:
+            errs.append(f"floor: Blueprint {name}: memory read {r!r} covers a whole team, so it could reach protected findings; name each scope")
     return errs
 
 
 def check_blueprint(ds: DocSet, bp) -> list:
-    errs, s, name = check_floor(ds, bp), bp["spec"], bp["metadata"]["name"]
+    errs, s, name = check_floor(bp), bp["spec"], bp["metadata"]["name"]
     bname, _, bver = s["baseRef"].partition("@")
     base = ds.get("Base", bname)
     if base is None or base["metadata"]["version"] != bver:

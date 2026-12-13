@@ -37,11 +37,11 @@ A Blueprint may be stricter than these controls, never looser. `validate`, `rend
 | State | `journal` is `required`; `memory` is `approved-only` or `none`; no live state in the image |
 | Required tests | `policy-deny`, `cross-boundary-deny`, `credential-fallback-refused`, `revoked-grant`, `restore`, `duplicate-effect`, `injected-instruction` |
 | Run limits | `concurrency` at most 2; `runMinutes` at most 60; `runsPerDay` stated, with no maximum beyond the schema's |
-| Protected findings | No agent reads a memory scope with the part `protected-reviews`, or a parent of one that a Blueprint in the same set writes. A reviewer may write one; people read it |
+| Protected findings | They live only at `<team>.protected-reviews`. A reviewer may write there; no agent reads it, and people do. No agent reads a whole team's memory (a scope with one part, such as `finance`), because that would include them |
 
 The two maximums are the highest that any example or draft Blueprint used when the floor was written. They are not measured needs. The floor sets none for `runsPerDay` because there is no field evidence for one yet.
 
-The tool checks what a Blueprint declares. It does not check that a required test has been run or passed, or that the runtime enforces a limit. Validate the Blueprints of one department together, or a parent scope in one file cannot be compared with a protected scope in another.
+The tool checks what a Blueprint declares. It does not check that a required test has been run or passed, or that the runtime enforces a limit. Each rule is decided from one Blueprint alone, so an agent that is validated or rendered without its team gets the same answer. The protection depends on the name: findings written to a scope with another name are not protected.
 
 ## What never goes in
 
@@ -148,7 +148,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 ### 0.1.0-rc.3, not released
 
 - Adds the security floor: required tests, run limits and protected findings.
-- **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit or reads protected findings is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
+- **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit, reads protected findings or a whole team's memory, or writes protected findings anywhere but `<team>.protected-reviews` is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
 - A release manifest records the floor it was checked against, under `validatedWith`.
 - **To go back,** use rc.2. A Blueprint that meets the floor is also valid there.
 

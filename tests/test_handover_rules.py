@@ -30,8 +30,8 @@ def commands(text: str) -> list[tuple[list[str], str, tuple[str, ...]]]:
     """(--to duties, --deputy, --about) of each command. One that only changes --about keeps the last --to and --deputy."""
     found, to, deputy = [], [], ""
     for c in re.findall(r"`(?:handover\.py )?(--[^`]+)`", text):
-        if c.startswith("--to "):
-            to = c.split(" --")[0].split()[1:]
+        if "--to " in c:
+            to = c.split("--to ")[1].split(" --")[0].split()
             deputy = (re.search(r"--deputy ([a-z-]+)", c) or ["", ""])[1]
         about = re.search(r"--about ([a-z:-]+(?: [a-z][a-z:-]*)*)", c)
         if about:
@@ -54,7 +54,7 @@ def route(to: list[str], deputy: str, about: tuple[str, ...], person: dict[str, 
         text = "Urgent: unreviewed warning\nSource: a record\nWhat it says: something\nNot known: the rest"
         draft = {"id": "D-1", "title": "", "content": text, "sha256": hashlib.sha256(text.encode()).hexdigest()}
         config = {"instance": {"company": "example"}, "company": {"accountable": [{"duty": d, "personRef": f"person://example/{p}"} for d, p in person.items()]}}
-        real = tool.prepare(draft, config, argparse.Namespace(item="T-1", to=to, deputy=deputy, about=list(about), private_notes=None), [])
+        real = tool.prepare(draft, config, argparse.Namespace(item="T-1", kind="urgent", to=to, deputy=deputy, about=list(about), private_notes=None), [])
         short = [p.rpartition("/")[2] for p in real["to"]], real["deputy"] and real["deputy"].rpartition("/")[2]
         assert short == (gets, after), (short, gets, after)
     return gets, after

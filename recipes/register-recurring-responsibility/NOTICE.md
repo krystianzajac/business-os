@@ -1,6 +1,6 @@
 # Notice
 
-Recipe register-recurring-responsibility v0.2.0-rc.1 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Recipe register-recurring-responsibility v0.2.0-rc.2 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 Source: https://github.com/krystianzajac/business-os, folder `recipes/register-recurring-responsibility`. Candidate: not released, no release tag. Name the commit you copied from.
 

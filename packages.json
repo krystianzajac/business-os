@@ -202,7 +202,7 @@
     {
       "id": "register-recurring-responsibility",
       "type": "recipe",
-      "version": "0.2.0-rc.1",
+      "version": "0.2.0-rc.2",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/register-recurring-responsibility",

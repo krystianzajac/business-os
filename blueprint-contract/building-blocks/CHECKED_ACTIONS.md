@@ -22,11 +22,13 @@ A named person can `list` held operations, `resolve` one with evidence, and `all
 
 1. Check the credential, and that the slot is reserved.
 2. Ask the gate: limits, live state, test pass, protection and halt, all read afresh.
-3. Write a claim to disk: operation ID, attempt, target and payload hash.
+3. **Claim or read, in one step that nothing can interrupt.** If the run and slot have no claim, write one to disk: a new operation ID, attempt, target and payload hash. If they have one, read it and create nothing. A claim is never deleted or given a new operation ID, also after a restart.
+   - Only the caller that wrote the claim goes on to step 4.
+   - Any other caller with the same target and payload hash gets the recorded result, or `held` if there is none yet. With a different target or hash, it is refused.
 4. Check the halt again, then send to the connector with the operation ID.
 5. Write the outcome, then the receipt.
 
-If it stops between 3 and 5, the result is unknown and the operation is **held**. It is never sent again automatically. A person may allow a retry only after the connector confirms that the earlier attempt can no longer land.
+If it stops between 3 and 5, the result is unknown and the operation is **held**. It is never sent again automatically. A person may allow a retry only after the connector has closed the earlier attempt for good, in one step (`fence` in the [test connector](TEST_CONNECTOR.md)). A lookup that finds nothing is not enough. The retry keeps the operation ID, target and payload hash, and gets a new attempt number.
 
 ## The receipt
 
@@ -60,6 +62,8 @@ The gate, its evidence publisher, the shared contract for live state and test pa
 
 - [ ] Finance's gate tests pass unchanged on the extracted copy.
 - [ ] With the test connector, a crash at each step leaves at most one effect, and every unknown result is held.
-- [ ] The same slot with a different target or payload is refused.
+- [ ] Many callers use the same run and slot at the same moment, also from separate processes: there is one claim, one operation ID and at most one effect.
+- [ ] The same slot with a different target or payload is refused, also when both arrive at the same moment and after a restart.
+- [ ] A held operation cannot be retried after a lookup that finds nothing, only after its attempt is closed.
 - [ ] A halt set between steps 2 and 4 stops the send.
 - [ ] An altered receipt fails the check.

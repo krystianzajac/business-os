@@ -20,9 +20,9 @@ The role comes from the endpoint and credential, never from the request. The Blu
 | Guarantee | State |
 |---|---|
 | No credential, a wrong one or another role's is refused and logged | Proven offline |
-| Every call that returns an answer asks the gate first; a refusal never reaches the records | Proven offline |
+| Every supported call (start, ping, tool list and tool call) asks the gate first; a refusal never reaches the records. An unsupported call gets an error without asking the gate, and never reaches the records | Proven offline |
 | Only the five read tools are listed or callable | Proven offline |
-| If the log line cannot be written, the answer is withheld | Proven offline |
+| If the log line for a tool call cannot be written, its answer is withheld. A successful start, ping or tool list is not logged | Proven offline |
 | A role cannot read another role's set | Proven offline against a stand-in memory engine. The real engine's own lock needs a live check |
 | Nothing a role writes becomes memory until a person approves those exact bytes | Missing |
 | A corrected or deleted fact does not come back through search, an index, an export or a restore | Missing |

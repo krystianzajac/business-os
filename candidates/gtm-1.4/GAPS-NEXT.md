@@ -136,6 +136,8 @@ Lessons from adopters, restated in general terms. Same rules as above: this is a
 
 **Drafted so far:** FF-GTM-01, 03, 04 and 05 in [REVIEW_AND_APPROVALS.md](REVIEW_AND_APPROVALS.md), and FF-GTM-06 to 13 in [LIVE_TEAM.md](LIVE_TEAM.md). Each page says what its check covers and what it cannot see.
 
+FF-GTM-29 to 37 come from [field test 1](FIELD_TEST_1.md), a run of the released v1.3.0 with fresh agents and an invented business.
+
 | ID | What 1.4 adds | Place | Check in 1.4 |
 |---|---|---|---|
 | FF-GTM-01 | Claims match the approved register's wording, qualifier included, and the hand-off names the register revision. An automatic comparison runs before any review | SECURITY/CLAIMS_AND_BRAND, CORE_RULES rule 5 | A paraphrased claim fails until the register itself changes |
@@ -166,6 +168,15 @@ Lessons from adopters, restated in general terms. Same rules as above: this is a
 | FF-GTM-26 | Where no separate person counts results, a routine or another reviewer reads the raw records, and the method is stated | OPERATIONS/QUALITY_AND_LEARNING | The author's own count alone is refused |
 | FF-GTM-27 | Video: a dated licence record for each piece of footage, a scan of the frames for text nobody intended, and proof that a new version changed only what was asked | ROUTES/creative-video | A version with one unexplained change, or footage with no licence record, is incomplete |
 | FF-GTM-28 | A candidate template is pinned again only after someone who did not write it has read the change; otherwise the pin is labelled unreviewed | Candidate README, release notes | A new pin with neither a reviewer nor the label is refused |
+| FF-GTM-29 | Outbound: without the strategy approval and channel matrix, no message copy is drafted, only the decision request. Says so in one place, so that the rule on internal drafting no longer seems to allow it | TEMPLATES/OUTBOUND_SEQUENCES, TEMPLATES/README | A draft sequence with no approval reference fails draft quality |
+| FF-GTM-30 | Every section of a template is present or says why not, and each output ends with its checklist filled in | Every template | A draft that leaves out a section without a reason fails |
+| FF-GTM-31 | Claim wording is read inside a real sentence before it is approved | SECURITY/CLAIMS_AND_BRAND | Approved wording that reads as an order goes back to the register |
+| FF-GTM-32 | The opt-out word cannot be the answer to a question in the same message | TEMPLATES/OUTBOUND_SEQUENCES | "Reply no" after a yes or no question fails |
+| FF-GTM-33 | Steps fall on their owner's working days, and a review date falls after the last step it reviews | TEMPLATES/OUTBOUND_SEQUENCES, CAMPAIGN_BRIEF | A decision to continue dated before the batch ends fails |
+| FF-GTM-34 | An expired, blocked or corrected claim starts a sweep of copy already in use, with an owner and a date | TEMPLATES/CAMPAIGN_BRIEF | A brief that only avoids the claim in new copy is incomplete |
+| FF-GTM-35 | Outbound has fields for how long prospects' data is kept and who answers access and erasure requests | TEMPLATES/OUTBOUND_SEQUENCES | A sequence with either field blank fails draft quality |
+| FF-GTM-36 | A short path for a firm of one to five people: how it meets each adoption step. Independent review stays mandatory: name an outside reviewer, or state the limitation and stay read-only, draft-only or human-executed, as the released runbook says | START_HERE, OPERATIONS/DEPLOYMENT_RUNBOOK | A two-person firm can name each step and its independent reviewer; with no reviewer, no route runs unattended |
+| FF-GTM-37 | A template that names another playbook's template says where to find it and what to do without it | TEMPLATES/PRICING_AND_PACKAGING, README | No template names a file that the reader cannot find |
 
 **Waiting for the owner, not planned for 1.4 until decided:** a supervised rung for teams with no control plane, where a person approves every consequential action and accepts the remaining risks in writing; a stable line for adopters, separate from candidates; which recipes are checked and released first.
 

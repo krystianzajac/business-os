@@ -21,6 +21,9 @@ ROWS = {'claims': {'id': str, 'sentence': str}, 'renders': {'form': str, 'artifa
 CONDITION = {'text': str, 'confirmed_by': str, 'confirmed_sha256': str}
 ENTRY = {'id': str, 'status': str, 'wording': str, 'qualifier': str, 'expires': str, 'surfaces': list}
 
+# One spelling for each actor, so that comparing two roles compares two actors: plain lower-case letters, digits and separators.
+ACTOR = re.compile(r'[a-z0-9]+(?:[._:@/-][a-z0-9]+)*')
+
 
 def shape(row, fields, where):
     if not isinstance(row, dict) or set(row) != set(fields) or any(type(row[k]) is not t for k, t in fields.items()):
@@ -36,13 +39,17 @@ def load(handoff, register):
     for review in handoff['reviews']:
         for condition in review['conditions']:
             shape(condition, CONDITION, 'conditions')
+    confirmed = [c['confirmed_by'] for r in handoff['reviews'] for c in r['conditions'] if c['confirmed_by']]
+    for name in [handoff['author']] + [r['by'] for f in ('reviews', 'approvals') for r in handoff[f]] + [r['seen_by'] for r in handoff['renders']] + confirmed:
+        if not ACTOR.fullmatch(name):
+            raise ValueError('%r is not an actor ID such as person:a.b or agent:writer' % name)
     shape(register, {'revision': str, 'claims': list}, 'the register')
     for entry in register['claims']:
         shape(entry, ENTRY, 'a register entry')
         datetime.date.fromisoformat(entry['expires'])
     entries = {e['id']: e for e in register['claims']}
-    if len(entries) != len(register['claims']) or not handoff['author'].strip():
-        raise ValueError('a claim ID is used twice, or the author is blank')
+    if len(entries) != len(register['claims']):
+        raise ValueError('a claim ID is used twice')
     return entries
 
 
@@ -68,15 +75,23 @@ def claims(h, register, entries, draft, today):
             yield name + 'it is not a whole sentence of the draft'
 
 
+def checks_passed(reviews, sha):
+    """The latest checks of that version decide; an earlier pass is history."""
+    verdicts = [r['verdict'] for r in reviews if r['kind'] == 'checks' and r['artifact_sha256'] == sha]
+    return bool(verdicts) and verdicts[-1] == 'PASS'
+
+
 def challenged(h):
     sha = h['artifact_sha256']
-    found = [(n, r) for n, r in enumerate(h['reviews']) if r['kind'] == 'challenge' and r['by'].strip() and r['by'] != h['author']]
+    found = [(n, r) for n, r in enumerate(h['reviews']) if r['kind'] == 'challenge' and r['by'] != h['author']]
     if not found:
         yield 'no independent challenge: the author cannot challenge their own work'
         return
     n, last = found[-1]
-    if not any(r['kind'] == 'checks' and r['verdict'] == 'PASS' and r['artifact_sha256'] == last['artifact_sha256'] for r in h['reviews'][:n]):
+    if not checks_passed(h['reviews'][:n], last['artifact_sha256']):
         yield 'the challenge ran before the checks passed on that version'
+    if not checks_passed(h['reviews'], sha):
+        yield 'the latest checks of this version are missing or did not pass'
     if last['verdict'] == 'PASS_WITH_CONDITIONS':
         if not last['conditions']:
             yield 'the challenge is PASS_WITH_CONDITIONS but lists no condition'
@@ -96,7 +111,7 @@ def check(step, h, register, entries, draft, today):
     if hashlib.sha256(draft).hexdigest() != sha:
         yield 'the draft is not the version in the hand-off'
     yield from claims(h, register, entries, draft.decode('utf-8'), today)
-    if not any(r['form'].strip() and r['seen_by'].strip() and r['artifact_sha256'] == sha for r in h['renders']):
+    if not any(r['form'].strip() and r['artifact_sha256'] == sha for r in h['renders']):
         yield 'no render of this version was opened: the source alone is not a review'
     if step == 'challenge':
         return
@@ -106,8 +121,8 @@ def check(step, h, register, entries, draft, today):
         if len(gates) != 1 or gates[0] not in GATES:
             yield 'a request names exactly one gate: %s' % ', '.join(GATES)
         return
-    reviewers = {r['by'] for r in h['reviews']} | {h['author'], ''}
-    if not any(a['gate'] == step and a['artifact_sha256'] == sha and a['by'].strip() not in reviewers for a in h['approvals']):
+    reviewers = {r['by'] for r in h['reviews']} | {h['author']}
+    if not any(a['gate'] == step and a['artifact_sha256'] == sha and a['by'] not in reviewers for a in h['approvals']):
         yield 'no approval for %s of this version by someone who neither wrote nor reviewed it' % step
 
 

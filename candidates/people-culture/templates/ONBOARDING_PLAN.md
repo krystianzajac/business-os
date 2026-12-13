@@ -54,7 +54,7 @@ Do not use it:
 
 | # | Item | Owner | Due | Done |
 |---|---|---|---|---|
-| 1 | Written contract and statement of employment particulars issued (confirm what is due by when with your adviser) | People with Legal | | |
+| 1 | Written contract and statement of employment particulars issued (confirm what is due by when with your adviser). Ask Legal on its contract request form; record the request ID | People with Legal | | |
 | 2 | Right to work check completed and recorded before start, following current Home Office guidance | Human HR owner | | |
 | 3 | Starter details to payroll input (through Finance); pension and tax set-up with the payroll provider | People to Finance | | |
 | 4 | IT access request for exactly the role card's approved list; equipment ordered | People to IT | | |
@@ -71,9 +71,13 @@ Do not use it:
 | 10 | Access read back: starter logs in to each system on the list; nothing extra | IT with starter | |
 | 11 | Key policies read and acknowledgement recorded: conduct, data protection, security, how to raise a concern | Starter | |
 | 12 | How we work with agents: what they can and cannot do, how to instruct and challenge them, how to report a problem (AI literacy, R05) | Buddy | |
-| 13 | First small real task completed with the buddy | Buddy | |
-| 14 | Equipment receipt confirmed by the starter against the issued list (IT holds the list; it drives return at offboarding) | IT with starter | |
-| 15 | Emergency contact recorded in the HR system, visible only to People and the manager | Human HR owner | |
+| 13 | Product knowledge pack: five key tasks done on the product itself ([training plan](TRAINING_AND_KNOWLEDGE_PLAN.md)) | Buddy | |
+| 14 | Required training booked with dates; promises made in the offer entered in the [promise register](PAY_AND_PROMISES_REVIEW.md) | People | |
+| 15 | First small real task completed with the buddy | Buddy | |
+| 16 | Equipment receipt confirmed by the starter against the issued list (IT holds the list; it drives return at offboarding) | IT with starter | |
+| 17 | Emergency contact recorded in the HR system, visible only to People and the manager | Human HR owner | |
+
+Run the list from the task board: finishing one item opens the next for its owner, and an overdue item goes to the manager. If that is not automated, name the person who checks it daily.
 
 **30/60/90**
 

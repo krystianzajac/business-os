@@ -641,11 +641,11 @@ class AgentExperienceReport(unittest.TestCase):
     def test_linked_from_the_lessons_recipe_and_the_incident_runbook(self):
         recipe = (MEMORY / "RECIPE.md").read_text(encoding="utf-8")
         lesson = (MEMORY / "templates" / "LESSON_ENTRY.md").read_text(encoding="utf-8")
-        runbook = (ROOT / "playbooks" / "it-cybersecurity" / "templates" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
+        runbook = (ROOT / "candidates" / "it-cybersecurity" / "templates" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
         self.assertIn("(templates/AGENT_EXPERIENCE_REPORT.md)", recipe)
         self.assertIn("AGENT_EXPERIENCE_REPORT.md", lesson)
         self.assertIn("(../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md)", runbook)
-        self.assertTrue((ROOT / "playbooks" / "it-cybersecurity" / "templates" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
+        self.assertTrue((ROOT / "candidates" / "it-cybersecurity" / "templates" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
 
 
 class Registry(unittest.TestCase):
@@ -656,7 +656,7 @@ class Registry(unittest.TestCase):
         self.assertIn("`durable-memory-and-resume`, v0.2, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
         self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "durable-memory-and-resume"])
         self.assertIn("(agent-runtime-upgrade/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "playbooks" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))
+        self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "candidates" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))
         recipe = (UPGRADE / "RECIPE.md").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"^- \*\*(U\d) \(R\d\):\*\*", recipe, re.M), [f"U{n}" for n in range(1, 7)])
         for link in re.findall(r"\]\(([^)#]+)\)", recipe):

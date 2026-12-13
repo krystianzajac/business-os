@@ -205,14 +205,14 @@ class CandidateLinks(unittest.TestCase):
 
     def test_each_candidate_links_it_as_optional_and_adds_no_gate(self):
         for p in CANDIDATES:
-            t = (ROOT / "playbooks" / p / "START_HERE.md").read_text(encoding="utf-8")
+            t = (ROOT / "candidates" / p / "START_HERE.md").read_text(encoding="utf-8")
             lines = [l for l in t.splitlines() if "brief-and-scope" in l]
             self.assertEqual(len(lines), 1, p)
             self.assertTrue(lines[0].startswith("**Briefs and scoping (optional reference):**"), p)
             self.assertIn("It adds no gate, step or requirement to this playbook", lines[0])
             for bad in ("before starting", "must", "agree a"):
                 self.assertNotIn(bad, lines[0], (p, bad))
-            self.assertIn("It is not required: no intake step or gate is added.", (ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"))
+            self.assertIn("It is not required: no intake step or gate is added.", (ROOT / "candidates" / p / "CHANGELOG.md").read_text(encoding="utf-8"))
 
 
 class Links(unittest.TestCase):

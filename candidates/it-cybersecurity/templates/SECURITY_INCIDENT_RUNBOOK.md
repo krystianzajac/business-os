@@ -43,7 +43,7 @@ Do not use it:
 | SEV3 moderate | Suspected exposure of a read-only credential; phishing click without credential entry; repeated control failure (for example backups failing twice) | Security owner same working day | Usually no containment beyond allowlist; fix through normal routes |
 | SEV4 low | Blocked phishing, injection attempt refused with nothing acted on, policy deviation with no exposure, confirmed false positive | Weekly digest | None |
 
-Unknown or compound signals take the higher severity until evidence lowers it. Outside actual human cover hours, SEV1 and SEV2 use the out-of-hours fallback in the profile; if there is none, say so in the record.
+Unknown or compound signals take the higher severity until evidence lowers it. Outside actual human cover hours, SEV1 and SEV2 use the out-of-hours fallback in the profile; if there is none, say so in the record. Priorities from other functions do not convert by number: Customer experience P0 to P3 rates customer urgency, Quality rates potential harm, and IT sets its own severity from the facts. IT acknowledges the sender, gives its severity and incident ID, and both records keep both ratings.
 
 ### 2. Incident record header
 

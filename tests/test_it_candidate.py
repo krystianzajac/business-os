@@ -1,0 +1,91 @@
+"""Structure checks for the IT and cybersecurity candidate: routes, configuration, templates and links agree."""
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent.parent / "candidates/it-cybersecurity"
+SECTIONS = ["Purpose", "When to use (and when not)", "Inputs and evidence", "Template", "How an agent runs it",
+            "Quality checklist", "Worked example", "Common mistakes"]
+LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+
+
+def routes() -> dict[str, str]:
+    text = (BASE / "ROUTES.md").read_text(encoding="utf-8").split("## Optional modules")[0]
+    parts = re.split(r"^## (IT\d\d) ", text, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def templates() -> list[Path]:
+    return sorted(p for p in (BASE / "templates").glob("*.md") if p.name != "README.md")
+
+
+class Structure(unittest.TestCase):
+    def test_every_route_is_configured_and_disabled(self):
+        config = json.loads((BASE / "CONFIG.example.json").read_text(encoding="utf-8"))["routes"]
+        self.assertEqual(sorted(routes()), sorted(config))
+        for name, entry in config.items():
+            self.assertIs(entry["enabled"], False, name)
+            self.assertIsNone(entry["authority_ref"], name)
+
+    def test_every_route_names_a_template_and_every_template_has_a_route(self):
+        used = set()
+        for name, text in routes().items():
+            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            linked = {Path(x).name for x in LINK.findall(line)}
+            self.assertTrue(linked, f"{name} names no template")
+            used |= linked
+        self.assertEqual({p.name for p in templates()}, used)
+
+    def test_each_new_template_is_linked_from_exactly_its_own_routes(self):
+        expected = {
+            "OFFICE_AND_ENDPOINT_BASELINE.md": ["IT05"],
+            "SECURITY_TEST_AND_DISCLOSURE.md": ["IT05"],
+            "TOOL_LIFECYCLE_RECORD.md": ["IT09", "IT11"],
+            "SERVICE_DESK_AND_AWARENESS.md": ["IT11"],
+            "SYSTEM_ASSURANCE_AND_IT_PLAN.md": ["IT12"],
+        }
+        actual = {name: [] for name in expected}
+        for route, text in sorted(routes().items()):
+            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            for name in {Path(x).name for x in LINK.findall(line)} & set(expected):
+                actual[name].append(route)
+        self.assertEqual(actual, expected)
+
+    def test_every_template_is_in_both_readme_tables(self):
+        text = (BASE / "templates/README.md").read_text(encoding="utf-8")
+        tasks, index = text.split("## Index")
+        for p in templates():
+            self.assertIn(f"]({p.name})", tasks, p.name)
+            self.assertIn(f"]({p.name})", index, p.name)
+
+    def test_every_template_has_the_standard_sections_in_order(self):
+        for p in templates():
+            text = p.read_text(encoding="utf-8")
+            self.assertEqual(re.findall(r"^## (.+)$", text, flags=re.M), SECTIONS, p.name)
+            for needle in ("### Draft quality", "### Adoption gates", "If prerequisites are missing",
+                           "**What the agent may do alone.**", "**What the agent may not do alone.**",
+                           "Open decisions and next actions"):
+                self.assertIn(needle, text, p.name)
+
+    def test_check_ids_are_unique_and_complete(self):
+        expected = {
+            "OFFICE_AND_ENDPOINT_BASELINE.md": [f"E{i}" for i in range(1, 11)] + ["H1", "H2"]
+            + [f"N{i}" for i in range(1, 8)] + ["T1", "T2", "C1", "P1", "P2"],
+            "SYSTEM_ASSURANCE_AND_IT_PLAN.md": [f"S{i}" for i in range(1, 13)] + [f"D{i}" for i in range(1, 6)],
+        }
+        for name, ids in expected.items():
+            body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
+            self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
+
+    def test_relative_links_resolve(self):
+        for p in BASE.rglob("*.md"):
+            for target in LINK.findall(p.read_text(encoding="utf-8")):
+                if "://" not in target and not target.startswith("mailto:"):
+                    self.assertTrue((p.parent / target).exists(), f"{p.relative_to(BASE)} -> {target}")
+
+
+if __name__ == "__main__":
+    unittest.main()

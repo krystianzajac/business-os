@@ -129,7 +129,14 @@ function verifyPackage(){
   if(!st.isFile())throw Error('non-regular file '+r);
   return [r];
  });
- const files=walk(root,'').filter(n=>n!=='MANIFEST.sha256'&&!added.includes(n)).sort();
+ const all=walk(root,'');
+ // It also adds shared recipes. Each must be listed in SOURCE.txt with its SHA-256, and each one listed must be here.
+ const source=all.includes('SOURCE.txt')?fs.readFileSync(path.join(root,'SOURCE.txt'),'utf8'):'';
+ const recipes=new Map([...source.matchAll(/^ {4}([a-f0-9]{64}) {2}(recipes\/\S+)$/gm)].map(m=>[m[2],m[1]]));
+ for(const [name,sum] of recipes){
+  if(!all.includes(name)||crypto.createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')!==sum)throw Error('recipe missing or changed '+name);
+ }
+ const files=all.filter(n=>n!=='MANIFEST.sha256'&&!added.includes(n)&&!recipes.has(n)).sort();
  if(JSON.stringify(files)!==JSON.stringify(Object.keys(manifest).sort()))throw Error('missing or extra files');
  for(const name of files){
   const p=path.join(root,...name.split('/'));

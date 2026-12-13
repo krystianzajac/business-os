@@ -58,6 +58,7 @@ class Copy(unittest.TestCase):
         as_candidate.as_candidate(self.root)
         # The copy is not a git checkout; SourceControls in test_validate.py and TagBuild below use a real one.
         for name, fake in (("check_source", mock.Mock(return_value=[])),
+                           ("git_object", mock.Mock(return_value=COMMIT)),
                            ("in_commit", lambda root, ref, path: (root / path).exists())):
             patcher = mock.patch.object(package_release, name, fake)
             patcher.start()
@@ -132,7 +133,8 @@ class DryRun(Copy):
                     source = zf.read(f"{top}/SOURCE.txt").decode("utf-8")
                     names = {n[len(top) + 1:] for n in zf.namelist()}
                 have = {f.relative_to(self.root / p["path"]).as_posix() for f in (self.root / p["path"]).rglob("*") if f.is_file()}
-                self.assertEqual(names - have, {"LICENSE", "LICENSING.md", "SOURCE.txt", "LICENSES/Apache-2.0.txt"})
+                recipes = {n for n in names if n.startswith("recipes/")}
+                self.assertEqual(names - have - recipes, {"LICENSE", "LICENSING.md", "SOURCE.txt", "LICENSES/Apache-2.0.txt"})
                 self.assertEqual(have - names, set())
                 self.assertIn("CHANGELOG.md", names)
                 self.assertIn("Candidate: not released, no release tag", source)
@@ -140,6 +142,69 @@ class DryRun(Copy):
                 self.assertIn(p["common_contract"]["sha256"], source)
                 self.assertEqual(self.build(p["id"], "--dry-run")[0], 0)
                 self.assertEqual(sha(z), first)
+
+    def test_every_zip_holds_each_recipe_its_files_use(self):
+        """Unpacked alone, every recipe the playbook or a packed recipe names is there, unchanged, with its status."""
+        recipes = {p.name for p in (ROOT / "recipes").iterdir() if p.is_dir()}
+        for p in DEPARTMENTS:
+            with self.subTest(id=p["id"]):
+                shutil.rmtree(self.out, ignore_errors=True)
+                code, out = self.build(p["id"], "--dry-run")
+                self.assertEqual(code, 0, out)
+                with zipfile.ZipFile(self.built()) as zf:
+                    top = zf.namelist()[0].split("/")[0] + "/"
+                    files = {n[len(top):]: zf.read(n) for n in zf.namelist()}
+                packed = {n.split("/")[1] for n in files if n.startswith("recipes/")}
+                own, used = set(), set()
+                for n, data in files.items():
+                    if n.endswith("CHANGELOG.md") or n == "SOURCE.txt":
+                        continue
+                    text = re.sub(r"(?m)^The ZIP also has .*$", "", data.decode("utf-8"))  # recipes another recipe needs, not this playbook
+                    found = recipes & (set(re.findall(r"`([a-z0-9-]+)`", text)) | set(re.findall(r"recipes/([a-z0-9-]+)", text)))
+                    if not n.startswith("recipes/"):
+                        own |= found
+                    if n.startswith("recipes/recipe-contract/"):
+                        continue  # the contract only names recipes as examples
+                    used |= found
+                self.assertEqual(own - {"recipe-contract"}, set(p["recipes"]))
+                self.assertEqual(p["recipes"], sorted(p["recipes"]))
+                self.assertLessEqual(used, packed)
+                self.assertIn("recipe-contract", packed)
+                source, first = files["SOURCE.txt"].decode("utf-8"), files["START_HERE.md"].decode("utf-8")
+                for rid in packed:
+                    base = self.root / "recipes" / rid
+                    want = {f.relative_to(self.root).as_posix(): f.read_bytes() for f in base.rglob("*") if f.is_file()}
+                    self.assertEqual({n: d for n, d in files.items() if n.startswith(f"recipes/{rid}/")}, want)
+                    for n, data in want.items():
+                        self.assertIn(f"{hashlib.sha256(data).hexdigest()}  {n}", source)
+                    self.assertIn(f"`{rid}`" if rid not in p["recipes"] and rid != "recipe-contract" else f"`recipes/{rid}/", first)
+                for rid in p["recipes"]:
+                    _, version, status = package_release.RECIPE_STATUS.search(files[f"recipes/{rid}/RECIPE.md"].decode("utf-8")).groups()
+                    self.assertIn(f"- {rid}, v{version}, {status}", source)
+                    self.assertRegex(first, rf"(?m)^\| \[{rid}\].*\| v{re.escape(version)}, {re.escape(status)} \|")
+
+    def test_publishing_a_release_never_changes_its_recipes(self):
+        self.assertEqual(package_release.WITHOUT_RECIPES, {"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})
+        for pkg in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]:
+            reg = {**next(p for p in REGISTRY if p["id"] == pkg["id"]), "recipes": ["versioning"]}
+            want = ([], []) if pkg["tag"] in package_release.WITHOUT_RECIPES else (["versioning", "recipe-contract"], [])
+            for published in (False, True):
+                with self.subTest(tag=pkg["tag"], published=published):
+                    self.assertEqual(package_release.package_recipes(self.root, {**pkg, "published": published}, reg), want)
+
+    def test_a_missing_recipe_stops_the_build(self):
+        shutil.rmtree(self.root / "recipes" / "versioning")
+        code, out = self.build("finance", "--dry-run")
+        self.assertEqual(code, 1, out)
+        self.assertIn("recipes/versioning/RECIPE.md is missing", out)
+        self.assertEqual(list(self.out.glob("*.zip")), [])
+
+    def test_a_recipe_script_is_listed_as_software(self):
+        self.assertEqual(self.build("it-cybersecurity", "--dry-run")[0], 0)
+        with zipfile.ZipFile(self.built()) as zf:
+            top = zf.namelist()[0].split("/")[0]
+            source = zf.read(f"{top}/SOURCE.txt").decode("utf-8")
+        self.assertIn("recipes/agent-runtime-upgrade/upgrade_gate.py", source.split("\nLicences\n")[1])
 
     def test_a_candidate_never_builds_as_a_release(self):
         for p in DEPARTMENTS:
@@ -184,6 +249,19 @@ class Release(Copy):
         for fn in (validate.main, check_versions.main):
             code, out = run(fn, ["--root", str(self.root)])
             self.assertEqual(code, 0, out)
+
+    def test_a_rebuild_after_publishing_gives_the_same_zip(self):
+        for p in DEPARTMENTS:
+            with self.subTest(id=p["id"]):
+                version, made = self.promote(p["id"]), []
+                for status, published in (("release prepared", False), ("released", True)):
+                    self.edit_json("packages.json", lambda d: next(x for x in d["packages"] if x["id"] == p["id"]).update(status=status))
+                    self.edit_json("releases.json", lambda d: next(x for x in d["packages"] if x["id"] == p["id"]).update(status=status, published=published))
+                    shutil.rmtree(self.out, ignore_errors=True)
+                    code, out = self.build(p["id"], "--expect-version", version)
+                    self.assertEqual(code, 0, out)
+                    made.append((self.built().name, sha(self.built())))
+                self.assertEqual(made[0], made[1])
 
     def test_a_release_needs_its_change_log_entry(self):
         version = self.promote("operations", changelog=False)
@@ -357,7 +435,7 @@ class OwnChecksInTheZip(Copy):
 
     def test_package_checks_still_refuse_any_other_extra_file(self):
         for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
-            for extra in ("EXTRA.md", "templates/LICENSE"):
+            for extra in ("EXTRA.md", "templates/LICENSE", "recipes/EXTRA.md", "recipes/versioning/EXTRA.md", "recipes/versioning/RECIPE.md"):
                 with self.subTest(id=pid, extra=extra):
                     base = self.unpack(pid)
                     (base / extra).write_text("x\n", encoding="utf-8")

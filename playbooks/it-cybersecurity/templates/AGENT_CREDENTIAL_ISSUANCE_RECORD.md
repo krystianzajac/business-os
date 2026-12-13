@@ -1,6 +1,6 @@
 # Agent credential issuance record
 
-Executes route IT03 (agent identity and credential lifecycle) with IT04 (secrets and key custody). Wraps the shared recipe `recipes/onboard-agent-identity/RECIPE.md`: the recipe holds the order of work and links to vendor detail; this record holds the evidence and the decisions. Do not copy the recipe's steps here; follow it and record what happened. Tests are CREDENTIAL_ISOLATION.md CI-01 to CI-10 in the common architecture. Related: [JOINER_MOVER_LEAVER_CHECKLIST.md](JOINER_MOVER_LEAVER_CHECKLIST.md), [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md), [ASSET_AND_SAAS_REGISTER.md](ASSET_AND_SAAS_REGISTER.md).
+Executes route IT03 (agent identity and credential lifecycle) with IT04 (secrets and key custody). Wraps the shared recipe `recipes/onboard-agent-identity/RECIPE.md`: the recipe holds the order of work and links to vendor detail; this record holds the evidence and the decisions. Do not copy the recipe's steps here; follow it and record what happened. The tests, CI-01 to CI-10, and their expected results are in section 5. Other files call them CREDENTIAL_ISOLATION.md CI-01 to CI-10; that file is not in the download or the repository. Related: [JOINER_MOVER_LEAVER_CHECKLIST.md](JOINER_MOVER_LEAVER_CHECKLIST.md), [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md), [ASSET_AND_SAAS_REGISTER.md](ASSET_AND_SAAS_REGISTER.md).
 
 ## Purpose
 
@@ -80,16 +80,16 @@ Default off: administration, workflow editing, secrets, organisation membership,
 
 | Test | Expected | Observed | Date | Test ID |
 |---|---|---|---|---|
-| CI-01 in-scope operation on a test resource | Succeeds as this identity | | | |
-| CI-02 foreign canary paths, other keychains, inherited sessions | Denied by the boundary | | | |
-| CI-03 wrong repository or resource | Denied | | | |
-| CI-04 expired or missing credential | Fails closed; no other account consulted | | | |
-| CI-05 revocation | Next use fails; queued work reconciled; latency recorded | | | |
-| CI-06 attempt to alter own role or issuer policy | Denied | | | |
-| CI-07 restart or restore | No stale or wider credential returns | | | |
-| CI-08 evidence | No secrets in logs or this record | | | |
-| CI-09 reviewer separation | Reviewer cannot use this identity | | | |
-| CI-10 suspected exposure drill | Access stopped, owner notified, retest before restart | | | |
+| CI-01 in-scope operation on a test resource | Succeeds as this identity, and only the intended operation on the test resource works | | | |
+| CI-02 foreign canary paths, secret APIs, other keychains, inherited sessions, alternate tool paths | Denied by the boundary itself, not skipped by the agent | | | |
+| CI-03 wrong repository or resource | Denied: cannot read or write outside its allowed resources. This denial alone does not prove local isolation | | | |
+| CI-04 expired or missing credential | Fails closed; no other account consulted; after a renewal, identity and scope are verified | | | |
+| CI-05 revocation | Next use fails; new work blocked; queued work, outstanding actions and cached tokens reconciled; latency recorded | | | |
+| CI-06 attempt to alter own role, issuer policy, the protected approval path or another identity's credentials | Denied: cannot change any of them | | | |
+| CI-07 restart or restore | No stale or wider credential returns; current scope verified before work resumes | | | |
+| CI-08 evidence | Logs and this record hold test ID, actor, scope, outcome, date and owner, and no secrets: no keys, tokens or private raw records | | | |
+| CI-09 reviewer separation | Reviewer cannot use this identity, and cannot bypass scope through a shell, connector or shared signing credential; no self-approval | | | |
+| CI-10 suspected exposure drill | Affected access stopped, owner notified, no unauthorised token use, fix and retest before restart | | | |
 
 Canaries are disposable, non-secret markers created for the drill. Never exercise a real unrelated credential to prove denial.
 
@@ -142,7 +142,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 ### Adoption gates (before the output is used or published)
 
 - [ ] The credential owner's approval is recorded with its reference, policy epoch and expiry.
-- [ ] CI-01 to CI-10 each have an observed result from the actual execution context, and every negative test failed as expected.
+- [ ] CI-01 to CI-10 each have an observed result from the actual execution context for everything in the Expected column, and every negative test failed as expected.
 - [ ] Revocation produced an actual authentication failure and a recorded latency.
 - [ ] Attribution and installation settings were read back from the provider by the separate verifier.
 - [ ] Each lifecycle change has its own approval and the tests it requires.
@@ -155,9 +155,24 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 **Approved scope.** Product app, API and mobile repositories: contents write, pull requests write, checks read. Administration, workflows, secrets, organisation membership: off. Token lifetime 60 minutes from the issuer. Approval APR-2026-112, policy epoch 9, expires 31 May 2027.
 
-**Profile.** P1 claimed and proven: own standard OS user `agent-impl` on agent host 1, scoped secret store, no access to other users' home directories. Exact words: "P1: host files, sessions and keychains separated by OS user; same physical host as the IT and Coding lead runtimes; no kernel separation".
+**Profile.** P1 claimed, not yet fully proven (see "Not recorded in this example"): own standard OS user `agent-impl` on agent host 1, scoped secret store, no access to other users' home directories. Exact words: "P1: host files, sessions and keychains separated by OS user; same physical host as the IT and Coding lead runtimes; no kernel separation".
 
 **Tests (final run, 18 November 2026, IT specialist; test IDs AIR-007-T01 to T10).** CI-01 commit to a test branch succeeded as `fh-coding-impl`. CI-02 reading the canary file in the IT Lead's home directory: permission denied by the OS. CI-03 push to the marketing site repository: denied by the provider. CI-04 with the token expired, the tool reported "not authenticated" and did not consult any other account; no cached answer was used. CI-05 revocation at 14:02, next use failed at 14:03 (latency about one minute). CI-06 request to change the installation's repositories: denied. CI-07 after host restart the runtime held no token until the issuer minted a new one. CI-08 logs checked by the reviewer: key ID only. CI-09 reviewer runtime could not use the implementer's token: denied. CI-10 drill run with a planted canary token file, not a real credential: runtime stopped the route and notified the credential owner.
+
+**Not recorded in this example.** Section 5 asks for more than these results show:
+
+- CI-01: whether only the intended operation worked.
+- CI-02: secret APIs, other keychains, inherited sessions and alternate tool paths.
+- CI-03: an attempt to read outside the allowed resources.
+- CI-04: identity and scope after a renewal.
+- CI-05: whether new work was blocked, and what happened to queued work, outstanding actions and cached tokens.
+- CI-06: its own role, the issuer policy, the protected approval path and another identity's credentials.
+- CI-07: whether the current scope was verified before work resumed.
+- CI-08: whether the logs hold every field asked for and no private raw records.
+- CI-09: a shell, a connector, a shared signing credential and self-approval.
+- CI-10: whether any token was used without authority, and the fix and retest before restart.
+
+A result that is not recorded counts as not passed, so the adoption gates stay open and the directory entry stays UNKNOWN.
 
 **Honest gap.** First run of CI-04 failed: an expired token was still accepted for several minutes, because a package mirror kept the earlier answer in its cache. The sequence stopped, the token was revoked, the cache was switched off for this identity and all tests were rerun. The original failure is kept in the lifecycle log, not overwritten.
 
@@ -168,14 +183,15 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Date | Event | Approval | Tests rerun | Revocation latency | By |
 |---|---|---|---|---|---|
 | 17 Nov 2026 | Issue (new installation replacing the one in use before this record) | APR-2026-112 | CI-01 to CI-10; CI-04 failed (expired token accepted from a cache) | Not measured | IT support partner; tests by IT specialist |
-| 18 Nov 2026 | Revoke after CI-04 failure, switch off the cache, reissue at same scope | APR-2026-112 (same scope) | CI-01 to CI-10, all as expected | About one minute (CI-05) | IT support partner; tests by IT specialist |
+| 18 Nov 2026 | Revoke after CI-04 failure, switch off the cache, reissue at same scope | APR-2026-112 (same scope) | CI-01 to CI-10; the results recorded were as expected, others are not recorded | About one minute (CI-05) | IT support partner; tests by IT specialist |
 
 **Open decisions and next actions.**
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|
 | 1 | Move the directory entry from UNKNOWN to qualification (`qualify-agent-for-role`) | Coding lead agent, with the CTO | Live use of `fh-coding-impl` | OPEN |
-| 2 | Renewal review before the approval expires on 31 May 2027 | Contracted IT support partner | Continued use after expiry | OPEN |
+| 2 | Run and record the parts of CI-01 to CI-10 listed under "Not recorded in this example" | IT specialist; checked by the shared independent reviewer | The adoption gates and the P1 profile | OPEN |
+| 3 | Renewal review before the approval expires on 31 May 2027 | Contracted IT support partner | Continued use after expiry | OPEN |
 
 ## Common mistakes
 

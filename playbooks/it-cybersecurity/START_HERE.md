@@ -2,7 +2,7 @@
 
 IT and cybersecurity playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Release 1.0.0, tag `it-cybersecurity-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `it-cybersecurity-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/it-cybersecurity-v1.0.0/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
 ## Not met at 1.0.0
 
@@ -18,14 +18,14 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED." | VALIDATION.md |
 | "Credential isolation SPECIFIED and model-tested; live BLOCKED." | VALIDATION.md |
 | "multi-turn agent tests BLOCKED." | VALIDATION.md |
-| "Run CREDENTIAL_ISOLATION.md CI-01 to CI-10 in a sandbox with disposable canaries and test identities authorised for the drill." | DEPLOYMENT.md |
+| "Run CREDENTIAL_ISOLATION.md CI-01 to CI-10 in a sandbox with disposable canaries and test identities authorised for the drill." | DEPLOYMENT.md. The ten tests and their expected results are in [templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md](templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md), section 5. |
 | Human cover for incidents: "If none exists, high-risk routes stay held." | DEPLOYMENT.md |
 | "Copy-ready adoption instruction (only after reviewed release)" | this page |
 | "No live action until the route's installation gate is passed." | this page |
 | "No production, compliance or certification claim." | VALIDATION.md |
 | "No clean ZIP extraction test; no repository CI run locally." | VALIDATION.md (done for 1.0.0: clean extraction and CI run) |
 
-Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30 (a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`), including XFI-02 (IT owns cyber containment inside a coordinated incident), `CREDENTIAL_ISOLATION.md` and `MISSION_INTEGRITY.md`. Agents share no credentials or identities, and a lead holds keys only under an approved, scoped, expiring profile entry. Released pins are unchanged. Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control.
+Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30 ([in the repository](https://github.com/krystianzajac/business-os/blob/it-cybersecurity-v1.0.0/core/v0.2-candidate/COMMON_ARCHITECTURE.md), not in the download), including XFI-02 (IT owns cyber containment inside a coordinated incident), `CREDENTIAL_ISOLATION.md` and `MISSION_INTEGRITY.md`. Those two files are not in the download or the repository. The ten tests and their expected results are in [templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md](templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md), section 5. Agents share no credentials or identities, and a lead holds keys only under an approved, scoped, expiring profile entry. Released pins are unchanged. Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control.
 
 Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned IT and cybersecurity playbook alongside our existing IT systems, identity provider and security policies. Take responsibility for knowing what we run, who and what can access it, keeping it patched, backed up, observable and recoverable, and containing cyber incidents fast without causing new harm. Read CORE_RULES.md, MASTER_PLAYBOOK.md, the private profile and the relevant route in ROUTES.md. Establish entity, environments, authoritative systems, actual identities and accountable owners first. Start read-only inventory and gap work immediately. Never issue, widen or reuse a credential, change access, run a security test or touch a host without the authority the route requires. Escalate genuine exceptions, not routine work. No live action until the route's installation gate is passed.
@@ -59,8 +59,25 @@ These four principles apply to all work under this playbook. They never override
 2. Then your role file in AGENTS/ (the Lead also reads MASTER_PLAYBOOK.md and, on a new business, BOOTSTRAP/FIRST_HOUR.md).
 3. On demand: the route for the task in ROUTES.md and the template its Templates line names. Load CONTROL_AND_INTERFACES.md for any identity, access, containment, restore or cross-functional handoff.
 
-**Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` (installed with this package; [`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md) in this repository). Memory is a hint, never authority.
+## Recipes in this playbook
 
-**Briefs and scoping (optional reference):** where it helps, the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md) in this repository) turns a commissioned request into a one-page brief, and a functional spec only where the work needs one. It adds no gate, step or requirement to this playbook and grants no authority.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `recipes/` beside this file. All are candidates: being in this release approves none of them. Where a recipe's Status says draft-only, prepare and show, and stop before any effect.
+
+| Recipe | Use it when | Version and status | In the ZIP |
+|---|---|---|---|
+| [agent-runtime-upgrade](../../recipes/agent-runtime-upgrade/RECIPE.md) | A long-running agent moves to a new version of its runtime | v0.1.0-rc.1, candidate | `recipes/agent-runtime-upgrade/RECIPE.md` |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` |
+| [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | A new agent joins, or an agent uses a person's login | v0.1.0-rc.1, candidate (draft, not approved) | `recipes/onboard-agent-identity/RECIPE.md` |
+| [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | An agent first takes a role, or its performance is in question | v0.3.0-rc.2, candidate (draft, not approved) | `recipes/qualify-agent-for-role/RECIPE.md` |
+| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` |
+
+The ZIP also has `independent-parallel-verification`, `register-recurring-responsibility` (named by a recipe above) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows.
+
+**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/it-cybersecurity-v1.0.0).
+
+**Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
+
+**Briefs and scoping (optional reference):** where it helps, the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md)) turns a commissioned request into a one-page brief, and a functional spec only where the work needs one. It adds no gate, step or requirement to this playbook and grants no authority.
 
 **Versioning:** this playbook and the documents you build with it (SOPs, processes, policies, templates) follow one scheme, MAJOR.MINOR.PATCH, with drafts marked `-rc.N`; see the shared [versioning recipe](../../recipes/versioning/RECIPE.md) and [`core/VERSIONING.md`](../../core/VERSIONING.md).

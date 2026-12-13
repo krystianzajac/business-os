@@ -6,7 +6,7 @@ First release. The folder moves from `candidates/legal-compliance` to `playbooks
 
 Added: "Weekly self-improvement retro" in MASTER_PLAYBOOK.md, with this department's failure signals and one metric. The duty starts only when the shared rule and recipe are approved.
 
-The first page now states the four principles that apply to all work under this playbook.
+The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is.
 
 The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 

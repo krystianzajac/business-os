@@ -1,6 +1,6 @@
 # Invention and know-how record
 
-Executes route L05 (inventions, designs and trade secrets). The register of trade secrets follows the shared recipe `trade-secret-capture` ([`recipes/trade-secret-capture/`](../../../recipes/trade-secret-capture/RECIPE.md) in this repository); licences, ownership and name screens stay in [IP_AND_LICENCE_REGISTER.md](IP_AND_LICENCE_REGISTER.md).
+Executes route L05 (inventions, designs and trade secrets). The register of trade secrets follows the shared recipe `trade-secret-capture` ([`recipes/trade-secret-capture/`](../../../recipes/trade-secret-capture/RECIPE.md)); licences, ownership and name screens stay in [IP_AND_LICENCE_REGISTER.md](IP_AND_LICENCE_REGISTER.md).
 
 **Legal status.** This record supports, and never replaces, advice from a patent attorney or other qualified adviser. What can be protected, who owns it and what an earlier showing does to a filing differ by jurisdiction. A search or check recorded here is research, not clearance.
 

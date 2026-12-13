@@ -87,7 +87,7 @@ class Structure(unittest.TestCase):
 
     def test_investor_wording_keeps_confidences_and_never_hides_a_material_fact(self):
         rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
-        for needle in ("does not re-pitch", "eligible audience", "never volunteers a cash problem or another party's terms",
+        for needle in ("does not re-pitch", "eligible audience", "never shares the cash position or another party's terms on its own initiative",
                        "never hides, denies or softens a material fact", "The agent sends nothing, and its draft stays on hold",
                        "If the finance owner asks for it to be hidden"):
             self.assertIn(needle, rules)

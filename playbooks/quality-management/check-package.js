@@ -18,7 +18,11 @@ const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{const p=path.join(dir,n),r
   if(st.isDirectory())return walk(p,r);if(!st.isFile())throw Error("non-regular file "+r);return [r];});
 // The release build adds these beside the package; they are not in its manifest.
 const added=["LICENSE","LICENSING.md","LICENSES/Apache-2.0.txt","SOURCE.txt"];
-const files=walk(root,"").filter(n=>!added.includes(n));
+const all=walk(root,"");
+// It also adds shared recipes. Each must be listed in SOURCE.txt with its SHA-256, and each one listed must be here.
+const recipes=new Map(all.includes("SOURCE.txt")?[...read("SOURCE.txt").matchAll(/^ {4}([a-f0-9]{64}) {2}(recipes\/\S+)$/gm)].map(m=>[m[2],m[1]]):[]);
+for(const [name,sum] of recipes){if(!all.includes(name)||crypto.createHash("sha256").update(fs.readFileSync(path.join(root,name))).digest("hex")!==sum)throw Error("recipe missing or changed "+name);}
+const files=all.filter(n=>!added.includes(n)&&!recipes.has(n));
 for(const name of files){if(name!=="SHA256SUMS.txt"&&!seen.has(name))throw Error("unexpected "+name);}
 
 // 3. Required files (data-driven list; subfolders included).

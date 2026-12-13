@@ -25,9 +25,9 @@ A check that starts with "Test" runs in this repository's CI. Every other check 
 | IT-56, IT-59 | P | No named architecture owner; sector rules not named | TESTING_AND_REVIEW.md, R5 | The setup record names the person; boundary changes have a decision record |
 | CX-17 | P | Support is not told before a visible change | TESTING_AND_REVIEW.md, S7 | The release record shows who was told and when |
 
-## Gaps that belong to another playbook
+## Gaps that belong elsewhere
 
-Coding does not fill these and makes no claim that they are closed.
+This candidate does not fill these. Unless a line says "Covered by", it makes no claim that the gap is closed.
 
 | ID | State | Gap | Belongs to |
 |---|---|---|---|
@@ -35,9 +35,12 @@ Coding does not fill these and makes no claim that they are closed.
 | 414, 415 | P | Product certification | Hardware and firmware, with Quality management |
 | 410, 411 | P | Tool register and maintenance | Operations |
 | 383 | P | Interface design procedure | Product management |
-| 339, 387, 431 | P | Mentoring and security awareness training | People and culture |
+| 339, 431 | P | Mentoring | [People and culture](../people-culture/START_HERE.md) |
+| 387 | P | Security awareness training | [IT and cybersecurity](../it-cybersecurity/START_HERE.md) |
 | 353, 356 | P | Collaboration tools for human teams | IT and cybersecurity |
-| 392, 394, 395, 396, 433, 434, 436 | P | Team meetings, planning rhythm and team measures | Project management |
+| 392, 394, 395, 434 | P | Team meetings and planning rhythm | [Project management](../project-management/START_HERE.md) |
+| 433 | P | Scoping sessions | Covered by the recipe [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) |
+| 396, 436 | P | Retro and team measures | Covered by the released Coding playbook: [LESSONS_AND_IMPROVEMENT.md](../../playbooks/coding/OPERATIONS/LESSONS_AND_IMPROVEMENT.md) and [PLAYBOOK.md](../../playbooks/coding/PLAYBOOK.md) section 9 |
 | 1, 14 | P | AI opportunity review; trade secret capture | Executive management; Legal and compliance |
 | IT-13 | P | Regular penetration tests or a disclosure programme | IT and cybersecurity |
 

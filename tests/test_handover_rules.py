@@ -74,6 +74,7 @@ class HandoverRules(unittest.TestCase):
             part = section(text, NOT)
             for words in (ENOUGH, "**Not for cases about the business's own people.**", "or if that is unsure, the agent stops work on that item", "Only the independent person opens that place",
                           "passes on that ID and sentence to the independent person and nothing else", "under its own policy, outside the agent team", "naming nobody and hinting at nobody",
+                          "If there is also a danger to a person, the rule on danger above still applies",
                           "Known limits: the carrier learns that a matter exists on that item", "until a later, separately accepted version"):
                 self.assertIn(words, part)
             need = " ".join(r[1] for r in rows(section(text, "Before anyone switches it on")))
@@ -85,7 +86,7 @@ class HandoverRules(unittest.TestCase):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
                 for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'gives only its ID and "Stopped: a matter for the independent person."',
-                              "If there is also a danger to a person", "naming nobody and hinting at nobody", 'save nothing and say only "Stopped."'):
+                              "If there is also a danger to a person", "naming nobody and hinting at nobody", 'save nothing about the matter and say only "Stopped." The rule on a danger to a person still applies.'):
                     self.assertIn(words, told(text, role))
             self.assertNotIn("protected-findings", told(text, "Operator"))
             self.assertIn("only as a separate draft in protected-findings", told(text, "Reviewer"))

@@ -36,6 +36,17 @@ Joins `CONTROL/README.md`. A separate proposal says that every project keeps its
 
 Joins `PLAYBOOK.md` section 13. `CONTROL/scripts/check_asks.py` checks the owner's queue before it is shown. It refuses an ask with a field missing, a malformed or future date, text too long to show, or a recommendation that hides a further approval. Asks older than a week are printed as information, oldest first; they page nobody.
 
+## Every agent starts from the playbook
+
+Joins `BOOTSTRAP/FIRST_HOUR.md`. It covers every agent the team runs, reviewers and other vendors' agents too. List each one with its start-up instructions and read them back; all four lines must be there:
+
+- [ ] It starts from `START_HERE.md` and the page for its role, at the pinned version.
+- [ ] While work for it is open, it wakes at a short interval; a long poll is only for an empty queue. Its spending limit still applies.
+- [ ] Where the work splits and its tool allows, it leads helpers instead of working alone. A reviewer may have helpers gather evidence; it reads the change and gives the verdict itself.
+- [ ] It takes part in the team's regular retro, weekly unless the owner sets another rhythm.
+
+Add no agent to the rota while a line is missing. Where a tool cannot do one of them, write down the gap.
+
 ## A lead that keeps moving
 
 Joins `AGENTS/lead.md` and `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`. Run these six lines at every routine check; a "no" is fixed in that check, or becomes a card with an owner.

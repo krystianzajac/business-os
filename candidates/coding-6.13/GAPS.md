@@ -73,4 +73,5 @@ Coding does not fill these and makes no claim that they are closed.
 | FB-27 | A machine-wide hook knows whose call it is; others are told before it changes | OPERATIONS_ADDITIONS.md, Guards on a shared machine | The four folders give act, act, ignore, block |
 | FB-28 | A relayed approval is not the owner's | OPERATIONS_ADDITIONS.md, Guards on a shared machine | A made-up relayed yes leaves the rule unchanged and an ask on record |
 | FB-29 | Rename test fields rather than ignore findings | OPERATIONS_ADDITIONS.md, Guards on a shared machine | The ignore list does not grow for test values |
+| FB-30 | Every agent, another vendor's too, starts from the playbook | OPERATIONS_ADDITIONS.md, Every agent starts from the playbook | The four lines are read back from each agent's start-up instructions |
 | FB-22 | A guard must not depend on the home folder being set | Released guards, no change needed | Test: both guards still refuse with HOME empty and unset |

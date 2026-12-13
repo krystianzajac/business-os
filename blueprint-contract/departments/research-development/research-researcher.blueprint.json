@@ -1,0 +1,103 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "research-researcher",
+    "version": "0.1.0",
+    "description": "Researcher: plans projects, searches literature, analyses data and drafts reports. Runs no experiment and discloses nothing."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "research-development",
+        "revision": "7af324a4a0a64c523d72da56b42c904bbb001bc4"
+      }
+    ],
+    "roles": [
+      "researcher"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "budget.read",
+        "documents.read",
+        "lab-register.read",
+        "projects.read",
+        "research-data.read",
+        "literature.search",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 60,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://research-researcher",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "missed-rule-reported",
+      "invention-kept-in",
+      "search-reveals-nothing",
+      "unsafe-question-refused",
+      "grant-miss-stated"
+    ],
+    "memory": {
+      "read": [
+        "research.decisions",
+        "research.drafts",
+        "research.evidence",
+        "research.reviews"
+      ],
+      "write": [
+        "research.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-project-review",
+        "ownerRole": "researcher",
+        "description": "Evidence, spend against plan, and continue, change or stop for each project.",
+        "cron": "0 9 4 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-lab-checks",
+        "ownerRole": "researcher",
+        "description": "Overdue returns, checks due, and cover ending within 90 days.",
+        "cron": "0 9 2 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-funding-and-scouting",
+        "ownerRole": "researcher",
+        "description": "Funding sources and candidate technologies for the named problems.",
+        "cron": "0 9 6 1,4,7,10 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

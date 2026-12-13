@@ -1,0 +1,88 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "research-reviewer",
+    "version": "0.1.0",
+    "description": "Independent research reviewer: recalculates results from raw data against the rule fixed beforehand. Never repairs or publishes."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "research-development",
+        "revision": "7af324a4a0a64c523d72da56b42c904bbb001bc4"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "budget.read",
+        "documents.read",
+        "lab-register.read",
+        "projects.read",
+        "research-data.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 60,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://research-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "late-rule-held",
+      "missing-data-shown"
+    ],
+    "memory": {
+      "read": [
+        "research.decisions",
+        "research.evidence",
+        "research.reviews"
+      ],
+      "write": [
+        "research.protected-reviews",
+        "research.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-result-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of results recalculated from raw data, sent straight to the business owner.",
+        "cron": "0 9 8 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

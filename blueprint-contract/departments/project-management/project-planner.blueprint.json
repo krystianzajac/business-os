@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "project-management",
-        "revision": "aeee6e2a089079d752ef296ed94f7aad5b97bd23"
+        "revision": "b7633625d224066b066ad38def20eb6f2fadb30f"
       }
     ],
     "roles": [

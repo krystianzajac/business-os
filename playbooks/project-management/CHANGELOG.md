@@ -1,5 +1,7 @@
 # Changelog
 
+Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
+
 Gaps filled from two private gap analyses, 13 December 2026. New Customer delivery route and one template, the customer delivery pack: start gates that point to Operations' field service records, role-based views, project measures, customer report, emergency decision tree, who pays for damage and delay, readiness of delivery people, past problems. Synthetic cases CD1 to CD6; acceptance cases A16 and A17 (not run). START_HERE's route count corrected. Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
 
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

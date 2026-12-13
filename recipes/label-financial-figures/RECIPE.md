@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The function lead drafts; the accountable owner of the statement approves any use outside the team |
 | Capabilities | read access to the authoritative source named on the figure; no payment, posting or filing capability |
-| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (the five assurance evidence labels; the shared work-state vocabulary, which includes `verified`); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0 candidate [CORE_RULES.md](../../playbooks/finance/CORE_RULES.md) rule 3 where Finance is adopted |
+| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (the five assurance evidence labels; the shared work-state vocabulary, which includes `verified`); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0 candidate [CORE_RULES.md](../../candidates/finance/CORE_RULES.md) rule 3 where Finance is adopted |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 

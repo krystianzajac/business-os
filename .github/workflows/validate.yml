@@ -88,6 +88,7 @@ jobs:
           for d in operations project-management; do run "$PB/$d/reference_checks.js"; done
           run "$PB/quality-management/policy-model.js"
           run "$PB/quality-management/check-package.js"
+          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/product-management/policy_model.py"
 
       # Blueprints: candidates, not released, not certified. The updates feed adopters read: old entries stay byte for
       # byte, every tree change has a new entry. Base: the pull request's base, or the previous commit on main.

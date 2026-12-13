@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0-rc.1",
+  "mode": "SHADOW",
+  "entity_ref": null,
+  "environment_ref": null,
+  "strategy_baseline_ref": null,
+  "authority_policy_ref": null,
+  "product_owner_ref": null,
+  "design_signoff_owner_ref": null,
+  "gate_decision_owner_ref": null,
+  "document_home_ref": null,
+  "working_language": null,
+  "quality_hold_source_ref": null,
+  "relationship_owner_ref": null,
+  "source_registry_ref": null,
+  "decision_queue_ref": null,
+  "incident_cover_ref": null,
+  "scheduler_ref": null,
+  "max_external_spend_minor_units": 0,
+  "max_live_participants": 0,
+  "external_actions_enabled": false
+}

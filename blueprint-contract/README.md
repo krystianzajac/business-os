@@ -41,7 +41,8 @@ Also never: transcripts, live memories, customer data, production databases, clo
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
 | `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
-| `../tests/test_blueprints.py` | Positive and negative controls |
+| `tools/handover.py` | Prepares a draft for the people who may have it, and keeps it from the person it is about. Sends nothing (Python 3.9 standard library only) |
+| `../tests/test_blueprints.py`, `../tests/test_handover.py` | Positive and negative controls. The second also checks every team sheet under `departments/` |
 
 ## Capabilities and modes
 
@@ -111,6 +112,31 @@ A list of permissions does not tell an agent what its job is. Two optional Bluep
 
 The tool checks the form only. Whether the files named exist, the text is right or the runtime really uses that model is checked at provisioning.
 
+## Who gets a draft
+
+An agent can only save a draft, and a draft wakes nobody. A named person or program, the carrier, takes each draft onward. Two things must never go wrong: an urgent warning reaching an outsider, and a finding reaching the person it is about.
+
+**The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind, the carrier names them, and the people come from `accountable` in the overlay. The carrier must also say who the matter is about:
+
+```sh
+python3 -I -B blueprint-contract/tools/handover.py --config rendered.json --out handover --item T-7 --draft D-1.json --to safety-owner --deputy safety-deputy --about nobody
+```
+
+| Draft | Who gets it | What travels |
+|---|---|---|
+| Starts `Urgent:` | Everyone in `--to`, then the deputy if nobody confirms | Only its source, what it says, what is not known and what to do now. With anything more, they are told to open the draft |
+| Starts `For the ... only` | The one duty in the heading, if the carrier names the same one | The whole note, to a place only that person can open |
+| A review | Everyone in `--to`, which may include the agent whose draft was checked | The whole review |
+
+- **Nobody gets what is about them.** `--about` takes a duty, an agent, `nobody` or `unsure`. The tool leaves that person out under every duty they hold. If that leaves nobody, an urgent warning goes to the deputy. `unsure` counts as everyone in `--to`.
+- **A finding holds the review back too.** A reviewer's wording can give a hint. Whoever an earlier private note or warning on the same item was about does not get the review, whatever the carrier says. The owner decides later what they may see.
+- **Order:** urgent warnings, then private notes, then the review. The tool refuses a review until the private notes the reviewer saved are prepared.
+- **The exact text is saved once,** with its SHA-256, who gets it and who it was held from. Only the carrier may read that folder. The tool sends nothing, and is separate from any approval.
+
+The tool cannot tell whether a fact is true or confidential, who a draft is really about, or whether anyone read it. It knows a person by one reference in the overlay, and it cannot hold back what they hear another way. The business keeps the confirmations.
+
+`tests/test_handover.py` checks that every team sheet whose agent can save an urgent warning uses the tool and names its duties.
+
 ## What resolves where
 
 | Reference | Resolved here (offline, by `validate`) | Resolved at provisioning (not yet built) |
@@ -166,6 +192,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 ### 0.1.0-rc.2, not released
 
 - Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it. A real Blueprint runs in it unchanged: `render` swaps its systems and drops its credentials.
+- Adds `tools/handover.py`, which decides who gets an agent's draft from the overlay, never from the draft. It changes no document and no rendered byte.
 - Adds two optional Blueprint fields, `startText` and `model`, an optional overlay `model`, and a resolution for `model`.
 - **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
 - The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding and the new fields, so the two cannot be confused.

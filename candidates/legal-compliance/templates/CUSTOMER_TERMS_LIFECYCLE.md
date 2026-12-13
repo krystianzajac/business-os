@@ -93,10 +93,10 @@ Do not use it:
 2. **Compare.** Fill section 2 with the words on the page and what really happens.
 3. **If prerequisites are missing.** If any of these is missing (the live text, the qualified owner's review, the list of countries, a way to test an order, or the change clause), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. An unproven acceptance counts as no acceptance, and new terms are not published.
 4. **Draft** changes as tracked proposals, with a plain reason for each, for the qualified owner.
-5. **Test** after publication: place a test order in each channel, and read the stored record back.
+5. **Test** after publication: prepare a test order for each channel, have the channel owner place it, and read the stored record back.
 6. **Diarise** the next review in the obligations and renewals register.
 
-**What the agent may do alone.** Find, compare, draft proposals, test, archive, and remind.
+**What the agent may do alone.** Find, compare, draft proposals, prepare the channel checks and the archive entry for Legal, and remind.
 
 **What the agent may not do alone.** Publish or change terms, promise a customer an exception, decide that a term is lawful or fair, send a notice of change, or answer a legal claim.
 

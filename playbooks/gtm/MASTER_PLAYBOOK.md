@@ -30,6 +30,13 @@ G0 brief + authority feasibility; G1 evidence and customer/brand fit; G2 indepen
 ## Cadence (configurable, not a promise of platform capability)
 Event-driven: respond to approved triggers (replies, customer events, budget/health alarms). Each run: resume state, reconcile, select work, update logs and task. At configured daily cadence: prioritise blocked work, check due tasks, budget and pipeline, review incidents, verify lessons, provide brief exception report. Weekly: scorecard, funnel, experiments, forecasts, agent self-reviews, next bets and controlled revision. Monthly: business economics, segment/channel allocation, autonomy review, access review and stakeholder update. Quarterly: strategy, assumptions, data retention and operational recovery drill. Runtime must actually support schedule or events; otherwise provide a human-triggered supervised equivalent and state the limitation.
 
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** claims published without a live approval; contact with somebody who had opted out; spend above its approved limit; replies and hand-offs left without an owner; work reported done without a read-back.
+- **Metric:** items published in the agreed window that were corrected or withdrawn, out of all items published in that window.
+
 ## Definition of success and done
 A published asset is a completed production task, not necessarily a successful campaign. Delivery requires verification, links/evidence, accurate records, required approvals, follow-up owner and monitoring plan. A campaign closes after outcome window, reconciliation and learning; if incomplete, mark blocked or monitoring, never Done. Lead reports progress against the original target and explains deviations. See OPERATIONS/WORK_ENGINE.md, OPERATIONS/AUTHORITY.md and OPERATIONS/MEASUREMENT.md.
 

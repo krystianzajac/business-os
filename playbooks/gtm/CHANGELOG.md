@@ -5,6 +5,8 @@ Adds sixteen sales and marketing methods (OPERATIONS/SALES_METHODS.md, OPERATION
 
 Changes to existing text, from a field test of v1.3.0: no outbound message copy before the T3 approval and channel matrix, also when an owner asks for a sample; every template checklist starts with "every section is present", and the output ends with the filled-in checklist; claim wording is read inside a real sentence before approval; the opt-out word cannot answer a question in the message; steps fall on their owner's working days and reviews after the last step; expired claims start a sweep; outbound has fields for data retention and rights requests; independent review stays mandatory in a small firm; the missing Finance template is explained. The outbound worked example follows the new rules.
 
+MASTER_PLAYBOOK.md names GTM's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved.
+
 A choice marked *owner decides* stays on hold until the owner fills it. No route, role, risk tier or common contract pin changed. The methods have not been used on live work, and v1.4.0 has not been field-tested.
 
 ## v1.3.0 | 9 December 2026

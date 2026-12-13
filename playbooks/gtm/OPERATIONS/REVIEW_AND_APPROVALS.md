@@ -1,6 +1,6 @@
 # Reviews and approvals that can be checked
 
-**Added in GTM v1.4.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
+**New in this version (see [CHANGELOG.md](../CHANGELOG.md)). Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
 For every T2 or T3 work item that people outside the business will see, the author keeps one hand-off file. [check_handoff.py](../VALIDATION/check_handoff.py) reads it before each step, with the claims register and the draft.
 

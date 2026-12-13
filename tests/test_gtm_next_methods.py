@@ -39,6 +39,13 @@ class Methods(unittest.TestCase):
             self.assertIn("stays on hold until it is filled; an agent never fills it", text)
             self.assertIn("*owner decides*", text.split("\n## ", 1)[1])
 
+    def test_the_methods_leave_standing_approval_to_the_authority_page(self):
+        authority = (FOLDER / "AUTHORITY.md").read_text(encoding="utf-8")
+        for heading in ("Approval registry", "Approval types and boundaries"):
+            self.assertIn("## %s\n" % heading, authority)
+            for page in PAGES:
+                self.assertIn('"%s"' % heading, read(page))
+
     def test_every_template_asks_for_all_sections_and_a_filled_in_checklist(self):
         pages = [p for p in (FOLDER.parent / "TEMPLATES").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
         self.assertEqual(len(pages), 17)

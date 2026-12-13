@@ -84,7 +84,7 @@
       {
         "id": "monthly-fairness-sample",
         "ownerRole": "reviewer",
-        "description": "Sample of hiring kits, policies and leaver checks, sent straight to the People owner.",
+        "description": "Sample of hiring kits, policies and leaver checks, for the People owner.",
         "cron": "0 9 9 * *",
         "timezone": "Europe/London"
       }

@@ -10,7 +10,8 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 
 | # | Question | Safe default if unanswered |
 |---|---|---|
-| 1 | [FILL: question] | [FILL: default] |
+| 1 | Who is each person in "People and routes" in AGENTS/README.md, the independent person included? | Nothing goes live until every row has a name |
+| 2 | [FILL: question] | [FILL: default] |
 
 ## First-hour checklist
 

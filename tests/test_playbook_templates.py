@@ -181,11 +181,18 @@ class Templates(unittest.TestCase):
         for old, new in (("Never the team's owner or the owner's deputy |\n| Exception", "|\n| Exception"),
                          ("| Exception reviewer |", "| Reviewer |"),
                          ("goes to the owner's deputy.", "goes to the Lead."),
+                         ("If it may concern both of them, it goes to the business owner.", ""),
+                         ("| Independent person |", "| Adviser |"),
+                         ("goes to the independent person.", "waits."),
                          ("goes to the business owner, or", "goes to the owner, or")):
             with self.subTest(old):
                 self.setUp()
                 self.edit("AGENTS/README.md", old, new)
                 self.fails("AGENTS/README.md: '## People and routes' has nothing for")
+
+    def test_the_setup_asks_for_the_people_by_name(self):
+        self.edit("BOOTSTRAP/FIRST_HOUR.md", ", the independent person included", "")
+        self.fails("BOOTSTRAP/FIRST_HOUR.md: '## Owner questions, with safe defaults' has nothing for")
 
     def test_another_playbook_with_a_version_fails(self):
         for text in ("Coding v6.10 protected release", "GTM v1.2 remains intact", "GTM 1.3 remains intact", "the Coding playbook 6.12.0", "Quality playbook v1.0",

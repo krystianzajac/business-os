@@ -20,7 +20,7 @@
 
 After round 1 most corrections were about the wrong owner. The team made a lasting rule: whoever speaks the promise owns it until someone else accepts it.
 
-**The decision.** The check finds nothing after round 3. After round 2 it refused, because 12 percent was above the limit. In round 3 the customer was first to notice only 1 of 20 late promises, 5 percent instead of 15. All four corrections came from task 1, so it stays at L0. The founder raises tasks 2 and 3 to L1 and no others. After one more full round, Dana Reed ends the Friday spreadsheet on the day the founder sets.
+**The decision.** The check finds nothing after round 3. After round 2 it refused, because 12 percent was above the limit. In round 3 the customer was still first to notice 3 of 20 late promises, 15 percent as before. That is expected, because nobody works from the new list yet; the founder will count again after the next round. All four corrections came from task 1, so it stays at L0. The founder raises tasks 2 and 3 to L1 and no others. After one more full round, Dana Reed ends the Friday spreadsheet on the day the founder sets.
 
 ## The file
 
@@ -45,7 +45,7 @@ After round 1 most corrections were about the wrong owner. The team made a lasti
     {"checked": 50, "corrected": 6, "success_held": [true, false], "reasons": [{"task": 3, "reason": "date missed", "kind": "improvement", "cases": 4}, {"task": 1, "reason": "not a promise", "kind": "one case", "cases": 2}]},
     {"checked": 50, "corrected": 4, "success_held": [true, true], "reasons": [{"task": 1, "reason": "not a promise", "kind": "one case", "cases": 4}]}
   ],
-  "number_now": {"count": 1, "out_of": 20, "when": "round 3"},
+  "number_now": {"count": 3, "out_of": 20, "when": "round 3"},
   "serious_errors_open": 0
 }
 ```

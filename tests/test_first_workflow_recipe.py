@@ -128,12 +128,12 @@ class Check(unittest.TestCase):
             self.refused("say for each success condition", "raise", (("rounds", 2, "success_held"), held))
 
     def test_the_starting_number_is_counted_again(self):
-        self.assertIn("Starting number: 15.0 percent, now 5.0 percent", self.passes("raise"))
+        self.assertIn("Starting number: 15.0 percent, now 15.0 percent", self.passes("raise"))
         for again in ({}, {"count": 1, "out_of": 20, "when": ""}, {"count": 21, "out_of": 20, "when": "round 3"}):
             self.refused("count the starting number again", "raise", (("number_now",), again))
         self.refused("worse than before", "raise", (("number_now", "count"), 4))
-        self.passes("raise", (("number_now", "count"), 3))
-        self.refused("worse than before", "raise", (("starting_number", "better"), "higher"))
+        self.passes("raise", (("number_now", "count"), 1))
+        self.refused("worse than before", "raise", (("starting_number", "better"), "higher"), (("number_now", "count"), 1))
         self.refused("lower or a higher", "plan", (("starting_number", "better"), ""))
 
     def test_each_correction_names_its_task(self):

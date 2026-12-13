@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = ROOT / "playbooks" / "coding-candidate-6.12" / "README.md"
+README = ROOT / "candidates" / "coding-6.12" / "README.md"
 GUARD = ROOT / "playbooks" / "coding" / "CONTROL" / "scripts" / "pretool_guard.py"
 
 

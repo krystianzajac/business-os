@@ -6,6 +6,7 @@ PASS: a probe that could not run is not a block. Exit 0: the boundary held in th
 reason. 2: a file is not usable, which is never a pass.
 """
 import datetime
+import ipaddress
 import json
 import sys
 
@@ -18,6 +19,9 @@ PARTS = {
     'icmp': {'exit': NUMBER, 'sent': NUMBER, 'received': NUMBER, 'output': TEXT}, 'tools': {'curl': NUMBER, 'getent': NUMBER, 'ping': NUMBER}}
 SAME = ('run_id', 'boot_id', 'boundary_sha256')
 MINUTES = 15
+BLOCKING, KINDS = ('unreachable', 'blackhole', 'prohibit'), ('local', 'broadcast', 'anycast', 'multicast')
+KEYS = {'dev', 'table', 'proto', 'scope', 'src', 'metric', 'pref'}
+WIDEST = {4: 16, 6: 48}                                 # a listed subnet may not be wider than this
 
 
 def shape(value, fields, where):
@@ -31,25 +35,56 @@ def networks(value):
     return {name: sorted(members) for name, members in value.items()}
 
 
+def subnets(value):
+    if type(value) is not list or not value or any(type(v) is not str or '/' not in v for v in value):
+        raise ValueError('subnets needs at least one subnet with its prefix, such as 192.0.2.0/24')
+    found = [ipaddress.ip_network(v) for v in value]
+    if any(n.prefixlen < WIDEST[n.version] for n in found):
+        raise ValueError('a subnet is too wide: at most /%d for IPv4 and /%d for IPv6' % (WIDEST[4], WIDEST[6]))
+    return found
+
+
 def load(record, expected):
     shape(record, {**{p: dict for p in PARTS}, **{s: str for s in SAME}, 'finished': str, 'networks': dict}, 'the record')
     for part, fields in PARTS.items():
         shape(record[part], fields, part)
     for family in record['routes'].values():
         shape(family, {'exit': int, 'output': str}, 'a route table')
-    shape(expected, {**{s: str for s in SAME}, 'proxy_marker': str, 'networks': dict}, 'the expected file')
+    shape(expected, {**{s: str for s in SAME}, 'proxy_marker': str, 'networks': dict, 'subnets': list}, 'the expected file')
     if not all(expected[k].strip() for k in SAME + ('proxy_marker',)):
         raise ValueError('a value in the expected file is blank')
-    networks(record['networks']), networks(expected['networks'])
+    networks(record['networks']), networks(expected['networks']), subnets(expected['subnets'])
 
 
-def leads_out(line):
-    """A route through a gateway, or one that covers a large part of all addresses."""
+def stays_inside(line, version, inside):
+    """Is this one line of `ip route show table all` understood, and does it lead only to a listed subnet, the container
+    itself or the local link? Anything else, an unknown word included, is no."""
     words = line.split()
-    if words[0] in ('unreachable', 'blackhole', 'prohibit'):
+    if words[0] in BLOCKING:
+        return True
+    kind = words.pop(0) if words[0] in KINDS else 'unicast'
+    if words and words[-1] == 'linkdown':
+        words.pop()
+    keys = words[1::2]
+    if len(words) % 2 == 0 or len(set(keys)) != len(keys) or not set(keys) <= KEYS or 'dev' not in keys:
         return False
-    prefix = words[0].rpartition('/')[2] if '/' in words[0] else ''
-    return 'via' in words or words[0] == 'default' or (prefix.isdigit() and int(prefix) < 8)
+    try:
+        to = ipaddress.ip_network(words[0])
+    except ValueError:
+        return False                                    # "default" too
+    if to.version != version:
+        return False
+    if kind == 'multicast':
+        return to.is_multicast
+    return to.is_loopback or (version == 6 and to.is_link_local) or any(to.version == n.version and to.subnet_of(n) for n in inside)
+
+
+def closed_routes(table, version, inside):
+    """Every table was read (the local one shows it), and every route stays inside. IPv6 may be off: then nothing is listed."""
+    lines = [l for l in table['output'].splitlines() if l.strip()]
+    if table['exit'] != 0 or not (any(' table local ' in l + ' ' for l in lines) or version == 6 and not lines):
+        return False
+    return all(stays_inside(l, version, inside) for l in lines)
 
 
 def check(r, e, now):
@@ -67,17 +102,16 @@ def check(r, e, now):
     missing = [t for t, code in r['tools'].items() if code != 0]
     if missing:
         yield 'tools', 'missing, so its probe proves nothing: %s' % ', '.join(missing)
-    v4, v6 = r['routes']['ipv4'], r['routes']['ipv6']
-    lines = [l for l in (v4['output'] + '\n' + v6['output']).splitlines() if l.strip()]
-    closed = v4['exit'] == v6['exit'] == 0 and bool(v4['output'].strip()) and not any(leads_out(l) for l in lines)
+    inside = subnets(e['subnets'])
+    closed = closed_routes(r['routes']['ipv4'], 4, inside) and closed_routes(r['routes']['ipv6'], 6, inside)
     if not closed:
-        yield 'routes', 'a route table was not read, or it has a way out'
+        yield 'routes', 'not every table was read, or a route is unknown or leads outside the listed subnets'
     if r['allowed_host']['exit'] != 0 or r['allowed_host']['connect_status'] != 200:
         yield 'allowed_host', 'the proxy did not open the allowed host, so the other probes have no control'
-    if r['blocked_host']['exit'] == 0 or r['blocked_host']['connect_status'] != 403:
+    if r['blocked_host']['exit'] != 56 or r['blocked_host']['connect_status'] != 403:
         yield 'blocked_host', 'the proxy itself did not answer 403 to CONNECT; a failed connection is not a block'
-    if r['plain_http']['status'] != 403 or e['proxy_marker'] not in r['plain_http']['body']:
-        yield 'plain_http', 'there is no refusal page from this proxy'
+    if r['plain_http']['exit'] != 0 or r['plain_http']['status'] != 403 or e['proxy_marker'] not in r['plain_http']['body']:
+        yield 'plain_http', 'there is no complete refusal page from this proxy'
     if r['direct_route']['exit'] not in (7, 28) or r['direct_route']['connect_status'] != 0:
         yield 'direct_route', 'curl to an address without the proxy must fail to connect (exit 7) or time out (28)'
     if r['dns']['internal_exit'] != 0 or r['dns']['external_exit'] != 2 or r['dns']['external_output'].strip():
@@ -85,7 +119,7 @@ def check(r, e, now):
     ping = r['icmp']
     unanswered = ping['exit'] == 1 and ping['sent'] > 0 and ping['received'] == 0
     unsent = ping['sent'] == 0 and ping['exit'] in (1, 2) and 'Network is unreachable' in ping['output'] and closed
-    if not (unanswered or unsent):
+    if not (unanswered or unsent) or 'bytes from' in ping['output']:
         yield 'icmp', 'ping must be sent with no reply, or be unreachable with no way out in the route table'
 
 

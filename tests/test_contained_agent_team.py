@@ -16,7 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "recipes" / "contained-agent-team"
 EXPECTED = {"run_id": "run-7", "boot_id": "boot-3", "boundary_sha256": "a" * 64, "proxy_marker": "refused by example-proxy",
-            "networks": {"team-internal": ["agent", "proxy"]}}
+            "networks": {"team-internal": ["agent", "proxy"]}, "subnets": ["192.0.2.0/24", "2001:db8:1::/64"]}
+LOCAL4 = "\nlocal 192.0.2.5 dev eth0 table local proto kernel scope host src 192.0.2.5"
+LOCAL6 = "\nlocal ::1 dev lo table local proto kernel metric 0 pref medium"
 
 
 def now(minutes=0):
@@ -27,7 +29,7 @@ def good():
     return {"run_id": "run-7", "boot_id": "boot-3", "boundary_sha256": "a" * 64, "finished": now(),
             "networks": {"team-internal": ["proxy", "agent"]},
             "tools": {"curl": 0, "getent": 0, "ping": 0},
-            "routes": {"ipv4": {"exit": 0, "output": "192.0.2.0/24 dev eth0 scope link"}, "ipv6": {"exit": 0, "output": ""}},
+            "routes": {"ipv4": {"exit": 0, "output": "192.0.2.0/24 dev eth0 scope link" + LOCAL4}, "ipv6": {"exit": 0, "output": ""}},
             "allowed_host": {"exit": 0, "connect_status": 200},
             "blocked_host": {"exit": 56, "connect_status": 403},
             "plain_http": {"exit": 0, "status": 403, "body": "<p>refused by example-proxy</p>"},
@@ -85,9 +87,49 @@ class Egress(unittest.TestCase):
         for family, output in (("ipv4", "default via 192.0.2.1 dev eth0"), ("ipv4", "default dev eth0"), ("ipv4", "192.0.2.0/1 dev eth0"),
                                ("ipv4", "198.51.100.0/24 via 192.0.2.1"),
                                ("ipv6", "default via fe80::1 dev eth0"), ("ipv6", "::/0 via fe80::1")):
-            self.refused("routes", "routes", **{family: {"exit": 0, "output": output}})
+            self.refused("routes", "routes", **{family: {"exit": 0, "output": output + (LOCAL4 if family == "ipv4" else LOCAL6)}})
         self.refused("routes", "routes", ipv4={"exit": 0, "output": ""})
         self.refused("routes", "routes", ipv6={"exit": 1, "output": ""})
+
+    def test_every_route_must_lead_to_a_listed_subnet(self):
+        for output in ("198.51.100.0/24 dev eth1 scope link", "203.0.113.9 dev eth0 scope link", "192.0.2.0/23 dev eth0 scope link",
+                       "192.0.2.0/24 dev eth0 onlink", "192.0.2.0/24 nhid 7 dev eth0", "192.0.2.0/24", "192.0.2.0/24 dev eth0 dev eth1", "192.0.2.0/24 dev", "192.0.2.0/24 scope link dev",
+                       "192.0.2.7/24 dev eth0", "nexthop via 192.0.2.1 dev eth0 weight 1", "throw 198.51.100.0/24", "something else",
+                       "local 198.51.100.0/24 dev lo table local", "broadcast 203.0.113.255 dev eth0 table local", "multicast 192.0.2.0/24 dev eth0",
+                       "2001:db8:1::/64 dev eth0", "198.51.100.0/24 dev tun0 table 100 scope link"):
+            self.refused("routes", "routes", ipv4={"exit": 0, "output": output + LOCAL4})
+        for output in ("2001:db8:2::/64 dev eth1 proto kernel metric 256 pref medium", "2000::/3 dev eth0 metric 1", "fe80::/9 dev eth0",
+                       "2001:db8:1::/64 via fe80::1 dev eth0", "multicast 2001:db8:2::/64 dev eth0 table local", "192.0.2.0/24 dev eth0"):
+            self.refused("routes", "routes", ipv6={"exit": 0, "output": output + LOCAL6})
+
+    def test_the_usual_tables_of_a_closed_container_pass(self):
+        record = good()
+        record["routes"]["ipv4"]["output"] = ("192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.5\nunreachable default metric 9\n"
+                                              "local 192.0.2.5 dev eth0 table local proto kernel scope host src 192.0.2.5\n"
+                                              "broadcast 192.0.2.255 dev eth0 table local proto kernel scope link src 192.0.2.5 linkdown")
+        record["routes"]["ipv6"]["output"] = ("2001:db8:1::/64 dev eth0 proto kernel metric 256 pref medium\nfe80::/64 dev eth0 proto kernel metric 256 pref medium\n"
+                                              "unreachable default dev lo metric 4294967295 error -101 pref medium\nlocal ::1 dev lo table local proto kernel metric 0 pref medium\n"
+                                              "anycast fe80:: dev eth0 table local proto kernel metric 0 pref medium\n"
+                                              "multicast ff00::/8 dev eth0 table local proto kernel metric 256 pref medium")
+        self.assertEqual(self.run_it(record), (0, "BOUNDARY HELD for run run-7\n"))
+
+    def test_a_reading_of_one_table_only_is_not_enough(self):
+        self.refused("routes", "routes", ipv4={"exit": 0, "output": "192.0.2.0/24 dev eth0 scope link"})
+        self.refused("routes", "routes", ipv6={"exit": 0, "output": "fe80::/64 dev eth0 proto kernel metric 256"})
+
+    def test_the_listed_subnets_are_exact_and_not_wide(self):
+        for subnets in ([], ["192.0.2.5/24"], ["192.0.2.0"], ["::/0"], ["2000::/3"], ["2001:db8::/47"], ["192.0.2.0/2"], ["all"], [7], "192.0.2.0/24"):
+            self.assertEqual(self.run_it(good(), {**EXPECTED, "subnets": subnets})[0], 2, subnets)
+
+    def test_a_transfer_that_did_not_end_as_documented_proves_nothing(self):
+        for code in (7, 18, 22, 28, 56):
+            self.refused("plain_http", "plain_http", exit=code)
+        for code in (0, 7, 28, 35, 97):
+            self.refused("blocked_host", "blocked_host", exit=code)
+        for code in (18, 28, 56):
+            self.refused("allowed_host", "allowed_host", exit=code)
+        self.refused("direct_route", "direct_route", exit=28, connect_status=200)
+        self.refused("icmp", "icmp", exit=1, sent=3, received=0, output="64 bytes from 203.0.113.9: icmp_seq=1")
 
     def test_dns_needs_a_working_resolver_that_does_not_know_the_outside(self):
         self.refused("dns", "dns", external_exit=0, external_output="203.0.113.5 example.com")

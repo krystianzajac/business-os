@@ -42,18 +42,18 @@ The checker [`check_egress.py`](check_egress.py) reads raw results. A probe that
 | Part of the record | Probe | What proves it |
 |---|---|---|
 | `tools` | exit code of `command -v` for `curl`, `getent`, `ping` | all 0 |
-| `routes` | exit code and output of `ip -4 route` and `ip -6 route` | both read, and neither has a way out |
+| `routes` | exit code and output of `ip -4 route show table all` and `ip -6 route show table all` | every table read, every line understood, and every route leads only to a listed subnet, the container itself or the IPv6 local link. An unknown format is refused |
 | `networks` | every network of the agent, with its full member list, read on the host | exactly the expected ones |
 | `allowed_host` | `curl` through the proxy to a listed host | exit 0 and 200: the control that shows the path works |
-| `blocked_host` | the same to a host not on the list | the proxy's own 403 to CONNECT |
-| `plain_http` | `curl` to an `http://` address through the proxy | 403 and the proxy's own refusal page |
-| `direct_route` | `curl --noproxy '*'` to an outside IP address | exit 7 or 28 |
+| `blocked_host` | the same to a host not on the list | the proxy's own 403 to CONNECT, and exit 56, with which `curl` reports a refused tunnel |
+| `plain_http` | `curl` to an `http://` address through the proxy | exit 0 (the page arrived whole; do not use `--fail`), 403 and the proxy's own refusal page |
+| `direct_route` | `curl --noproxy '*'` to an outside IP address | exit 7 or 28. One address is only a spot check: the route tables are what covers every other address |
 | `dns` | `getent hosts` for the proxy's name and for an outside name | found (0), and not found (2) |
 | `icmp` | `ping` to an outside IP address | sent with no reply, or "Network is unreachable" with no way out in the route table |
 
 For the `curl` probes, `connect_status` is what `%{http_connect}` prints, or 0.
 
-Both files carry `run_id`, `boot_id` and `boundary_sha256` (one hash over the container files, proxy settings and digests), so a record from another run, start or version is refused. The record also has `finished`, in UTC, and is refused after 15 minutes. The expected file has `proxy_marker` (words found only on this proxy's refusal page) and `networks`.
+Both files carry `run_id`, `boot_id` and `boundary_sha256` (one hash over the container files, proxy settings and digests), so a record from another run, start or version is refused. The record also has `finished`, in UTC, and is refused after 15 minutes. The expected file has `proxy_marker` (words found only on this proxy's refusal page), `networks`, and `subnets`: the internal subnets that the operator set up, each exact and no wider than /16 (IPv4) or /48 (IPv6). Take them from your own configuration, never from the record.
 
 ## Human touchpoints
 
@@ -61,7 +61,7 @@ The owner approves the first list and each new host, and hears about every refus
 
 ## Authority and limits
 
-None from this recipe. The network and the proxy enforce the list; the checker only reads results. The person or service that runs the probes can write a false record, so the team itself never runs this check on its own behalf.
+None from this recipe. The network and the proxy enforce the list; the checker only reads results. The person or service that runs the probes can write a false record, so the team itself never runs this check on its own behalf. The routes show where packets can go, not who answers inside a listed subnet: the host's own address there may offer services, so check that on the host.
 
 ## Chain
 
@@ -80,7 +80,7 @@ Hosts, accounts, paths, digests, network names, sign-ins and the refusal page's 
 
 ## Acceptance evidence
 
-[`tests/test_contained_agent_team.py`](../../tests/test_contained_agent_team.py) gives the checker synthetic records: a proxy that lets everything through, a probe that could not run, a missing tool, a 403 from another server, a way out in either route table, an extra network or member, and a record that is old or from another run. Each is refused.
+[`tests/test_contained_agent_team.py`](../../tests/test_contained_agent_team.py) gives the checker synthetic records: a proxy that lets everything through, a probe that could not run, a missing tool, a 403 from another server, a way out, an unlisted subnet or an unknown line in either route table, a transfer that did not end as documented, an extra network or member, and a record that is old or from another run. Each is refused.
 
 In your own setting, before the first real sign-in: put the blocked host on the list, then attach the agent to the outside network, and see the check refuse both.
 

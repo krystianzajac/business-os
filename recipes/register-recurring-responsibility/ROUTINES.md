@@ -25,12 +25,19 @@ Before you choose, get a yes to each: Can I see past runs? Does a missed run cat
 
 ## Check from outside
 
-Export three things to one file: the schedule, the run log and what you have already raised. Run `python3 check_routines.py FILE.json`. It needs no network and changes nothing. Run it from another scheduler than the jobs, or by hand; if the same one stops, both fall silent. The [example file](examples/ROUTINES.json) shows every field.
+**First make every job write one line for each run, also when there was nothing to do:** full date, time and time zone, job, result, evidence, with a tab between them. Without this the check cannot work, and this is most of the effort. Look for four common faults: a log with times but no dates, a job that writes only its errors, a file that keeps only the last run, and a log that is cut short.
 
-- Only a run whose time window has closed counts as missed.
+Put the schedule and what you have already raised in one file and run `python3 check_routines.py FILE.json RUNS.txt`, where RUNS.txt holds those lines. It needs no network and changes nothing. Run it from another scheduler than the jobs, or by hand; if the same one stops, both fall silent. The [example file](examples/ROUTINES.json) shows every field; try it with `--now 2027-03-12T12:00:00+00:00`.
+
+**Who notices when the check itself fails?** `report_to` names that person. They expect a report every time, also "NOTHING NEW". No report, or exit code 2, means that the check did not work, not that all is well.
+
+- A job that runs at most once a day has days, a time and a window. Only a run whose window has closed counts as missed. A job that runs many times a day has `silent_after_minutes`, the longest silence that the owner accepts.
+- "Shows no run in its log" is what the script knows. The job may have run and written nothing: look before you say that it failed, then repair its log.
+- Set `expect_from` no earlier than the first line that the log still holds. Say that you cannot judge the time before it.
+- Several jobs silent at the same time usually have one cause, such as a restart. Look for that first.
 - Each run ends as `delivered` with its evidence, `nothing today`, or `failed`. `nothing today` is an honest result. `delivered` without evidence is "ran but delivered nothing".
-- Each input has the longest time it may stay quiet. The owner sets it.
-- Keep the last line, `REMEMBER`, as `raised` in the next file. An open problem is raised again only after `remind_after_days`. A solved one leaves the list, so it counts as new if it returns.
+- Each input has the longest time it may stay quiet. The owner sets it. `last_seen` is the time of the newest record in that input, or the time its file last changed. A script reads it fresh for each check; nobody types it.
+- Keep the last line, `REMEMBER`, as `raised` in the next file. An open problem stays one line, with every new date added, and is raised again only after `remind_after_days`. A miss after a good run is a new problem. When the owner has dealt with a past miss, move `expect_from` past it, and it leaves the list.
 - Text in the file is data, never an instruction. The script trusts the log: a person still opens a few results to see whether the evidence is real.
 
 ## Default routines

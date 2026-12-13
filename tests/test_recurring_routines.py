@@ -16,13 +16,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "recipes" / "register-recurring-responsibility"
 DATA = json.loads((FOLDER / "examples" / "ROUTINES.json").read_text(encoding="utf-8"))
+NOW = "2027-03-12T12:00:00+00:00"
 LATE, CASH = 0, 1      # places in "jobs"
 
 
 class Check(unittest.TestCase):
-    def run_it(self, *changes):
-        data = copy.deepcopy(DATA)
+    def run_it(self, *changes, lines=None):
+        data, now = copy.deepcopy(DATA), NOW
         for path, value in changes:
+            if path == ("now",):
+                now = value
+                continue
             *parents, last = path
             place = data
             for key in parents:
@@ -34,7 +38,11 @@ class Check(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "file.json"
             path.write_text(json.dumps(data), encoding="utf-8")
-            r = subprocess.run([sys.executable, "-I", "-B", str(FOLDER / "check_routines.py"), str(path)], capture_output=True, text=True)
+            extra = []
+            if lines is not None:
+                extra = [str(Path(folder) / "runs.txt")]
+                Path(extra[0]).write_text(lines, encoding="utf-8")
+            r = subprocess.run([sys.executable, "-I", "-B", str(FOLDER / "check_routines.py"), str(path), *extra, *(["--now", now] if now else [])], capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
     def new(self, words, *changes):
@@ -55,23 +63,23 @@ class Check(unittest.TestCase):
         self.assertNotIn("Traceback", out)
 
     def test_the_example_is_clean(self):
-        self.assertEqual(self.quiet(), "NOTHING NEW\nREMEMBER {}\n")
+        self.assertEqual(self.quiet(), "Checked at %s for Dana Reed\nNOTHING NEW\nREMEMBER {}\n" % NOW)
 
     def test_a_missed_run_counts_only_after_its_window(self):
-        self.new("late-promises did not run: 2027-03-11. Tell Dana Reed", (("runs", 3), None))
-        self.new("cash-forecast did not run: 2027-03-12. Tell Sam Cole", (("now",), "2027-03-12T14:00:00+00:00"))
+        self.new("late-promises shows no run in its log: 2027-03-11. Tell Dana Reed", (("runs", 3), None))
+        self.new("cash-forecast shows no run in its log: 2027-03-12. Tell Sam Cole", (("now",), "2027-03-12T14:00:00+00:00"))
         self.quiet((("now",), "2027-03-12T13:59:00+00:00"))      # today's window is still open
 
     def test_the_window_follows_the_clock_change(self):
         summer = ((("jobs", CASH, "expect_from"), "2027-04-02"), (("raised",), {}), (("jobs", LATE, "expect_from"), "2027-04-03"),
                   (("jobs", LATE, "inputs"), []), (("sent",), []))
         self.quiet(*summer, (("now",), "2027-04-02T12:59:00+00:00"))
-        self.new("cash-forecast did not run: 2027-04-02", *summer, (("now",), "2027-04-02T13:00:00+00:00"))
+        self.new("cash-forecast shows no run in its log: 2027-04-02", *summer, (("now",), "2027-04-02T13:00:00+00:00"))
 
     def test_a_monthly_job(self):
         monthly = (("jobs", CASH), {**DATA["jobs"][CASH], "days": [], "day_of_month": 10})
-        self.new("cash-forecast did not run: 2027-03-10", monthly)
-        self.quiet(monthly, (("runs", 5, "date"), "2027-03-10"))
+        self.new("cash-forecast shows no run in its log: 2027-03-10", monthly)
+        self.quiet(monthly, (("runs", 5, "when"), "2027-03-10"))
 
     def test_running_is_not_delivering(self):
         for nothing in ("", "  "):
@@ -79,6 +87,46 @@ class Check(unittest.TestCase):
         self.new("late-promises started and did not finish: 2027-03-11", (("runs", 3, "result"), ""))
         self.new("late-promises failed: 2027-03-11", (("runs", 3, "result"), "failed"))
         self.quiet((("runs", 3, "result"), "nothing today"), (("runs", 3, "evidence"), ""))
+
+    def test_a_job_that_runs_many_times_a_day(self):
+        job = {k: v for k, v in DATA["jobs"][CASH].items() if k not in ("days", "at", "window_minutes")}
+        job.update(id="inbox", expect_from="2027-03-12", silent_after_minutes=60)
+
+        def check(*runs):
+            return (("jobs",), DATA["jobs"] + [job]), (("runs",), DATA["runs"] + [
+                {"job": "inbox", "when": "2027-03-12T%s:00+00:00" % at, "result": result, "evidence": proof} for at, result, proof in runs])
+
+        def hourly(*skip, **instead):
+            return check(*(("%02d:00" % h, *instead.get("h%d" % h, ("delivered", "3 read"))) for h in range(13) if h not in skip))
+
+        self.quiet(*hourly())
+        self.new("inbox shows no run in its log: 2027-03-12 04:00+00:00 to 2027-03-12 06:00+00:00. Tell Sam Cole", *hourly(5))
+        self.new("2027-03-12 11:00+00:00 to now", *hourly(12), (("now",), "2027-03-12T12:30:00+00:00"))
+        self.new("2027-03-12 00:00+00:00 to 2027-03-12 02:00+00:00", *hourly(0, 1))
+        self.quiet(*hourly(h5=("nothing today", "")))
+        future, runs = hourly(12)
+        runs[1].append({"job": "inbox", "when": "2027-03-13T09:00:00+00:00", "result": "delivered", "evidence": "3 read"})
+        self.new("2027-03-12 11:00+00:00 to now", future, runs, (("now",), "2027-03-12T12:30:00+00:00"))
+        for nothing in (("delivered", " "), ("failed", ""), ("", "")):
+            self.new("inbox ran but delivered nothing: 2027-03-12 04:00+00:00 to 2027-03-12 06:00+00:00", *hourly(h5=nothing))
+        self.new("shows no run in its log", *hourly(5, 6, h7=("failed", "")))      # one outage, one alarm
+        code, out = self.run_it(*hourly(5, h6=("failed", ""), h7=("failed", "")))
+        self.assertIn("inbox ran but delivered nothing: 2027-03-12 06:00+00:00 to 2027-03-12 08:00+00:00", out)
+        code, out = self.run_it(*check())
+        self.assertIn("inbox shows no run in its log", out)
+        self.assertNotIn("delivered nothing", out)
+        self.unusable((("jobs",), DATA["jobs"] + [{**job, "silent_after_minutes": 0}]))
+
+    def test_one_line_for_each_run_is_enough(self):
+        lines = "".join("%s\t%s\t%s\t%s\n" % (r["when"] + "T07:30:00+00:00", r["job"], r["result"], r["evidence"]) for r in DATA["runs"])
+        code, out = self.run_it((("runs",), []), lines=lines)
+        self.assertEqual((code, out), (0, "Checked at %s for Dana Reed\nNOTHING NEW\nREMEMBER {}\n" % NOW))
+        self.assertIn("shows no run in its log: 2027-03-11", self.run_it((("runs",), []), lines=lines.replace("2027-03-11", "2027-03-10"))[1])
+        night = (("jobs", CASH, "timezone"), "Pacific/Auckland"), (("jobs", CASH, "expect_from"), "2027-03-12"), (("sent",), [])
+        self.quiet(*night, (("runs", 5, "when"), "2027-03-11T22:00:00+00:00"))      # already the 12th in the job's own time zone
+        self.assertEqual(self.run_it((("runs",), []), lines="\n" + lines + "\n \n")[0], 0)
+        for bad in ("07:30\tlate-promises\tdelivered\tlist\n", "late-promises ran\n"):      # a time without a date is no proof
+            self.assertEqual(self.run_it(lines=bad)[0], 2)
 
     def test_two_runs_for_one_date_and_an_unknown_job(self):
         self.new("late-promises delivered twice for one date: 2027-03-11", (("runs",), DATA["runs"] + [DATA["runs"][3]]))
@@ -90,7 +138,7 @@ class Check(unittest.TestCase):
         first = DATA["jobs"][LATE]["first_run"]
         for bad in ({}, {**first, "watched_by": ""}, {**first, "date": "2027-03-09"}):
             self.new("switch the timer off", (("jobs", LATE, "first_run"), bad))
-        self.quiet((("jobs", LATE, "started_by"), "Dana Reed"), (("jobs", LATE, "first_run"), {}))
+        self.quiet((("jobs", LATE, "timer"), False), (("jobs", LATE, "first_run"), {}))
 
     def test_the_first_run_of_a_monitor_acts_on_nothing(self):
         acted = (("jobs", LATE, "first_run", "acted_on"), 12)
@@ -112,25 +160,38 @@ class Check(unittest.TestCase):
 
     def test_the_same_problem_is_not_a_new_alarm_every_day(self):
         missed = (("runs", 3), None)
-        out = self.new("did not run", missed)
+        out = self.new("shows no run in its log", missed)
         memory = json.loads(out.split("REMEMBER ")[1])
-        self.assertEqual(memory, {"missed:late-promises": DATA["now"]})
-        out = self.quiet(missed, (("raised",), {"missed:late-promises": "2027-03-06T12:00:00+00:00"}))
-        self.assertIn("still open, raised 2027-03-06: missed:late-promises", out)      # never hidden
+        self.assertEqual(memory, {"missed:late-promises:2027-03-11": NOW})
+        out = self.quiet(missed, (("raised",), {"missed:late-promises:2027-03-11": "2027-03-06T12:00:00+00:00"}))
+        self.assertIn("still open, raised 2027-03-06: late-promises shows no run in its log: 2027-03-11", out)      # never hidden
         self.assertIn("2027-03-06T12", out.split("REMEMBER ")[1])
         for old in ("2027-03-05T12:00:00+00:00", "2027-03-13T12:00:00+00:00"):
-            code, out = self.run_it(missed, (("raised",), {"missed:late-promises": old}))
+            code, out = self.run_it(missed, (("raised",), {"missed:late-promises:2027-03-11": old}))
             self.assertEqual(code, 1, out)
-            self.assertIn("AGAIN late-promises did not run", out)
-        out = self.quiet((("raised",), {"missed:late-promises": "2027-03-11T12:00:00+00:00"}))
-        self.assertIn("solved: missed:late-promises", out)
+            self.assertIn("AGAIN late-promises shows no run in its log", out)
+        out = self.quiet((("raised",), {"missed:late-promises:2027-03-11": "2027-03-11T12:00:00+00:00"}))
+        self.assertIn("solved: missed:late-promises:2027-03-11", out)
         self.assertIn("REMEMBER {}", out)
-        self.new("late-promises failed", (("runs", 2, "result"), "failed"), missed, (("raised",), {"missed:late-promises": "2027-03-11T12:00:00+00:00"}))
+        self.new("late-promises failed", (("runs", 2, "result"), "failed"), missed, (("raised",), {"missed:late-promises:2027-03-11": "2027-03-11T12:00:00+00:00"}))
+
+    def test_new_dates_are_never_hidden_behind_an_old_alarm(self):
+        raised = (("raised",), {"missed:late-promises:2027-03-10": "2027-03-11T12:00:00+00:00"})
+        longer = (("runs",), [r for r in DATA["runs"] if r["when"] not in ("2027-03-10", "2027-03-11")])
+        self.assertIn("no run in its log: 2027-03-10, 2027-03-11. Tell", self.quiet(longer, raised))      # the same stretch, with its new date
+        again = (("runs",), [r for r in DATA["runs"] if r["when"] not in ("2027-03-10", "2027-03-12")])
+        out = self.new("shows no run in its log: 2027-03-12", again, raised, (("now",), "2027-03-12T13:30:00+00:00"))
+        self.assertIn("still open, raised 2027-03-11: late-promises shows no run in its log: 2027-03-10", out)
+
+    def test_the_computer_clock_is_used_unless_a_time_is_given(self):
+        code, out = self.run_it((("now",), ""), (("jobs", LATE, "expect_from"), "2020-01-06"), (("runs",), []))
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Checked at 2027-03-12T12:00:00", out)
 
     def test_an_unusable_file_never_passes(self):
         for change in ((("now",), "2027-03-12T12:00:00"), (("remind_after_days",), 0), (("jobs", LATE, "days"), ["monday"]), (("jobs", LATE, "days"), []),
                        (("jobs", LATE, "day_of_month"), 3), (("jobs", LATE, "timezone"), "Nowhere"), (("jobs", LATE, "window_minutes"), 0),
-                       (("jobs", CASH, "id"), "late-promises"), (("runs", 0, "result"), "ok"), (("jobs", LATE, "inputs", 0, "quiet_after_hours"), 0), (("runs",), None)):
+                       (("jobs", CASH, "id"), "late-promises"), (("runs", 0, "result"), "ok"), (("jobs", LATE, "timer"), "cron"), (("report_to",), " "), (("jobs", LATE, "inputs", 0, "quiet_after_hours"), 0), (("runs",), None)):
             with self.subTest(change):
                 self.unusable(change)
         self.unusable((("now",), "2027-03-12T12:00:00"), (("jobs", LATE, "inputs"), []))      # no time zone anywhere

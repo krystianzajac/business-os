@@ -179,8 +179,11 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged:
     tag_link = re.compile(rf"https://github\.com/{slug}/releases/tag/({URL_PART}+)")
 
     def own_tag_fits() -> bool:
-        at = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"refs/tags/{own}^{{commit}}"], capture_output=True, text=True)
-        return at.stdout.strip() == commit if at.returncode == 0 else not tagged
+        def look(ref: str) -> str:
+            return subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", ref], capture_output=True, text=True).stdout.strip()
+        if not look(f"refs/tags/{own}"):  # absent, which is different from a tag that points at something other than a commit
+            return not tagged
+        return look(f"refs/tags/{own}^{{commit}}") == commit
 
     def resolves(ref: str, path: str) -> bool:
         if ref == own:

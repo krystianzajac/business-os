@@ -305,6 +305,11 @@ class TagBuild(Copy):
         code, out = self.tagged("NOTICE.md", f"{self.SITE}/releases/tag/{own}", "--dry-run", then=("tag", "-d", own))
         self.assertEqual(code, 0, out)
         self.assertNotIn("does not resolve", out, "before the release the tag does not exist yet")
+        for at in ("old-v1.0.0^{commit}", "HEAD:README.md"):
+            with self.subTest(dry_run_with_the_tag_name_taken_by=at):
+                code, out = self.tagged("NOTICE.md", f"{self.SITE}/releases/tag/{own}", "--dry-run", then=("tag", "-f", own, at))
+                self.assertEqual(code, 0, out)
+                self.assertIn("NOTE a tag build would refuse this", out)
 
     def test_a_file_on_disk_that_is_not_in_the_commit_does_not_count(self):
         (self.root / ".git" / "info" / "exclude").write_text("LOCAL.md\n", encoding="utf-8")

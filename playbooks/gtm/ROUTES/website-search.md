@@ -13,7 +13,7 @@ Use research and real product assets; prepare on staging; validate accessibility
 
 Before this route acts, run the preflight check `replace_copy` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
-**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [edit-cms-draft-safely](../../../recipes/edit-cms-draft-safely/RECIPE.md) when an agent changes a draft page through the API.
+**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [edit-cms-draft-safely](../../../recipes/edit-cms-draft-safely/RECIPE.md) when an agent changes a draft page through the API. Drafts only: prepare and show, and stop before any effect.
 
 ## Acceptance criteria
 Verified page/version, QA evidence, backup/rollback reference and conversion tracking.

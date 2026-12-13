@@ -13,7 +13,7 @@ Writer and Creative produce draft; inspect render, links, tags and attribution; 
 
 Before this route acts, run the preflight check `public_action` and `comments` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
-**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [public-review-monitoring-and-reply](../../../recipes/public-review-monitoring-and-reply/RECIPE.md) for public reviews and mentions of the business.
+**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [public-review-monitoring-and-reply](../../../recipes/public-review-monitoring-and-reply/RECIPE.md) for public reviews and mentions of the business. Drafts only: prepare and show, and stop before any effect.
 
 ## Acceptance criteria
 Verified live post or draft status, link, response owner, tracked outcome; no accidental personal profile action.

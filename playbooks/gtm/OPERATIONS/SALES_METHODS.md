@@ -22,7 +22,7 @@
 
 *Extends SALES_PLAYBOOK sections 2, 3 and 7.*
 
-1. **Enquiry.** Give it an owner and a first reply time with the recipe [shared-enquiry-triage](../../../recipes/shared-enquiry-triage/RECIPE.md) (in the ZIP, `recipes/shared-enquiry-triage/RECIPE.md`).
+1. **Enquiry.** Give it an owner and a first reply time. The draft recipe [shared-enquiry-triage](../../../recipes/shared-enquiry-triage/RECIPE.md) (in the ZIP, `recipes/shared-enquiry-triage/RECIPE.md`) helps to prepare this; it stops before any effect.
 2. **Qualify** with SALES_PLAYBOOK section 2.
 3. **Screen** before a proposal, a trade account or a public link to the project. Use public, dated sources: does the company exist, who runs it, is it in the news for something serious, could the project harm people or our name, does it conflict with a customer? Write facts, not rumours, and give the prospect no score. Sanctions and credit questions go to Finance and Legal. Result: clear, ask the owner, or stop (*owner decides* the grounds for declining). Keep only what the decision needs.
 4. **Quote or proposal** by the methods on this page.

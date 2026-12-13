@@ -28,26 +28,26 @@ Read CORE_RULES.md and COMMON/COMPATIBILITY.md (verify pinned COMMON/COMMON_ARCH
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `recipes/` beside this file. All are candidates: being in this release approves none of them. Where a recipe's Status says draft-only, prepare and show, and stop before any effect. A recipe grants no authority. Where it differs from this playbook, the stricter rule holds.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `recipes/` beside this file. All of them are drafts and nobody has checked them yet. Prepare and show, and stop before any effect. Being in this release approves none of them. A recipe grants no authority. Where it differs from this playbook, the stricter rule holds.
 
-| Recipe | Use it when | Version and status | In the ZIP |
-|---|---|---|---|
-| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` |
-| [choose-follow-up-route](../../recipes/choose-follow-up-route/RECIPE.md) | You draft follow-ups to people you have been in touch with | v0.1.0-rc.1, candidate | `recipes/choose-follow-up-route/RECIPE.md` |
-| [cold-email-send-watch-and-resume](../../recipes/cold-email-send-watch-and-resume/RECIPE.md) | You send cold business email and handle what comes back | v0.1.0-rc.1, candidate | `recipes/cold-email-send-watch-and-resume/RECIPE.md` |
-| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` |
-| [edit-cms-draft-safely](../../recipes/edit-cms-draft-safely/RECIPE.md) | An agent changes a draft page that a person may have open | v0.1.0-rc.1, candidate | `recipes/edit-cms-draft-safely/RECIPE.md` |
-| [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | You set up how a function measures itself, and at each review | v0.1.0-rc.1, candidate | `recipes/kpi-dashboard-and-review/RECIPE.md` |
-| [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | Customers review or mention the business in public | v0.1.0-rc.1, candidate | `recipes/public-review-monitoring-and-reply/RECIPE.md` |
-| [register-recurring-responsibility](../../recipes/register-recurring-responsibility/RECIPE.md) | A duty comes back on a schedule and must not be forgotten | v0.2.0-rc.1, candidate | `recipes/register-recurring-responsibility/RECIPE.md` |
-| [render-brand-graphics-from-html](../../recipes/render-brand-graphics-from-html/RECIPE.md) | A graphic must show every word exactly | v0.1.0-rc.1, candidate | `recipes/render-brand-graphics-from-html/RECIPE.md` |
-| [shared-enquiry-triage](../../recipes/shared-enquiry-triage/RECIPE.md) | Several functions share one inbox or support queue | v0.1.0-rc.1, candidate | `recipes/shared-enquiry-triage/RECIPE.md` |
-| [verify-contact-and-pipeline-history](../../recipes/verify-contact-and-pipeline-history/RECIPE.md) | You are about to say that someone was contacted, replied or is new | v0.1.0-rc.1, candidate | `recipes/verify-contact-and-pipeline-history/RECIPE.md` |
-| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` |
+| Recipe | Use it when | Version and status | In the ZIP | Draft? |
+|---|---|---|---|---|
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft, not checked |
+| [choose-follow-up-route](../../recipes/choose-follow-up-route/RECIPE.md) | You draft follow-ups to people you have been in touch with | v0.1.0-rc.1, candidate | `recipes/choose-follow-up-route/RECIPE.md` | Draft, not checked |
+| [cold-email-send-watch-and-resume](../../recipes/cold-email-send-watch-and-resume/RECIPE.md) | You send cold business email and handle what comes back | v0.1.0-rc.1, candidate | `recipes/cold-email-send-watch-and-resume/RECIPE.md` | Draft, not checked |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft, not checked |
+| [edit-cms-draft-safely](../../recipes/edit-cms-draft-safely/RECIPE.md) | An agent changes a draft page that a person may have open | v0.1.0-rc.1, candidate | `recipes/edit-cms-draft-safely/RECIPE.md` | Draft, not checked |
+| [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | You set up how a function measures itself, and at each review | v0.1.0-rc.1, candidate | `recipes/kpi-dashboard-and-review/RECIPE.md` | Draft, not checked |
+| [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | Customers review or mention the business in public | v0.1.0-rc.1, candidate | `recipes/public-review-monitoring-and-reply/RECIPE.md` | Draft, not checked |
+| [register-recurring-responsibility](../../recipes/register-recurring-responsibility/RECIPE.md) | A duty comes back on a schedule and must not be forgotten | v0.2.0-rc.1, candidate | `recipes/register-recurring-responsibility/RECIPE.md` | Draft, not checked |
+| [render-brand-graphics-from-html](../../recipes/render-brand-graphics-from-html/RECIPE.md) | A graphic must show every word exactly | v0.1.0-rc.1, candidate | `recipes/render-brand-graphics-from-html/RECIPE.md` | Draft, not checked |
+| [shared-enquiry-triage](../../recipes/shared-enquiry-triage/RECIPE.md) | Several functions share one inbox or support queue | v0.1.0-rc.1, candidate | `recipes/shared-enquiry-triage/RECIPE.md` | Draft, not checked |
+| [verify-contact-and-pipeline-history](../../recipes/verify-contact-and-pipeline-history/RECIPE.md) | You are about to say that someone was contacted, replied or is new | v0.1.0-rc.1, candidate | `recipes/verify-contact-and-pipeline-history/RECIPE.md` | Draft, not checked |
+| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` | Draft, not checked |
 
 The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification` and `label-financial-figures` (named by a recipe above) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, OPERATIONS/REVIEW_AND_APPROVALS.md is the rule, also where a recipe names another way.
 
-**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v2.0.0).
+**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v2.0.0).
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
 

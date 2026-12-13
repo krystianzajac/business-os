@@ -112,7 +112,7 @@ class Handoff(unittest.TestCase):
         self.refused("no approval for publish", "publish", handoff=wording)
 
     def test_an_approval_is_for_this_version_and_not_by_its_author(self):
-        for gap in ({"artifact_sha256": OLD}, {"by": "writer"}, {"by": "challenger"}, {"by": ""}):
+        for gap in ({"artifact_sha256": OLD}, {"by": "writer"}, {"by": "challenger"}):
             self.refused("no approval for publish", "publish",
                          handoff=self.changed(approvals=[{**HANDOFF["approvals"][0], **gap}]))
 
@@ -139,7 +139,7 @@ class Handoff(unittest.TestCase):
         def reviews(**confirmed):
             old = [{**r, "artifact_sha256": OLD} for r in copy.deepcopy(HANDOFF["reviews"])]
             old[1].update(verdict="PASS_WITH_CONDITIONS", conditions=[{"text": "Fix the crop", "confirmed_by": "", "confirmed_sha256": "", **confirmed}])
-            return old
+            return old + [copy.deepcopy(HANDOFF["reviews"][0])]          # the checks, run again on the corrected version
         done = {"confirmed_by": "challenger", "confirmed_sha256": SHA}
         self.assertEqual(self.run_it("publish", handoff=self.changed(reviews=reviews(**done)))[0], 0)
         for gap in ({}, {**done, "confirmed_by": "writer"}, {**done, "confirmed_sha256": OLD}):
@@ -147,6 +147,37 @@ class Handoff(unittest.TestCase):
         none = reviews()
         none[1]["conditions"] = []
         self.refused("lists no condition", "publish", handoff=self.changed(reviews=none))
+        self.refused("checks of this version", "publish", handoff=self.changed(reviews=reviews(**done)[:2]))
+
+    def test_the_latest_checks_of_a_version_count(self):
+        checks, challenge = HANDOFF["reviews"]
+        for verdict in ("FAIL", "PASS_WITH_CONDITIONS", "", "pass"):
+            bad = {**checks, "verdict": verdict}
+            for step in ("approver", "publish"):
+                self.refused("before the checks passed", step, handoff=self.changed(reviews=[checks, bad, challenge]))
+                self.refused("checks of this version", step, handoff=self.changed(reviews=[checks, challenge, bad]))
+        fixed = [{**checks, "verdict": "FAIL"}, checks, challenge]
+        self.assertEqual(self.run_it("publish", handoff=self.changed(reviews=fixed))[0], 0)
+        other = {**checks, "verdict": "FAIL", "artifact_sha256": OLD}
+        self.assertEqual(self.run_it("publish", handoff=self.changed(reviews=[checks, challenge, other]))[0], 0)
+
+    def test_one_actor_has_one_spelling_in_every_role(self):
+        def named(role, name):
+            h = copy.deepcopy(HANDOFF)
+            if role == "author":
+                h["author"] = name
+            elif role == "confirmed_by":
+                h["reviews"][1]["conditions"] = [{"text": "x", "confirmed_by": name, "confirmed_sha256": SHA}]
+            else:
+                {"reviews": h["reviews"][1], "renders": h["renders"][0], "approvals": h["approvals"][0]}[role]["seen_by" if role == "renders" else "by"] = name
+            return h
+        for role in ("author", "reviews", "renders", "approvals", "confirmed_by"):
+            for name in ("Writer", "writer ", " writer", "wri ter", "writer\u200b", "wr\u0456ter", "writer\n", "\uff57riter", "writer."):
+                code, out = self.run_it("publish", handoff=named(role, name))
+                self.assertEqual(code, 2, (role, name, out))
+                self.assertIn("is not an actor ID", out)
+        for name in ("agent:gtm-writer", "person:a.b", "check_handoff", "7"):
+            self.assertEqual(self.run_it("publish", handoff=named("author", name))[0], 0, name)
 
     def test_the_latest_challenge_counts(self):
         failed = {**HANDOFF["reviews"][1], "verdict": "FAIL"}
@@ -165,7 +196,7 @@ class Page(unittest.TestCase):
     def test_the_page_states_the_limits_and_links_the_shared_rules(self):
         text = (FOLDER / "REVIEW_AND_APPROVALS.md").read_text(encoding="utf-8")
         for needed in ("core/STOPS_AND_GATES.md", "check_handoff.py", "It grants no authority.", "PASS_WITH_CONDITIONS",
-                       "cannot see a claim that the author did not list", "does not prove who"):
+                       "cannot see a claim that the author did not list", "does not prove who", "the actor ID from the authority record", "the latest checks of this version"):
             self.assertIn(needed, text)
 
 

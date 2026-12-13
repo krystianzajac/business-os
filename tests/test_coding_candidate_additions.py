@@ -110,7 +110,7 @@ class NoHome(unittest.TestCase):
 
 
 def load_tests(loader: unittest.TestLoader, standard: unittest.TestSuite, pattern: str | None) -> unittest.TestSuite:
-    for name in ("test_check_asks", "test_housekeeping_probe"):
+    for name in ("test_check_asks", "test_check_startup", "test_housekeeping_probe"):
         spec = importlib.util.spec_from_file_location("coding_candidate_" + name, CANDIDATE / "CONTROL" / "tests" / (name + ".py"))
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

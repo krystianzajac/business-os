@@ -48,14 +48,18 @@ Joins `PLAYBOOK.md` section 13. `CONTROL/scripts/check_asks.py` checks the owner
 
 ## Every agent starts from the playbook
 
-Joins `BOOTSTRAP/FIRST_HOUR.md`. It covers every agent the team runs, reviewers and other vendors' agents too. List each one with its start-up instructions and read them back; all four lines must be there:
+Joins `BOOTSTRAP/FIRST_HOUR.md`. It covers every agent the team runs, reviewers and other vendors' agents too. Put these four lines in each agent's start-up instructions, with your own version and role page, and change no other word:
 
-- [ ] It starts from `START_HERE.md` and the page for its role, at the pinned version.
-- [ ] While work for it is open, it wakes at a short interval; a long poll is only for an empty queue. Its spending limit still applies.
-- [ ] Where the work splits and its tool allows, it leads helpers instead of working alone. A reviewer may have helpers gather evidence; it reads the change and gives the verdict itself.
-- [ ] It takes part in the team's regular retro, weekly unless the owner sets another rhythm.
+```text
+Start from START_HERE.md and AGENTS/lead.md in the Coding playbook v6.13.0.
+While work for you is open, never idle: wake at a short interval, within your spending limit.
+Where the work splits and your tool allows it, lead helpers; you stay answerable for the result.
+Take part in the team's retro every week, or at the rhythm the owner has set.
+```
 
-Add no agent to the rota while a line is missing. Where a tool cannot do one of them, write down the gap.
+- [ ] Every agent's start-up instructions are on one list, and `CONTROL/scripts/check_startup.py` passes on all of them. It refuses a file with any of the four lines missing or reworded. Run it when an agent is added and whenever its instructions change.
+
+Add no agent to the rota until it passes. A long poll is only for an empty queue. A reviewer may have helpers gather evidence; it reads the change and gives the verdict itself. Where a tool cannot do one of the four, the line stays and the next line says what does it instead, such as an outside timer that wakes the agent. The check reads instructions; whether the agent follows them shows in its work and at the retro.
 
 ## A lead that keeps moving
 

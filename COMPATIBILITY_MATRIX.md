@@ -8,13 +8,15 @@ Evidence level for every row: **SPECIFIED** (document comparison), except where 
 
 | Package | Pins core v0.1? | Bundled core identical to canonical? | Overall |
 |---|---|---|---|
-| Universal GTM v1.2 | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
+| Universal GTM v1.3.0 (and v1.2) | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
 | Coding v6.10 | No | Not bundled | Not migrated; compatible vocabulary in places, gaps listed below |
 | Design kit v1.0 | Carries a copy | Yes (checked in CI) | Aligned |
 
 Canonical core SHA-256: `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`. The copies at `design-kit/COMMON_ARCHITECTURE.md` and `playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md` are byte-identical, and GTM's `COMMON/COMPATIBILITY.md` pins the same hash.
 
 ## Universal GTM v1.2
+
+GTM v1.3.0 adds practitioner templates only; its common contract pin, bundled copy and adapter are unchanged, so every finding below holds for v1.3.0.
 
 | Core section | GTM v1.2 | Finding |
 |---|---|---|
@@ -41,6 +43,10 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §4 live-action states | Release statuses (for example RELEASE_ENFORCED, RELEASE_NOT_ENFORCED) | **C-4:** no mapping to prepared ... reconciled |
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
+
+## Coding v6.12.0
+
+v6.12.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v6.12.0 is still not migrated to the common contract. It adds the heavy-job queue, scratch subfolders, scouting and three conventions inside the playbook. It follows `core/DURABLE_MEMORY.md` as v6.11 did; it does not pin `core/STOPS_AND_GATES.md`. Migration from v6.11: use the same `heavy_run.py` in every project of the account (a v6.11 runner takes no ticket). Rollback: reinstall v6.11. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
 
 ## Common architecture v0.1.2
 

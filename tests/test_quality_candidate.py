@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent.parent / "playbooks/quality-management"
+BASE = Path(__file__).resolve().parent.parent / "candidates/quality-management"
 SECTIONS = ["Purpose", "When to use (and when not)", "Inputs and evidence", "Template", "How an agent runs it",
             "Quality checklist", "Worked example", "Common mistakes"]
 NO_TEMPLATE: set[str] = set()

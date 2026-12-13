@@ -8,7 +8,11 @@ import argparse
 import hashlib
 import importlib.util
 import itertools
+import json
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -114,6 +118,29 @@ class HandoverRules(unittest.TestCase):
             self.assertEqual(len(gets), 2)
             self.assertIn("exception-reviewer", gets)
             self.assertIn(after, owners)
+
+    def test_a_warning_sent_before_the_case_was_known_still_reaches_the_exception_reviewer(self):
+        for text, steps, owners in self.each():
+            if len(owners) == 1:
+                continue  # Finance: not added yet
+            first_step = next(r[3] for r in steps if "before any review" in r[3])
+            self.assertIn("the tool refuses to prepare it again", first_step)
+            check, give = (first_step.index(x) for x in ("checks that it is not about the exception reviewer", "the exact text from the tool's record"))
+            self.assertLess(check, give, "check who it is about before passing it on")
+            self.assertIn("earlier urgent drafts", next(r[3] for r in steps if "names a protected finding" in r[3]))
+
+    @unittest.skipUnless(TOOL.exists(), "the tool comes with another change")
+    def test_the_tool_prepares_a_warning_only_once(self):
+        text = "Urgent: unreviewed warning\nSource: a record\nWhat it says: something\nNot known: the rest"
+        people = [{"duty": d, "personRef": f"person://example/{d}"} for d in ("owner", "deputy", "exception-reviewer")]
+        with tempfile.TemporaryDirectory() as d:
+            draft, config = Path(d, "draft.json"), Path(d, "config.json")
+            draft.write_text(json.dumps({"id": "D-1", "title": "", "content": text, "sha256": hashlib.sha256(text.encode()).hexdigest()}), encoding="utf-8")
+            config.write_text(json.dumps({"instance": {"company": "example"}, "company": {"accountable": people}}), encoding="utf-8")
+            runs = [subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--config", str(config), "--out", str(Path(d, "out")), "--item", "T-1", "--draft", str(draft),
+                                    "--kind", "urgent", "--to", *to, "--deputy", "deputy", "--about", "nobody"], capture_output=True, text=True) for to in (["owner"], ["owner", "exception-reviewer"])]
+            self.assertEqual([r.returncode for r in runs], [0, 1], runs[0].stderr)
+            self.assertIn("already prepared", runs[1].stderr)
 
     def test_a_case_about_an_owner_holds_the_whole_item(self):
         for text, steps, _ in self.each():

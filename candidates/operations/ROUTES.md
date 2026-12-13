@@ -15,21 +15,54 @@ All routes inherit CORE_RULES and the commitment protocol in MASTER_PLAYBOOK; be
 | O09 returns/repair | CX case/entitlement and serial/lot, existing replacement/return IDs, custody and condition; reserve only eligible replacement, cost/authority, return label and safe packaging instructions via qualified owner if needed. Returned goods isolated until Quality disposition; repair by competent staff to approved instructions; update lineage and warranty; Finance handles credit/refund. | RMA linked to original order and case, received and disposition recorded, replacement POD and CX acknowledgement; no automatic resale or duplicate replacement/refund, no assumed credit for return in transit. |
 | O10 recall/hold/continuity | Quality hold, suspected unsafe item, supplier failure, disruption or missing custody. Ops initiate eligible containment: stop allocation/pick/dispatch, isolate affected and uncertain genealogy, identify in-transit/delivered/service locations, urgently notify Quality, CX and accountable humans through defined coverage. Quality defines affected scope/release/recall decisions; Legal/qualified owner assesses notices. Approved alternate supply/capacity, tested contingency, safe communication and reconciliation. | Hold applied across relevant stock, queues and fulfilment, independent proof; impacted units accounted for (including unknown), assigned escalation deadlines. No silent hold expiry, no Ops release, no substitution without qualification. Per XFI-02 use Quality's current hold revision/epoch and enforce it at the named last reversible step; a booking, cancellation receipt or acknowledged hold is not containment. Transferred or unknown-custody units are recorded not confirmed contained; separable out-of-scope work continues, inseparable shared bookings block. Ops owns custody under the named incident commander. Qualified lift restores normal checks; blocked work is never replayed automatically. |
 | O11 cost/continuity improvement | Monthly/quarterly and incident trigger. Review total cost-to-serve, aged/obsolete stock, supplier terms, alternate sources, minimum order, inventory turns, lead time and capacity. Model trade-offs and downside; no automatic contract renewal or disposal. | Evidence-backed bounded experiment, Finance and Quality/Engineering/Legal consultation if relevant; approved decision and observed outcome. Write-off/disposal and contract changes consequential, custody/disposition evidence required. |
-
+| O12 health and safety | New or changed site, activity, machine or substance; review cycle; incident or near miss. List hazards, controls, training and permits for offices, home working, field work, labs and production; competent person assesses; incidents made safe first, then logged. | In-date assessment signed by the named competent person, permits confirmed, required training complete before work starts. Emergency action comes first, and stopping unsafe work follows the site policy and the rights people already have; agents never rate risk, clear a person or decide that an incident is not reportable. |
+| O13 equipment, workplace and office | Weekly due list, breakdown, site opening or closing, daily and weekly office routine, travel request. Register equipment with custodian and checks; plan maintenance with planning; run supplies, cleaning, closing check, calls, files and paper from one routine. | Evidence filed and next date set. An item overdue for a required safety or calibration check is out of use and out of the plan; Quality decides on product already checked with it. No record destroyed without the records owner and the retention schedule. |
+| O14 manufacturing (optional module) | New or existing outside manufacturer, production run, design change into production, method change, half-yearly cost review, yearly choice review. Keep tooling register, contract position, production data pack, run measures, reaction guide, warranty claims and exit test. Adds to O04; Quality and Engineering keep their decisions. | Pre-run checks all passed by their owners, balance agreed by Finance, yield and failures recorded per run. Unknown revision, tooling ownership or substances evidence blocks the run. No agent approves a run, part, price, claim or move. |
 
 ## Templates by route
 Templates execute the routes; they grant no authority and change no rule above (index in templates/README.md). Any route may use the [SOP template](templates/SOP_TEMPLATE.md) for recurring work without its own template.
-- O01 planning. Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md); [cost-to-serve calculator](templates/COST_TO_SERVE_CALCULATOR.md) (working-capital trade-offs).
-- O02 supplier qualification. Templates: [supplier onboarding and due diligence](templates/SUPPLIER_ONBOARDING_AND_DUE_DILIGENCE.md); [supplier scorecard](templates/SUPPLIER_SCORECARD.md) (performance drift).
-- O03 PO lifecycle. Templates: [supplier onboarding and due diligence](templates/SUPPLIER_ONBOARDING_AND_DUE_DILIGENCE.md) (approved vendor and scope); [supplier scorecard](templates/SUPPLIER_SCORECARD.md) (acknowledgement and ETA); Finance's spend request and supplier set-up for bank details.
-- O04 production/capacity. Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md) (CTP half); [SOP template](templates/SOP_TEMPLATE.md).
-- O05 receipt. Templates: [stock count procedure](templates/STOCK_COUNT_PROCEDURE.md) (blind count at goods-in); [supplier scorecard](templates/SUPPLIER_SCORECARD.md) (receipt evidence); [order-to-delivery exception log](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md).
-- O06 stock/ATP. Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md); [stock count procedure](templates/STOCK_COUNT_PROCEDURE.md).
-- O07 fulfilment/logistics. Templates: [order-to-delivery procedure and exception log](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md).
-- O08 field/service. Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md) (CTP); service variant in [order-to-delivery](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md); [SOP template](templates/SOP_TEMPLATE.md).
-- O09 returns/repair. Templates: [order-to-delivery exception log](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) (return rows); [SOP template](templates/SOP_TEMPLATE.md).
-- O10 recall/hold/continuity. Templates: [business continuity plan](templates/BUSINESS_CONTINUITY_PLAN.md); dispatch boundary check and exception log in [order-to-delivery](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md).
-- O11 cost/continuity improvement. Templates: [cost-to-serve calculator](templates/COST_TO_SERVE_CALCULATOR.md); [supplier scorecard](templates/SUPPLIER_SCORECARD.md); [business continuity plan](templates/BUSINESS_CONTINUITY_PLAN.md) (review).
+
+## O01 planning
+Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md); [cost-to-serve calculator](templates/COST_TO_SERVE_CALCULATOR.md) (working-capital trade-offs); [sales and operations review](templates/SALES_AND_OPERATIONS_REVIEW.md) (monthly, and slip notices to Sales).
+
+## O02 supplier qualification
+Templates: [supplier onboarding and due diligence](templates/SUPPLIER_ONBOARDING_AND_DUE_DILIGENCE.md); [supplier scorecard](templates/SUPPLIER_SCORECARD.md) (performance drift).
+
+## O03 PO lifecycle
+Templates: [supplier onboarding and due diligence](templates/SUPPLIER_ONBOARDING_AND_DUE_DILIGENCE.md) (approved vendor and scope); [supplier scorecard](templates/SUPPLIER_SCORECARD.md) (acknowledgement and ETA); Finance's spend request and supplier set-up for bank details; [sales and operations review](templates/SALES_AND_OPERATIONS_REVIEW.md) section 5 (quarterly look at buying outside the process). Keep requests for quotation, bids, negotiation record, order and changes together under the PO ID.
+
+## O04 production/capacity
+Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md) (CTP half); [SOP template](templates/SOP_TEMPLATE.md); [equipment and maintenance register](templates/EQUIPMENT_AND_MAINTENANCE_REGISTER.md).
+
+## O05 receipt
+Templates: [stock count procedure](templates/STOCK_COUNT_PROCEDURE.md) (blind count at goods-in); [supplier scorecard](templates/SUPPLIER_SCORECARD.md) (receipt evidence); [order-to-delivery exception log](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md).
+
+## O06 stock/ATP
+Templates: [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md); [stock count procedure](templates/STOCK_COUNT_PROCEDURE.md); [cross-border and site transfer](templates/CROSS_BORDER_AND_SITE_TRANSFER.md).
+
+## O07 fulfilment/logistics
+Templates: [order-to-delivery procedure and exception log](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md); [cross-border and site transfer](templates/CROSS_BORDER_AND_SITE_TRANSFER.md).
+
+## O08 field/service
+Templates: [installation readiness and proof](templates/INSTALLATION_READINESS_AND_PROOF.md); [capacity plan and ATP check](templates/CAPACITY_PLAN_AND_ATP_CHECK.md) (CTP); service variant in [order-to-delivery](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md); [SOP template](templates/SOP_TEMPLATE.md).
+
+## O09 returns/repair
+Templates: [order-to-delivery exception log](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) (return rows and section 6, grading); [sales and operations review](templates/SALES_AND_OPERATIONS_REVIEW.md) section 4 (quarterly return reasons); [SOP template](templates/SOP_TEMPLATE.md).
+
+## O10 recall/hold/continuity
+Templates: [business continuity plan](templates/BUSINESS_CONTINUITY_PLAN.md); dispatch boundary check and exception log in [order-to-delivery](templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md).
+
+## O11 cost/continuity improvement
+Templates: [cost-to-serve calculator](templates/COST_TO_SERVE_CALCULATOR.md); [supplier scorecard](templates/SUPPLIER_SCORECARD.md); [business continuity plan](templates/BUSINESS_CONTINUITY_PLAN.md) (review); [design-to-cost review](templates/DESIGN_TO_COST_REVIEW.md).
+
+## O12 health and safety
+Templates: [health and safety file](templates/HEALTH_AND_SAFETY_FILE.md).
+
+## O13 equipment, workplace and office
+Templates: [equipment and maintenance register](templates/EQUIPMENT_AND_MAINTENANCE_REGISTER.md); [workplace and office routine](templates/WORKPLACE_AND_OFFICE_ROUTINE.md).
+
+## O14 manufacturing
+Templates: [contract manufacturer file](templates/CONTRACT_MANUFACTURER_FILE.md); [design-to-cost review](templates/DESIGN_TO_COST_REVIEW.md); [equipment and maintenance register](templates/EQUIPMENT_AND_MAINTENANCE_REGISTER.md).
 
 ## Inventory and capacity invariants
 Partition by entity, SKU/revision, location and lot/serial (where relevant), unit of measure. On-hand physically received and custody verified includes eligible and restricted stock; restricted = distinct union of quarantine, hold, expired, damaged, inspection pending, unknown eligibility; never subtract overlap twice. Reserved is a commitment against eligible stock, not a second quantity category; when reserved stock becomes held, invalidate/flag promise, retain obligation for reallocation, do not subtract twice or treat it as free. ATP now = max(0, eligible on-hand minus active eligible reservations minus protected unallocated buffer); if inconsistent/negative or stale, block new promises, reconcile. In-transit distinct from source and destination on-hand; supplier orders not stock. Picked/packed reserved remains unavailable; dispatch removes custody only with evidence, unknown custody unavailable. Serial uniqueness and lot genealogy across receipt, build, transfer, dispatch, return and repair; split/merge lineage recorded, quantity conservation and unit conversions verified. Future ATP = dated projection with confirmed eligible receipts, lead time buffers, committed demand and capacity, explicitly conditional until verified; firm promise only under authenticated dated promise policy with reserved reliable supply and capacity, otherwise communicate estimate, not commitment. CTP = free qualified capacity after existing bookings, maintenance, travel, skill, site constraints and buffer; reserve resource/time exclusively. Do not allocate held/unknown stock even if projected delivery appears feasible.

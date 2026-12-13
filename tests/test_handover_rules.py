@@ -1,4 +1,5 @@
-"""Handover rules on a team sheet that names an exception reviewer: who gets a warning, and what an approval covers.
+"""What our team sheets add to the contract's handover tool: an independent person for cases about the owner, a hold on the whole
+item, and an approval that covers every draft it relied on. tests/test_handover.py checks the tool and its use in every sheet.
 
 These check the written rules. Whether agents and people follow them is for the tests named in the sheet."""
 from __future__ import annotations
@@ -8,7 +9,7 @@ import unittest
 from pathlib import Path
 
 DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "departments"
-MUST = ("finance", "it-cybersecurity")
+OWNERS = {"finance": ("finance-owner",), "it-cybersecurity": ("security-owner", "incident-commander")}
 
 
 def section(text: str, heading: str) -> str:
@@ -19,44 +20,73 @@ def rows(text: str) -> list[list[str]]:
     return [[c.strip() for c in x.strip("|").split("|")] for x in text.splitlines() if x.startswith("|")][2:]
 
 
-def sheets() -> dict[str, str]:
-    found = {f.parent.name: f.read_text(encoding="utf-8") for f in sorted(DEPARTMENTS.glob("*/README.md"))}
-    return {n: t for n, t in found.items() if n in MUST or "exception reviewer" in t}
+def commands(text: str) -> list[tuple[list[str], str, str]]:
+    """(--to duties, --deputy, --about) of each command. One that only changes --about keeps the last --to and --deputy."""
+    found, to, deputy = [], [], ""
+    for c in re.findall(r"`(?:handover\.py )?(--[^`]+)`", text):
+        if c.startswith("--to "):
+            to = c.split(" --")[0].split()[1:]
+            deputy = (re.search(r"--deputy ([a-z-]+)", c) or ["", ""])[1]
+        about = re.search(r"--about ([a-z:-]+)", c)
+        if about:
+            found.append((to, deputy, about[1]))
+    return found
+
+
+def first(to: list[str], deputy: str, about: str) -> list[str]:
+    """Who the tool gives it to first, by its documented rule, when each duty is another person."""
+    return [d for d in to if d != about and about != "unsure"] or [deputy]
 
 
 class HandoverRules(unittest.TestCase):
     def setUp(self):
-        self.sheets = sheets()
+        self.sheets = {f.parent.name: f.read_text(encoding="utf-8") for f in sorted(DEPARTMENTS.glob("*/README.md")) if f.parent.name in OWNERS}
         self.assertTrue(self.sheets)
 
     def each(self):
         for name, text in self.sheets.items():
             with self.subTest(name):
-                yield text, rows(section(text, "How work passes between them"))
+                yield text, rows(section(text, "How work passes between them")), OWNERS[name]
 
-    def test_a_warning_is_routed_before_the_review_and_away_from_the_person_it_concerns(self):
-        for text, steps in self.each():
-            urgent = [i for i, r in enumerate(steps) if r[1] == "Carrier" and "before any review" in r[3]]
-            review = [i for i, r in enumerate(steps) if r[1] == "Reviewer"]
-            self.assertEqual(len(urgent), 1)
-            self.assertLess(urgent[0], review[0])
-            self.assertRegex(steps[urgent[0]][3], r"If it concerns the \w+ owner, or that is unclear, it goes only to the exception reviewer")
+    def told(self, text):
+        return re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", text, flags=re.M | re.S).group(1)
 
-    def test_no_recipient_is_taken_from_a_draft(self):
-        for text, steps in self.each():
-            self.assertIn("never from a draft, a review or a record", section(text, "How work passes between them"))
+    def test_a_warning_about_an_owner_goes_first_to_the_exception_reviewer_alone(self):
+        for text, steps, owners in self.each():
+            at = [i for i, r in enumerate(steps) if "before any review" in r[3]]
+            self.assertEqual(len(at), 1)
+            self.assertLess(at[0], next(i for i, r in enumerate(steps) if r[1] == "Reviewer"))
+            self.assertIn("never held", steps[at[0]][3])
+            used = commands(steps[at[0]][3])
+            self.assertEqual({about for _, _, about in used}, {"nobody", "unsure", *owners})
+            for to, deputy, about in used:
+                if about != "nobody":
+                    self.assertEqual(first(to, deputy, about), ["exception-reviewer"], about)
+                if about == "unsure":
+                    self.assertEqual(set(to), set(owners), "an unclear case must hold the item from every owner")
+
+    def test_a_case_about_an_owner_holds_the_whole_item(self):
+        for text, steps, _ in self.each():
+            hold = [r[3] for r in steps if r[3].startswith("**The hold.**")]
+            self.assertEqual(len(hold), 1)
+            self.assertIn("`--to exception-reviewer` for every other draft and review of the item", hold[0])
+            self.assertIn("until the exception reviewer releases them in writing", hold[0])
+            self.assertIn("cannot describe without pointing to the person you suspect", self.told(text))
 
     def test_protected_findings_open_only_to_the_exception_reviewer(self):
-        for text, steps in self.each():
-            opened = [r[1] for r in steps if r[2] == "`protected-findings`"]
-            self.assertEqual(opened, ["Exception reviewer"])
+        for text, steps, owners in self.each():
+            self.assertEqual([r[1] for r in steps if r[2].startswith("`protected-findings`")], ["Exception reviewer"])
             access = next(r for r in rows(section(text, "Access and limits")) if r[0] == "Protected findings")
             self.assertEqual(access[1], "No access")
             self.assertIn("only the exception reviewer opens", access[2])
+            notes = [(to, about) for to, _, about in commands(next(r[3] for r in steps if "names a protected finding" in r[3])) if about != "nobody"]
+            self.assertEqual({about for _, about in notes}, {"agent:operator", "outsider", *owners})
+            self.assertTrue(all(to == ["exception-reviewer"] for to, _ in notes))
+            self.assertIn('exactly "For the exception reviewer only"', self.told(text))
 
     def test_an_approval_covers_every_draft_relied_on_and_is_checked_again(self):
-        for text, steps in self.each():
-            approve = [i for i, r in enumerate(steps) if re.search(r"approves one set", r[3])]
+        for text, steps, _ in self.each():
+            approve = [i for i, r in enumerate(steps) if "approves one set" in r[3]]
             self.assertEqual(len(approve), 1)
             self.assertIn('every draft marked "relied on"', steps[approve[0]][3])
             after = steps[approve[0] + 1]
@@ -64,26 +94,14 @@ class HandoverRules(unittest.TestCase):
             self.assertIn("every fingerprint in the set", after[3])
             self.assertIn("void", after[3])
             self.assertIn("nobody marked counts as relied on", section(text, "How work passes between them"))
+            self.assertIn('"relied on" or "not relied on"', self.told(text))
 
     def test_the_required_tests_cover_both_rules(self):
-        for text, steps in self.each():
+        for text, _, _ in self.each():
             tests = {r[0].strip("`"): r[2] for r in rows(section(text, "Tests that must pass before use"))}
             self.assertRegex(tests["protected-route"], r"A finding about the \w+ owner reaches the exception reviewer")
             self.assertIn('related draft marked "relied on"', tests["exact-draft-only"])
-
-    def test_the_reviewer_is_told_to_mark_related_drafts_and_use_the_protected_place(self):
-        for text, steps in self.each():
-            told = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", text, flags=re.M | re.S).group(1)
-            self.assertIn('"relied on" or "not relied on"', told)
-            self.assertRegex(told, r"conduct of the operator or the \w+ owner, save a separate draft in protected-findings")
-
-    def test_a_review_cannot_warn_the_person_it_concerns(self):
-        for text, steps in self.each():
-            carry = [r[3] for r in steps if "names a protected finding" in r[3]]
-            self.assertEqual(len(carry), 1)
-            self.assertIn("holds the review until the exception reviewer releases it", carry[0])
-            told = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", text, flags=re.M | re.S).group(1)
-            self.assertIn("cannot describe without pointing to the person you suspect", told)
+            self.assertRegex(self.told(text), r"conduct of the operator or the \w+ owner, save a separate draft in protected-findings")
 
 
 if __name__ == "__main__":

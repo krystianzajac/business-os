@@ -10,7 +10,7 @@ import sys
 
 LISTS = {
     'queue': {'task': str, 'owner': str, 'period': str},
-    'waiting': {'ask': str, 'on': str, 'chase_by': str, 'chased': str, 'stop': bool, 'acted': bool, 'answer': str},
+    'waiting': {'ask': str, 'on': str, 'chase_by': str, 'chased': str, 'stop': bool, 'stopped': bool, 'acted': bool, 'answer': str},
     'duties': {'rule': str, 'mechanism': str, 'every_days': int, 'last_trace': str},
     'conflicts': {'question': str, 'interim': str, 'asked': str, 'settled': bool, 'answer': str},
     'live': {'asset': str, 'surface': str, 'version': str, 'link': str, 'owner': str, 'changed': str, 'recorded': str,
@@ -46,19 +46,20 @@ def check(board, today):
         if not q['task'].strip() or q['owner'] not in people or not q['period'].strip():
             yield 'queue: %r needs a task, a person as owner and a target period; until then it belongs on the ideas list' % q['task']
     for w in board['waiting']:
-        name, due = 'waiting: %r ' % w['ask'], date(w['chase_by'])
-        if w['stop']:
-            if not w['acted']:
-                yield name + 'is a stop, and a stop never waits: stop first, then report'
-            continue
+        name, due, chased = 'waiting: %r ' % w['ask'], date(w['chase_by']), date(w['chased'])
+        chased = chased if chased and chased <= today else None
+        if w['stop'] and not w['stopped']:
+            yield name + 'is a stop, and a stop never waits: stop first, then report'
         if w['acted'] and not w['answer'].strip():
             yield name + 'was acted on without an answer: silence is never approval'
         if w['on'] not in people:
             yield name + 'waits for nobody who can answer: name a person'
         if due is None:
             yield name + 'has no chase-by date'
-        elif due <= today and not w['answer'].strip() and date(w['chased']) is None:
+        elif due <= today and not w['answer'].strip() and chased is None:
             yield name + 'has had no answer and its chase is due: chase once, and put it at the top of the next update'
+        if w['chased'].strip() and chased is None:
+            yield name + 'has a chase that is not a past date, so it does not count: %s' % w['chased']
     for d in board['duties']:
         name, last = 'duty: %r ' % d['rule'], date(d['last_trace'])
         if d['mechanism'] not in MECHANISMS:
@@ -73,7 +74,7 @@ def check(board, today):
         name = 'conflict: %r ' % c['question']
         if not c['interim'].strip():
             yield name + 'has no interim reading: follow the stricter one meanwhile'
-        if date(c['asked']) is None:
+        if date(c['asked']) is None or date(c['asked']) > today:
             yield name + 'was not asked: ask once'
         if c['settled'] and not c['answer'].strip():
             yield name + 'was settled without an answer'
@@ -86,6 +87,8 @@ def check(board, today):
             yield name + 'has an owner who is not a person on the list'
         if date(a['changed']) is None or a['recorded'] != a['changed']:
             yield name + 'was not recorded the same day it changed'
+        elif date(a['changed']) > today:
+            yield name + 'has a change in the future'
         if a['criticism'].strip() and a['decision'] not in DECISIONS:
             yield name + 'was criticised: ask at once whether to take it down, or leave it while it is fixed'
 

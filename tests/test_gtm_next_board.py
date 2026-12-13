@@ -19,7 +19,7 @@ DAY = "2030-03-15"
 BOARD = {
     "people": ["owner", "deputy"],
     "queue": [{"task": "Spring page", "owner": "owner", "period": "2030-04"}],
-    "waiting": [{"ask": "Approve the price line", "on": "owner", "chase_by": "2030-03-18", "chased": "", "stop": False, "acted": False, "answer": ""}],
+    "waiting": [{"ask": "Approve the price line", "on": "owner", "chase_by": "2030-03-18", "chased": "", "stop": False, "stopped": False, "acted": False, "answer": ""}],
     "duties": [{"rule": "Record lessons the same day", "mechanism": "routine", "every_days": 1, "last_trace": "2030-03-14"}],
     "conflicts": [{"question": "Formal or informal tone?", "interim": "formal", "asked": "2030-03-14", "settled": False, "answer": ""}],
     "live": [{"asset": "Price page", "surface": "website", "version": "v3", "link": "https://example.com/price", "owner": "owner",
@@ -59,11 +59,25 @@ class Board(unittest.TestCase):
         self.passes("waiting", chase_by=DAY, chased=DAY)
         self.refused("waits for nobody", "waiting", on="some agent")
 
+    def test_a_chase_counts_only_once_it_has_happened(self):
+        for chased in ("2030-03-16", "soon", "2030-02-30"):
+            self.refused("chase is due", "waiting", chase_by="2030-03-14", chased=chased)
+            self.refused("is not a past date", "waiting", chased=chased)
+        self.passes("waiting", chase_by="2030-03-14", chased="2030-03-14")
+
     def test_silence_is_never_approval_and_a_stop_never_waits(self):
         self.refused("without an answer", "waiting", acted=True)
         self.passes("waiting", acted=True, answer="yes")
         self.refused("a stop never waits", "waiting", stop=True)
-        self.passes("waiting", stop=True, acted=True)
+        self.passes("waiting", stop=True, stopped=True)
+
+    def test_a_stop_excuses_only_the_stop(self):
+        stopped = {"stop": True, "stopped": True}
+        self.refused("without an answer", "waiting", acted=True, **stopped)
+        self.refused("waits for nobody", "waiting", on="some agent", **stopped)
+        self.refused("chase-by date", "waiting", chase_by="", **stopped)
+        self.refused("chase is due", "waiting", chase_by=DAY, **stopped)
+        self.passes("waiting", acted=True, answer="restart it", **stopped)
 
     def test_an_answered_item_is_not_chased(self):
         self.passes("waiting", chase_by="2030-03-01", answer="no")
@@ -78,7 +92,8 @@ class Board(unittest.TestCase):
 
     def test_a_conflict_is_asked_and_never_settled_silently(self):
         self.refused("interim reading", "conflicts", interim=" ")
-        self.refused("was not asked", "conflicts", asked="")
+        for asked in ("", "2030-03-16"):
+            self.refused("was not asked", "conflicts", asked=asked)
         self.refused("settled without an answer", "conflicts", settled=True)
         self.passes("conflicts", settled=True, answer="informal")
 
@@ -89,6 +104,7 @@ class Board(unittest.TestCase):
     def test_live_assets_are_listed_the_same_day(self):
         self.refused("same day", "live", recorded="2030-03-11")
         self.refused("same day", "live", recorded="")
+        self.refused("in the future", "live", changed="2030-03-16", recorded="2030-03-16")
         for field in ("surface", "version", "link"):
             self.refused("is blank", "live", **{field: ""})
         self.refused("is not a person", "live", owner="some agent")

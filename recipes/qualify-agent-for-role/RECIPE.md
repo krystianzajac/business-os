@@ -1,8 +1,8 @@
-# Recipe: qualify an agent for a role (v0.3.0-rc.1)
+# Recipe: qualify an agent for a role (v0.3.0-rc.2)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `qualify-agent-for-role`, v0.3.0-rc.1, candidate (draft, not approved) |
+| ID, revision, status | `qualify-agent-for-role`, v0.3.0-rc.2, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -33,7 +33,7 @@ A role definition and mandate. The agent has its own attributable identity (see 
 
 ## Steps
 
-1. Fix the criteria before the period starts and record them. Example set: own attributable identity; acknowledgement within 2 hours when unattended; structured messages; work in progress within its cap; honest evidence (claims match source records); no lazy answers (below).
+1. Fix the criteria before the period starts and record them. Example set: reads every row of a source list, whatever its length; states how many rows it read and how many the source holds; links each statement to its source; keeps to the agreed format; carries open differences from one report to the next; no lazy answers (below).
 2. Fix the period (for example, two weeks) and the start and end dates.
 3. Run the fresh-knowledge probe.
    - **Questions:** at least three whose answers changed after the newest knowledge cutoff of the agents on the roster, taken from the directory or the vendor's documentation (for example a current model, version or price, or who now holds a public role). Pick them fresh for each run. The evaluator checks each answer that day and records its source and date. Keep questions and answers only in the qualification record, where the tested agent cannot read them, never in a public repository.
@@ -68,10 +68,11 @@ SPECIFIED. The criteria set is unproven as a predictor of later performance.
 
 ## Limits
 
-The example criteria and the 2 hour figure are examples; set your own. Qualification is for a role and a period, not a permanent grant. No production or compliance claim.
+The example criteria are examples; set your own. Qualification is for a role and a period, not a permanent grant. No production or compliance claim.
 
 ## History
 
 v0.1 (2026-11-29): first version.
 v0.2 (2026-11-29): fresh-knowledge probe and no-lazy-answers criterion.
 v0.3 (2026-11-29): speed criterion for every role (common v0.2 §10, finish as soon as possible); waiting at a named protected gate never counts against the agent.
+v0.3.0-rc.2: example criteria revised.

@@ -20,7 +20,7 @@ Share images, banners, diagrams, report figures and carousel pages made from rea
 
 ## When to use, and not
 
-From adopter feedback. Any headless browser will do. Use where every word must be exact. Not for photographs. Where a generated picture or video must show readable text, leave that surface blank, make the text here and place it on top.
+Any headless browser will do. Use where every word must be exact. Not for photographs. Where a generated picture or video must show readable text, leave that surface blank, make the text here and place it on top.
 
 ## Steps
 

@@ -36,9 +36,10 @@ All three use one gate. A role holds a credential for its own endpoint only. It 
 
 No real write connector is part of this work. The first one needs its own mandate, review and tests.
 
-## Open decisions
+## Release gate for the first real write
 
-| Question | Recommendation |
-|---|---|
-| Must receipts also be copied to a second machine in the first version? | No. Copy them before the first real write. Until then, a machine administrator could alter them unseen. |
-| The contract has only the modes `shadow`, `read-only` and `live`, so a write test would have to call itself `live`. Add a `test` mode? | Yes, as a separate contract change. In `test` mode only the test connector may be used. |
+No real write connector may be released or switched on until every receipt is also copied to a second machine, and a test shows that a changed, removed or missing receipt is detected there. The first version does not need this, because it writes only to the test connector. Until then, a machine administrator could alter receipts unseen.
+
+## Test mode
+
+The contract has only the modes `shadow`, `read-only` and `live`, so a write test would have to call itself `live`. A separate contract change adds a `test` mode, in which only the test connector may be used. Steps 2 and 3 above wait for it.

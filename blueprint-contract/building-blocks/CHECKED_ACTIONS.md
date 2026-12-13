@@ -54,7 +54,7 @@ The gate, its evidence publisher, the shared contract for live state and test pa
 3. The second halt check.
 4. Team, role and service names come from Finance's settings.
 
-**Not in the first version:** schedules, stopping a run at its deadline, signed receipts.
+**Not in the first version:** schedules, stopping a run at its deadline, signed receipts. A copy of the receipts on a second machine is not in it either, but is a [release gate](README.md#release-gate-for-the-first-real-write) for the first real write.
 
 ## Done when
 

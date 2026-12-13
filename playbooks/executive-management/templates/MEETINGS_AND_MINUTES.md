@@ -62,7 +62,7 @@ Read actions aloud and agree them before closing. Nobody absent gets an action w
 | Pack from E07 sent in time; conflicts asked for | Company secretary or owner | |
 | Draft minutes: decisions, reasons, conflicts, documents relied on; no word-by-word record | Note-taker | |
 | Chair corrects; directors comment by the agreed date | Chair | |
-| Approved at the next meeting or by the method the articles allow; signed | Directors | |
+| Approved at the next meeting or by the method the articles allow; signed as they require | Directors; Legal confirms how | |
 | Stored in the statutory record; resolutions and filings done | Legal | |
 
 Minutes stay DRAFT until approved. Corrections are shown, never silently made.

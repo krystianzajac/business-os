@@ -56,7 +56,7 @@ Nothing to decide? Say so in one line.
 
 ### 4. Weekly diary check (10 minutes)
 
-Does next week serve this quarter's goals? Remove, shorten, delegate. Check preparation, travel and rest. Hours in meetings against the founder's limit: `=meeting_hours/working_hours`.
+Does next week serve this quarter's goals? Remove, shorten, delegate. Check preparation, travel and rest. Hours in meetings against the founder's limit: `=IF(working_hours=0,"NO DATA",meeting_hours/working_hours)`.
 
 ### 5. Open decisions and next actions
 

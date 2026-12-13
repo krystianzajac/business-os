@@ -37,7 +37,7 @@ Do not use it for urgent problems (E09), or as a second dashboard.
 | Measure | Now | Before | Threshold | Source | If breached: task, owner, due |
 |---|---|---|---|---|---|
 
-NO DATA is an answer; a blank is not. Two sites or companies doing the same work get a column each, so differences show.
+NO DATA is an answer when it names who will supply the figure; a blank is not. A rate whose bottom number is 0 is NO DATA, with both counts shown. Two sites or companies doing the same work get a column each, so differences show.
 
 ### 2. Working with others (quarterly)
 

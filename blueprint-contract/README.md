@@ -116,17 +116,24 @@ The tool checks the form only. Whether the files named exist, the text is right 
 
 An agent can only save a draft, and a draft wakes nobody. Two things must never go wrong: an urgent warning reaching an outsider or nobody at all, and a finding reaching the person it is about.
 
-**A named person, the carrier, reads every draft and passes it on.** This covers urgent warnings, private notes, reviews and main drafts. The contract has no program for this step. The carrier has a named deputy.
+**A named person, the carrier, reads every draft and passes it on,** except what the reviewer saved in the protected place described below. This covers urgent warnings, reviews and main drafts. The contract has no program for this step. The carrier has a named deputy.
 
 - **The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind of draft, and the people come from `accountable` in the overlay.
-- **Order:** urgent warnings first and at once, then private notes, then the review and the main draft. A warning waits for nothing.
+- **Order:** urgent warnings first and at once, then the review and the main draft. A warning waits for nothing.
 - **A warning** has its source, what it says, what is not known and what to do now. The carrier passes on only the safety facts. If its usual contact does not confirm it, it goes to that contact's deputy, and it stays open until somebody confirms.
-- **A private note** goes to one person, in a place only they can open.
-- **Nobody gets what is about them,** under any duty they hold. A warning about its usual contact goes to the deputy. If a matter may concern the carrier, their deputy passes it on.
-- **The wording of a review or a main draft can give a private matter away.** If there is a private note, whoever got it decides what the person concerned and the agent may see.
 - **The business keeps a record** of what was passed on, to whom, when, and who confirmed it.
 
-**Known limits.** Nothing here checks that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits.
+### Not for cases about the business's own people
+
+A matter may be about what somebody in the business did, failed to do or hid, or could gain from. The agents do not handle it, and the business does, under its own policy. Being named in a record, a late task or an ordinary mistake is not enough to stop.
+
+- **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. Its final answer for that item gives only the item's ID and "Stopped: a matter for the independent person."
+- **Only the reviewer saves what it has,** in a protected place that only the independent person opens. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
+- **The carrier passes on that ID and sentence** to the independent person and nothing else, and holds the item until the business says how it goes on.
+- **Danger to a person:** the agent still saves a short urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops.
+- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." The rule on danger still applies. The business needs its own route for this.
+
+**Known limits.** No program here enforces any of this: nothing checks that an agent stopped, or that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits. The carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 
 ## What resolves where
 

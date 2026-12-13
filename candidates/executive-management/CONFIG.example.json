@@ -67,7 +67,8 @@
     "E07": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
     "E08": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
     "E09": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
-    "E10": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null }
+    "E10": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null },
+    "E11": { "enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null }
   },
   "notes": "Private copy only. Null fields block the affected route. Overlays may tighten, never weaken. No secrets."
 }

@@ -18,6 +18,10 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | How did the quarter go, and what should change? | [Quarterly business review pack](QUARTERLY_BUSINESS_REVIEW.md) | Scored OKRs; rhythm measures; risk register | E07, E10 |
 | I will be away: who can decide what while I am gone? | [Owner-unavailability delegation card](OWNER_UNAVAILABILITY_CARD.md) | Charter | E09 |
 | Should an agent (or a person) take on this role? | [Agent role assignment record](ROLE_ASSIGNMENT_RECORD.md) | Charter; capability register | E06 |
+| Plan a meeting, write the minutes, prepare board or shareholder minutes | [Meetings and minutes](MEETINGS_AND_MINUTES.md) | Purpose, last actions; Legal's rules for formal meetings | E05, E07 |
+| How did each function do this month? Prepare the company briefing | [Monthly function report](MONTHLY_FUNCTION_REPORT.md) | Company measure set; function records | E07 |
+| Where can we be more sustainable, and may we say this? | [Sustainability review](SUSTAINABILITY_REVIEW.md) | Bills, supplier evidence, adviser's duties | E11 |
+| Run my diary, key dates and daily brief | [Founder diary and brief](FOUNDER_DIARY_AND_BRIEF.md) | Founder's preferences and calendar access | E05 |
 
 ## How to use a template
 
@@ -37,8 +41,12 @@ Every template has the same sections: purpose, when to use it, inputs and eviden
 | [Quarterly business review pack](QUARTERLY_BUSINESS_REVIEW.md) | E07, E10 | Quarter outcomes, AI effectiveness, retrospective, decisions requested | OKRs; rhythm measures; risk register |
 | [Owner-unavailability delegation card](OWNER_UNAVAILABILITY_CARD.md) | E09 | Scoped, expiring deputy authority for a named period | Charter |
 | [Agent role assignment record](ROLE_ASSIGNMENT_RECORD.md) | E06 | Criteria, evidence and human or in-mandate decision for one role | Charter; capability register |
+| [Meetings and minutes](MEETINGS_AND_MINUTES.md) | E05 (E07) | Agenda, agreed actions, board and shareholder minutes steps | Decision queue; Legal |
+| [Monthly function report](MONTHLY_FUNCTION_REPORT.md) | E07 | One page per function, summary, company briefing | Company measure set; function records |
+| [Sustainability review](SUSTAINABILITY_REVIEW.md) | E11 | Three areas, quarterly actions, yearly report, claim check | Function records; adviser |
+| [Founder diary and brief](FOUNDER_DIARY_AND_BRIEF.md) | E05 | Preferences, key dates, daily brief | Founder's approval of access |
 
-Suggested order at installation: governance charter, decision log, operating rhythm, strategy one-pager, quarterly OKRs, risk register, then the reporting templates when the first cycle is due. The owner-unavailability card and role assignment record are used on their triggers.
+Suggested order at installation: governance charter, decision log, operating rhythm, meetings and minutes, strategy one-pager, quarterly OKRs, risk register, then the reporting and sustainability templates when the first cycle is due. The owner-unavailability card, role assignment record and founder diary are used on their triggers.
 
 ## The worked example company (fictional)
 

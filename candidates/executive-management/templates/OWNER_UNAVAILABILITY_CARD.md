@@ -167,7 +167,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 |---|---|---|
 | Strategy, pivots, objectives | Founder only under charter | Hold |
 | Budget envelope, risk appetite | Board-level | Hold; chair may convene |
-| Human accountable roles, employment | People and founder | Hold |
+| Accountable roles (human or agent), employment | People and founder | Hold |
 | Entity resolutions | Board and solicitor | Chair |
 | Board pack sign-off | Founder only | Re-dated to 3 Mar 2027 |
 

@@ -9,7 +9,8 @@ Standard library and git only, read-only, no credentials. Rules:
      a [FILL: ...] field on a line alone, in more rows of a table or list, or under a heading of its own.
      Every devil's advocate file has the same definition and no heading of its own.
   5. No page except CHANGELOG.md and a pinned COMMON_ARCHITECTURE.md names another playbook together with a version number.
-  6. In START_HERE.md every name of a file in the package is a link, and every relative link works.
+  6. In START_HERE.md every name of a file in the package is a link. There, in ROUTES.md and in COOKBOOK.md every relative link works.
+     Fill-in records are in FORMS/, not in templates/.
   7. Playbooks in not-refreshed.json are reported, not failed. One that passes must leave the list.
   8. Against --base REV: no name is added to that list, no template is removed, and a template that changed has a higher version.
 
@@ -30,7 +31,7 @@ HOME = "templates/playbook"
 WAITING = f"{HOME}/not-refreshed.json"
 DEVIL = "AGENTS/devils-advocate.md"
 AGENT, NOT_AGENTS = "AGENTS/agent.md", ("README.md", "human-roles.md")
-REQUIRED = ("START_HERE.md", "CORE_RULES.md", "MASTER_PLAYBOOK.md", "ROUTES.md", "BOOTSTRAP/FIRST_HOUR.md", "DEPLOYMENT.md",
+REQUIRED = ("START_HERE.md", "CORE_RULES.md", "MASTER_PLAYBOOK.md", "ROUTES.md", "COOKBOOK.md", "BOOTSTRAP/FIRST_HOUR.md", "DEPLOYMENT.md",
             "CONTROL_AND_INTERFACES.md", "VALIDATION.md", "REVIEW.md", "KNOWN_LIMITS.md", "CHANGELOG.md",
             "WHY_THIS_PLAYBOOK_EXISTS.md", "AGENTS/README.md", AGENT, DEVIL)
 RUNTIME = re.compile(r"^(?:hooks|autoCompactWindow):.*\n(?:[ \t]+.*\n)*", re.M)  # an agent header may also hold these settings
@@ -137,9 +138,9 @@ def versions_of_others(text: str, own: str, ids: list[str]) -> list[str]:
     return found
 
 
-def check_links(base: Path, files: list[str]) -> list[str]:
-    """START_HERE.md: every file of the package that is named is a link, and every relative link has a target."""
-    text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / "START_HERE.md").read_text(encoding="utf-8"), flags=re.M | re.S)
+def check_links(base: Path, files: list[str], doc: str = "START_HERE.md") -> list[str]:
+    """Every relative link has a target. In START_HERE.md, every file of the package that is named is a link."""
+    text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / doc).read_text(encoding="utf-8"), flags=re.M | re.S)
     inline = r"\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+[^)]*)?\)"
     defined = r"(?m)^ {0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?.*$"
     places = {k.lower(): v for k, v in re.findall(defined, text)}
@@ -149,6 +150,8 @@ def check_links(base: Path, files: list[str]) -> list[str]:
         path = unquote(target.split("#")[0])
         if path and not re.match(r"[a-z][a-z0-9+.-]*:", target) and not (base / path).exists():
             errs.append(f"links to {target}, which is not there")
+    if doc != "START_HERE.md":
+        return errs
     rest = re.sub(inline, " ", re.sub(defined, "", text))
     rest = re.sub(r"\[([^\]]+)\](?:\[([^\]]*)\])?", lambda m: " " if (m[2] or m[1]).lower() in places else m[0], rest)
     rest = re.sub(r"`[^`\n]*\s[^`\n]*`", " ", rest)  # a command in code marks is not a reference
@@ -172,8 +175,11 @@ def check_playbook(base: Path, pid: str, templates: dict[str, str], ids: list[st
         if name.endswith(".md") and name.rsplit("/", 1)[-1] not in NO_VERSION_RULE:
             errs += [f"{name}: names another playbook with a version, '{v}'"
                      for v in versions_of_others((base / name).read_text(encoding="utf-8"), pid, ids)]
-    if "START_HERE.md" in files:
-        errs += [f"START_HERE.md: {e}" for e in check_links(base, files)]
+    for doc in ("START_HERE.md", "ROUTES.md", "COOKBOOK.md"):
+        if doc in files:
+            errs += [f"{doc}: {e}" for e in check_links(base, files, doc)]
+    if any(f.lower().startswith("templates/") for f in files):
+        errs.append("has a templates/ folder; fill-in records live in FORMS/")
     return errs
 
 

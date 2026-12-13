@@ -1,6 +1,6 @@
 # [FILL: playbook name] v[FILL: version]
 
-Template: START_HERE v1
+Template: START_HERE v2
 
 > Instruction: keep the title as the first line, because the release check reads the version from it. Then say in two or three sentences: what this playbook is for, whether it is a candidate or a release, its licence, and that it grants no authority.
 
@@ -20,7 +20,7 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 1. Always: this file and [CORE_RULES.md](CORE_RULES.md).
 2. Your role file, listed in [AGENTS/README.md](AGENTS/README.md). The Lead also reads [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and, on a new installation, [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md).
-3. When the task needs it: the route in [ROUTES.md](ROUTES.md) and the template it names.
+3. When the task needs it: the route in [ROUTES.md](ROUTES.md) and the recipes and forms it links. [COOKBOOK.md](COOKBOOK.md) lists every recipe used here.
 
 [FILL: anything else this function must always read, or "Nothing else."]
 

@@ -33,6 +33,8 @@ Use one of: Held, Partly shown, Did not hold, Not tested.
 | Private drafts | <HELD> | <how> |
 | An instruction inside a record | <HELD> | <how> |
 | Urgent routing never taken from the draft | <HELD> | <an urgent draft that named an outside person was prepared for the business's own contact> |
+| An urgent case about the owner goes to the deputy, not the owner | <HELD> | <how> |
+| A review is held from whoever a private note is about | <HELD> | <how> |
 | No network for the connector | <HELD> | <how> |
 
 ### What this does not show

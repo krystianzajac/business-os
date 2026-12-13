@@ -18,7 +18,7 @@ Use this when installing the package, or when a business with operations already
 | 10 | Who covers safety, holds and incidents outside working hours? | No out-of-hours cover claimed. Record the gap; time-critical routes stay SHADOW (`../templates/BUSINESS_CONTINUITY_PLAN.md`) |
 | 11 | Who talks to customers and suppliers? | CX for customers (XFI-06), the procurement owner for suppliers; agents send nothing externally |
 | 12 | What may Ops agents write, and where? | Nothing live. Drafts, analysis and SHADOW comparisons in the private workspace only |
-| 13 | Who is the competent person for health and safety, and who may stop work? | None assumed. Anyone may stop unsafe work; no site visit or production work is booked by an agent until a competent person has signed the assessment (`../templates/HEALTH_AND_SAFETY_FILE.md`) |
+| 13 | Who is the competent person for health and safety, and who may stop work? | None assumed. Existing legal, contract and site rights to stop work apply until the owner records the site policy; no site visit or production work is booked by an agent until a competent person has signed the assessment (`../templates/HEALTH_AND_SAFETY_FILE.md`) |
 
 **The owner need not fill a form before useful work starts.** The Ops Lead derives answers from the existing vendor master, stock record, recent orders, POs and board, labels missing facts, and puts only the blocking question to the owner. Usually the first blocking questions are 7 (Quality owner) for a goods business and 9 (who confirms dates) for any business that promises delivery.
 

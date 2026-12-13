@@ -45,7 +45,7 @@
 3. A reviewer who did not write it checks it as the customer will see it. An authorised person sends it. Record the version, expiry date and follow-up date.
 4. Keep the forms approved: an owner, a version, a review date. A change to standard wording goes back to its approver.
 5. **Information pack.** Two to four pages: what it is, who it suits and who it does not, proof, price basis, next step. Sending it unasked is outreach: the contact rules come first.
-6. **Presentation and demonstration.** One outline: problem, proof, product, limits, next step. Short clips show the real product, with its version and date. List each clip, demonstration unit and simulator with its owner, product version and place; withdraw what no longer matches the product.
+6. **Presentation and demonstration.** One outline: problem, proof, product, limits, next step. Short clips show the real product, with its version and date. List each clip and demonstration unit with its owner, product version and place; withdraw what no longer matches the product.
 
 **Record:** proposal version, claim IDs, quote, sender, expiry and outcome.
 
@@ -79,13 +79,13 @@
 
 **Check:** every logged tender has a decision and a reason; every submitted bid has a receipt dated before the deadline.
 
-## Specifiers, distributors, insurers and rebates
+## Specifiers, distributors, endorsements and rebates
 
 *Extends PARTNER_PROGRAMME, whose sections 4 to 6 apply to all four.*
 
 1. **Consultancies and specifiers.** List who recommends or specifies products like yours and what they need: data sheets, drawings, specification wording, test reports. Give only approved, versioned documents and tell them when one changes. Keep their advice independent: no reward for specifying unless Legal has confirmed that it is allowed and how it must be disclosed.
 2. **Distributors abroad.** Compare at least two. Check legal existence, owners, references, what else they sell, after-sales ability and sanctions, with Finance and Legal. Agree in writing: territory, whether it is exclusive and for how long, targets, prices and currency, who holds stock, who handles product rules, returns and complaints, use of the name, and how it ends. Start with a trial period (*owner decides* exclusivity). Onboard with training, approved documents and one named contact on each side, and review after 90 days.
-3. **Insurers and endorsements.** Write down exactly what the other party permits: the words, the logo, where, until when, and which product version. "Approved by" is a claim and needs the document that says so. An insurer's discount is described only in the insurer's own agreed words. When the permission ends, remove every use.
+3. **Endorsements from other organisations.** Write down exactly what the other party permits: the words, the logo, where, until when, and which product version. "Approved by" is a claim and needs the document that says so. A benefit that the other party offers is described only in its own agreed words. When the permission ends, remove every use.
 4. **Rebates and credits from others.** Look each quarter for schemes that help customers buy. Log the scheme, its official source, who qualifies, the product requirement, dates and who applies. Say "may qualify" with the official link; never promise the money or fill in a customer's declaration.
 
 **Record:** the partner record of PARTNER_PROGRAMME; one row for each permission and each scheme, with its expiry.

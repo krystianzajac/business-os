@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [Executive management](../../../playbooks/executive-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Executive management](../../../candidates/executive-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [executive-analyst](executive-analyst.blueprint.json), [executive-reviewer](executive-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Analyst** (agent) | Combines the playbook's [Executive Lead](../../../playbooks/executive-management/AGENTS/executive-lead.md) and [analyst](../../../playbooks/executive-management/AGENTS/analyst.md): watches for exceptions and drafts options, reports, agendas and briefs | Decides, votes, sets priorities, approves minutes, writes as the founder, publishes or reviews its own work |
-| **Reviewer** (agent) | Combines the [devil's advocate](../../../playbooks/executive-management/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/executive-management/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Analyst** (agent) | Combines the playbook's [Executive Lead](../../../candidates/executive-management/AGENTS/executive-lead.md) and [analyst](../../../candidates/executive-management/AGENTS/analyst.md): watches for exceptions and drafts options, reports, agendas and briefs | Decides, votes, sets priorities, approves minutes, writes as the founder, publishes or reviews its own work |
+| **Reviewer** (agent) | Combines the [devil's advocate](../../../candidates/executive-management/AGENTS/devils-advocate.md) and [verifier](../../../candidates/executive-management/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **Business owner (founder)** | Decides strategy, reserved matters and risk; approves reports | Is replaced by an agent when away |
 | **Named deputy** | Decides within the written scope and until its end date | Decides beyond it |
 | **Function owners** | Own their figures, plans and actions | Leave a correction to the analyst |
@@ -79,7 +79,7 @@ For suspected fraud, serious harm, or a finding about the analyst's conduct, sav
 
 Neither agent can open the other's drafts, so a carrier takes each item across: a named person, or a program the business controls. Nothing passes through memory, because in `shadow` mode each agent's memory is private to it.
 
-| Step | Who | Where it is | What happens |
+| Step | Who | Where the item is | What happens |
 |---|---|---|---|
 | 1 | Analyst | `documents` or `decisions`, as a draft | Saves the draft and gives its place and ID. Scheduled duties do the same |
 | 2 | Carrier | The reviewer's task | Opens the draft by its ID, calculates its SHA-256 fingerprint, and puts the exact text, ID, fingerprint and as-of date in the task. Says which role the reviewer takes, and whether it has already challenged or checked this ID or an earlier version of it. The agents cannot calculate a fingerprint. For a scheduled sample, gives the reviewer the full list of that period's drafts first, then the ones it picks |

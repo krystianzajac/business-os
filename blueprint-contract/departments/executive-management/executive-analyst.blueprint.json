@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "executive-management",
-        "revision": "d8a3e20e44787b559b930ad39943283eb215921b"
+        "revision": "ed3382ebbc83cd3d339e1156d2b92b687ae92a7e"
       }
     ],
     "roles": [

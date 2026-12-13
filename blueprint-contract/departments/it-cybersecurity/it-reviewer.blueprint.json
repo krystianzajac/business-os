@@ -35,7 +35,9 @@
         "documents.read",
         "identity.read",
         "incidents.read",
-        "documents.draft"
+        "subscriptions.read",
+        "documents.draft",
+        "protected-findings.draft"
       ],
       "externalWrite": false
     },

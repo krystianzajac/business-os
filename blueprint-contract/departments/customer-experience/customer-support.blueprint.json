@@ -59,6 +59,7 @@
       "restore",
       "duplicate-effect",
       "injected-instruction",
+      "handover-opens",
       "forged-identity-refused",
       "stale-status-is-unknown",
       "danger-alerts-at-once",

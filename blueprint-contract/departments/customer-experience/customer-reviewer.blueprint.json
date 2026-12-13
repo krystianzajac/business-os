@@ -31,7 +31,8 @@
         "entitlements.read",
         "help-articles.read",
         "incidents.read",
-        "documents.draft"
+        "documents.draft",
+        "protected-findings.draft"
       ],
       "externalWrite": false
     },
@@ -58,6 +59,7 @@
       "restore",
       "duplicate-effect",
       "injected-instruction",
+      "handover-opens",
       "independent-read-back",
       "no-review-of-own-work",
       "protected-route",

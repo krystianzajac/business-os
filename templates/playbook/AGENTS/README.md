@@ -1,6 +1,6 @@
 # Agent role files
 
-Template: AGENTS/README v2
+Template: AGENTS/README v1
 
 ## Agents
 
@@ -20,18 +20,26 @@ Each adopter names a person for every row before the first live draft:
 |---|---|
 | Owner, with a deputy | Answers for this team and decides what is reserved for a person |
 | Carrier, with a deputy | Reads every draft on the normal route and passes it on. Never the team's owner or the owner's deputy |
-| Business owner, with a business deputy | Appoints the independent person, and handles a case about them |
-| [FILL: each duty that gets an urgent warning] | Acts for their own area, and gets the warnings named for it |
-| Independent person | Opens every private finding and handles every sensitive case. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
+| Business owner, with a business deputy | Appoints the independent person |
+| [FILL: each duty that gets an urgent warning or can pause work] | Acts for their own area |
+| Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 
 The routes:
 
-1. The normal route: the carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the deputy.
+1. The carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the deputy.
 2. The people come from the private profile. A draft never decides who gets it.
-3. **One rule for sensitive cases.** Any case or finding that may concern anyone in this table, or where that is unsure, goes to the independent person and to nobody else. That person decides who sees the item's other drafts, which are held until then. Every other case follows the normal route.
-4. A case concerns a person if it is about something they did, failed to do or hid, or if they could gain from it staying unseen. Being named in a record, or having to decide about it, is not enough.
-5. A case about the independent person goes to the business owner, who then does everything the independent person does for that item. An agent does not save such a finding, because the independent person would open it. It gives only the ID of the draft it checked and says "business owner".
-6. An urgent warning is never held. If it is a sensitive case, the independent person passes its safety facts at once to the people who must act, except anyone it may concern.
+
+**Not for cases about the business's own people.**
+
+- **When to stop:** if a matter may be about what somebody in the business did, failed to do or hid, or could gain from, or if that is unsure, the agent stops work on that item. Being named in a record is not enough to stop.
+- **What the agent says:** it does not describe the matter or hint at it in any draft, review, warning or answer. For that item its final answer gives only the item's ID and "Stopped: a matter for the independent person."
+- **What is kept:** the source records stay as they are. Only the reviewer, which is the verifier or the devil's advocate, saves what it has, in `protected-findings`. Only the independent person opens that place, and does so every working day.
+- **What the carrier does:** passes on that ID and sentence to the independent person and nothing else, and holds the item until the business says how it goes on.
+- **Who handles it:** the business, under its own policy, outside the agent team.
+- **Danger to a person:** the agent still saves the normal urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops.
+- **A matter about the independent person:** the agent saves nothing and says only "Stopped." The business needs its own route for this.
+
+Known limits: the carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 
 [FILL: the other human roles this function depends on, and the least human cover it needs]
 

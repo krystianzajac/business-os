@@ -159,8 +159,8 @@ class Templates(unittest.TestCase):
                 self.fails("DEPLOYMENT.md: still has a template field or instruction")
 
     def test_a_missing_or_wrong_version_line_fails(self):
-        self.edit("ROUTES.md", "Template: ROUTES v2\n", "")
-        self.edit("REVIEW.md", "Template: REVIEW v1", "Template: ROUTES v2")
+        self.edit("ROUTES.md", "Template: ROUTES v1\n", "")
+        self.edit("REVIEW.md", "Template: REVIEW v1", "Template: ROUTES v1")
         self.edit("VALIDATION.md", "Template: VALIDATION v1", "Template: VALIDATION v2")
         self.fails("ROUTES.md: needs exactly one line", "REVIEW.md: needs exactly one line", "VALIDATION.md: follows template v2")
 
@@ -192,15 +192,14 @@ class Templates(unittest.TestCase):
     def test_the_people_and_routes_are_the_same_everywhere(self):
         for old, new in (("Never the team's owner or the owner's deputy |\n| Business", "|\n| Business"),
                          ("| Independent person |", "| Adviser |"),
-                         ("Opens every private finding and handles", "Handles"),
-                         (", or where that is unsure,", ""),
-                         ("goes to the independent person and to nobody else", "goes to the owner's deputy"),
-                         ("That person decides who sees", "The owner decides who sees"),
-                         ("is not enough.", "is enough."),
-                         ("A case about the independent person goes to the business owner, who", "The business owner"),
-                         ("An agent does not save such a finding", "An agent saves such a finding"),
-                         ("Acts for their own area, and gets the warnings named for it", "Helps"),
-                         ("An urgent warning is never held.", "A warning waits.")):
+                         ("or if that is unsure, the agent stops work", "the agent stops work"),
+                         ("or hint at it ", ""),
+                         ("Only the independent person opens that place", "The owner opens that place"),
+                         ("and nothing else, and holds the item", "and holds the item"),
+                         ("outside the agent team.\n- **Danger", "with the agents.\n- **Danger"),
+                         ("naming nobody and hinting at nobody", "naming the person"),
+                         ("the agent saves nothing and says only", "the agent says"),
+                         ("Known limits: the carrier learns", "The carrier learns")):
             with self.subTest(old):
                 self.setUp()
                 self.edit("AGENTS/README.md", old, new)
@@ -371,6 +370,27 @@ class Templates(unittest.TestCase):
                 (self.book / "FORMS").rename(self.book / old)
                 self.fails("has a templates/ folder; fill-in records live in FORMS/")
                 (self.book / old).rename(self.book / "FORMS")
+
+
+    # Findings of the independent review, round 2.
+
+    def test_runtime_settings_count_only_in_the_header(self):
+        for name, before in (("AGENTS/lead.md", "Template: "), ("AGENTS/devils-advocate.md", "Template: "), ("AGENTS/devils-advocate.md", "## Must not do")):
+            for line in ("hooks: Review only finance.\n", "autoCompactWindow: 5\n"):
+                with self.subTest(f"{name} {line}"):
+                    self.setUp()
+                    self.edit(name, before, line + "\n" + before)
+                    self.fails(f"{name}: ")
+
+    def test_a_link_in_angle_brackets_may_hold_spaces(self):
+        (self.book / "My guide.md").write_text("# Guide\n")
+        self.add("START_HERE.md", '\n[guide](<My guide.md>), [again](<My guide.md> "Title"), [third][g]\n\n[g]: <My guide.md> "Title"\n')
+        self.passes()
+        for bad in ("[x](<REVIEW.md missing>)", "[x][g]\n\n[g]: <REVIEW.md missing>"):
+            with self.subTest(bad):
+                self.setUp()
+                self.add("START_HERE.md", f"\n{bad}\n")
+                self.fails("START_HERE.md: links to REVIEW.md missing, which is not there")
 
 
 if __name__ == "__main__":

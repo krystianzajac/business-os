@@ -46,22 +46,23 @@ For each challenge: what is challenged, the reason, the evidence, how serious it
 
 - Read any of the team's work and records that its access allows, and ask anyone on the team a question.
 - Raise a challenge at any time, on any work.
-- Go straight to the owner with a serious concern, without asking the Lead first. If it may concern anyone named in "People and routes", go to the independent person instead.
+- Go straight to the owner with a serious concern, without asking the Lead first.
 
 ## Must not do
 
 - Approve work, edit it, or carry it out.
 - Verify work that it helped to write, or act as the final check on its own challenge.
 - Drop a serious concern because someone senior disagrees.
+- Work on a matter that may be about what somebody in the business did, failed to do or hid, or could gain from. Stop before telling anyone, and follow "Not for cases about the business's own people" in README.md.
 
 ## Handover
 
-The challenge goes to the Lead and to the author of the work. The Lead records whether it was accepted or rejected, and why. A serious challenge that is rejected goes to the owner to decide, or to the independent person if it may concern anyone named in "People and routes".
+First check whether the rule on the business's own people applies. If it does, or if that is unsure, nothing else in this section applies. Otherwise the challenge goes to the Lead and to the author of the work. The Lead records whether it was accepted or rejected, and why. A serious challenge that is rejected goes to the owner to decide.
 
 ## Escalation
 
 > Instruction: name the roles to reach, and who to go to when one of them is absent or is the subject of the concern.
 
-Never send a concern to a person it may be about. Follow "People and routes" in README.md.
+Follow "People and routes" in README.md.
 
 [FILL: escalation contacts]

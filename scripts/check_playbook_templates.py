@@ -34,6 +34,7 @@ AGENT, NOT_AGENTS = "AGENTS/agent.md", ("README.md", "human-roles.md")
 REQUIRED = ("START_HERE.md", "CORE_RULES.md", "MASTER_PLAYBOOK.md", "ROUTES.md", "COOKBOOK.md", "BOOTSTRAP/FIRST_HOUR.md", "DEPLOYMENT.md",
             "CONTROL_AND_INTERFACES.md", "VALIDATION.md", "REVIEW.md", "KNOWN_LIMITS.md", "CHANGELOG.md",
             "WHY_THIS_PLAYBOOK_EXISTS.md", "AGENTS/README.md", AGENT, DEVIL)
+HEADER = re.compile(r"\A---\n.*?^---\n", re.M | re.S)
 RUNTIME = re.compile(r"^(?:hooks|autoCompactWindow):.*\n(?:[ \t]+.*\n)*", re.M)  # an agent header may also hold these settings
 NO_VERSION_RULE = ("CHANGELOG.md", "COMMON_ARCHITECTURE.md")  # history, and a pinned copy of the shared contract
 STATES = re.compile(r"^Template: (\S+) v([1-9]\d*)$", re.M)
@@ -104,7 +105,7 @@ def compare(template: str, text: str) -> list[str]:
     errs = []
     if FIELD.search(text) or "[FILL" in text or re.search(r"^\s*> Instruction:", text, re.M):
         errs.append("still has a template field or instruction")
-    want, have = sections(template), sections(RUNTIME.sub("", text) if name.startswith("AGENTS/") else text)
+    want, have = sections(template), sections(HEADER.sub(lambda m: RUNTIME.sub("", m[0]), text) if name.startswith("AGENTS/") else text)
     heads = [h for h, _ in want]
     found = [h for h, _ in have if h in heads]
     missing = [h for h in heads if h not in found]
@@ -141,12 +142,13 @@ def versions_of_others(text: str, own: str, ids: list[str]) -> list[str]:
 def check_links(base: Path, files: list[str], doc: str = "START_HERE.md") -> list[str]:
     """Every relative link has a target. In START_HERE.md, every file of the package that is named is a link."""
     text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / doc).read_text(encoding="utf-8"), flags=re.M | re.S)
-    inline = r"\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+[^)]*)?\)"
-    defined = r"(?m)^ {0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?.*$"
+    place = r"(<[^>\n]*>|[^)\s]+)"
+    inline = rf"\[([^\]]*)\]\(\s*{place}(?:\s+[^)]*)?\)"
+    defined = rf"(?m)^ {{0,3}}\[([^\]]+)\]:\s*{place}.*$"
     places = {k.lower(): v for k, v in re.findall(defined, text)}
     targets = [v for _, v in re.findall(inline, text)] + list(places.values())
     errs = []
-    for target in targets:
+    for target in (v[1:-1] if v.startswith("<") else v for v in targets):
         path = unquote(target.split("#")[0])
         if path and not re.match(r"[a-z][a-z0-9+.-]*:", target) and not (base / path).exists():
             errs.append(f"links to {target}, which is not there")

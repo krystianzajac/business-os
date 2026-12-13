@@ -21,11 +21,11 @@ One of each, composed in this order. No other inheritance.
 | Layer | Kind | Who owns it | Public? | Holds |
 |---|---|---|---|---|
 | 1 | `Base` | Business OS | Yes | The worker image, pinned by SHA-256 digest, and the runtime adapters it provides, at exact versions |
-| 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, memory read and write scopes and retention, recurring obligations with a time zone |
+| 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, what the agent is told at the start, the AI model it was tested with, memory read and write scopes and retention, recurring obligations with a time zone |
 | 3 | `CompanyOverlay` | The business | **No** | Legal entity, jurisdiction, accountable people by reference, systems, a narrower allow list, credential references, budgets |
 | 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `test`, `shadow`, `read-only` or `live` |
 
-The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention), any difference, longer or shorter, is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
+The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention, AI model), any difference is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
 
 ## The security floor
 
@@ -86,12 +86,46 @@ Memory in `shadow` mode never touches live scopes: the effective `memory.write` 
 
 A write has to be tested before any real system is connected. `test` mode allows that, against the reserved system `test-connector`:
 
-- A Blueprint allows `test-connector` capabilities alone, or not at all.
-- A Blueprint for the test connector runs only in `test` mode, and `test` mode runs only such a Blueprint.
+**A real Blueprint runs here unchanged.** Give `render` the Blueprint, its overlay and a binding with `mode: test` and no `secretRefs`. It makes the swap itself:
+
+| In the real set | In the rendered test file |
+|---|---|
+| `ledger.read`, `documents.draft` | `test-connector.ledger.read`, `test-connector.documents.draft`, so the list for each system stays visible |
+| Every system and endpoint | One: `test-connector`, at `test://<company>/connector` |
+| Every credential | None |
+
+The binding still pins the real Blueprint's digest, so what was tested is what will run. The test connector must refuse any name not on the list, and answer for each system with invented data. The overlay's company name and references to people stay in the file, so use an invented overlay when the result will be shared.
+
+**A Blueprint made only for the test connector** also works, as in `examples/test-mode/`:
+
+- It allows `test-connector` capabilities alone, and runs only in `test` mode.
 - Its overlay names one system: `test-connector`, of that kind, with a `test://` endpoint. It holds no credential.
+
+In both cases:
+
 - No live memory scope is read or written. Memory writes go to the instance's shadow scope.
 
 `externalWrite` can be true in `test` mode, so a program that reads the rendered file must also look at the mode. The tool checks names, not the connector itself: whether the endpoint really is the test connector, and is cut off from real systems, is verified at provisioning.
+
+## Start text and AI model
+
+A list of permissions does not tell an agent what its job is. Two optional Blueprint fields do, and both reach the rendered file:
+
+```json
+"model": {"provider": "example-provider", "id": "example-model-1.2"},
+"startText": [
+  "You are the operator. You prepare; people decide and act.",
+  "Read in the playbook: CORE_RULES.md, then AGENTS/lead.md, then only the route your task needs.",
+  "Save one draft per task in documents. Finish with its ID.",
+  "The reviewer cannot open your drafts. A person puts the exact draft and its fingerprint in the reviewer's task."
+]
+```
+
+- **`startText`** is up to 40 lines, kept in order. Say what the job is, what to read first, where the result goes and how the next agent opens it. It grants no access, and the permissions win if the two disagree.
+- **`model`** is the model the Blueprint's tests were run with, by exact ID. A moving name such as `latest` is refused. A business may name another model in its overlay, but that is a conflict until it records a resolution for `model`, because the tests do not cover it. Where the Blueprint names none, the overlay may.
+- **Neither is required.** `validate` prints a `NOTE` for each one missing, and still passes.
+
+The tool checks the form only. Whether the files named exist, the text is right or the runtime really uses that model is checked at provisioning.
 
 ## What resolves where
 
@@ -154,10 +188,11 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 ### 0.1.0-rc.2, not released
 
-- Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it.
+- Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it. A real Blueprint runs in it unchanged: `render` swaps its systems and drops its credentials.
+- Adds two optional Blueprint fields, `startText` and `model`, an optional overlay `model`, and a resolution for `model`.
 - **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
-- The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding, so the two cannot be confused.
-- **To go back,** remove any `test` binding and its Blueprint and overlay, then use rc.1. Nothing else changes.
+- The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding and the new fields, so the two cannot be confused.
+- **To go back,** remove any `test` binding, any Blueprint made only for the test connector with its overlay, and the new fields, then use rc.1. Nothing else changes.
 
 ### 0.1.0-rc.1, not released
 

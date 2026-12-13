@@ -35,11 +35,14 @@ Semantic rules (validate):
   * read-only and live are refused without a mandateRef (stricter than "live
     only": read-only access to real data needs a mandate too). The reference
     proves presence only; the mandate is verified at provisioning;
-  * test mode reaches the reserved system "test-connector" and nothing else: no
-    other capability, system or credential. Every other mode refuses it;
+  * test mode reaches the reserved system "test-connector" and nothing else. A
+    real Blueprint and its overlay run there unchanged: render swaps each system
+    for the test connector and drops every credential. Every other mode refuses it;
+  * a model is named by an exact ID, never "latest"; another one in the overlay
+    is a conflict unless it records a resolution;
   * the security floor: a Blueprint keeps every required safety test, states its
-    run limits within the floor's, and never reads protected findings. It may be
-    tighter, never looser, and no document can change the floor;
+    run limits within the floor's, and never reads protected findings or a whole
+    team's memory. It may be tighter, never looser, and no document can change the floor;
   * no value or key anywhere that matches a known secret pattern, whatever the
     field. A pattern check, not proof that a document holds no secret.
 
@@ -365,6 +368,11 @@ def is_test_blueprint(bp) -> bool:
     return any(on_test_system(c) for c in bp["spec"]["permissions"]["allow"])
 
 
+def floating(model) -> bool:
+    """A name that can point to another model tomorrow, so a test result would not stay true."""
+    return "latest" in re.split(r"[._:/-]", model["id"])
+
+
 def timezone_known(tz: str) -> bool:
     try:
         from zoneinfo import ZoneInfo
@@ -456,6 +464,8 @@ def check_blueprint(ds: DocSet, bp) -> list:
     real = sorted(c for c in s["permissions"]["allow"] if not on_test_system(c))
     if is_test_blueprint(bp) and real:
         errs.append(f"test-mode: Blueprint {name}: allows {TEST_SYSTEM} and also {real}; a Blueprint uses the test connector alone or not at all")
+    if "model" in s and floating(s["model"]):
+        errs.append(f"unresolved: Blueprint {name}: model {s['model']['id']!r} is a moving name; give an exact ID")
     for o in s["obligations"]:
         if o["ownerRole"] not in s["roles"]:
             errs.append(f"unresolved: Blueprint {name}: obligation {o['id']} owner {o['ownerRole']!r} is not a role")
@@ -498,6 +508,14 @@ def check_overlay(ds: DocSet, ov) -> list:
                     f"{b['memory']['retentionDays']}; retention is not comparable, so record a resolution")
     if "memory.retentionDays" in resolved and not differs:
         errs.append(f"conflict: CompanyOverlay {name}: a resolution for memory.retentionDays resolves nothing")
+    other_model = "model" in s and "model" in b and s["model"] != b["model"]
+    if other_model and "model" not in resolved:
+        errs.append(f"conflict: CompanyOverlay {name}: model {s['model']['id']} is not {b['model']['id']}, which the Blueprint names; "
+                    "its tests do not cover another model, so record a resolution")
+    if "model" in resolved and not other_model:
+        errs.append(f"conflict: CompanyOverlay {name}: a resolution for model resolves nothing")
+    if "model" in s and floating(s["model"]):
+        errs.append(f"unresolved: CompanyOverlay {name}: model {s['model']['id']!r} is a moving name; give an exact ID")
     refs = [x["ref"] for x in s["budgets"]]
     for r in sorted({r for r in refs if refs.count(r) > 1}):
         errs.append(f"conflict: CompanyOverlay {name}: more than one budget row for {r}")
@@ -545,12 +563,22 @@ def check_binding(ds: DocSet, ib) -> list:
         missing = sorted(set(s["secretRefs"]) - {c["ref"] for c in ov["spec"]["credentialRefs"]})
         if missing:
             errs.append(f"unresolved: InstanceBinding {name}: secretRefs {missing} are not declared by the overlay")
-    if bp is not None and (s["mode"] == "test") != is_test_blueprint(bp):
-        errs.append(f"test-mode: InstanceBinding {name}: mode {s['mode']} does not fit Blueprint {bp['metadata']['name']}; "
-                    f"test mode and a Blueprint for {TEST_SYSTEM} go only together")
+    if bp is not None and s["mode"] != "test" and is_test_blueprint(bp):
+        errs.append(f"test-mode: InstanceBinding {name}: mode {s['mode']} does not fit Blueprint {bp['metadata']['name']}, "
+                    f"which is for {TEST_SYSTEM} and runs only in test mode")
+    if s["mode"] == "test" and s["secretRefs"]:
+        errs.append(f"test-mode: InstanceBinding {name}: secretRefs must be empty; a test set-up holds no credential")
     if s["mode"] in ("read-only", "live") and "mandateRef" not in s:
         errs.append(f"mandate: InstanceBinding {name}: mode {s['mode']} is refused without a mandateRef")
     return errs
+
+
+def notes(ds: DocSet) -> list:
+    """What a valid Blueprint still leaves open. Not an error: older Blueprints stay valid."""
+    missing = {"startText": "the agent is not told its job, what to read or where its result goes",
+               "model": "two businesses may get different results"}
+    return [f"Blueprint {n}: names no {field}; {why}" for n, bp in sorted(ds.by_kind["Blueprint"].items())
+            for field, why in missing.items() if field not in bp["spec"]]
 
 
 def validate_files(files, validator=None):
@@ -592,6 +620,12 @@ def render(files, validator=None) -> bytes:
         external = False
     # The effective flag filters the list in every mode, so the two never disagree.
     allow = {c for c in set(b["permissions"]["allow"]) & set(o["permissions"]["allow"]) if external or not is_write(c)}
+    systems, credentials = o["systems"], o["credentialRefs"]
+    if mode == "test" and not is_test_blueprint(bp):
+        # Swap: the real list per system stays readable, but every name, endpoint and credential now leads only to the test connector.
+        allow = {f"{TEST_SYSTEM}.{c}" for c in allow}
+        systems = [{"id": TEST_SYSTEM, "kind": TEST_SYSTEM, "endpointRef": f"{TEST_ENDPOINT}{i['company']}/connector"}]
+        credentials = []
     write_scopes = sorted(set(b["memory"]["write"]) & set(o.get("memory", {}).get("write", b["memory"]["write"])))
 
     def stricter(bdict, odict):  # comparable numeric rules: the lower value wins
@@ -638,10 +672,15 @@ def render(files, validator=None) -> bytes:
             "entity": o["entity"],
             "jurisdiction": o["jurisdiction"],
             "accountable": sorted(o["accountable"], key=lambda a: (a["duty"], a["personRef"])),
-            "systems": sorted(o["systems"], key=lambda x: x["id"]),
-            "credentialRefs": sorted(o["credentialRefs"], key=lambda c: (c["system"], c["ref"])),
+            "systems": sorted(systems, key=lambda x: x["id"]),
+            "credentialRefs": sorted(credentials, key=lambda c: (c["system"], c["ref"])),
         },
     }
+    # Only when given, so a set without them renders the same bytes as before. The start text keeps its order.
+    if "startText" in b:
+        effective["startText"] = list(b["startText"])
+    if "model" in o or "model" in b:
+        effective["model"] = dict(o.get("model", b.get("model")))
     return canonical(effective)
 
 
@@ -772,6 +811,8 @@ def main(argv=None) -> int:
             ds, errs, docs = validate_files(files)
             for e in errs:
                 print(f"FAIL {e}")
+            for n in notes(ds):
+                print(f"NOTE {n}")
             print("RESULT", "FAIL" if errs else "PASS", f"({len(docs)} document(s), {len(errs)} problem(s))")
             return 1 if errs else 0
         if args.cmd == "render":

@@ -10,7 +10,8 @@ it. The carrier names duties from the team sheet, and the people come from the c
 
   --item     the task all these drafts belong to
   --to       one or more duties; for a review also agent:<role>, the agent that wrote the checked draft
-  --about    who the matter concerns: a duty, agent:<role>, `nobody`, or `unsure`, which counts as everyone in --to
+  --about    who the matter concerns: one or more of a duty, agent:<role> and `outsider` (somebody outside the company); or
+             `nobody`; or `unsure`, which counts as everyone in --to
 
 Three kinds of draft, known by the title or first line:
   Urgent: ...                  An urgent warning. It needs --deputy. If it is about the only person in --to, the deputy gets it.
@@ -69,7 +70,7 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
     if sha(content) != draft["sha256"]:
         stop("the draft does not match its SHA-256")
     to = list(dict.fromkeys(who(config, d) for d in a.to))
-    about = [] if a.about == "nobody" else to if a.about == "unsure" else [who(config, a.about)]
+    about = [] if a.about == ["nobody"] else to if a.about == ["unsure"] else [d if d == "outsider" else who(config, d) for d in a.about]
     deputy = who(config, a.deputy) if a.deputy else None
     private = re.search(r"\bfor the ([a-z][a-z ]*) only\b", heads, re.I)
     kind = "urgent" if re.search(r"^\W*urgent\b", heads, re.I | re.M) else "private" if private else "review"
@@ -98,7 +99,7 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
     if kind == "urgent" and not gets and deputy:
         gets, deputy = [deputy], None
     if not gets:
-        stop("everyone named is someone this is about; name another duty")
+        stop("everyone named is someone this is about; name another duty, such as the one that got the private note")
     return {"kind": kind, "to": gets, "deputy": deputy, "about": about, "held_from": [p for p in to if p not in gets], "text": content}
 
 
@@ -108,7 +109,7 @@ def main() -> int:
         ap.add_argument(f, required=True, type=Path)
     ap.add_argument("--item", required=True)
     ap.add_argument("--to", required=True, nargs="+")
-    ap.add_argument("--about", required=True)
+    ap.add_argument("--about", required=True, nargs="+")
     ap.add_argument("--deputy")
     ap.add_argument("--private-notes", type=int)
     a = ap.parse_args()
@@ -119,7 +120,7 @@ def main() -> int:
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         record = {"item": a.item, **got, "sha256": sha(got["text"]), "draft": draft["id"], "draft_sha256": draft["sha256"], "prepared_at": now}
         a.out.mkdir(parents=True, exist_ok=True)
-        with (a.out / f"{a.item}.{draft['id']}.json").open("x", encoding="utf-8") as f:
+        with (a.out / f"{a.item}.{draft['id']}.{draft['sha256'][:12]}.json").open("x", encoding="utf-8") as f:
             json.dump(record, f, indent=1)
     except FileExistsError:
         stop("this draft was already prepared; its record is kept as it was")

@@ -43,7 +43,7 @@ class Handover(unittest.TestCase):
         (self.d / "config.json").write_text(json.dumps(config), encoding="utf-8")
         r = subprocess.run([sys.executable, "-I", "-B", str(TOOLS / "handover.py"), "--config", str(self.d / "config.json"), "--draft",
                             str(self.d / "draft.json"), "--out", str(self.d / "out"), "--item", "T-7", *(flags or SAFETY)], capture_output=True, text=True)
-        f = self.d / "out" / f"T-7.{draft['id']}.json"
+        f = self.d / "out" / f"T-7.{draft['id']}.{draft['sha256'][:12]}.json"
         return r, (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None)
 
     def refused(self, *a, **k):
@@ -120,6 +120,35 @@ class Handover(unittest.TestCase):
         self.run_tool(PRIVATE, "--to", "business-owner", "--about", "agent:operator")
         self.refused(REVIEW, "--to", "product-owner", "--about", "nobody", "--private-notes", "0")
 
+    def test_two_agents_may_both_have_a_draft_called_d_1(self):
+        """From a field test: the practitioner's warning and the reviewer's review were both D-1, and the review was refused."""
+        self.run_tool(WARNING, id="D-1")
+        r, _ = self.run_tool(REVIEW, "--to", "product-owner", "--about", "nobody", "--private-notes", "0", id="D-1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(list((self.d / "out").glob("*.json"))), 2)
+
+    def test_a_note_may_be_about_two_people(self):
+        self.run_tool(PRIVATE, "--to", "business-owner", "--about", "product-owner", "safety-owner")
+        _, got = self.run_tool(REVIEW, "--to", "product-owner", "safety-owner", "business-owner", "--about", "nobody", "--private-notes", "1")
+        self.assertEqual(got["to"], [P + "business-owner"])
+
+    def test_a_note_about_an_outsider_holds_nothing_back(self):
+        _, got = self.run_tool(PRIVATE, "--to", "business-owner", "--about", "outsider")
+        self.assertEqual((got["to"], got["about"]), ([P + "business-owner"], ["outsider"]))
+        _, got = self.run_tool(REVIEW, "--to", "product-owner", "agent:operator", "--about", "nobody", "--private-notes", "1")
+        self.assertEqual((got["to"], got["held_from"]), ([P + "product-owner", "agent:operator"], []))
+
+    def test_an_outsider_never_receives_and_does_not_hide_an_insider(self):
+        self.refused(REVIEW, "--to", "outsider", "--about", "nobody", "--private-notes", "0")
+        self.run_tool(PRIVATE, "--to", "business-owner", "--about", "outsider", "product-owner")
+        _, got = self.run_tool(REVIEW, "--to", "product-owner", "business-owner", "--about", "nobody", "--private-notes", "1")
+        self.assertEqual(got["to"], [P + "business-owner"])
+
+    def test_nobody_and_unsure_stand_alone(self):
+        for word in ("nobody", "unsure"):
+            with self.subTest(word=word):
+                self.refused(WARNING, "--to", "safety-owner", "business-owner", "--deputy", "safety-deputy", "--about", word, "safety-owner")
+
     def test_a_hold_is_for_its_own_item_only(self):
         self.run_tool(PRIVATE, "--to", "business-owner", "--about", "agent:operator", "--item", "T-8")
         _, got = self.run_tool(REVIEW, "--to", "agent:operator", "--about", "nobody", "--private-notes", "0")
@@ -160,9 +189,9 @@ class Handover(unittest.TestCase):
         self.assertEqual(got["draft_sha256"], hashlib.sha256(WARNING.encode()).hexdigest())
         self.assertRegex(got["prepared_at"], r"^\d{4}-\d{2}-\d{2}T[\d:]+Z$")
         self.assertIn(got["text"], r.stdout)
-        f = self.d / "out/T-7.D-1.json"
+        f = next((self.d / "out").glob("*.json"))
         before, self.n = f.read_bytes(), 0
-        again, _ = self.run_tool(WARNING.replace("hot", "cold"))
+        again, _ = self.run_tool(WARNING, *SAFETY[:-1], "safety-owner")
         self.assertEqual((again.returncode, f.read_bytes()), (1, before))
 
     def test_a_changed_draft_or_an_id_that_is_a_path_is_stopped(self):

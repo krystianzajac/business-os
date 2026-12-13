@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [Quality management](../../../playbooks/quality-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Quality management](../../../playbooks/quality-management/START_HERE.md). Each Blueprint names the candidate revision it was reviewed against, not release 1.0.0. |
 | Files | [quality-operator](quality-operator.blueprint.json), [quality-reviewer](quality-reviewer.blueprint.json) |
 
 ## Two agents, and people who act

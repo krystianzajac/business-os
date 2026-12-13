@@ -12,17 +12,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
+import as_candidate  # noqa: E402
 import check_versions  # noqa: E402
 
 
 class Versions(unittest.TestCase):
-    def setUp(self):
+    def setUp(self, as_released=False):
         self.tmp = Path(tempfile.mkdtemp(prefix="versions-"))
         for name in ("releases.json", "packages.json"):
             shutil.copy2(ROOT / name, self.tmp / name)
         for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]:
             if (ROOT / p["path"]).is_dir() and not (self.tmp / p["path"]).exists():
                 shutil.copytree(ROOT / p["path"], self.tmp / p["path"], ignore=shutil.ignore_patterns("__pycache__"))
+        if not as_released:
+            as_candidate.as_candidate(self.tmp)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -51,6 +55,8 @@ class Versions(unittest.TestCase):
     def test_the_repository_passes(self):
         rc, out = self.run_check()
         self.assertEqual(rc, 0, out)
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(check_versions.main(["--root", str(ROOT)]), 0, out.getvalue())
 
     def test_a_short_or_free_form_version_is_refused(self):
         good = (self.tmp / "packages.json").read_text(encoding="utf-8")
@@ -124,17 +130,19 @@ class Versions(unittest.TestCase):
 
     def test_every_release_is_in_both_registries(self):
         # Codex review 2026-12-13: with one release gone from packages.json, the check still passed.
+        self.tearDown(); self.setUp(as_released=True)
         rel, reg = (json.loads((ROOT / n).read_text(encoding="utf-8")) for n in ("releases.json", "packages.json"))
         out_of = {"packages.json": [p["id"] for p in reg["packages"] if p["status"] in check_versions.RELEASE_STATES],
                   "releases.json": [p["id"] for p in rel["packages"]]}
         self.assertEqual(set(out_of["packages.json"]), {check_versions.CORE_ID, *out_of["releases.json"]})
+        status = {p["id"]: p["status"] for p in reg["packages"]}
         for name, ids in out_of.items():
             good = (self.tmp / name).read_text(encoding="utf-8")
             for pid in ids:
                 with self.subTest(removed_from=name, id=pid):
                     d = json.loads(good); d["packages"] = [p for p in d["packages"] if p["id"] != pid]
                     (self.tmp / name).write_text(json.dumps(d), encoding="utf-8")
-                    self.refused(f"{pid}: released, but missing from {name}" if name == "packages.json" else f"packages.json {pid}: status 'released' but no releases.json entry")
+                    self.refused(f"{pid}: released, but missing from {name}" if name == "packages.json" else f"packages.json {pid}: status {status[pid]!r} but no releases.json entry")
             (self.tmp / name).write_text(good, encoding="utf-8")
 
     def test_release_status_must_agree_with_releases_json(self):

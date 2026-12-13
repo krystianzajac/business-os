@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.12.0 and GTM v1.3.0 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; that contract is not published, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks each candidate's manifest and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.12.0 and GTM v1.3.0 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The nine department playbooks are in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -397,13 +397,13 @@
     {
       "id": "customer-experience",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "8a154b898e0900639d64b87ad409f6ad306e4a4ad97cc2b765b1cd3b6bb45d63",
+      "manifest_sha256": "3342574ee6400fb83c2693ed3a218ea34eb30e15cc86be66b9765f53872634f7",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -416,13 +416,13 @@
     {
       "id": "executive-management",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "e1972eae3cf0ca26a9760a637a17cde66088e23396af1fc59ec2f66e417cb51f",
+      "manifest_sha256": "e3159e069a95acd36739728f3e5d1263f0c771703a54574e0dbcbd47cbf04b37",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -435,13 +435,13 @@
     {
       "id": "finance",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f0bd8c3f49a5d04abdc48e24be2d2c5ef309540e436752fbad6fe4925f46b41e",
+      "manifest_sha256": "f4f21c009c68ce77e549405acf59319a013ff624507cca39e86de9d7b7e60521",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -461,13 +461,13 @@
     {
       "id": "it-cybersecurity",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "51f95b36fc331cdddf44301bb59f3d805282bbeec8ef4ae42748d3a655f64a7a",
+      "manifest_sha256": "bb20856da643e833c137e4b03ce135382f09ddb307c1bd204d18d7c0607965c0",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -484,13 +484,13 @@
     {
       "id": "legal-compliance",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0220b194ec4e70c14f4c174bd44d57f0f86e0d62cfc1705878ac7edf8ec24c5a",
+      "manifest_sha256": "0568a4eac9c455656876d20769a4bcfdd0a913fa2c5b526997e8a173febd2e1d",
       "requires": [],
       "recipes": [
         "trade-secret-capture"
@@ -506,13 +506,13 @@
     {
       "id": "operations",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "6b65b28d37beeec5b9285411f9c5aafd24c5d6d192d39c41e1a447d0144fb506",
+      "manifest_sha256": "70382d3c86498f0c7f94be9171942a218f82fd9c87ed6ed467647a60cc799e86",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -525,13 +525,13 @@
     {
       "id": "people-culture",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "82c699a5f02dd667c1d8e75352f7220ddbe3b2e50769c38d5cbfbd367b6bab0c",
+      "manifest_sha256": "ce9c81908b7ea667c7cba5b0d68cff4369741359f92bc8483ab59ddad7633159",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -544,13 +544,13 @@
     {
       "id": "project-management",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "063e748ec8d56184a13855902a1949681fada621a8ffcff47f81797b1a80f7d7",
+      "manifest_sha256": "2d64db3f4d6cdc98fb4cc0d5ae9dd62c2eb406999fb832572921fe557028eb8a",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -563,13 +563,13 @@
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "72110a329909f413bde46460d3b09b5417f7d33d290da390e0092605240aee5f",
+      "manifest_sha256": "0ad11e566ba6f9fb8bf4db632f3b850af2c10d40edc1a4a8eff39758c5f0e936",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

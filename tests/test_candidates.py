@@ -7,6 +7,8 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_candidate  # noqa: E402
 
 CANDIDATES = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
-              if p.get("status") == "candidate" and p.get("type") == "playbook"]
+              if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))]
 NO_CONTRACT = "content checks only, compatibility not asserted"
 NOTHING = "no-manifest-fixture"
 
@@ -65,9 +67,42 @@ class Registry(unittest.TestCase):
             self.assertIs(c["required"], True)
             self.assertIs(c["available_to_installers"], False)
 
+    def test_finding_no_playbook_at_all_is_a_failure(self):
+        tmp = Path(tempfile.mkdtemp(prefix="none-"))
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "packages.json").write_text('{"packages": []}', encoding="utf-8")
+        for extra in ((), ("--contract", str(ROOT / "core/v0.2-candidate/COMMON_ARCHITECTURE.md"))):
+            rc, out = run(tmp, *extra, "--all")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("no playbook to check", out)
+
+    def test_the_ci_contract_step_covers_all_nine_and_fails_when_it_finds_none(self):
+        # Runs the step's own commands from the workflow, as GitHub does (bash -e).
+        text = (ROOT / ".github/workflows/validate.yml").read_text(encoding="utf-8")
+        step = re.search(r"published v0\.2 contract \(strict\)\n        run: \|\n((?:          .*\n)+)", text).group(1)
+        script = "".join(l[10:] for l in step.splitlines(True))
+        tmp = Path(tempfile.mkdtemp(prefix="ci-"))
+        self.addCleanup(shutil.rmtree, tmp)
+        shutil.copytree(ROOT / "scripts", tmp / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("core", "playbooks", "candidates"):
+            os.symlink(ROOT / name, tmp / name)
+        shutil.copy2(ROOT / "packages.json", tmp / "packages.json")
+        go = lambda: subprocess.run(["bash", "-e", "-c", script], cwd=tmp, capture_output=True, text=True)
+        r = go()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("DIGEST OK "), 9 + 1, r.stdout)
+        (tmp / "packages.json").write_text('{"packages": []}', encoding="utf-8")
+        self.assertNotEqual(go().returncode, 0)
+
+    def test_a_playbook_that_pins_a_contract_stays_covered_after_release(self):
+        for p in (p for p in CANDIDATES if p["status"] != "candidate"):
+            rc, out = run(ROOT, "--contract", str(ROOT / "core/v0.2-candidate/COMMON_ARCHITECTURE.md"), p["id"])
+            self.assertEqual(rc, 0, out)
+            self.assertIn(f"DIGEST OK {p['id']}", out)
+
     def test_no_candidate_is_in_releases_json(self):
         released = {p["id"] for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
-        self.assertFalse(released & {p["id"] for p in CANDIDATES})
+        self.assertFalse(released & {p["id"] for p in CANDIDATES if p["status"] == "candidate"})
 
 
 class ContentAndContract(Fixture):

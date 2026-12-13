@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [Legal and compliance](../../../playbooks/legal-compliance/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Legal and compliance](../../../playbooks/legal-compliance/START_HERE.md). Each Blueprint names the candidate revision it was reviewed against, not release 1.0.0. |
 | Files | [legal-operator](legal-operator.blueprint.json), [legal-reviewer](legal-reviewer.blueprint.json) |
 
 ## Two agents, and people who act

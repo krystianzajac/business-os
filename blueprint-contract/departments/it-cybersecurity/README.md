@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [IT and cybersecurity](../../../playbooks/it-cybersecurity/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [IT and cybersecurity](../../../playbooks/it-cybersecurity/START_HERE.md). Each Blueprint names the candidate revision it was reviewed against, not release 1.0.0. |
 | Files | [it-operator](it-operator.blueprint.json), [it-reviewer](it-reviewer.blueprint.json) |
 
 ## Two agents, and people who act

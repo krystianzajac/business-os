@@ -1,7 +1,7 @@
 """Every department playbook can be packaged by id: as a dry run while it is a candidate, and as a release once promoted.
 
-The departments are read from packages.json (candidate playbooks with a manifest), so a new one is covered as soon as
-it is registered. All work happens on a temporary copy; nothing is released.
+The departments are read from packages.json (playbooks that pin a common contract), so a new one is covered as soon as
+it is registered. A released one is first turned back into a candidate in the copy (as_candidate.py). All work happens on a temporary copy; nothing is released.
 """
 import hashlib
 import io
@@ -20,13 +20,15 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
+import as_candidate  # noqa: E402
 import check_versions  # noqa: E402
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 REGISTRY = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
-DEPARTMENTS = [p for p in REGISTRY if p["type"] == "playbook" and p["status"] == "candidate" and p.get("manifest")]
+DEPARTMENTS = [{**p, "version": as_candidate.RC, "status": "candidate"} for p in as_candidate.departments(REGISTRY)]
 SKIP = shutil.ignore_patterns(".git", "__pycache__", "dist", "node_modules")
 
 
@@ -53,6 +55,7 @@ class Copy(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.root = self.tmp / "repo"
         shutil.copytree(ROOT, self.root, ignore=SKIP)
+        as_candidate.as_candidate(self.root)
         # The copy is not a git checkout; SourceControls in test_validate.py and TagBuild below use a real one.
         for name, fake in (("check_source", mock.Mock(return_value=[])),
                            ("in_commit", lambda root, ref, path: (root / path).exists())):

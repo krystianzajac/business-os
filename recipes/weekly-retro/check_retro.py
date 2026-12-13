@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the form of a weekly self-improvement retro (templates/RETRO.md). Standard library only, read-only.
 
-Usage: python3 -I check_retro.py RETRO.md [--previous LAST_RETRO.md]
+Usage: python3 -I check_retro.py RETRO.md [--previous EARLIER.md ...]   (every earlier retro, in any order)
 Exit status: 0 the form is complete, 1 it is not, 2 bad usage or an unreadable file.
 
 It proves that the parts are there and agree with each other and with the previous retro, not that they are true.
@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-COLUMNS = ["ID", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
+COLUMNS = ["ID", "Class", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
 SOURCES = ["Owner corrections", "Missed duties", "Review stalls", "False pass claims", "Incidents"]
 TABLES = {
     "Where we looked": ["Source", "Found", "Where we looked"],
@@ -27,7 +27,9 @@ LINK = re.compile(r"\[[^\]]+\]\(https://[^\s)]+\)")
 NOTHING = r"(?:none|no|nothing|n/?a|tb[cd]|to ?do|pending|unknown|not yet)"
 EMPTY = re.compile(rf"\W*$|\W*{NOTHING}\s*(?:[:;,.(-]|$)", re.I)
 NOT_DONE = re.compile(r"\W*(?:none|no change|no lesson|not yet|tb[cd]|to ?do|pending)\b", re.I)
-GUARDS = ["GUARDED", "GUARD_PENDING", "PROCESS_ONLY"]
+NO_CHANGE = "NO_PROCESS_CHANGE_NEEDED"
+GUARDS = ["GUARDED", "GUARD_PENDING", "PROCESS_ONLY", NO_CHANGE]
+OLD_ID = re.compile(r"(?<![\d-])\d{4}-\d{2}-\d{2}-\d+")
 GUARD = re.compile(r"(" + "|".join(GUARDS) + r"): (\S.*)$")
 LOCAL = re.compile(r"local\b", re.I)
 RESULT = re.compile(r"(held|didn't hold|unproven): (\S.*)$")
@@ -86,17 +88,27 @@ def check_row(row: dict, where: str) -> list[str]:
     """The parts every failure needs, this week and when it is carried to the next."""
     at = f"{where}, row {row['ID'] or '(no ID)'}"
     errs = []
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", row["Class"]):
+        errs.append(f"{at}: the class is not a short label such as stalled-review")
     if blank(row["Failure"]):
         errs.append(f"{at}: the failure is not described")
     if row["Source"] not in SOURCES:
         errs.append(f"{at}: the source is not one of: {', '.join(SOURCES)}")
-    for column, what in (("Process change", "process change"), ("Lesson filed", "lesson filed upstream")):
+    g = GUARD.match(row["Guard"])
+    unchanged = row["Guard"].startswith(NO_CHANGE)
+    if unchanged and (not g or blank(g.group(2)) or len(re.findall(r"[A-Za-z]{2,}", g.group(2))) < 4):
+        errs.append(f"{at}: no process change, and no written reason why none is needed")
+    elif unchanged and not re.match(r"none\b", row["Process change"], re.I):
+        errs.append(f"{at}: {NO_CHANGE}, but the process change is not 'none'")
+    parts = [] if unchanged else [("Process change", "process change")]
+    for column, what in [*parts, ("Lesson filed", "lesson filed upstream")]:
         if blank(row[column]) or NOT_DONE.match(row[column]) or not LINK.search(row[column]):
             errs.append(f"{at}: no {what} with an https link")
     if blank(row["Root cause"]):
         errs.append(f"{at}: no root cause")
-    g = GUARD.match(row["Guard"])
-    if not g or blank(g.group(2)):
+    if unchanged:
+        pass
+    elif not g or blank(g.group(2)):
         errs.append(f"{at}: the guard is not {', '.join(GUARDS[:-1])} or {GUARDS[-1]}, then what it is")
     elif g.group(1) == "GUARDED" and not LINK.search(g.group(2)):
         errs.append(f"{at}: GUARDED has no https link to the guard")
@@ -115,7 +127,47 @@ def count(retro: dict, errs: list[str]) -> dict:
     return {"Since": rows[0]["Since"], **{c: int(rows[0][c]) for c in ("Held", "Didn't hold", "Unproven")}}
 
 
-def check(text: str, previous: str | None = None) -> list[str]:
+def recurring(this: list[dict], history: list[dict]) -> list[str]:
+    """A class of failure seen before, in any earlier retro or twice this week, needs a guard and an upstream lesson."""
+    errs = []
+    for row in this:
+        at = f"{THIS}, row {row['ID']}"
+        named = set(OLD_ID.findall(row["Failure"]))
+        seen = [r for r in history + this if r is not row and (r["Class"] == row["Class"] or r["ID"] in named)]
+        if any(r["Class"] != row["Class"] for r in seen):
+            errs.append(f"{at}: it names an earlier failure but has a different class")
+        if not seen and not named:
+            continue
+        for status in ("PROCESS_ONLY", NO_CHANGE):
+            if row["Guard"].startswith(status):
+                errs.append(f"{at}: this class of failure came back, so {status} is not enough; give it a guard")
+        if LOCAL.match(row["Lesson filed"]):
+            errs.append(f"{at}: this class of failure came back, so the lesson goes upstream")
+    return errs
+
+
+def read_history(previous: tuple[str, ...], date: datetime.date) -> tuple[list[dict], list[str]]:
+    """The earlier retros, oldest first, and what shows that one of them is missing or unreadable."""
+    old, errs = [], []
+    for text in previous:
+        retro, bad = parse(text)
+        errs += [f"earlier retro {retro['date'] or '(no date)'}: {e}" for e in bad]
+        old.append(retro)
+    if errs:
+        return [], errs
+    old.sort(key=lambda r: r["date"])
+    dates = [r["date"] for r in old]
+    if len(set(dates)) != len(dates) or dates[-1] >= date:
+        return [], ["the earlier retros do not each have their own date before this one"]
+    if not old[0]["previous"].lower().startswith("none"):
+        errs.append("the first retro is missing: give every earlier retro with --previous, so that a class that came back is seen")
+    for a, b in zip(old, old[1:]):
+        if (b["date"] - a["date"]).days > 7 and not any(r["Source"] == "Missed duties" for r in b["tables"][THIS]):
+            errs.append(f"a retro between {a['date']} and {b['date']} is missing")
+    return old, errs
+
+
+def check(text: str, *previous: str) -> list[str]:
     retro, errs = parse(text)
     if errs:
         return errs
@@ -135,6 +187,10 @@ def check(text: str, previous: str | None = None) -> list[str]:
         if row["ID"] != f"{date}-{n}":
             errs.append(f"{THIS}, row {n}: the ID is not {date}-{n}")
         errs += check_row(row, THIS)
+        if row["Guard"].startswith(NO_CHANGE):
+            if row["Held?"] != "not checked":
+                errs.append(f"{THIS}, row {row['ID']}: nothing changed, so 'Held?' is 'not checked'")
+            continue
         due = day(row["Held?"].removeprefix("check ")) if row["Held?"].startswith("check ") else None
         if not due or not 0 < (due - date).days <= 7:
             errs.append(f"{THIS}, row {row['ID']}: 'Held?' is not 'check' and a date within the next seven days")
@@ -160,35 +216,28 @@ def check(text: str, previous: str | None = None) -> list[str]:
             elif any(r["Process change"] == row["Process change"] for r in again):
                 errs.append(f"{LAST}, row {row['ID']}: it didn't hold, and this week's row repeats the same change")
 
-    for row in this:
-        if re.search(r"(?<![\d-])\d{4}-\d{2}-\d{2}-\d+", row["Failure"]):
-            if row["Guard"].startswith("PROCESS_ONLY"):
-                errs.append(f"{THIS}, row {row['ID']}: it came back, so PROCESS_ONLY is not enough; give it a guard")
-            if LOCAL.match(row["Lesson filed"]):
-                errs.append(f"{THIS}, row {row['ID']}: it came back, so the lesson goes upstream")
-
     now = count(retro, errs)
     before = {"Since": str(date), "Held": 0, "Didn't hold": 0}
     carried: dict[str, dict] = {}
     first = retro["previous"].lower().startswith("none")
-    if first and previous is not None:
-        errs.append("this says it is the first retro, but a previous one was given")
-    elif not first and previous is None:
-        errs.append("give the previous retro with --previous; without it the carried rows and the count can't be checked")
-    elif previous is not None:
-        old, bad = parse(previous)
-        older = count(old, bad) if not bad else {}
+    history: list[dict] = []
+    if first and previous:
+        errs.append("this says it is the first retro, but an earlier one was given")
+    elif not first and not previous:
+        errs.append("give every earlier retro with --previous; without them the carried rows and the count can't be checked")
+    elif previous:
+        old, bad = read_history(previous, date)
+        before = count(old[-1], bad) if old else {}
         if bad:
-            return errs + [f"previous retro: {e}" for e in bad]
-        before = older
-        gap = (date - old["date"]).days
-        if gap <= 0:
-            errs.append("the previous retro is not earlier than this one")
+            return errs + bad
+        history = [r for o in old for r in o["tables"][THIS]]
+        gap = (date - old[-1]["date"]).days
         if gap > 7 and not any(r["Source"] == "Missed duties" for r in this):
             errs.append(f"{gap} days since the previous retro, but no missed-duty row for the gap")
-        carried = {r["ID"]: r for r in old["tables"][LAST] if r["Held?"].startswith("unproven:")}
-        carried |= {r["ID"]: r for r in old["tables"][THIS]}
-    if first or previous is not None:
+        carried = {r["ID"]: r for r in old[-1]["tables"][LAST] if r["Held?"].startswith("unproven:")}
+        carried |= {r["ID"]: r for r in old[-1]["tables"][THIS] if not r["Guard"].startswith(NO_CHANGE)}
+    errs += recurring(this, history)
+    if first or previous:
         ids = [r["ID"] for r in last]
         if sorted(ids) != sorted(carried):
             errs.append(f"'{LAST}' has {', '.join(ids) or 'no rows'}; the previous retro left {', '.join(carried) or 'no rows'}")
@@ -205,15 +254,15 @@ def check(text: str, previous: str | None = None) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("retro", type=Path)
-    ap.add_argument("--previous", type=Path, help="the retro before this one; needed for every retro but the first")
+    ap.add_argument("--previous", type=Path, nargs="+", default=[], help="every earlier retro; needed for every retro but the first")
     a = ap.parse_args(argv)
     try:
         text = a.retro.read_text(encoding="utf-8")
-        previous = a.previous.read_text(encoding="utf-8") if a.previous else None
+        previous = [p.read_text(encoding="utf-8") for p in a.previous if p.resolve() != a.retro.resolve()]
     except (OSError, UnicodeDecodeError) as e:
         print(f"check_retro: cannot read the file: {e}", file=sys.stderr)
         return 2
-    errs = check(text, previous)
+    errs = check(text, *previous)
     for e in errs:
         print(f"FAIL {e}")
     if errs:

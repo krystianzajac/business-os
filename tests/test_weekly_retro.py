@@ -25,7 +25,7 @@ spec.loader.exec_module(check_retro)
 
 FIRST = (HERE / "examples/RETRO_2026-11-20.md").read_text(encoding="utf-8")
 SECOND = (HERE / "examples/RETRO_2026-11-27.md").read_text(encoding="utf-8")
-COLUMNS = ["ID", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
+COLUMNS = ["ID", "Class", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
 CANDIDATES = ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
               "people-culture", "project-management", "quality-management")
 
@@ -37,7 +37,7 @@ class Rule(unittest.TestCase):
                       "owner corrections, missed duties, review stalls, false pass claims and incidents",
                       "the process change made, with a link", "the lesson filed upstream through the feedback channel",
                       "the metric to watch", "of whether the change held",
-                      "A failure with no process change is an unfinished retro", "running count", "shows as missed",
+                      "A failure with no process change and no written reason is an unfinished retro", "running count", "shows as missed",
                       "A retro gives no authority"):
             self.assertIn(words, t)
 
@@ -96,8 +96,8 @@ class Duty(unittest.TestCase):
 
 
 class Checker(unittest.TestCase):
-    def assertRefused(self, needle, text, previous=None):
-        errs = check_retro.check(text, previous)
+    def assertRefused(self, needle, text, *previous):
+        errs = check_retro.check(text, *previous)
         self.assertTrue(any(needle in e for e in errs), errs)
 
     def change(self, text, old, new):
@@ -114,7 +114,7 @@ class Checker(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 1)
         self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("FAIL")],
-                         ["FAIL This week's failures, row 2026-11-20-1: no process change with an https link"])
+                         ["FAIL This week's failures, row 2026-11-20-1: no process change, and no written reason why none is needed"])
 
     def test_empty_or_stand_in_changes_are_refused(self):
         cell = "Promises now need a reservation number: [change 41](https://example.com/ops/changes/41)"
@@ -140,7 +140,7 @@ class Checker(unittest.TestCase):
         self.assertRefused("the previous retro left", self.change(SECOND, row + "\n", ""), FIRST)
         self.assertRefused("reworded", self.change(SECOND, "per week: 1 now, 0 expected | held", "per week: 1 now, 9 expected | held"), FIRST)
         self.assertRefused("no https link to its evidence", self.change(SECOND, "held: 0 of 14 promises, [promise log](https://example.com/ops/promises)", "held: 0 of 14 promises"), FIRST)
-        self.assertRefused("give the previous retro", SECOND)
+        self.assertRefused("give every earlier retro", SECOND)
 
     def test_a_change_that_did_not_hold_needs_a_new_and_different_change(self):
         self.assertRefused("no row this week names it", self.change(SECOND, "again after 2026-11-20-2:", "again:"), FIRST)
@@ -158,10 +158,10 @@ class Checker(unittest.TestCase):
         self.assertEqual(check_retro.check(waiting, FIRST), [])
         quiet = ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
                  "- Previous retro: 2026-11-27\n\n" + re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |"))
-        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 9 + "|\n"
+        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 10 + "|\n"
         rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)") for l in waiting.splitlines() if l.startswith("| 2026-11-27-")]
         tail = "\n## This week's failures\n\n" + table + "\n## Running count\n\n| Since | Held | Didn't hold | Unproven |\n|---|---|---|---|\n| 2026-11-20 | 2 | 1 | 0 |\n"
-        self.assertRefused("the previous retro left 2026-11-20-1", quiet + "## Last week's rows\n\n" + table + "\n".join(rows) + "\n" + tail, waiting)
+        self.assertRefused("the previous retro left 2026-11-20-1", quiet + "## Last week's rows\n\n" + table + "\n".join(rows) + "\n" + tail, waiting, FIRST)
 
     def test_a_skipped_week_needs_a_missed_duty_row(self):
         late = SECOND.replace("2026-11-27", "2026-12-04").replace("check 2026-12-04", "check 2026-12-11")
@@ -169,7 +169,7 @@ class Checker(unittest.TestCase):
 
     def test_every_change_says_how_it_is_guarded(self):
         guard = "GUARDED: the order form refuses a promise without the number, [form rule](https://example.com/ops/rules/7)"
-        for new in ("", "GUARDED", "DONE: the form", "NO_PROCESS_CHANGE_NEEDED: one-off"):
+        for new in ("", "GUARDED", "DONE: the form"):
             self.assertRefused("the guard is not", self.change(FIRST, guard, new))
         self.assertRefused("GUARDED has no https link", self.change(FIRST, guard, "GUARDED: the order form"))
         self.assertRefused("GUARD_PENDING has no date", self.change(FIRST, guard, "GUARD_PENDING: the order form, soon"))
@@ -177,6 +177,61 @@ class Checker(unittest.TestCase):
         recipe = (HERE / "RECIPE.md").read_text(encoding="utf-8")
         for g in check_retro.GUARDS:
             self.assertIn(f"`{g}`", recipe)
+
+    NONE = "NO_PROCESS_CHANGE_NEEDED: a storm closed the port for one day"
+
+    def unchanged(self, text, change, guard, held, reason=NONE):
+        for old, new in ((change, "none"), (guard, reason), (held, "not checked")):
+            text = self.change(text, old, new)
+        return text
+
+    def first_unchanged(self, reason=NONE):
+        return self.unchanged(FIRST, "Promises now need a reservation number: [change 41](https://example.com/ops/changes/41)",
+                              "GUARDED: the order form refuses a promise without the number, [form rule](https://example.com/ops/rules/7)",
+                              "check 2026-11-27", reason)
+
+    def second_unchanged(self):
+        metric = "Pass claims the verifier rejects, per week: 1 now, 0 expected | "
+        return self.change(self.unchanged(SECOND, '"Passed" now needs the count sheet for every aisle: [change 48](https://example.com/ops/changes/48)',
+                                          "GUARD_PENDING: the count form will refuse a missing aisle, by 2026-12-04", metric + "check 2026-12-04"),
+                           "| not checked |", "| " + metric + "not checked |")
+
+    def test_no_change_needed_passes_only_with_a_written_reason(self):
+        self.assertEqual(check_retro.check(self.first_unchanged()), [])
+        for reason in ("NO_PROCESS_CHANGE_NEEDED", "NO_PROCESS_CHANGE_NEEDED:", "NO_PROCESS_CHANGE_NEEDED: n/a", "NO_PROCESS_CHANGE_NEEDED: one-off"):
+            self.assertRefused("no written reason why none is needed", self.first_unchanged(reason))
+
+    def test_no_change_needed_is_refused_once_the_class_came_back(self):
+        """In the same week, the week after, and after the row has left last week's table."""
+        came_back = "this class of failure came back, so NO_PROCESS_CHANGE_NEEDED is not enough"
+        self.assertRefused(came_back, self.first_unchanged().replace("| stalled-review |", "| unreserved-promise |"))
+        second = self.second_unchanged()
+        self.assertEqual(check_retro.check(second, FIRST), [])
+        self.assertRefused(came_back, second.replace("| unproven-pass |", "| unreserved-promise |"), FIRST)
+        self.assertRefused(came_back, self.third(), SECOND, FIRST)
+        self.assertEqual(check_retro.check(self.third("new-kind"), SECOND, FIRST), [])
+
+    def third(self, label="unreserved-promise"):
+        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 10 + "|\n"
+        rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)").replace("GUARD_PENDING: the count form will refuse a missing aisle, by 2026-12-04", "GUARDED: the count form, [rule](https://example.com/r)")
+                for l in SECOND.splitlines() if l.startswith("| 2026-11-27-")]
+        looked = re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |").replace("| Incidents | 0 |", "| Incidents | 1 |")
+        return ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
+                "- Previous retro: 2026-11-27\n\n" + looked + "## Last week's rows\n\n" + table + "\n".join(rows)
+                + "\n\n## This week's failures\n\n" + table + f"| 2026-12-04-1 | {label} | A delivery was late | Incidents | The port closed | none | {self.NONE} "
+                "| [Lesson 16](https://example.com/feedback/16) | Late deliveries: 1 now, 0 expected | not checked |\n"
+                "\n## Running count\n\n| Since | Held | Didn't hold | Unproven |\n|---|---|---|---|\n| 2026-11-20 | 3 | 1 | 0 |\n")
+
+    def test_a_no_change_row_is_not_carried_or_counted(self):
+        row = next(l for l in SECOND.splitlines() if l.startswith("| 2026-11-20-1 |"))
+        second = self.change(self.change(SECOND, row + "\n", ""), "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 0 | 1 | 0 |")
+        self.assertEqual(check_retro.check(second, self.first_unchanged()), [])
+
+    def test_every_earlier_retro_is_needed(self):
+        self.assertRefused("the first retro is missing", self.third("new-kind"), SECOND)
+
+    def test_a_repeat_keeps_its_class(self):
+        self.assertRefused("has a different class", self.change(SECOND, "| 2026-11-27-1 | stalled-review |", "| 2026-11-27-1 | slow-answer |"), FIRST)
 
     def test_a_process_only_lesson_that_came_back_is_refused(self):
         guard = "GUARDED: the review queue reassigns it, [queue rule](https://example.com/ops/rules/9)"

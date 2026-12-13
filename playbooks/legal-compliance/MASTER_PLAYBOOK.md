@@ -55,7 +55,7 @@ GOALS: for example, fictional "no missed contractual notice deadline this year, 
 
 No scheduler means the loop is NOT AUTOMATED and runs when a human starts it. Never claim deadline coverage that the actual trigger and human backup can't deliver.
 
-**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `1a52ebdadc8cf65556e078b57dbe3bcf3c1b867c4805b0899d7263ea28035059`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: notice or renewal dates caught late, matters waiting for qualified review, stale research relied on, clauses the qualified owner corrected, and registers that disagree with the signed copies.
+**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `9200d0cd313f247779bc124b604f926108a4d4e940d465e4212b21646cbb0e3d`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: notice or renewal dates caught late, matters waiting for qualified review, stale research relied on, clauses the qualified owner corrected, and registers that disagree with the signed copies.
 
 ## Balanced scorecard (baseline before target; source, denominator, as-of)
 | Measure | Definition and guardrail |

@@ -16,15 +16,15 @@
 
 ## Last week's rows
 
-| ID | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
-|---|---|---|---|---|---|---|---|---|
-| [copied] | [copied] | [copied] | [copied] | [copied] | [copied, or the guard now in place] | [copied] | [copied] | [held: number, evidence; didn't hold: number, evidence; or unproven: reason] |
+| ID | Class | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
+|---|---|---|---|---|---|---|---|---|---|
+| [copied] | [copied] | [copied] | [copied] | [copied] | [copied] | [copied, or the guard now in place] | [copied] | [copied] | [held: number, evidence; didn't hold: number, evidence; or unproven: reason] |
 
 ## This week's failures
 
-| ID | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
-|---|---|---|---|---|---|---|---|---|
-| [YYYY-MM-DD-1] | [one sentence] | [one of the five] | [why it got through] | [what changed, with a link] | [GUARDED: what enforces it, with a link; GUARD_PENDING: what and by when; or PROCESS_ONLY: where it is written] | [upstream item, or "local until it repeats:", with a link] | [what is counted: figure now, figure expected] | check [next retro's date] |
+| ID | Class | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
+|---|---|---|---|---|---|---|---|---|---|
+| [YYYY-MM-DD-1] | [short-label, reused if it comes back] | [one sentence] | [one of the five] | [why it got through] | [what changed, with a link] | [GUARDED: what enforces it, with a link; GUARD_PENDING: what and by when; PROCESS_ONLY: where it is written; or NO_PROCESS_CHANGE_NEEDED: the reason, with "none" as the change and "not checked" at the end] | [upstream item, or "local until it repeats:", with a link] | [what is counted: figure now, figure expected] | check [next retro's date] |
 
 ## Running count
 

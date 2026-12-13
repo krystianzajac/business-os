@@ -1,6 +1,6 @@
 # Weekly retro: Fernhill operations team, 2026-11-20
 
-*Fictional example. Every name, figure and link is invented. Negative example: the first row has no process change, so the checker refuses this retro.*
+*Fictional example. Every name, figure and link is invented. Negative example: the first row has no process change and no reason why none is needed, so the checker refuses this retro.*
 
 - Playbook and version: Operations v1.0 candidate
 - Held by: agent:fernhill-ops-lead
@@ -18,15 +18,15 @@
 
 ## Last week's rows
 
-| ID | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
-|---|---|---|---|---|---|---|---|---|
+| ID | Class | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
+|---|---|---|---|---|---|---|---|---|---|
 
 ## This week's failures
 
-| ID | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
-|---|---|---|---|---|---|---|---|---|
-| 2026-11-20-1 | A delivery date was promised before the stock was reserved | Owner corrections | The promise template never asked about stock | None: the team will be more careful | GUARDED: the order form refuses a promise without the number, [form rule](https://example.com/ops/rules/7) | [Lesson 12](https://example.com/feedback/12) | Promises sent without a reservation number, per week: 1 now, 0 expected | check 2026-11-27 |
-| 2026-11-20-2 | A supplier review waited four days because nobody was named to do it | Review stalls | Nobody owned the review | Review requests now tag the reviewer on duty: [change 42](https://example.com/ops/changes/42) | PROCESS_ONLY: a line in the review brief | [Lesson 13](https://example.com/feedback/13) | Reviews waiting over one working day: 1 now, 0 expected | check 2026-11-27 |
+| ID | Class | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-20-1 | unreserved-promise | A delivery date was promised before the stock was reserved | Owner corrections | The promise template never asked about stock | None: the team will be more careful | NO_PROCESS_CHANGE_NEEDED: | [Lesson 12](https://example.com/feedback/12) | Promises sent without a reservation number, per week: 1 now, 0 expected | not checked |
+| 2026-11-20-2 | stalled-review | A supplier review waited four days because nobody was named to do it | Review stalls | Nobody owned the review | Review requests now tag the reviewer on duty: [change 42](https://example.com/ops/changes/42) | PROCESS_ONLY: a line in the review brief | [Lesson 13](https://example.com/feedback/13) | Reviews waiting over one working day: 1 now, 0 expected | check 2026-11-27 |
 
 ## Running count
 

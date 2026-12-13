@@ -46,7 +46,7 @@ GOALS (examples, fictional): every agent runtime on its own attributable identit
 | Monthly | Access review sample, supplier and SaaS changes, repository and CI protection sweep, cost review |
 | Quarterly | Restore drill, revocation drill, incident tabletop, recovery objective review, canary negative tests |
 
-**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `1a52ebdadc8cf65556e078b57dbe3bcf3c1b867c4805b0899d7263ea28035059`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: access not removed on time, credentials that expired unnoticed, failed or untested backups, controls reported as on but found off, and incidents and near misses.
+**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `9200d0cd313f247779bc124b604f926108a4d4e940d465e4212b21646cbb0e3d`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: access not removed on time, credentials that expired unnoticed, failed or untested backups, controls reported as on but found off, and incidents and near misses.
 
 ## Balanced scorecard (baseline first)
 | Measure | Definition and guardrail |

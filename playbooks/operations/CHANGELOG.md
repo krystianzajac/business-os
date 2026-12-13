@@ -1,6 +1,6 @@
 # Change log
 
-Weekly retro adopted, 13 December 2026: MASTER_PLAYBOOK.md gains one line that pins the shared core module `core/WEEKLY_RETRO.md` (SHA-256 `1a52ebdadc8cf65556e078b57dbe3bcf3c1b867c4805b0899d7263ea28035059`), links the shared recipe `weekly-retro` and names this function's typical failure sources. It adds one weekly duty. The common architecture v0.2 candidate pin, every route, gate, authority, template and check are unchanged: only MASTER_PLAYBOOK.md, this change log and the manifest. Still a candidate.
+Weekly retro adopted, 13 December 2026: MASTER_PLAYBOOK.md gains one line that pins the shared core module `core/WEEKLY_RETRO.md` (SHA-256 `9200d0cd313f247779bc124b604f926108a4d4e940d465e4212b21646cbb0e3d`), links the shared recipe `weekly-retro` and names this function's typical failure sources. It adds one weekly duty. The common architecture v0.2 candidate pin, every route, gate, authority, template and check are unchanged: only MASTER_PLAYBOOK.md, this change log and the manifest. Still a candidate.
 
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.
 

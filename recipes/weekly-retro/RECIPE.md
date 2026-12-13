@@ -27,29 +27,30 @@ Use once a week in every team that runs a playbook, quiet weeks included. Not fo
 1. [person, once] **Install the duty.** Copy [templates/RESPONSIBILITY.json](templates/RESPONSIBILITY.json) into the team's responsibilities file and replace every example value (see Private configuration). The check in Business OS Connect then reports a week without a completed retro as `missed`.
 2. [agent] **Check last week's rows first.** Copy each row of the last retro, and each one still marked "unproven", into "Last week's rows" without rewording it. Read the metric at its source and fill in "Held?": `held:`, `didn't hold:` or `unproven:`, then the evidence or the reason. A result carries a number anyone can read off without judgement, taken from the guard's own evidence where there is one (a CI run, a heartbeat, a count of repeats), never from the absence of complaints. With no countable signal, or a guard still pending, the row is unproven and is carried to the next retro. Update the guard cell if the guard is now in place. For a change that didn't hold, open a new row this week that names the old ID and makes a different change: the first one was probably in the wrong layer, so move the guard to where the lead or a check sees it, not only into the worker's instructions.
 3. [agent] **Collect the week's failures** from the records of all five sources: owner corrections, missed duties, review stalls, false pass claims and incidents. Write how many each gave and where you looked, zeros included. If one failure shows up in two sources, count it once, under the source that caught it first.
-4. [agent; agent, person decides outside the mandate] **Make one change per failure.** Write the root cause: the step that let it through. Change that step. Then name its guard, the thing that enforces the change without anyone remembering it: `GUARDED` (a hook, check, test, schedule, limit or removed step, linked), `GUARD_PENDING` (what, and by when) or `PROCESS_ONLY` (instructions, a memory note or a line in a brief, which is at risk of coming back). A failure that came back may not be `PROCESS_ONLY`. For a review finding, ask what test would have caught it, and add that test. Link the change. Where the right fix needs the owner's approval, make the smallest change you may make now and link the request beside it.
+4. [agent; agent, person decides outside the mandate] **Make one change per failure.** Write the root cause: the step that let it through. Change that step. Then name its guard, the thing that enforces the change without anyone remembering it: `GUARDED` (a hook, check, test, schedule, limit or removed step, linked), `GUARD_PENDING` (what, and by when) or `PROCESS_ONLY` (instructions, a memory note or a line in a brief, which is at risk of coming back). If nothing needs to change, for example after a one-off outside cause, use `NO_PROCESS_CHANGE_NEEDED` and write the reason: the change is then `none`, "Held?" is `not checked`, and the row is neither carried nor counted. Give every row a class, a short label, and reuse it when the same kind of failure returns. Once a class has come back, neither `PROCESS_ONLY` nor `NO_PROCESS_CHANGE_NEEDED` is allowed. For a review finding, ask what test would have caught it, and add that test. Link the change. Where the right fix needs the owner's approval, make the smallest change you may make now and link the request beside it.
 5. [agent] **File the lesson upstream** through the feedback channel (the intake of whoever maintains your playbook; for this repository, an issue), in generic words, and link it. Search first, and add to an existing item rather than filing a second. Ask whether another company would want the lesson. If you are unsure, write `local until it repeats:` with a link to your own record, and file it when it happens a second time.
 6. [agent] **Name the metric**, with its figure now and the figure expected by the next retro.
-7. [agent] **Update the running count and check the file:** `python3 -I check_retro.py RETRO.md --previous LAST_RETRO.md` (leave out `--previous` only for the first retro). Fix what it reports. Never post a retro that fails.
+7. [agent] **Update the running count and check the file:** `python3 -I check_retro.py RETRO.md --previous EARLIER_RETROS` (every earlier retro, so it can see a class of failure that came back after months; leave out `--previous` only for the first one). Fix what it reports. Never post a retro that fails.
 8. [agent] **Post it** to the team's own channel, then complete the duty's occurrence record with the post's link as evidence.
 
 ## The retro
 
-Use [templates/RETRO.md](templates/RETRO.md). Both tables have the same nine columns, and together the retros are the team's one lesson register:
+Use [templates/RETRO.md](templates/RETRO.md). Both tables have the same ten columns, and together the retros are the team's one lesson register:
 
 | Column | What goes in it |
 |---|---|
 | ID | The retro's date and a number: `2026-11-27-1` |
+| Class | A short label for this kind of failure, such as `stalled-review`, reused every time it returns |
 | Failure | What went wrong, in one sentence |
 | Source | One of the five sources |
 | Root cause | Why it got through, in one sentence |
 | Process change | What now works differently, with a link |
-| Guard | `GUARDED`, `GUARD_PENDING` or `PROCESS_ONLY`, then what it is |
+| Guard | `GUARDED`, `GUARD_PENDING`, `PROCESS_ONLY` or `NO_PROCESS_CHANGE_NEEDED`, then what it is or the reason |
 | Lesson filed | The upstream item, or `local until it repeats:`, with a link |
 | Metric to watch | What is counted, the figure now and the figure expected |
 | Held? | This week: `check` and the next retro's date. Next week: the result, its number and its evidence |
 
-Worked example, invented: [a first retro](examples/RETRO_2026-11-20.md) and [the next one](examples/RETRO_2026-11-27.md), where one change held and one didn't. Negative example: [a failure with no process change](examples/FAILS_NO_PROCESS_CHANGE.md), which the checker refuses.
+Worked example, invented: [a first retro](examples/RETRO_2026-11-20.md) and [the next one](examples/RETRO_2026-11-27.md), where one change held and one didn't. Negative example: [a failure with no process change and no reason](examples/FAILS_NO_PROCESS_CHANGE.md), which the checker refuses.
 
 ## Running count: what it shows
 
@@ -120,7 +121,7 @@ Before the first lessons go upstream, a person reads them for names, customer da
 
 Four weeks running: four posted retros that pass the checker against the one before, each occurrence completed with its post as evidence, and a running count that agrees with the rows. Then leave one occurrence open past its due time in a test register and see it reported as `missed`.
 
-The checker proves the form: columns, guard status, links, numbers, counts and carried rows. It can't tell whether a failure was left out, a link shows what it claims or a change is any good. The owner's reading covers that.
+The checker proves the form: columns, guard status, links, numbers, counts and carried rows. It can't tell whether a failure was left out, whether a repeat was given a new label, a link shows what it claims or a change is any good. The owner's reading covers that.
 
 ## Evidence level
 

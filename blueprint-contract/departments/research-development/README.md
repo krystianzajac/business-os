@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft. Both files pass the contract's validator. Nothing is deployed, and no agent test below has been run. |
+| Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
 | Playbook | [Research and development](../../../playbooks/research-development/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [research-researcher](research-researcher.blueprint.json), [research-reviewer](research-reviewer.blueprint.json) |
 

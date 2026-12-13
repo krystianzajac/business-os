@@ -1,6 +1,6 @@
 # Changelog
 
-Briefs and investor wording, 13 December 2026 (adopter feedback): R10 says what investors and lenders are told, including that a material fact is never hidden and who decides on disclosure. MASTER_PLAYBOOK.md describes a weekday brief and a meeting brief. Acceptance cases A34 to A39 are new. R10 also links the shared recipe `choose-follow-up-route`, which is draft-only, and packages.json declares it. No route, gate or authority is added.
+Briefs and investor wording, 13 December 2026 (adopter feedback): R10 says what investors and lenders are told, including that a material fact is never hidden, that counsel decides on a required notice, and that such a notice never waits for an absent finance owner. MASTER_PLAYBOOK.md describes a weekday brief and a meeting brief. Acceptance cases A34 to A39 are new. R10 also links the shared recipe `choose-follow-up-route`, which is draft-only, and packages.json declares it. No route, gate or authority is added.
 
 Handover alignment, 13 December 2026: the Legal interface names the contract request form and the executed copy; the Product and Engineering interface also names Hardware and Research; the spend request points contract terms to Legal; R05 says who the insurance owner is. No route, gate or authority changes.
 

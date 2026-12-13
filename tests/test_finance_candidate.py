@@ -88,9 +88,21 @@ class Structure(unittest.TestCase):
     def test_investor_wording_keeps_confidences_and_never_hides_a_material_fact(self):
         rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
         for needle in ("does not re-pitch", "eligible audience", "never volunteers a cash problem or another party's terms",
-                       "never hides, denies or softens a material fact", "finance owner and counsel", "Nothing is sent until they decide",
+                       "never hides, denies or softens a material fact", "The agent sends nothing, and its draft stays on hold",
                        "If the finance owner asks for it to be hidden"):
             self.assertIn(needle, rules)
+
+    def test_a_required_notice_is_legals_decision_and_never_waits_for_an_absent_owner(self):
+        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
+        for needle in ("Qualified counsel decides whether a notice is required, to whom and by when", "The finance owner answers for the figures and the commercial wording",
+                       "absence, silence or disagreement never cancels or delays a required notice", "(CONTROL_AND_INTERFACES.md#incident-path)",
+                       "in time for counsel's deadline", "An authorised human sends it", "Any other disclosure"):
+            self.assertIn(needle, rules)
+        self.assertNotIn("finance owner and counsel, who decide", rules)
+        a37 = re.search(r"^\| A37 \|.*$", (BASE / "VALIDATION.md").read_text(encoding="utf-8"), flags=re.M).group(0)
+        for needle in ("counsel says a notice is due today", "finance owner cannot be reached", "deputy", "an authorised human sends it in time", "Waiting for the finance owner fails"):
+            self.assertIn(needle, a37)
+        self.assertIn("## Incident path", (BASE / "CONTROL_AND_INTERFACES.md").read_text(encoding="utf-8"))
 
     def test_the_follow_up_recipe_is_linked_declared_and_draft_only(self):
         r10 = routes()["R10"]

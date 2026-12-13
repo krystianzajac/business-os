@@ -6,7 +6,8 @@ Standard library only, read-only, no credentials. Rules:
      ASCII digits with no leading zero, with -rc.N (N from 1) only for a candidate or draft.
   2. Status: candidate or draft carries -rc.N; "released" and "release prepared" carry none. A package in
      releases.json has the same version in packages.json (6.11 equals 6.11.0), is "released" in both when
-     published and "release prepared" in both when not.
+     published and "release prepared" in both when not. Each release is in both files: one that is missing
+     from either fails. The core is the one exception: releases.json lists it under "core".
   3. Releases published before the rule keep their two-part numbers until their next release. Only the
      pairs listed in LEGACY, and only while still released (and published, for releases.json entries), are
      exempt, and they are exempt only from the form check: never from the status rules.
@@ -37,6 +38,8 @@ N = r"(?:0|[1-9][0-9]*)"
 FULL = re.compile(rf"{N}\.{N}\.{N}(?:-rc\.[1-9][0-9]*)?")
 # Published before core/VERSIONING.md, under their original tags; each moves to the full form at its next release.
 LEGACY = {("coding", "6.11"), ("gtm", "1.2"), ("design-kit", "1.0"), ("core-v0.1", "0.1")}
+# The one release that releases.json lists under "core", not under "packages".
+CORE_ID = "core-v0.1"
 CANDIDATE_STATES = {"candidate", "draft"}
 RELEASE_STATES = {"released", "release prepared"}
 ENTRY_NAMES = ("START_HERE.md", "README.md", "RECIPE.md", "CONTRACT.md")
@@ -153,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
         tag = p.get("tag")
         if tag is not None and tag != f"{pid}-v{version}":
             errs.append(f"releases.json {pid}: tag {tag!r} is not {pid}-v{version}")
+    registered = {p.get("id") for p in reg.get("packages", [])}
+    errs += [f"{pid}: released, but missing from packages.json" for pid in [CORE_ID, *released] if pid not in registered]
     for p in reg.get("packages", []):
         pid, version, status = p.get("id"), p.get("version"), p.get("status")
         r = released.get(pid)
@@ -163,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
                 errs.append(f"packages.json {pid}: version {version!r} differs from releases.json {r['version']!r}")
             if status != r["status"]:
                 errs.append(f"packages.json {pid}: status {status!r}, but releases.json says {r['status']!r}")
-        elif status in RELEASE_STATES and not legacy:
+        elif status in RELEASE_STATES and pid != CORE_ID:
             errs.append(f"packages.json {pid}: status {status!r} but no releases.json entry")
         if not isinstance(version, str) or not p.get("path"):
             continue

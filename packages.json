@@ -77,6 +77,16 @@
       }
     },
     {
+      "id": "design-kit",
+      "type": "design-kit",
+      "version": "1.0",
+      "status": "released",
+      "repo": "playbooks",
+      "path": "design-kit",
+      "entry": "README.md",
+      "requires": []
+    },
+    {
       "id": "recipe-contract",
       "type": "overlay",
       "version": "0.1.0-rc.1",

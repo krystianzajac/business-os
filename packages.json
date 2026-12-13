@@ -420,6 +420,7 @@
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
+        "choose-follow-up-route",
         "label-financial-figures",
         "register-recurring-responsibility",
         "verify-contact-and-pipeline-history"

@@ -92,6 +92,14 @@ class Structure(unittest.TestCase):
                        "If the finance owner asks for it to be hidden"):
             self.assertIn(needle, rules)
 
+    def test_the_follow_up_recipe_is_linked_declared_and_draft_only(self):
+        r10 = routes()["R10"]
+        self.assertIn("](../../recipes/choose-follow-up-route/RECIPE.md)", r10)
+        self.assertIn("It is draft-only: show the list and the proposed texts, and save or send nothing.", r10)
+        finance = next(p for p in json.loads((BASE.parent.parent / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "finance")
+        self.assertIn("choose-follow-up-route", finance["recipes"])
+        self.assertEqual(finance["recipes"], sorted(finance["recipes"]))
+
     def test_both_briefs_are_described_and_neither_is_a_new_route(self):
         text = (BASE / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").split("\n## Two short briefs\n")[1].split("\n## ")[0]
         weekday, meeting = text.split("**Meeting brief.**")

@@ -106,3 +106,41 @@ Journeys and their approval, interface design, design standards, design research
 | Who may speak for the company, and who approves in a crisis | N6 |
 | Event and hospitality budget and limits | N7, N12 |
 | Whether paid creators and endorsements are used at all | N10, N11 |
+
+## From field feedback
+
+Lessons from adopters, restated in general terms. Same rules as above: this is a work list, and nothing here changes a release. The example beside each item is its first acceptance test; it must fail against today's text and pass after the change. No item may weaken a stricter local control.
+
+| ID | What 1.4 adds | Place | Check in 1.4 |
+|---|---|---|---|
+| FF-GTM-01 | Claims match the approved register's wording, qualifier included, and the hand-off names the register revision. An automatic comparison runs before any review | SECURITY/CLAIMS_AND_BRAND, CORE_RULES rule 5 | A paraphrased claim fails until the register itself changes |
+| FF-GTM-02 | Absolute words (every, always, never, only if) are tested against every plan and every setting | SECURITY/CLAIMS_AND_BRAND | "Every user sees X" fails when one setting hides X; a plain claim passes untouched |
+| FF-GTM-03 | Wording, publishing, and sending or spending are three separate approvals, as the core module on stops and gates says; each request names one | OPERATIONS/AUTHORITY | Approval to publish, used to send, is refused |
+| FF-GTM-04 | Review the rendered form: page, image at full and thumbnail size, email preview | OPERATIONS/QUALITY_AND_LEARNING | A review of the source file alone is incomplete |
+| FF-GTM-05 | Review order and the verdict "pass with fixes", which counts as a fail until confirmed. Link the recipe `drafter-reviewer-owner-loop`; do not repeat it | OPERATIONS/QUALITY_AND_LEARNING | Work released before its fixes are confirmed is refused |
+| FF-GTM-06 | Everything that waits for a person has a chase-by date, one chase, and a place at the top of the next update. Silence is never approval, and a stop never waits | Approval request and hand-off templates | An ask with no date is incomplete |
+| FF-GTM-07 | Each standing rule names what makes it happen and the trace it leaves, "nothing today" included. Link the recipe `register-recurring-responsibility` | OPERATIONS/QUALITY_AND_LEARNING | The weekly review counts a missing trace |
+| FF-GTM-08 | Instructions from one person that conflict become one open question, with the stricter reading followed meanwhile | OPERATIONS/QUALITY_AND_LEARNING | A conflict settled without asking fails |
+| FF-GTM-09 | A missing connection, a limit or a sign-in check is a reported stop, never another way round. Link the core module | CORE_RULES | The same effect by an unofficial route is refused |
+| FF-GTM-10 | Criticism of something live raises one question at once: take it down, or leave it while it is fixed? Taking down needs its own approval | Publishing steps of the routes | The answer is on record before the fix starts |
+| FF-GTM-11 | A list of live assets (what, where, version, link, owner), updated the same day | OPERATIONS/WORK_ENGINE | The weekly sample of live pages matches the list |
+| FF-GTM-12 | Requests go to the shared board; an agent asked in private copies the request there. Private details stay out of the copy | OPERATIONS/WORK_ENGINE | A task with no board record does not start |
+| FF-GTM-13 | Nothing joins the queue without a record, a named person as owner and a target period; the rest stays an idea | OPERATIONS/WORK_ENGINE | An item with no owner stays in the ideas list |
+| FF-GTM-14 | Public comments start with substance, not praise for the wording; use only what the post itself says; do not ask what the linked page already answers; and are spaced out | ROUTES/organic-social | Two comments on one theme within the hour are held |
+| FF-GTM-15 | Check the acting account on screen just before each public action, and log it. A like is a public action | ROUTES/organic-social | A log with no account reading for an action is incomplete |
+| FF-GTM-16 | One short check for the business's own posts and claims, joining 01, 02, 05, 14 and 15. No separate recipe | ROUTES/organic-social, SECURITY/CLAIMS_AND_BRAND | A post shows its sources, a reviewer who did not write it, and the account used |
+| FF-GTM-17 | An outbound test names each explanation for silence ("we did not reach them", "they do not value it"), with its own stopping test, smallest activity and review date. Commitment means an order or a deposit, not interest | TEMPLATES/RECORDS, ROUTES/outbound | A plan with one explanation, or no smallest activity, is incomplete |
+| FF-GTM-18 | An optional condition the owner sets before paid media may spend, next to the budget caps. If it is set and not met, nothing is spent | Business profile, ROUTES/paid-campaign | A plan with spend and an unmet condition fails preflight |
+| FF-GTM-19 | Text that replaces approved public copy needs an owner preview first, a saved copy to return to, and a comparison of the live page with the preview. Link "handing a change to a builder" in the recipe `brief-and-scope` | ROUTES/website-search | A card with "preview approved by" blank cannot ship |
+| FF-GTM-20 | A storyboard says how each readable surface is made. Generated text is not trusted until the tool is tested for it; show real footage for the real product. Link the recipe `render-brand-graphics-from-html` | ROUTES/creative-video | A shot with a label and no stated method is incomplete |
+| FF-GTM-21 | Cold email: link the recipe `cold-email-send-watch-and-resume`, which defines a hard bounce, the sending window, reply handling and resuming | ROUTES/outbound | A restart with no person's decision is refused |
+| FF-GTM-22 | Each content item gets a fixed ID at creation, used for its file, folder, task and hand-off | OPERATIONS/WORK_ENGINE | A changed or reused ID fails |
+| FF-GTM-23 | The brand record lists every approved palette and where each may be used | TEMPLATES, BRAND_BOOK | A chart in an approved secondary colour is not reported as an error |
+| FF-GTM-24 | Teams already live: list the live routes, give each a tier, keep the approvals that exist, close gaps in an agreed order and write down what remains. New routes still start in shadow | OPERATIONS/DEPLOYMENT_RUNBOOK | A live route with no tier or approval is paused, not assumed safe |
+| FF-GTM-25 | One duty per rule, with its reason and its check; text shared by role cards lives once | CORE_RULES, role cards | No duty is lost: each old one maps to a new rule |
+| FF-GTM-26 | Where no separate person counts results, a routine or another reviewer reads the raw records, and the method is stated | OPERATIONS/QUALITY_AND_LEARNING | The author's own count alone is refused |
+| FF-GTM-27 | Video: a dated licence record for each piece of footage, a scan of the frames for text nobody intended, and proof that a new version changed only what was asked | ROUTES/creative-video | A version with one unexplained change, or footage with no licence record, is incomplete |
+
+**Waiting for the owner, not planned for 1.4 until decided:** a supervised rung for teams with no control plane, where a person approves every consequential action and accepts the remaining risks in writing; a stable line for adopters, separate from candidates; which recipes are checked and released first.
+
+**Not added:** separate recipes for reviewing the business's own posts (FF-GTM-16 covers it) and for short video (one use so far; a second reported use reopens it).

@@ -64,6 +64,21 @@ class Queue(base.Base):
         self.assertFalse((self.top / 'dead-ran').exists())
         self.assertEqual(self.tickets(), [])
 
+    def test_a_ticket_that_leaves_between_the_open_and_the_lock_is_gone(self):
+        first, second = self.store(), self.store()
+        first.enqueue()
+        second.enqueue()
+        real = fcntl.flock
+
+        def flock(fd, how):
+            if how & fcntl.LOCK_SH:                     # second has opened the ticket of first, and first ends just now
+                first.leave()
+            return real(fd, how)
+        with mock.patch.object(hr.fcntl, 'flock', flock):
+            self.assertEqual(second.ahead(), [])
+        self.assertEqual(self.tickets(), [second.ticket])
+        second.leave()
+
     def test_a_signal_while_waiting_ends_only_the_wait(self):
         for n, code in ((signal.SIGINT, 130), (signal.SIGTERM, 143), (signal.SIGHUP, 129)):
             holder, _ = self.holding()

@@ -19,7 +19,7 @@
         "mandateRef": {"$ref": "common.schema.json#/$defs/mandateRef"},
         "identityRef": {"$ref": "common.schema.json#/$defs/ref"},
         "secretRefs": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/secretRef"}},
-        "mode": {"enum": ["shadow", "read-only", "live"]}
+        "mode": {"enum": ["test", "shadow", "read-only", "live"]}
       }
     }
   }

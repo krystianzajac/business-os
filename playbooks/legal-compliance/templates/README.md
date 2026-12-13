@@ -18,6 +18,9 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | What new laws or rules affect us? | [Regulatory horizon log](REGULATORY_HORIZON_LOG.md) | Authoritative source list from the qualified owner | L07 |
 | What personal data do we process, and is this new use high risk? | [Record of processing and DPIA](ROPA_AND_DPIA.md) | Data steward's inventory; product specs | L08 |
 | Check our privacy notice, or a customer's or supplier's data processing terms | [Privacy notice and DPA checklist](PRIVACY_NOTICE_AND_DPA_CHECKLIST.md) | Record of processing; contracts | L08 (L01, L04) |
+| Are the terms our customers see right, and can we prove they agreed? | [Customer terms lifecycle record](CUSTOMER_TERMS_LIFECYCLE.md) | Live terms in each sales channel; qualified owner | L01 (L03) |
+| We made something new: protect it, keep it secret or publish it? | [Invention and know-how record](INVENTION_AND_KNOW_HOW_RECORD.md) | Inventor's account; contributors' contracts; patent attorney | L05 |
+| A regulator or authority has written, called or is visiting | [Regulator and authority correspondence log](REGULATOR_CORRESPONDENCE_LOG.md) | The original letter; proof that it is genuine; qualified owner | L09 (L07) |
 
 ## How to use a template
 
@@ -41,8 +44,11 @@ Every template has the same eight sections: purpose; when to use (and when not);
 | [Regulatory horizon log](REGULATORY_HORIZON_LOG.md) | L07 | Monitored changes with source, as-of, applicability decision and next review | Authoritative source list from the qualified owner |
 | [Record of processing and DPIA](ROPA_AND_DPIA.md) | L08 | UK GDPR record of processing entries and impact assessment drafts | Data steward's inventory, product specs |
 | [Privacy notice and DPA checklist](PRIVACY_NOTICE_AND_DPA_CHECKLIST.md) | L08 (L01, L04) | Privacy notice review and processing terms check | Record of processing, contracts |
+| [Customer terms lifecycle record](CUSTOMER_TERMS_LIFECYCLE.md) | L01 (L03) | Terms register, yearly review, approved publication, tested proof of acceptance | Clause positions record, CX practice |
+| [Invention and know-how record](INVENTION_AND_KNOW_HOW_RECORD.md) | L05 | Confidential disclosure, decision, filing path, quarterly protection check | Ownership review, trade secret register |
+| [Regulator and authority correspondence log](REGULATOR_CORRESPONDENCE_LOG.md) | L09 (L07) | Logged item, confirmed deadline, approved reply, tracked promises | Obligations register, facts from their owner |
 
-Suggested order for a new business: signature authority matrix, obligations and renewals register, contract request intake, clause positions record, contract review checklist, NDA playbook, record of processing, privacy notice and DPA checklist, IP and licence register, regulatory horizon log.
+Suggested order for a new business: signature authority matrix, obligations and renewals register, contract request intake, clause positions record, contract review checklist, NDA playbook, record of processing, privacy notice and DPA checklist, IP and licence register, regulatory horizon log. Review the customer terms before the first sale; start the regulator log with the first letter, and the invention record before anything new is shown.
 
 ## The worked example company (fictional)
 

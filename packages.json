@@ -390,6 +390,9 @@
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
       "requires": [],
+      "recipes": [
+        "trade-secret-capture"
+      ],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
         "revision": "2026-11-30",

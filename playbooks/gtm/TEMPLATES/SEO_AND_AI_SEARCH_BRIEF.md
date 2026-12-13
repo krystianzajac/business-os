@@ -91,7 +91,7 @@ Manual and dated. Observations vary by time, user and location; treat them as si
 
 Legitimate listings and profiles (business directories, app marketplaces, partner directories) kept accurate. Reviews requested only in ways the platform permits, never incentivised against its rules, never written by staff or agents.
 
-Earned links: list what we publish that another site has a reason to cite, and ask only where it helps that site's readers. Never buy, trade or fake links to influence ranking ([Google's spam policies](https://developers.google.com/search/docs/essentials/spam-policies)).
+Earned links: list what we publish that another site has a reason to cite, and ask only where it helps that site's readers. Never buy, trade or fake links to influence ranking ([Google's spam policies](https://developers.google.com/search/docs/essentials/spam-policies), read on 13 December 2026).
 
 ### 8. Plan and review
 

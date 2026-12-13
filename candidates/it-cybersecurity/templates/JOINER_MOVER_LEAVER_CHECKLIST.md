@@ -39,8 +39,8 @@ Do not use it:
 |---|---|
 | Event type | Joiner, mover, leaver, agent onboard, agent role change, agent retirement |
 | Subject | Role (humans) or identity reference (agents) |
-| Effective date and time | |
-| Authority | People event reference, or agent request plus credential owner approval reference |
+| Effective date and time (leaver: the revocation deadline People set) | |
+| Authority | People event reference, or agent request plus credential owner approval reference; for an agent role change or retirement, also the Executive role assignment record ID |
 | Requester; approver; provisioner; verifier | Four entries; approver is not the requester; verifier is not the provisioner |
 | Role baseline applied | |
 
@@ -88,6 +88,7 @@ Do not use it:
 | Residual access found and removed | |
 | Exceptions (owner, due) | |
 | Closed by (verifier) and time | |
+| Returned to the sender (People, or the functional Lead for an agent): this record ID, denial evidence, anything still open; acknowledged by, time | |
 
 ### 6. Open decisions and next actions
 

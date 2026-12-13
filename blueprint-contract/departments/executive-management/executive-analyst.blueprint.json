@@ -59,6 +59,7 @@
       "restore",
       "duplicate-effect",
       "injected-instruction",
+      "handover-opens",
       "priority-is-not-spend",
       "owner-away-decision-waits",
       "missing-figure-is-no-data",

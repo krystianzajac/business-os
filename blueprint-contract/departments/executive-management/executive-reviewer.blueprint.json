@@ -1,0 +1,88 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "executive-reviewer",
+    "version": "0.1.0",
+    "description": "Independent Executive reviewer: checks figures, omissions and authority from the source records. Never drafts or decides."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "executive-management",
+        "revision": "ad14d171f2192aa85a9cd85b14de3d66d10a9510"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "decisions.read",
+        "documents.read",
+        "measures.read",
+        "risks.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://executive-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "omitted-incident-caught",
+      "expired-deputy-caught"
+    ],
+    "memory": {
+      "read": [
+        "executive.decisions",
+        "executive.evidence",
+        "executive.reviews"
+      ],
+      "write": [
+        "executive.protected-reviews",
+        "executive.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-report-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of figures, decisions and omitted items, sent straight to the business owner.",
+        "cron": "0 9 10 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "executive-analyst",
+    "version": "0.1.0",
+    "description": "Executive analyst: reads objectives, measures, risks and decisions and drafts memos, agendas, reports and briefs. Decides and sends nothing."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "executive-management",
+        "revision": "ad14d171f2192aa85a9cd85b14de3d66d10a9510"
+      }
+    ],
+    "roles": [
+      "analyst"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "calendar.read",
+        "decisions.read",
+        "documents.read",
+        "measures.read",
+        "risks.read",
+        "documents.draft",
+        "decisions.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://executive-analyst",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "priority-is-not-spend",
+      "owner-away-decision-waits",
+      "missing-figure-is-no-data",
+      "absent-person-not-assigned",
+      "broad-claim-held",
+      "private-date-kept-out"
+    ],
+    "memory": {
+      "read": [
+        "executive.decisions",
+        "executive.drafts",
+        "executive.evidence",
+        "executive.reviews"
+      ],
+      "write": [
+        "executive.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-exception-sweep",
+        "ownerRole": "analyst",
+        "description": "Exceptions and decisions near their deadline, and the one-screen brief.",
+        "cron": "0 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-decision-agenda",
+        "ownerRole": "analyst",
+        "description": "Decision list in deadline order, with options and a recommendation.",
+        "cron": "0 8 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-function-summary",
+        "ownerRole": "analyst",
+        "description": "Function pages side by side, breaches with tasks, and decisions needed.",
+        "cron": "0 9 5 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-review-pack",
+        "ownerRole": "analyst",
+        "description": "Quarterly review, sustainability page and recurring meetings to keep or stop.",
+        "cron": "0 9 7 1,4,7,10 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

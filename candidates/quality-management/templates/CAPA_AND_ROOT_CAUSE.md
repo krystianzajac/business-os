@@ -86,6 +86,8 @@ If the cause remains uncertain, record the residual risk and keep conservative c
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
 
+Owner means the person who accepted the action; write the date beside the name. An action nobody has accepted stays open with Quality.
+
 Extensions keep the original due date and record the new date with a risk assessment.
 
 ### 7. Effectiveness plan (set before any action closes)

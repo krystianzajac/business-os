@@ -17,6 +17,9 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Can we rely on this supplier's quality, and on what conditions? | [Supplier quality questionnaire](SUPPLIER_QUALITY_QUESTIONNAIRE.md) | Scope from Ops, FMEA critical lines, verified supplier contact | R03; Quality owner, with Ops |
 | Check that our quality system works as written | [Internal audit checklist](INTERNAL_AUDIT_CHECKLIST.md) | Approved programme, an independent auditor, full record populations | R09; Quality owner, auditor grades |
 | Prepare the leadership review of quality | [Management review](MANAGEMENT_REVIEW.md) | Measures with sources, audit, NCR and CAPA records, previous actions | R09; top management chairs |
+| Audit a whole department, with its head | [Functional audit pack](FUNCTIONAL_AUDIT_PACK.md) | Independent auditor, the head's memo, responsibilities list | R09; Quality owner, auditor grades |
+| What must this product meet, and are its certificates in order? | [Product compliance and certification file](PRODUCT_COMPLIANCE_FILE.md) | Markets, product version, qualified advice | R10; Quality owner with Product or Engineering |
+| Should we go for ISO 27001, and how far off are we? | [Information security management readiness](INFORMATION_SECURITY_MANAGEMENT_READINESS.md) | Owner's reason, IT records, a bought copy of the standard | R09; owner decides, with IT |
 
 ## How to use a template
 
@@ -39,8 +42,11 @@ Every template has the same eight sections: purpose; when to use (and when not);
 | [Risk register and FMEA worksheet](RISK_REGISTER_AND_FMEA.md) | R02 | Rated failure modes, severity rule, actions, residual risk decision | 6.1, 8.1 | Specifications, NCR and complaint history |
 | [Supplier quality questionnaire](SUPPLIER_QUALITY_QUESTIONNAIRE.md) | R03 | Verified supplier quality evidence and Quality decision for Ops onboarding | 8.4 | Ops supplier onboarding, scorecard |
 | [Training and competence matrix](TRAINING_AND_COMPETENCE_MATRIX.md) | R01, R08 | Observed competence by role and document revision; equipment calibration status | 7.1.5, 7.2, 7.3 | Document register, equipment register |
+| [Functional audit pack](FUNCTIONAL_AUDIT_PACK.md) | R09 | Department audit with agreed, owned actions | 9.2 | Audit checklist, responsibilities list |
+| [Product compliance and certification file](PRODUCT_COMPLIANCE_FILE.md) | R10 | Requirements, test plan, technical file, certificate register | 8.1, 8.3, 8.6 | Qualified adviser, test reports, supplier evidence |
+| [Information security management readiness](INFORMATION_SECURITY_MANAGEMENT_READINESS.md) | R09 | Decision, scope, gap list and path to an outside audit | none (ISO/IEC 27001) | IT records, risk register, audit, management review |
 
-Suggested order for a new business: hold and release record and NCR form first (so a credible problem has somewhere to go on day one), controlled document register, training and competence matrix, risk register and FMEA for the highest-risk product or service, supplier quality questionnaire for critical suppliers, CAPA when the first systemic NCR arrives, internal audit and management review within the first two quarters. A pure software or service business keeps the hold record (for release holds) and drops sampling and calibration fields that do not apply.
+Suggested order for a new business: hold and release record and NCR form first (so a credible problem has somewhere to go on day one), controlled document register, training and competence matrix, risk register and FMEA for the highest-risk product or service, supplier quality questionnaire for critical suppliers, CAPA when the first systemic NCR arrives, internal audit and management review within the first two quarters. Start the product compliance file with the first product idea; add department audits after the first year, and the security readiness check only when someone needs it. A pure software or service business keeps the hold record (for release holds) and drops sampling and calibration fields that do not apply.
 
 ## Interfaces
 

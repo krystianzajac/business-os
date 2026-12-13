@@ -44,6 +44,8 @@ Templates: [One-to-one and performance review](templates/ONE_TO_ONE_AND_PERFORMA
 
 ## R07 Employee relations and sensitive cases (optional)
 Grievance, discipline, harassment, health, investigation. Human case handler owns. Agents only schedule, keep the restricted record tidy and track deadlines; no access without assignment. Never mix case data into general records, memory or analytics. Safeguarding or harassment goes to the urgent path immediately.
+
+Personal data requests from staff. This part applies even where the rest of R07 is not adopted. Trigger: a current, former or prospective member of staff asks to see, correct or delete their personal data, in any words and through any channel. Log it the same day, name a human owner, and ask Legal for the deadline and exemptions (its route L08). The owner checks identity, approves what is sent or changed, and records the answer. An agent never answers, refuses or deletes.
 Templates: none by design; case records stay in the restricted case record, never in shared templates.
 
 ## R08 Pay, benefits and leave administration (optional)

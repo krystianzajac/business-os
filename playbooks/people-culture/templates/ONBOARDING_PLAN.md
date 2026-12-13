@@ -54,7 +54,7 @@ Do not use it:
 
 | # | Item | Owner | Due | Done |
 |---|---|---|---|---|
-| 1 | Written contract and statement of employment particulars issued (confirm what is due by when with your adviser) | People with Legal | | |
+| 1 | Written contract and statement of employment particulars issued (confirm what is due by when with your adviser). Ask Legal on its contract request form; record the request ID | People with Legal | | |
 | 2 | Right to work check completed and recorded before start, following current Home Office guidance | Human HR owner | | |
 | 3 | Starter details to payroll input (through Finance); pension and tax set-up with the payroll provider | People to Finance | | |
 | 4 | IT access request for exactly the role card's approved list; equipment ordered | People to IT | | |

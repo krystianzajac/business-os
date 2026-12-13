@@ -231,7 +231,7 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
             stop("--private-notes must match the private notes already prepared for this item; prepare those first")
         last = max((r for r in earlier if r["kind"] == "hold"), key=lambda r: r["number"], default=None)
         if not last or last["seen"] != alerts(earlier):
-            stop("first record who must not get the work and the review of this item: --hold with their duties, or --hold nobody, "
+            stop("first record who must not get the work and the review of this item: --hold with their duties and --decider with an independent person's duty, or --hold nobody, "
                  "with the same --config, --out and --item. After each later warning or private note, do it again")
         if a.about == ["unsure"] and last["decider"]:
             about = set()  # only the decider gets it, whoever it is about

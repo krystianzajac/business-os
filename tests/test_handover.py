@@ -563,6 +563,7 @@ class Handover(unittest.TestCase):
                 r, got = self.run_tool(content, *flags, kind=kind, decide=False)
                 self.assertEqual((r.returncode, got), (1, None))
                 self.assertIn("--hold", r.stderr)
+                self.assertIn("--decider", r.stderr)
                 self.assertNotIn("PB-31", r.stdout + r.stderr)
         self.assertEqual(self.hold("product-owner", "--decider", "business-owner").returncode, 0)
         for kind, content in (("work", WORK), ("review", REVIEW)):

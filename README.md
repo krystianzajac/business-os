@@ -49,17 +49,16 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and eleven candidates, listed below.
+Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and twelve candidates, listed below.
 
 | Function | Status | Start here |
 |---|---|---|
 | Coding (software delivery) | [Released 5 December 2026, v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) | [playbooks/coding](playbooks/coding/START_HERE.md) |
 | Go-to-market (GTM) | [Released 5 December 2026, v1.2](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
-| Product and innovation | Planned | |
 
 ### Candidate
 
-Published for review: **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
+Published for review: **not released and not certified**, and no grant of authority. The ten department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The GTM v1.3 candidate is 17 templates and a README, with no policy model and no manifest. The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -70,6 +69,7 @@ Published for review: **not released and not certified**, and no grant of author
 | Legal and compliance | Registers, deadlines and drafts; judgement goes to a qualified person, no legal advice | [playbooks/legal-compliance](playbooks/legal-compliance/START_HERE.md) |
 | Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [playbooks/operations](playbooks/operations/START_HERE.md) |
 | People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [playbooks/people-culture](playbooks/people-culture/START_HERE.md) |
+| Product management | Whose problem to solve, what evidence accepts the answer, with a design and UX cookbook | [playbooks/product-management](playbooks/product-management/START_HERE.md) |
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [playbooks/project-management](playbooks/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | GTM v1.3 templates | 17 practitioner templates proposed for GTM v1.3; GTM v1.2 is unchanged | [playbooks/gtm-candidate-1.3](playbooks/gtm-candidate-1.3/README.md) |

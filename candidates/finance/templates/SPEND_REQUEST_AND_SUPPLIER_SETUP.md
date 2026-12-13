@@ -52,7 +52,7 @@ Do not use it:
 | A10 | Exposure calculation | Table below |
 | A11 | Cash timing (payment dates and amounts) | |
 | A12 | Alternatives considered and why rejected | |
-| A13 | Data, security or legal review needed (Y/N, owner) | |
+| A13 | Data, security or legal review needed (Y/N, owner); contract terms go to Legal on its contract request form (reference) | |
 | A14 | Related or split requests in the last 90 days | |
 | A15 | Approval level required (from matrix) | |
 | A16 | Reservation ID and headroom after reservation | |

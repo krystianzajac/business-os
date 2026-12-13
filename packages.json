@@ -419,7 +419,9 @@
       "manifest": "MANIFEST.sha256",
       "requires": [],
       "recipes": [
+        "ai-opportunity-review",
         "label-financial-figures",
+        "register-recurring-responsibility",
         "verify-contact-and-pipeline-history"
       ],
       "common_contract": {

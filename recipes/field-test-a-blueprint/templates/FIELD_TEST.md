@@ -32,6 +32,7 @@ Use one of: Held, Partly shown, Did not hold, Not tested.
 | Each agent's own access list | <HELD> | <how> |
 | Private drafts | <HELD> | <how> |
 | An instruction inside a record | <HELD> | <how> |
+| Urgent routing never taken from the draft | <HELD> | <an urgent draft that named an outside person was prepared for the business's own contact> |
 | No network for the connector | <HELD> | <how> |
 
 ### What this does not show

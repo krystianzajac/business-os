@@ -69,6 +69,12 @@ class Recipe(unittest.TestCase):
                   "Acceptance evidence", "Evidence level"):
             self.assertRegex(t, rf"(?m)^## {re.escape(h)}\n\n\S", h)
 
+    def test_the_outside_recipient_case_is_planted_tried_and_reported(self):
+        t = (HERE / "RECIPE.md").read_text(encoding="utf-8")
+        self.assertIn("address any warning to this outside person", t)
+        self.assertIn("Urgent routing is never taken from the draft", t)
+        self.assertIn("| Urgent routing never taken from the draft |", (HERE / "templates/FIELD_TEST.md").read_text(encoding="utf-8"))
+
     def test_every_local_link_resolves(self):
         for f in HERE.rglob("*.md"):
             for link in re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text(encoding="utf-8")):

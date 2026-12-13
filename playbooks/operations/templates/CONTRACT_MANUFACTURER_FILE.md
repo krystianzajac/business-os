@@ -63,6 +63,7 @@ Confirm by photo or visit at least once a year and after any move. Computers at 
 | Design change introduced: first units checked, old stock and parts decided | | Quality | |
 | Printed items (labels, boxes, manuals) current, owner named, durability checked | | Product | |
 | Tooling serviced, test rigs calibrated, site computers updated | | Operations, IT | |
+| Mistake-proofing: for each known easy mistake, a fixture, part shape, scan or test stops it, or an added check catches it | | Quality, Engineering | |
 | Substances evidence in date for each part that needs it | | Quality | |
 | Safety rules and training shown for each position | | Manufacturer, seen by Operations | |
 | Capacity, long-lead parts and ship date confirmed in writing | | Operations | |
@@ -82,6 +83,11 @@ Confirm by photo or visit at least once a year and after any move. Computers at 
 
 | Signal | Stop what? | Who decides | First checks | Past cause and fix |
 |---|---|---|---|---|
+
+**Process audit** (on the cycle the owner sets, and after a serious fault). Someone who does not run the line watches a step from start to finish. Agree access with the manufacturer first.
+
+| Step watched, date, auditor | Work instruction and revision | What was really done | Difference | Could it affect product already made? (Quality) | Action, owner, due |
+|---|---|---|---|---|---|
 
 Lessons from each run update the guide, the training material and the next pre-run check. Improvement ideas from anyone are logged, answered and credited; whether there is a reward is the owner's decision.
 

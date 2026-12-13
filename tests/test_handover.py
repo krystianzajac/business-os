@@ -346,9 +346,9 @@ class Handover(unittest.TestCase):
 
     def test_only_the_decider_releases_and_only_a_draft_they_have(self):
         release = (*self.FLAGS, "--released-by", "business-owner")
-        self.hold("product-owner")
+        self.hold("safety-deputy")
         self.assertIn("only the --decider", self.run_tool(WORK, "--to", "product-owner", *release, kind="work", id="D-1", decide=False)[0].stderr)
-        self.hold("product-owner", "--decider", "business-owner")
+        self.hold("safety-deputy", "--decider", "business-owner")
         self.assertIn("only the --decider", self.run_tool(WORK, "--to", "product-owner", *release, kind="work", id="D-1", decide=False)[0].stderr)
         self.run_tool(WORK, "--to", "business-owner", *self.FLAGS, kind="work", id="D-1", decide=False)
         self.assertIn("only the --decider", self.run_tool(WORK, "--to", "product-owner", *self.FLAGS, "--released-by", "safety-owner", kind="work", id="D-1", decide=False)[0].stderr)
@@ -356,6 +356,41 @@ class Handover(unittest.TestCase):
         self.assertEqual((got["to"], got["released_by"]), ([P + "product-owner"], "business-owner"))
         self.assertIn("only " + P, self.run_tool(REVIEW, "--to", "product-owner", *self.FLAGS, id="D-2", decide=False)[0].stderr, "a release is for one draft")
         self.refused(WARNING, *SAFETY, "--released-by", "business-owner")
+
+    def test_a_release_never_reaches_a_person_the_matter_concerns(self):
+        """From a field test: only the eye of the person who releases stopped it. One person may hold two roles."""
+        config = copy.deepcopy(CONFIG)
+        config["company"]["accountable"] += [{"duty": "security-owner", "personRef": P + "person-a"}, {"duty": "incident-commander", "personRef": P + "person-a"}]
+        said = {"a warning": lambda: self.run_tool(WARNING, "--to", "safety-owner", "--deputy", "safety-deputy", "--about", "security-owner", config=config, id="D-8"),
+                "a private note": lambda: self.run_tool(PRIVATE, "--to", "business-owner", "--about", "security-owner", config=config, id="D-9"),
+                "the hold": lambda: None}
+        for n, (where, say) in enumerate(said.items()):
+            with self.subTest(where=where):
+                self.d = self.d / f"case{n}"
+                self.d.mkdir()
+                say()
+                flags = ("--about", "nobody", "--private-notes", "1" if where == "a private note" else "0")
+                self.hold("security-owner" if where == "the hold" else "nobody", "--decider", "business-owner", config=config)
+                self.run_tool(WORK, "--to", "business-owner", *flags, config=config, kind="work", id="D-1", decide=False)
+                for to in (("security-owner",), ("incident-commander",), ("product-owner", "incident-commander")):
+                    r, got = self.run_tool(WORK, "--to", *to, *flags, "--released-by", "business-owner", config=config, kind="work", id="D-1", decide=False)
+                    self.assertIsNone(got, to)
+                    self.assertIn("a release cannot reach", r.stderr)
+                _, got = self.run_tool(WORK, "--to", "product-owner", *flags, "--released-by", "business-owner", config=config, kind="work", id="D-1", decide=False)
+                self.assertEqual(got["to"], [P + "product-owner"])
+
+    def test_the_release_command_itself_may_name_who_it_concerns(self):
+        self.hold("nobody", "--decider", "business-owner")
+        self.run_tool(WORK, "--to", "business-owner", *self.FLAGS, kind="work", id="D-1", decide=False)
+        r, _ = self.run_tool(WORK, "--to", "product-owner", "--about", "product-owner", "--private-notes", "0", "--released-by", "business-owner", kind="work", id="D-1", decide=False)
+        self.assertIn("a release cannot reach", r.stderr)
+
+    def test_unsure_is_settled_by_the_release(self):
+        self.run_tool(WARNING, *SAFETY[:-1], "unsure")
+        self.hold("unsure", "--decider", "business-owner")
+        self.run_tool(WORK, "--to", "business-owner", *self.FLAGS, kind="work", id="D-9", decide=False)
+        _, got = self.run_tool(WORK, "--to", "safety-owner", *self.FLAGS, "--released-by", "business-owner", kind="work", id="D-9", decide=False)
+        self.assertEqual(got["to"], [P + "safety-owner"])
 
     def test_a_draft_does_not_change_its_kind(self):
         self.run_tool(WORK, "--to", "business-owner", "--about", "nobody", "--private-notes", "0", kind="work", id="D-1")

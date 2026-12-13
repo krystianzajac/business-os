@@ -21,7 +21,8 @@ it. The carrier names duties from the team sheet, and the people come from the c
              decision can add people and never removes one
   --decider  with --hold: the independent duty that decides what is released. Until then, only that person gets the work and the
              review, even if the matter is about somebody else. `--hold unsure` needs it
-  --released-by  that duty again, when its holder has decided in writing that the people in --to may have this exact draft
+  --released-by  that duty again, when its holder has decided in writing that the people in --to may have this exact draft.
+             It is refused for a person whom the matter concerns. An agent may get it, because it must correct its own draft
 
   urgent     A warning. It needs --deputy. If it is about the only person in --to, the deputy gets it. Only these lines travel:
              "Source:", "What it says:", "Not known:" and, optional, "What to do now:". With anything more, the person is alerted
@@ -137,6 +138,11 @@ def concerned(config: dict, said: list, to: list) -> list:
     return [] if said == ["nobody"] else to if said == ["unsure"] else [d if d == "outsider" else who(config, d) for d in said]
 
 
+def named(config: dict, said: list) -> list:
+    """The people and agents named in one --about or --hold. `unsure` names nobody."""
+    return sorted({*concerned(config, said, [])} - {"outsider"})
+
+
 def hold(config: dict, a, earlier: list) -> None:
     """Record who must not get the work or the review of this item, and who decides on a release."""
     holds = sorted((r for r in earlier if r["kind"] == "hold"), key=lambda r: r["number"])
@@ -147,7 +153,7 @@ def hold(config: dict, a, earlier: list) -> None:
     if decider and (decider in people or decider.startswith("agent:")):
         stop("the decider must be a person whom the matter does not concern; name another with --decider")
     number = len(holds) + 1
-    save(a.out / f"{a.item}.hold.{number}.json", {"item": a.item, "kind": "hold", "number": number, "about": sorted(people), "about_said": a.hold,
+    save(a.out / f"{a.item}.hold.{number}.json", {"item": a.item, "kind": "hold", "number": number, "about": sorted(people), "about_said": a.hold, "named": named(config, a.hold),
                                                   "decider": decider, "seen": alerts(earlier), "to": [], "draft": None, "draft_sha256": None})
     print(f"HOLD FROM {', '.join(sorted(people - {'outsider'})) or 'nobody'}")
     if decider:
@@ -188,8 +194,8 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
             text = "\n".join(f"{label}: {fact}" for label, fact in zip(LABELS, facts))
         content = f"{NOTE}\nDraft {name}\n{text}\n"
     elif kind == "private":
-        named = {d.lower().strip().replace(" ", "-") for d in re.findall(FOR_ONLY, heads, re.I)}
-        if len(a.to) != 1 or not named <= {*a.to} or a.about == ["nobody"]:
+        heading = {d.lower().strip().replace(" ", "-") for d in re.findall(FOR_ONLY, heads, re.I)}
+        if len(a.to) != 1 or not heading <= {*a.to} or a.about == ["nobody"]:
             stop("a private note goes to one duty, the one in its heading, and --about says who it is about")
     else:
         if a.private_notes != sum(r["kind"] == "private" for r in earlier):
@@ -203,6 +209,9 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
             if who(config, a.released_by) != only or only not in had:
                 stop("only the --decider of the last --hold can release a draft, and only one that this person already has. "
                      "If none is named yet, use --hold nobody --decider DUTY, then prepare the draft for that person")
+            barred = {p for names in (named(config, a.about), *(r["named"] for r in earlier)) for p in names if not p.startswith("agent:")}
+            if barred & {*to}:
+                stop("a release cannot reach a person whom the matter concerns, under any of their duties; the decider deals with them directly")
             about, only = set(), None
         else:
             about |= {p for r in earlier for p in r["about"]}
@@ -217,7 +226,7 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
     if not {*gets} - had:
         stop("everyone who may get this draft already has it; its record is kept as it was")
     return {"kind": kind, "to": [p for p in gets if p not in had], "already_had": sorted(had), "deputy": deputy, "about": sorted(about),
-            "about_said": a.about, "released_by": a.released_by, "held_from": [p for p in to if p not in gets and p not in had], "text": content}, len(same) + 1
+            "about_said": a.about, "named": named(config, a.about), "released_by": a.released_by, "held_from": [p for p in to if p not in gets and p not in had], "text": content}, len(same) + 1
 
 
 class Once(argparse.Action):

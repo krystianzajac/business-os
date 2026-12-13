@@ -190,14 +190,17 @@ def main():
         print('housekeeping_probe: the inventory is not usable: %s' % e, file=sys.stderr)
         return 2
 
+    said, looking = [], [True]
+
     def late(*_):
-        raise TooLong
+        if looking:                                     # an alarm that comes after the look has nothing left to end
+            raise TooLong
     signal.signal(signal.SIGALRM, late)
-    said = []
     try:
         signal.setitimer(signal.ITIMER_REAL, max(data.get('time_limit_seconds', 60), 1e-6))
         said += drills(data.get('drills', []), datetime.datetime.now(datetime.timezone.utc).date())
         said += copies(data['copies']) if 'copies' in data else []
+        looking.clear()
         signal.setitimer(signal.ITIMER_REAL, 0)
     except TooLong:
         said.append('NOT_CHECKED: the time limit ended the look; what is not named here was not judged')

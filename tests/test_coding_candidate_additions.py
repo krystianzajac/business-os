@@ -12,6 +12,7 @@ import re
 import select
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -71,6 +72,50 @@ class StartAndAlert(unittest.TestCase):
         self.assertIn("never through the alert sender", part)
 
 
+class SharedGuard(unittest.TestCase):
+    """A guard for a whole machine protects its project's live assets from every session, and runs only reviewed code."""
+
+    def part(self):
+        return page("OPERATIONS_ADDITIONS.md").split("## Guards on a shared machine")[1].split("\n## ")[0]
+
+    def test_live_assets_are_protected_from_every_session(self):
+        cases = dict(re.findall(r"^  \| (.+?) \| (\w+) \|$", self.part(), re.M))
+        cases.pop("Call")
+        self.assertEqual(sorted(cases.values()), ["act"] * 4 + ["block"] * 6 + ["ignore"] * 2)
+        for words, result in (("names the live database", "block"), ("reads the project's credentials folder", "block"), ("names no target", "block"),
+                              ("folder that cannot be told", "block"), ("target cannot be read from the call", "block"), ("a copy of the hook", "block"), ("near namesake", "ignore"), ("another project's own file", "ignore")):
+            self.assertEqual([r for c, r in cases.items() if words in c], [result], words)
+        self.assertIn("only after the target has been ruled out", self.part())
+
+    def test_a_pass_is_a_fresh_session_stopped_by_this_guard(self):
+        for words in ("a new session", "names this guard", "Any other refusal", "NOT CHECKED"):
+            self.assertIn(words, self.part())
+
+    def test_the_hook_runs_an_installed_copy_and_claims_nothing_more(self):
+        for words in ("an installed copy of the reviewed commit", "no agent can write to", "record it as NOT CHECKED"):
+            self.assertIn(words, self.part())
+        self.assertNotIn("```", self.part())
+
+
+class ContainerCleanUp(unittest.TestCase):
+    def test_a_job_removes_only_what_is_its_own(self):
+        part = page("OPERATIONS_ADDITIONS.md").split("*Clean up what you brought.*")[1].split("\n  - ")[0]
+        for words in ("its own label", "only what carries that label", "Images are shared", "even one that this job pulled", "until its owners have released it"):
+            self.assertIn(words, part)
+
+
+class WhatRan(unittest.TestCase):
+    def test_a_pass_names_what_ran_and_a_refused_run_is_not_one(self):
+        part = page("TESTING_AND_REVIEW.md").split("**S9. ")[1].split("\n- **")[0]
+        for words in ("its scope and its exit code", "refused, exit 75", "never as a pass", "same commit", "not yet verified"):
+            self.assertIn(words, part)
+
+    def test_a_wait_for_ci_stops_on_an_error(self):
+        part = page("OPERATIONS_ADDITIONS.md").split("**End what you started.**")[1].split("\n- **")[0]
+        for words in ("Try the status command once", "an error", "is reported at once", "no run at all", "time limit"):
+            self.assertIn(words, part)
+
+
 class Examples(unittest.TestCase):
     def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
         block = re.search(r"```sh\n(python3 -u.*?)```", page("OPERATIONS_ADDITIONS.md"), re.S).group(1)
@@ -103,6 +148,33 @@ class NoHome(unittest.TestCase):
         for path in ("~/.ssh/id_ed25519", "/.ssh/id_ed25519", "~/.aws/credentials"):
             self.refused("pretool_guard.py", {"tool_name": "Read", "tool_input": {"file_path": path}})
             self.refused("pretool_guard.py", {"tool_name": "Bash", "tool_input": {"command": "cat " + path}})
+
+    def test_the_released_disk_watch_sees_what_a_container_vm_really_uses(self):
+        """The VM's disk image is a sparse file: its nominal size says nothing, its allocated blocks do."""
+        with tempfile.TemporaryDirectory() as top:
+            folder = Path(os.path.realpath(top)) / "vm-disks"
+            folder.mkdir()
+            policy = {"path": top, "min_free_gb": 0, "max_growth_gb_per_hour": 10 ** 6, "state_file": str(Path(os.path.realpath(top)) / "state.json"),
+                      "folders": [{"path": str(folder), "max_gb": 0.02}]}
+            (Path(top) / "inventory.json").write_text(json.dumps(
+                {"schema_version": 1, "agents": [], "watchers": [], "locks": [], "disk": policy}), encoding="utf-8")
+
+            def watch():
+                run = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / "watchdog_probe.py"), "--inventory", str(Path(top) / "inventory.json")],
+                                     capture_output=True, text=True, timeout=60)
+                return [alert for alert in json.loads(run.stdout)["alerts"] if alert.startswith("folder")]
+            with open(folder / "datadisk", "wb") as disk:
+                disk.truncate(2 ** 30)
+                disk.write(b"x" * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                self.assertEqual(watch(), [])
+                disk.write(b"x" * 40 * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                alerts = watch()
+                self.assertEqual(len(alerts), 1, alerts)
+                self.assertIn("folder too large: %s: 0.0 GB" % folder, alerts[0])
 
     def test_a_reviewer_still_writes_only_its_folder(self):
         self.refused("role_write_guard.py", {"tool_name": "Write", "tool_input": {"file_path": "~/.ssh/authorized_keys"}},

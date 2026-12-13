@@ -46,3 +46,5 @@ Challenge the actual installed scanner coverage, whether a check is protected or
 ### Challenge process learning
 
 On significant incidents and selected weekly improvements, investigate the evidence and attempt to falsify root-cause and claimed benefits. Check that a process fix does not weaken security/CI, increase hidden metered spend, overcomplicate the fast lane or cross company data boundaries. An improvement proposal is not authority to modify protected rules.
+
+**Scratch paths written:** the report ends with one more line, listing every file the agent wrote in scratch, complete, not a sample (or "none"), so a collision is visible in the record. Each path is given from the shared scratch root (for example `fix-159/result.log`, never a bare `result.log`), and includes outputs of child processes the agent started. Any write outside the assigned subfolder is reported with its actual location, and is a finding.

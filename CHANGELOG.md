@@ -6,6 +6,22 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 `scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
 
+## Coding playbook v6.12.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 6.12.0 | `coding-v6.12.0` | 106 |
+
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. What v6.12.0 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
+
+## GTM playbook v1.3.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 1.3.0 | `gtm-v1.3.0` | 77 |
+
+Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Release notes and the published asset hash are added when the maintainer publishes the release.
+
 ## Unreleased - one versioning scheme (proposed)
 
 [`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full for everything shipped, `X.Y.Z-rc.N` for candidates, tags `<id>-vX.Y.Z` (existing tags stay; `coding-v6.11` reads as 6.11.0). Candidates renamed (the nine department playbooks 1.0.0-rc.1, GTM 1.3.0-rc.1, Coding 6.12.0-rc.1, every recipe X.Y.0-rc.1, the recipe and Blueprint contracts 0.1.0-rc.1); Finance on Hermes builds 1 to 13 recorded as pre-release 0.13.0. New recipe [`versioning`](recipes/versioning/RECIPE.md) for a business's own documents. `scripts/check_versions.py` runs in CI. No released pin or tag changes.

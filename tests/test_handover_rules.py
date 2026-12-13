@@ -102,6 +102,19 @@ class HandoverRules(unittest.TestCase):
                 self.assertEqual(route(to, deputy, about, {**people[0], "exception-reviewer": "exception-reviewer"}), (["exception-reviewer"], None))
                 self.assertIn("Names everyone it concerns", next(r[3] for r in steps if "before any review" in r[3]))
 
+    def test_other_urgent_drafts_of_such_an_item_also_reach_the_exception_reviewer(self):
+        for text, steps, owners in self.each():
+            if len(owners) == 1:
+                continue  # Finance: not added yet
+            step = next(r[3] for r in steps if "before any review" in r[3])
+            self.assertIn("every other urgent draft of that item", step)
+            both = [c for c in commands(step) if c[2] == ("nobody",) and "exception-reviewer" in c[0]]
+            self.assertEqual(len(both), 1)
+            gets, after = route(*both[0], {d: d for d in (*owners, "exception-reviewer")})
+            self.assertEqual(len(gets), 2)
+            self.assertIn("exception-reviewer", gets)
+            self.assertIn(after, owners)
+
     def test_a_case_about_an_owner_holds_the_whole_item(self):
         for text, steps, _ in self.each():
             hold = [r[3] for r in steps if r[3].startswith("**The hold.**")]

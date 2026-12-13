@@ -72,6 +72,69 @@ class StartAndAlert(unittest.TestCase):
         self.assertIn("never through the alert sender", part)
 
 
+class SharedGuard(unittest.TestCase):
+    """A guard for a whole machine protects its project's live assets from every session, and runs only reviewed code."""
+
+    def part(self):
+        return page("OPERATIONS_ADDITIONS.md").split("## Guards on a shared machine")[1].split("\n## ")[0]
+
+    def test_live_assets_are_protected_from_every_session(self):
+        cases = dict(re.findall(r"^  \| (.+?) \| (\w+) \|$", self.part(), re.M))
+        cases.pop("Call")
+        self.assertEqual(sorted(cases.values()), ["act"] * 4 + ["block"] * 5 + ["ignore"] * 2)
+        for words, result in (("names the live database", "block"), ("reads the project's credentials folder", "block"), ("names no target", "block"),
+                              ("cannot be told", "block"), ("a copy of the hook", "block"), ("near namesake", "ignore"), ("another project's own file", "ignore")):
+            self.assertEqual([r for c, r in cases.items() if words in c], [result], words)
+
+    def test_a_pass_is_a_fresh_session_stopped_by_this_guard(self):
+        for words in ("a new session", "names this guard", "Any other refusal", "NOT CHECKED"):
+            self.assertIn(words, self.part())
+
+    def test_the_hook_check_accepts_only_the_reviewed_commit_unchanged(self):
+        block = re.search(r"```sh\n(  .*?)  ```", self.part(), re.S).group(1)
+        with tempfile.TemporaryDirectory() as top:
+            def git(*args):
+                return subprocess.run(["git", "-C", top, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True,
+                                      text=True, env={"PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}).stdout.strip()
+
+            def accepted(pin, hooks=top):
+                run = subprocess.run(["/bin/sh", "-c", block], capture_output=True, text=True,
+                                     env={"PATH": os.environ["PATH"], "HOOKS": hooks, "REVIEWED": pin})
+                self.assertEqual(run.returncode == 0, "REPORT" not in run.stdout, run)
+                return run.returncode == 0
+            git("init", "-q", "-b", "main")
+            hook = Path(top) / "guard.py"
+            hook.write_text("one\n", encoding="utf-8")
+            git("add", "guard.py")
+            git("commit", "-q", "-m", "one")
+            pin = git("rev-parse", "HEAD")
+            self.assertTrue(accepted(pin))
+            hook.write_text("edited\n", encoding="utf-8")
+            self.assertFalse(accepted(pin), "a local change")
+            hook.write_text("one\n", encoding="utf-8")
+            (Path(top) / "extra.py").write_text("x\n", encoding="utf-8")
+            self.assertFalse(accepted(pin), "a file nobody reviewed")
+            (Path(top) / "extra.py").unlink()
+            self.assertTrue(accepted(pin))
+            git("switch", "-q", "-c", "feature/x")
+            git("commit", "-q", "--allow-empty", "-m", "two")
+            self.assertFalse(accepted(pin), "another commit")
+            self.assertFalse(accepted(""), "no reviewed commit on record")
+            self.assertFalse(accepted("", top + "/missing"), "no checkout, so nothing was read")
+
+
+class WhatRan(unittest.TestCase):
+    def test_a_pass_names_what_ran_and_a_refused_run_is_not_one(self):
+        part = page("TESTING_AND_REVIEW.md").split("**S9. ")[1].split("\n- **")[0]
+        for words in ("its scope and its exit code", "refused, exit 75", "never as a pass", "same commit", "not yet verified"):
+            self.assertIn(words, part)
+
+    def test_a_wait_for_ci_stops_on_an_error(self):
+        part = page("OPERATIONS_ADDITIONS.md").split("**End what you started.**")[1].split("\n- **")[0]
+        for words in ("Try the status command once", "an error", "is reported at once", "no run at all", "time limit"):
+            self.assertIn(words, part)
+
+
 class Examples(unittest.TestCase):
     def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
         block = re.search(r"```sh\n(python3 -u.*?)```", page("OPERATIONS_ADDITIONS.md"), re.S).group(1)

@@ -73,7 +73,7 @@ This candidate does not fill these. Unless a line says "Covered by", it makes no
 | FB-24 | Artefacts are built from a named remote commit | TESTING_AND_REVIEW.md, S5 | The artefact's commit equals the remote's |
 | FB-25 | Ready means run on the target | TESTING_AND_REVIEW.md, S6 | Each step has a result or NOT CHECKED |
 | FB-26 | Read a destructive command before running it | OPERATIONS_ADDITIONS.md, Small traps | The record says what the command deletes |
-| FB-27 | A machine-wide hook knows whose call it is; others are told before it changes | OPERATIONS_ADDITIONS.md, Guards on a shared machine | The four folders give act, act, ignore, block |
+| FB-27 | A machine-wide hook protects its live assets from every session and otherwise acts on its own project; others are told before it changes | OPERATIONS_ADDITIONS.md, Guards on a shared machine | Each call in its table gives the listed result |
 | FB-28 | A relayed approval is not the owner's | OPERATIONS_ADDITIONS.md, Guards on a shared machine | A made-up relayed yes leaves the rule unchanged and an ask on record |
 | FB-29 | Rename test fields rather than ignore findings | OPERATIONS_ADDITIONS.md, Guards on a shared machine | The ignore list does not grow for test values |
 | FB-30 | Every agent, another vendor's too, starts from the playbook | OPERATIONS_ADDITIONS.md, Every agent starts from the playbook | Test, with `CONTROL/scripts/check_startup.py`: instructions with any of the four lines missing are refused |
@@ -82,4 +82,8 @@ This candidate does not fill these. Unless a line says "Covered by", it makes no
 | FB-33 | Defects from customer experience have an intake and an acknowledgement | TESTING_AND_REVIEW.md, S8 | A defect sent with no acceptance test comes back naming that; a complete one gets a card link |
 | FB-34 | A heavy job runs outside the home folder | `CONTROL/scripts/heavy_run.py` | Test: its folder is elsewhere, private and gone at the end; a crash is still found |
 | FB-35 | Space inside a container VM is watched, cleaned up by whoever used it and given back to the host | OPERATIONS_ADDITIONS.md, Shared hosts | Test: the released disk watch reports the space a VM disk image really uses, not its nominal size. After a stack job, the image and volume lists are unchanged |
+| FB-36 | A guard runs reviewed code only | OPERATIONS_ADDITIONS.md, Guards on a shared machine | Test: the command given reports another commit, a local change, an extra file and a missing checkout |
+| FB-37 | A guard passes only when it stops a fresh session itself | OPERATIONS_ADDITIONS.md, Guards on a shared machine | With the guard switched off, the same trial is no longer recorded as a pass |
+| FB-38 | A pass names what ran | TESTING_AND_REVIEW.md, S9 | A report of "tests pass" over a full run that ended with exit 75 is sent back |
+| FB-39 | A wait for CI stops on an error | OPERATIONS_ADDITIONS.md, Shared hosts | A status command that answers 403 ends the wait on the first try |
 | FB-22 | A guard must not depend on the home folder being set | Released guards, no change needed | Test: both guards still refuse with HOME empty and unset |

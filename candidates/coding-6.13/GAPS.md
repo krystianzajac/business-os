@@ -80,4 +80,5 @@ This candidate does not fill these. Unless a line says "Covered by", it makes no
 | FB-31 | One list of every tool that can start or reroute work, with the same guard on each | OPERATIONS_ADDITIONS.md, Every tool that can start work | The same forbidden request is refused by every tool on the list |
 | FB-32 | Owner alerts use fixed wording and counts; no agent-chosen text | OPERATIONS_ADDITIONS.md, Owner alerts use fixed wording | A planted task title does not reach the alert |
 | FB-33 | Defects from customer experience have an intake and an acknowledgement | TESTING_AND_REVIEW.md, S8 | A defect sent with no acceptance test comes back naming that; a complete one gets a card link |
+| FB-34 | A heavy job runs outside the home folder | `CONTROL/scripts/heavy_run.py` | Test: its folder is elsewhere, private and gone at the end; a crash is still found |
 | FB-22 | A guard must not depend on the home folder being set | Released guards, no change needed | Test: both guards still refuse with HOME empty and unset |

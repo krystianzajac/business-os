@@ -122,6 +122,21 @@ class Versions(unittest.TestCase):
                 self.reset(); self.edit("packages.json", "blueprint-contract", version=v)
                 self.refused("packages.json blueprint-contract")
 
+    def test_every_release_is_in_both_registries(self):
+        # Codex review 2026-12-13: with one release gone from packages.json, the check still passed.
+        rel, reg = (json.loads((ROOT / n).read_text(encoding="utf-8")) for n in ("releases.json", "packages.json"))
+        out_of = {"packages.json": [p["id"] for p in reg["packages"] if p["status"] in check_versions.RELEASE_STATES],
+                  "releases.json": [p["id"] for p in rel["packages"]]}
+        self.assertEqual(set(out_of["packages.json"]), {check_versions.CORE_ID, *out_of["releases.json"]})
+        for name, ids in out_of.items():
+            good = (self.tmp / name).read_text(encoding="utf-8")
+            for pid in ids:
+                with self.subTest(removed_from=name, id=pid):
+                    d = json.loads(good); d["packages"] = [p for p in d["packages"] if p["id"] != pid]
+                    (self.tmp / name).write_text(json.dumps(d), encoding="utf-8")
+                    self.refused(f"{pid}: released, but missing from {name}" if name == "packages.json" else f"packages.json {pid}: status 'released' but no releases.json entry")
+            (self.tmp / name).write_text(good, encoding="utf-8")
+
     def test_release_status_must_agree_with_releases_json(self):
         self.edit("releases.json", "coding", status="released", published=True)
         self.edit("packages.json", "coding", status="release prepared")

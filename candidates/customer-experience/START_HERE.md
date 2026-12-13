@@ -20,7 +20,7 @@ Map: [why](WHY_THIS_PLAYBOOK_EXISTS.md), [core rules](CORE_RULES.md), [master an
 - **Roles:** `AGENTS/`, one installable file per MASTER_PLAYBOOK role, a small-team pooled specialist and human role cards ([AGENTS/README.md](AGENTS/README.md)).
 - **Set-up:** [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md and a private copy of PROFILE.template.json.
 - **Practitioner templates:** `templates/`, nine artefacts (support macro library, severity and escalation matrix, 30-day onboarding plan, customer health score, complaint and service recovery, remedy decision table, incident customer communications, NPS and CSAT programme, knowledge base article), each with a worked example for the fictional company Fernhill ([templates/README.md](templates/README.md)). Templates grant no authority.
-- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md, VALIDATION.md, reference_checks.mjs, REVIEW.md, COMPATIBILITY.md, CHANGELOG.md, MANIFEST.json (excludes itself).
+- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md, VALIDATION.md, reference_checks.mjs, REVIEW.md, COMPATIBILITY.md, CHANGELOG.md, MANIFEST.sha256 (excludes itself).
 
 ## Reading order
 

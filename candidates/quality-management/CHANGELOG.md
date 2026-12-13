@@ -1,5 +1,10 @@
 # Changelog
 
+## Ready to package, 13 December 2026
+
+check-package.js also passes in an unpacked release ZIP, where the licence files sit beside the package. Any other extra file is still refused. No rule, route or control changed.
+
+
 ## Version written in full, 9 December 2026
 
 this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.

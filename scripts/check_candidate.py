@@ -6,8 +6,8 @@ status "candidate"; none is released.
 
 For each candidate with a manifest:
   1. Content: the manifest's file list equals the package's files exactly (no missing, extra or
-     symlinked file, no unsafe path), and every file matches its hash. Formats: "sha256  path"
-     lines (MANIFEST.sha256, SHA256SUMS.txt) or MANIFEST.json with Git blob SHA-1 hashes. The
+     symlinked file, no unsafe path), and every file matches its hash. Format: "sha256  path"
+     lines (MANIFEST.sha256, SHA256SUMS.txt), the one the release build reads too. The
      manifest itself must match the SHA-256 that packages.json pins for it (manifest_sha256), so a
      file changed together with its manifest line is still caught. A malformed manifest fails cleanly.
   2. Contract: packages.json records the pinned common contract digest, and the package's
@@ -44,40 +44,24 @@ def safe(rel: str) -> bool:
     return bool(rel) and not p.is_absolute() and ".." not in p.parts and "\\" not in rel
 
 
-def read_manifest(path: Path) -> tuple[dict[str, str], str, list[str]]:
-    """Return {relative path: expected digest}, the algorithm, and format errors."""
+def read_manifest(path: Path) -> tuple[dict[str, str], list[str]]:
+    """Return {relative path: expected digest} and format errors."""
     errs: list[str] = []
     listed: dict[str, str] = {}
     try:
         text = path.read_text(encoding="utf-8")
-        data = json.loads(text) if path.name == "MANIFEST.json" else None
-    except (UnicodeDecodeError, ValueError) as exc:
-        return {}, "", [f"{path.name} cannot be read: {type(exc).__name__}"]
-    if path.name == "MANIFEST.json":
-        if (not isinstance(data, dict) or data.get("checksum") != "git-blob-sha1" or not isinstance(data.get("files"), dict)
-                or not all(isinstance(k, str) and isinstance(v, str) for k, v in data["files"].items())):
-            return {}, "", ["MANIFEST.json is not a git-blob-sha1 file map"]
-        listed = dict(data["files"])
-        algo = "git-blob-sha1"
-    else:
-        algo = "sha256"
-        for n, line in enumerate(text.splitlines(), 1):
-            m = SHA_LINE.match(line)
-            if not m:
-                errs.append(f"manifest line {n} is malformed")
-            elif m.group(2) in listed:
-                errs.append(f"manifest lists {m.group(2)} twice")
-            else:
-                listed[m.group(2)] = m.group(1)
+    except UnicodeDecodeError as exc:
+        return {}, [f"{path.name} cannot be read: {type(exc).__name__}"]
+    for n, line in enumerate(text.splitlines(), 1):
+        m = SHA_LINE.match(line)
+        if not m:
+            errs.append(f"manifest line {n} is malformed")
+        elif m.group(2) in listed:
+            errs.append(f"manifest lists {m.group(2)} twice")
+        else:
+            listed[m.group(2)] = m.group(1)
     errs += [f"unsafe manifest path {r!r}" for r in listed if not safe(r)]
-    return listed, algo, errs
-
-
-def digest(path: Path, algo: str) -> str:
-    data = path.read_bytes()
-    if algo == "git-blob-sha1":
-        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-    return hashlib.sha256(data).hexdigest()
+    return listed, errs
 
 
 def check_content(base: Path, manifest: str, pinned: object = None) -> list[str]:
@@ -88,9 +72,9 @@ def check_content(base: Path, manifest: str, pinned: object = None) -> list[str]
         return ["packages.json records no pinned manifest digest (manifest_sha256)"]
     if hashlib.sha256(mpath.read_bytes()).hexdigest() != pinned:
         return [f"{manifest} does not match its pinned SHA-256 in packages.json"]
-    listed, algo, errs = read_manifest(mpath)
-    if not algo:
-        return errs
+    listed, errs = read_manifest(mpath)
+    if not listed:
+        return errs or [f"{manifest} lists no file"]
     actual: set[str] = set()
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
         for d in list(dirnames):
@@ -106,7 +90,7 @@ def check_content(base: Path, manifest: str, pinned: object = None) -> list[str]
                 actual.add(rel)
     errs += [f"listed file {r} is missing" for r in sorted(set(listed) - actual)]
     errs += [f"unlisted file {r}" for r in sorted(actual - set(listed))]
-    errs += [f"{r} does not match its manifest hash" for r in sorted(set(listed) & actual) if digest(base / r, algo) != listed[r]]
+    errs += [f"{r} does not match its manifest hash" for r in sorted(set(listed) & actual) if hashlib.sha256((base / r).read_bytes()).hexdigest() != listed[r]]
     return errs
 
 

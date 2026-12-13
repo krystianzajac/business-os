@@ -320,8 +320,8 @@
       "repo": "playbooks",
       "path": "candidates/customer-experience",
       "entry": "START_HERE.md",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "b380db75d6378b7a96c3d56ea4b8bb4743790e9d277635a64c418ae85e42b285",
+      "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "da0497617666ef3906077aad5e966d4f258508422880efd49db9b9518b7d1484",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -481,7 +481,7 @@
       "path": "candidates/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "7f43829b528c188a156322950172d502a6fac1bce0b6ea710f08585610fa6052",
+      "manifest_sha256": "3121b43712f8108c73a36ea6be7b6a2aa89088f87d55d4e170adeb89c60f8ce9",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

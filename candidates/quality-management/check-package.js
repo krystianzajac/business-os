@@ -16,7 +16,9 @@ for(const row of entries){
 // 2. Whole package tree: only regular files and directories, and every file is in the manifest.
 const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{const p=path.join(dir,n),r=rel?rel+"/"+n:n,st=fs.lstatSync(p);
   if(st.isDirectory())return walk(p,r);if(!st.isFile())throw Error("non-regular file "+r);return [r];});
-const files=walk(root,"");
+// The release build adds these beside the package; they are not in its manifest.
+const added=["LICENSE","LICENSING.md","LICENSES/Apache-2.0.txt","SOURCE.txt"];
+const files=walk(root,"").filter(n=>!added.includes(n));
 for(const name of files){if(name!=="SHA256SUMS.txt"&&!seen.has(name))throw Error("unexpected "+name);}
 
 // 3. Required files (data-driven list; subfolders included).

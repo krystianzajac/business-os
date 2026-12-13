@@ -22,11 +22,11 @@ A candidate is written **X.Y.Z-rc.N**: the version it is proposed to become, the
 
 Every package states the same version in these three places, and the checks below refuse it if one is missing or different:
 
-1. its registry entry (`releases.json` for releases, `packages.json` for every package) and its manifest: the manifest pins the file that carries the version, or states the version itself where its format has a field for it;
+1. its registry entry (`releases.json` for releases, `packages.json` for every package) and its manifest, which pins the file that carries the version;
 2. the first line of its entry file: `START_HERE.md` (or `README.md`) for a playbook, Blueprint or contract, `RECIPE.md` for a recipe, `CONTRACT.md` for the recipe contract. A recipe also names it, once, in its "ID, revision, status" row. Where a title carries an API identifier, such as the Blueprint contract's `v0alpha1`, the title keeps it and adds the version;
 3. the credit line in its `NOTICE.md`, which every package carries in its own folder.
 
-A playbook, Blueprint or contract that keeps a change history (`CHANGELOG.md`, or the change list in its `README.md`) lists versions newest first. That history is reviewed by people and not checked by the scripts. A recipe keeps no separate change list: its version is in its revision row, and its history is in the repository's history.
+A playbook, Blueprint or contract that keeps a change history (`CHANGELOG.md`, or the change list in its `README.md`) lists versions newest first. That history is reviewed by people and not checked by the scripts, with one exception: a release does not build while the package's `CHANGELOG.md` does not name the version being released. A recipe keeps no separate change list: its version is in its revision row, and its history is in the repository's history.
 
 Inside a package, any other file that declares a version (a title such as "Master playbook v1.0.0-rc.1", a configuration file's top-level `"version"`) declares the package's own. A file may still cite another package's version, such as the common architecture it pins, and a change log keeps the versions of its history.
 
@@ -40,7 +40,7 @@ A package never ships a review or evidence record for a different version. Revie
 
 ## Checks
 
-`scripts/check_versions.py` runs in the `validate` workflow. It refuses any registered package or candidate whose version is not in this form; a candidate or draft without `-rc.N`, a release with one; a status that disagrees with `releases.json` ("released" when published, "release prepared" before); a version missing from, or different in, any of the three places listed above, or a package file declaring another; a recipe revision row naming a second version, with or without the `v`; and any review or evidence record that breaks the rule above. `scripts/package_release.py` runs the same record check, so a release fails on it, and never leaves a ZIP without its checksum. Change histories are not checked. `scripts/check_updates.py` requires the full form in every new entry of the Blueprint updates feed. Releases published before this rule (Coding 6.11, GTM 1.2, design kit 1.0, core 0.1) keep their two-part numbers until their next release, only while they stay released; nothing else is exempt.
+`scripts/check_versions.py` runs in the `validate` workflow. It refuses any registered package or candidate whose version is not in this form; a candidate or draft without `-rc.N`, a release with one; a status that disagrees with `releases.json` ("released" when published, "release prepared" before); a version missing from, or different in, any of the three places listed above, or a package file declaring another; a recipe revision row naming a second version, with or without the `v`; and any review or evidence record that breaks the rule above. `scripts/package_release.py` runs the same record check, so a release fails on it, and never leaves a ZIP without its checksum. It also refuses to build a release whose `START_HERE.md` or `NOTICE.md` still says "Candidate: not released". Change histories are not checked otherwise. `scripts/check_updates.py` requires the full form in every new entry of the Blueprint updates feed. Releases published before this rule (Coding 6.11, GTM 1.2, design kit 1.0, core 0.1) keep their two-part numbers until their next release, only while they stay released; nothing else is exempt.
 
 ## Pre-release history
 

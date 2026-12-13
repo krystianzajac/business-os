@@ -133,7 +133,7 @@ def package_file_errors(base: Path, shown: str, version: str) -> list[str]:
                 continue
             if MENTION.search(first) and not want.search(first) and not is_dependency(first):
                 errs.append(f"{rel}: first line names {', '.join('v' + v for v in MENTION.findall(first))}, not v{version}")
-        elif f.suffix == ".json" and f.name != "MANIFEST.json":
+        elif f.suffix == ".json":
             try:
                 data = json.loads(f.read_text(encoding="utf-8"))
             except (UnicodeDecodeError, ValueError):

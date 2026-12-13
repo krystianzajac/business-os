@@ -189,14 +189,14 @@ class ManifestPinAndParsing(Fixture):
         self.set_reg("finance", manifest_sha256=None)
         self.assertFails("packages.json records no pinned manifest digest", "finance")
 
-    def test_a_manifest_json_that_is_not_an_object_fails_cleanly(self):
-        m = self.tmp / "candidates/customer-experience/MANIFEST.json"
+    def test_a_malformed_manifest_fails_cleanly(self):
+        m = self.tmp / "candidates/customer-experience/MANIFEST.sha256"
         for body in ("[]", "null", "\"x\"", "{not json", "\xff"):
             m.write_bytes(body.encode("latin-1"))
             self.set_reg("customer-experience", manifest_sha256=hashlib.sha256(m.read_bytes()).hexdigest())
             rc, out = run(self.tmp, "customer-experience")
             self.assertEqual(rc, 1, (body, out))
-            self.assertIn("MANIFEST.json", out)
+            self.assertRegex(out, "FAIL customer-experience: (manifest line|MANIFEST.sha256)")
             self.assertNotIn("Traceback", out)
 
     def test_the_digest_inside_a_longer_hex_string_is_not_a_statement(self):

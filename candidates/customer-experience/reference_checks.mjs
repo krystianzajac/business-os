@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 function runPolicyModel(){
   const assert=(v,n)=>{if(!v)throw Error(n);passed.push(n)};
   const passed=[];
@@ -99,8 +100,15 @@ function runPolicyModel(){
   return passed;
 }
 function verifyPackage(){
- const root=path.dirname(new URL(import.meta.url).pathname);
- const manifest=JSON.parse(fs.readFileSync(path.join(root,'MANIFEST.json'),'utf8'));
+ const root=path.dirname(fileURLToPath(import.meta.url));
+ const manifest={};
+ for(const row of fs.readFileSync(path.join(root,'MANIFEST.sha256'),'utf8').trimEnd().split('\n')){
+  const m=/^([a-f0-9]{64})  (.+)$/.exec(row);
+  if(!m||Object.hasOwn(manifest,m[2]))throw Error('bad manifest row '+row);
+  manifest[m[2]]=m[1];
+ }
+ // The release build adds these beside the package; they are not in its manifest.
+ const added=['LICENSE','LICENSING.md','LICENSES/Apache-2.0.txt','SOURCE.txt'];
  // Walk the whole package tree; every entry must be a regular file or directory (no symlinks, devices or sockets).
  const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{
   const p=path.join(dir,n),r=rel?rel+'/'+n:n,st=fs.lstatSync(p);
@@ -109,13 +117,13 @@ function verifyPackage(){
   if(!st.isFile())throw Error('non-regular file '+r);
   return [r];
  });
- const files=walk(root,'').filter(n=>n!=='MANIFEST.json').sort();
- if(JSON.stringify(files)!==JSON.stringify(Object.keys(manifest.files).sort()))throw Error('missing or extra files');
+ const files=walk(root,'').filter(n=>n!=='MANIFEST.sha256'&&!added.includes(n)).sort();
+ if(JSON.stringify(files)!==JSON.stringify(Object.keys(manifest).sort()))throw Error('missing or extra files');
  for(const name of files){
   const p=path.join(root,...name.split('/'));
   const bytes=fs.readFileSync(p);
-  const hash=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
-  if(hash!==manifest.files[name])throw Error('checksum '+name);
+  const hash=crypto.createHash('sha256').update(bytes).digest('hex');
+  if(hash!==manifest[name])throw Error('checksum '+name);
  }
  const profile=JSON.parse(fs.readFileSync(path.join(root,'PROFILE.template.json'),'utf8'));
  if(Object.keys(profile.routes).length!==9||Object.values(profile.routes).some(r=>r.external_writes!==false||r.mode!=='DISABLED/SHADOW'||r.autonomy!=='L0'||r.authority_ref!==null)||profile.host_reboot||profile.remote_command_allowlist.length||profile.coverage.verified)throw Error('unsafe defaults');

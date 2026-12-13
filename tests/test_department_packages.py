@@ -1,0 +1,274 @@
+"""Every department playbook can be packaged by id: as a dry run while it is a candidate, and as a release once promoted.
+
+The departments are read from packages.json (candidate playbooks with a manifest), so a new one is covered as soon as
+it is registered. All work happens on a temporary copy; nothing is released.
+"""
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import check_versions  # noqa: E402
+import package_release  # noqa: E402
+import validate  # noqa: E402
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+REGISTRY = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
+DEPARTMENTS = [p for p in REGISTRY if p["type"] == "playbook" and p["status"] == "candidate" and p.get("manifest")]
+SKIP = shutil.ignore_patterns(".git", "__pycache__", "dist", "node_modules")
+
+
+def run(fn, argv):
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        code = fn(argv)
+    return code, buf.getvalue()
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_manifest(base, name):
+    files = sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file() and p.name != name)
+    (base / name).write_text("".join(f"{sha(base / f)}  {f}\n" for f in files), encoding="utf-8")
+    return sha(base / name), len(files) + 1
+
+
+class Copy(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="pb-departments-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.root = self.tmp / "repo"
+        shutil.copytree(ROOT, self.root, ignore=SKIP)
+        # The copy is not a git checkout; SourceControls in test_validate.py proves the source check on a real one.
+        patcher = mock.patch.object(package_release, "check_source", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.out = self.tmp / "out"
+
+    def build(self, pid, *extra):
+        return run(package_release.main, [pid, "--root", str(self.root), "--out", str(self.out), "--commit", COMMIT, *extra])
+
+    def built(self):
+        zips = list(self.out.glob("*.zip"))
+        self.assertEqual(len(zips), 1, zips)
+        return zips[0]
+
+    def edit_json(self, name, fn):
+        path = self.root / name
+        data = json.loads(path.read_text(encoding="utf-8"))
+        fn(data)
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    def promote(self, pid, changelog=True, wording=True):
+        """What a release pull request does (candidates/README.md): move, version, change log, manifest, pins."""
+        p = next(x for x in DEPARTMENTS if x["id"] == pid)
+        rc, version = p["version"], p["version"].split("-rc.")[0]
+        base = self.root / "playbooks" / pid
+        if self.root / p["path"] != base:
+            shutil.move(str(self.root / p["path"]), str(base))
+        for f in sorted(x for x in base.rglob("*") if x.is_file() and x.name not in ("CHANGELOG.md", p["manifest"])):
+            text = f.read_text(encoding="utf-8").replace(rc, version)
+            if wording and f.name in ("START_HERE.md", "NOTICE.md"):
+                text = text.replace(" (candidate)", "").replace("Candidate: not released", "Release prepared")
+            f.write_text(text, encoding="utf-8")
+        if changelog:
+            log = base / "CHANGELOG.md"
+            log.write_text(log.read_text(encoding="utf-8").replace("\n", f"\n\n## v{version}\n\nFirst release.\n", 1), encoding="utf-8")
+        pin, count = write_manifest(base, p["manifest"])
+        path = f"playbooks/{pid}"
+
+        def register(data):
+            next(x for x in data["packages"] if x["id"] == pid).update(path=path, version=version, status="release prepared", manifest_sha256=pin)
+
+        def release(data):
+            data["packages"].append({
+                "id": pid, "name": f"{pid} playbook", "version": version, "path": path, "manifest": p["manifest"],
+                "manifest_sha256": pin, "file_count": count, "status": "release prepared", "published": False,
+                "tag": f"{pid}-v{version}", "archive_root": f"{pid} playbook v{version}", "offline_tests": []})
+        self.edit_json("packages.json", register)
+        self.edit_json("releases.json", release)
+        return version
+
+
+class DryRun(Copy):
+    def test_there_are_departments_to_check(self):
+        self.assertGreaterEqual(len(DEPARTMENTS), 9)
+
+    def test_every_department_packages_as_a_dry_run(self):
+        for p in DEPARTMENTS:
+            with self.subTest(id=p["id"]):
+                shutil.rmtree(self.out, ignore_errors=True)
+                code, out = self.build(p["id"], "--dry-run")
+                self.assertEqual(code, 0, out)
+                self.assertIn("DRY RUN", out)
+                z = self.built()
+                self.assertNotIn(" ", z.name)
+                self.assertTrue(z.name.endswith(f"v{p['version']}.zip"), z.name)
+                self.assertEqual((self.out / f"{z.name}.sha256").read_text(), f"{sha(z)}  {z.name}\n")
+                first = sha(z)
+                with zipfile.ZipFile(z) as zf:
+                    top = zf.namelist()[0].split("/")[0]
+                    source = zf.read(f"{top}/SOURCE.txt").decode("utf-8")
+                    names = {n[len(top) + 1:] for n in zf.namelist()}
+                have = {f.relative_to(self.root / p["path"]).as_posix() for f in (self.root / p["path"]).rglob("*") if f.is_file()}
+                self.assertEqual(names - have, {"LICENSE", "LICENSING.md", "SOURCE.txt", "LICENSES/Apache-2.0.txt"})
+                self.assertEqual(have - names, set())
+                self.assertIn("CHANGELOG.md", names)
+                self.assertIn("Candidate: not released, no release tag", source)
+                self.assertNotIn("Release tag:", source)
+                self.assertIn(p["common_contract"]["sha256"], source)
+                self.assertEqual(self.build(p["id"], "--dry-run")[0], 0)
+                self.assertEqual(sha(z), first)
+
+    def test_a_candidate_never_builds_as_a_release(self):
+        for p in DEPARTMENTS:
+            with self.subTest(id=p["id"]):
+                for extra in ((), ("--expect-version", p["version"]), ("--expect-version", p["version"].split("-rc.")[0])):
+                    code, out = self.build(p["id"], *extra)
+                    self.assertEqual(code, 2, out)
+                    self.assertIn("is a candidate", out)
+                self.assertFalse(list(self.out.glob("*")))
+
+    def test_a_dry_run_cannot_claim_a_tag_version(self):
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr", io.StringIO()):
+            self.build("finance", "--dry-run", "--expect-version", "1.0.0")
+
+    def test_a_dry_run_refuses_an_unknown_id_and_a_package_without_a_manifest(self):
+        for pid in ("no-such-package", next(p["id"] for p in REGISTRY if p["status"] == "candidate" and not p.get("manifest"))):
+            code, out = self.build(pid, "--dry-run")
+            self.assertEqual(code, 2, out)
+
+    def test_a_changed_file_is_not_packaged(self):
+        f = self.root / next(p["path"] for p in DEPARTMENTS if p["id"] == "operations") / "ROUTES.md"
+        f.write_text(f.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        code, out = self.build("operations", "--dry-run")
+        self.assertEqual(code, 1, out)
+        self.assertIn("ROUTES.md does not match", out)
+        self.assertFalse(list(self.out.glob("*")))
+
+
+class Release(Copy):
+    def test_every_department_releases_by_id_once_promoted(self):
+        for p in DEPARTMENTS:
+            with self.subTest(id=p["id"]):
+                shutil.rmtree(self.out, ignore_errors=True)
+                version = self.promote(p["id"])
+                code, out = self.build(p["id"], "--expect-version", version)
+                self.assertEqual(code, 0, out)
+                self.assertNotIn("DRY RUN", out)
+                with zipfile.ZipFile(self.built()) as zf:
+                    source = zf.read(next(n for n in zf.namelist() if n.endswith("/SOURCE.txt"))).decode("utf-8")
+                self.assertIn(f"Release tag: {p['id']}-v{version}", source)
+                self.assertIn(p["common_contract"]["sha256"], source)
+        for fn in (validate.main, check_versions.main):
+            code, out = run(fn, ["--root", str(self.root)])
+            self.assertEqual(code, 0, out)
+
+    def test_a_release_needs_its_change_log_entry(self):
+        version = self.promote("operations", changelog=False)
+        code, out = self.build("operations", "--expect-version", version)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"CHANGELOG.md does not name {version}", out)
+        self.assertFalse(list(self.out.glob("*")))
+
+    def test_a_release_cannot_still_call_itself_a_candidate(self):
+        version = self.promote("finance", wording=False)
+        code, out = self.build("finance", "--expect-version", version)
+        self.assertEqual(code, 1, out)
+        for name in ("START_HERE.md", "NOTICE.md"):
+            self.assertIn(f"{name} still says it is a candidate", out)
+        self.assertFalse(list(self.out.glob("*")))
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js runs the departments' own checks")
+class OwnChecksInTheZip(Copy):
+    """An adopter unpacks the ZIP and runs the package's own checks there, beside the licence files the build adds."""
+
+    CHECKS = {"reference_checks.js": [[]], "reference_checks.mjs": [[], ["--package"]], "policy_model.js": [[]],
+              "policy-model.js": [[]], "check-package.js": [[]]}
+
+    def unpack(self, pid):
+        shutil.rmtree(self.out, ignore_errors=True)
+        code, out = self.build(pid, "--dry-run")
+        self.assertEqual(code, 0, out)
+        dest = self.tmp / "unpacked" / pid
+        with zipfile.ZipFile(self.built()) as zf:
+            zf.extractall(dest)
+        return next(dest.iterdir())
+
+    def node(self, base, name, *args):
+        return subprocess.run([shutil.which("node"), str(base / name), *args], capture_output=True, text=True, timeout=60)
+
+    def test_own_checks_pass_in_the_unpacked_zip(self):
+        for p in DEPARTMENTS:
+            base, ran = self.unpack(p["id"]), 0
+            for name, calls in self.CHECKS.items():
+                for args in calls if (base / name).is_file() else ():
+                    with self.subTest(id=p["id"], check=name, args=args):
+                        r = self.node(base, name, *args)
+                        self.assertEqual(r.returncode, 0, r.stderr[-600:])
+                        ran += 1
+            self.assertGreater(ran, 0, p["id"])
+
+    def test_package_checks_still_refuse_any_other_extra_file(self):
+        for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
+            for extra in ("EXTRA.md", "templates/LICENSE"):
+                with self.subTest(id=pid, extra=extra):
+                    base = self.unpack(pid)
+                    (base / extra).write_text("x\n", encoding="utf-8")
+                    self.assertNotEqual(self.node(base, name, *args).returncode, 0)
+                    shutil.rmtree(base.parent)
+
+
+class Workflows(unittest.TestCase):
+    RELEASE = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+
+    def resolve(self, **env):
+        """Run the workflow's own resolve step, with git stubbed, and return its outputs."""
+        step = self.RELEASE.split("- name: Resolve package and version", 1)[1].split("run: |\n", 1)[1].split("\n      - name:", 1)[0]
+        script = "git() { :; }\n" + "\n".join(l[10:] for l in step.splitlines())
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "out"
+            out.touch()
+            r = subprocess.run(["bash", "-e", "-c", script], cwd=ROOT, capture_output=True, text=True,
+                               env={"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(out), "GITHUB_SHA": COMMIT, "REF_NAME": "", "INPUT_PACKAGE": "", **env})
+            return r.returncode, dict(l.split("=", 1) for l in out.read_text().splitlines())
+
+    def test_any_package_tag_resolves(self):
+        for pid in [p["id"] for p in DEPARTMENTS] + ["coding", "gtm", "design-kit"]:
+            with self.subTest(id=pid):
+                code, got = self.resolve(EVENT="push", REF_NAME=f"{pid}-v1.2.3")
+                self.assertEqual((code, got["package"], got["version"]), (0, pid, "1.2.3"))
+                code, got = self.resolve(EVENT="workflow_dispatch", INPUT_PACKAGE=pid)
+                self.assertEqual((code, got["package"], got["version"]), (0, pid, ""))
+        self.assertEqual(self.resolve(EVENT="push", REF_NAME="coding-v6.11")[1]["version"], "6.11")
+
+    def test_a_candidate_tag_or_odd_input_is_refused(self):
+        for env in (dict(EVENT="push", REF_NAME="finance-v1.0.0-rc.1"), dict(EVENT="push", REF_NAME="v1.0.0"), dict(EVENT="push", REF_NAME="finance"),
+                    dict(EVENT="workflow_dispatch", INPUT_PACKAGE="--root=/tmp"), dict(EVENT="workflow_dispatch", INPUT_PACKAGE="gtm\nversion=9.9.9")):
+            with self.subTest(env=env):
+                code, got = self.resolve(**env)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(got, {})
+
+    def test_no_department_is_listed_by_hand(self):
+        for p in DEPARTMENTS:
+            self.assertIsNone(re.search(rf"\b{re.escape(p['id'])}-v", self.RELEASE), p["id"])
+
+
+if __name__ == "__main__":
+    unittest.main()

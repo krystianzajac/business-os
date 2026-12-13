@@ -925,7 +925,7 @@ class SourceControls(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="pb-source-"))
-        for name in ("releases.json", "design-kit", "LICENSE", "LICENSING.md", "LICENSES"):
+        for name in ("releases.json", "packages.json", "design-kit", "LICENSE", "LICENSING.md", "LICENSES"):
             src = ROOT / name
             shutil.copytree(src, self.tmp / name) if src.is_dir() else shutil.copy2(src, self.tmp / name)
         (self.tmp / "README.md").write_text("x\n")
@@ -951,7 +951,7 @@ class SourceControls(unittest.TestCase):
         self.assertIn("is not the checked-out HEAD", out)
 
     def test_changes_in_the_package_or_licence_files_are_refused(self):
-        for rel, mode in (("design-kit/README.md", "edit"), ("design-kit/EXTRA.md", "new"), ("LICENSE", "edit"), ("LICENSES/Apache-2.0.txt", "edit"), ("releases.json", "edit")):
+        for rel, mode in (("design-kit/README.md", "edit"), ("design-kit/EXTRA.md", "new"), ("LICENSE", "edit"), ("LICENSES/Apache-2.0.txt", "edit"), ("releases.json", "edit"), ("packages.json", "edit")):
             with self.subTest(rel=rel):
                 p = self.tmp / rel; keep = p.read_bytes() if p.exists() else None
                 p.write_bytes((keep or b"") + b"\n")

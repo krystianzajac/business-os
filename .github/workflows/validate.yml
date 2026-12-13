@@ -93,7 +93,8 @@ jobs:
 
       - name: Release packages build and re-verify
         run: |
-          for p in coding gtm design-kit; do python3 -I -B scripts/package_release.py "$p" --out "$RUNNER_TEMP/dist"; done
+          ids="$(python3 -I -c 'import json; print(" ".join([p["id"] for p in json.load(open("releases.json"))["packages"]] + [p["id"] for p in json.load(open("packages.json"))["packages"] if p["type"] == "playbook" and p["status"] == "candidate" and p.get("manifest")]))')"
+          for p in $ids; do python3 -I -B scripts/package_release.py "$p" --dry-run --out "$RUNNER_TEMP/dist"; done
 
       - name: Tree unchanged by validation
         run: |

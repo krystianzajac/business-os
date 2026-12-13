@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Build a standalone release ZIP for one package listed in releases.json.
+"""Build a standalone release ZIP for one package, by id.
+
+A release is built from its releases.json entry. With --dry-run a candidate playbook that has a manifest can be
+packaged too, from its packages.json entry, to prove that it packages and to try the ZIP: the version stays
+X.Y.Z-rc.N, SOURCE.txt says it is not released, and it never matches a release tag.
 
 Standard library only. The archive holds the package directory exactly as
 committed (manifest included) under its original top-level folder name, so it
@@ -18,20 +22,21 @@ holds software, and SOURCE.txt (package, version, tag, public repository,
 exact commit, which files are under which licence, and an attribution line).
 The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions) and must be the
 checked-out HEAD, with no uncommitted or untracked change in the package folder, the
-licence files or releases.json: so the package and the licence material added beside it
+licence files, releases.json or packages.json: so the package and the licence material added beside it
 are exactly that commit's, although only the package is in its manifest.
 
 On any failure after the build starts, including a failure to write the checksum, neither
 <asset>.zip nor <asset>.zip.sha256 is left, and the exit status is not zero.
 
-Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X]
+Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X | --dry-run]
 Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the archive
 folder name with spaces and underscores turned into hyphens: GitHub renames
 release assets with spaces, which would break the checksum file. Inside the
 ZIP the folder keeps its original name.
 
 A release not yet published must hold NOTICE.md in its package folder, listed in
-its manifest; without it the build fails. Releases already published are exempt.
+its manifest. If it keeps a CHANGELOG.md, that file must name the version, and START_HERE.md and NOTICE.md must
+no longer say "Candidate: not released". Otherwise the build fails. Releases already published are exempt.
 """
 from __future__ import annotations
 
@@ -110,7 +115,36 @@ def check_notice(root: Path, pkg: dict) -> list[str]:
     return []
 
 
-def release_files(root: Path, pkg: dict, repository: str, commit: str) -> dict[str, bytes]:
+def candidate_package(root: Path, reg: dict) -> tuple[dict, list[str]]:
+    """The build entry for a candidate's dry run, derived from its packages.json entry, manifest and credit line."""
+    base = root / reg["path"]
+    try:
+        credit = re.search(rf"(?m)^(.+) v{re.escape(reg['version'])}, from AI Business OS", (base / "NOTICE.md").read_text(encoding="utf-8"))
+        listed = (base / reg["manifest"]).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        return {}, [f"{reg['id']}: cannot read NOTICE.md or {reg['manifest']}: {type(exc).__name__}"]
+    if not credit:
+        return {}, [f"{reg['id']}: NOTICE.md has no credit line for v{reg['version']}"]
+    return {**reg, "name": credit.group(1), "archive_root": f"{credit.group(1)} v{reg['version']}",
+            "file_count": len([l for l in listed if l.strip()]) + 1, "published": False}, []
+
+
+def check_release_text(root: Path, pkg: dict) -> list[str]:
+    """A release not yet published names its version in its change log, and no longer calls itself a candidate."""
+    if pkg.get("published") is True:
+        return []
+    base, errs = root / pkg["path"], []
+    log = base / "CHANGELOG.md"
+    if log.is_file() and pkg["version"] not in check_versions.versions_in(log.read_text(encoding="utf-8")):
+        errs.append(f"{pkg['id']}: CHANGELOG.md does not name {pkg['version']}")
+    for name in ("START_HERE.md", "NOTICE.md"):
+        f = base / name
+        if f.is_file() and "Candidate: not released" in f.read_text(encoding="utf-8"):
+            errs.append(f"{pkg['id']}: {name} still says it is a candidate")
+    return errs
+
+
+def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
     software = software_files(root, pkg)
     tag = f"{pkg['id']}-v{pkg['version']}"
@@ -118,13 +152,15 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str) -> dict[s
     lines = [
         title,
         "",
-        f"Release tag: {tag}",
+        "Candidate: not released, no release tag. Built to check the package; do not publish it." if pkg.get("status") == "candidate" else f"Release tag: {tag}",
         f"Source repository: {repository}",
         f"Commit: {commit}",
         f"Folder in the repository: {pkg['path']}",
-        "",
-        "Licences",
     ]
+    if contract:
+        lines += [f"Requires, not included here: {contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}",
+                  "Links that leave this folder (../../) open in the repository, at the commit above."]
+    lines += ["", "Licences"]
     if software:
         lines += ["- Apache License 2.0 (LICENSES/Apache-2.0.txt): the software, scripts and tests, which are these files:"]
         lines += [f"    {s}" for s in software]
@@ -212,12 +248,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
     ap.add_argument("--out", default="dist", type=Path)
     ap.add_argument("--expect-version", help="fail unless releases.json pins this version")
+    ap.add_argument("--dry-run", action="store_true", help="build only to check; also allows a candidate playbook from packages.json")
     ap.add_argument("--commit", default=os.environ.get("GITHUB_SHA"),
                     help="the full commit the archive is built from (default: GITHUB_SHA in GitHub Actions)")
     args = ap.parse_args(argv)
+    if args.dry_run and args.expect_version is not None:
+        ap.error("--dry-run builds no release, so it takes no --expect-version")
     root = args.root.resolve()
     inventory = json.loads((root / "releases.json").read_text(encoding="utf-8"))
+    reg = next((p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == args.package), {})
     pkg = next((p for p in inventory["packages"] if p["id"] == args.package), None)
+    if pkg is None and reg.get("type") == "playbook" and reg.get("status") == "candidate" and reg.get("manifest"):
+        if not args.dry_run:
+            print(f"FAIL {args.package} is a candidate, not in releases.json: only --dry-run packages it")
+            return 2
+        pkg, errs = candidate_package(root, reg)
+        if errs:
+            print(f"FAIL {errs[0]}")
+            return 1
     if pkg is None:
         print(f"FAIL unknown package {args.package!r}")
         return 2
@@ -237,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
     for stale in (target, checksum):
         stale.unlink(missing_ok=True)
     try:
-        errs = check_source(root, args.commit, [pkg["path"], "LICENSE", "LICENSING.md", "LICENSES", "releases.json"])
+        errs = check_source(root, args.commit, [pkg["path"], "LICENSE", "LICENSING.md", "LICENSES", "releases.json", "packages.json"])
     except SourceUnknown as exc:
         print(f"FAIL {exc}")
         return 2
@@ -247,12 +295,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     # The notice check reads the manifest, so it runs only once the package itself has passed.
     errs = validate.check_package(root, pkg) or check_notice(root, pkg) or check_versions.review_errors(root / pkg["path"], pkg["version"], pkg["path"], pkg["id"])
+    if not errs and pkg.get("status") != "candidate":
+        errs = check_release_text(root, pkg)
     if errs:
         for e in errs:
             print(f"FAIL {e}")
         return 1
     try:
-        added = release_files(root, pkg, repository, args.commit)
+        added = release_files(root, pkg, repository, args.commit, reg.get("common_contract"))
     except OSError as exc:
         print(f"FAIL cannot read the licence material: {exc}")
         return 1
@@ -282,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
             raise
         print(f"FAIL cannot write the checksum, so the ZIP was removed too: {type(exc).__name__}: {exc}")
         return 1
-    print(f"PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
+    print(f"{'DRY RUN ' if args.dry_run else ''}PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
     return 0
 
 

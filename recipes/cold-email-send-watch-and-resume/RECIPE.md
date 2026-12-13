@@ -31,14 +31,14 @@ From adopter feedback. Every number in this recipe is an example to replace with
 3. [agent] Set up each sender: the footer, with the opt-out route and the AI disclosure where the sender is AI-assisted, appears exactly once. Check it in a rendered test message.
 4. [agent] Set the schedule in the recipient's time zone: working days, daytime, a varied gap of several minutes between sends from one mailbox, and a daily cap well under the tool's limit.
 5. [agent, person decides] A named person approves the batch, the text and the sender list. One approval covers one batch.
-6. [agent] Send a small first part (for example a tenth), read the sent messages back, and hold the rest until its bounces are known.
+6. [agent] Send a small first part (for example a tenth), read the sent messages back, and hold the rest until its bounces are known. Approval does not freeze eligibility: the sending tool checks each message again at the moment it leaves, the rest of the batch, follow-ups and resumed messages included. It looks at the current suppression and block lists and at any reply received since the last look. A person found there gets nothing. If the tool cannot make that check, or the check fails or is out of date, hold everything that is queued and tell the owner.
 
 **What comes back**
 
 7. [agent] On a fixed cadence read every sender mailbox, spam folder included. Log the window covered ("from A to B"), so that a gap shows. A mailbox that cannot be read is NOT CHECKED, never "nothing new".
 8. [agent] Class each item: genuine reply, automated reply, traffic made by the tool's own warm-up network, delivery notice, opt-out, other. Unsure: treat it as genuine and pass it on. Never answer warm-up traffic.
 9. [agent] Count from the tool's raw data per message, not from its reply counter, which may include automated replies. A hard bounce is a permanent "no such address" failure (5.1.x). Log other permanent and all temporary failures, but do not count them as hard bounces.
-10. [agent] Suppress a hard bounce and an opt-out the same day, in the sending tool and the CRM. State each bounce rate with its denominator, per mailbox and per batch.
+10. [agent] On receipt of an opt-out or a hard bounce, first cancel everything still queued for that person, in every campaign. Then suppress the address in the sending tool and the CRM, the same day at the latest. State each bounce rate with its denominator, per mailbox and per batch.
 11. [agent] At the hard-bounce limit (for example 3 in 100), on any complaint, or on a mailbox warning, pause that mailbox and its batch at once.
 12. [agent, person decides] A person decides every restart, also when the tool paused by itself. The agent shows the cause, what was cleaned and the current hold notes.
 13. [agent] A genuine reply stops all automated messages to that person, before anyone answers. They start again only if a person says so.
@@ -48,7 +48,7 @@ From adopter feedback. Every number in this recipe is an example to replace with
 14. [agent] An out-of-office reply goes into the resume queue with its return date, not into the reply count. With no date, use the day the next step was due. If it says the person has left, stop; a named replacement is a new contact and starts at step 1.
 15. [agent] The first sending day after the return date plus one working day, check again: no genuine reply since, not suppressed or blocked, and the legal basis still holds.
 16. [agent, person decides] A person approves the resumes, singly or as a list. Resume inside the same campaign. Never delete and add again: that restarts at the first message.
-17. [agent] Read back: active, next send time set, same thread and text. Later, check that the next message really went out.
+17. [agent] A resumed message passes the same check as step 6 when it leaves; the approval in step 16 does not replace it. Read back: active, next send time set, same thread and text. Later, check that the next message really went out.
 
 ## Human touchpoints
 
@@ -56,7 +56,7 @@ A person approves each batch, each restart and each resume list, and answers eve
 
 ## Authority and limits
 
-**Authority, here:** none from this recipe. Exposure: messages to named people cannot be recalled, and a sender's reputation is slow to repair. Last point to stop: step 5 for a batch, step 16 for a resume. No price, offer or discount unless the owner has recorded a mandate for it. The disclosure is never removed to improve response.
+**Authority, here:** none from this recipe. Exposure: messages to named people cannot be recalled, and a sender's reputation is slow to repair. Last point to stop: the check at the moment each message leaves (step 6), after the approvals in steps 5 and 16. No price, offer or discount unless the owner has recorded a mandate for it. The disclosure is never removed to improve response.
 
 ## Chain
 
@@ -72,7 +72,7 @@ Each address carries its source and date. Return dates are quoted from the reply
 
 ## Preflight
 
-Legal basis and lists checked today; footer appears once; every mailbox connection works; the batch approval names this batch. The first resume ever is tried on an address you control.
+Legal basis and lists checked today; footer appears once; every mailbox connection works; the batch approval names this batch. The first resume ever is tried on an address you control. So is the check in step 6: that address opts out while a message is queued, and the message does not go. If it goes, the tool is not used.
 
 ## Timeout and stop
 
@@ -84,7 +84,7 @@ One ID per batch, and one queue row per person and absence. Compare the sent log
 
 ## Fallback
 
-Sending tool down: stop, and never switch to a personal mailbox. If the tool cannot resume, a person may write one message by hand, with automation for that person off first.
+Sending tool down: stop, and never switch to a personal mailbox. If the tool cannot resume, a person may write one message by hand, after the same check and with automation for that person off first.
 
 ## Approval before the effect, or standing mandate
 
@@ -96,7 +96,7 @@ The approver reads the list reasons and the rendered message, not a summary.
 
 ## Acceptance evidence
 
-Take one batch: its approval predates the first send; sent counts match the tool; every log window joins the next; each hard bounce and opt-out has a suppression on the same day; no automated message follows a genuine reply.
+Take one batch: its approval predates the first send; sent counts match the tool; every log window joins the next; each hard bounce and opt-out has a suppression on the same day; no automated message follows a genuine reply, an opt-out or a suppression, queued ones included.
 
 ## Evidence level
 

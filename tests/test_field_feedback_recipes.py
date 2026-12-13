@@ -69,6 +69,16 @@ class Safeguards(unittest.TestCase):
             self.assertTrue(step(n, number).startswith("[agent, person decides]"), number)
         self.assertIn("also when the tool paused by itself", step(n, 12))
 
+    def test_cold_email_is_checked_again_when_each_message_leaves(self):
+        n = "cold-email-send-watch-and-resume"
+        for words in ("at the moment it leaves", "the rest of the batch, follow-ups and resumed messages included",
+                      "any reply received since", "hold everything that is queued"):
+            self.assertIn(words, step(n, 6))
+        self.assertIn("cancel everything still queued for that person", step(n, 10))
+        self.assertIn("the same check as step 6", step(n, 17))
+        self.assertIn("the check at the moment each message leaves", text(n).split("**Authority, here:**")[1].split("\n## ")[0])
+        self.assertIn("opts out while a message is queued", text(n).split("## Preflight")[1].split("\n## ")[0])
+
     def test_review_loop(self):
         n = "drafter-reviewer-owner-loop"
         self.assertIn("never edits the work", step(n, 3))

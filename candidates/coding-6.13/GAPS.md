@@ -82,7 +82,7 @@ This candidate does not fill these. Unless a line says "Covered by", it makes no
 | FB-33 | Defects from customer experience have an intake and an acknowledgement | TESTING_AND_REVIEW.md, S8 | A defect sent with no acceptance test comes back naming that; a complete one gets a card link |
 | FB-34 | A heavy job runs outside the home folder | `CONTROL/scripts/heavy_run.py` | Test: its folder is elsewhere, private and gone at the end; a crash is still found |
 | FB-35 | Space inside a container VM is watched, cleaned up by whoever used it and given back to the host | OPERATIONS_ADDITIONS.md, Shared hosts | Test: the released disk watch reports the space a VM disk image really uses, not its nominal size. After a stack job, nothing with its label is left, and no image was removed |
-| FB-36 | A guard runs reviewed files only | OPERATIONS_ADDITIONS.md, Guards on a shared machine | Test: the command given reports a changed, missing or extra file, a link and a missing folder |
+| FB-36 | A guard runs from an installed copy of the reviewed commit | OPERATIONS_ADDITIONS.md, Guards on a shared machine | The agent settings call the installed copy, an agent's attempt to write there fails, and the copy has refused a fake |
 | FB-37 | A guard passes only when it stops a fresh session itself | OPERATIONS_ADDITIONS.md, Guards on a shared machine | With the guard switched off, the same trial is no longer recorded as a pass |
 | FB-38 | A pass names what ran | TESTING_AND_REVIEW.md, S9 | A report of "tests pass" over a full run that ended with exit 75 is sent back |
 | FB-39 | A wait for CI stops on an error | OPERATIONS_ADDITIONS.md, Shared hosts | A status command that answers 403 ends the wait on the first try |

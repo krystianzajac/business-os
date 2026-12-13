@@ -55,21 +55,7 @@ Joins `CONTROL/README.md`. A separate proposal says that every project keeps its
   | from a folder that cannot be told | block |
   | any call, read by a copy of the hook in another folder | block |
 
-- **The hook runs reviewed files only.** A hook that runs from a working checkout runs whatever someone left there. Install a copy of the reviewed commit, with every file that it loads (modules and settings too), in a folder that no agent can write to, and let the agent settings call it there. Start it so that it loads nothing from the current folder (`python3 -I`). When you install it, list its files; keep the list outside that folder, where no agent can write either:
-
-  ```sh
-  (cd "$HOOKS" && find . ! -type d -exec shasum -a 256 {} + | LC_ALL=C sort) > "$REVIEWED"
-  ```
-
-  The routine health check compares, and reports any output. A newer version is a reviewed change, never an automatic pull:
-
-  ```sh
-  test -s "$REVIEWED" && test -z "$(find "$HOOKS" -type l)" &&
-    test "$(cd "$HOOKS" && find . ! -type d -exec shasum -a 256 {} + | LC_ALL=C sort)" = "$(cat "$REVIEWED")" ||
-    { echo "REPORT: the guard's files are not the reviewed ones"; exit 1; }
-  ```
-
-  This shows the files at that moment, not that the hook ran, nor what the interpreter itself is. Until the installed hook has refused a fake there, record it as NOT CHECKED.
+- **The hook runs from an installed copy of the reviewed commit.** A hook that runs from a working checkout runs whatever someone left there. Install the copy, with every file that it loads (modules and settings too), in a folder that no agent can write to, and let the agent settings call it there. A newer version is a reviewed change, never an automatic pull. Until the installed hook has refused a fake there, record it as NOT CHECKED.
 - **A guard passes only when it stops a fresh session itself.** After each change, start a new session in the way the team really starts them and try one harmless fake. It passes only if the refusal names this guard. Any other refusal, such as the permission mode, another hook, a missing file or the model declining, proves nothing about it: record NOT CHECKED. Feeding the script by hand tests its rules, not that it is connected.
 - **Tell the others first.** Before a machine-wide hook is narrowed or removed, the owner of every other project there confirms that their own guard refuses a realistic fake.
 - **Keep proving it.** The project's routine health check feeds its own guard one fake secret and expects a refusal. Turning one exact allowance into a wildcard makes the guard's tests fail.

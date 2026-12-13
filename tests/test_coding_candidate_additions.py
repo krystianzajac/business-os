@@ -91,45 +91,10 @@ class SharedGuard(unittest.TestCase):
         for words in ("a new session", "names this guard", "Any other refusal", "NOT CHECKED"):
             self.assertIn(words, self.part())
 
-    def test_the_hook_check_accepts_only_the_reviewed_files(self):
-        record, check = re.findall(r"```sh\n(  .*?)  ```", self.part(), re.S)
-        with tempfile.TemporaryDirectory() as top:
-            hooks, listed = Path(top) / "hooks", Path(top) / "reviewed.txt"
-            (hooks / "lib").mkdir(parents=True)
-            (hooks / "guard.py").write_text("one\n", encoding="utf-8")
-            (hooks / "lib" / "rules.py").write_text("two\n", encoding="utf-8")
-
-            def run(block, folder=hooks, reviewed=listed):
-                return subprocess.run(["/bin/sh", "-c", block], capture_output=True, text=True,
-                                      env={"PATH": os.environ["PATH"], "HOOKS": str(folder), "REVIEWED": str(reviewed)})
-
-            def accepted(**where):
-                r = run(check, **where)
-                self.assertEqual(r.returncode == 0, "REPORT" not in r.stdout, r)
-                return r.returncode == 0
-            self.assertFalse(accepted(), "no reviewed list")
-            self.assertEqual(run(record).returncode, 0)
-            self.assertTrue(accepted())
-            for name, text in (("guard.py", "edited\n"), ("lib/rules.py", "edited\n"), (".gitignore", "cache/\n"), ("lib/extra.py", "x\n")):
-                path = hooks / name
-                before = path.read_bytes() if path.exists() else None
-                path.write_text(text, encoding="utf-8")
-                self.assertFalse(accepted(), name)
-                path.unlink()
-                self.assertEqual(accepted(), before is None, name)          # a missing file is reported too
-                if before is not None:
-                    path.write_bytes(before)
-            (hooks / "linked").symlink_to(top)
-            self.assertFalse(accepted(), "a link leads to files nobody listed")
-            (hooks / "linked").unlink()
-            self.assertTrue(accepted())
-            self.assertFalse(accepted(folder=Path(top) / "missing"))
-            (Path(top) / "empty.txt").touch()
-            self.assertFalse(accepted(folder=Path(top) / "missing", reviewed=Path(top) / "empty.txt"), "nothing equals nothing")
-
-    def test_the_hook_check_says_what_it_cannot_show(self):
-        for words in ("no agent can write to", "every file that it loads", "at that moment", "not that the hook ran"):
+    def test_the_hook_runs_an_installed_copy_and_claims_nothing_more(self):
+        for words in ("an installed copy of the reviewed commit", "no agent can write to", "record it as NOT CHECKED"):
             self.assertIn(words, self.part())
+        self.assertNotIn("```", self.part())
 
 
 class ContainerCleanUp(unittest.TestCase):

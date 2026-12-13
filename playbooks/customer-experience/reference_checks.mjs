@@ -96,6 +96,17 @@ function runPolicyModel(){
   const oneOwner=ws=>ws.every(w=>w.owners.length===1);
   assert(oneOwner([{owners:["delivery"]},{owners:["cx"]}]),"M54 XFI-07 one accountable owner per work package");
   assert(!oneOwner([{owners:["cx","delivery"]}]),"M55 XFI-07 duplicate installation ownership rejected");
+  // R10 and R11: synthetic facts for the new templates' stop conditions.
+  const people=(perHour,minutes,occupancy)=>[perHour,minutes,occupancy].every(Number.isFinite)&&perHour>=0&&minutes>0&&occupancy>0&&occupancy<=1?Math.ceil(perHour*minutes/60/occupancy-1e-9):null;
+  const promiseLevel=s=>s.needed!==null&&s.availableOnLeaveDay>=s.needed&&s.dependenciesAgreed===true&&s.contractingApproval===true;
+  assert(people(8,12,0.8)===2&&people(8,12,0)===null,"M56 R10 peak workload floor, invalid input is unknown");
+  assert(!promiseLevel({needed:2,availableOnLeaveDay:1,dependenciesAgreed:true,contractingApproval:true}),"M57 R10 no promise without cover on a leave day");
+  assert(promiseLevel({needed:2,availableOnLeaveDay:2,dependenciesAgreed:true,contractingApproval:true})&&!promiseLevel({needed:null,availableOnLeaveDay:9,dependenciesAgreed:true,contractingApproval:true}),"M58 R10 promise needs known workload and approval");
+  const notice=n=>["legal","gtm","finance","fixedPriceExcluded","leaveRouteShown"].every(k=>n[k]===true);
+  const n0={legal:true,gtm:true,finance:true,fixedPriceExcluded:true,leaveRouteShown:true};
+  assert(notice(n0)&&Object.keys(n0).every(k=>!notice({...n0,[k]:undefined})),"M59 R11 change notice held while any approval or check is missing");
+  const reviewerOk=r=>!!r.reviewer&&r.reviewer!==r.handler&&r.reviewerType==="person";
+  assert(reviewerOk({reviewer:"a",handler:"b",reviewerType:"person"})&&!reviewerOk({reviewer:"a",handler:"a",reviewerType:"person"})&&!reviewerOk({reviewer:"x",handler:"b",reviewerType:"agent"}),"M60 R10 final quality score by a person who did not handle the case");
   return passed;
 }
 function verifyPackage(){
@@ -118,14 +129,14 @@ function verifyPackage(){
   if(hash!==manifest.files[name])throw Error('checksum '+name);
  }
  const profile=JSON.parse(fs.readFileSync(path.join(root,'PROFILE.template.json'),'utf8'));
- if(Object.keys(profile.routes).length!==9||Object.values(profile.routes).some(r=>r.external_writes!==false||r.mode!=='DISABLED/SHADOW'||r.autonomy!=='L0'||r.authority_ref!==null)||profile.host_reboot||profile.remote_command_allowlist.length||profile.coverage.verified)throw Error('unsafe defaults');
+ if(Object.keys(profile.routes).length!==11||Object.values(profile.routes).some(r=>r.external_writes!==false||r.mode!=='DISABLED/SHADOW'||r.autonomy!=='L0'||r.authority_ref!==null)||profile.host_reboot||profile.remote_command_allowlist.length||profile.coverage.verified)throw Error('unsafe defaults');
  // Practitioner layer: every route names its templates, every link resolves, every template is used and complete.
- const routes=fs.readFileSync(path.join(root,'ROUTES.md'),'utf8').split(/^## /m).filter(b=>/^R\d /.test(b));
- if(routes.length!==9)throw Error('expected routes R1 to R9');
+ const routes=fs.readFileSync(path.join(root,'ROUTES.md'),'utf8').split(/^## /m).filter(b=>/^R\d+ /.test(b));
+ if(routes.length!==11)throw Error('expected routes R1 to R11');
  const linked=new Set();
  for(const b of routes){
   const line=b.split('\n').find(l=>l.startsWith('Templates:'));
-  if(!line)throw Error('route without Templates line: '+b.slice(0,2));
+  if(!line)throw Error('route without Templates line: '+b.split(' ')[0]);
   for(const m of line.matchAll(/\]\((templates\/[A-Z0-9_]+\.md)\)/g)){if(!files.includes(m[1]))throw Error('broken template link '+m[1]);linked.add(m[1]);}
  }
  const sections=['Purpose','When to use (and when not)','Inputs and evidence','Template','How an agent runs it','Quality checklist','Worked example','Common mistakes'];

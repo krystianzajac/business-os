@@ -16,6 +16,11 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Can we refund, credit or replace this, and who decides? | [Refund, credit and replacement decision table](REMEDY_DECISION_TABLE.md) | Terms; billing; Finance; remedy register | R7 (with R6) |
 | Something is down: what do we tell customers? | [Incident customer communication templates](INCIDENT_CUSTOMER_COMMUNICATIONS.md) | Severity matrix; incident record; essential-notice authority | R4 |
 | Ask customers how we are doing, and act on the answers | [NPS and CSAT programme](NPS_AND_CSAT_PROGRAMME.md) | Contact policy; case closure data | R8 (with R9) |
+| Open a phone line, chat or community, or check the channels we have | [Support channel set-up and review](SUPPORT_CHANNEL_SETUP.md) | Case volumes, roster, channel owner | R10 (with R1) |
+| How good is our support? Prepare the monthly report or the weekly triage | [Service quality and reporting](SERVICE_QUALITY_AND_REPORTING.md) | Case data, privacy purpose, named reviewer | R10 |
+| Can we promise this service level? | [Service quality and reporting](SERVICE_QUALITY_AND_REPORTING.md) section 2 | Achieved times at peak, roster | R10 |
+| Get support ready for a launch or release | [Launch and release readiness](LAUNCH_AND_RELEASE_READINESS.md) | Brief, test version, approved claims | R10 (with R8) |
+| Change terms or prices, handle a renewal, a damage claim or a trade account | [Customer terms and changes](CUSTOMER_TERMS_AND_CHANGES.md) | Current terms, Legal's notice rules | R11 |
 | Write a help article | [Knowledge base article](KNOWLEDGE_BASE_ARTICLE.md) | Tested evidence; product version | R8 (with R1, R2) |
 
 ## How to use a template
@@ -35,8 +40,12 @@ Every template has the same sections: purpose; when to use (and when not); input
 | [Incident customer communication templates](INCIDENT_CUSTOMER_COMMUNICATIONS.md) | R4 | Status page and email updates by stage, evidence log for each claim | Severity matrix, incident record, essential-notice authority |
 | [NPS and CSAT programme](NPS_AND_CSAT_PROGRAMME.md) | R8 (with R9) | Survey design, cadence, close-the-loop queue, theme report | Contact policy, case closure data |
 | [Knowledge base article](KNOWLEDGE_BASE_ARTICLE.md) | R8 (with R1, R2) | Version-scoped, reviewed, expiring article | Tested evidence, product version |
+| [Support channel set-up and review](SUPPORT_CHANNEL_SETUP.md) | R10 (with R1) | Tested channel register, scripts, community rules | Roster, IT, Legal on recording |
+| [Service quality and reporting](SERVICE_QUALITY_AND_REPORTING.md) | R10 | Deliverability check, quality sample, triage meeting, monthly page | Case data, Finance cost, privacy approval |
+| [Launch and release readiness](LAUNCH_AND_RELEASE_READINESS.md) | R10 (with R8) | Trained support, approved help, recorded impact view | Product brief, test version, approved claims |
+| [Customer terms and changes](CUSTOMER_TERMS_AND_CHANGES.md) | R11 (with R7) | Terms register, acceptance proof, notices, claim record, account decision | Legal, GTM, Finance |
 
-Suggested order for a new business: severity and escalation matrix, support macro library, knowledge base article, complaint and service recovery, remedy decision table, incident communications, onboarding plan, health score, then the NPS and CSAT programme once closure and contact data are reliable.
+Suggested order for a new business: support channel set-up and customer terms first, then severity and escalation matrix, support macro library, knowledge base article, complaint and service recovery, remedy decision table, incident communications, onboarding plan, health score, then service quality and reporting, launch readiness with the next release, and the NPS and CSAT programme once closure and contact data are reliable.
 
 ## The worked example company (fictional)
 

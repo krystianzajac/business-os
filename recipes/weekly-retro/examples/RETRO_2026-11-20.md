@@ -4,6 +4,7 @@
 
 - Playbook and version: Operations v1.0 candidate
 - Held by: agent:fernhill-ops-lead
+- Playbook metric: orders delivered in full by the date first promised: 17 of 20
 - Previous retro: none: first retro
 
 ## Where we looked

@@ -2,7 +2,7 @@
 
 ## Weekly retro adopted, 13 December 2026
 
-MASTER_PLAYBOOK.md gains one line that pins the shared core module `core/WEEKLY_RETRO.md` (SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), links the shared recipe `weekly-retro` and names this function's typical failure sources. It adds one weekly duty. The common architecture v0.2 candidate pin, every route, gate, authority, template and check are unchanged: only MASTER_PLAYBOOK.md, this change log and the manifest. Still a candidate.
+MASTER_PLAYBOOK.md gains a short section that pins the shared core module `core/WEEKLY_RETRO.md` (SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), links the shared recipe `weekly-retro` and names this function's failure signals and one metric. It adds one weekly duty. The common architecture v0.2 candidate pin, every route, gate, authority, template and check are unchanged: only MASTER_PLAYBOOK.md, this change log and the manifest. Still a candidate.
 
 ## Shared recipe linked, 7 December 2026
 

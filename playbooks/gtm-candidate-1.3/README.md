@@ -28,6 +28,15 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Work with referrers, resellers or partners | [Partner programme](templates/PARTNER_PROGRAMME.md) | ICP, pricing, Finance unit economics model | partner; partnerships |
 | Why do we win or lose deals? | [Win/loss interview guide](templates/WIN_LOSS_INTERVIEW_GUIDE.md) | Sales playbook, CRM deal data | market-research; research-strategy |
 
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
+
+- **Failure signals:** claims published without evidence; follow-ups not sent on time; contact with someone who opted out; results reported from the wrong baseline; copy the owner had to correct.
+- **Metric:** published items corrected or withdrawn afterwards, out of the items published that week.
+
+At release this section moves into `OPERATIONS/QUALITY_AND_LEARNING.md`. Released GTM v1.2 is unchanged and does not have it.
+
 ## Minimum reading for a drafting task
 
 Read the template itself, plus the released GTM rules it cites, not the whole playbook: CORE_RULES.md (rules 7, 9 and 16 cover approval, truth and handoffs) and the one `ROUTES/` file for the task. The worked example at the end of each template is optional reading: it shows a draft that passes the template's own checklist, so copy its patterns, not its figures. Drafting is internal work (T0). Read `OPERATIONS/AUTHORITY.md`, `SECURITY/` and `TEMPLATES/RECORDS.md` before anything is used, sent or published.

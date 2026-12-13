@@ -70,6 +70,9 @@ def parse(text: str) -> tuple[dict, list[str]]:
             errs.append(f"'{name}' is missing")
         elif name == "Held by":
             retro["lead"] = m.group(1).strip()
+    m = re.search(r"^- Playbook metric:(.*)$", text, re.M)
+    if not m or blank(m.group(1)) or not re.search(r"\d", m.group(1)):
+        errs.append("'Playbook metric' has no figure for this week")
     for name, columns in TABLES.items():
         parts = re.findall(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
         if len(parts) != 1:

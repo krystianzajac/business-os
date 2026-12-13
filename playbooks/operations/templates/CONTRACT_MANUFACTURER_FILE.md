@@ -146,11 +146,11 @@ Every quarter, list returns where Quality found a manufacturing cause and no cla
 
 *Fictional example; Fernhill, its supplier and all details are invented.*
 
-Fernhill owns one mould for the Field Kit case, held by accessory supplier SUP-022. The agent finds the purchase invoice but no contract line on who owns the mould, so it marks the point Unknown and asks Legal. The pre-run check finds that the box label still shows the old revision. The Head of Product stops the print order and approves a new label. After the run, 12 of 400 cases fail the hinge test: first-pass yield is 388 / 400 = 97%, and the hinge goes to the top of the most-failed list. Quality finds a moulding fault. The agent drafts a claim for 12 cases, and the finance and operations manager sends it.
+Fernhill owns one mould for the Field Kit case, held by accessory supplier SUP-022. The agent finds the purchase invoice but no contract line on who owns the mould, so it marks the point Unknown and asks Legal. The pre-run check fails on two rows: mould ownership is Unknown, and the box label still shows the old revision. The run stays on hold. The Head of Product approves a new label. The supplier signs a contract addition, dated 12 October 2026, that says Fernhill owns the mould, and Legal confirms it. Every row now passes, and the accountable owner approves the run on 14 October. After the run, 12 of 400 cases fail the hinge test: first-pass yield is 388 / 400 = 97%, and the hinge goes to the top of the most-failed list. Quality finds a moulding fault. The agent drafts a claim for 12 cases, and the finance and operations manager sends it.
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|
-| 1 | Get mould ownership written into the contract | CEO, with Legal | A safe move to another maker | OPEN |
+| 1 | Get mould ownership written into the contract (signed 12 October 2026) | CEO, with Legal | The run, and a safe move to another maker | DONE |
 | 2 | Obtain moulding settings for the data pack | Finance and operations manager | The exit test | OPEN |
 
 ## Common mistakes

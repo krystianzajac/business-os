@@ -40,7 +40,7 @@ Do not use it for stock for sale, for computers and phones, or to set a calibrat
 | J | Warranty end, insured? | |
 | K | Spares held, repair contact | |
 
-Status formula, with next due in H and a required-check result in G: `=IF(G2="","OVERDUE",IF(H2<TODAY(),"OVERDUE",IF(H2<=TODAY()+30,"DUE","OK")))`. OUT OF USE is set by a person and overrides it. Where an item needs several checks, give each its own row.
+Status formula, with next due in H and a required-check result in G: `=IF(OR(G2="",G2="Unknown",NOT(ISNUMBER(H2))),"OVERDUE",IF(H2<TODAY(),"OVERDUE",IF(H2<=TODAY()+30,"DUE","OK")))`. A missing or Unknown last check, or a next due that is not a real date, shows OVERDUE. OUT OF USE is set by a person and overrides it. Where an item needs several checks, give each its own row.
 
 ### 2. Maintenance plan (next 12 months)
 

@@ -34,7 +34,9 @@ Do not use it as legal advice, to replace a competent person's assessment, or fo
 | Policy reference, approver, review date, where staff read it | |
 | Review cycle for assessments, and for the whole file (at least yearly) | |
 | Who reports to the regulator and insurer, and the deadline the adviser confirmed | |
-| Who may stop work (default: anyone who sees danger) | |
+| Who may stop work at each site: site policy reference, and the competent person who owns it | |
+
+In an emergency, people get safe and call the emergency services first. Nothing in this file limits a right to stop work that people already have by law, contract or site rules. While the stop-work row is empty, those rights apply, and the gap goes to the competent person at once.
 
 ### 2. Premises check (before occupation, then yearly)
 

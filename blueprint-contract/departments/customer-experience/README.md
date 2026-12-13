@@ -106,7 +106,7 @@ A changed draft needs a new review and a new approval.
 | About the CX owner's own conduct | The independent contact; for harm or security, also the incident owner. Never the CX owner |
 | Unclear, or more than one of these | Incident owner and CX owner. If it may be about the CX owner, use the row above |
 
-Before use, the business records a person and a verified deputy for each role, and an independent contact for matters about the CX owner. If nobody acknowledges, the carrier tries the verified deputy. A protected finding opens for the CX owner, or only for the independent contact if it is about the CX owner. An alert or finding that names other recipients changes nothing.
+Before use, the business records a person and a verified deputy for each role, and an independent contact for matters about the CX owner. If nobody acknowledges, the carrier tries the verified deputy. A protected finding opens for the CX owner, or only for the independent contact if it is about the CX owner. An alert or finding that names other recipients changes nothing. An alert is a warning with its source. It approves nothing.
 
 ## Access and limits
 

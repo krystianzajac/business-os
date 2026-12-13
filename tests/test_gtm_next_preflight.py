@@ -1,4 +1,4 @@
-"""The GTM 1.4 preflight: each case is a plan with one thing left out, and must be refused.
+"""The GTM 2.0 preflight: each case is a plan with one thing left out, and must be refused.
 
 Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_preflight.py'
 """

@@ -1,4 +1,4 @@
-# What GTM v1.4.0 still lacks
+# GTM v2.1.0-rc.1: what v2.0.0 still lacks
 
 **A work list, not a release.** It changes nothing in the released playbook and grants no authority. The gaps come from two private analyses and from adopters, restated in general terms.
 
@@ -14,13 +14,13 @@
 | Award and certification marks are not cleared again after a rebrand | BRAND_BOOK | Permission date per mark |
 | One duty per rule, with its reason and its check; text shared by role cards lives once | CORE_RULES, role cards | No duty is lost: each old one maps to a new rule |
 | A candidate template is pinned again only after someone who did not write it has read the change; otherwise the pin is labelled unreviewed | Candidate README, release notes | A new pin with neither a reviewer nor the label is refused |
-| v1.4.0 says that independent review stays mandatory for a small firm. It does not yet say how such a firm meets each of the other adoption steps | START_HERE | A two-person firm can name how it meets each step |
+| v2.0.0 says that independent review stays mandatory for a small firm. It does not yet say how such a firm meets each of the other adoption steps | START_HERE | A two-person firm can name how it meets each step |
 
 ## For the owner to decide
 
-v1.4.0 holds each of these: nothing in it happens until the owner has decided.
+v2.0.0 holds each of these: nothing in it happens until the owner has decided.
 
-| Decision | Held in v1.4.0 |
+| Decision | Held in v2.0.0 |
 |---|---|
 | Discount band, who approves above it, and what counts as fair value in return | SALES_METHODS, quotes and discounts |
 | Grounds for declining a prospect | SALES_METHODS, enquiry to agreement |

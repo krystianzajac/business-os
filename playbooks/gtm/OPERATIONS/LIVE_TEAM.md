@@ -1,6 +1,6 @@
 # Running a live team: what must not quietly lapse
 
-**Added in GTM v1.4.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
+**Added in GTM v2.0.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
 A written rule lapses when nothing notices. Export the team's board once a day and run, from the playbook folder, `python3 VALIDATION/check_board.py BOARD.json YYYY-MM-DD`, with today's date in UTC. [The check](../VALIDATION/check_board.py) prints one line for each thing to act on.
 

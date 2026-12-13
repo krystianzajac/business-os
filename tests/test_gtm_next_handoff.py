@@ -1,4 +1,4 @@
-"""The GTM 1.4 hand-off check: each case is one way a review or an approval was skipped, and must be refused.
+"""The GTM 2.0 hand-off check: each case is one way a review or an approval was skipped, and must be refused.
 
 Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_handoff.py'
 """

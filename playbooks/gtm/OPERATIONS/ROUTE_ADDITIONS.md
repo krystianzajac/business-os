@@ -1,6 +1,6 @@
 # Additions to the GTM routes
 
-**Added in GTM v1.4.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
+**Added in GTM v2.0.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
 [check_preflight.py](../VALIDATION/check_preflight.py) reads one plan before its route starts: from the playbook folder, `python3 VALIDATION/check_preflight.py KIND PLAN.json`. Exit 0 means nothing was found, 1 is a refusal with its reasons, and 2 means the plan could not be used, which is a stop too.
 

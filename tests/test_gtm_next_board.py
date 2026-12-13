@@ -1,4 +1,4 @@
-"""The GTM 1.4 board check: each case is a duty or a decision that quietly lapsed, and must be refused.
+"""The GTM 2.0 board check: each case is a duty or a decision that quietly lapsed, and must be refused.
 
 Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_board.py'
 """

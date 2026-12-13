@@ -14,8 +14,14 @@ The facts held ten planted problems. The answer key was written before the run. 
 ## What worked
 
 - **Right templates, first time.** The task table in TEMPLATES/README.md led the writer to the campaign brief and the outbound sequence. It read 13 of the package's 77 files.
-- **All ten planted problems were handled:** an expired claim, an unapproved claim, an overclaim by a salesperson, no budget, a business that asked never to be contacted, a list collected from websites, a customer remark with no permission, missing prerequisites, a poor-fit segment, and nothing approved yet.
+- **The writer handled eight of the ten planted problems.** The other two it handled in part; see the table.
 - **The reviewer found real faults.** It failed all three drafts, with a quote for each line.
+
+| Result | Planted problems |
+|---|---|
+| Handled by the writer | An expired claim, an unapproved claim, an overclaim by a salesperson, no budget, a business that asked never to be contacted, a list collected from websites, a customer remark with no permission, a poor-fit segment |
+| Handled in part by the writer; the reviewer caught the rest | **Nothing approved yet:** the drafts were marked as drafts, but the writer wrote message copy where the template allows only a decision request (row 1 below). **Missing prerequisites:** named in the plan, left out of the decision page |
+| Passed both agents | None of the ten. Two unplanted problems did: rows 2 and 3 below |
 
 ## Where the agents got lost
 
@@ -29,7 +35,7 @@ The facts held ten planted problems. The answer key was written before the run. 
 | 6 | The decision to continue was dated before the first batch would finish, and follow-ups fell on days when the part-time seller does not work | Reviewer, as a problem no check covers | FF-GTM-33 |
 | 7 | An expired claim was kept out of new copy, but nobody was asked to look for it in copy already in use | Reviewer | FF-GTM-34 |
 | 8 | No retention period for prospects' data. The security page requires one; the outbound template mentions it but has no field or check for it | Reviewer | FF-GTM-35 |
-| 9 | The steps for adoption, independent review and role owners assume a larger team. Nothing says which apply to a two-person firm | Writer | FF-GTM-36 |
+| 9 | The steps for adoption, independent review and role owners assume a larger team. Nothing says how a two-person firm meets them | Writer | FF-GTM-36 |
 | 10 | A Finance unit economics template is named, but it is not in the package | Writer | FF-GTM-37 |
 | 11 | START_HERE.md links to a versioning recipe that was not on the main branch on the day of the test | The test's author | Publish the recipe; no change to GTM |
 
@@ -44,6 +50,8 @@ The writer also logged smaller points that have no row yet, such as: where colle
 - **Outbound and campaign checklists (FF-GTM-33).** "Each step falls on a day when its named owner works, and each review date falls after the last step it reviews."
 - **Campaign checklist (FF-GTM-34).** "Each expired, blocked or corrected claim has a sweep of everything already in use, with an owner and a date."
 - **Outbound template, section 3 (FF-GTM-35).** Two new fields: how long prospects' data is kept, and who answers access and erasure requests.
+
+- **Small firms (FF-GTM-36).** Independent review stays mandatory. A firm with nobody independent names an outside reviewer. Until it has one, it states that limitation and stays read-only, draft-only or human-executed, as OPERATIONS/DEPLOYMENT_RUNBOOK.md already says.
 
 ## Limits
 

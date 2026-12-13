@@ -14,7 +14,8 @@ from pathlib import Path
 
 DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "departments"
 TOOL = DEPARTMENTS.parent / "tools" / "handover.py"  # it comes with another change; until then its documented rule is used
-OWNERS = {"finance": ("finance-owner",), "it-cybersecurity": ("security-owner", "incident-commander")}
+OWNERS = {"finance": ("finance-owner",), "it-cybersecurity": ("security-owner", "incident-commander"),
+          "quality-management": ("quality-owner", "quality-deputy"), "legal-compliance": ("legal-owner", "legal-backup")}
 
 
 def section(text: str, heading: str) -> str:

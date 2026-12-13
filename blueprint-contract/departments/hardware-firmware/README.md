@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft. Both files pass the contract's validator. Nothing is deployed, and no agent test below has been run. |
+| Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
 | Playbook | [Hardware and firmware](../../../playbooks/hardware-firmware/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [hardware-engineer](hardware-engineer.blueprint.json), [hardware-reviewer](hardware-reviewer.blueprint.json) |
 
@@ -35,7 +35,7 @@
 | Any other device | Owner decides; a person flashes | PASS on all eight hardware-in-the-loop checks for every supported revision; signed image; unused, unexpired authorisation for that target, image and revision |
 | Over-the-air stage | Owner decides on the plan; a person starts each stage | All of the above, staffed cover and a stop rule fixed beforehand |
 
-Neither agent can flash, sign or update, so an agent's mistake cannot reach a device through these files. The gate must be enforced by the rig tool and the release tool, outside the model. Those tools are not part of this draft.
+Neither agent can flash, sign or update, so an agent's mistake cannot reach a device through these files. The gate must be enforced by the rig tool and the release tool, outside the model. **Known limit: those two tools do not exist yet, so the flash gate cannot be enforced.** Until they do, no real device may be flashed or updated on the strength of these files.
 
 **Narrower than the playbook on purpose.** The playbook lets agents flash registered rig boards. Here a person starts each job. A later, separate executor Blueprint can do it for rig boards only, once the rig tool has passed its refusal tests.
 

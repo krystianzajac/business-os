@@ -32,11 +32,12 @@ Do not use it for one-to-ones or personal matters (People), or to replace a shor
 | Chair, note-taker, people needed (role) | |
 | Date, length, place or link, access needs, time zones | |
 | Recording or AI notes: everyone told and allowed? | |
+| Who may cancel or move it (role) | |
 
 | Minutes | Topic as a question | Owner | Paper | Decision needed |
 |---|---|---|---|---|
 
-No purpose or no owner: cancel.
+No purpose or no owner: the agent proposes to cancel or move it. The person named in the agenda decides; if nobody is named, the person who called the meeting. A board, shareholder or other formal meeting stays as called until Legal has checked the notice rules and the person whom the articles allow has decided.
 
 ### 2. Minutes
 
@@ -89,14 +90,14 @@ For each: decisions made, hours spent (`=people*hours*times`), actions done on t
 ## How an agent runs it
 
 1. Draft the agenda from the decision queue and open actions. Suggest a message instead where no decision is needed.
-2. **If prerequisites are missing.** With no purpose, chair or paper, ask the owner and propose to cancel or move. Unknown notice or quorum goes to Legal in section 6.
+2. **If prerequisites are missing.** With no purpose, chair or paper, propose to cancel or move it to the person who may decide that (section 1). For a formal meeting, ask Legal first. Unknown notice or quorum goes to Legal in section 6.
 3. Take notes only if allowed. Write decisions in the words used and mark anything unclear as a question.
 4. Show draft actions on screen before the end. Record acceptance.
 5. Send approved minutes to the people present; add actions to the board; chase before the due date.
 
 **What the agent may do alone.** Draft, remind, calculate, create agreed tasks.
 
-**What the agent may not do alone.** Record without agreement, decide, vote, approve minutes, give formal notice, or assign work nobody accepted.
+**What the agent may not do alone.** Record without agreement, decide, vote, cancel or move a meeting, approve minutes, give formal notice, or assign work nobody accepted.
 
 ## Quality checklist
 

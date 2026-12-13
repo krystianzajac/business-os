@@ -1,5 +1,7 @@
 # Changelog
 
+Review correction, 13 December 2026: in the meetings template an agent only proposes to cancel or move a meeting. A named person decides, and a formal meeting also needs Legal's notice check and the person whom the articles allow. One agenda field and case X34 added.
+
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
 
 Gaps filled from two private gap analyses, 13 December 2026. New route E11 (sustainability review). Four new templates: meetings and minutes, monthly function report, sustainability review, founder diary and brief. E05 links the shared recipe `kpi-dashboard-and-review` and E10 links `ai-opportunity-review`. One inert route in CONFIG.example.json, synthetic cases X30 to X33, acceptance cases A16 to A18 (not run). E06 now matches People: only a human appoints anyone, human or agent, to an accountable role, and an agent lead may only propose (X19 tests it). Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.

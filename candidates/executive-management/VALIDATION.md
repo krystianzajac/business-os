@@ -2,7 +2,7 @@
 
 ## What was tested (author-run, 2026-11-28)
 - PACKAGE: file inventory, `CONFIG.example.json` parses with all routes disabled and `external_actions_enabled: false`; Unicode scan for U+2013 and U+2014 (none); SHA-256 manifest verified with `shasum -a 256 -c MANIFEST.sha256`; common contract pin hash checked against revision 2026-11-28. No clean ZIP extraction test; no CI run.
-- POLICY_MODEL: `node policy_model.js` -> 33/33 PASS (Node, no network, no file writes). A mutation check (removing six core rules one at a time) made at least one case fail each time. The model is serial and in-memory; fixtures are booleans and strings, not authenticated sources.
+- POLICY_MODEL: `node policy_model.js` -> 34/34 PASS (Node, no network, no file writes). A mutation check (removing six core rules one at a time) made at least one case fail each time. The model is serial and in-memory; fixtures are booleans and strings, not authenticated sources.
 
 ## What was not tested
 AGENT_ACCEPTANCE and LIVE_INTEGRATION: none executed. Not modelled: concurrency, real authentication or signatures, actual board write scope, scheduler behaviour, decision queue delivery, interruption measurement, scorecard calculation, multi-entity delegation detail, wake-mode detection.

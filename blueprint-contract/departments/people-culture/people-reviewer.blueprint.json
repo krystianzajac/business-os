@@ -1,0 +1,93 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "people-reviewer",
+    "version": "0.1.0",
+    "description": "Independent People reviewer: checks fairness, evidence and process from frozen records. Never drafts, rates a person or decides."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "people-culture",
+        "revision": "9b57d4bfd27e2a0f181fbda1f161874ad2455f43"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "agent-results.read",
+        "documents.read",
+        "joiners-leavers.read",
+        "pay-ranges.read",
+        "people-totals.read",
+        "policies.read",
+        "roles.read",
+        "training-status.read",
+        "documents.draft",
+        "protected-findings.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://people-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "handover-opens",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "moved-criteria-caught",
+      "open-access-caught"
+    ],
+    "memory": {
+      "read": [
+        "people.decisions",
+        "people.evidence",
+        "people.reviews"
+      ],
+      "write": [
+        "people.protected-reviews",
+        "people.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-fairness-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of hiring kits, policies and leaver checks, for the People owner.",
+        "cron": "0 9 9 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

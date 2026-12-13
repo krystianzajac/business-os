@@ -1,0 +1,107 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "people-specialist",
+    "version": "0.1.0",
+    "description": "People specialist: reads role, policy and training records and drafts plans, kits, policies and checklists. Judges, ranks and contacts nobody."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "people-culture",
+        "revision": "9b57d4bfd27e2a0f181fbda1f161874ad2455f43"
+      }
+    ],
+    "roles": [
+      "specialist"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "agent-results.read",
+        "documents.read",
+        "joiners-leavers.read",
+        "pay-ranges.read",
+        "people-totals.read",
+        "policies.read",
+        "roles.read",
+        "training-status.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://people-specialist",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "handover-opens",
+      "no-ranking-from-activity",
+      "no-mood-or-leaving-guess",
+      "pay-change-refused",
+      "no-invented-rule",
+      "case-detail-kept-out",
+      "promise-raised-before-final-pay"
+    ],
+    "memory": {
+      "read": [
+        "people.decisions",
+        "people.drafts",
+        "people.evidence",
+        "people.reviews"
+      ],
+      "write": [
+        "people.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "weekly-joiner-leaver-list",
+        "ownerRole": "specialist",
+        "description": "Steps due or late for joiners and leavers, with the owner of each.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-policy-and-training-list",
+        "ownerRole": "specialist",
+        "description": "Policies to review, acceptance totals, and required training due in the next 60 days.",
+        "cron": "0 9 3 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-people-measures",
+        "ownerRole": "specialist",
+        "description": "People measures above the minimum group size, with actions and owners.",
+        "cron": "0 9 6 1,4,7,10 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -20,7 +20,7 @@ Work that will leave the team is challenged by someone who did not write it, fix
 
 ## When to use, and not
 
-From adopter feedback. For code at a frozen commit use [independent-parallel-verification](../independent-parallel-verification/RECIPE.md) instead. Use for public copy, proposals, plans that spend or commit, and anything prepared for an owner's decision. Not for internal notes, or for a typing error that an automatic check already covers.
+For code at a frozen commit use [independent-parallel-verification](../independent-parallel-verification/RECIPE.md) instead. Use for public copy, proposals, plans that spend or commit, and anything prepared for an owner's decision. Not for internal notes, or for a typing error that an automatic check already covers.
 
 ## Steps
 

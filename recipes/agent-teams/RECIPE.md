@@ -59,7 +59,7 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 
 ## Shared channels
 
-For any agent connected to a busy shared room (a team chat, a group thread, a shared inbox's chat view). A message an agent can see is not a request to it. From adopter feedback.
+For any agent connected to a busy shared room (a team chat, a group thread, a shared inbox's chat view). A message an agent can see is not a request to it.
 
 1. **Observation is not instruction:** before any session is touched, each event is classified as a direct request, a mention, an approval, a correction, an observation or noise. Only the first four can become a turn, and only where the surface's policy names them. An observation may go to a separate context store if the policy allows, and only from an authenticated, authorised sender and channel on a surface the policy names, with declared metadata; anything else is silence with nothing kept; it never steers, interrupts or queues anything in a live session, and starts no typing indicator.
 2. **Silence is decided before the model:** when the policy says no reply, the event is dropped before any model call, with a typed silent outcome and a reason in the operator log. Never ask the model to answer with a no-reply token: that still spends a call, shows the event to tools and failure handlers, and can leak wrapper text.

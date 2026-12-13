@@ -97,4 +97,4 @@ SPECIFIED.
 
 ## Origin
 
-Adopter feedback, 7 December 2026. Changed here: "verified" renamed "read back"; pinned to common architecture v0.2; example amounts replaced with invented ones.
+First published 7 December 2026, pinned to common architecture v0.2. The label is "read back", not "verified", and the example amounts are invented.

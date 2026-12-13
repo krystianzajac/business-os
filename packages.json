@@ -121,7 +121,7 @@
     {
       "id": "qualify-agent-for-role",
       "type": "recipe",
-      "version": "0.3.0-rc.1",
+      "version": "0.3.0-rc.2",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/qualify-agent-for-role",

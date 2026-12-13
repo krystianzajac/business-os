@@ -4,7 +4,7 @@
 
 - Playbook and version: Operations v1.0 candidate
 - Held by: agent:fernhill-ops-lead
-- Playbook metric: orders due that week that were delivered in full by the date first promised, out of all orders due that week
+- Playbook metric: orders first promised for that week that were delivered in full by that date, out of all orders first promised for that week
 - This week's figure: 17 of 20
 - Previous retro: none: first retro
 

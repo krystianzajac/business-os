@@ -3,7 +3,7 @@
   "checksum": "git-blob-sha1",
   "baseline": "revision 2026-11-30",
   "files": {
-    "START_HERE.md": "fef5e57e9f29ad5954d1621a940e93275cfc26d8",
+    "START_HERE.md": "4e935a304cab6cb75d0aae64d4bf403b5de72e64",
     "WHY_THIS_PLAYBOOK_EXISTS.md": "16cb29dd48af91bca3de102b2652247d691349b7",
     "CORE_RULES.md": "50e6ae1c12b3986a733a1e4981cbd3978cdc20a0",
     "MASTER_PLAYBOOK.md": "b708cfd9cb31283aa5b1173438566e98938a9c86",

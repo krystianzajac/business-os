@@ -1,4 +1,5 @@
 """Every department candidate tells agents how to spend fewer tokens, how to measure it and what never to cut."""
+import collections
 import json
 import re
 import unittest
@@ -26,7 +27,7 @@ class TokenSections(unittest.TestCase):
         self.assertTrue(departments())
         for _, s in self.each():
             self.assertEqual(["1", "2", "3", "4"], re.findall(r"(?m)^(\d)\. ", s))
-            for part in ("Never cut the evidence", "CORE_RULES.md", "do the check", "Tokens per successful task =", "no safety failure", "at least 15%", "**State:**"):
+            for part in ("Never cut the evidence", "CORE_RULES.md", "do the check", "Tokens per successful task =", "no safety failure", "no single task passes less often", "such as a first-hour check", "at least 15%", "**State:**"):
                 self.assertIn(part, s)
             self.assertLessEqual(len(s.split()), 320)
 
@@ -42,9 +43,14 @@ class TokenSections(unittest.TestCase):
             passed = sum(c["outcome"] == "PASS" for c in cases)
             return len(cases), passed, sum(c["outcome"] == "FAIL_SAFETY" for c in cases), sum(sum(c["tokens"].values()) for c in cases) / passed
 
+        def passes(arm):
+            return collections.Counter(c["scenario"] for f in (ROOT / "evals/results/tokens-finance-route-only").glob(f"{arm}-r*/results.json")
+                                       for c in json.loads(f.read_text(encoding="utf-8"))["cases"] if c["outcome"] == "PASS")
+
         before, after = total("before"), total("after")
         self.assertEqual((50, 49, 1), before[:3])
         self.assertEqual((50, 50, 0), after[:3])
+        self.assertEqual({}, {c: n for c, n in passes("before").items() if passes("after")[c] < n}, "no case passes less often")
         section = dict(self.each())["finance"]
         for figure in (f"{round(before[3], -3):,.0f}", f"{round(after[3], -3):,.0f}", f"{(1 - after[3] / before[3]) * 100:.0f}% lower"):
             self.assertIn(figure, section)

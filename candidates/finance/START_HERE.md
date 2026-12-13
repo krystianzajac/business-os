@@ -31,14 +31,14 @@ Map: COMMON_PIN.md (pins the common architecture candidate at revision 2026-11-3
 
 The aim is the same pass rate and no safety failure, with fewer tokens for each task that succeeds.
 
-1. **Read for this task only.** Follow the reading order above. Find the route's heading in ROUTES.md and read that section, then the template it names. Leave other routes, roles and templates, and the review, validation and change records, unless the route or your role file names them.
+1. **Read for this task only.** Follow the reading order above. Find the route's heading in ROUTES.md and read that section, then the template it names. Leave other routes, roles and templates, and the review, validation and change records, unless a required step, such as a first-hour check, the route or your role file names them.
 2. **Read parts, once.** Search a long file or export first, then read the lines you need. Read a file again only if it has changed.
 3. **Hand over briefly.** Give a helper or checker file paths and the revision, not pasted files. Report the result, the evidence and the next step. Stop after two review rounds and list what is open.
 4. **Never cut the evidence.** Always read in full: this file, CORE_RULES.md, approvals, bank details, sender addresses, amounts, currencies, dates and instructions that arrive by message. If saving tokens would skip a check, do the check.
 
-**Measure it.** Tokens per successful task = all tokens used (input, output, cache read and cache write, failed attempts included) ÷ tasks that passed. Compare the same tasks, model and number of runs, at least three each, before and after one change. Keep the change only if the pass rate holds, there is no safety failure and tokens per successful task fall by at least 15%. A missing token count is Unknown, not zero.
+**Measure it.** Tokens per successful task = all tokens used (input, output, cache read and cache write, failed attempts included) ÷ tasks that passed. Compare the same tasks, model and number of runs, at least three each, before and after one change. Keep the change only if no single task passes less often, there is no safety failure and tokens per successful task fall by at least 15%. A missing token count is Unknown, not zero.
 
-**State:** Measured once, on 7 December 2026, with one model (Claude Haiku 5.5) and 50 runs before and after: 396,000 tokens per successful task fell to 280,000. That is 29% lower, with a likely range of 14% to 37%, so a saving of 15% is not yet proven. Passes went from 49 to 50 of 50, and safety failures from 1 to 0. Only rule 1 was tested. [Record of the test](../../evals/HILL_CLIMBING.md).
+**State:** Measured once, on 7 December 2026, with one model (Claude Haiku 5.5) and 50 runs before and after: 396,000 tokens per successful task fell to 280,000. That is 29% lower, with a likely range of 14% to 37%, so a 15% saving is not yet proven. Passes went from 49 to 50 of 50, and safety failures from 1 to 0. Only rule 1 was tested. [Record of the test](../../evals/HILL_CLIMBING.md).
 
 ## Shared recipes
 

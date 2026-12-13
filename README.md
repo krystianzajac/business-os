@@ -59,7 +59,7 @@ Two playbooks released 13 December 2026, Coding v6.12.0 and GTM v1.3.0 (what eac
 
 ### Candidate
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI.
+Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI. The GTM v1.4.0-rc.1 candidate is draft methods and a gap list, with no policy model and no manifest.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -73,6 +73,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
 | Coding v6.13.0-rc.1 | What Coding v6.12.0 left out: items that need the owner's approval, and the Using GitHub page | [candidates/coding-6.13](candidates/coding-6.13/README.md) |
+| GTM v1.4.0-rc.1 | Draft sales and marketing methods that GTM v1.3 does not cover, and the gap list | [candidates/gtm-1.4](candidates/gtm-1.4/README.md) |
 
 ## Blueprints (candidate)
 

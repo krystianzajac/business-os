@@ -553,6 +553,18 @@
       "requires": [
         "coding"
       ]
+    },
+    {
+      "id": "gtm-1.4-candidate",
+      "type": "playbook",
+      "version": "1.4.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "candidates/gtm-1.4",
+      "entry": "README.md",
+      "requires": [
+        "gtm"
+      ]
     }
   ],
   "profiles": {

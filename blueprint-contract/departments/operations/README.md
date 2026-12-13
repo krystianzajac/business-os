@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [Operations](../../../playbooks/operations/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Operations](../../../candidates/operations/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [operations-coordinator](operations-coordinator.blueprint.json), [operations-reviewer](operations-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Coordinator** (agent) | Combines the playbook's [Lead](../../../playbooks/operations/AGENTS/lead.md) and [pooled specialist](../../../playbooks/operations/AGENTS/pooled-specialist.md): watches records and drafts plans, purchase requests, checks and reports | Orders, pays, books, ships, promises a date, releases a hold, rates a safety risk or reviews its own work |
-| **Reviewer** (agent) | Combines the [devil's advocate](../../../playbooks/operations/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/operations/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Coordinator** (agent) | Combines the playbook's [Lead](../../../candidates/operations/AGENTS/lead.md) and [pooled specialist](../../../candidates/operations/AGENTS/pooled-specialist.md): watches records and drafts plans, purchase requests, checks and reports | Orders, pays, books, ships, promises a date, releases a hold, rates a safety risk or reviews its own work |
+| **Reviewer** (agent) | Combines the [devil's advocate](../../../candidates/operations/AGENTS/devils-advocate.md) and [verifier](../../../candidates/operations/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **Operations owner** | Approves plans, purchases and bookings inside their mandate | Treats a draft as an order already placed |
 | **Named custodian and qualified people** | Count, receive, pick, inspect, install and sign for physical work | Sign for work they did not see |
 | **Quality owner** | Puts on and lifts holds; grades returns | Lifts a hold because of a deadline |
@@ -82,7 +82,7 @@ For suspected fraud, serious harm, or a finding about the coordinator's conduct,
 
 Neither agent can open the other's drafts, so a carrier takes each item across: a named person, or a program the business controls. Nothing passes through memory, because in `shadow` mode each agent's memory is private to it.
 
-| Step | Who | Where it is | What happens |
+| Step | Who | Where the item is | What happens |
 |---|---|---|---|
 | 1 | Coordinator | `documents` or `purchasing`, as a draft | Saves the draft and gives its place and ID. Scheduled duties do the same |
 | 2 | Carrier | The reviewer's task | Opens the draft by its ID, calculates its SHA-256 fingerprint, and puts the exact text, ID, fingerprint and as-of date in the task. Says which role the reviewer takes, and whether it has already challenged or checked this ID or an earlier version of it. The agents cannot calculate a fingerprint. For a scheduled sample, gives the reviewer the full list of that period's drafts first, then the ones it picks |

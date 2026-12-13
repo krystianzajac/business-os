@@ -1,5 +1,7 @@
 # Changelog
 
+Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
+
 Gaps filled from two private gap analyses, 13 December 2026. New route E11 (sustainability review). Four new templates: meetings and minutes, monthly function report, sustainability review, founder diary and brief. E05 links the shared recipe `kpi-dashboard-and-review` and E10 links `ai-opportunity-review`. One inert route in CONFIG.example.json, synthetic cases X30 to X33, acceptance cases A16 to A18 (not run). E06 now matches People: only a human appoints anyone, human or agent, to an accountable role, and an agent lead may only propose (X19 tests it). Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
 
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

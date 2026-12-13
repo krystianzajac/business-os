@@ -130,6 +130,13 @@ class Drills(Base):
         for line in ('last month | b | PASS', '2030-03-01 PASS', '2031-01-01 | b | PASS', '2030-03-01 | | PASS', '2030-03-01 | b | fine'):
             self.assertEqual(self.drill('2030-03-20 | b | PASS', line), ['NOT_CHECKED: drill restore: its last line is not "date | object | PASS or FAIL"'], line)
 
+    def test_a_log_too_long_to_read_whole_is_never_clear(self):
+        start, end = '2030-03-20 | b | PASS\n', '2030-03-30 | b | FAIL\n'
+        room = hp.LIMIT - len(start) - len(end)
+        filler = '\n' * room
+        self.assertEqual(self.drill(start + filler + end), ['drill failed: restore: last run 2030-03-30'])      # exactly at the limit
+        self.assertEqual(self.drill(start + filler + '\n' + end), ['NOT_CHECKED: drill restore: TooLarge'])
+
     def test_a_fifo_log_never_hangs_it(self):
         os.mkfifo(self.top / 'drill.log')
         self.assertEqual(self.drill(None), ['NOT_CHECKED: drill restore: its log is not a plain file'])
@@ -147,6 +154,16 @@ class Command(Base):
         self.assertEqual((clear.returncode, clear.stdout), (0, 'HOUSEKEEPING_CLEAR\n'), clear.stderr)
         self.worktree('old')
         self.assertEqual(self.run_it({'copies': copies}).returncode, 1)
+
+    def test_a_failure_past_the_read_limit_is_not_clear(self):
+        log = self.top / 'long.log'
+        log.write_text('%s | b | PASS\n' % datetime.date.today() + '\n' * hp.LIMIT + '%s | b | FAIL\n' % datetime.date.today())
+        r = self.run_it({'drills': [{'name': 'restore', 'log': str(log), 'period_days': 30}]})
+        self.assertEqual((r.returncode, r.stdout), (1, 'NOT_CHECKED: drill restore: TooLarge\n'), r.stderr)
+
+    def test_an_inventory_past_the_read_limit_is_not_usable(self):
+        r = self.run_it('{"drills": []}' + ' ' * hp.LIMIT)
+        self.assertEqual((r.returncode, r.stdout), (2, ''))
 
     def test_an_unusable_inventory_is_never_clear(self):
         ok = {'roots': [str(self.root)], 'projects': [str(self.main)]}

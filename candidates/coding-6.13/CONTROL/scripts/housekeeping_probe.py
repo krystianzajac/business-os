@@ -12,7 +12,8 @@ Inventory (at least one of the two):
    "drills": [{"name": "restore", "log": "/abs/restore-drill.log", "period_days": 30, "margin_days": 3}],
    "time_limit_seconds": 60}
 Only copies of the listed projects are judged: another project's copies on the same account are not yours to report.
-A drill log has one line per run: 2030-01-31 | the object it ran on | PASS or FAIL
+A drill log has one line per run: 2030-01-31 | the object it ran on | PASS or FAIL. Over 1 MiB it is NOT_CHECKED: start a
+new log that begins with the last run.
 """
 import argparse
 import datetime
@@ -30,13 +31,27 @@ class TooLong(Exception):
     pass
 
 
-def read(path, limit=1 << 20):
-    """A plain file's text, or None when it is anything else. A FIFO or a device is never opened for reading."""
+class TooLarge(OSError):
+    pass
+
+
+LIMIT = 1 << 20
+
+
+def read(path):
+    """A plain file's whole text, or None when it is anything else. A FIFO or a device is never opened for reading.
+    More than LIMIT bytes raises: the part that was not read may hold the last run."""
     fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             return None
-        return os.read(fd, limit).decode('utf-8', 'replace')
+        data = b''
+        while len(data) <= LIMIT:
+            more = os.read(fd, LIMIT + 1 - len(data))
+            if not more:
+                return data.decode('utf-8', 'replace')
+            data += more
+        raise TooLarge('over %d bytes' % LIMIT)
     finally:
         os.close(fd)
 

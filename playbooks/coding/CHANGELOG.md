@@ -1,5 +1,16 @@
 # Release history - shareable edition
 
+## v6.12.0 - heavy jobs in arrival order, one scratch subfolder per agent, scouting (9 December 2026)
+
+- `CONTROL/scripts/heavy_run.py`: heavy jobs start in arrival order. Each job takes a numbered ticket and holds a lock on it while it waits or runs; a dead waiter or holder gives up its place at once; `--accept` never ends the one-job guarantee; one deadline covers the whole wait; a waiter names the holder and calls one past its time limit OVERDUE, never signalling it; a signal while waiting ends only the wait; the one-minute load average is recorded at each end of a hold (`LOAD ROSE`, `LOAD UNKNOWN`). Every v6.11 guard is kept. `OPERATIONS/DISK.md` gains the queue and how a project opts in; synthetic load is a heavy job (`PLAYBOOK.md` section 9, item 5).
+- A draft ticket left by a runner that died before naming it (`queue/.new-<hex>`) is removed by the next runner, under the queue lock, if nobody holds it.
+- **Action on adoption:** use the same `heavy_run.py` in every project of the account. A v6.11 runner still respects the lock but takes no ticket, so it can start ahead of queued jobs. A run that a v6.11 `--accept` closed (`accepted, outcome unknown`) names no process, so after the upgrade it refuses every start until a person who saw its job end gives `--reconcile RUNID --who NAME`. One `--wait-minutes` deadline also covers the wait for an accepted job: a way that clears only after it gives the turn back.
+- One scratch subfolder per concurrent writer: the brief line in `TEMPLATES/TASK_CARD.md` and `AGENTS/lead.md`; a complete **Scratch paths written** line in the verifier, combined reviewer, Devil's Advocate and UX reviewer reports; an optional root-level scratch listing for the lead.
+- Scouting before implementation, as a measured trial: `OPERATIONS/SCOUTING.md`, `AGENTS/scout.md`, `TEMPLATES/SCOUT_BRIEF.md` and the read-only helper `CONTROL/scripts/list_test_collaborators.py` with its tests. One sentence each in `PLAYBOOK.md` sections 4 (a scout brief can raise a tier, never lower it) and 6 (Build step 2), and one line each in the implementer, lead, combined reviewer and independent verifier profiles and the task card. No core rule changes.
+- `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`: three conventions (a failure only under load is a bug, update the branch before CI, one poller per CI run) and convention 6 wording (a mutation is shown in place and undone by hand edit, never by a version-control reset). Task card: every load experiment goes through the heavy-job queue.
+- Adds `NOTICE.md` (credit line, source and licences) and the credit line under the title of `START_HERE.md`, so a copy of this folder alone keeps its licence terms.
+- The pre-tool guard is unchanged. No change to review independence, required tests or release authority. Source: adopter feedback and a contributor's suggestion (scouting).
+
 ## v6.11 - copies end, and heavy jobs queue (1 December 2026)
 
 - Adds `OPERATIONS/DISK.md`: every test's temporary folder is removed, and every worktree, checkout, build output and cache has an owner and an end, with one short line where each kind of work is ordered. Earlier versions ordered copies and, apart from one sentence in `EXISTING_SOFT.md`, never their end.

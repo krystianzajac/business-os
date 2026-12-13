@@ -2,7 +2,7 @@
 
 An operating system for AI-powered businesses, in development. We aim to make autonomous teams accountable, collaborative and continuously improving, without tying a business to one AI provider or tool.
 
-**Status: in development, in the open.** [Coding v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) and the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) released 5 December 2026, [GTM v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) released 13 December 2026, and candidate material; no integrated release, operational authorisation or certification claim. Each business retains its own mandate, data, policies and human accountability.
+**Status: in development, in the open.** [Coding v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) and [GTM v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) released 13 December 2026, the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) released 5 December 2026, and candidate material; no integrated release, operational authorisation or certification claim. Each business retains its own mandate, data, policies and human accountability.
 
 ## What lives where
 

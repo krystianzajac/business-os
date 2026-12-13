@@ -19,18 +19,18 @@
     {
       "id": "coding",
       "name": "Coding Playbook",
-      "version": "6.11",
+      "version": "6.12.0",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f784bf60a295c562d8c55adb78feccb7126538ee12ff2eeb449acca88b171acf",
-      "file_count": 99,
+      "manifest_sha256": "2b04969f5faa2b3830cffee02e6810376135f16ea390146b2f8473f5eaeaab94",
+      "file_count": 106,
       "status": "released",
       "published": true,
-      "release_date": "2026-12-05",
-      "tag": "coding-v6.11",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11",
-      "asset": {"name": "Coding-Playbook-v6.11.zip", "sha256": "5a32d41553a299750118ffa08b712ea7de657b870d034b23b03e1fd6028a7b61"},
-      "archive_root": "Coding Playbook v6.11",
+      "release_date": "2026-12-13",
+      "tag": "coding-v6.12.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0",
+      "asset": {"name": "Coding-Playbook-v6.12.0.zip", "sha256": "2be855b5d5da376d658ce5789a786685c47dc15bc59472105382bdf90561e31b"},
+      "archive_root": "Coding Playbook v6.12.0",
       "offline_tests": [
         ["-m", "unittest", "discover", "-s", "CONTROL/tests"]
       ]

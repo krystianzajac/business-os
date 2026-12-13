@@ -2,7 +2,7 @@
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
-**Status: in development, in the open.** Three packages released: [Coding playbook v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) and [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) on 5 December 2026, and [GTM playbook v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) on 13 December 2026. The rest is candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
+**Status: in development, in the open.** Three packages released: [Coding playbook v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) and [GTM playbook v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) on 13 December 2026, and [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) on 5 December 2026. The rest is candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [What we provide, what you own](docs/ecosystem/WHAT_WE_PROVIDE_WHAT_YOU_OWN.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
@@ -49,17 +49,17 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks released: Coding v6.11 on 5 December 2026 and GTM v1.3.0 on 13 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
+Two playbooks released 13 December 2026, Coding v6.12.0 and GTM v1.3.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
 
 | Function | Status | Start here |
 |---|---|---|
-| Coding (software delivery) | [Released 5 December 2026, v6.11](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11) | [playbooks/coding](playbooks/coding/START_HERE.md) |
+| Coding (software delivery) | [Released 13 December 2026, v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) | [playbooks/coding](playbooks/coding/START_HERE.md) |
 | Go-to-market (GTM) | [Released 13 December 2026, v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
 ### Candidate
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.12 candidate is the heavy-job runner with an in-order queue, and its tests, checked in CI.
+Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -72,7 +72,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 | People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [candidates/people-culture](candidates/people-culture/START_HERE.md) |
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
-| Coding v6.12 heavy-job queue | Heavy jobs start in arrival order, one per account; Coding v6.11 is unchanged | [candidates/coding-6.12](candidates/coding-6.12/README.md) |
+| Coding v6.13.0-rc.1 | What Coding v6.12.0 left out: items that need the owner's approval, and the Using GitHub page | [candidates/coding-6.13](candidates/coding-6.13/README.md) |
 
 ## Blueprints (candidate)
 
@@ -94,7 +94,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 | Component | Version | Path | Status |
 |---|---|---|---|
 | Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
-| Coding playbook | v6.11 | `playbooks/coding/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), without its review records and saved run results; not migrated to the common contract |
+| Coding playbook | v6.12.0 | `playbooks/coding/` | [Released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0), without its review records and saved run results; v6.11 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11); not migrated to the common contract |
 | GTM playbook | v1.3.0 | `playbooks/gtm/` | [Released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0), without its review records; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); pins common contract v0.1 |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 
@@ -132,7 +132,7 @@ The `validate` workflow runs all of these on every pull request and on `main`, w
 
 `scripts/package_release.py <coding|gtm|design-kit> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. A release not yet published must also hold `NOTICE.md` (credit line, source and licences) in its own folder, listed in its manifest, or the build fails; adopters often copy only the package folder. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git).
 
-The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. The first releases are [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) and [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), published 5 December 2026; [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) was released 13 December 2026. The ZIPs are named without spaces (`Coding-Playbook-v6.11.zip`, `Universal-GTM-Playbook-v1.3.0.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
+The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. The first releases are [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) and [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), published 5 December 2026; [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) and [`coding-v6.12.0`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) were released 13 December 2026. The ZIPs are named without spaces (`Coding-Playbook-v6.12.0.zip`, `Universal-GTM-Playbook-v1.3.0.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.12.0.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
 
 ## Branch protection
 

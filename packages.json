@@ -392,6 +392,18 @@
       ]
     },
     {
+      "id": "choose-and-prove-first-workflow",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/choose-and-prove-first-workflow",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "choose-follow-up-route",
       "type": "recipe",
       "version": "0.1.0-rc.1",

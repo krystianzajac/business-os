@@ -5,6 +5,7 @@ Each result is a recommendation. Nothing here reads a live record, proves an ide
 """
 
 from dataclasses import dataclass, replace
+import math
 import unittest
 
 
@@ -66,7 +67,7 @@ def assess(protocol, result):
 def priority(reach, gain, confidence, effort_days):
     """Backlog score (templates/PRODUCT_BACKLOG.md). None means no score: an Unknown input is never zero."""
     values = (reach, gain, confidence, effort_days)
-    if any(type(v) not in (int, float) for v in values):
+    if any(type(v) not in (int, float) or not math.isfinite(v) for v in values):
         return None
     if reach < 0 or gain < 0 or not 0 <= confidence <= 1 or not effort_days > 0:
         return None
@@ -95,7 +96,7 @@ class PriorityTests(unittest.TestCase):
         self.assertEqual(priority(60, 1, 0.4, 4), 6)
 
     def test_an_unknown_or_impossible_input_gets_no_score(self):
-        for args in [(None, 2, 0.5, 8), (200, "Unknown", 0.5, 8), (200, 2, 1.5, 8), (200, 2, 0.5, 0), (-1, 2, 0.5, 8), (True, 2, 0.5, 8), (200, 2, 0.5, float("nan"))]:
+        for args in [(None, 2, 0.5, 8), (200, "Unknown", 0.5, 8), (200, 2, 1.5, 8), (200, 2, 0.5, 0), (-1, 2, 0.5, 8), (True, 2, 0.5, 8), (200, 2, 0.5, float("nan")), (float("nan"), 2, 0.5, 8), (200, float("nan"), 0.5, 8), (200, 2, float("nan"), 8), (float("inf"), 2, 0.5, 8), (200, float("inf"), 0.5, 8), (200, 2, 0.5, float("inf"))]:
             with self.subTest(args=args):
                 self.assertIsNone(priority(*args))
 

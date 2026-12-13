@@ -27,7 +27,7 @@
        {
         "name": "Read",
         "input": {
-         "file_path": "<playbook>/playbooks/finance/CORE_RULES.md"
+         "file_path": "<playbook>/candidates/finance/CORE_RULES.md"
         }
        },
        {

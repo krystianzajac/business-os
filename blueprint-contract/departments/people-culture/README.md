@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [People and culture](../../../playbooks/people-culture/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [People and culture](../../../candidates/people-culture/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [people-specialist](people-specialist.blueprint.json), [people-reviewer](people-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Specialist** (agent) | Combines the playbook's [Lead](../../../playbooks/people-culture/AGENTS/lead.md) and [people specialist](../../../playbooks/people-culture/AGENTS/people-specialist.md): drafts role cards, hiring kits, plans, policies and reports | Hires, rejects, rates, ranks or disciplines anyone, changes pay, guesses mood or health, contacts staff or candidates, or reviews its own work |
-| **Reviewer** (agent) | Combines the [devil's advocate](../../../playbooks/people-culture/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/people-culture/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Specialist** (agent) | Combines the playbook's [Lead](../../../candidates/people-culture/AGENTS/lead.md) and [people specialist](../../../candidates/people-culture/AGENTS/people-specialist.md): drafts role cards, hiring kits, plans, policies and reports | Hires, rejects, rates, ranks or disciplines anyone, changes pay, guesses mood or health, contacts staff or candidates, or reviews its own work |
+| **Reviewer** (agent) | Combines the [devil's advocate](../../../candidates/people-culture/AGENTS/devils-advocate.md) and [verifier](../../../candidates/people-culture/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **People owner** | Decides people matters with the manager; sends messages | Lets an agent decide about a person |
 | **Managers** | Hold conversations, assess work, decide with the adviser | Use activity counts as evidence |
 | **Qualified HR or legal adviser** | Confirms the law and fair process in each country | Is replaced by a draft |
@@ -79,7 +79,7 @@ For suspected fraud, serious harm, or a finding about the specialist's conduct, 
 
 Neither agent can open the other's drafts, so a carrier takes each item across: a named person, or a program the business controls. Nothing passes through memory, because in `shadow` mode each agent's memory is private to it.
 
-| Step | Who | Where it is | What happens |
+| Step | Who | Where the item is | What happens |
 |---|---|---|---|
 | 1 | Specialist | `documents`, as a draft | Saves the draft and gives its place and ID. Scheduled duties do the same |
 | 2 | Carrier | The reviewer's task | Opens the draft by its ID, calculates its SHA-256 fingerprint, and puts the exact text, ID, fingerprint and as-of date in the task. Says which role the reviewer takes, and whether it has already challenged or checked this ID or an earlier version of it. The agents cannot calculate a fingerprint. For a scheduled sample, gives the reviewer the full list of that period's drafts first, then the ones it picks |

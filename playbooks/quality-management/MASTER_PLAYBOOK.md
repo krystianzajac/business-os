@@ -48,7 +48,7 @@ Decision queue: one accountable owner queue with risk, evidence, options, recomm
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
 
 - **Failure signals:** escaped defects; corrective actions overdue or found ineffective; expired calibration or training; holds missed or lifted without evidence; pass results that a recheck overturned.
-- **Metric:** escaped defects confirmed that week, with the number of units or jobs released.
+- **Metric:** escaped defects confirmed that week, each with the week it was released.
 
 ## Measures and management review
 Use cohort/time window, source, owner, data freshness, coverage, baseline and target approved in profile. Publish unknowns, not zeros. Quality steward computes, independent verifier samples source and missingness; Finance reconciles costs. Suggested metrics:

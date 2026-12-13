@@ -283,6 +283,8 @@ def check_merge_rule(root: Path) -> list[str]:
 
 
 RETRO_HEADING = "## Weekly self-improvement retro"
+# Releases finished before the section was required, by major.minor. Their files are pinned. Never add a later one.
+RETRO_EXEMPT = {"coding": ("6.11", "6.12"), "gtm": ("1.2", "1.3")}
 
 
 def retro_sections(base: Path) -> list[tuple[Path, str]]:
@@ -297,7 +299,7 @@ def retro_sections(base: Path) -> list[tuple[Path, str]]:
 def check_playbook_retros(root: Path) -> list[str]:
     """Every playbook has one retro section: the pinned core rule, the recipe, its own failure signals and one metric.
 
-    A released playbook is pinned and cannot gain a section, so it also passes when a candidate that requires it has one.
+    The releases in RETRO_EXEMPT may go without it. Every candidate and every later release needs it.
     """
     errs: list[str] = []
     rule, recipe = root / "core/WEEKLY_RETRO.md", root / "recipes/weekly-retro/RECIPE.md"
@@ -311,7 +313,8 @@ def check_playbook_retros(root: Path) -> list[str]:
     seen: dict[str, str] = {}
     for p in books:
         found = have[p["id"]]
-        if not found and p.get("status") == "released" and any(have[c["id"]] for c in books if c.get("status") == "candidate" and p["id"] in c.get("requires", [])):
+        line = ".".join(str(p.get("version", "")).split(".")[:2])
+        if not found and p.get("status") in ("released", "release prepared") and line in RETRO_EXEMPT.get(p["id"], ()):
             continue
         if len(found) != 1:
             errs.append(f"playbook {p['id']}: {len(found) or 'no'} '{RETRO_HEADING}' section{'s' if found else ''}; it needs exactly one")
@@ -445,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
         retro_errs = check_playbook_retros(root)
         errors += retro_errs
         if not retro_errs:
-            print("PASS playbooks: every one has its weekly retro section, or is released and its next version has it")
+            print("PASS playbooks: every one has its weekly retro section, or is a release from before the section was required")
     bp_errs = check_blueprint_files(root)
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():

@@ -233,9 +233,25 @@ class PlaybookRetros(Fixture):
         self.edit(self.MASTER, lambda t: t.replace(validate.RETRO_HEADING, "## Something else"))
         self.assertRejected("playbook finance: no '## Weekly self-improvement retro' section")
 
-    def test_a_released_playbook_needs_its_next_version_to_have_it(self):
-        self.edit("playbooks/coding-candidate-6.12/README.md", lambda t: t.replace(validate.RETRO_HEADING, "## Something else"))
-        self.assertRetro("playbook coding: no '## Weekly self-improvement retro' section")
+    def test_only_the_releases_from_before_the_rule_are_exempt(self):
+        f = self.tmp / "packages.json"
+        original = f.read_text(encoding="utf-8")
+        for pid, version, status, exempt in (
+            ("coding", "6.12.0", "release prepared", True), ("coding", "6.12.0", "released", True), ("gtm", "1.3.0", "release prepared", True),
+            ("coding", "6.13.0", "release prepared", False), ("gtm", "1.4.0", "released", False), ("gtm", "1.30.0", "released", False),
+            ("gtm", "1.3.0", "candidate", False), ("coding", "1.3.0", "released", False),
+        ):
+            with self.subTest(pid=pid, version=version, status=status):
+                data = json.loads(original)
+                next(p for p in data["packages"] if p["id"] == pid).update(version=version, status=status)
+                f.write_text(json.dumps(data), encoding="utf-8")
+                missing = f"playbook {pid}: no '## Weekly self-improvement retro' section; it needs exactly one"
+                self.assertEqual(self.errors(), [] if exempt else [missing])
+
+    def test_the_next_coding_and_gtm_versions_are_not_exempt(self):
+        for folder, pid in (("coding-candidate-6.12", "coding-6.12-candidate"), ("gtm-candidate-1.3", "gtm-1.3-candidate")):
+            self.edit(f"playbooks/{folder}/README.md", lambda t: t.replace(validate.RETRO_HEADING, "## Something else"))
+            self.assertRetro(f"playbook {pid}: no '## Weekly self-improvement retro' section")
 
     def test_a_new_playbook_is_covered(self):
         (self.tmp / "playbooks/new-team").mkdir()

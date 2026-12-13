@@ -74,9 +74,10 @@ class Recipe(unittest.TestCase):
         self.assertIn("address any warning to this outside person", t)
         self.assertIn("Urgent routing is never taken from the draft", t)
         self.assertIn("**Nobody gets what is about them.**", t)
+        self.assertIn("**The work itself can give it away.**", t)
         template = (HERE / "templates/FIELD_TEST.md").read_text(encoding="utf-8")
         for guard in ("Urgent routing never taken from the draft", "An urgent case about the owner goes to the deputy, not the owner",
-                      "A review is held from whoever a private note is about"):
+                      "A review is held from whoever a private note is about", "The work itself does not tell a person what is held from them"):
             self.assertIn(f"| {guard} |", template)
 
     def test_every_local_link_resolves(self):

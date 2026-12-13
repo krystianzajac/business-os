@@ -12,7 +12,7 @@ it. The carrier names duties from the team sheet, and the people come from the c
   --to       one or more duties; for a review also agent:<role>, the agent that wrote the checked draft
   --about    who the matter concerns: a duty, agent:<role>, `nobody`, or `unsure`, which counts as everyone in --to
 
-Three kinds of draft, known by their first line:
+Three kinds of draft, known by the title or first line:
   Urgent: ...                  An urgent warning. It needs --deputy. If it is about the only person in --to, the deputy gets it.
                                Only these lines travel: "Source:", "What it says:", "Not known:" and, optional, "What to do now:".
                                With anything more, the notice asks the person to open the draft, and its text stays behind.
@@ -62,7 +62,8 @@ def who(config: dict, duty: str) -> str:
 
 
 def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
-    content, name, first = draft["content"], draft["id"], draft["content"].partition("\n")[0].strip()
+    content, name = draft["content"], draft["id"]
+    heads = f"{draft.get('title', '')}\n{content.lstrip().partition(chr(10))[0]}"  # agents add # or *, or use only the title
     if not re.fullmatch(r"D-[0-9]+", name) or not re.fullmatch(r"[A-Za-z0-9-]{1,80}", a.item):
         stop("the draft's ID must be D- and a number, and the item letters, numbers and hyphens")
     if sha(content) != draft["sha256"]:
@@ -70,8 +71,8 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
     to = list(dict.fromkeys(who(config, d) for d in a.to))
     about = [] if a.about == "nobody" else to if a.about == "unsure" else [who(config, a.about)]
     deputy = who(config, a.deputy) if a.deputy else None
-    private = re.fullmatch(r"For the ([A-Za-z][A-Za-z ]*) only", first)
-    kind = "urgent" if first.startswith("Urgent:") else "private" if private else "review"
+    private = re.search(r"\bfor the ([a-z][a-z ]*) only\b", heads, re.I)
+    kind = "urgent" if re.search(r"^\W*urgent\b", heads, re.I | re.M) else "private" if private else "review"
     if kind != "review" and any(p.startswith("agent:") for p in [*to, deputy or ""]):
         stop("only a review may go to an agent")
     if kind == "urgent":

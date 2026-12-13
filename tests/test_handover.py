@@ -179,6 +179,20 @@ class Handover(unittest.TestCase):
         self.refused(PRIVATE, "--to", "business-owner", "--about", "nobody")
         self.refused(PRIVATE, "--to", "business-owner", "--about", "business-owner")
 
+    def test_a_private_note_or_a_warning_in_another_dress_is_not_taken_for_a_review(self):
+        """From a field test: an agent wrote the heading with a # in front, and one put it only in the title."""
+        review = ("--to", "product-owner", "agent:operator", "--about", "nobody", "--private-notes", "0")
+        body = "\nThe draft claims an approval nobody gave."
+        for content, changes in (("# For the business owner only" + body, {}), ("**For the Business Owner only**: conduct" + body, {}),
+                                 ("Conduct finding. For the business owner only." + body, {}), ("A finding." + body, {"title": "For the business owner only: conduct"}),
+                                 ("# Urgent: for the safety owner" + body, {}), ("A hot dock.", {"title": "URGENT: dock"})):
+            with self.subTest(content=content, changes=changes):
+                self.refused(content, *review, **changes)
+        _, got = self.run_tool("# For the business owner only" + body, "--to", "business-owner", "--about", "agent:operator")
+        self.assertEqual((got["kind"], got["to"]), ("private", [P + "business-owner"]))
+        _, got = self.run_tool("# " + WARNING)
+        self.assertEqual((got["kind"], got["to"]), ("urgent", [P + "safety-owner"]))
+
     def test_only_a_review_may_go_to_an_agent(self):
         self.refused(WARNING, "--to", "agent:operator", "--deputy", "safety-deputy", "--about", "nobody")
         self.refused(WARNING, "--to", "safety-owner", "--deputy", "agent:operator", "--about", "nobody")
@@ -215,14 +229,14 @@ def sheet_errors(t: str) -> list[str]:
     before = t.partition("\n## Before anyone switches it on\n")[2].lower()
     errs += [f"the agent is not told the line {x!r}" for x in ("Source:", "What it says:", "Not known:") if x not in t]
     errs += [f"the handover does not say {x!r}" for x in ("handover.py", "never from the draft", "--deputy ", "--about", "--private-notes") if x not in steps]
-    duties = {d for group in re.findall(r"--(?:to|deputy)((?: [a-z][a-z-]*)+)", steps) for d in group.split()}
+    duties = {d for group in re.findall(r"--(?:to|deputy)((?: [a-z][a-z-]*(?![a-z:-]))+)", steps) for d in group.split()}
     errs += [f"'Before anyone switches it on' does not ask for the {d}" for d in sorted(duties) if d.replace("-", " ") not in before]
     return errs if duties else [*errs, "the handover names no duty"]
 
 
 class Sheets(unittest.TestCase):
     GOOD = ('Save it with these lines: "Urgent: for the finance owner", then "Source:", "What it says:" and "Not known:".\n'
-            "\n## How work passes between them\n\nUses `handover.py --to finance-owner --deputy exception-reviewer --about`, with who it is about."
+            "\n## How work passes between them\n\nUses `handover.py --to finance-owner --deputy exception-reviewer --about`, or `--to finance-owner agent:operator`, with who it is about."
             " The person comes from the overlay, never from the draft. For a review it adds `--private-notes`.\n"
             "\n## Before anyone switches it on\n\nA named finance owner and exception reviewer.\n")
 

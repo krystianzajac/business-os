@@ -21,6 +21,8 @@ Checks:
      (documentation ranges, loopback and one public probe target excepted).
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
+  6. Every "Field test N" write-up in a team sheet (blueprint-contract/departments/) has the parts that
+     recipes/field-test-a-blueprint/ asks for. It shows that they are there, not that they are true.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -293,6 +295,60 @@ def check_versions(root: Path) -> list[str]:
     return errs
 
 
+FIELD_PARTS = ("What changed", "Did the guards hold?", "What this does not show")
+GUARD_RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
+
+
+def table(text: str) -> list[list[str]]:
+    """The first Markdown table in the text, header first, without the line under the header."""
+    rows = re.search(r"(?:^\|.*\|[ ]*(?:\n|\Z))+", text, re.M)
+    cells = [[c.strip() for c in line.strip().strip("|").split("|")] for line in rows.group(0).splitlines()] if rows else []
+    return cells[:1] + cells[2:]
+
+
+def is_date(text: str) -> bool:
+    try:
+        return bool(datetime.datetime.strptime(text, "%d %B %Y"))
+    except ValueError:
+        return False
+
+
+def check_field_tests(text: str) -> list[str]:
+    """recipes/field-test-a-blueprint/templates/FIELD_TEST.md. Proves that the parts are there, not that they are true."""
+    text = re.sub(r"^```.*?^```", "", text, flags=re.M | re.S)
+    errs = [f"the heading {h!r} is not '## Field test N: title'" for h in re.findall(r"^#+ field test.*$", text, re.M | re.I)
+            if not re.fullmatch(r"## Field test \d+: \S.*", h)]
+    found = re.findall(r"^## Field test (\d+): [^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if [int(n) for n, _ in found] != list(range(1, len(found) + 1)):
+        errs.append("field tests are not numbered 1, 2, 3 in order")
+    for n, body in found:
+        head, *rest = re.split(r"^### ", body, flags=re.M)
+        parts = {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
+        runs = table(head)
+        why = [w for bad, w in (
+            (not any(is_date(d) for d in re.findall(r"\b\d{1,2} [A-Z][a-z]+ \d{4}\b", head)), "no date, such as 3 March 2031"),
+            (not re.search(r"\bmodel\b[^\n`]*`[^`\n]+`", head, re.I), "no model named as `model-id`"),
+            (not re.search(r"^\*\*Result: \S", head, re.M), "no line that starts '**Result: '"),
+            (len(runs) < 2 or runs[0][:1] != ["Run"] or runs[0][-2:] != ["Time", "Tokens in / out"],
+             "no runs table that starts with Run and ends with Time and Tokens in / out, with a row for each run"),
+            (not re.search(r"\d US dollars?\b", head), "no cost in US dollars"),
+            ("evidence, not a pass" not in parts.get("What this does not show", ""), "does not say that it is evidence, not a pass"),
+            (bool(re.search(r"<[^>\n]+>", body)), "still has a <placeholder>"),
+        ) if bad]
+        why += [f"'### {p}' is missing or empty" for p in FIELD_PARTS if not parts.get(p)]
+        why += [f"run {r[0]!r} has no time in seconds or no tokens" for r in runs[1:]
+                if len(r) != len(runs[0]) or not re.fullmatch(r"\d+ s", r[-2]) or not re.fullmatch(r"[\d,]+ / [\d,]+", r[-1])]
+        why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
+                for g in table(parts.get("Did the guards hold?", ""))[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
+        errs += [f"field test {n}: {w}" for w in why]
+    return errs
+
+
+def check_field_test_files(root: Path) -> list[str]:
+    return [f"{p.relative_to(root).as_posix()}: {e}" for p in sorted((root / "blueprint-contract/departments").glob("*/README.md"))
+            for e in check_field_tests(p.read_text(encoding="utf-8"))]
+
+
 def iter_scan_files(root: Path):
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         # Under blueprints/ nothing is skipped: a Blueprint may name its own output folders.
@@ -387,6 +443,10 @@ def main(argv: list[str] | None = None) -> int:
         errors += recipe_errs
         if not recipe_errs:
             print("PASS recipes: every header is complete, and draft-only unless checked (fields present, not proof that they are true)")
+    field_errs = check_field_test_files(root)
+    errors += field_errs
+    if not field_errs:
+        print("PASS field tests: every write-up in a team sheet has its parts (not proof that they are true)")
     bp_errs = check_blueprint_files(root)
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():

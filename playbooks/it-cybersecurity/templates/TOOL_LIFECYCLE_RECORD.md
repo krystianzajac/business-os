@@ -42,6 +42,7 @@ Do not use it:
 | Data it would hold (IT10 class) | |
 | Must-haves (any "no" rules the option out) | Terms allow our use and agents' use; single sign-on, or a recorded exception; data export; price within the reservation |
 | People and agents who would use it; expected seats | |
+| More than one site or company: each one's named user, their needs, and agree or disagree with the reason; the tool owner decides, one tool unless a difference is recorded | |
 
 Score each option left, including "do nothing" and the existing tool. The requester and the tool owner set the weights before scoring.
 

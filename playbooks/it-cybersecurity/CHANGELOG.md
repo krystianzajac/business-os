@@ -1,5 +1,7 @@
 # Changelog
 
+Handover alignment, 13 December 2026: a Hardware and firmware interface; People receives the closed access record with denial evidence; an agent role change or retirement cites the role assignment record; the incident runbook says how priorities from other functions are received; the tool record asks each site to agree before one tool is chosen. No route, gate or authority changes.
+
 Review round 1 fixes, 13 December 2026: in the five new templates an agent now only drafts acknowledgements, answers, questions and reminders, and a person or a qualified executor sends them. The asset register gains column Z (insurance reference per device) and a two-way check. The card data example is marked unknown until the provider confirms. No rule, gate or route changed.
 
 Gap fill, 13 December 2026: five templates (office and endpoint baseline, tool lifecycle record, service desk and awareness programme, security test and vulnerability disclosure, system assurance review and IT plan) and two routes, IT11 and IT12, both disabled by default. IT01, IT05 and IT09 gain short sections; the register's support column also holds the warranty end; cadence, configuration, specialist role, template index and acceptance scenarios (A16 to A18) follow. No existing rule, gate or authority changed, and the policy model is unchanged. Not tried in a business. Still a candidate.

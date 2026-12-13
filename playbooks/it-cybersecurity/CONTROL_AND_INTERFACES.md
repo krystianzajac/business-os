@@ -35,7 +35,8 @@ Use the existing identity provider (identities), issuer audit log (tokens), inve
 |---|---|
 | IT <-> every function | Provides scoped identities and qualification evidence; functions prove eligibility and keep their own route rules |
 | IT <-> Coding/Engineering | IT owns identities, repository protection settings, runner trust and secret custody; Coding owns delivery gates and releases; Engineering owns product security fixes. K-1 lead-held keys only as an approved, scoped, expiring profile entry |
-| IT <-> People | Authenticated joiner, mover, leaver events; IT never decides employment facts |
+| IT <-> Hardware and firmware | IT provides key custody, the signing service, a separate network for test rigs and the incident lead; Hardware provides the device inventory, vulnerabilities found in shipped firmware and, at once, any suspected key exposure. No signing and no field update without IT's confirmation |
+| IT <-> People | Authenticated joiner, mover, leaver events with the date and time access must end; IT returns the closed access record with the denial evidence; IT never decides employment facts |
 | IT <-> Legal | Incident facts and evidence to Legal; Legal decides reporting, disclosure and deadlines with the security owner; supplier terms; legal holds |
 | IT <-> Finance | Spend reservations for tools and providers; native cost caps; Finance exposure in incidents; no IT purchase without reservation |
 | IT <-> Executive | Risk register, reserved decisions, drift against baseline, incident briefings |

@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent.parent / "candidates/it-cybersecurity"
+BASE = Path(__file__).resolve().parent.parent / "playbooks/it-cybersecurity"
 SECTIONS = ["Purpose", "When to use (and when not)", "Inputs and evidence", "Template", "How an agent runs it",
             "Quality checklist", "Worked example", "Common mistakes"]
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")

@@ -63,15 +63,15 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 
 | Function | In one line | Start here |
 |---|---|---|
-| Customer experience | Durable customer outcomes, not fast ticket closure | [candidates/customer-experience](candidates/customer-experience/START_HERE.md) |
-| Executive management | One strategy, one portfolio and one decision queue, with no override of other functions | [candidates/executive-management](candidates/executive-management/START_HERE.md) |
-| Finance and fundraising | A trustworthy financial picture, without a self-authorising treasury | [candidates/finance](candidates/finance/START_HERE.md) |
-| IT and cybersecurity | Identities, credentials, infrastructure, recovery and cyber containment | [candidates/it-cybersecurity](candidates/it-cybersecurity/START_HERE.md) |
-| Legal and compliance | Registers, deadlines and drafts; judgement goes to a qualified person, no legal advice | [candidates/legal-compliance](candidates/legal-compliance/START_HERE.md) |
-| Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [candidates/operations](candidates/operations/START_HERE.md) |
-| People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [candidates/people-culture](candidates/people-culture/START_HERE.md) |
-| Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
-| Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
+| Customer experience | Durable customer outcomes, not fast ticket closure | [playbooks/customer-experience](playbooks/customer-experience/START_HERE.md) |
+| Executive management | One strategy, one portfolio and one decision queue, with no override of other functions | [playbooks/executive-management](playbooks/executive-management/START_HERE.md) |
+| Finance and fundraising | A trustworthy financial picture, without a self-authorising treasury | [playbooks/finance](playbooks/finance/START_HERE.md) |
+| IT and cybersecurity | Identities, credentials, infrastructure, recovery and cyber containment | [playbooks/it-cybersecurity](playbooks/it-cybersecurity/START_HERE.md) |
+| Legal and compliance | Registers, deadlines and drafts; judgement goes to a qualified person, no legal advice | [playbooks/legal-compliance](playbooks/legal-compliance/START_HERE.md) |
+| Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [playbooks/operations](playbooks/operations/START_HERE.md) |
+| People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [playbooks/people-culture](playbooks/people-culture/START_HERE.md) |
+| Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [playbooks/project-management](playbooks/project-management/START_HERE.md) |
+| Quality management | Prevent customer harm by making correct outcomes demonstrable | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | Coding v6.13.0-rc.1 | What Coding v6.12.0 left out: items that need the owner's approval, and the Using GitHub page | [candidates/coding-6.13](candidates/coding-6.13/README.md) |
 | GTM v1.4.0-rc.1 | Draft sales and marketing methods that GTM v1.3 does not cover, and the gap list | [candidates/gtm-1.4](candidates/gtm-1.4/README.md) |
 

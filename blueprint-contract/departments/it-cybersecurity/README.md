@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [IT and cybersecurity](../../../candidates/it-cybersecurity/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [IT and cybersecurity](../../../playbooks/it-cybersecurity/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [it-operator](it-operator.blueprint.json), [it-reviewer](it-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Operator** (agent) | Combines the playbook's [Lead](../../../candidates/it-cybersecurity/AGENTS/lead.md) and [specialist](../../../candidates/it-cybersecurity/AGENTS/specialist.md): reads systems, sets priorities, finds gaps, drafts records, requests and plans | Changes a system, account, setting or credential; sends a message outside; reviews its own work |
-| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../candidates/it-cybersecurity/AGENTS/devils-advocate.md) and [verifier](../../../candidates/it-cybersecurity/AGENTS/verifier.md): challenges a plan, or checks a result from its own read-back | Prepares, fixes, approves or acts; does both jobs on the same item |
+| **Operator** (agent) | Combines the playbook's [Lead](../../../playbooks/it-cybersecurity/AGENTS/lead.md) and [specialist](../../../playbooks/it-cybersecurity/AGENTS/specialist.md): reads systems, sets priorities, finds gaps, drafts records, requests and plans | Changes a system, account, setting or credential; sends a message outside; reviews its own work |
+| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../playbooks/it-cybersecurity/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/it-cybersecurity/AGENTS/verifier.md): challenges a plan, or checks a result from its own read-back | Prepares, fixes, approves or acts; does both jobs on the same item |
 | **Security owner** (person) | Decides risk, exceptions, tests and what is switched on | Approves their own extra access |
 | **Credential owner** (a different person or provider) | Issues, renews and revokes identities | Asks for and approves the same identity |
 | **Incident commander and deputy** (people) | Run an incident and take or order each containment step | Override a hold or decision another function owns |

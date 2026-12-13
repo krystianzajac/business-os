@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The operator of the host runs it; the owner of the team's mandate approves the list of allowed hosts and every addition to it |
 | Capabilities | build and run containers on a host the team does not control; read network, route and proxy state; write to a record store outside the containers |
-| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0 candidate [ROUTES.md](../../candidates/it-cybersecurity/ROUTES.md) |
+| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0 candidate [ROUTES.md](../../playbooks/it-cybersecurity/ROUTES.md) |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 

@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [Legal and compliance](../../../candidates/legal-compliance/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Legal and compliance](../../../playbooks/legal-compliance/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [legal-operator](legal-operator.blueprint.json), [legal-reviewer](legal-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Operator** (agent) | Combines the playbook's [Lead](../../../candidates/legal-compliance/AGENTS/lead.md) and [specialist](../../../candidates/legal-compliance/AGENTS/specialist.md): tracks deadlines, compares terms, researches, drafts | Gives legal advice; signs, files, accepts terms, sends, admits, waives or settles; reviews its own work |
-| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../candidates/legal-compliance/AGENTS/devils-advocate.md) and [verifier](../../../candidates/legal-compliance/AGENTS/verifier.md): opens the cited source or signed copy itself | Prepares, fixes, advises or acts; does both jobs on the same item |
+| **Operator** (agent) | Combines the playbook's [Lead](../../../playbooks/legal-compliance/AGENTS/lead.md) and [specialist](../../../playbooks/legal-compliance/AGENTS/specialist.md): tracks deadlines, compares terms, researches, drafts | Gives legal advice; signs, files, accepts terms, sends, admits, waives or settles; reviews its own work |
+| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../playbooks/legal-compliance/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/legal-compliance/AGENTS/verifier.md): opens the cited source or signed copy itself | Prepares, fixes, advises or acts; does both jobs on the same item |
 | **Legal owner** (person) | Answers for the function, chooses advisers, decides business risk | Waives the law, or approves a matter they have a conflict in |
 | **Qualified owner** (lawyer or adviser) | Gives the advice, confirms which law applies and each deadline, decides on reporting | Hands that judgement to an agent |
 | **Authorised signatory** (person) | Signs, files and accepts terms | Signs a version that was not checked |

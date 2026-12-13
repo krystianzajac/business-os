@@ -88,7 +88,7 @@ class Versions(unittest.TestCase):
 
     def test_a_review_for_another_version_is_refused(self):
         # A v6.6 package once shipped "review of v6.4"; a review-like file names its own version or none.
-        d = self.tmp / "candidates/finance"
+        d = self.tmp / "playbooks/finance"
         for name, title in (("REVIEW.md", "# Review of v6.4"), ("sub/WHOLE_SYSTEM_ADVERSARIAL_REVIEW.md", "# Adversarial review v1.0"), ("old-review.md", "# Review v1.0.0-rc.2")):
             f = d / name; f.parent.mkdir(parents=True, exist_ok=True); keep = f.read_text(encoding="utf-8") if f.is_file() else None
             f.write_text(title + "\n\nBody.\n", encoding="utf-8")
@@ -154,10 +154,10 @@ class Versions(unittest.TestCase):
                 self.refused("first line does not name v0.9.0-rc.1")
 
     def test_a_package_file_declaring_another_version_is_refused(self):
-        f = self.tmp / "candidates/people-culture/MASTER_PLAYBOOK.md"
+        f = self.tmp / "playbooks/people-culture/MASTER_PLAYBOOK.md"
         f.write_text(f.read_text(encoding="utf-8").replace("v1.0.0-rc.1", "v1.0", 1), encoding="utf-8")
         self.refused("MASTER_PLAYBOOK.md: first line names v1.0")
-        self.reset(); f = self.tmp / "candidates/people-culture/CONFIG.example.json"
+        self.reset(); f = self.tmp / "playbooks/people-culture/CONFIG.example.json"
         f.write_text(f.read_text(encoding="utf-8").replace('"1.0.0-rc.1"', '"1.0-candidate"', 1), encoding="utf-8")
         self.refused("CONFIG.example.json: top-level version '1.0-candidate'")
 
@@ -175,10 +175,10 @@ class Versions(unittest.TestCase):
                  ("REVIEW.md", "# Review\n\nReviewed: gtm 1.0.0-rc.1\n\nAgainst v1.0.0-rc.1.\n", "not this package"))
         for name, body, needle in cases:
             with self.subTest(name=name, needle=needle):
-                self.reset(); (self.tmp / "candidates/finance" / name).write_text(body, encoding="utf-8")
+                self.reset(); (self.tmp / "playbooks/finance" / name).write_text(body, encoding="utf-8")
                 self.refused(needle)
         self.reset()
-        (self.tmp / "candidates/finance/EVIDENCE.md").write_text("# Evidence v1.0.0-rc.1\n\nReviewed: finance 1.0.0-rc.1\n\nChecked against the common architecture v0.2.\n", encoding="utf-8")
+        (self.tmp / "playbooks/finance/EVIDENCE.md").write_text("# Evidence v1.0.0-rc.1\n\nReviewed: finance 1.0.0-rc.1\n\nChecked against the common architecture v0.2.\n", encoding="utf-8")
         rc, out = self.run_check(); self.assertEqual(rc, 0, out)
 
 

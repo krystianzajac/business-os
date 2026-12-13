@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [Finance](../../../candidates/finance/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Finance](../../../playbooks/finance/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [finance-operator](finance-operator.blueprint.json), [finance-reviewer](finance-reviewer.blueprint.json) |
 
 ## What this adds to Finance on Hermes
@@ -24,8 +24,8 @@
 
 | Who | Does | Never does |
 |---|---|---|
-| **Operator** (agent) | Combines the playbook's [Lead](../../../candidates/finance/AGENTS/lead.md) and [pooled specialist](../../../candidates/finance/AGENTS/pooled-specialist.md): matches, reconciles, forecasts, and drafts entries, invoices, reminders, payment proposals and packs | Pays, posts, sends, files, signs or changes a payee; reviews its own work |
-| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../candidates/finance/AGENTS/devils-advocate.md) and [verifier](../../../candidates/finance/AGENTS/verifier-reconciler.md): challenges a plan, or checks a result from records it fetches itself | Prepares, fixes, approves or acts; does both jobs on the same item |
+| **Operator** (agent) | Combines the playbook's [Lead](../../../playbooks/finance/AGENTS/lead.md) and [pooled specialist](../../../playbooks/finance/AGENTS/pooled-specialist.md): matches, reconciles, forecasts, and drafts entries, invoices, reminders, payment proposals and packs | Pays, posts, sends, files, signs or changes a payee; reviews its own work |
+| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../playbooks/finance/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/finance/AGENTS/verifier-reconciler.md): challenges a plan, or checks a result from records it fetches itself | Prepares, fixes, approves or acts; does both jobs on the same item |
 | **Finance owner** (person) | Sets limits, approves spend, answers for the figures | Approves a payment they prepared |
 | **Payment maker, checker and reconciler** (separate people) | Set up, release and reconcile each payment | Two of these jobs on one payment |
 | **Accountant or tax adviser** (person) | Decides accounting and tax treatment; the authorised person files | Leaves a judgement to an agent |

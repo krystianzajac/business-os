@@ -37,6 +37,21 @@ def problems(sheet: str, owner: str) -> list[str]:
     return errs
 
 
+def review_problems(sheet: str, owner: str) -> list[str]:
+    """A review goes to the department owner, so it must not warn an owner whom a protected finding is about."""
+    errs = []
+    told = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", sheet, re.M | re.S).group(1)
+    if not re.search(rf"finding about the conduct of the \w+ or the {owner}, also save a separate draft in protected-findings", told):
+        errs.append(f"the reviewer is not told to protect a finding about the {owner}")
+    for part in ("without pointing to the person you suspect, put it only in protected-findings", "Do not mention a protected finding in the review"):
+        if part not in told:
+            errs.append(f"the reviewer's text lacks {part!r}")
+    held = [line for line in re.findall(r"^\| 4 \| Carrier \|.*$", sheet, re.M) if "holds the review until the person who opens that finding releases it" in line]
+    if len(held) != 1:
+        errs.append("the carrier does not hold a review that comes with a protected finding")
+    return errs
+
+
 class UrgentAlerts(unittest.TestCase):
     def test_the_sheet_and_not_the_draft_decides_who_gets_an_alert(self):
         present = [d for d in OWNERS if (DEPARTMENTS / d).is_dir()]
@@ -44,6 +59,11 @@ class UrgentAlerts(unittest.TestCase):
         for d in present:
             with self.subTest(d):
                 self.assertEqual(problems((DEPARTMENTS / d / "README.md").read_text(encoding="utf-8"), OWNERS[d]), [])
+
+    def test_a_review_cannot_warn_the_person_a_finding_is_about(self):
+        for d in (d for d in OWNERS if (DEPARTMENTS / d).is_dir()):
+            with self.subTest(d):
+                self.assertEqual(review_problems((DEPARTMENTS / d / "README.md").read_text(encoding="utf-8"), OWNERS[d]), [])
 
 
 if __name__ == "__main__":

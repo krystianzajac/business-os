@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks a live team's board for things that quietly lapsed: check_board.py BOARD.json YYYY-MM-DD
 
-The date is today in UTC. ../LIVE_TEAM.md describes the file. Exit 0: nothing found. 1: one line for each thing to act on.
+The date is today in UTC. ../OPERATIONS/LIVE_TEAM.md describes the file. Exit 0: nothing found. 1: one line for each thing to act on.
 2: an input is not usable, which is never a pass. It only reads, and it sees only what is on the board.
 """
 import datetime

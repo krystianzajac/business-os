@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## GTM playbook v1.4.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 1.4.0 | `gtm-v1.4.0` | 85 |
+
+Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a field test of v1.3.0. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-1.5`](candidates/gtm-1.5/README.md). The release link and the published asset hash are added when the maintainer publishes the release.
+
 ## 13 December 2026 - Coding playbook v6.12.0
 
 | Package | Version | Tag | Files |

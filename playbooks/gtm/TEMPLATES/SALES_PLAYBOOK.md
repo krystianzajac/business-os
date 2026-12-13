@@ -120,6 +120,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Qualification criteria link to the ICP and personas.
 - [ ] Every stage has entry and exit criteria based on buyer evidence.
 - [ ] Forecast categories have definitions and required evidence, and last period's accuracy is reported.

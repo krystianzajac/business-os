@@ -11,6 +11,8 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Create actual asset; verify each frame or representative frames plus key transitions, crop, captions, labels, source assets and product accuracy. For manuals, qualified review of safety steps. Ensure rights and synthetic media disclosure where applicable; no fabricated evidence.
 
+Before this route acts, run the preflight check `video` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+
 ## Acceptance criteria
 Approved version plus render and source, rights/claim references, distribution plan; if published, verified link.
 

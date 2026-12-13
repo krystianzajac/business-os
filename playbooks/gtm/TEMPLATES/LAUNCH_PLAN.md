@@ -120,6 +120,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Launch size chosen and justified.
 - [ ] Every launch claim has an ID and its status shown; anything using a claim not yet approved is labelled "draft: claims not yet approved".
 - [ ] Every readiness gate has an owner and states the evidence it needs.

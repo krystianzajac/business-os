@@ -116,6 +116,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Intents are grouped and each has one target page.
 - [ ] Every search volume figure has a tool and date.
 - [ ] Entity names are consistent across site and listings.

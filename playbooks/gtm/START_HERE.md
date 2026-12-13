@@ -1,16 +1,16 @@
-# Universal GTM Playbook v1.3.0
+# Universal GTM Playbook v1.4.0
 
-GTM playbook v1.3.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v1.4.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
 
-9 December 2026 | Practitioner templates release | Adoption-ready design, not operational authorisation
+13 December 2026 | Sales and marketing methods release | Adoption-ready design, not operational authorisation
 
 An autonomous commercial operating system for AI agents and their human principals. Designed for B2B, B2C, B2B2C, self-serve SaaS, services, e-commerce and mixed models. No business-specific details are embedded. This is a portable Markdown system, not executable agent infrastructure.
 
 ## Human adoption (read first)
 1. Read WHY_THIS_PLAYBOOK_EXISTS.md, MASTER_PLAYBOOK.md, COMMON/COMMON_ARCHITECTURE.md and COMMON/COMPATIBILITY.md. Pin the common baseline before adoption; configure shared owners and interfaces or explicitly mark standalone scope.
-2. Appoint a human accountable owner, budget owner, risk/privacy owner and incident contact; one person may fill several roles. Appoint the Lead agent. Establish an authenticated decision channel.
+2. Appoint a human accountable owner, budget owner, risk/privacy owner and incident contact; one person may fill several roles, but independent review stays mandatory (a small firm: OPERATIONS/DEPLOYMENT_RUNBOOK.md, installation step 4). Appoint the Lead agent. Establish an authenticated decision channel.
 3. Copy CONFIG/BUSINESS_PROFILE.template.json into a private workspace, populate it and validate with the Lead. Never send a completed profile externally. If a field is unknown, disable affected capabilities; do not invent values.
 4. Choose business-model packs in OPERATIONS/BUSINESS_MODELS.md. Define measurable goals and strategy in OPERATIONS/STRATEGY_AND_GOALS.md. Populate the claims register, channel rules, approval registry and source-of-truth systems.
 5. Follow OPERATIONS/BOOTSTRAP_AND_RUNTIME.md, OPERATIONS/CONTROL_PLANE.md and OPERATIONS/DEPLOYMENT_RUNBOOK.md. Map capability to actual tools, configure independent controls and run VALIDATION/ACCEPTANCE_TESTS.md in a sandbox. Start in shadow mode (no external actions). No approval in the package grants a live permission.
@@ -23,10 +23,11 @@ Read CORE_RULES.md and COMMON/COMPATIBILITY.md (verify pinned COMMON/COMMON_ARCH
 - CORE_RULES.md: mandatory policy invariants; MASTER_PLAYBOOK.md: operating contract and architecture.
 - OPERATIONS/: strategy, execution, autonomy, metrics, runtime, quality and continual improvement.
 - AGENTS/: role contracts. Roles are logical, not a requirement to purchase one agent per role.
+- OPERATIONS/SALES_METHODS.md and MARKETING_METHODS.md: sixteen short methods, such as quotes and discounts, proposals, tenders, events, press and crisis. OPERATIONS/REVIEW_AND_APPROVALS.md, LIVE_TEAM.md and ROUTE_ADDITIONS.md: rules for the hand-off, the board and a plan, each with a check in VALIDATION/.
 - ROUTES/: route library, end-to-end work and completion tests.
 - SECURITY/: data, security, claims and jurisdiction controls.
 - CONFIG/: private deployment template; TEMPLATES/: reusable operational records and 17 practitioner templates (start at TEMPLATES/README.md).
-- VALIDATION/: 74 deployment acceptance scenarios and two illustrative offline reference test suites.
+- VALIDATION/: 74 deployment acceptance scenarios and two illustrative offline reference test suites, and three checks to run on live work (check_handoff.py, check_board.py, check_preflight.py).
 - CHANGELOG.md: versions.
 
 Precedence: applicable law and platform requirements, enforced organisational security controls, core rules, authenticated approved business policy within core rules, master, route/role, task, lessons. A lesson cannot grant permission. If inconsistent, stop affected action, ask Lead to resolve; continue safe work. No human approval authorises an illegal or prohibited action.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks one external work item before its next step: check_handoff.py STEP HANDOFF.json REGISTER.json DRAFT.txt
 
-STEP is the step about to start: challenge, approver, publish or send_or_spend. ../REVIEW_AND_APPROVALS.md describes both
+STEP is the step about to start: challenge, approver, publish or send_or_spend. ../OPERATIONS/REVIEW_AND_APPROVALS.md describes both
 files. Exit 0: nothing found. 1: refused, one line for each reason. 2: an input is not usable, which is never a pass.
 It only reads. It proves that the record is complete and consistent, not who wrote it or that a claim is true.
 """

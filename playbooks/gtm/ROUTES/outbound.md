@@ -11,6 +11,8 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Research and deduplicate eligible list; sample per segment; review claims and personalised facts; validate batch manifest and template rules; recheck current consent/eligibility, suppression, actor and frequency before each send; respect rate limits; log actual message ID; stop on bounce/complaint/anomaly thresholds; process replies and opt-outs; no cross-channel evasion.
 
+Before this route acts, run the preflight check `outbound_test` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+
 ## Acceptance criteria
 Verified send counts, CRM outcomes, suppression and handovers; campaign monitored through response window.
 

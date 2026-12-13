@@ -106,6 +106,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Every objection has a frequency count and period.
 - [ ] Objection wording in quotation marks is verbatim with a source ID; anything else is written as a paraphrase, without quotation marks.
 - [ ] Every response follows acknowledge, ask, answer, confirm.

@@ -1,12 +1,12 @@
 # Sales and business development methods
 
-**Candidate for GTM 1.4: not released, not certified, not yet used on live work.** It grants no authority. It extends GTM 1.3; where that is stricter, it wins. [GAPS-NEXT.md](GAPS-NEXT.md) lists every gap and where it is answered.
+**Added in GTM v1.4.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
 **For every method here.** The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
 
 ## Quotes, discounts and price changes
 
-*Closes SAL-19, SAL-20, SAL-22, SAL-35. Extends PRICING_AND_PACKAGING sections 6 and 7 and SALES_PLAYBOOK section 6.*
+*Extends PRICING_AND_PACKAGING sections 6 and 7 and SALES_PLAYBOOK section 6.*
 
 1. Quote from the approved price list, with its version on the quote. Before it is sent, someone other than the author compares price, quantity, terms, expiry and approval with the list.
 2. For a discount, name what the customer gives in return: longer term, larger quantity, earlier payment, a reference they agree to. "To close the deal" is not a return. Nothing in return means no discount, unless the owner approves an exception in writing.
@@ -20,7 +20,7 @@
 
 ## Enquiry to agreement
 
-*Closes SAL-05, SAL-07, SAL-30, SAL-32. Extends SALES_PLAYBOOK sections 2, 3 and 7.*
+*Extends SALES_PLAYBOOK sections 2, 3 and 7.*
 
 1. **Enquiry.** Give it an owner and a first reply time with the recipe `shared-enquiry-triage`.
 2. **Qualify** with SALES_PLAYBOOK section 2.
@@ -38,7 +38,7 @@
 
 ## Written proposals and information packs
 
-*Closes 277, SAL-27, SAL-28, SAL-34. Extends DISCOVERY_AND_DEMO sections 4 to 6.*
+*Extends DISCOVERY_AND_DEMO sections 4 to 6.*
 
 1. Start from the approved proposal form, in this order: the customer's problem in their words; what they want to achieve; what we propose, and what is not included; proof; price, from the quote; timetable and what we need from them; terms; who decides next, and by when.
 2. Every claim has a claim ID and every price comes from the quote. Use figures about the customer only from what they told you, with the date. If a section has no source, remove it or mark it as an open question.
@@ -53,7 +53,7 @@
 
 ## What Sales may say about the product
 
-*Closes SAL-10. Extends POSITIONING_AND_MESSAGING and the claims register.*
+*Extends POSITIONING_AND_MESSAGING and the claims register.*
 
 1. Sales uses only claims the register approves, in its words. A seller who needs a new one asks for it; until it is approved, the answer to the customer is "I will check and come back to you by" and a date.
 2. Every two weeks, and before each launch, Sales and the product owner hold a 30-minute question session. Collect questions beforehand from calls, lost deals and support.
@@ -66,7 +66,7 @@
 
 ## Tenders and bids
 
-*Closes 278. A short procedure beside the `outbound` route.*
+*A short procedure beside the `outbound` route.*
 
 1. List the portals worth watching, each with its owner, login reference (never the password), search terms and alert. Registering accepts terms, so an authorised person does it.
 2. Check on the agreed days. Log each suitable tender: buyer, subject, deadline with time zone, value if stated, link.
@@ -81,7 +81,7 @@
 
 ## Specifiers, distributors, insurers and rebates
 
-*Closes 266, 280, 282, 283. Extends PARTNER_PROGRAMME, whose sections 4 to 6 apply to all four.*
+*Extends PARTNER_PROGRAMME, whose sections 4 to 6 apply to all four.*
 
 1. **Consultancies and specifiers.** List who recommends or specifies products like yours and what they need: data sheets, drawings, specification wording, test reports. Give only approved, versioned documents and tell them when one changes. Keep their advice independent: no reward for specifying unless Legal has confirmed that it is allowed and how it must be disclosed.
 2. **Distributors abroad.** Compare at least two. Check legal existence, owners, references, what else they sell, after-sales ability and sanctions, with Finance and Legal. Agree in writing: territory, whether it is exclusive and for how long, targets, prices and currency, who holds stock, who handles product rules, returns and complaints, use of the name, and how it ends. Start with a trial period (*owner decides* exclusivity). Onboard with training, approved documents and one named contact on each side, and review after 90 days.
@@ -94,7 +94,7 @@
 
 ## Events, trade shows and accredited seminars
 
-*Closes 142, 273, 281, SAL-04, SAL-33, MKT-16. Extends the `campaign-launch` route; plan it with CAMPAIGN_BRIEF.*
+*Extends the `campaign-launch` route; plan it with CAMPAIGN_BRIEF.*
 
 1. Keep one calendar for networking, trade shows, sponsored and own events: date, place, audience, cost, owner, decision date.
 2. Before booking, write one goal with a number, such as 15 qualified conversations, and the full cost: stand, travel, people's time, material. Compare it with the same money spent elsewhere. A person approves the booking; a sponsorship also needs its terms read.
@@ -110,7 +110,7 @@
 
 ## Keeping customers and rewarding loyalty
 
-*Closes 166, SAL-25. Extends the `retention-expansion` route.*
+*Extends the `retention-expansion` route.*
 
 1. For each segment write what a good year looks like: who visits or calls, how often, what news they get, which events they are invited to, and which signal starts an extra contact.
 2. Each visit has a purpose, a note and one next step. Service problems go to Customer experience first; nobody sells into an open complaint.

@@ -100,6 +100,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Every item has persona, stage, question, owner, approver, risk tier and measure.
 - [ ] Every claim used has an ID and its status shown; any item that needs a claim not yet approved is labelled "draft: claims not yet approved".
 - [ ] Frequency caps are respected across all programmes, not just this calendar.

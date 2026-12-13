@@ -146,6 +146,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Every row or point in sections 2 to 7 is marked evidence, assumption or Unknown, and every evidence row has a source and date, either inline or through an evidence ID whose entry in section 8 gives both.
 - [ ] The evidence table includes sample sizes, and no conclusion rests on fewer than five data points without being marked low confidence.
 - [ ] At least three disqualifiers are listed, each with a reason and a next action.

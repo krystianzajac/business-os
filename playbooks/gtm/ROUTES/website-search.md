@@ -11,6 +11,8 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Use research and real product assets; prepare on staging; validate accessibility, mobile, performance, forms, checkout if relevant, links, canonical/redirects, structured data, consent and tracking. Review before release; preserve rollback; verify public page and event. No fake citations or manipulative search tactics.
 
+Before this route acts, run the preflight check `replace_copy` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+
 ## Acceptance criteria
 Verified page/version, QA evidence, backup/rollback reference and conversion tracking.
 

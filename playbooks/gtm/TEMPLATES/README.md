@@ -26,9 +26,13 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Work with referrers, resellers or partners | [Partner programme](PARTNER_PROGRAMME.md) | ICP, pricing, Finance unit economics model | partner; partnerships |
 | Why do we win or lose deals? | [Win/loss interview guide](WIN_LOSS_INTERVIEW_GUIDE.md) | Sales playbook, CRM deal data | market-research; research-strategy |
 
+**No template for the task?** [Sales methods](../OPERATIONS/SALES_METHODS.md) covers quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events and loyalty. [Marketing methods](../OPERATIONS/MARKETING_METHODS.md) covers press, reputation and crisis, communities, case studies, creators, brand accounts, print, concepts and reporting.
+
+**The Finance unit economics model** is not in this package. The template is [UNIT_ECONOMICS_AND_PRICING.md](https://github.com/krystianzajac/business-os/blob/main/candidates/finance/templates/UNIT_ECONOMICS_AND_PRICING.md) in the source repository. Without it, ask the Finance owner for the figures that [Pricing and packaging](PRICING_AND_PACKAGING.md) lists, and record what is missing as Unknown.
+
 ## Minimum reading for a drafting task
 
-Read the template itself, plus the released GTM rules it cites, not the whole playbook: CORE_RULES.md (rules 7, 9 and 16 cover approval, truth and handoffs) and the one `ROUTES/` file for the task. The worked example at the end of each template is optional reading: it shows a draft that passes the template's own checklist, so copy its patterns, not its figures. Drafting is internal work (T0). Read `OPERATIONS/AUTHORITY.md`, `SECURITY/` and `TEMPLATES/RECORDS.md` before anything is used, sent or published.
+Read the template itself, plus the released GTM rules it cites, not the whole playbook: CORE_RULES.md (rules 7, 9 and 16 cover approval, truth and handoffs) and the one `ROUTES/` file for the task. The worked example at the end of each template is optional reading: it shows what each section holds, shortened and without the filled-in checklist that your own output needs, so copy its patterns, not its figures. Drafting is internal work (T0), with one exception: outbound message copy waits for the T3 approval and channel matrix ([Outbound sequences](OUTBOUND_SEQUENCES.md), step 1). Read `OPERATIONS/AUTHORITY.md`, `SECURITY/` and `TEMPLATES/RECORDS.md` before anything is used, sent or published.
 
 ## Conventions every template shares
 

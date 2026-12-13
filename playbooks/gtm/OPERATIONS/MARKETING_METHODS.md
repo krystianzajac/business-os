@@ -1,12 +1,12 @@
 # Marketing methods
 
-**Candidate for GTM 1.4: not released, not certified, not yet used on live work.** It grants no authority. It extends GTM 1.3; where that is stricter, it wins. [GAPS-NEXT.md](GAPS-NEXT.md) lists every gap and where it is answered.
+**Added in GTM v1.4.0. Not yet used on live work.** It grants no authority. Where another page of this playbook is stricter, that page wins.
 
 **For every method here.** The released rules on authority, claims, data and channels apply. An agent prepares; a person with authority approves each commitment, price, public statement, purchase and message. A field marked *owner decides* stays on hold until it is filled; an agent never fills it. Each record has one owner, a date and a place. Laws differ by country: where a step says Legal, get the answer for the place where the action happens.
 
 ## Public relations and media
 
-*Closes 146, 164, 165, 174, 175, 177, MKT-07, MKT-14. A new short route; releases still pass the claims and publishing gates.*
+*A new short route; releases still pass the claims and publishing gates.*
 
 1. Write one page: who should think what about us, which media and people they trust, two or three goals for the year with a measure (for example, three articles in named trade titles), and who may speak for the company (*owner decides*).
 2. **Press release.** Start only with real news: what changed, for whom, and why now. Headline, the facts in the first paragraph, proof, one quotation that its speaker has approved, contact. Check each claim. Agree any embargo in writing. Send it to a few journalists who cover the subject, each with a reason why it suits them. Log answers and coverage.
@@ -23,7 +23,7 @@
 
 ## Reputation and crisis
 
-*Closes 180, MKT-13, MKT-15, MKT-19, MKT-24. Works with the recipe `public-review-monitoring-and-reply` and the Customer experience page for incident messages.*
+*Works with the recipe `public-review-monitoring-and-reply` and the Customer experience page for incident messages.*
 
 1. **Stakeholder map.** List the groups that affect us or are affected: customers, partners, staff, neighbours, regulators, media, investors. For each: what they care about, our contact owner, last contact, next contact. Review it twice a year.
 2. **Listening.** Choose the sources (reviews, search results, social posts, press, support themes, partner comments), the days and the person. Each month count positive, neutral and negative with examples and the number read. Software that scores sentiment is checked against 20 items read by a person. Report the change and its likely cause, and say when there are too few items to tell.
@@ -39,7 +39,7 @@
 
 ## Community moderation
 
-*Closes 151, 152. Extends the `channel-community` role and the `organic-social` route.*
+*Extends the `channel-community` role and the `organic-social` route.*
 
 1. Publish short rules: what the place is for, what is not allowed, what happens then, how to appeal. Name a moderator and a deputy, the hours covered and the time to a first answer.
 2. Give moderator rights to as few people as possible; remove them when someone leaves. An agent may sort, flag and draft. A person decides a ban, an appeal and any answer on harm, law or a complaint.
@@ -54,7 +54,7 @@
 
 ## Case studies
 
-*Closes 159, MKT-06. Extends CONTENT_CALENDAR and the `writer` role.*
+*Extends CONTENT_CALENDAR and the `writer` role.*
 
 1. When a project closes, Customer experience or the project owner flags good candidates; look through them each month.
 2. Ask the customer for written permission: name, logo, people, quotations, photographs, figures, where it is used, until when, and how to withdraw. No pressure, and no reward that is not disclosed.
@@ -69,7 +69,7 @@
 
 ## Creators and experts
 
-*Closes 143, MKT-08. Extends PARTNER_PROGRAMME. Whether paid creators are used at all: owner decides.*
+*Extends PARTNER_PROGRAMME. Whether paid creators are used at all: owner decides.*
 
 1. Choose by fit: their audience, past work, accuracy and earlier paid posts. Look for signs of bought followers. Check for conflicts with customers or competitors.
 2. Brief them: the goal, facts they may use with claim IDs, what they must not say, the disclosure, dates. They must have used the product; their opinion stays their own.
@@ -83,7 +83,7 @@
 
 ## Brand: accounts, rollout and ready-made templates
 
-*Closes MKT-02, MKT-04, MKT-17. Extends BRAND_BOOK sections 4 and 6.*
+*Extends BRAND_BOOK sections 4 and 6.*
 
 1. **Account register.** List every social, listing, domain, advertising, app store and review account: address, purpose, owner, deputy, who has access, the recovery e-mail and phone, two-step sign-in, and the reference to the vault entry. Never the password. Search for old and unofficial accounts too. Accounts belong to the company, not to a person's private address.
 2. Check it every quarter and whenever someone leaves: recover one account as a test. IT owns the access controls.
@@ -98,7 +98,7 @@
 
 ## Print and merchandise
 
-*Closes 172, 188, SAL-29. Shared with Operations, which holds stock and buys.*
+*Shared with Operations, which holds stock and buys.*
 
 1. Say what it is for, who gets it, how many and why that number. Prefer a small first run. Think about whether it will be used or thrown away.
 2. Get quotes by the company's buying rules, with paper or material, delivery date and total cost. Check safety and labelling rules for goods people wear, eat from or give to children.
@@ -113,7 +113,7 @@
 
 ## Creative concepts, app store listings and reporting
 
-*Closes 155, 178, SAL-16, MKT-09, MKT-20, MKT-23. Extends CAMPAIGN_BRIEF sections 4 to 8, the `website-search` and `market-research` routes and OPERATIONS/MEASUREMENT.*
+*Extends CAMPAIGN_BRIEF sections 4 to 8, the `website-search` and `market-research` routes and OPERATIONS/MEASUREMENT.*
 
 1. **Creative concept.** From one approved brief develop at least two different ideas, each in one sentence with a rough sketch. Judge both by the same questions: is the customer truth clear, is it only ours, is it understood in five seconds, can every claim be proved, does it work in each format, could it hurt someone? Show them to a few people from the audience. A person chooses; write down why, and keep the one not chosen.
 2. **App store listing.** Treat it as a page with claims. Keep name, subtitle, keywords, description, real screenshots of the current version, privacy answers and support link in a versioned file. The product owner confirms the privacy answers. Follow the store's current rules; no competitor names as keywords and no bought reviews. Change one thing at a time and compare installs from listing views.

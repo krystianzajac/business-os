@@ -112,6 +112,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Each partner type is backed by customer evidence.
 - [ ] Total cost per partner-sourced customer is compared with the Finance model's CAC and payback.
 - [ ] Attribution rule is written and hard to game.

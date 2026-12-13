@@ -14,8 +14,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "candidates" / "gtm-1.4"
-SCRIPT = FOLDER / "scripts" / "check_handoff.py"
+FOLDER = ROOT / "playbooks" / "gtm"
+SCRIPT = FOLDER / "VALIDATION" / "check_handoff.py"
 CLAIM = "Invoices go out the same day, for jobs closed before 5 pm."
 DRAFT = "Less paperwork for small teams.\n" + CLAIM + " Book a call to see it.\n"
 SHA = hashlib.sha256(DRAFT.encode()).hexdigest()
@@ -194,7 +194,7 @@ class Handoff(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def test_the_page_states_the_limits_and_links_the_shared_rules(self):
-        text = (FOLDER / "REVIEW_AND_APPROVALS.md").read_text(encoding="utf-8")
+        text = (FOLDER / "OPERATIONS" / "REVIEW_AND_APPROVALS.md").read_text(encoding="utf-8")
         for needed in ("core/STOPS_AND_GATES.md", "check_handoff.py", "It grants no authority.", "PASS_WITH_CONDITIONS",
                        "cannot see a claim that the author did not list", "does not prove who", "the actor ID from the authority record", "the latest checks of this version"):
             self.assertIn(needed, text)

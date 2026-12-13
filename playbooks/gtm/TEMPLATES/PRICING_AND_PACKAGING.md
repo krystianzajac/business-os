@@ -110,6 +110,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Finance model version and definitions are cited; margin and payback come from it.
 - [ ] Segments match the ICP and Finance cuts.
 - [ ] Stated and observed willingness to pay are shown separately, with sample sizes.

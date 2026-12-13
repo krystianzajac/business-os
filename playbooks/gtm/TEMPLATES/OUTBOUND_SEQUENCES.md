@@ -74,6 +74,11 @@ This section is a control design, not legal advice. The deployment's jurisdictio
 
 Personalisation uses business facts relevant to the offer, from lawful sources, and is checked by a person before sending. No scraping that breaches terms or law, no personal social media, no inferred sensitive characteristics, no "I noticed you..." based on tracking the person.
 
+| Field | Content |
+|---|---|
+| How long prospects' data is kept, and what happens then | |
+| Who answers access and erasure requests | |
+
 ### 4. Sequence
 
 | Step | Day | Channel | Purpose | Message (approved version) | Claim IDs | Personalised fields | Exit if |
@@ -111,8 +116,8 @@ Positive reply rate, meetings held, qualified opportunities, opt-out rate, compl
 
 ## How an agent runs it
 
-1. **Check authority first.** Is there a T3 strategy approval for outbound to this segment, jurisdiction and channel, and a reviewed channel matrix? If not, stop and prepare the decision request with options instead.
-2. **If prerequisites are missing.** If any of these is missing (the ICP, positioning or brand voice), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. This fallback never overrides step 1: without the T3 approval and channel matrix, only the decision request is prepared, and no list is built or message sent. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+1. **Check authority first.** Is there a T3 strategy approval for outbound to this segment, jurisdiction and channel, and a reviewed channel matrix? Message copy counts as outbound work. Without the T3 approval and channel matrix, prepare the decision request with options and no message copy. An owner's request for sample copy does not replace that approval.
+2. **If prerequisites are missing.** If any of these is missing (the ICP, positioning or brand voice), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. This fallback never overrides step 1: without the T3 approval and channel matrix, only the decision request is prepared: no message copy, no list and no message sent. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting, except for message copy under step 1.
 3. **Build the candidate list** only from approved lawful sources, with source and date per record. Deduplicate against the CRM. Classify recipient type; anything unknown is excluded.
 4. **Exclude** active customers, open deals, open support cases, suppressed contacts and disqualified accounts.
 5. **Draft the sequence** using approved claims and the brand voice. Draft personalised lines from lawful business facts and mark them for human check.
@@ -130,8 +135,13 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Sequence copy uses only claims register IDs, each with its status shown; copy using a claim not yet approved is labelled "draft: claims not yet approved".
 - [ ] Sender identity, opt-out and privacy notice are in every message.
+- [ ] No message copy without the T3 approval reference and channel matrix from section 1.
+- [ ] The opt-out uses a word that cannot answer any question in the message, such as "stop".
+- [ ] Each step falls on a day when its named owner works, and each review date falls after the last step it reviews.
+- [ ] How long prospects' data is kept, and who answers access and erasure requests, are both filled in.
 - [ ] Volume, frequency and stop thresholds are set.
 - [ ] Complaint and opt-out counter-metrics are defined.
 - [ ] Every ID cited (evidence, assumption, claim, interview) is defined in this output or in the source record it links to, and each source is described as exactly what it is, with its date.
@@ -171,13 +181,13 @@ Strategy: the founder approved a pilot of outbound email to UK limited companies
 
 ### 3. Personalisation
 
-Allowed: company name, trade, town, a service the company lists on its own website (for example "boiler servicing"), a public job advert for an office role. Not allowed: owner's personal social media, home address, guesses about the business's finances, anything from scraping directories whose terms forbid it.
+Allowed: company name, trade, town, a service the company lists on its own website (for example "boiler servicing"), a public job advert for an office role. Not allowed: owner's personal social media, home address, guesses about the business's finances, anything from scraping directories whose terms forbid it. Data of prospects who do not answer is deleted 90 days after the last step; the suppression entry stays. The founder answers access and erasure requests.
 
 ### 4. Sequence
 
 | Step | Day | Channel | Message summary | Claims | Exit if |
 |---|---|---|---|---|---|
-| 1 | 0 | Email from an account executive, real name | "I'm [name] at Fernhill, a UK company that makes job management software for small trades firms. Your site says you do planned boiler servicing; firms like yours use Fernhill to see every engineer's jobs on one schedule, with job sheets that work with no signal. Worth a 15-minute look? If not, reply 'no' and we won't contact you again." Privacy notice link. | FH-C-003 | Any reply |
+| 1 | 0 | Email from an account executive, real name | "I'm [name] at Fernhill, a UK company that makes job management software for small trades firms. Your site says you do planned boiler servicing; firms like yours use Fernhill to see every engineer's jobs on one schedule, with job sheets that work with no signal. Worth a 15-minute look? To hear no more from us, reply 'stop'." Privacy notice link. | FH-C-003 | Any reply |
 | 2 | 5 | Email | Short follow-up with one practical guide (content calendar CC-01) and the price: "from £39 per user per month plus VAT, monthly, cancel any time". | FH-C-001, FH-C-010 | Any reply |
 | 3 | 12 | Email | Close the loop: "I'll stop here. If timing changes, the trial is on our site." | None | End |
 
@@ -197,7 +207,7 @@ No phone step in the pilot: preference-register screening process not yet tested
 
 ### 6. Reply handling
 
-Interested: account executive same day. "No" or opt-out: suppression same day; confirmation not sent unless asked. Wrong person: ask once for the right contact, without adding anyone else. Complaint: head of growth, same day, with the record. Rights request: founder as accountable owner, within the legal time limit.
+Interested: account executive same day. "Stop", "no" or any other opt-out: suppression same day; confirmation not sent unless asked. Wrong person: ask once for the right contact, without adding anyone else. Complaint: head of growth, same day, with the record. Rights request: founder as accountable owner, within the legal time limit.
 
 ### 7. Result (fictional, pilot to date)
 

@@ -147,6 +147,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Alternatives include doing nothing and DIY, not only named products.
 - [ ] Every unique attribute is stated as a verifiable fact, not an adjective, and marked evidence or assumption.
 - [ ] Every proof point has a claim ID; every claim ID has evidence (or Unknown, with how it will be obtained), date, source owner and status.

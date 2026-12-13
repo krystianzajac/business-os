@@ -11,6 +11,8 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Writer and Creative produce draft; inspect render, links, tags and attribution; apply review gates; schedule only approved scope; check actual account at commit; read back; monitor comments; escalate complaints, novel claims and non-approved reshares. No synthetic engagement.
 
+Before this route acts, run the preflight check `public_action` and `comments` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+
 ## Acceptance criteria
 Verified live post or draft status, link, response owner, tracked outcome; no accidental personal profile action.
 

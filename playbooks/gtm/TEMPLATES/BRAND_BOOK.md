@@ -122,6 +122,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Foundations link to a named positioning document and version, or to the labelled assumptions used in its place.
 - [ ] Every personality trait has a "this, not that" pair and an example sentence.
 - [ ] Tone is specified for support, complaints and incidents.

@@ -49,17 +49,17 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks released 13 December 2026, Coding v6.12.0 and GTM v1.3.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below.
+Two playbooks released 13 December 2026, Coding v6.12.0 and GTM v1.3.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and ten candidates, listed below. GTM v1.4.0 is prepared for release and not yet published.
 
 | Function | Status | Start here |
 |---|---|---|
 | Coding (software delivery) | [Released 13 December 2026, v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) | [playbooks/coding](playbooks/coding/START_HERE.md) |
-| Go-to-market (GTM) | [Released 13 December 2026, v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
+| Go-to-market (GTM) | [Released 13 December 2026, v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0); v1.4.0 (adds sales and marketing methods) prepared, not yet published | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Product and innovation | Planned | |
 
 ### Candidate
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI. The GTM v1.4.0-rc.1 candidate is draft methods and a gap list, with no policy model and no manifest.
+Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The nine department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI. The GTM v1.5.0-rc.1 candidate is a gap list and a field test, with no policy model and no manifest.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -73,7 +73,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
 | Coding v6.13.0-rc.1 | What Coding v6.12.0 left out: items that need the owner's approval, and the Using GitHub page | [candidates/coding-6.13](candidates/coding-6.13/README.md) |
-| GTM v1.4.0-rc.1 | Draft sales and marketing methods that GTM v1.3 does not cover, and the gap list | [candidates/gtm-1.4](candidates/gtm-1.4/README.md) |
+| GTM v1.5.0-rc.1 | What GTM v1.4.0 left out: the gap list, open owner decisions and a field test | [candidates/gtm-1.5](candidates/gtm-1.5/README.md) |
 
 ## Blueprints (candidate)
 
@@ -96,7 +96,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 |---|---|---|---|
 | Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
 | Coding playbook | v6.12.0 | `playbooks/coding/` | [Released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0), without its review records and saved run results; v6.11 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11); not migrated to the common contract |
-| GTM playbook | v1.3.0 | `playbooks/gtm/` | [Released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0), without its review records; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); pins common contract v0.1 |
+| GTM playbook | v1.4.0 | `playbooks/gtm/` | Release prepared, not yet published; v1.3.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0), without its review records; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); pins common contract v0.1 |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 
 Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, tag, release date and link, the published ZIP's name and SHA-256, its manifest's pinned SHA-256 and its file count. Release notes: [CHANGELOG.md](CHANGELOG.md). Changing a pin is a reviewed release change.

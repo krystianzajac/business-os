@@ -142,6 +142,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Objective traces to one approved business goal.
 - [ ] Every measure has a definition, baseline with source, target and read date.
 - [ ] At least one counter-metric with a stop threshold.
@@ -149,6 +150,8 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Eligible reach per channel is counted after consent, suppression and contact policy rules.
 - [ ] Insight is marked evidence or assumption with a source.
 - [ ] Every claim has a register ID with its status shown, and qualifiers sit next to the claim; anything using a claim not yet approved is labelled "draft: claims not yet approved".
+- [ ] Each expired, blocked or corrected claim has a sweep of everything already in use, with an owner and a date.
+- [ ] Each step falls on a day when its named owner works, and each review date falls after the last step it reviews.
 - [ ] Offer terms, end date, fulfilment cost and capacity limit are stated.
 - [ ] Spend has a total and daily cap.
 - [ ] Attribution plan names the reconciler, window and control.

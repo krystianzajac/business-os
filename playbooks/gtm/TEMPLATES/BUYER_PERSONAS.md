@@ -116,6 +116,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Every persona maps to a role in the ICP buying process.
 - [ ] Each card field is marked evidence or assumption, with source IDs.
 - [ ] At least three interviews or equivalent evidence per persona, or the persona is labelled "hypothesis".

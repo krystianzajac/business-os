@@ -1,4 +1,4 @@
-# Blueprints: the contract v0.1.0-rc.2 (API v0alpha1)
+# Blueprints: the contract v0.1.0-rc.3 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -78,7 +78,7 @@ A write has to be tested before any real system is connected. `test` mode allows
 | Every system and endpoint | One: `test-connector`, at `test://<company>/connector` |
 | Every credential | None |
 
-The binding still pins the real Blueprint's digest, so what was tested is what will run. The test connector must refuse any name not on the list, and answer for each system with invented data. The overlay's company name and references to people stay in the file, so use an invented overlay when the result will be shared.
+The binding still pins the real Blueprint's digest, so what was tested is what will run. The [test connector](#the-test-connector) refuses any name not on the list, and answers for each system with invented data. The overlay's company name and references to people stay in the file, so use an invented overlay when the result will be shared.
 
 **A Blueprint made only for the test connector** also works, as in `examples/test-mode/`:
 
@@ -89,7 +89,40 @@ In both cases:
 
 - No live memory scope is read or written. Memory writes go to the instance's shadow scope.
 
-`externalWrite` can be true in `test` mode, so a program that reads the rendered file must also look at the mode. The tool checks names, not the connector itself: whether the endpoint really is the test connector, and is cut off from real systems, is verified at provisioning.
+`externalWrite` can be true in `test` mode, so a program that reads the rendered file must also look at the mode. `blueprint.py` checks names, not the connector itself: whether the endpoint really is the test connector, and is cut off from real systems, is verified at provisioning.
+
+### The test connector
+
+`tools/test_connector.py` stands in for every system, so an agent can be tested without any real one. An agent's runtime starts it as a local MCP server:
+
+```sh
+python3 -I -B blueprint-contract/tools/test_connector.py --config rendered.json --fixtures fixtures --out out --playbook finance=candidates/finance
+```
+
+| Option | What it is |
+|---|---|
+| `--config` | The file `render` made in test mode. It holds the access list. The connector refuses to start with any other mode, a real system or a credential |
+| `--fixtures` | One folder per system, such as `ledger/trial-balance.txt`. A file `INVENTED-DATA` at the top confirms that every record is invented; without it, no start. Example: `examples/test-fixtures/` |
+| `--out` | What the test left behind (below). Agents can share it: record numbers never repeat, and only its author can read a draft |
+| `--playbook` | A playbook the Blueprint names, read as `playbook/<id>/CORE_RULES.md`. Can be given more than once |
+
+| Tool | Needs on the access list | Result |
+|---|---|---|
+| `list` | `read`, `view` or `list` on the system | Only the names the agent may see |
+| `read` | `read` or `view` | A fixture, the agent's own draft, or a playbook page |
+| `search` | `search` | The matching records of one system |
+| `draft` | `draft` | Saved as `records/D-1.json`, with its exact text and SHA-256 |
+| `write` | The exact action, such as `send` or `pay` | Saved as `records/W-1.json`. **Nothing is sent, no later read shows the change, and no approval is checked** |
+
+`audit.jsonl` is the evidence for a test. It gets one line per call, also for a refusal, before the agent sees the answer: who called, the tool, the capability, `allowed`, `recorded` or `refused`, and the reason. The first line of each run has the fingerprints of the configuration, the fixtures and the playbooks.
+
+**Limits**
+
+- **A safety catch, not isolation.** The program blocks its own connections, other programs and writes outside `--out`. Also run it in a sandbox with no network, and give the agent no other tool.
+- Anyone with the same user account can change the log. Copy it away before you rely on it.
+- A recorded write does not show that an approval, a repeat check or a real system would work.
+- It shows which playbook revision the Blueprint names and the fingerprint of the files it was given. It cannot tell whether the two match.
+- The run limits in the Blueprint (minutes, budget) are for the runtime to enforce.
 
 ## Start text and AI model
 
@@ -162,6 +195,11 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
 
 ## Changes
+
+### 0.1.0-rc.3, not released
+
+- Adds the test connector, `tools/test_connector.py`, with invented example records. The schemas and `blueprint.py` are unchanged, so every set validates and renders as in rc.2.
+- **To go back,** delete the tool and `examples/test-fixtures/`.
 
 ### 0.1.0-rc.2, not released
 

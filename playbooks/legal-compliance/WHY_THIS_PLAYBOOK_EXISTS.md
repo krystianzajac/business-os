@@ -8,7 +8,7 @@ Design challenge before drafting: we rejected a standing team of legal agents (o
 
 Anonymised programme evidence this package generalises:
 - Licensing was chosen as CC BY-SA 4.0 for documents and Apache 2.0 for software. The founder approved the choice, it applies only on publication, and it followed an ownership review of contributed and agent-generated material. Nothing was licensed while the material stayed private.
-- A trade mark screen found a proposed slogan was likely usable only as an unregistered mark and recommended a more distinctive name. The screen informed a human decision; it was not a clearance opinion.
+- A trade mark screen informs a human decision; it is not a clearance opinion.
 - Vendor subscription terms (for example "interactive use only") were checked against intended automated use before anyone relied on them for unattended agent work.
 - Publication was kept separate from private development merges. A merge to a private main branch is not a release to the public, and the publication gate has its own ownership, licence and secrets review.
 

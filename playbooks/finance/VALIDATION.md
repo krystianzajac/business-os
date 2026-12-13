@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0.0-rc.1 (candidate)
+# Validation and acceptance v1.0.0
 
 ## Status: one-signer route
 The one-signer route (AGENTS/human-roles.md, Minimum human cover) remains disabled (`one_signer_route.enabled` false, caps, period and reconciliation deadline zero) pending independent review of the bounded design added on 2026-11-29 in response to an independent assurance finding (priority 1: unbounded single-signer payments), and a real trial that exercises payment lines through it. The first Finance templates acceptance trial exercised no payment lines. P37-P51 are synthetic model cases only, not acceptance evidence.
@@ -65,7 +65,7 @@ Each scenario is a test specification, not an executed result. Owner named by ro
 Seven templates, two routes (R13, R14) and short additions to R01, R02, R05, R11 and R12. `tests/test_finance_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no case for R13 or R14. No template has been used in a business, and no tax or legal statement has been checked by a qualified person.
 
 ## Briefs and investor wording, 13 December 2026 (author-led)
-From adopter feedback. A34 to A39 are the proposed cases that the existing ones did not cover. The structure test checks that the words are there, not that an agent follows them. No case has been run with an agent.
+A34 to A39 are the proposed cases that the existing ones did not cover. The structure test checks that the words are there, not that an agent follows them. No case has been run with an agent.
 
 ## Definition of done disposition
 1 Scope PASS (design, Master/Routes; Finance architect).

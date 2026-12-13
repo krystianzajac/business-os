@@ -65,17 +65,17 @@ Do not use it:
 
 ### 3. Box-by-box tie-out
 
-| Box | Description (HMRC VAT return) | Ledger source | Amount | Variance to ledger | Notes |
+| Box | What it holds (our words; what counts: HMRC's current VAT Notice 700/12) | Ledger source | Amount | Variance to ledger | Notes |
 |---|---|---|---|---|---|
-| 1 | VAT due on sales and other outputs | Output VAT codes plus reverse charge output | | | |
-| 2 | VAT due on acquisitions (where applicable) | Per adviser | | | |
-| 3 | Total VAT due (Box 1 + Box 2) | Calculated | | | |
-| 4 | VAT reclaimed on purchases and other inputs | Input VAT codes plus reverse charge input | | | |
-| 5 | Net VAT to pay or reclaim (Box 3 - Box 4) | Calculated | | | |
-| 6 | Total value of sales and other outputs excluding VAT | Sales net amounts plus reverse charge values as advised | | | |
-| 7 | Total value of purchases and other inputs excluding VAT | Purchase net amounts as advised | | | |
-| 8 | Supplies of goods to EU (where applicable) | Per adviser | | | |
-| 9 | Acquisitions of goods from EU (where applicable) | Per adviser | | | |
+| 1 | Output VAT for the period, without box 2 | Output VAT codes plus reverse charge output | | | |
+| 2 | VAT owed on goods brought into Northern Ireland from the EU (where applicable) | Per adviser | | | |
+| 3 | Boxes 1 and 2 together | Calculated | | | |
+| 4 | Input VAT we reclaim, including on box 2 goods | Input VAT codes plus reverse charge input | | | |
+| 5 | Difference between boxes 3 and 4: to pay, or to reclaim | Calculated | | | |
+| 6 | Net sales and other outputs, VAT left out | Sales net amounts plus reverse charge values as advised | | | |
+| 7 | Net purchases and other inputs, VAT left out | Purchase net amounts as advised | | | |
+| 8 | Goods sent from Northern Ireland to the EU, with related costs, VAT left out; also in box 6 (where applicable) | Per adviser | | | |
+| 9 | Goods brought into Northern Ireland from the EU, with related costs, VAT left out; also in box 7 (where applicable) | Per adviser | | | |
 
 Spreadsheet checks: `Box 3 = Box 1 + Box 2`; `Box 5 = ABS(Box 3 - Box 4)` with the sign recorded separately; `Box 5 = VAT control account movement for the period` (difference must be explained); `Box 1 / Box 6` and `Box 4 / Box 7` ratios compared with the prior four periods, with any move of more than a few points explained.
 

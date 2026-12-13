@@ -1,4 +1,4 @@
-# Master playbook v1.0.0-rc.1 (candidate)
+# Master playbook v1.0.0
 
 ## Mission and scope
 Organisation-wide digital infrastructure and security for any industry or size: assets and software, identity and access for people and agents, secrets, endpoints, SaaS and cloud, networks, patching and vulnerabilities, logging and agent observability, backup and continuity, cyber incidents, supplier and model-provider security, data classification and retention, access-controlled knowledge search, the agent runtime (scheduler, watchdog, failover, cost), office and endpoint standards, the internal service desk, tools help and security awareness, and system assurance with a yearly IT plan.
@@ -35,6 +35,13 @@ Unknown, compound or aggregate risk takes the stricter class. A "read-only" chan
 
 ## Work engine
 GOALS (examples, fictional): every agent runtime on its own attributable identity by a date; restore drill passes for all tier-one systems; access drift below the owner's tolerance. LOOPS have an actual trigger, owner, last success, next due, bounds and escalation. GRAPHS live on the existing board. Priority: active incident and confirmed exposure, then expiring credentials and critical patches, then BAU, then improvement. One decision queue with options, recommendation, cost of delay, deadline and evidence; incidents use the protected urgent path, not the queue. A blocked item doesn't stop unrelated safe work.
+
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** access not removed on time; credentials that expired unnoticed; failed or untested backups; controls reported as on but found off; incidents and near misses.
+- **Metric:** accounts and agent identities still live past their agreed removal time.
 
 ## BAU cadence (suggested; configure real triggers)
 | Trigger | Loop and acceptance |

@@ -53,16 +53,16 @@ Do not use it:
 | # | Item | Presenter | Paper |
 |---|---|---|---|
 | 1 | Actions from the previous review | Quality owner | Action log |
-| 2 | Changes in context, obligations, scope, products and suppliers | Quality owner | Risk register extract |
-| 3 | Customer feedback, complaints and harm | CX lead | Complaint summary |
-| 4 | Objectives and measures (with unknowns) | Quality owner | Scorecard, adoption sample |
-| 5 | Nonconformities, holds and CAPA effectiveness | Quality owner | NCR and CAPA log |
-| 6 | Audit results | Quality owner or auditor | Audit report |
-| 7 | Supplier performance | Ops owner with Quality owner | Supplier scorecard |
-| 8 | Measurement equipment and competence | Quality owner | Equipment register, competence matrix |
-| 9 | Risks and opportunities | Quality owner | Risk register |
-| 10 | Resources and cost of poor quality | Finance | Finance note |
-| 11 | Improvement proposals | Any attendee | Lessons log |
+| 2 | What has changed, inside and outside the business: our situation, duties, scope, products, suppliers | Quality owner | Risk register extract |
+| 3 | What customers and others who rely on us told us, including complaints and harm | CX lead | Complaint summary |
+| 4 | Objectives, and measures against target (with unknowns) | Quality owner | Scorecard, adoption sample |
+| 5 | What failed, what is on hold, and whether fixes held | Quality owner | NCR and CAPA log |
+| 6 | What audits found | Quality owner or auditor | Audit report |
+| 7 | How suppliers performed | Ops owner with Quality owner | Supplier scorecard |
+| 8 | Test equipment and people's competence | Quality owner | Equipment register, competence matrix |
+| 9 | What could go wrong or go better, and whether our actions on it worked | Quality owner | Risk register |
+| 10 | People, time and tools; cost of poor quality | Finance | Finance note |
+| 11 | Ideas for improvement | Any attendee | Lessons log |
 | 12 | Decisions, actions and next review date | Chair | |
 
 ### 3. Measures table (paper for item 4)

@@ -68,7 +68,7 @@ Do not use it:
 |---|---|---|
 | P1 | Record ID, revision, date | |
 | P2 | Controllers (customer class, contract reference) | |
-| P3 | Categories of processing carried out for controllers | |
+| P3 | Kinds of processing we do for each controller (UK GDPR Article 30(2)(b)) | |
 | P4 | Sub-processors and their locations | |
 | P5 | Transfers outside the UK and mechanism | |
 | P6 | Security measures | |

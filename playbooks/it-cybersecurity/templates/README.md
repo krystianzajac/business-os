@@ -1,6 +1,6 @@
 # IT and cybersecurity templates
 
-These templates execute the routes in `../ROUTES.md`. They implement the playbook's identity, isolation, containment and recovery controls; they never grant authority. A filled-in template is a record, not a permission. Filled-in copies belong in the business's own private workspace (incident record, board, inventory), never inside the installed package: editing installed files breaks the manifest and turns content into a supply-chain path (packaging notes, trust boundary; not yet published in this repository).
+These templates execute the routes in `../ROUTES.md`. They implement the playbook's identity, isolation, containment and recovery controls; they never grant authority. A filled-in template is a record, not a permission. Filled-in copies belong in the business's own private workspace (incident record, board, inventory), never inside the installed package: editing installed files breaks the manifest and turns content into a supply-chain path (packaging notes, trust boundary; not included in this repository).
 
 ## Task to template
 

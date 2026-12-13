@@ -1,10 +1,32 @@
-# Legal and compliance playbook v1.0.0-rc.1 candidate
+# Legal and compliance playbook v1.0.0
 
-Legal and compliance playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Legal and compliance playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py legal-compliance` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `legal-compliance-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
-Status: review candidate, no operational authorisation, no legal advice and no claim of compliance with the law of any jurisdiction. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30; the referenced file COMMON_ARCHITECTURE.md of the common architecture v0.2 candidate (not yet published in this repository) has SHA-256 c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15 (pin moved 7 December 2026, CHANGELOG). This package references the contract rather than copying it. Released pins are unchanged. Do not install as an approved standard.
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "Independent central review and a qualified legal practitioner's review are still required." | VALIDATION.md |
+| The common architecture: "requires qualified legal review and maintainer approval before publication" | UPSTREAM.md |
+| "Do not install as an approved standard." | this page |
+| "adoption BLOCKED pending central decision and UPSTREAM.md questions." | VALIDATION.md |
+| "Adversarial review PASS author-led; independent BLOCKED." | VALIDATION.md |
+| "Operating model PASS design; real triggers BLOCKED (IT)." | VALIDATION.md |
+| "Routes PASS design; enforcement BLOCKED." | VALIDATION.md |
+| "AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED." | VALIDATION.md |
+| "Credential isolation BLOCKED until qualified; terms-acceptance denial is a required negative test." | VALIDATION.md |
+| "Copy-ready adoption instruction (only after reviewed release)" | this page |
+| "All live routes stay disabled until the installation gate in DEPLOYMENT.md passes." | this page |
+| "HUMAN_EXECUTED operations never promote to agent execution under this package." | DEPLOYMENT.md |
+| "No template has been used in a business, and no qualified lawyer has checked the text." | VALIDATION.md |
+| "No production readiness and no legal-compliance claim." | VALIDATION.md |
+| "No clean ZIP extraction test; no CI run." | VALIDATION.md |
+
+Status: released text, no operational authorisation, no legal advice and no claim of compliance with the law of any jurisdiction. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30; the referenced file COMMON_ARCHITECTURE.md of the common architecture v0.2 candidate (a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`) has SHA-256 c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15 (pin moved 7 December 2026, CHANGELOG). This package references the contract rather than copying it. Released pins are unchanged. Do not install as an approved standard.
 
 Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned Legal and compliance playbook alongside our existing contract, document, board and issue systems and our qualified advisers. Keep five small registers (obligations, contracts, licences and IP, regulatory and policy, matters) in systems we already use. Watch deadlines, prepare research and drafts, route every consequential question to the named qualified owner and every signature, filing, acceptance of terms, waiver, disclosure or representation to an authorised human. Never present research as legal advice, never claim we comply with a law, and never sign, file, accept, waive, disclose or speak for the business to an authority. All live routes stay disabled until the installation gate in DEPLOYMENT.md passes.

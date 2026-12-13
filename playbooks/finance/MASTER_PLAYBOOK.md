@@ -1,4 +1,4 @@
-# Master playbook v1.0.0-rc.1 (candidate)
+# Master playbook v1.0.0
 
 ## Mission and scope
 Universal for startups, SMEs, multi-entity groups; supports cash/accrual accounting according to qualified policy, goods, services, recurring revenue and mixed models. Finance owns reliable accounting, receivables/payables, treasury visibility, budgets, scenario analysis, reporting, statutory calendar and finance aspects of financing. Optional modules: fundraising (R10), debt/grants (R11), group/FX (R12), equity administration (R14), advanced inventory/project/unit economics (R09 with Ops). Not an accounting standard, tax adviser, licensed investment manager, payroll system, debt collector, bank, audit firm or replacement ERP. Legal/qualified professionals determine jurisdiction-specific treatment and reserved decisions.
@@ -28,6 +28,13 @@ Local F0 INTERNAL_LOW (internal low-impact non-sensitive analysis); F1 ROUTINE_B
 L0 shadow/read-only; L1 supervised exact operation with proven controls; L2 controlled bounded repeats; L3 delegated bounded new work only where eligible (e.g. internal scenario model or narrow non-binding communications under proven controls). Mode DISABLED/SHADOW, SUPERVISED, CONTROLLED_AUTONOMOUS or HUMAN_EXECUTED per route. F4 never executable by agent. Challenge before consequential implementation, freeze, separate verifier, then authority and dispatch. Routine proven repetitions may use deterministic checks and sample DA, unless authenticated stricter review requires each. Reviewer may stop for material new risk even post approval; settled stylistic disagreements advisory. Changes invalidate review/approval when material. No automatic promotions.
 
 GOALS: outcome, metric definition, baseline, target, deadline, accountable human, constraints; e.g. fictional reduce overdue undisputed receivables from baseline without complaints or unapproved discounts. LOOPS: actual event/schedule ID, owner, last success, next due, max duration/cost/attempts, heartbeat, escalation and evidence. GRAPHS: dependencies, acceptance, owner, priority, deadline, resource budget, freeze/review and ready conditions. Existing board and record pointers, not copy of ledger. Shared task states proposed -> ready -> running -> in_review -> verified -> awaiting_authority if needed -> completed; blocked/cancelled/failed explicit; action states separate. Acceptance and acknowledgement not settlement. On each run reconcile pending action and current policy, claim ready node, process bounded work, save checkpoint and next action. Lead prioritises imminent cash/obligation and fraud/incident deadlines first, then BAU, then strategic goals; never starve close or collections for fundraising. One decision queue (options, recommendation, consequence of delay, deadline, owner, evidence); urgent protected escalation separate. No silent missed commitments.
+
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** late closes; reconciliation breaks; figures reported without a source or date; missed tax or filing steps; invoices chased late or twice; corrections by the qualified reviewer.
+- **Metric:** reconciliation breaks still open past the owner's time limit.
 
 ## BAU rhythms (suggested, configure actual triggers)
 | Trigger | Loop and acceptance |

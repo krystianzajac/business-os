@@ -1,10 +1,31 @@
-# IT and cybersecurity playbook v1.0.0-rc.1 candidate
+# IT and cybersecurity playbook v1.0.0
 
-IT and cybersecurity playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+IT and cybersecurity playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py it-cybersecurity` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `it-cybersecurity-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
-Status: review candidate, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30 (not yet published in this repository), including XFI-02 (IT owns cyber containment inside a coordinated incident), `CREDENTIAL_ISOLATION.md` and `MISSION_INTEGRITY.md`. Applies Chief Architect decisions K-1 and K-2 from the Coding v6.10 alignment record. Released pins are unchanged. Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control.
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control." | this page |
+| "adoption BLOCKED pending central decision." | VALIDATION.md |
+| "Adversarial review author-led PASS; independent review BLOCKED." | VALIDATION.md |
+| "Operating model PASS design; real triggers BLOCKED." | VALIDATION.md |
+| "Routes PASS design; enforcement BLOCKED." | VALIDATION.md |
+| "AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED." | VALIDATION.md |
+| "Credential isolation SPECIFIED and model-tested; live BLOCKED." | VALIDATION.md |
+| "multi-turn agent tests BLOCKED." | VALIDATION.md |
+| "Run CREDENTIAL_ISOLATION.md CI-01 to CI-10 in a sandbox with disposable canaries and test identities authorised for the drill." | DEPLOYMENT.md |
+| Human cover for incidents: "If none exists, high-risk routes stay held." | DEPLOYMENT.md |
+| "Copy-ready adoption instruction (only after reviewed release)" | this page |
+| "No live action until the route's installation gate is passed." | this page |
+| "No production, compliance or certification claim." | VALIDATION.md |
+| "No clean ZIP extraction test; no repository CI run locally." | VALIDATION.md |
+
+Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30 (a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`), including XFI-02 (IT owns cyber containment inside a coordinated incident), `CREDENTIAL_ISOLATION.md` and `MISSION_INTEGRITY.md`. Applies Chief Architect decisions K-1 and K-2 from the Coding v6.10 alignment record. Released pins are unchanged. Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control.
 
 Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned IT and cybersecurity playbook alongside our existing IT systems, identity provider and security policies. Take responsibility for knowing what we run, who and what can access it, keeping it patched, backed up, observable and recoverable, and containing cyber incidents fast without causing new harm. Read CORE_RULES.md, MASTER_PLAYBOOK.md, the private profile and the relevant route in ROUTES.md. Establish entity, environments, authoritative systems, actual identities and accountable owners first. Start read-only inventory and gap work immediately. Never issue, widen or reuse a credential, change access, run a security test or touch a host without the authority the route requires. Escalate genuine exceptions, not routine work. No live action until the route's installation gate is passed.

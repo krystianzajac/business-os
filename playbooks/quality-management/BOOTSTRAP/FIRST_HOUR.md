@@ -24,7 +24,7 @@ Use this when installing the package, or when a business with an existing QMS ad
 ## Day-one minimum
 
 - [ ] Entity, qualified Quality owner, deputy and independent escalation identified, or recorded as missing; Quality Lead identity recorded
-- [ ] Read-only access to the QMS, stock record, support cases, document library and board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (not yet published in this repository))
+- [ ] Read-only access to the QMS, stock record, support cases, document library and board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository))
 - [ ] Active, unknown and recently lifted holds listed with scope, revision and owner; shipped units of held scope listed as not confirmed contained
 - [ ] Open NCRs, complaints with possible harm, open CAPAs (with original due dates) and overdue actions listed
 - [ ] Document register checked: current revisions, owners, review dates; uncontrolled point-of-use copies noted

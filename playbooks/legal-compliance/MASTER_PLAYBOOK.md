@@ -1,4 +1,4 @@
-# Master playbook v1.0.0-rc.1 (candidate)
+# Master playbook v1.0.0
 
 ## Scope
 Contract intake, drafting, review, clause comparison and negotiation preparation; obligations, notices, renewals and terminations; third-party and vendor terms; licensing, IP and publication; corporate records, filings and board materials (company secretarial support); regulatory monitoring and the policy register; data protection coordination; incident reporting determinations; disputes, claims, insurance, legal holds and external counsel; employment-law coordination with People; due diligence. Jurisdiction is private configuration, verified at deployment by a qualified person.
@@ -54,6 +54,13 @@ GOALS: for example, fictional "no missed contractual notice deadline this year, 
 | Quarterly | Policy register review, legal hold review, external spend, recovery drill, adviser and signatory list confirmation |
 
 No scheduler means the loop is NOT AUTOMATED and runs when a human starts it. Never claim deadline coverage that the actual trigger and human backup can't deliver.
+
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** notice or renewal dates caught late; matters waiting for qualified review; stale research relied on; clauses the qualified owner corrected; registers that disagree with the signed copies.
+- **Metric:** deadlines due that week that were missed, or whose alert was not acknowledged in the time the business set, out of all deadlines due that week. If that time is not set, write NO DATA.
 
 ## Balanced scorecard (baseline before target; source, denominator, as-of)
 | Measure | Definition and guardrail |

@@ -1,10 +1,35 @@
-# Finance and fundraising playbook v1.0.0-rc.1 candidate
+# Finance and fundraising playbook v1.0.0
 
-Finance and fundraising playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Finance and fundraising playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py finance` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `finance-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
-Status: review candidate, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate amendment, revision 2026-11-30 (adds XFI-01..07; reconciliation table in VALIDATION.md). Commissioned under the frozen commissioning revision from the initial import of 27 November 2026; that revision and released pins are unchanged. Do not install as an approved standard. Reconcile against the adopted common version before release; retain existing stronger controls.
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | COMMON_PIN.md |
+| "Do not install as an approved standard. Reconcile against the adopted common version before release; retain existing stronger controls." | this page |
+| "Approved common version, independent architectural review, current provider/jurisdiction capability, authenticated policies and real negative drills required before release or live enablement." | VALIDATION.md |
+| "Adversarial review PASS author-led design pass; independent reviewer BLOCKED pending central review (maintainer)." | VALIDATION.md |
+| "Release/merge not authorised." | VALIDATION.md |
+| "adoption reconciliation BLOCKED pending central decision (maintainer)." | VALIDATION.md |
+| "central review must reconcile changes before adoption." | UPSTREAM.md |
+| "Candidate common contract must first be adopted and reconciled." | DEPLOYMENT.md |
+| "AGENT_ACCEPTANCE and LIVE_INTEGRATION: not executed, blocked pending real installation and approved sandbox. All live routes disabled." | VALIDATION.md |
+| "Operating model PASS design (Master/Deployment); real triggers BLOCKED (IT)." | VALIDATION.md |
+| "Routes PASS design (Routes/Control); enforcement BLOCKED (finance owner/IT)." | VALIDATION.md |
+| The one-signer payment route stays off: "pending independent review of the bounded design added on 2026-11-29 in response to an independent assurance finding (priority 1: unbounded single-signer payments), and a real trial that exercises payment lines through it." | VALIDATION.md |
+| "Copy-ready adoption instruction (only after reviewed release)" | this page |
+| "No live action until the relevant installation gate is passed." | this page |
+| The policy model: "Never deploy it as middleware." | VALIDATION.md |
+| "No production readiness." | VALIDATION.md |
+| "no clean extraction ZIP test" | VALIDATION.md |
+| "no standalone ZIP verified (architect)" | VALIDATION.md |
+
+Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate amendment, revision 2026-11-30 (adds XFI-01..07; reconciliation table in VALIDATION.md). Commissioned under the frozen commissioning revision from the initial import of 27 November 2026; that revision and released pins are unchanged. Do not install as an approved standard. Reconcile against the adopted common version before release; retain existing stronger controls.
 
 Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned Finance playbook alongside our existing finance systems and authenticated policies. Take responsibility for accurate records, liquidity, obligations and useful financial decisions; run the optional fundraising module only when mandated. Read CORE_RULES.md, MASTER_PLAYBOOK.md, the private profile and relevant route in ROUTES.md. Establish entity, jurisdiction, authoritative sources, real permissions and accountable owners first. Start safe read-only work immediately; never infer permission to post, pay, contact, sign or file. Use earned route-specific autonomy, independent assurance and the company-wide commitment control. Escalate genuine exceptions, not routine work. No live action until the relevant installation gate is passed.

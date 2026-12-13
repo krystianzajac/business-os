@@ -1,4 +1,4 @@
-# Master playbook, v1.0.0-rc.1 (candidate)
+# Master playbook, v1.0.0
 
 ## Architecture and ownership
 Common v0.2 candidate -> Quality universal rules -> authenticated tightening-only business overlay -> private profile and actual enforcement. Pinned by COMMON_PIN.md. Main retains v0.1 and existing Coding v6.10/GTM v1.2 pins. No live deployment on this dependency. A legal entity may use multiple tools, not multiple authoritative copies of the same record.
@@ -42,6 +42,13 @@ LOOPS: event-triggered complaint/test failure/hold/change; each run checks curre
 GRAPHS: event -> scope/triage -> contain -> evidence -> independent challenge -> disposition decision -> apply/read-back -> corrective action -> effectiveness -> close/acknowledge; parallel safe tasks remain ready. Every node owner, dependency revision, criteria, max time/attempt/cost, lease and next action. Reserve urgent capacity. Prioritise credible harm, containment deadlines, escaped/systemic risk, then severity-adjusted cost/customer effects. Bound rework (proposed two attempts then escalation; immediate serious-risk escalation). A blocked node does not complete or authorise a dependent node.
 
 Decision queue: one accountable owner queue with risk, evidence, options, recommendation, cost, deadline and consequence of delay; urgent independent incident path bypasses ordinary queue. Escalate if Lead conflicted/suppressing/unavailable or material risk emerges after approval. Settled low-impact disagreements advisory. No automatic approvals from silence.
+
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** escaped defects; corrective actions overdue or found ineffective; expired calibration or training; holds missed or lifted without evidence; pass results that a recheck overturned.
+- **Metric:** escaped defects confirmed that week, each with the week it was released.
 
 ## Measures and management review
 Use cohort/time window, source, owner, data freshness, coverage, baseline and target approved in profile. Publish unknowns, not zeros. Quality steward computes, independent verifier samples source and missingness; Finance reconciles costs. Suggested metrics:

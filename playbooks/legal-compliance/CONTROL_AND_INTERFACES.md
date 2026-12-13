@@ -1,7 +1,7 @@
-# Control and interfaces v1.0.0-rc.1 (candidate)
+# Control and interfaces v1.0.0
 
 ## Control boundary
-Legal agents use a read and draft identity scoped to entity, environment and role (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (not yet published in this repository)). They have write access only to the five registers and draft folders, scoped by IT. They hold no e-signature, filing portal, regulator portal, court portal, outbound legal mailbox, vendor sign-up or payment credential, and no browser session logged in as a human who holds one. A browser or connector that can reach an "I agree" control on a vendor site is a capability to accept terms and must be denied by the boundary, not by a prompt. Stop, revocation and policy epoch are held outside the agent. A prompt, ticket or memory entry is not enforcement.
+Legal agents use a read and draft identity scoped to entity, environment and role (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository)). They have write access only to the five registers and draft folders, scoped by IT. They hold no e-signature, filing portal, regulator portal, court portal, outbound legal mailbox, vendor sign-up or payment credential, and no browser session logged in as a human who holds one. A browser or connector that can reach an "I agree" control on a vendor site is a capability to accept terms and must be denied by the boundary, not by a prompt. Stop, revocation and policy epoch are held outside the agent. A prompt, ticket or memory entry is not enforcement.
 
 | Operation | Default mode | Release requirement |
 |---|---|---|

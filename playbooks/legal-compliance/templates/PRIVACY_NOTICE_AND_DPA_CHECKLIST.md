@@ -44,7 +44,7 @@ Do not use it:
 
 | # | Check | Result (OK, GAP, UNKNOWN) and pointer |
 |---|---|---|
-| A1 | Identity and contact details of the controller (and representative or DPO if one is designated) | |
+| A1 | Who the controller is and how to reach it (and its representative and DPO, if there are any) (UK GDPR Article 13(1)(a) and (b)) | |
 | A2 | Every controller purpose in the record appears in the notice | |
 | A3 | Lawful basis per purpose matches the qualified owner's advice in the record | |
 | A4 | Legitimate interests named where relied on | |
@@ -63,8 +63,8 @@ Do not use it:
 
 | # | Check | Result and clause reference |
 |---|---|---|
-| B1 | Subject matter, duration, nature, purpose, data types and data subjects described | |
-| B2 | Processing only on documented instructions | |
+| B1 | The terms say what is processed, how, why and for how long, which kinds of data and whose, and what we as controller must and may do (UK GDPR Article 28(3)) | |
+| B2 | The vendor acts only on our documented instructions, also for transfers abroad; if a law requires something else, it tells us first unless that law forbids it (UK GDPR Article 28(3)(a)) | |
 | B3 | Confidentiality of personnel | |
 | B4 | Security measures stated and adequate per IT review | |
 | B5 | Sub-processors: list, notice of changes, right to object, flow-down of terms | |

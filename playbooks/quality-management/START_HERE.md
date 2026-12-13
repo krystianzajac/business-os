@@ -1,8 +1,27 @@
-# Quality management playbook v1.0.0-rc.1 candidate
+# Quality management playbook v1.0.0
 
-Quality management playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Quality management playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** Published for review only. This is not a Business OS release, carries no certification and grants no operational authority. It requires the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is not published in this repository, so installers cannot obtain it and compatibility is not asserted; the contract published here is [v0.1](../../core/COMMON_ARCHITECTURE.md). Check the content with `python3 -I scripts/check_candidate.py quality-management` from the repository root; add `--contract <file>` to verify a copy of the pinned contract. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+**Release 1.0.0, tag `quality-management-v1.0.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. Codex has reviewed the changes, but no qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate; a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`. Compatibility is not asserted. See [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
+
+## Not met at 1.0.0
+
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+
+| Condition or limit, word for word | Where |
+|---|---|
+| "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | COMMON_PIN.md |
+| "Do not install or deploy from this draft." | this page |
+| "At the November 2026 review: no release or deployment permitted. The owner decided on 13 December 2026 to release the text as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met." | VALIDATION.md |
+| "Adopt the Quality module only after central approval and reconciliation of the common baseline." | this page |
+| "Do not enable business writes before approved common pin and authenticated local policy." | DEPLOYMENT.md |
+| "No live deployment on this dependency." | MASTER_PLAYBOOK.md |
+| "Begin in shadow mode and enable each route only through authenticated authority and demonstrated controls." | this page |
+| "All live writes disabled initially." | MASTER_PLAYBOOK.md |
+| "central independent review outstanding." | VALIDATION.md |
+| "AGENT_ACCEPTANCE and LIVE_INTEGRATION: NOT RUN" | VALIDATION.md |
+| "actual cross-team implementation and central decisions on UQ-03/UQ-04 remain pending" | UPSTREAM.md |
+| "Repository CI and actual candidate package check remain pending." | VALIDATION.md |
 
 27 November 2026, reconciled 28 November 2026 | Design review only | Common architecture v0.2 candidate, frozen at revision 2026-11-30 (section 10 read 30 November 2026, CHANGELOG)
 

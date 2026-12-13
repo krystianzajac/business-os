@@ -26,7 +26,7 @@ Do not use it:
 
 | Input | Source | Note |
 |---|---|---|
-| Unit economics: gross margin by plan, paid and fully loaded CAC, payback, capped lifetime gross profit | `candidates/finance/templates/UNIT_ECONOMICS_AND_PRICING.md`, filled for the current quarter | Use Finance's definitions unchanged |
+| Unit economics: gross margin by plan, paid and fully loaded CAC, payback, capped lifetime gross profit | The business's Finance owner (whoever owns the business's financial figures), for the current quarter: gross margin by plan, paid CAC and fully loaded CAC, payback in months, and lifetime gross profit with its cap. Optional external resource: the AI Business OS Finance candidate's unit economics template (`candidates/finance/templates/UNIT_ECONOMICS_AND_PRICING.md` in the source repository; not part of this package) | Use Finance's definitions unchanged; if Finance has none yet, record each figure as Unknown with the Finance owner as the open decision's owner |
 | Willingness-to-pay evidence | Pricing survey, interviews, trial-to-paid conversion by price shown, sales call notes | Mark stated (said) and observed (paid) separately |
 | ICP segments and personas | IDEAL_CUSTOMER_PROFILE.md, BUYER_PERSONAS.md | Segments must match Finance's cuts |
 | Competitor public pricing | COMPETITOR_ANALYSIS.md, dated price page notes | Re-check before use |

@@ -1,0 +1,21 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "CompanyOverlay",
+  "metadata": {"name": "example-ltd-test", "description": "INVENTED example. Test set-up: the test connector is the only system, and there are no credentials."},
+  "spec": {
+    "blueprintRef": "checked-actions-test@0.1.0",
+    "entity": {"legalName": "Example Ltd"},
+    "jurisdiction": "GB",
+    "accountable": [
+      {"duty": "test-owner", "personRef": "person://example-ltd/test-owner"}
+    ],
+    "systems": [
+      {"id": "test-connector", "kind": "test-connector", "endpointRef": "test://example-ltd/connector"}
+    ],
+    "permissions": {"allow": ["test-connector.read", "test-connector.write"], "externalWrite": true},
+    "credentialRefs": [],
+    "budgets": [
+      {"ref": "budget://checked-actions-test", "cap": 10, "currency": "GBP", "period": "month"}
+    ]
+  }
+}

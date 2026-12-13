@@ -1,4 +1,4 @@
-# Blueprints: the contract v0.1.0-rc.1 (API v0alpha1)
+# Blueprints: the contract v0.1.0-rc.2 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -23,7 +23,7 @@ One of each, composed in this order. No other inheritance.
 | 1 | `Base` | Business OS | Yes | The worker image, pinned by SHA-256 digest, and the runtime adapters it provides, at exact versions |
 | 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, memory read and write scopes and retention, recurring obligations with a time zone |
 | 3 | `CompanyOverlay` | The business | **No** | Legal entity, jurisdiction, accountable people by reference, systems, a narrower allow list, credential references, budgets |
-| 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `shadow`, `read-only` or `live` |
+| 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `test`, `shadow`, `read-only` or `live` |
 
 The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention), any difference, longer or shorter, is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
 
@@ -39,6 +39,7 @@ Also never: transcripts, live memories, customer data, production databases, clo
 |---|---|
 | `schema/` | JSON Schemas (draft 2020-12): `common`, `base`, `blueprint`, `company-overlay`, `instance-binding` |
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
+| `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 
@@ -52,11 +53,29 @@ A capability is `system.action`. Every action has a known effect, and any other 
 | draft | `draft` (kept inside the instance for a person to act on) |
 | write | `write`, `create`, `update`, `delete`, `send`, `publish`, `pay`, `transfer`, `sign` |
 
+| Mode | What it may do | Needs a mandate |
+|---|---|---|
+| `test` | Read and write the test connector only. Invented data, no credential | No |
+| `shadow` | Read and draft, with no effect outside. Memory writes go to a separate shadow scope | No |
+| `read-only` | Read and draft against real data, with no effect outside | Yes |
+| `live` | Also write, where every layer allows it | Yes |
+
 The effective `externalWrite` is true only if the Blueprint, the overlay (when it sets it) and the mode all allow it; `shadow` and `read-only` never do. Write capabilities are removed from the effective allow list whenever the effective flag is false, in every mode, so the two never disagree.
 
 Memory in `shadow` mode never touches live scopes: the effective `memory.write` is empty and the Blueprint's write scopes appear under `memory.shadowWrite`, meaning a separate shadow scope belonging to that instance only.
 
 `read-only` and `live` need a `mandateRef` (`mandate://...`). The tool checks that one is present and well formed. A mandate reference proves presence only: whether the mandate exists, what it covers, whether it is still valid and who approved it are verified at provisioning.
+
+### Test mode
+
+A write has to be tested before any real system is connected. `test` mode allows that, against the reserved system `test-connector`:
+
+- A Blueprint allows `test-connector` capabilities alone, or not at all.
+- A Blueprint for the test connector runs only in `test` mode, and `test` mode runs only such a Blueprint.
+- Its overlay names one system: `test-connector`, of that kind, with a `test://` endpoint. It holds no credential.
+- No live memory scope is read or written. Memory writes go to the instance's shadow scope.
+
+`externalWrite` can be true in `test` mode, so a program that reads the rendered file must also look at the mode. The tool checks names, not the connector itself: whether the endpoint really is the test connector, and is cut off from real systems, is verified at provisioning.
 
 ## What resolves where
 
@@ -81,6 +100,7 @@ From the repository root:
 ```sh
 python3 -I blueprint-contract/tools/blueprint.py validate blueprint-contract/examples
 python3 -I blueprint-contract/tools/blueprint.py render --check blueprint-contract/examples > effective.json
+python3 -I blueprint-contract/tools/blueprint.py validate blueprint-contract/examples/base.json blueprint-contract/examples/test-mode
 python3 -I -m unittest discover -s tests
 ```
 
@@ -106,3 +126,16 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Secret detection is a pattern check. Passing it is not proof that a document holds no secret.
 - No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model.
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
+
+## Changes
+
+### 0.1.0-rc.2, not released
+
+- Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it.
+- **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
+- The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding, so the two cannot be confused.
+- **To go back,** remove any `test` binding and its Blueprint and overlay, then use rc.1. Nothing else changes.
+
+### 0.1.0-rc.1, not released
+
+- First candidate.

@@ -32,9 +32,11 @@ Semantic rules (validate):
   * every capability has a known effect (read, draft, write); an allowed write
     capability needs externalWrite: true;
   * at most one resolution per field, and one budget row per budget reference;
-  * modes other than shadow are refused without a mandateRef (stricter than
-    "live only": read-only access to real data needs a mandate too). The
-    reference proves presence only; the mandate is verified at provisioning;
+  * read-only and live are refused without a mandateRef (stricter than "live
+    only": read-only access to real data needs a mandate too). The reference
+    proves presence only; the mandate is verified at provisioning;
+  * test mode reaches the reserved system "test-connector" and nothing else: no
+    other capability, system or credential. Every other mode refuses it;
   * no value or key anywhere that matches a known secret pattern, whatever the
     field. A pattern check, not proof that a document holds no secret.
 
@@ -67,6 +69,8 @@ EFFECTS = {
     "write": "write", "create": "write", "update": "write", "delete": "write", "send": "write",
     "publish": "write", "pay": "write", "transfer": "write", "sign": "write",
 }  # must match the action list in common.schema.json#/$defs/capability
+TEST_SYSTEM = "test-connector"  # reserved: the only system test mode may use, and no other mode may
+TEST_ENDPOINT = "test://"  # reserved: the only kind of endpoint the test connector may have
 
 
 # --------------------------------------------------------------------------
@@ -344,6 +348,15 @@ def is_write(capability: str) -> bool:
     return effect(capability) == "write"
 
 
+def on_test_system(capability: str) -> bool:
+    return capability.split(".")[0] == TEST_SYSTEM
+
+
+def is_test_blueprint(bp) -> bool:
+    """A Blueprint that names the test connector at all. check_blueprint refuses one that also names a real system."""
+    return any(on_test_system(c) for c in bp["spec"]["permissions"]["allow"])
+
+
 def timezone_known(tz: str) -> bool:
     try:
         from zoneinfo import ZoneInfo
@@ -401,6 +414,9 @@ def check_blueprint(ds: DocSet, bp) -> list:
     writes = sorted(c for c in s["permissions"]["allow"] if is_write(c))
     if writes and not s["permissions"]["externalWrite"]:
         errs.append(f"conflict: Blueprint {name}: allows {writes} but externalWrite is false")
+    real = sorted(c for c in s["permissions"]["allow"] if not on_test_system(c))
+    if is_test_blueprint(bp) and real:
+        errs.append(f"test-mode: Blueprint {name}: allows {TEST_SYSTEM} and also {real}; a Blueprint uses the test connector alone or not at all")
     for o in s["obligations"]:
         if o["ownerRole"] not in s["roles"]:
             errs.append(f"unresolved: Blueprint {name}: obligation {o['id']} owner {o['ownerRole']!r} is not a role")
@@ -454,6 +470,17 @@ def check_overlay(ds: DocSet, ov) -> list:
             errs.append(f"unresolved: CompanyOverlay {name}: credential for unknown system {c['system']!r}")
     if len(systems) != len(s["systems"]):
         errs.append(f"duplicate: CompanyOverlay {name}: system ids repeat")
+
+    def test_marks(x):  # id, kind and endpoint: the test connector has all three marks, a real system none
+        return (x["id"] == TEST_SYSTEM, x["kind"] == TEST_SYSTEM, x["endpointRef"].startswith(TEST_ENDPOINT))
+
+    if is_test_blueprint(bp):
+        if len(s["systems"]) != 1 or not all(test_marks(s["systems"][0])):
+            errs.append(f"test-mode: CompanyOverlay {name}: systems must be {TEST_SYSTEM} alone, of that kind, with a {TEST_ENDPOINT} endpoint")
+        if s["credentialRefs"]:
+            errs.append(f"test-mode: CompanyOverlay {name}: a test set-up holds no credential")
+    elif any(any(test_marks(x)) for x in s["systems"]):
+        errs.append(f"test-mode: CompanyOverlay {name}: systems name the test connector, but the Blueprint is not for testing")
     return errs
 
 
@@ -479,7 +506,10 @@ def check_binding(ds: DocSet, ib) -> list:
         missing = sorted(set(s["secretRefs"]) - {c["ref"] for c in ov["spec"]["credentialRefs"]})
         if missing:
             errs.append(f"unresolved: InstanceBinding {name}: secretRefs {missing} are not declared by the overlay")
-    if s["mode"] != "shadow" and "mandateRef" not in s:
+    if bp is not None and (s["mode"] == "test") != is_test_blueprint(bp):
+        errs.append(f"test-mode: InstanceBinding {name}: mode {s['mode']} does not fit Blueprint {bp['metadata']['name']}; "
+                    f"test mode and a Blueprint for {TEST_SYSTEM} go only together")
+    if s["mode"] in ("read-only", "live") and "mandateRef" not in s:
         errs.append(f"mandate: InstanceBinding {name}: mode {s['mode']} is refused without a mandateRef")
     return errs
 
@@ -519,7 +549,7 @@ def render(files, validator=None) -> bytes:
     mode = i["mode"]
 
     external = b["permissions"]["externalWrite"] and o["permissions"].get("externalWrite", b["permissions"]["externalWrite"])
-    if mode != "live":  # shadow and read-only never write outside
+    if mode not in ("live", "test"):  # shadow and read-only never write; test writes reach only the test connector
         external = False
     # The effective flag filters the list in every mode, so the two never disagree.
     allow = {c for c in set(b["permissions"]["allow"]) & set(o["permissions"]["allow"]) if external or not is_write(c)}
@@ -556,10 +586,10 @@ def render(files, validator=None) -> bytes:
         "state": dict(b["state"]),
         "tests": sorted(b["tests"]),
         "memory": {
-            "read": sorted(set(b["memory"]["read"]) & set(mem_o.get("read", b["memory"]["read"]))),
-            # Shadow mode never writes live scopes: its writes go to a separate shadow scope of this instance.
-            "write": [] if mode == "shadow" else write_scopes,
-            "shadowWrite": write_scopes if mode == "shadow" else [],
+            # Test mode reads no live scope. Shadow and test write none: writes go to a separate shadow scope of this instance.
+            "read": [] if mode == "test" else sorted(set(b["memory"]["read"]) & set(mem_o.get("read", b["memory"]["read"]))),
+            "write": [] if mode in ("shadow", "test") else write_scopes,
+            "shadowWrite": write_scopes if mode in ("shadow", "test") else [],
             "retentionDays": retention,
             "resolutions": sorted((r for r in o.get("resolutions", [])), key=lambda r: r["field"]),
         },

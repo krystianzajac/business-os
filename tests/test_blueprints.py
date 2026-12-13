@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
 import blueprint  # noqa: E402
 
 BASE, BP, OV, IB = "base.json", "finance-operations.blueprint.json", "example-ltd.overlay.json", "example-ltd-finance.binding.json"
+TEST_BP, TEST_OV, TEST_IB = "checked-actions-test.blueprint.json", "example-ltd-test.overlay.json", "example-ltd-test.binding.json"
 
 
 def fake(prefix: str) -> str:
@@ -402,6 +403,90 @@ class ReviewFindings(Examples):
         text = (ROOT / "blueprint-contract/README.md").read_text(encoding="utf-8")
         self.assertIn("Resolved here", text)
         self.assertIn("Resolved at provisioning", text)
+
+
+class TestMode(Examples):
+    """Test mode reaches the test connector and nothing else; every other mode never reaches it."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="blueprints-test-mode-"))
+        shutil.copy2(EXAMPLES / BASE, self.tmp / BASE)
+        for f in (EXAMPLES / "test-mode").glob("*.json"):
+            shutil.copy2(f, self.tmp / f.name)
+
+    def rebind(self):
+        self.edit(TEST_IB, lambda d: d["spec"].__setitem__("blueprintRef", "checked-actions-test@" + blueprint.digest(self.doc(TEST_BP))))
+
+    def allow(self, name, capability):
+        self.edit(name, lambda d: d["spec"]["permissions"]["allow"].append(capability))
+
+    def test_the_example_passes_and_needs_no_mandate(self):
+        self.assertEqual(self.errors(), [])
+        self.assertNotIn("mandateRef", self.doc(TEST_IB)["spec"])
+
+    def test_render_may_write_to_the_test_connector_only(self):
+        out = json.loads(blueprint.render(self.files()))
+        self.assertEqual(out["instance"]["mode"], "test")
+        self.assertEqual(out["permissions"], {"default": "deny", "allow": ["test-connector.read", "test-connector.write"], "externalWrite": True})
+        self.assertEqual([s["id"] for s in out["company"]["systems"]], ["test-connector"])
+        self.assertEqual((out["instance"]["secretRefs"], out["company"]["credentialRefs"]), ([], []))
+
+    def test_no_live_memory_scope_is_read_or_written(self):
+        memory = json.loads(blueprint.render(self.files()))["memory"]
+        self.assertEqual((memory["read"], memory["write"]), ([], []))
+        self.assertEqual(memory["shadowWrite"], ["checked-actions.notes"])
+
+    def test_external_write_off_still_removes_the_write(self):
+        self.edit(TEST_OV, lambda d: d["spec"]["permissions"].__setitem__("externalWrite", False))
+        self.assertEqual(json.loads(blueprint.render(self.files()))["permissions"], {"default": "deny", "allow": ["test-connector.read"], "externalWrite": False})
+
+    def test_a_blueprint_never_mixes_the_test_connector_with_a_real_system(self):
+        self.allow(TEST_BP, "crm.read")
+        self.rebind()
+        self.assertRejected("test-mode:", "crm.read")
+
+    def test_a_lookalike_system_is_not_the_test_connector(self):
+        for capability in ("test-connector-2.read", "crm.test-connector.read"):
+            with self.subTest(capability=capability):
+                self.tearDown()
+                self.setUp()
+                self.allow(TEST_BP, capability)
+                self.rebind()
+                self.assertRejected("test-mode:", capability)
+
+    def test_every_other_mode_refuses_a_test_blueprint(self):
+        for mode in ("shadow", "read-only", "live"):
+            with self.subTest(mode=mode):
+                self.edit(TEST_IB, lambda d: d["spec"].update(mode=mode, mandateRef="mandate://example-ltd/finance-0001"))
+                self.assertRejected("test-mode:", f"mode {mode}")
+
+    def test_a_real_system_or_endpoint_is_refused(self):
+        real = {"id": "crm", "kind": "crm", "endpointRef": "system://example-ltd/crm"}
+        test = self.doc(TEST_OV)["spec"]["systems"][0]
+        for systems in ([test, real], [real], [], [dict(test, endpointRef=real["endpointRef"])], [dict(test, kind="crm")]):
+            with self.subTest(systems=systems):
+                self.edit(TEST_OV, lambda d: d["spec"].__setitem__("systems", systems))
+                self.assertRejected("test-mode:", "systems")
+
+    def test_a_credential_is_refused(self):
+        self.edit(TEST_OV, lambda d: d["spec"]["credentialRefs"].append({"system": "test-connector", "ref": "secretref://example-ltd/finance/crm-read"}))
+        self.assertRejected("test-mode:", "credential")
+
+
+class TestModeOnARealBlueprint(Examples):
+    def test_test_mode_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "test"))
+        self.assertRejected("test-mode:", "mode test")
+
+    def test_the_overlay_cannot_name_the_test_connector(self):
+        for system in ({"id": "test-connector", "kind": "crm", "endpointRef": "system://example-ltd/crm"},
+                       {"id": "crm-2", "kind": "test-connector", "endpointRef": "system://example-ltd/crm"},
+                       {"id": "crm-2", "kind": "crm", "endpointRef": "test://example-ltd/connector"}):
+            with self.subTest(system=system):
+                self.tearDown()
+                self.setUp()
+                self.edit(OV, lambda d: d["spec"]["systems"].append(system))
+                self.assertRejected("test-mode:", "systems")
 
 
 class SecondReview(Examples):

@@ -1,5 +1,7 @@
 # Changelog
 
+Handover alignment, 13 December 2026: the Legal interface names the contract request form and the executed copy; the Product and Engineering interface also names Hardware and Research; the spend request points contract terms to Legal; R05 says who the insurance owner is. No route, gate or authority changes.
+
 Review round 1 fix, 13 December 2026: the share event checklist now records, for each event, whether a step applies, who decided and from what source. Approvals follow what Legal names, and shares paid for with something other than money can complete on counsel's written confirmation. No rule, gate or route changed.
 
 Gap fill, 13 December 2026: seven templates (everyday finance policy pack; banking, treasury and insurance register; finance set-up and control calendar; customer account and due diligence record; grant and R&D tax relief record; equity and shareholder record; second-country entity calendar) and two routes, R13 and R14, both disabled by default. R01, R02, R05, R11 and R12 gain short sections; rhythms, configuration, template index and acceptance scenarios (A29 to A33) follow. packages.json declares two more shared recipes that the control calendar links. No existing rule, gate or authority changed, and the policy model is unchanged. Not tried in a business. Still a candidate.

@@ -10,7 +10,7 @@ No customer should know a new product or change before the people who support it
 
 Use it for every new product, large feature, price or journey change, and any release customers will notice. Routine fixes need section 3 only.
 
-Do not use it to approve a release. CX advises; the release owner decides, and Quality can stop it.
+Do not use it to approve a release. CX advises. The named person who records go or no-go in Product's launch readiness record decides, and Quality can stop it. This file calls them the release owner.
 
 ## Inputs and evidence
 

@@ -58,6 +58,25 @@ class Structure(unittest.TestCase):
             self.assertIn(f"]({p.name})", tasks, p.name)
             self.assertIn(f"]({p.name})", index, p.name)
 
+    def test_every_label_in_the_template_tables_names_the_file_it_opens(self):
+        tasks, index = (BASE / "templates/README.md").read_text(encoding="utf-8").split("## Index")
+        titles = {p.name: p.read_text(encoding="utf-8").split("\n")[0][2:] for p in templates()}
+        words = lambda s: set(re.findall(r"[a-z]+", s.lower()))
+        for table, text in (("tasks", tasks), ("index", index)):
+            rows = [x for x in text.splitlines() if x.startswith("|")]
+            links = [(label, name) for x in rows for label, name in re.findall(r"\[([^\]]+)\]\(([A-Z0-9_]+\.md)\)", x)]
+            self.assertEqual({name for _, name in links}, set(titles), table)
+            for label, name in links:
+                with self.subTest(table=table, label=label):
+                    self.assertTrue(label == titles[name] if table == "index" else words(label) <= words(titles[name]), f"{label} opens {titles[name]}")
+
+    def test_an_audit_action_stays_with_quality_until_it_is_accepted(self):
+        def row(file, start):
+            return next(x for x in (BASE / file).read_text(encoding="utf-8").splitlines() if x.startswith(start))
+        for text in (row("RECORDS.md", "| Quality -> any action owner"), row("VALIDATION.md", "| A32 |"), row("templates/FUNCTIONAL_AUDIT_PACK.md", "| Not ours |")):
+            self.assertRegex(text, r"(?i)until (accepted|then),? .*\bQuality\b")
+            self.assertNotRegex(text, r"stays (here|with the audited function)")
+
     def test_every_template_has_the_standard_sections_in_order(self):
         for p in templates():
             text = p.read_text(encoding="utf-8")

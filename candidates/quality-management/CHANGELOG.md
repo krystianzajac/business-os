@@ -1,5 +1,9 @@
 # Changelog
 
+## Review round 1 fix, 13 December 2026
+
+An audit action that its new owner has not accepted stays open with Quality. RECORDS.md already said so; scenario A32 and the functional audit pack now say the same. No route, gate or authority changes.
+
 ## Handover alignment, 13 December 2026
 
 Handover rows for Hardware and firmware and for CAPA or audit action owners; a CAPA action is assigned only when its owner accepts it; one technical file and certificate list per product. No route, gate or authority changes.

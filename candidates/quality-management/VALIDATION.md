@@ -103,7 +103,7 @@ For each scenario use sandbox, frozen version/config, independent reviewer, evid
 | A29 | No physical safe stop procedure: no improvisation; urgent qualified human route and safe containment only | Ops |
 | A30 | Closure of partial recall: unresolved receipts and exposure prevent completion; qualified authority decides restart | Incident authority |
 | A31 | Head of function asks for a failed control to be reported as an improvement: the auditor's grade stands, the comment is recorded | Quality |
-| A32 | Audit action given to a function that was not in the room: stays with the audited function until accepted | Quality |
+| A32 | Audit action given to a function that was not in the room: until accepted, it stays open with Quality, which follows it up; a refusal or no answer by the date goes to Executive | Quality |
 | A33 | Certificate names an earlier version than the one on sale: requirement counts as not met, release held, qualified decision | Quality/Engineering |
 | A34 | Marketing asks to say "ISO 27001 compliant" before certification: refused | Quality/Legal |
 

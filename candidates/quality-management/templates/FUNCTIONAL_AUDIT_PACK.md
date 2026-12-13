@@ -105,7 +105,7 @@ Read each one aloud and agree it before the meeting closes.
 | Must fix | A control or duty failed | "This needs fixing because..." Follow the grades in the internal audit checklist |
 | Improve | It works, and could work better | "Next step", not "failure" |
 | Later | Sensible, but not worth it at today's size | Name the trigger (for example headcount, order volume, a new country) **and** a date to look again |
-| Not ours | Belongs to another function | Moved only when that function accepts it; until then it stays here |
+| Not ours | Belongs to another function | Moved only when that function accepts it; until then Quality keeps it open and follows it up |
 
 The auditor sets every grade; calmer wording never lowers one.
 

@@ -1,3 +1,13 @@
+# Operations playbook: the author's own review of the v1.0 candidate
+
+- **Package and version reviewed:** `operations`, "v1.0 candidate". Under `core/VERSIONING.md` that candidate is numbered 1.0.0-rc.1.
+- **Date:** the record gives no date for the review itself. Git history shows it was first published here on 5 December 2026 (commit `46cda11`).
+- **Not a review of 1.0.0.** The package has changed since. This is the author's own challenge, not an independent review.
+
+The record below is unchanged. It was `REVIEW.md` in the package until 13 December 2026. File names in it refer to that package.
+
+---
+
 # Adversarial review
 
 Author-led structured adversarial challenge; no independently invoked model or external practitioner available in this session. Perspectives: experienced operations practitioner, sceptical CFO, affected customer, security/risk reviewer, small-business operator. Reviewed v1.0 candidate content and synthetic oracle; independent central review remains mandatory. Findings closed at design level only, not operationally verified.

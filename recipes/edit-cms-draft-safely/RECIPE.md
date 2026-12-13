@@ -1,8 +1,8 @@
-# Recipe: change a CMS draft through its API without losing a person's edits
+# Recipe: change a CMS draft through its API without losing a person's edits (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `edit-cms-draft-safely`, v0.1, candidate |
+| ID, revision, status | `edit-cms-draft-safely`, v0.1.0-rc.1, candidate |
 | Classification | write, external, irreversible, repeat, sources |
 | Classified by | missing |
 | Checked by | missing |

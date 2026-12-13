@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0 candidate
+# Validation and acceptance v1.0.0-rc.1 (candidate)
 
 ## What was tested (author-run, 2026-11-28)
 - PACKAGE: file inventory; `CONFIG.example.json` parses with every route disabled, `external_actions_enabled: false` and both `agent_may_*` flags false; Unicode scan of every file for U+2013 and U+2014 (none); SHA-256 manifest verified with `shasum -a 256 -c MANIFEST.sha256`; common contract hash checked against revision 2026-11-28. No clean ZIP extraction test; no CI run.
@@ -49,3 +49,5 @@ Three templates and short additions to L01, L03, L05, L07 and L09. `tests/test_l
 
 ## Definition of done disposition
 1 Scope PASS (activity types, roles, non-goals, modules). 2 Architecture PASS for design compatibility with revision 2026-11-28 (XFI-01 to XFI-07 dispositioned in CONTROL_AND_INTERFACES.md; C-3 applied); adoption BLOCKED pending central decision and UPSTREAM.md questions. 3 Operating model PASS design; real triggers BLOCKED (IT). 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review PASS author-led; independent BLOCKED. 8 GitHub: branch exists; PR, CI and merge are the maintainer's. 9 to 12 PASS design (setup questions in DEPLOYMENT.md; writing standard applied; field lessons generalised in WHY_THIS_PLAYBOOK_EXISTS.md). 13 Credential isolation BLOCKED until qualified; terms-acceptance denial is a required negative test. 14 Mission integrity PASS design (untrusted counterparty content, management pressure). 15 RSP applied: no new tool, department or reviewer; registers in existing systems. No production readiness and no legal-compliance claim.
+
+Independent central review and a qualified legal practitioner's review are still required.

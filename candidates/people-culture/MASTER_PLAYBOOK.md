@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 
 ## Mission and scope
 Support mixed human and agent teams in any industry or size. People owns role clarity and the role register, workforce planning support, recruitment logistics and candidate records, onboarding and offboarding coordination, training, development and AI literacy, feedback and performance support, agent performance management and role mobility, internal communication of people policy, leave and benefits administration, succession, continuity and knowledge transfer, and culture.

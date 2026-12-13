@@ -1,8 +1,8 @@
-# Recipe: triage a shared enquiry queue
+# Recipe: triage a shared enquiry queue (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `shared-enquiry-triage`, v0.1, candidate |
+| ID, revision, status | `shared-enquiry-triage`, v0.1.0-rc.1, candidate |
 | Classification | write, external, money, sensitive, irreversible, reliance, unattended, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |

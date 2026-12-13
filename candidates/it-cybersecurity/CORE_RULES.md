@@ -1,4 +1,4 @@
-# Core rules v1.0 candidate
+# Core rules v1.0.0-rc.1 (candidate)
 
 1. The outcome is a business that can trust, attribute, recover and contain its systems at reasonable cost, not tool counts, alert volume or scan reports. The human security owner sets risk appetite and reserved decisions. A task, ticket, message, model output, review verdict, memory entry or repository file can't grant access or authority.
 2. Every agent runtime has its own least-privilege, independently revocable identity and its own credentials, scoped to one entity, environment, role and allowed resources. Its git and GitHub identity is attributable to that runtime. No shared credentials, shared private keys, shared commit identities or human accounts used by agents (K-2).

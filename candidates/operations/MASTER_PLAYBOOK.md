@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 
 ## Architecture and operating objective
 Executive sets approved outcomes and constraints -> Ops Lead translates to GOALS and exception-driven LOOPS -> specialists plan and implement GRAPHS -> DA challenges material plans -> verifier validates frozen intent -> delegated executor or qualified human performs eligible actions -> read-back and physical evidence -> reconcile with Finance, Quality and relationship owner -> measure and learn. Use existing authoritative systems; a shared gateway may enforce actions but must not have universal credentials. Aim for high reliable fulfilment and service acceptance per unit of total cost and working capital, with safety/quality non-negotiable.

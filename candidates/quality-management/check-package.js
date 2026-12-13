@@ -16,11 +16,13 @@ for(const row of entries){
 // 2. Whole package tree: only regular files and directories, and every file is in the manifest.
 const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{const p=path.join(dir,n),r=rel?rel+"/"+n:n,st=fs.lstatSync(p);
   if(st.isDirectory())return walk(p,r);if(!st.isFile())throw Error("non-regular file "+r);return [r];});
-const files=walk(root,"");
+// The release build adds these beside the package; they are not in its manifest.
+const added=["LICENSE","LICENSING.md","LICENSES/Apache-2.0.txt","SOURCE.txt"];
+const files=walk(root,"").filter(n=>!added.includes(n));
 for(const name of files){if(name!=="SHA256SUMS.txt"&&!seen.has(name))throw Error("unexpected "+name);}
 
 // 3. Required files (data-driven list; subfolders included).
-const required=["START_HERE.md","WHY_THIS_PLAYBOOK_EXISTS.md","CORE_RULES.md","MASTER_PLAYBOOK.md","ROUTES.md","RECORDS.md","DEPLOYMENT.md","CONFIG.template.json","UPSTREAM.md","COMMON_PIN.md","VALIDATION.md","REVIEW.md","CHANGELOG.md","policy-model.js","check-package.js","templates/README.md","AGENTS/README.md","BOOTSTRAP/FIRST_HOUR.md"];
+const required=["START_HERE.md","WHY_THIS_PLAYBOOK_EXISTS.md","CORE_RULES.md","MASTER_PLAYBOOK.md","ROUTES.md","RECORDS.md","DEPLOYMENT.md","CONFIG.template.json","UPSTREAM.md","COMMON_PIN.md","VALIDATION.md","CHANGELOG.md","policy-model.js","check-package.js","templates/README.md","AGENTS/README.md","BOOTSTRAP/FIRST_HOUR.md"];
 for(const name of required){if(!seen.has(name))throw Error("missing "+name);}
 
 // 3b. Common architecture pin: COMMON_PIN.md must record a SHA-256. The pinned contract is not published with this

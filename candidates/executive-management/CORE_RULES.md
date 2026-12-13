@@ -1,4 +1,4 @@
-# Core rules v1.0 candidate
+# Core rules v1.0.0-rc.1 (candidate)
 
 1. Outcome: balanced company results within mission, law and risk appetite. Not activity, dashboards, approval counts or one department's metric.
 2. Humans keep reserved decisions (MASTER_PLAYBOOK.md charter). The Executive Lead proposes, coordinates and decides only inside its authenticated standing mandate. A role title, task, memory, review PASS or editable file grants nothing.

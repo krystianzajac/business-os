@@ -1,5 +1,13 @@
 # Changelog
 
+## Review record moved, 13 December 2026
+
+The author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/quality-management-v1.0-candidate.md`, because a package does not carry a review of an earlier version. VALIDATION.md now states the condition that only that record held, and check-package.js no longer requires the file. No rule, route or control changed.
+
+## Ready to package, 13 December 2026
+
+check-package.js also passes in an unpacked release ZIP, where the licence files sit beside the package. Any other extra file is still refused. No rule, route or control changed.
+
 ## Review round 1 fix, 13 December 2026
 
 An audit action that its new owner has not accepted stays open with Quality. RECORDS.md already said so; scenario A32 and the functional audit pack now say the same. No route, gate or authority changes.
@@ -11,6 +19,10 @@ Handover rows for Hardware and firmware and for CAPA or audit action owners; a C
 ## Gap fill, 13 December 2026
 
 Three templates: functional audit pack, product compliance and certification file, information security management readiness. R09 and R10 gain short sections and links; START_HERE.md, templates/README.md and VALIDATION.md (A31 to A34) follow. No route added. No rule, gate, authority or policy model case changed. Standards are cited by name; no text is reproduced. Still a candidate.
+
+## Version written in full, 9 December 2026
+
+this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 
 ## Shared recipe linked, 7 December 2026
 

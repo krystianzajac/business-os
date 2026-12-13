@@ -1,4 +1,4 @@
-# Control and interfaces v1.0 candidate
+# Control and interfaces v1.0.0-rc.1 (candidate)
 
 ## Control boundary
 People agents use a read and draft identity scoped to the business, environment and role. They have no direct write access to the HR system's sensitive fields, payroll, identity provider or the restricted case record unless a specific route is qualified. Requests to IT, Finance and Legal go through their own routes. Stop, revocation and policy epoch are held outside the agent. A prompt, ticket or this file is not enforcement.

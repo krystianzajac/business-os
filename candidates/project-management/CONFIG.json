@@ -1,5 +1,5 @@
 {
-  "version": "1.0-candidate",
+  "version": "1.0.0-rc.1",
   "common_candidate": "0.2",
   "live_writes": false,
   "default_mode": "DISABLED/SHADOW",

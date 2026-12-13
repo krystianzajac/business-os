@@ -1,4 +1,4 @@
-# People routes v1.0 candidate
+# People routes v1.0.0-rc.1 (candidate)
 
 All routes: identify person or role, owner and jurisdiction -> check policy, access, consent or lawful basis, and authority -> prepare with source pointers -> challenge early if material -> freeze the pack -> independent verification -> human decision or authorised execution -> read back -> acknowledge, monitor and learn. Apply CORE_RULES.md and CONTROL_AND_INTERFACES.md. If required evidence is missing, hold the item with owner and due date. No route is enabled by this document.
 

@@ -1,6 +1,8 @@
-# Validation and acceptance, v1.0 candidate
+# Validation and acceptance, v1.0.0-rc.1 (candidate)
 
 Date: 27 November 2026. Owner: functional author. No deployed agent, physical inspection or production system tested. Evidence vocabulary and test types are separate. Review frozen package in draft PR; central independent review outstanding.
+
+At the November 2026 review: no release or deployment permitted. The owner decided on 13 December 2026 to release the text as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met.
 
 ## POLICY_MODEL: executed synthetic predicate
 The gate, the XFI-02 boundary predicate, the containment classifier and their tests in policy-model.js were executed with node policy-model.js (Node v26.13.1) in the reconciliation worktree on 28 November 2026, not against live systems. 58 cases passed (P01-P42, S31a-S31p for common scenario 31). The predicate assumes trusted booleans/identities; does not implement real auth, atomic transactions, evidence integrity, distributed locks, physical control, recall, qualified judgement or approval storage. This is TESTED LOCALLY for the predicate only. All live control requirements remain SPECIFIED. Reproduce with node policy-model.js.

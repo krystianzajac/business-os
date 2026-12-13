@@ -1,6 +1,6 @@
 # Notice
 
-Legal and compliance playbook v1.0 candidate, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Legal and compliance playbook v1.0.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 Source: https://github.com/krystianzajac/business-os, folder `candidates/legal-compliance`. Candidate: not released, no release tag. Name the commit you copied from.
 

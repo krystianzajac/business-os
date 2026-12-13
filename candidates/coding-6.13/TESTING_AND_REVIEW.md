@@ -1,4 +1,4 @@
-# Testing and review additions (proposed for Coding v6.13.0)
+# Testing and review additions (proposed for the next Coding release)
 
 **Candidate: not released, not certified.** It grants no authority. Each item names the released page it would join. Source: adopter feedback and a private scope analysis, both generalised. [GAPS.md](GAPS.md) says which item closes what and how it is checked.
 

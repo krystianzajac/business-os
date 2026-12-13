@@ -1,8 +1,8 @@
-# Recipe: upgrade a long-lived agent's runtime and prove it came back
+# Recipe: upgrade a long-lived agent's runtime and prove it came back (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-runtime-upgrade`, v0.1, candidate |
+| ID, revision, status | `agent-runtime-upgrade`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

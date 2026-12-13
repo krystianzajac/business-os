@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 
 ## Mission and scope
 Organisation-wide digital infrastructure and security for any industry or size: assets and software, identity and access for people and agents, secrets, endpoints, SaaS and cloud, networks, patching and vulnerabilities, logging and agent observability, backup and continuity, cyber incidents, supplier and model-provider security, data classification and retention, access-controlled knowledge search, the agent runtime (scheduler, watchdog, failover, cost), office and endpoint standards, the internal service desk, tools help and security awareness, and system assurance with a yearly IT plan.

@@ -1,4 +1,4 @@
-# Master playbook v1.0 candidate
+# Master playbook v1.0.0-rc.1 (candidate)
 
 ## Scope
 Strategy, annual and quarterly objectives, OKRs, BAU scorecards, portfolio prioritisation and WIP, capacity and budget allocation proposals, management and board reporting, decision rights, escalation, corporate risk, meetings and commitments, retrospectives, organisational design and role assignment, missing processes and AI effectiveness. Non-goals: running departments, a second board or ledger, legal or company secretarial work (Legal), employment decisions (People and humans), runtime and identity (IT), bespoke dashboards.

@@ -10,6 +10,7 @@ Standard library and git only, read-only, no credentials. Rules:
      Every devil's advocate file has the same definition and no heading of its own.
   5. No page except CHANGELOG.md and a pinned COMMON_ARCHITECTURE.md names another playbook together with a version number.
   6. In START_HERE.md every name of a file in the package is a link. There, in ROUTES.md and in COOKBOOK.md every relative link works.
+     A recipe or form named in the route index or the cookbook is a link, or the document says that there is none.
      Fill-in records are in FORMS/, not in templates/.
   7. Playbooks in not-refreshed.json are reported, not failed. One that passes must leave the list.
   8. Against --base REV: no name is added to that list, no template is removed, and a template that changed has a higher version.
@@ -34,6 +35,7 @@ AGENT, NOT_AGENTS = "AGENTS/agent.md", ("README.md", "human-roles.md")
 REQUIRED = ("START_HERE.md", "CORE_RULES.md", "MASTER_PLAYBOOK.md", "ROUTES.md", "COOKBOOK.md", "BOOTSTRAP/FIRST_HOUR.md", "DEPLOYMENT.md",
             "CONTROL_AND_INTERFACES.md", "VALIDATION.md", "REVIEW.md", "KNOWN_LIMITS.md", "CHANGELOG.md",
             "WHY_THIS_PLAYBOOK_EXISTS.md", "AGENTS/README.md", AGENT, DEVIL)
+LINKED = {"ROUTES.md": (("Recipes", "Forms"), "none"), "COOKBOOK.md": (("Recipe",), "Not applicable:")}
 HEADER = re.compile(r"\A---\n.*?^---\n", re.M | re.S)
 RUNTIME = re.compile(r"^(?:hooks|autoCompactWindow):.*\n(?:[ \t]+.*\n)*", re.M)  # an agent header may also hold these settings
 NO_VERSION_RULE = ("CHANGELOG.md", "COMMON_ARCHITECTURE.md")  # history, and a pinned copy of the shared contract
@@ -163,6 +165,22 @@ def check_links(base: Path, files: list[str], doc: str = "START_HERE.md") -> lis
     return errs
 
 
+def check_cells(doc: str, text: str) -> list[str]:
+    """In the tables of LINKED, a recipe or form is a link, several with commas between them, or the stated absence."""
+    columns, absent = LINKED[doc]
+    link, errs, at = r"\[[^\]]+\]\((?:<[^>\n]+>|[^)\s]+)\)", [], {}
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if not cells:
+            at = {}
+        elif any(c in columns for c in cells):
+            at = {i: c for i, c in enumerate(cells) if c in columns}
+        elif not re.fullmatch(r"[\s|:-]+", line):
+            errs += [f"needs a link or '{absent}' in column '{name}', not '{cells[i] if i < len(cells) else ''}'" for i, name in at.items()
+                     if i >= len(cells) or not (re.fullmatch(rf"{link}(?:, {link})*", cells[i]) or re.match(rf"{absent}(?:\.?$|(?<=:) \S)", cells[i], re.I))]
+    return errs
+
+
 def check_playbook(base: Path, pid: str, templates: dict[str, str], ids: list[str]) -> list[str]:
     files = sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file())
     agents = [f for f in files if re.fullmatch(r"AGENTS/[^/]+\.md", f) and f.split("/")[1] not in NOT_AGENTS]
@@ -180,6 +198,8 @@ def check_playbook(base: Path, pid: str, templates: dict[str, str], ids: list[st
     for doc in ("START_HERE.md", "ROUTES.md", "COOKBOOK.md"):
         if doc in files:
             errs += [f"{doc}: {e}" for e in check_links(base, files, doc)]
+        if doc in files and doc in LINKED:
+            errs += [f"{doc}: {e}" for e in check_cells(doc, (base / doc).read_text(encoding="utf-8"))]
     if any(f.lower().startswith("templates/") for f in files):
         errs.append("has a templates/ folder; fill-in records live in FORMS/")
     return errs

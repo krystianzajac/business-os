@@ -149,6 +149,27 @@ class Checker(unittest.TestCase):
         self.assertRefused("should be: Since 2026-11-20, Held 1, Didn't hold 1, Unproven 0",
                            self.change(SECOND, "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 2 | 0 | 0 |"), FIRST)
 
+    def test_a_wrong_earlier_balance_is_never_carried_forward(self):
+        """The count starts at zero and is rebuilt from the rows, week by week."""
+        opening = self.change(FIRST, "| 2026-11-20 | 0 | 0 | 0 |", "| 2026-11-20 | 5 | 0 | 0 |")
+        agreeing = self.change(SECOND, "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 6 | 1 | 0 |")
+        self.assertRefused("earlier retro 2026-11-20: the running count should be: Since 2026-11-20, Held 0", agreeing, opening)
+        third = self.change(self.third("new-kind"), "| 2026-11-20 | 3 | 1 | 0 |", "| 2026-11-20 | 8 | 1 | 0 |")
+        self.assertRefused("earlier retro 2026-11-27: the running count should be: Since 2026-11-20, Held 1", third, agreeing, FIRST)
+        self.assertRefused("earlier retro 2026-11-20: the running count", third, agreeing, opening)
+
+    def test_a_fault_in_any_earlier_retro_is_reported(self):
+        row = next(l for l in SECOND.splitlines() if l.startswith("| 2026-11-20-1 |"))
+        lost = self.change(self.change(SECOND, row + "\n", ""), "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 0 | 1 | 0 |")
+        third = self.change(self.third("new-kind"), "| 2026-11-20 | 3 | 1 | 0 |", "| 2026-11-20 | 2 | 1 | 0 |")
+        self.assertRefused("earlier retro 2026-11-27: 'Last week's rows' has 2026-11-20-2; the previous retro left", third, lost, FIRST)
+
+    def test_the_duty_and_the_recipe_ask_for_every_earlier_retro(self):
+        duty = json.loads((HERE / "templates/RESPONSIBILITY.json").read_text(encoding="utf-8"))["acceptance_evidence"]
+        acceptance = (HERE / "RECIPE.md").read_text(encoding="utf-8").split("\n## Acceptance evidence\n")[1].split("\n## ")[0]
+        for text in (duty, acceptance):
+            self.assertIn("given every earlier retro", text)
+
     def test_unproven_rows_are_carried_until_they_have_a_result(self):
         waiting = self.change(SECOND, "held: 0 of 14 promises, [promise log](https://example.com/ops/promises)", "unproven: no promises were sent this week")
         waiting = self.change(waiting, "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 0 | 1 | 1 |")

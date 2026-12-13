@@ -1,0 +1,24 @@
+# Secret scan rules for .github/secret-scan.sh: the gitleaks defaults, plus the exceptions below.
+# An exception is one exact text in one exact file (or its exact old and new path, if it moved), for one rule, with
+# its reason. No path or pattern wildcards: each entry sets condition = "AND", and every regex is anchored with \A and \z.
+title = "Secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ordinary prose in a list of what the review checked, not a key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+# Finance is in candidates/ until its release; the first path is where it was, and will be again.
+paths = ['''\Aplaybooks/finance/REVIEW[.]md\z''', '''\Acandidates/finance/REVIEW[.]md\z''']
+regexTarget = "match"
+regexes = ['''\Aaccess, expiry/revoke/actual\s?\z''']
+
+[[allowlists]]
+description = "Ordinary prose about the order of contacts after an incident, not a key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''\Aplaybooks/coding/OPERATIONS/HOST_REBOOT_AND_RESUME[.]md\z''']
+regexTarget = "match"
+regexes = ['''\Acredentials, insurer/compliance\s?\z''']

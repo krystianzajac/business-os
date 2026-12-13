@@ -11,7 +11,7 @@
   "due_time": "16:00",
   "rule": { "kind": "calendar", "rrule": "FREQ=WEEKLY;BYDAY=FR", "dtstart": "2026-11-20" },
   "lead_time": "P1D",
-  "acceptance_evidence": "Link to the retro posted in the team's own status channel; the file passes recipes/weekly-retro/check_retro.py against the previous retro.",
+  "acceptance_evidence": "Link to the retro posted in the team's own status channel; the file passes recipes/weekly-retro/check_retro.py, given every earlier retro with --previous.",
   "automation": { "status": "NOT_AUTOMATED", "fallback_owner": "human:example-owner" },
   "protected": true
 }

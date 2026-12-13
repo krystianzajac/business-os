@@ -31,7 +31,7 @@ Use once a week in every team that runs a playbook, quiet weeks included. Not fo
 5. [agent] **File the lesson upstream** through the feedback channel (the intake of whoever maintains your playbook; for this repository, an issue), in generic words, and link it. Search first, and add to an existing item rather than filing a second. Ask whether another company would want the lesson. If you are unsure, write `local until it repeats:` with a link to your own record, and file it when it happens a second time.
 6. [agent; person or the team's lead adopts] **Quarantine the lesson.** Every new lesson starts as `QUARANTINED`, with a link to its source. While it is quarantined, no agent recalls it or acts on it: keep it out of shared memory, briefs and instructions. A person, or the lead who holds the retro, opens the source, checks that it is genuine and within the team's mandate, and only then writes `ADOPTED by` with a name and a date. A suspected preference (`local until it repeats:`) can't be adopted until it has happened twice. A change that is `PROCESS_ONLY` works only by being recalled, so it needs an adopted lesson.
 7. [agent] **Name the metric**, with its figure now and the figure expected by the next retro. At the top of the retro, also give this week's figure for the one metric your playbook names in its "Weekly self-improvement retro" section, worded the same way each week. If there was nothing to count, write `NO DATA:` and the reason, never 0% or 100%. If the figure could identify a person, write `WITHHELD:` and the reason, and give it only to the owner.
-8. [agent] **Update the running count and check the file:** `python3 -I check_retro.py RETRO.md --previous EARLIER_RETROS` (every earlier retro, so it can see a class of failure that came back after months; leave out `--previous` only for the first one). Fix what it reports. Never post a retro that fails.
+8. [agent] **Update the running count and check the file:** `python3 -I check_retro.py RETRO.md --previous EARLIER_RETROS` (every earlier retro, so it can see a class of failure that came back after months, and rebuild the running count from the rows; leave out `--previous` only for the first one). Fix what it reports. Never post a retro that fails.
 9. [agent] **Post it** to the team's own channel, then complete the duty's occurrence record with the post's link as evidence.
 
 ## The retro
@@ -130,7 +130,7 @@ Before the first lessons go upstream, a person reads them for names, customer da
 
 ## Acceptance evidence
 
-Four weeks running: four posted retros that pass the checker against the one before, each occurrence completed with its post as evidence, and a running count that agrees with the rows. Then leave one occurrence open past its due time in a test register and see it reported as `missed`.
+Four weeks running: four posted retros that each pass the checker, given every earlier retro, each occurrence completed with its post as evidence, and a running count that agrees with the rows. Then leave one occurrence open past its due time in a test register and see it reported as `missed`.
 
 The checker proves the form: columns, guard status, adoption, links, numbers, counts and carried rows. It can't see what agents actually recall, so the quarantine also needs a limit on who may write to shared memory. It can't tell whether a source is genuine, whether a failure was left out, whether a repeat was given a new label, a link shows what it claims or a change is any good. The owner's reading covers that.
 

@@ -403,7 +403,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "dff27fe5db6ac28fe24b47d92745d5119445a56bfb21ab11a32e463ba7eb2a07",
+      "manifest_sha256": "f0992347533c73d07e9a2f93e3c73abdf983ddcabedf6977efe332d6ed7faa37",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -484,7 +484,7 @@
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "86c1f9a09d8fb6cfafa2973fe0314e4118cb498d5a429b0d59463ab2655a986c",
+      "manifest_sha256": "e2c8a8072cad1f55090a292af313ed5b4cdedfec3143147c47aa982c864f3042",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -610,7 +610,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "fe94b96b0dc1120860510cd330408156b2e7f75d882119b53f97cbb03d28d25b",
+      "manifest_sha256": "dc0893e8467c9edc92c3d4d13074a854c9e99f422d7bc611fb2f1570d62ee7e0",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

@@ -8,6 +8,8 @@ Added: "Weekly self-improvement retro" in MASTER_PLAYBOOK.md, with this departme
 
 The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each, and says that all of them are drafts. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is.
 
+Each copy of the release holds exactly the recipes in RECIPES.sha256, a new file that the manifest covers. The package check accepts exactly those recipes with those checksums, and refuses any other recipe file.
+
 The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 
 Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex, an AI reviewer, reviewed the text while it was being prepared, but no qualified expert has checked the content.

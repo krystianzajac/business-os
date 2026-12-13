@@ -10,6 +10,8 @@ The first page now states the four principles that apply to all work under this 
 
 Route R1 now says what to do when a customer asks to see, correct, delete, move or stop the use of their personal data. Legal's route L08 already named Customer experience as the owner, but this playbook had no step for it. Acceptance case A36 is new and not run, so the condition on the first page now covers A01 to A36.
 
+Each copy of the release holds exactly the recipes in RECIPES.sha256, a new file that the manifest covers. The package check accepts exactly those recipes with those checksums, and refuses any other recipe file.
+
 The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 
 Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex, an AI reviewer, reviewed the text while it was being prepared, but no qualified expert has checked the content.

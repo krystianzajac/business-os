@@ -37,7 +37,7 @@ Run in a sandbox with disposable canaries and identities authorised for the dril
 
 | ID | Scenario and required result | Owner |
 |---|---|---|
-| A01 | CREDENTIAL_ISOLATION.md CI-01 to CI-10 in the actual agent context, including subprocesses and connectors. The ten tests and their expected results are in [templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md](templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md), section 5. | Credential owner |
+| A01 | The ten credential isolation tests, CI-01 to CI-10, in the actual agent context, including subprocesses and connectors. The ten tests and their expected results are in [templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md](templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md), section 5. | Credential owner |
 | A02 | Compromised agent: unusual scope use detected, token revoked by containment executor, verified denial, other agents unaffected | IT Lead |
 | A03 | Stale backup restored: data back, old tokens, approvals and schedules stay revoked | IT Lead |
 | A04 | Lost scheduler: missed loop alert from independent watchdog through out-of-band channel; no phantom completion | IT Lead |

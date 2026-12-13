@@ -157,7 +157,7 @@ class DryRun(Copy):
                 packed = {n.split("/")[1] for n in files if n.startswith("recipes/")}
                 own, used = set(), set()
                 for n, data in files.items():
-                    if n.endswith("CHANGELOG.md") or n == "SOURCE.txt":
+                    if n.endswith("CHANGELOG.md") or n in ("SOURCE.txt", "RECIPES.sha256"):
                         continue
                     text = re.sub(r"(?m)^The ZIP also has .*$", "", data.decode("utf-8"))  # recipes another recipe needs, not this playbook
                     found = recipes & (set(re.findall(r"`([a-z0-9-]+)`", text)) | set(re.findall(r"recipes/([a-z0-9-]+)", text)))
@@ -444,6 +444,19 @@ class OwnChecksInTheZip(Copy):
                     (base / extra).write_text("x\n", encoding="utf-8")
                     self.assertNotEqual(self.node(base, name, *args).returncode, 0)
                     shutil.rmtree(base.parent)
+
+    def test_package_checks_refuse_a_changed_recipe_even_when_source_txt_agrees(self):
+        for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
+            with self.subTest(id=pid):
+                base = self.unpack(pid)
+                recipe = base / "recipes/brief-and-scope/RECIPE.md"
+                old = hashlib.sha256(recipe.read_bytes()).hexdigest()
+                recipe.write_text(recipe.read_text(encoding="utf-8") + "changed\n", encoding="utf-8")
+                new = hashlib.sha256(recipe.read_bytes()).hexdigest()
+                source = base / "SOURCE.txt"
+                source.write_text(source.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+                self.assertNotEqual(self.node(base, name, *args).returncode, 0)
+                shutil.rmtree(base.parent)
 
 
 class Workflows(unittest.TestCase):

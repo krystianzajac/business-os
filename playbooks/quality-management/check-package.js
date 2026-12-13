@@ -19,8 +19,11 @@ const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{const p=path.join(dir,n),r
 // The release build adds these beside the package; they are not in its manifest.
 const added=["LICENSE","LICENSING.md","LICENSES/Apache-2.0.txt","SOURCE.txt"];
 const all=walk(root,"");
-// It also adds shared recipes. Each must be listed in SOURCE.txt with its SHA-256, and each one listed must be here.
-const recipes=new Map(all.includes("SOURCE.txt")?[...read("SOURCE.txt").matchAll(/^ {4}([a-f0-9]{64}) {2}(recipes\/\S+)$/gm)].map(m=>[m[2],m[1]]):[]);
+// It also adds shared recipes, exactly those in RECIPES.sha256, which the manifest covers. In a release copy (SOURCE.txt
+// or a recipes folder present) every listed recipe must be here with its SHA-256, and no other recipe file may be.
+const pinned=read("RECIPES.sha256").trimEnd().split("\n").map(r=>{const m=/^([a-f0-9]{64}) {2}(recipes\/[A-Za-z0-9_.\/-]+)$/.exec(r);if(!m||m[2].split("/").includes(".."))throw Error("bad RECIPES.sha256 row");return [m[2],m[1]];});
+const release=all.includes("SOURCE.txt")||all.some(n=>n.startsWith("recipes/"));
+const recipes=new Map(release?pinned:[]);
 for(const [name,sum] of recipes){if(!all.includes(name)||crypto.createHash("sha256").update(fs.readFileSync(path.join(root,name))).digest("hex")!==sum)throw Error("recipe missing or changed "+name);}
 const files=all.filter(n=>!added.includes(n)&&!recipes.has(n));
 for(const name of files){if(name!=="SHA256SUMS.txt"&&!seen.has(name))throw Error("unexpected "+name);}

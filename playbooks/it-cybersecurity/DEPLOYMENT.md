@@ -5,7 +5,7 @@ Confirm entity, environments, the existing identity provider, inventory, inciden
 
 ## First week
 1. Identity census: every agent runtime, its identity, credential source, isolation profile actually proven and whether any human or shared account is in use. Shared identities are the first fix.
-2. Run CREDENTIAL_ISOLATION.md CI-01 to CI-10 in a sandbox with disposable canaries and test identities authorised for the drill. The ten tests and their expected results are in [templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md](templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md), section 5. Record test ID, actor reference, scope, outcome, date and owner; never record secret values.
+2. Run the ten credential isolation tests, CI-01 to CI-10, in a sandbox with disposable canaries and test identities authorised for the drill. The ten tests and their expected results are in [templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md](templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md), section 5. Record test ID, actor reference, scope, outcome, date and owner; never record secret values.
 3. Protection sweep: repositories, CI, environments, cloud and SaaS admin settings. List what's missing; don't cite missing protection as a boundary.
 4. Backup check: which systems are backed up, who can delete backups, last successful restore. Schedule a restore drill.
 5. Coverage: actual human incident hours, out-of-hours fallback, out-of-band channel tested with a real test alert. If none exists, high-risk routes stay held.

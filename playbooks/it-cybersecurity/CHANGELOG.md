@@ -8,6 +8,8 @@ Added: "Weekly self-improvement retro" in MASTER_PLAYBOOK.md, with this departme
 
 The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each, and says that all of them are drafts. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is. The credential tests CI-01 to CI-10 now state their full expected results in the agent credential issuance record, section 5, and every mention of them points there. The worked example lists what it does not record.
 
+The credential isolation tests, CI-01 to CI-10, are named by what they are. Their full expected results stay in the agent credential issuance record, section 5.
+
 The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 
 Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex, an AI reviewer, reviewed the text while it was being prepared, but no qualified expert has checked the content.

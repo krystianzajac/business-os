@@ -1,6 +1,6 @@
 # Agent credential issuance record
 
-Executes route IT03 (agent identity and credential lifecycle) with IT04 (secrets and key custody). Wraps the shared recipe `recipes/onboard-agent-identity/RECIPE.md`: the recipe holds the order of work and links to vendor detail; this record holds the evidence and the decisions. Do not copy the recipe's steps here; follow it and record what happened. The tests, CI-01 to CI-10, and their expected results are in section 5. Other files call them CREDENTIAL_ISOLATION.md CI-01 to CI-10; that file is not in the download or the repository. Related: [JOINER_MOVER_LEAVER_CHECKLIST.md](JOINER_MOVER_LEAVER_CHECKLIST.md), [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md), [ASSET_AND_SAAS_REGISTER.md](ASSET_AND_SAAS_REGISTER.md).
+Executes route IT03 (agent identity and credential lifecycle) with IT04 (secrets and key custody). Wraps the shared recipe `recipes/onboard-agent-identity/RECIPE.md`: the recipe holds the order of work and links to vendor detail; this record holds the evidence and the decisions. Do not copy the recipe's steps here; follow it and record what happened. The tests, CI-01 to CI-10, and their expected results are in section 5. Other files call them the credential isolation tests, CI-01 to CI-10. Related: [JOINER_MOVER_LEAVER_CHECKLIST.md](JOINER_MOVER_LEAVER_CHECKLIST.md), [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md), [ASSET_AND_SAAS_REGISTER.md](ASSET_AND_SAAS_REGISTER.md).
 
 ## Purpose
 

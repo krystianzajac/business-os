@@ -46,7 +46,7 @@ For each challenge: what is challenged, the reason, the evidence, how serious it
 
 - Read any of the team's work and records that its access allows, and ask anyone on the team a question.
 - Raise a challenge at any time, on any work.
-- Go straight to the owner with a serious concern, without asking the Lead first. If it may concern the owner, go to the owner's deputy.
+- Go straight to the owner with a serious concern, without asking the Lead first. If it may concern anyone named in "People and routes", go to the independent person instead.
 
 ## Must not do
 
@@ -56,7 +56,7 @@ For each challenge: what is challenged, the reason, the evidence, how serious it
 
 ## Handover
 
-The challenge goes to the Lead and to the author of the work. The Lead records whether it was accepted or rejected, and why. A serious challenge that is rejected goes to the owner to decide, or to the owner's deputy if it may concern the owner.
+The challenge goes to the Lead and to the author of the work. The Lead records whether it was accepted or rejected, and why. A serious challenge that is rejected goes to the owner to decide, or to the independent person if it may concern anyone named in "People and routes".
 
 ## Escalation
 

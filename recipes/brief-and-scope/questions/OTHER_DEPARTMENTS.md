@@ -21,7 +21,7 @@ Ask after the core: O1, then the one line for the owning department. One extra q
 | IT and cybersecurity | Does it need new access, a new tool, or a supplier holding our data? | [Asset and SaaS register](../../../candidates/it-cybersecurity/templates/ASSET_AND_SAAS_REGISTER.md) |
 | Quality | Is this fixing something that went wrong? | [CAPA and root cause](../../../candidates/quality-management/templates/CAPA_AND_ROOT_CAUSE.md) |
 | Executive | Is there a decision someone has to make? | [Decision memo and log](../../../candidates/executive-management/templates/DECISION_MEMO_AND_LOG.md) |
-| Go-to-market | Who should see this? | GTM v1.2 goal or strategy brief in [`TEMPLATES/RECORDS.md`](../../../playbooks/gtm/TEMPLATES/RECORDS.md); the v1.3 candidate [campaign brief](../../../candidates/gtm-1.3/templates/CAMPAIGN_BRIEF.md) |
+| Go-to-market | Who should see this? | GTM goal or strategy brief in [`TEMPLATES/RECORDS.md`](../../../playbooks/gtm/TEMPLATES/RECORDS.md); the [campaign brief](../../../playbooks/gtm/TEMPLATES/CAMPAIGN_BRIEF.md) |
 
 ## Adds to the brief
 

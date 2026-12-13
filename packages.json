@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.11 and GTM v1.2 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; that contract is not published, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks each candidate's manifest and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.11 and GTM v1.3.0 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; that contract is not published, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks each candidate's manifest and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -41,8 +41,8 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "1.2",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -480,18 +480,6 @@
       "entry": "README.md",
       "requires": [
         "coding"
-      ]
-    },
-    {
-      "id": "gtm-1.3-candidate",
-      "type": "playbook",
-      "version": "1.3-candidate",
-      "status": "candidate",
-      "repo": "playbooks",
-      "path": "candidates/gtm-1.3",
-      "entry": "README.md",
-      "requires": [
-        "gtm"
       ]
     }
   ],

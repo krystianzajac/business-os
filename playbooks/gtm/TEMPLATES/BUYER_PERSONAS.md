@@ -106,7 +106,7 @@ Open decisions and next actions:
 6. **Draft personas.** Fill cards only from tagged evidence. Where a field has no evidence, write the assumption and mark it. Do not fill gaps with plausible-sounding detail.
 7. **Stereotype check.** Remove any demographic detail that does not change how the person buys. Check wording for gendered or age assumptions about roles.
 8. **Challenge.** Send the draft for Devil's Advocate review against the evidence log.
-9. **What the agent may do alone.** Analysis, drafting and internal updates (tier T0).
+9. **What the agent may do alone.** Analysis, drafting and non-sensitive internal updates with no downstream effect (tier T0). An update that touches sensitive data, or that can trigger a message or any other external action, takes the highest applicable tier instead (sensitive processing is T3; see [AUTHORITY.md](../OPERATIONS/AUTHORITY.md)).
 10. **What needs approval.** The accountable owner approves the personas for internal use. Any persona-derived content that goes outside the business (ads, pages, emails) is new external work (T2) and needs exact approval; any use of a customer's words in public needs written permission and an approved claims entry. Targeting a new audience based on a persona is a T3 decision.
 11. **Store.** Save versioned personas in the private workspace with links to the evidence log. Keep raw notes and recordings in the restricted store and reference them by ID.
 

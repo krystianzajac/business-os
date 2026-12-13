@@ -53,10 +53,12 @@ class Copy(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.root = self.tmp / "repo"
         shutil.copytree(ROOT, self.root, ignore=SKIP)
-        # The copy is not a git checkout; SourceControls in test_validate.py proves the source check on a real one.
-        patcher = mock.patch.object(package_release, "check_source", return_value=[])
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        # The copy is not a git checkout; SourceControls in test_validate.py and TagBuild below use a real one.
+        for name, fake in (("check_source", mock.Mock(return_value=[])),
+                           ("in_commit", lambda root, ref, path: (root / path).exists())):
+            patcher = mock.patch.object(package_release, name, fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
 
     def build(self, pid, *extra):
@@ -83,7 +85,9 @@ class Copy(unittest.TestCase):
         for f in sorted(x for x in base.rglob("*") if x.is_file() and x.name not in ("CHANGELOG.md", p["manifest"])):
             text = f.read_text(encoding="utf-8").replace(rc, version)
             if wording and f.name in ("START_HERE.md", "NOTICE.md"):
-                text = text.replace(" (candidate)", "").replace("Candidate: not released", "Release prepared")
+                text = text.replace(" (candidate)", "").replace("Candidate: not released", "Released")
+            if wording:
+                text = text.replace("not yet published", "published")
             f.write_text(text, encoding="utf-8")
         if changelog:
             log = base / "CHANGELOG.md"
@@ -192,6 +196,104 @@ class Release(Copy):
         for name in ("START_HERE.md", "NOTICE.md"):
             self.assertIn(f"{name} still says it is a candidate", out)
         self.assertFalse(list(self.out.glob("*")))
+
+
+class TagBuild(Copy):
+    """What an adopter reads must be true at the tag: no release state that is out of date, and no link to a missing file.
+
+    Each case is a real commit in a real checkout, because a file on disk proves nothing about the tagged commit."""
+
+    ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+    SITE = "https://github.com/krystianzajac/business-os"
+
+    def setUp(self):
+        super().setUp()
+        mock.patch.stopall()
+        patcher = mock.patch.dict(os.environ, self.ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.version = self.promote("operations")
+        self.base = self.root / "playbooks" / "operations"
+        self.git("init", "-q")
+        self.commit()
+        self.git("tag", "old-v1.0.0")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", "c")
+
+    def tagged(self, name="NOTICE.md", add="", *extra):
+        """Add text to one package file, pin it as a release pull request would, commit, and build as the tag workflow does."""
+        f = self.base / name
+        keep = f.read_text(encoding="utf-8")
+        f.write_text(f"{keep}\n{add}\n", encoding="utf-8")
+        self.repin()
+        self.commit()
+        shutil.rmtree(self.out, ignore_errors=True)
+        result = run(package_release.main, ["operations", "--root", str(self.root), "--out", str(self.out), "--commit", self.git("rev-parse", "HEAD"),
+                                            *(extra or ("--expect-version", self.version))])
+        f.write_text(keep, encoding="utf-8")
+        return result
+
+    def repin(self):
+        entry = next(p for p in DEPARTMENTS if p["id"] == "operations")
+        pin, _ = write_manifest(self.base, entry["manifest"])
+        for name in ("packages.json", "releases.json"):
+            self.edit_json(name, lambda d: next(p for p in d["packages"] if p["id"] == "operations").update(manifest_sha256=pin))
+
+    def refused(self, text, *, name="NOTICE.md", add):
+        code, out = self.tagged(name, add)
+        self.assertEqual(code, 1, f"{add!r} was accepted: {out}")
+        self.assertIn(f"{name}: ", out)
+        self.assertIn(text, out)
+        self.assertFalse(list(self.out.glob("*")))
+
+    def test_a_clean_release_builds(self):
+        code, out = self.tagged()
+        self.assertEqual(code, 0, out)
+
+    def test_wording_from_before_the_release_is_refused(self):
+        for add in ("Release: tag operations-v1.0.0 (prepared, not yet published).", "Status: Release prepared", "It is not yet\npublished."):
+            with self.subTest(add=add):
+                self.refused("wording from before the release", add=add)
+        self.refused("wording from before the release", name="UPSTREAM.md", add="This is not yet published in this repository.")
+
+    def test_ordinary_use_of_prepared_and_the_change_log_history_pass(self):
+        for name, add in (("NOTICE.md", "An action is prepared, then approved. A payment is prepared for release."), ("CHANGELOG.md", "rc.1 was not yet published.")):
+            with self.subTest(name=name):
+                code, out = self.tagged(name, add)
+                self.assertEqual(code, 0, out)
+
+    def test_a_link_that_does_not_resolve_at_the_commit_is_refused(self):
+        for link in (f"[a]({self.SITE}/blob/main/recipes/none/RECIPE.md)", f"{self.SITE}/tree/main/none", f"[a]: {self.SITE}/raw/main/none.md",
+                     "https://raw.githubusercontent.com/krystianzajac/business-os/main/none.md", f"[a]({self.SITE}/blob/no-such-ref/README.md)",
+                     f"{self.SITE}/releases/tag/operations-v9.9.9", "[a](NONE.md)", "[a](../../none/README.md)", "[a](<../none.md>)", "[a](../../../README.md)",
+                     f"[a]({self.SITE}/blob/main/readme.md)"):
+            for name in ("NOTICE.md", "START_HERE.md"):
+                with self.subTest(link=link, name=name):
+                    self.refused("does not resolve", name=name, add=link)
+
+    def test_good_links_pass(self):
+        own = f"operations-v{self.version}"
+        code, out = self.tagged("START_HERE.md", " ".join((
+            f"[a]({self.SITE}/blob/main/README.md#top)", f"{self.SITE}/tree/main/playbooks/operations/.", f"[a]({self.SITE}/blob/{own}/README.md)",
+            f"{self.SITE}/blob/old-v1.0.0/README.md,", f"{self.SITE}/releases/tag/{own}", f"{self.SITE}/releases/tag/old-v1.0.0", self.SITE + ".",
+            "[a](ROUTES.md#x)", "[a](../../README.md)", "[a](#here)", "[a](https://example.com/none.md)", "[a](mailto:x)")))
+        self.assertEqual(code, 0, out)
+
+    def test_a_file_on_disk_that_is_not_in_the_commit_does_not_count(self):
+        (self.root / ".git" / "info" / "exclude").write_text("LOCAL.md\n", encoding="utf-8")
+        (self.root / "LOCAL.md").write_text("x\n", encoding="utf-8")
+        self.refused("does not resolve", add="[a](../../LOCAL.md)")
+
+    def test_a_dry_run_says_what_the_tag_build_would_refuse(self):
+        code, out = self.tagged("NOTICE.md", "Not yet published.", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE a tag build would refuse this: operations: NOTICE.md: ", out)
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js runs the departments' own checks")

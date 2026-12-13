@@ -35,7 +35,10 @@ ZIP the folder keeps its original name.
 
 A release not yet published must hold NOTICE.md in its package folder, listed in
 its manifest. If it keeps a CHANGELOG.md, that file must name the version, and START_HERE.md and NOTICE.md must
-no longer say "Candidate: not released". Otherwise the build fails. Releases already published are exempt.
+no longer say "Candidate: not released". Otherwise the build fails. With --expect-version, as the release
+workflow builds a tag, no file but the change log may still say "not yet published" or "release prepared", and the
+repository links in START_HERE.md and NOTICE.md must resolve at the commit; any other build prints these as NOTE.
+Releases already published are exempt.
 """
 from __future__ import annotations
 
@@ -43,11 +46,13 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate  # noqa: E402  (sibling module, standard library only)
@@ -57,6 +62,10 @@ FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 # Executable software, scripts and tests: Apache-2.0 (LICENSING.md). Every other file: CC BY-SA 4.0.
 SOFTWARE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".sh", ".yml", ".yaml"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
+# Phrases, not the bare word: "prepared" is ordinary English, and a payment can be "prepared for release".
+STALE = re.compile(r"not\s+yet\s+published|release\s+prepared", re.I)
+URL_PART = r"[^\s/)>\]\"'`#?]"
+LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(\S+)", re.M)
 
 
 def check_source(root: Path, commit: str, paths: list[str]) -> list[str]:
@@ -140,6 +149,49 @@ def check_release_text(root: Path, pkg: dict) -> list[str]:
         f = base / name
         if f.is_file() and "Candidate: not released" in f.read_text(encoding="utf-8"):
             errs.append(f"{pkg['id']}: {name} still says it is a candidate")
+    return errs
+
+
+def in_commit(root: Path, ref: str, path: str) -> bool:
+    """Whether git holds this path (or, for an empty path, the commit itself) at ref. The working tree does not count."""
+    spec = f"{ref}:{path}" if path else f"{ref}^{{commit}}"
+    return subprocess.run(["git", "-C", str(root), "cat-file", "-e", spec], capture_output=True).returncode == 0
+
+
+def check_tag_build(root: Path, pkg: dict, repository: str, commit: str) -> list[str]:
+    """A package built from a release tag says nothing that was true only before the release, in any file but its change
+    log, and each repository link in START_HERE.md and NOTICE.md resolves at the tagged commit. Links to main and to the
+    release's own tag are read at that commit. Anchors, issues, pull requests and other sites are not checked."""
+    if pkg.get("published") is True:
+        return []
+    base, errs = root / pkg["path"], []
+    for f in sorted(p for p in base.rglob("*") if p.is_file() and p.name != "CHANGELOG.md"):
+        try:
+            found = STALE.search(f.read_text(encoding="utf-8"))
+        except UnicodeDecodeError:
+            continue
+        if found:
+            errs.append(f"{pkg['id']}: {f.relative_to(base).as_posix()}: wording from before the release: {' '.join(found.group(0).split())!r}")
+    own = f"{pkg['id']}-v{pkg['version']}"
+    slug = re.escape(repository.split("://", 1)[1].split("/", 1)[1])
+    file_link = re.compile(rf"(?:https://github\.com/{slug}/(?:blob|tree|raw)|https://raw\.githubusercontent\.com/{slug})/({URL_PART}+)(?:/({URL_PART}(?:{URL_PART}|/)*))?")
+    tag_link = re.compile(rf"https://github\.com/{slug}/releases/tag/({URL_PART}+)")
+
+    def resolves(ref: str, path: str) -> bool:
+        return in_commit(root, commit if ref in ("main", "HEAD", own) else ref, path)
+    for name in ("START_HERE.md", "NOTICE.md"):
+        if not (base / name).is_file():
+            continue
+        text = (base / name).read_text(encoding="utf-8")
+        bad = [m.group(0) for m in file_link.finditer(text) if not resolves(m.group(1), unquote(m.group(2) or "").rstrip("/.,;:"))]
+        bad += [m.group(0) for m in tag_link.finditer(text) if not resolves(m.group(1).rstrip(".,;:"), "")]
+        for target in (next(filter(None, m.groups())) for m in LOCAL_LINK.finditer(text)):
+            if re.match(r"[a-z][a-z0-9+.-]*:|#", target, re.I):
+                continue
+            path = posixpath.normpath(posixpath.join(pkg["path"], unquote(target.split("#")[0].split("?")[0])))
+            if path.startswith(("..", "/")) or not resolves("main", "" if path == "." else path):
+                bad.append(target)
+        errs += [f"{pkg['id']}: {name}: link does not resolve at {commit[:12]}: {b}" for b in bad]
     return errs
 
 
@@ -296,6 +348,13 @@ def main(argv: list[str] | None = None) -> int:
     errs = validate.check_package(root, pkg) or check_notice(root, pkg) or check_versions.review_errors(root / pkg["path"], pkg["version"], pkg["path"], pkg["id"])
     if not errs and pkg.get("status") != "candidate":
         errs = check_release_text(root, pkg)
+        if not errs:
+            stale = check_tag_build(root, pkg, repository, args.commit)
+            if args.expect_version is not None:
+                errs = stale
+            else:
+                for e in stale:
+                    print(f"NOTE a tag build would refuse this: {e}")
     if errs:
         for e in errs:
             print(f"FAIL {e}")

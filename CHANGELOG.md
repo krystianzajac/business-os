@@ -4,7 +4,7 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 ## Unreleased - department packages can be released by id (proposed)
 
-`scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
+`scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. A build from a release tag also refuses text that says "not yet published" or "release prepared", and links from the start page or notice to files that are not in the tagged commit. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
 
 ## Coding playbook v6.12.0 (prepared, not yet published)
 

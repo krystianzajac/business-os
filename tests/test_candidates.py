@@ -22,6 +22,7 @@ import check_candidate  # noqa: E402
 CANDIDATES = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
               if p.get("status") == "candidate" and p.get("type") == "playbook"]
 NO_CONTRACT = "content checks only, compatibility not asserted"
+NOTHING = "no-manifest-fixture"
 
 
 def run(root: Path, *args: str) -> tuple[int, str]:
@@ -34,9 +35,15 @@ def run(root: Path, *args: str) -> tuple[int, str]:
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="candidates-"))
-        shutil.copy2(ROOT / "packages.json", self.tmp / "packages.json")
+        registry = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
+        # A candidate with no manifest and no checks of its own, independent of which real candidates exist.
+        registry["packages"].append({"id": NOTHING, "type": "playbook", "version": "0.0-candidate", "status": "candidate",
+                                     "path": f"candidates/{NOTHING}", "entry": "README.md", "requires": []})
+        (self.tmp / "packages.json").write_text(json.dumps(registry), encoding="utf-8")
         for p in CANDIDATES:
             shutil.copytree(ROOT / p["path"], self.tmp / p["path"])
+        (self.tmp / "candidates" / NOTHING).mkdir(parents=True)
+        (self.tmp / "candidates" / NOTHING / "README.md").write_text("# Fixture candidate\n", encoding="utf-8")
         self.contract = self.tmp / "contract.md"
 
     def tearDown(self):
@@ -106,13 +113,13 @@ class ContentAndContract(Fixture):
         self.assertNotIn("compatibility asserted", out)
         self.assertNotIn("PASS", out)
         # Strict mode with a package that has nothing to verify is not success, even beside a match.
-        rc, out = run(self.tmp, "--contract", str(self.contract), "finance", "gtm-1.3-candidate")
+        rc, out = run(self.tmp, "--contract", str(self.contract), "finance", NOTHING)
         self.assertEqual(rc, 3, out)
         self.assertIn("RESULT NOT VERIFIED", out)
 
     def test_strict_mode_with_nothing_to_verify_is_not_success(self):
         self.contract.write_text("# Any contract\n", encoding="utf-8")
-        rc, out = run(self.tmp, "--contract", str(self.contract), "gtm-1.3-candidate")
+        rc, out = run(self.tmp, "--contract", str(self.contract), NOTHING)
         self.assertEqual(rc, 3, out)
         self.assertIn("RESULT NOT VERIFIED", out)
         # With --all, the other packages' digests do not match this file: a failure, which also is not success.
@@ -123,9 +130,9 @@ class ContentAndContract(Fixture):
             self.assertNotIn("RESULT DIGEST OK", r)
 
     def test_without_a_contract_a_package_with_nothing_to_verify_is_named(self):
-        rc, out = run(self.tmp, "gtm-1.3-candidate")
+        rc, out = run(self.tmp, NOTHING)
         self.assertEqual(rc, 0, out)
-        self.assertIn("NOTHING TO VERIFY gtm-1.3-candidate", out)
+        self.assertIn(f"NOTHING TO VERIFY {NOTHING}", out)
 
     def test_a_registered_candidate_with_no_folder_fails(self):
         p = next(p for p in CANDIDATES if "manifest" not in p)

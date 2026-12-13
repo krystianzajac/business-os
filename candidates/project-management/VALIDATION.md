@@ -26,7 +26,7 @@ Definition of done: 1 Scope PASS specified; 2 Architecture PASS design, adoption
 
 Recorded local execution 2026-11-28: `node reference_checks.js` -> 56 synthetic POLICY_MODEL cases passed (25 added for XFI and common scenarios 30-33, prefixed S30-S33). No actual agent or provider actions.
 
-Added 13 December 2026 for the Customer delivery route: cases CD1 to CD10, so `node reference_checks.js` now passes 66 cases. Synthetic only. A16 and A17 not run.
+Added 13 December 2026 for the Customer delivery route: cases CD1 to CD11, so `node reference_checks.js` now passes 67 cases. Synthetic only. A16 and A17 not run.
 
 ## XFI reconciliation (revision 2026-11-28)
 Synthetic policy model only; live boundaries, holds, contact slots and reservations remain untested.

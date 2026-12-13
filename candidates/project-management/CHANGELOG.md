@@ -1,6 +1,6 @@
 # Changelog
 
-Review correction, 13 December 2026: in the customer delivery pack, a permit request no longer meets the ready-to-start gate. Access must be confirmed and each permit granted and valid for the visit, as in Operations O08. Asking early stays as a planning task. Cases CD7 to CD10 added.
+Review correction, 13 December 2026: in the customer delivery pack, a permit request no longer meets the ready-to-start gate. Access must be confirmed and each permit granted and valid for the visit, as in Operations O08. Asking early stays as a planning task. A permit needs both dates recorded. Cases CD7 to CD11 added.
 
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
 

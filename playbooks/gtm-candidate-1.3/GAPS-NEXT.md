@@ -140,6 +140,7 @@ Lessons from adopters, restated in general terms. Same rules as above: this is a
 | FF-GTM-25 | One duty per rule, with its reason and its check; text shared by role cards lives once | CORE_RULES, role cards | No duty is lost: each old one maps to a new rule |
 | FF-GTM-26 | Where no separate person counts results, a routine or another reviewer reads the raw records, and the method is stated | OPERATIONS/QUALITY_AND_LEARNING | The author's own count alone is refused |
 | FF-GTM-27 | Video: a dated licence record for each piece of footage, a scan of the frames for text nobody intended, and proof that a new version changed only what was asked | ROUTES/creative-video | A version with one unexplained change, or footage with no licence record, is incomplete |
+| FF-GTM-28 | A candidate template is pinned again only after someone who did not write it has read the change; otherwise the pin is labelled unreviewed | Candidate README, release notes | A new pin with neither a reviewer nor the label is refused |
 
 **Waiting for the owner, not planned for 1.4 until decided:** a supervised rung for teams with no control plane, where a person approves every consequential action and accepts the remaining risks in writing; a stable line for adopters, separate from candidates; which recipes are checked and released first.
 

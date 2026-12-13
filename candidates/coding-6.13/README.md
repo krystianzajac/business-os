@@ -33,7 +33,7 @@ A separate proposal makes the guard hooks fail closed, with a settings self-test
 
 ## Using GitHub (proposed new section)
 
-[GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.13.0: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. Its "Field lessons from adopters" part holds two adopters' answers, generalised, and a TODO for more. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.
+[GITHUB.md](GITHUB.md) proposes a "Using GitHub" section for Coding v6.13.0: an Actions budget and ten rules that stop wasted minutes, each with a YAML snippet; when to use GitHub-hosted agents (Copilot cloud agent, Claude and Codex on GitHub) and when local ones, judged by this playbook's controls; an optional mapping of the Foreman model; and an adopter checklist. At release it becomes a page of the Coding playbook and `PLAYBOOK.md` section 10 links to it.
 
 ## Checks
 

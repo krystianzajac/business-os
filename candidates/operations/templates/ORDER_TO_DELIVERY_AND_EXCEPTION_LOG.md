@@ -99,6 +99,7 @@ Summary formulas: open exceptions `=COUNTIF(M:M,"<>closed")`; aged over five wor
 | Handed over (carrier scan) | |
 | Delivered (POD) | |
 | Customer accepted (where criteria require) | |
+| Planned and actual: collection, each handover, delivery; cost quoted and charged | |
 | Delivered quantity vs ordered; residual owed | |
 | OTIF against original confirmed date (Y/N) and against revised date (Y/N) | |
 
@@ -106,7 +107,27 @@ Summary formulas: open exceptions `=COUNTIF(M:M,"<>closed")`; aged over five wor
 
 Replace steps 7 to 11 with: confirm the visit reservation and qualified person; recheck holds on any items taken to site on the morning of the visit and before handover on site (the handover to the customer is the last reversible step); deliver; obtain a signed acceptance sheet listing serials and remaining scope. Attendance or a booking is not acceptance.
 
-### 6. Open decisions and next actions
+### 6. Returned goods: grade and route
+
+| Grade | Meaning | May go to |
+|---|---|---|
+| A | Unopened, seal intact, Quality check passed | Stock as new, only if the owner's rule and local law allow |
+| B | Opened or used, tested and passed, faults repaired, data erased | Sale described as refurbished, with its own item code and warranty terms |
+| C | Works but fails grade B | Spares, internal use or training, as Quality decides |
+| D | Unsafe, failed or not worth repair | Licensed recycling or disposal, with evidence |
+
+Quality sets the test and grades each unit; the owner decides which grades are sold and Legal confirms how they are described. Ungraded units stay restricted. For electrical goods, record who holds the producer and waste duties in each country, the registration reference and the next report date, confirmed by a qualified adviser.
+
+### 7. Shipping rules and staff supply
+
+| Owner decision | Entry |
+|---|---|
+| Shipping policy: carriers, cut-off, who pays, insurance limit, permits, when goods change owner | |
+| Staff product programme: who is eligible, price or loan, tax treatment (Finance), approval | |
+
+Staff units follow this same procedure with a normal order, reservation, serial record and receipt. Installation at a staff member's home uses the [installation template](INSTALLATION_READINESS_AND_PROOF.md). Nothing leaves stock informally.
+
+### 8. Open decisions and next actions
 
 Each missing input, pending approval, open exception decision and known gap, with an owner and what it unblocks.
 

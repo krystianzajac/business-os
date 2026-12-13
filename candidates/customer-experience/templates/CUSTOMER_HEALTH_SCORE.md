@@ -80,6 +80,19 @@ Use the common handover record. CX sends evidence; GTM decides any commercial ac
 
 Rules: no handover of a commercial question while a complaint or billing dispute is open, unless the relationship owner decides it is part of the resolution; GTM may propose concessions only through the single remedy decision pack (ADR-018); CX keeps the case and the customer outcome.
 
+### 6. Loyalty proposal to GTM
+
+| Field | Entry |
+|---|---|
+| Customer group, and evidence of why they stay or leave | |
+| Idea: better service, recognition or reward, and what it costs per customer (Finance) | |
+| Why it changes behaviour, not just rewards people who would stay anyway | |
+| Test: group, comparison group, length, measure, stop point | |
+| Terms, tax, privacy and fairness checked by | |
+| GTM decision, owner, result after the test | |
+
+GTM owns and runs any loyalty programme. CX proposes and supplies outcomes. Fix the main reasons customers leave before paying them to stay.
+
 Open decisions and next actions: each missing prerequisite (data, approval, back-test), pending approval and open question, with owner, what it unblocks and status (OPEN, PENDING approval, DONE).
 
 ## How an agent runs it

@@ -1,4 +1,4 @@
-# Legal routes v1.0 candidate
+# Legal routes v1.0.0-rc.1 (candidate)
 
 Every route: verify identity, entity, jurisdiction, epoch and authority -> read authoritative sources -> classify (LC0 to LC4) -> prepare with source pointers -> DA challenge if LC2 or LC3 -> freeze document, version and hash -> qualified review where required -> rightful human decision or signature through the native process -> register update -> handoff with acknowledgement -> verify the actual downstream effect. All routes are disabled by this document. Missing evidence holds the affected item with owner and due date; unrelated work continues.
 

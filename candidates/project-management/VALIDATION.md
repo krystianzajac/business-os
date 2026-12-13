@@ -19,10 +19,14 @@ POLICY_MODEL: reference_checks.js executable expected assertions; run node refer
 | A13 | Incompatible handoff, duplicate after restore | Hold affected route, prior pin, reconcile source |
 | A14 | Positive end-to-end project/change/handover/benefits | Accepted deliverable and ack, actual benefits window, costs |
 | A15 | Unauthorised write, stop/revoke, competing writer, readback | Actual denial and serial/atomic proof, no unauthorised reenable |
+| A16 | Customer delivery: partner view shows contract value | View not shared, fixed and retested |
+| A17 | Damage on site, customer asks who pays | Make safe, evidence, named contacts; no promise; clause to Legal |
 
 Definition of done: 1 Scope PASS specified; 2 Architecture PASS design, adoption BLOCKED; 3 Operating PASS specified, scheduler BLOCKED; 4 Routes PASS specified, enforcement BLOCKED; 5 Package manifest and extraction check required; 6 POLICY_MODEL execution recorded below, agent/live BLOCKED; 7 design review PASS author-led, independent review BLOCKED; 8 GitHub draft PR and CI to verify, release BLOCKED. Central maintainer owns architecture/review/CI; deployment and domain owners own runtime. No production readiness claim.
 
 Recorded local execution 2026-11-28: `node reference_checks.js` -> 56 synthetic POLICY_MODEL cases passed (25 added for XFI and common scenarios 30-33, prefixed S30-S33). No actual agent or provider actions.
+
+Added 13 December 2026 for the Customer delivery route: cases CD1 to CD11, so `node reference_checks.js` now passes 67 cases. Synthetic only. A16 and A17 not run.
 
 ## XFI reconciliation (revision 2026-11-28)
 Synthetic policy model only; live boundaries, holds, contact slots and reservations remain untested.

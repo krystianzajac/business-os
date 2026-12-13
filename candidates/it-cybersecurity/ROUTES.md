@@ -1,4 +1,4 @@
-# IT routes v1.0 candidate
+# IT routes v1.0.0-rc.1 (candidate)
 
 Every route: identify entity, environment, system of record and owner -> check your effective identity, current policy epoch, revocations and authority -> prepare with evidence pointers -> challenge early if novel or consequential -> freeze the exact change -> independent verification for I3 -> authorised dispatch -> independent read-back (provider audit log, identity provider, actual denial) -> record, monitor, learn. If evidence is missing, hold the item with owner and due date. No route is enabled by this document. Unknown outcomes are held and reconciled; no blind retries.
 

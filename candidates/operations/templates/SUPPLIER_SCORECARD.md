@@ -85,7 +85,7 @@ Each measure converts to points 0 to 4 by band, then is weighted. Weights come f
 | Cost variance % | 10% | 0% | over 0% to 0.5% | over 0.5% to 1% | over 1% to 3% | over 3% |
 | Documents complete % | 10% | 100% | 95% to under 100% | 90% to under 95% | 80% to under 90% | under 80% |
 
-Score = sum of (points x weight) / sum of weights for measures that have data, x 25, giving 0 to 100. Spreadsheet: `=SUMPRODUCT(points,weights*(points<>"NO DATA"))/SUMPRODUCT(weights*(points<>"NO DATA"))*25`. Show the weight actually used beside the score: a score on 55% of the weight is weaker evidence than a score on 100%. For a service supplier (courier, fleet), replace defect rate with the service equivalent, such as damaged or lost consignments per consignment, and say so.
+Score = sum of (points x weight) / sum of weights for measures that have data, x 25, giving 0 to 100. Spreadsheet: `=SUMPRODUCT(points,weights*(points<>"NO DATA"))/SUMPRODUCT(weights*(points<>"NO DATA"))*25`. Show the weight actually used beside the score: a score on 55% of the weight is weaker evidence than a score on 100%. For a service supplier (courier, fleet), replace defect rate with the service equivalent, such as damaged or lost consignments per consignment, and say so. For a carrier, use: delivered on the planned date, damaged or lost per consignment, query response, invoice against quote, and proof of delivery complete. Choose the carrier and transport mode per lane on cost, time, risk, tracking, insurance and emissions, and retest the choice yearly.
 
 Continuity risk is not in the score. It is reported beside it, because a reliable single source can still be a large risk.
 

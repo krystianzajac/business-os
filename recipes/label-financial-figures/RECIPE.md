@@ -1,8 +1,8 @@
-# Recipe: label financial figures
+# Recipe: label financial figures (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `label-financial-figures`, v0.1, candidate |
+| ID, revision, status | `label-financial-figures`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

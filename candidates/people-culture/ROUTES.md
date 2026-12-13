@@ -1,4 +1,4 @@
-# People routes v1.0 candidate
+# People routes v1.0.0-rc.1 (candidate)
 
 All routes: identify person or role, owner and jurisdiction -> check policy, access, consent or lawful basis, and authority -> prepare with source pointers -> challenge early if material -> freeze the pack -> independent verification -> human decision or authorised execution -> read back -> acknowledge, monitor and learn. Apply CORE_RULES.md and CONTROL_AND_INTERFACES.md. If required evidence is missing, hold the item with owner and due date. No route is enabled by this document.
 
@@ -36,7 +36,7 @@ Templates: [Onboarding plan](templates/ONBOARDING_PLAN.md) (30/60/90 for humans,
 
 ## R05 Learning, development and AI literacy
 Trigger: role requirement, skill gap, new tool or policy. Plans link to role capabilities; measure demonstrated skill, not attendance. AI literacy for humans covers what agents can and cannot do, how to give bounded instructions, how to challenge agent output and how to report problems. Budget through Finance; no spend commitment without reservation.
-Templates: none dedicated yet; learning items in the [onboarding plan](templates/ONBOARDING_PLAN.md) and gaps in the [skills and succession matrix](templates/SKILLS_AND_SUCCESSION_MATRIX.md).
+Templates: [Training and product knowledge plan](templates/TRAINING_AND_KNOWLEDGE_PLAN.md) (required training, product pack, mentoring); learning items in the [onboarding plan](templates/ONBOARDING_PLAN.md) and gaps in the [skills and succession matrix](templates/SKILLS_AND_SUCCESSION_MATRIX.md).
 
 ## R06 Feedback and performance support (humans)
 Agents prepare: objective summaries from records the person can see, meeting logistics, development options. Agents never rate, rank or score a person, never infer wellbeing or burnout from monitoring, and never prepare covert evidence. Burnout or overload signals come only from lawful, proportionate sources (workload against agreed capacity, opt-in feedback, leave patterns in aggregate) and go to the human manager as a prompt to talk, not a judgement. Formal performance processes are human-led with the adviser; the person sees the evidence and can respond and appeal.
@@ -44,16 +44,22 @@ Templates: [One-to-one and performance review](templates/ONE_TO_ONE_AND_PERFORMA
 
 ## R07 Employee relations and sensitive cases (optional)
 Grievance, discipline, harassment, health, investigation. Human case handler owns. Agents only schedule, keep the restricted record tidy and track deadlines; no access without assignment. Never mix case data into general records, memory or analytics. Safeguarding or harassment goes to the urgent path immediately.
+
+Personal data requests from staff. This part applies even where the rest of R07 is not adopted. Trigger: a current, former or prospective member of staff asks to see, correct or delete their personal data, in any words and through any channel. Log it the same day, name a human owner, and ask Legal for the deadline and exemptions (its route L08). The owner checks identity, approves what is sent or changed, and records the answer. An agent never answers, refuses or deletes.
 Templates: none by design; case records stay in the restricted case record, never in shared templates.
 
 ## R08 Pay, benefits and leave administration (optional)
 Agents prepare approved inputs (starters, leavers, approved changes, leave balances) and reconcile with Finance and the payroll provider. Any pay, bonus or benefit change needs a recorded human decision within an approved budget. Agents never change pay data directly. Missed cut-off goes to the urgent path.
-Templates: [Contractor engagement checklist (UK)](templates/CONTRACTOR_ENGAGEMENT_CHECKLIST.md) (non-employee engagements); payroll inputs have no dedicated template yet.
+Templates: [Contractor engagement checklist (UK)](templates/CONTRACTOR_ENGAGEMENT_CHECKLIST.md) (non-employee engagements); [pay, benefits and promises review](templates/PAY_AND_PROMISES_REVIEW.md) (market evidence, yearly review, promise register, leave check).
 
 ## R09 Policy and internal communication
 Draft policies and announcements to the writing standard; adviser reviews legal content; people owner approves; publish only the approved version with effective date and supersession. Sensitive announcements (restructuring, redundancy) are human-led and timed with the adviser.
-Templates: none dedicated yet.
+Templates: [Company policy pack](templates/COMPANY_POLICY_PACK.md) (register, decisions each policy needs, acceptance, employment law risk list).
 
 ## R10 Succession, continuity and knowledge transfer
 Quarterly: map single points of knowledge or authority (one human or one agent), name a deputy or backup, check that knowledge lives in the authoritative record not in one agent's memory or one person's head. For agents, a vendor outage must not remove the only holder of an accountable role without a named fallback. Emergency cover is a human decision recorded with expiry.
 Templates: [Skills and succession matrix](templates/SKILLS_AND_SUCCESSION_MATRIX.md); [offboarding checklist](templates/OFFBOARDING_CHECKLIST.md) (knowledge transfer rows).
+
+## R11 Team experience and culture
+Trigger: yearly plan, monthly recognition and events, quarterly people measures, half-yearly retention review, survey close. Review values with staff; the owner decides. Recognition and personal dates are opt-in. Events are open to everyone, safe, inside a reserved budget and never compulsory in a person's own time. Report totals above the minimum group size only. Never infer mood, health or intent to leave, and never rank people. Tell staff what changed after each survey and set the date to ask again. Employer brand claims need proof; staff stories need written consent. Anything about one person's case goes to R06 or R07.
+Templates: [Team experience programme](templates/TEAM_EXPERIENCE_PROGRAMME.md).

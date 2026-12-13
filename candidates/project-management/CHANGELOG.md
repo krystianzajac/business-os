@@ -1,5 +1,15 @@
 # Changelog
 
+Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/project-management-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
+
+Review correction, 13 December 2026: in the customer delivery pack, a permit request no longer meets the ready-to-start gate. Access must be confirmed and each permit granted and valid for the visit, as in Operations O08. Asking early stays as a planning task. A permit needs both dates recorded. Cases CD7 to CD11 added.
+
+Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
+
+Gaps filled from two private gap analyses, 13 December 2026. New Customer delivery route and one template, the customer delivery pack: start gates that point to Operations' field service records, role-based views, project measures, customer report, emergency decision tree, who pays for damage and delay, readiness of delivery people, past problems. Synthetic cases CD1 to CD6; acceptance cases A16 and A17 (not run). START_HERE's route count corrected. Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
+
+Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
+
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.
 
 Core pin moved, 7 December 2026: from revision 2026-11-28 to revision 2026-11-30 (SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`), after reading what changed in COMMON_ARCHITECTURE.md: section 10 (working with humans who are not at the agent's machine, 15 entries) was added and nothing else in that file changed. Other core files were not read. Author-led reading, not an independent review. The core rules here already cite section 10 (capture first; finish as soon as possible), which the pinned revision now holds. Each of the 15 entries applies to Project management as written in section 10; nothing here restates them, and a stronger Project management rule still applies. No rule, route, gate, authority, template or check changed: only the pin statements (START_HERE.md) and the manifest.

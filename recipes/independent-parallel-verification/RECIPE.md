@@ -1,8 +1,8 @@
-# Recipe: independent verification of a frozen commit
+# Recipe: independent verification of a frozen commit (v0.2.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `independent-parallel-verification`, v0.2, candidate |
+| ID, revision, status | `independent-parallel-verification`, v0.2.0-rc.1, candidate |
 | Classification | external, sensitive, irreversible, repeat, sources, waiting |
 | Classified by | the recipe author |
 | Checked by | missing |

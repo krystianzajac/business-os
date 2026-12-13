@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Build a standalone release ZIP for one package listed in releases.json.
+"""Build a standalone release ZIP for one package, by id.
+
+A release is built from its releases.json entry. With --dry-run a candidate playbook that has a manifest can be
+packaged too, from its packages.json entry, to prove that it packages and to try the ZIP: the version stays
+X.Y.Z-rc.N, SOURCE.txt says it is not released, and it never matches a release tag.
 
 Standard library only. The archive holds the package directory exactly as
 committed (manifest included) under its original top-level folder name, so it
 unpacks the same way as the source release. Entries are sorted and timestamped
-deterministically, so the same commit always yields the same bytes. The ZIP's
+deterministically, so the same commit built with the same Python and zlib gives the
+same bytes; another zlib may compress differently, which changes the ZIP's hash but
+not its content. The ZIP's
 own hash differs from the original source archive, whose packer used other
 timestamps; content integrity is proved by the package's internal manifest,
 which this script re-checks inside the finished ZIP.
@@ -14,17 +20,25 @@ licence material and the source identification, none of them in the manifest:
 LICENSE (CC BY-SA 4.0), LICENSING.md, LICENSES/Apache-2.0.txt when the package
 holds software, and SOURCE.txt (package, version, tag, public repository,
 exact commit, which files are under which licence, and an attribution line).
-The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions), so the
-same commit always yields the same bytes.
+The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions) and must be the
+checked-out HEAD, with no uncommitted or untracked change in the package folder, the
+licence files, releases.json or packages.json: so the package and the licence material added beside it
+are exactly that commit's, although only the package is in its manifest.
 
-Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X]
+On any failure after the build starts, neither <asset>.zip nor <asset>.zip.sha256 is left.
+
+Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X | --dry-run]
 Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the archive
 folder name with spaces and underscores turned into hyphens: GitHub renames
 release assets with spaces, which would break the checksum file. Inside the
 ZIP the folder keeps its original name.
 
 A release not yet published must hold NOTICE.md in its package folder, listed in
-its manifest; without it the build fails. Releases already published are exempt.
+its manifest. If it keeps a CHANGELOG.md, that file must name the version, and START_HERE.md and NOTICE.md must
+no longer say "Candidate: not released". Otherwise the build fails. With --expect-version, as the release
+workflow builds a tag, no file but the change log may still say "not yet published" or "release prepared", and the
+repository links in START_HERE.md and NOTICE.md must resolve at the commit; any other build prints these as NOTE.
+Releases already published are exempt.
 """
 from __future__ import annotations
 
@@ -32,18 +46,52 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate  # noqa: E402  (sibling module, standard library only)
+import check_versions  # noqa: E402  (sibling module, standard library only)
 
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 # Executable software, scripts and tests: Apache-2.0 (LICENSING.md). Every other file: CC BY-SA 4.0.
 SOFTWARE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".sh", ".yml", ".yaml"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
+# Phrases, not the bare word: "prepared" is ordinary English, and a payment can be "prepared for release".
+STALE = re.compile(r"not\s+yet\s+published|release\s+prepared", re.I)
+URL_PART = r"[^\s/)>\]\"'`#?]"
+LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(\S+)", re.M)
+
+
+def check_source(root: Path, commit: str, paths: list[str]) -> list[str]:
+    """The archive's files must be the named commit's: HEAD is that commit, and nothing it packs is changed."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout
+    try:
+        head = git("rev-parse", "--verify", "HEAD").strip()
+        dirty = git("status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--", *paths)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SourceUnknown(f"cannot confirm the source: {root} is not a git checkout git can read ({type(exc).__name__})")
+    if head != commit:
+        return [f"--commit {commit} is not the checked-out HEAD {head}"]
+    if dirty.strip():
+        return ["uncommitted or untracked changes in what the archive packs: "
+                + ", ".join(sorted({l[3:] for l in dirty.splitlines()}))]
+    return []
+
+
+class SourceUnknown(Exception):
+    pass
+
+
+def full_version(v: str) -> str:
+    """core/VERSIONING.md: a tag made before the rule (coding-v6.11) reads as the full number (6.11.0)."""
+    return v + ".0" if re.fullmatch(r"\d+\.\d+", v) else v
 
 
 def asset_name(pkg: dict) -> str:
@@ -75,7 +123,92 @@ def check_notice(root: Path, pkg: dict) -> list[str]:
     return []
 
 
-def release_files(root: Path, pkg: dict, repository: str, commit: str) -> dict[str, bytes]:
+def candidate_package(root: Path, reg: dict) -> tuple[dict, list[str]]:
+    """The build entry for a candidate's dry run, derived from its packages.json entry, manifest and credit line."""
+    base = root / reg["path"]
+    try:
+        credit = re.search(rf"(?m)^(.+) v{re.escape(reg['version'])}, from AI Business OS", (base / "NOTICE.md").read_text(encoding="utf-8"))
+        listed = (base / reg["manifest"]).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        return {}, [f"{reg['id']}: cannot read NOTICE.md or {reg['manifest']}: {type(exc).__name__}"]
+    if not credit:
+        return {}, [f"{reg['id']}: NOTICE.md has no credit line for v{reg['version']}"]
+    return {**reg, "name": credit.group(1), "archive_root": f"{credit.group(1)} v{reg['version']}",
+            "file_count": len([l for l in listed if l.strip()]) + 1, "published": False}, []
+
+
+def check_release_text(root: Path, pkg: dict) -> list[str]:
+    """A release not yet published names its version in its change log, and no longer calls itself a candidate."""
+    if pkg.get("published") is True:
+        return []
+    base, errs = root / pkg["path"], []
+    log = base / "CHANGELOG.md"
+    if log.is_file() and not check_versions.named(pkg["version"]).search(log.read_text(encoding="utf-8")):
+        errs.append(f"{pkg['id']}: CHANGELOG.md does not name {pkg['version']}")
+    for name in ("START_HERE.md", "NOTICE.md"):
+        f = base / name
+        if f.is_file() and "Candidate: not released" in f.read_text(encoding="utf-8"):
+            errs.append(f"{pkg['id']}: {name} still says it is a candidate")
+    return errs
+
+
+def in_commit(root: Path, ref: str, path: str) -> bool:
+    """Whether git holds this path (or, for an empty path, the commit itself) at ref. The working tree does not count."""
+    spec = f"{ref}:{path}" if path else f"{ref}^{{commit}}"
+    return subprocess.run(["git", "-C", str(root), "cat-file", "-e", spec], capture_output=True).returncode == 0
+
+
+def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged: bool) -> list[str]:
+    """A package built from a release tag says nothing that was true only before the release, in any file but its change
+    log, and each repository link in START_HERE.md and NOTICE.md resolves at the tagged commit. Links to main are
+    read at that commit. A release link needs a tag of that name; a branch or commit does not count. The release's own
+    tag must be at that commit. Only a build that is not from a tag (tagged=False) may lack it. Anchors, issues, pull requests and other sites are not checked."""
+    if pkg.get("published") is True:
+        return []
+    base, errs = root / pkg["path"], []
+    for f in sorted(p for p in base.rglob("*") if p.is_file() and p.name != "CHANGELOG.md"):
+        try:
+            found = STALE.search(f.read_text(encoding="utf-8"))
+        except UnicodeDecodeError:
+            continue
+        if found:
+            errs.append(f"{pkg['id']}: {f.relative_to(base).as_posix()}: wording from before the release: {' '.join(found.group(0).split())!r}")
+    own = f"{pkg['id']}-v{pkg['version']}"
+    slug = re.escape(repository.split("://", 1)[1].split("/", 1)[1])
+    file_link = re.compile(rf"(?:https://github\.com/{slug}/(?:blob|tree|raw)|https://raw\.githubusercontent\.com/{slug})/({URL_PART}+)(?:/({URL_PART}(?:{URL_PART}|/)*))?")
+    tag_link = re.compile(rf"https://github\.com/{slug}/releases/tag/({URL_PART}+)")
+
+    def own_tag_fits() -> bool:
+        def look(ref: str) -> str:
+            return subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", ref], capture_output=True, text=True).stdout.strip()
+        if not look(f"refs/tags/{own}"):  # absent, which is different from a tag that points at something other than a commit
+            return not tagged
+        return look(f"refs/tags/{own}^{{commit}}") == commit
+
+    def resolves(ref: str, path: str) -> bool:
+        if ref == own:
+            return own_tag_fits() and in_commit(root, commit, path)
+        return in_commit(root, commit if ref in ("main", "HEAD") else ref, path)
+
+    def released(tag: str) -> bool:
+        return own_tag_fits() if tag == own else in_commit(root, f"refs/tags/{tag}", "")
+    for name in ("START_HERE.md", "NOTICE.md"):
+        if not (base / name).is_file():
+            continue
+        text = (base / name).read_text(encoding="utf-8")
+        bad = [m.group(0) for m in file_link.finditer(text) if not resolves(m.group(1), unquote(m.group(2) or "").rstrip("/.,;:"))]
+        bad += [m.group(0) for m in tag_link.finditer(text) if not released(m.group(1).rstrip(".,;:"))]
+        for target in (next(filter(None, m.groups())) for m in LOCAL_LINK.finditer(text)):
+            if re.match(r"[a-z][a-z0-9+.-]*:|#", target, re.I):
+                continue
+            path = posixpath.normpath(posixpath.join(pkg["path"], unquote(target.split("#")[0].split("?")[0])))
+            if path.startswith(("..", "/")) or not resolves("main", "" if path == "." else path):
+                bad.append(target)
+        errs += [f"{pkg['id']}: {name}: link does not resolve at {commit[:12]}: {b}" for b in bad]
+    return errs
+
+
+def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
     software = software_files(root, pkg)
     tag = f"{pkg['id']}-v{pkg['version']}"
@@ -83,13 +216,15 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str) -> dict[s
     lines = [
         title,
         "",
-        f"Release tag: {tag}",
+        "Candidate: not released, no release tag. Built to check the package; do not publish it." if pkg.get("status") == "candidate" else f"Release tag: {tag}",
         f"Source repository: {repository}",
         f"Commit: {commit}",
         f"Folder in the repository: {pkg['path']}",
-        "",
-        "Licences",
     ]
+    if contract:
+        lines += [f"Requires, not included here: {contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}",
+                  "Links that leave this folder (../../) open in the repository, at the commit above."]
+    lines += ["", "Licences"]
     if software:
         lines += ["- Apache License 2.0 (LICENSES/Apache-2.0.txt): the software, scripts and tests, which are these files:"]
         lines += [f"    {s}" for s in software]
@@ -177,16 +312,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
     ap.add_argument("--out", default="dist", type=Path)
     ap.add_argument("--expect-version", help="fail unless releases.json pins this version")
+    ap.add_argument("--dry-run", action="store_true", help="build only to check; also allows a candidate playbook from packages.json")
     ap.add_argument("--commit", default=os.environ.get("GITHUB_SHA"),
                     help="the full commit the archive is built from (default: GITHUB_SHA in GitHub Actions)")
     args = ap.parse_args(argv)
+    if args.dry_run and args.expect_version is not None:
+        ap.error("--dry-run builds no release, so it takes no --expect-version")
     root = args.root.resolve()
     inventory = json.loads((root / "releases.json").read_text(encoding="utf-8"))
+    reg = next((p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == args.package), {})
     pkg = next((p for p in inventory["packages"] if p["id"] == args.package), None)
+    if pkg is None and reg.get("type") == "playbook" and reg.get("status") == "candidate" and reg.get("manifest"):
+        if not args.dry_run:
+            print(f"FAIL {args.package} is a candidate, not in releases.json: only --dry-run packages it")
+            return 2
+        pkg, errs = candidate_package(root, reg)
+        if errs:
+            print(f"FAIL {errs[0]}")
+            return 1
     if pkg is None:
         print(f"FAIL unknown package {args.package!r}")
         return 2
-    if args.expect_version is not None and args.expect_version != pkg["version"]:
+    if args.expect_version is not None and full_version(args.expect_version) != full_version(pkg["version"]):
         print(f"FAIL tag version {args.expect_version} does not match pinned version {pkg['version']}")
         return 1
     if not args.commit or not COMMIT.fullmatch(args.commit):
@@ -196,15 +343,37 @@ def main(argv: list[str] | None = None) -> int:
     if not re.fullmatch(r"https://\S+", repository):
         print("FAIL releases.json has no public repository address")
         return 2
-    # The notice check reads the manifest, so it runs only once the package itself has passed.
-    errs = validate.check_package(root, pkg) or check_notice(root, pkg)
+    out = args.out if args.out.is_absolute() else root / args.out
+    target = out / asset_name(pkg)
+    checksum = out / f"{target.name}.sha256"
+    for stale in (target, checksum):
+        stale.unlink(missing_ok=True)
+    try:
+        errs = check_source(root, args.commit, [pkg["path"], "LICENSE", "LICENSING.md", "LICENSES", "releases.json", "packages.json"])
+    except SourceUnknown as exc:
+        print(f"FAIL {exc}")
+        return 2
     if errs:
         for e in errs:
             print(f"FAIL {e}")
         return 1
-    out = args.out if args.out.is_absolute() else root / args.out
+    # The notice check reads the manifest, so it runs only once the package itself has passed.
+    errs = validate.check_package(root, pkg) or check_notice(root, pkg) or check_versions.review_errors(root / pkg["path"], pkg["version"], pkg["path"], pkg["id"])
+    if not errs and pkg.get("status") != "candidate":
+        errs = check_release_text(root, pkg)
+        if not errs:
+            stale = check_tag_build(root, pkg, repository, args.commit, args.expect_version is not None)
+            if args.expect_version is not None:
+                errs = stale
+            else:
+                for e in stale:
+                    print(f"NOTE a tag build would refuse this: {e}")
+    if errs:
+        for e in errs:
+            print(f"FAIL {e}")
+        return 1
     try:
-        added = release_files(root, pkg, repository, args.commit)
+        added = release_files(root, pkg, repository, args.commit, reg.get("common_contract"))
     except OSError as exc:
         print(f"FAIL cannot read the licence material: {exc}")
         return 1
@@ -212,15 +381,20 @@ def main(argv: list[str] | None = None) -> int:
     if clash:
         print(f"FAIL the package already holds {clash}; the release files would overwrite it")
         return 1
-    target = build(root, pkg, out, added)
-    errs = verify_zip(target, pkg, added)
+    try:
+        target = build(root, pkg, out, added)
+        errs = verify_zip(target, pkg, added)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
     if errs:
+        target.unlink(missing_ok=True)
         for e in errs:
             print(f"FAIL {e}")
         return 1
     digest = validate.sha256_file(target)
-    (out / f"{target.name}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8")
-    print(f"PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
+    checksum.write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+    print(f"{'DRY RUN ' if args.dry_run else ''}PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
     return 0
 
 

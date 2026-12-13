@@ -46,6 +46,7 @@ Do not use it:
 | Service lines in scope | |
 | Denominator rule | Accepted orders or jobs in the period |
 | Allocation method and owner | |
+| Named owner of the company cost register, and date it was last agreed to the ledger | |
 | Prepared by, checked by (separate) | |
 
 ### 2. Volumes sheet
@@ -75,6 +76,8 @@ Do not use it:
 | G, H, I | Allocated to line 1, 2, 3 | Direct: traced amount. Allocated: `=$F2*Volumes!B$x` for the driver row x |
 | J | Check | `=B2-SUM(G2:I2)-K2`, must be 0 |
 | K | Not allocated to a line (disclosed) | For example idle capacity, if Finance chooses not to load it |
+
+Keep logistics visible as separate pools: inbound freight, duty and customs, storage, pick and pack, outbound carrier, returns, insurance. For field work, run own crew and contractor as two lines with the same acceptance measure, and include travel, idle time, supervision and rework in both.
 
 ### 4. Results sheet
 

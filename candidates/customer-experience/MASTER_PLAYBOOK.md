@@ -1,4 +1,4 @@
-# Master playbook v1.0
+# Master playbook v1.0.0-rc.1
 
 ## Operating model and responsibilities
 
@@ -28,6 +28,13 @@ LOOPS (defaults to propose, not service promises): approved inbound/telemetry ev
 GRAPHS: intake -> identity + entitlement -> severity and scope -> evidence/hypotheses -> plan -> risk gate -> safe action -> independent effect check -> customer confirmation/disposition -> follow-up and learning. Branch to Finance/Ops/Engineering/Quality/IT/etc. as needed; dependency acceptance, deadline, owner, evidence and resource caps per node. Lease work; next ready node runs independently unless safety/uncertain state blocks it. Default propose one evidence refresh and one safe hypothesis test at a time; retry only when no prior write or definitely not executed and permitted. Set explicit attempt/time/cost caps privately. At limit escalate with what was learned, not repeated attempts.
 
 Priority: P0 credible immediate harm or critical security/service incident; P1 major impact, material exposure or imminent rights/SLA breach; P2 normal impaired outcome; P3 information/adoption. Priority is not risk or approval. Assess breadth, criticality, vulnerable/affected persons, actual deadlines, dependency and urgency; unknown credible harm -> P0 triage. P0 bypass normal decision queue via actual tested emergency route; reserve capacity for urgent work. No invented response times; contract, law and approved coverage determine deadlines. Normal decisions batched with options, recommendation, cost, deadline, effect of inaction. Block affected node only.
+
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** missed SLAs; updates promised to a customer but not sent; reopened tickets and repeat contacts; cases closed without proof of the outcome, or with no reply recorded as satisfied; stale knowledge articles; replies the owner had to correct.
+- **Metric:** tickets closed in the agreed window that were reopened, out of all tickets closed in that window.
 
 ## Balanced scorecard (definitions before targets)
 

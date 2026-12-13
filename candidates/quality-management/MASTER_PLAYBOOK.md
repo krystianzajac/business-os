@@ -1,4 +1,4 @@
-# Master playbook, v1.0 candidate
+# Master playbook, v1.0.0-rc.1 (candidate)
 
 ## Architecture and ownership
 Common v0.2 candidate -> Quality universal rules -> authenticated tightening-only business overlay -> private profile and actual enforcement. Pinned by COMMON_PIN.md. Main retains v0.1 and existing Coding v6.10/GTM v1.2 pins. No live deployment on this dependency. A legal entity may use multiple tools, not multiple authoritative copies of the same record.

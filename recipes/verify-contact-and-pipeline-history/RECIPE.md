@@ -1,8 +1,8 @@
-# Recipe: verify contact and pipeline history
+# Recipe: verify contact and pipeline history (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `verify-contact-and-pipeline-history`, v0.1, candidate |
+| ID, revision, status | `verify-contact-and-pipeline-history`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

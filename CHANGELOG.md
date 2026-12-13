@@ -10,6 +10,12 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a field test of v1.3.0. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-2.1`](candidates/gtm-2.1/README.md). The release link and the published asset hash are added when the maintainer publishes the release.
 
+## Unreleased - department packages can be released by id (proposed)
+
+`scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. A build from a release tag also refuses text that says "not yet published" or "release prepared", and links from the start page or notice to files that are not in the tagged commit. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
+
+Correction: README.md said that a ruleset let only administrators create, move or delete release tags. That was not true: no ruleset existed until 13 December 2026. One now stops a `*-v*` tag from being moved or deleted, but anyone with write access can still create one. The release steps therefore check the exact commit before the tag is pushed.
+
 ## 13 December 2026 - Coding playbook v6.12.0
 
 | Package | Version | Tag | Files |
@@ -25,6 +31,12 @@ Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a he
 | Universal GTM playbook | 1.3.0 | [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | 77 |
 
 Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Released 13 December 2026; [`releases.json`](releases.json) records the published ZIP's name and SHA-256.
+
+## Unreleased - one versioning scheme (proposed)
+
+[`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full for everything shipped, `X.Y.Z-rc.N` for candidates, tags `<id>-vX.Y.Z` (existing tags stay; `coding-v6.11` reads as 6.11.0). Candidates renamed (the nine department playbooks 1.0.0-rc.1, GTM 1.3.0-rc.1, Coding 6.12.0-rc.1, every recipe X.Y.0-rc.1, the recipe and Blueprint contracts 0.1.0-rc.1); Finance on Hermes builds 1 to 13 recorded as pre-release 0.13.0. New recipe [`versioning`](recipes/versioning/RECIPE.md) for a business's own documents. `scripts/check_versions.py` runs in CI. No released pin or tag changes.
+
+`packages.json` gains an entry for the design kit 1.0, which was released on 5 December 2026 but never registered there. It has a new type, `design-kit`, and is in no profile. This repository's own scripts accept the type. A tool of your own that reads `packages.json` will now see it. The version check now refuses a release that is missing from either `releases.json` or `packages.json`.
 
 ## Unreleased - common architecture v0.1.2 (proposed)
 

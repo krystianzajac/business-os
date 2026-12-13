@@ -10,8 +10,8 @@ useDefault = true
 description = "Ordinary prose in a list of what the review checked, not a key."
 targetRules = ["generic-api-key"]
 condition = "AND"
-# Finance is in candidates/ until its release; the first path is where it was, and will be again.
-paths = ['''\Aplaybooks/finance/REVIEW[.]md\z''', '''\Acandidates/finance/REVIEW[.]md\z''']
+# The record is in docs/reviews/ now; the first two paths are where it was, and the scan covers history.
+paths = ['''\Aplaybooks/finance/REVIEW[.]md\z''', '''\Acandidates/finance/REVIEW[.]md\z''', '''\Adocs/reviews/finance-v1[.]0-candidate[.]md\z''']
 regexTarget = "match"
 regexes = ['''\Aaccess, expiry/revoke/actual\s?\z''']
 

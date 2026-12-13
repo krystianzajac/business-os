@@ -1,4 +1,4 @@
-# Gap list for Coding v6.13.0
+# Gap list for Coding v6.13.0-rc.1
 
 **A map, not a procedure.** One line per gap: where it now lives in this candidate, and how it is checked. P is partly covered, M is missing. Numbers are rows of a scope analysis and IT, PRD and CX numbers are rows of an audit analysis; both are private, and each gap is restated here in general terms. FB rows come from adopter and maintainer feedback.
 

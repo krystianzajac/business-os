@@ -1,8 +1,8 @@
-# Recipe: choose the route for a follow-up, and leave drafts where the person can see them
+# Recipe: choose the route for a follow-up, and leave drafts where the person can see them (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `choose-follow-up-route`, v0.1, candidate |
+| ID, revision, status | `choose-follow-up-route`, v0.1.0-rc.1, candidate |
 | Classification | write, external, sensitive, irreversible, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |

@@ -77,7 +77,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 
 ## Blueprints (candidate)
 
-[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), version 13: a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
+[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), pre-release 0.13.0 (build 13): a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
 
 ## Shared recipes
 
@@ -122,8 +122,11 @@ python3 -I -m unittest discover -s tests -v
 python3 -I playbooks/gtm/VALIDATION/reference_checks.py
 python3 -I playbooks/gtm/VALIDATION/control_plane_checks.py
 python3 -I scripts/check_candidate.py --all
+python3 -I scripts/check_versions.py
 python3 -I evals/check.py
 ```
+
+`scripts/check_versions.py` checks that every package and candidate declares a version in the one scheme of [`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full, `X.Y.Z-rc.N` for a candidate, release tags `<id>-vX.Y.Z` (tags made before the rule, such as `coding-v6.11`, stay and read as 6.11.0).
 
 `scripts/check_candidate.py` checks each candidate's manifest against its complete file list. Its policy model and package checks run with Node.js 26.13.1, the version CI pins and the only one tested; the commands are in each START_HERE.md. Given `--contract <file>`, the script also verifies a copy of the pinned common contract and fails on a missing or different file; without it the result is "content checks only, compatibility not asserted". Candidates are not in `releases.json`.
 
@@ -131,13 +134,13 @@ The `validate` workflow runs all of these on every pull request and on `main`, w
 
 ## Release packaging
 
-`scripts/package_release.py <coding|gtm|design-kit> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. A release not yet published must also hold `NOTICE.md` (credit line, source and licences) in its own folder, listed in its manifest, or the build fails; adopters often copy only the package folder. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git).
+`scripts/package_release.py <package id> --commit <full commit>` builds a standalone, deterministic ZIP of one package under its original top-level folder name, then re-checks the package manifest inside the finished ZIP. Beside the package it adds `LICENSE`, `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM, which hold software) and `SOURCE.txt`: package, version, tag, public repository, exact commit, which files are under which licence, and an attribution line. These are not in the package manifest. A release not yet published must also hold `NOTICE.md` (credit line, source and licences) in its own folder, listed in its manifest, name its version in its `CHANGELOG.md` if it keeps one, and no longer call itself a candidate, or the build fails; adopters often copy only the package folder. In GitHub Actions the commit defaults to `GITHUB_SHA`. Output goes to `dist/` (ignored by git). With `--dry-run` a department candidate builds the same way, from `packages.json`, without becoming a release.
 
-The `release` workflow runs on a tag `coding-v<version>`, `gtm-v<version>` or `design-kit-v<version>`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run builds the ZIP as a workflow artifact only. The first releases are [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) and [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), published 5 December 2026; [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) and [`coding-v6.12.0`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) were released 13 December 2026. The ZIPs are named without spaces (`Coding-Playbook-v6.12.0.zip`, `Universal-GTM-Playbook-v1.3.0.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.12.0.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
+The `release` workflow runs on a tag `<package id>-v<version>`, for any package in `releases.json`. The tag must be on `main` and its version must equal the pin in `releases.json`. It validates the repository, builds the ZIP and its `.sha256`, and creates a **draft** GitHub release; a maintainer publishes it. A manual run takes any package id, department candidates included, and builds the ZIP as a workflow artifact only. The first releases are [`coding-v6.11`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11), [`gtm-v1.2`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2) and [`design-kit-v1.0`](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), published 5 December 2026; [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) and [`coding-v6.12.0`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) were released 13 December 2026. The ZIPs are named without spaces (`Coding-Playbook-v6.12.0.zip`, `Universal-GTM-Playbook-v1.3.0.zip`, `Design-Kit-v1.0.zip`) so GitHub keeps the names; the folder inside keeps its original name. Check a downloaded ZIP with, for example, `shasum -a 256 -c Coding-Playbook-v6.12.0.zip.sha256` in the folder holding both files, then, inside the unpacked folder, with `shasum -a 256 -c` on the package's manifest.
 
 ## Branch protection
 
-A tag ruleset (`release-tags`) lets only repository administrators create, move or delete `coding-v*`, `gtm-v*` and `design-kit-v*` tags, because a release tag runs the release workflow with permission to write releases.
+A tag ruleset (`release-tags`), active since 13 December 2026, covers every `*-v*` tag: once such a tag exists, nobody can move or delete it while the rule is active. It does not limit who can create one, so anyone with write access can. A new tag runs the release workflow, whose own checks decide whether it becomes a draft release: the tag must name a package and version pinned in `releases.json`, at a commit on `main`. A remaining gap: a wrong tag blocks that version number until an administrator switches the rule off. So [check the exact commit first](candidates/README.md#how-a-candidate-gets-released).
 
 ## Scope
 

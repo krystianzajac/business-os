@@ -53,7 +53,11 @@ Do not use it:
 | Workload check against agreed capacity | |
 | Feedback both ways (specific, recent, about work) | |
 | Development | |
+| Last time's actions: done, or what got in the way (both sides) | |
 | Actions (owner, due) | |
+| Same concern raised before? How often, and what help was given | |
+
+At least once a year, and on request, offer a conversation with People without the line manager. The person chooses what is passed on, except for safeguarding.
 
 Notes are shared with the person within two working days. Anything the person asks to keep private and that is not a safeguarding matter stays out of shared notes.
 
@@ -103,7 +107,24 @@ The person writes their own response, including any disagreement.
 | Appeal route and deadline | |
 | Second reviewer confirmation | |
 
-### Part C. Open decisions and next actions
+### Part C. Support plan for a repeated concern
+
+Use only when the same work concern has come up more than once, the person was told, and help was offered. The manager decides to start it, with the adviser.
+
+| Field | Entry |
+|---|---|
+| Concern, with work examples the person has seen | |
+| Person's view, including causes outside their control | |
+| Adjustments or health matters: go to the adviser, not here | |
+| What good looks like: at most three measurable outcomes | |
+| Help given: time, training, tools, changed priorities | |
+| Length and check-in dates, agreed in advance | |
+| Right to be accompanied, and to respond and appeal (adviser) | |
+| End: outcomes met, support continues, or formal process (human, with adviser) | |
+
+It is a plan to succeed. A formal process is a separate route (R07).
+
+### Part D. Open decisions and next actions
 
 | # | Decision or action | Owner | What it unblocks | Status (OPEN, PENDING approval, DONE) |
 |---|---|---|---|---|

@@ -55,7 +55,7 @@ Do not use it:
 
 | # | System or grant | Grant type | Revocation requested | Revoked by (IT) | Read-back result | Read-back time |
 |---|---|---|---|---|---|---|
-| 1 | Identity provider account | | | | [disabled / still active] | |
+| 1 | Identity provider account | | | | [sign-in refused / still active], IT record ID | |
 | 2 | Email (forwarding or delegation decided by manager) | | | | | |
 | 3 | Each SaaS tool on the role card | | | | | |
 | 4 | Shared accounts and passwords the holder knew | | | [rotated] | | |
@@ -63,7 +63,7 @@ Do not use it:
 | 6 | Physical access (keys, fobs, alarm codes) | | | | | |
 | 7 | Personal devices with company data (per policy) | | | | | |
 
-Read-back rule: IT pulls the state from each system after revocation and records it. "Requested" is not done. Any grant still active after the deadline opens an incident with IT at once.
+Read-back rule: IT pulls the state from each system after revocation and records it. "Requested" is not done. IT returns its closed access record with evidence of a refused sign-in or use; record its ID here. "Disabled" alone does not close a row. Any grant still active after the deadline opens an incident with IT at once.
 
 ### 3. Work, knowledge and records
 
@@ -76,16 +76,28 @@ Read-back rule: IT pulls the state from each system after revocation and records
 | 12 | Agents: in-flight actions reconciled (none dispatching or unknown); leases released; checkpoint archived | People Lead with IT | | |
 | 13 | Role register updated: holder removed, role VACANT or successor recorded | People | | |
 
+**Knowledge capture for a departing lead or sole expert (start at notice, finish a week before the last day):**
+
+| Topic | What they write or show | Receiver confirmed they can do it |
+|---|---|---|
+| Vision: what good looks like for this service, and what they would change next | | |
+| Recurring tasks: what, when, how, where the record is | | |
+| People who matter: role, what they rely on us for, how to work with them (no private opinions) | | |
+| Open promises and risks: to whom, by when | | |
+| Decisions and the reasons behind them | | |
+| The receiver does one full cycle while the leaver watches | | |
+
 ### 4. Pay, equipment and goodbye (humans)
 
 | # | Item | Owner | Due | Done |
 |---|---|---|---|---|
 | 14 | Final pay input to Finance: last day, holiday balance, notice items, approved items only | People to Finance | Payroll cut-off | |
 | 15 | Leaver tax documents issued by the payroll provider | Finance | | |
-| 16 | Equipment returned and wiped, or written off with Finance | IT | | |
-| 17 | Exit conversation offered (opt-in, with someone other than the line manager if preferred) | People | | |
-| 18 | Reference policy stated (who gives references, what is confirmed) | People | | |
-| 19 | Retention and deletion dates set for the leaver's records per policy | People | | |
+| 16 | Equipment returned from every site and home, and wiped, or written off with Finance; loss or damage handled only under the written policy, any deduction checked by the adviser | IT | | |
+| 17 | Promise register checked: anything still owed is delivered, settled or decided by the owner | People | | |
+| 18 | Exit conversation offered (opt-in, with someone other than the line manager if preferred) | People | | |
+| 19 | Reference policy stated (who gives references, what is confirmed) | People | | |
+| 20 | Retention and deletion dates set for the leaver's records per policy | People | | |
 
 ### 5. Close
 
@@ -133,7 +145,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Adoption gates (before the output is used or published)
 
-- [ ] Every row has a read-back result and time from IT, not a request date.
+- [ ] Every row has a read-back result, time and record ID from IT, not a request date.
 - [ ] Any active grant after the deadline has an incident ID.
 - [ ] Single-source knowledge is transferred and the succession matrix updated.
 - [ ] Final pay input sent to Finance and met the cut-off.
@@ -150,9 +162,9 @@ Resigned 20 Nov 2026; notice served; last working day Friday 18 Dec 2026; revoca
 
 | # | Grant | Read-back | Time |
 |---|---|---|---|
-| 1 | Identity provider | Disabled | 18 Dec 17:34 |
-| 2 | Email | Disabled; auto-reply approved by Head of Growth; forwarding to Head of Growth for 30 days per policy | 18 Dec 17:34 |
-| 3 | CRM, phone tool, calendar booking, case system (read) | All disabled via single sign-on | 18 Dec 17:36 |
+| 1 | Identity provider | Sign-in refused; IT record IT-2026-219 | 18 Dec 17:34 |
+| 2 | Email | Sign-in refused; IT record IT-2026-219; auto-reply approved by Head of Growth; forwarding to Head of Growth for 30 days per policy | 18 Dec 17:34 |
+| 3 | CRM, phone tool, calendar booking, case system (read) | Sign-in to each refused after single sign-on was revoked; IT record IT-2026-219 | 18 Dec 17:36 |
 | 4 | Shared webinar account (shared password) | **Still usable at 17:45**; after rotation, old password refused | 18 Dec 17:45; 18 Dec 18:10 |
 | 5 | API keys and tokens | None found in the IT grant list or the CRM and webinar admin consoles | 18 Dec 17:40 |
 | 6 | Office fob | Returned; deactivated | 18 Dec 16:50 |

@@ -1,8 +1,8 @@
-# Recipe: make sharp, word-exact graphics from HTML and check them as rendered
+# Recipe: make sharp, word-exact graphics from HTML and check them as rendered (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `render-brand-graphics-from-html`, v0.1, candidate |
+| ID, revision, status | `render-brand-graphics-from-html`, v0.1.0-rc.1, candidate |
 | Classification | write, external, repeat, sources |
 | Classified by | missing |
 | Checked by | missing |

@@ -1,8 +1,8 @@
-# Recipe: send cold email safely, watch what comes back and resume after an absence
+# Recipe: send cold email safely, watch what comes back and resume after an absence (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `cold-email-send-watch-and-resume`, v0.1, candidate |
+| ID, revision, status | `cold-email-send-watch-and-resume`, v0.1.0-rc.1, candidate |
 | Classification | write, external, sensitive, irreversible, unattended, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |

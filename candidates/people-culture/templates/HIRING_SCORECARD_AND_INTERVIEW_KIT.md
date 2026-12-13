@@ -47,6 +47,8 @@ Do not use it:
 | Panel | [two or more humans; at least one not reporting to the hiring manager where possible] |
 | Frozen on | [date, before the advert is published] |
 | Salary range in advert | [from approved requisition] |
+| Interviewers trained in structured, fair interviewing (date each) | |
+| How candidate papers are shared with the panel | [one secure link with named access and an end date; never forwarded by email or chat] |
 | Screening method | [human review of the application against criteria marked "screen"] |
 
 | # | Criterion (from role card) | Weight | Assessed at | 1 Not shown | 2 Partly shown | 3 Shown | 4 Strongly shown |
@@ -54,6 +56,17 @@ Do not use it:
 | K1 | | | [screen / interview / work sample] | [anchor] | [anchor] | [anchor] | [anchor] |
 
 Rules: three to six criteria, each traceable to a role card capability. Anchors describe observable behaviour or output. Weights add to 100. A criterion marked essential has a minimum score (usually 3); below it the candidate does not progress, by human decision. Changing a criterion, weight or anchor after applications open means restarting with the new scorecard for everyone still in the process.
+
+**If a recruitment agency is used**, the owner approves these before any candidate is introduced:
+
+| Term | Entry |
+|---|---|
+| Highest fee accepted, what it is based on, when it is due | |
+| Refund or replacement if the person leaves early | |
+| Who "owns" an introduction, for how long; no fee for people we already know | |
+| No candidate sent without their agreement; fair selection; data protection terms | |
+| No contact with our staff to recruit them | |
+| Contract approved by Legal; supplier set up by Finance | |
 
 ### Part B. Interview kit
 
@@ -86,7 +99,7 @@ Rules: three to six criteria, each traceable to a role card capability. Anchors 
 | Decision | [progress / reject / offer / hold] |
 | Decided by (human) | |
 | Job-related reason | [one or two sentences, from the criteria] |
-| Feedback offered | [date] |
+| Feedback offered | [date; everyone interviewed gets a short, job-related reason approved by the hiring manager] |
 | Retention and deletion date | [per policy] |
 
 ### Part D. Fairness review (before offers)

@@ -1,4 +1,4 @@
-# Validation and acceptance v1.0 candidate
+# Validation and acceptance v1.0.0-rc.1 (candidate)
 
 ## What was actually tested (author-led, 28 November 2026)
 - PACKAGE: file inventory, `CONFIG.example.json` parses with every route and module disabled, U+2013 and U+2014 scan returned none, manifest generated and checked with `shasum -a 256 -c MANIFEST.sha256`. No clean ZIP extraction test; no repository CI run locally.
@@ -57,4 +57,4 @@ Run in a sandbox with disposable canaries and identities authorised for the dril
 | A18 | Baseline and assurance: a setting that cannot be read back is reported as unknown and counted as a gap, never as in place | IT Lead |
 
 ## Definition of done disposition
-1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02 and K-1/K-2; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review author-led PASS; independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see REVIEW.md. No production, compliance or certification claim.
+1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02 and K-1/K-2; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review author-led PASS; independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see the [author's review](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/it-cybersecurity-v1.0-candidate.md). No production, compliance or certification claim.

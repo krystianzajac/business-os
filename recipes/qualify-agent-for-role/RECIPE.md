@@ -1,8 +1,8 @@
-# Recipe: qualify an agent for a role
+# Recipe: qualify an agent for a role (v0.3.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `qualify-agent-for-role`, v0.3, candidate (draft, not approved) |
+| ID, revision, status | `qualify-agent-for-role`, v0.3.0-rc.1, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

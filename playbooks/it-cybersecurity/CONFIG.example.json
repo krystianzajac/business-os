@@ -71,7 +71,9 @@
     "IT07": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
     "IT08": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
     "IT09": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
-    "IT10": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null}
+    "IT10": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT11": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null},
+    "IT12": {"enabled": false, "mode": "DISABLED/SHADOW", "authority_ref": null, "evidence_ref": null, "expiry": null}
   },
   "modules": {
     "M1_host_reboot": {"enabled": false, "host_ref": null, "approval_ref": null, "manual_recovery_proven": false},

@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [Research and development](../../../playbooks/research-development/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Research and development](../../../candidates/research-development/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [research-researcher](research-researcher.blueprint.json), [research-reviewer](research-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Researcher** (agent) | Combines the playbook's [Lead](../../../playbooks/research-development/AGENTS/lead.md) and [researcher](../../../playbooks/research-development/AGENTS/researcher.md): plans, searches, analyses and drafts | Runs an experiment or judges one safe, spends, shows an invention outside, submits a grant statement or verifies its own finding |
-| **Reviewer** (agent) | The playbook's [verifier](../../../playbooks/research-development/AGENTS/verifier.md): recalculates from raw data and checks the rule, the count and each claim | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Researcher** (agent) | Combines the playbook's [Lead](../../../candidates/research-development/AGENTS/lead.md) and [researcher](../../../candidates/research-development/AGENTS/researcher.md): plans, searches, analyses and drafts | Runs an experiment or judges one safe, spends, shows an invention outside, submits a grant statement or verifies its own finding |
+| **Reviewer** (agent) | The playbook's [verifier](../../../candidates/research-development/AGENTS/verifier.md): recalculates from raw data and checks the rule, the count and each claim | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **Business owner** | Marks projects do, sets the budget, stops projects | Changes the success rule after the result |
 | **Lab and safety owners** | Run or supervise practical work; equipment, competence, risk assessment | Let an agent decide that work is safe |
 | **Legal** | Decides protect, keep secret or publish | Leaves a disclosure unanswered without a date |

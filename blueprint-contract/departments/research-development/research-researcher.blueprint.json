@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "research-development",
-        "revision": "7af324a4a0a64c523d72da56b42c904bbb001bc4"
+        "revision": "14757a699577272e7edf056b6a8cc9e7cf6e379c"
       }
     ],
     "roles": [

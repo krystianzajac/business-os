@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The function lead (fundraising, sales, partnerships or customer experience) drafts; the contact owner approves record changes |
 | Capabilities | read access to the named mailboxes, sent folders, the CRM and agreed note stores; CRM write only where the adopter's mandate allows record changes |
-| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (status follows evidence; authoritative record per type); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0 candidate [ROUTES.md](../../playbooks/finance/ROUTES.md) R10 where Finance is adopted; otherwise the adopter's CRM policy |
+| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (status follows evidence; authoritative record per type); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0 candidate [ROUTES.md](../../candidates/finance/ROUTES.md) R10 where Finance is adopted; otherwise the adopter's CRM policy |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 

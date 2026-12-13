@@ -140,7 +140,7 @@ The `release` workflow runs on a tag `<package id>-v<version>`, for any package 
 
 ## Branch protection
 
-A tag ruleset (`release-tags`) lets only repository administrators create, move or delete `coding-v*`, `gtm-v*` and `design-kit-v*` tags, because a release tag runs the release workflow with permission to write releases. The workflow runs on any `*-v<number>` tag, so the maintainer must widen the ruleset to `*-v*`; until then, other release tags are not protected.
+A tag ruleset (`release-tags`), active since 13 December 2026, covers every `*-v*` tag: once such a tag exists, nobody can move or delete it while the rule is active. It does not limit who can create one, so anyone with write access can. A new tag runs the release workflow, whose own checks decide whether it becomes a draft release: the tag must name a package and version pinned in `releases.json`, at a commit on `main`. A remaining gap: a wrong tag blocks that version number until an administrator switches the rule off. So [check the exact commit first](candidates/README.md#how-a-candidate-gets-released).
 
 ## Scope
 

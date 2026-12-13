@@ -6,6 +6,8 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 `scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. A build from a release tag also refuses text that says "not yet published" or "release prepared", and links from the start page or notice to files that are not in the tagged commit. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
 
+Correction: README.md said that a ruleset let only administrators create, move or delete release tags. That was not true: no ruleset existed until 13 December 2026. One now stops a `*-v*` tag from being moved or deleted, but anyone with write access can still create one. The release steps therefore check the exact commit before the tag is pushed.
+
 ## 13 December 2026 - Coding playbook v6.12.0
 
 | Package | Version | Tag | Files |

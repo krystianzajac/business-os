@@ -11,6 +11,7 @@ DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "d
 OWNERS = {"finance": ("finance owner",), "it-cybersecurity": ("security owner", "incident commander"),
           "quality-management": ("Quality owner", "Quality deputy"), "legal-compliance": ("legal owner", "legal backup")}
 HOW, WHO, NOT = "How work passes between them", "People and routes", "What the team does not handle"
+ENOUGH = "Being named in a record, a late task or an ordinary mistake is not enough to stop."
 
 
 def section(text: str, heading: str) -> str:
@@ -71,7 +72,7 @@ class HandoverRules(unittest.TestCase):
     def test_the_team_does_not_handle_cases_about_people(self):
         for text, steps, _ in self.each():
             part = section(text, NOT)
-            for words in ("**Not for cases about the business's own people.**", "or if that is unsure, the agent stops work on that item", "Only the independent person opens that place",
+            for words in (ENOUGH, "**Not for cases about the business's own people.**", "or if that is unsure, the agent stops work on that item", "Only the independent person opens that place",
                           "passes on that ID and sentence to the independent person and nothing else", "under its own policy, outside the agent team", "naming nobody and hinting at nobody",
                           "Known limits: the carrier learns that a matter exists on that item", "until a later, separately accepted version"):
                 self.assertIn(words, part)
@@ -83,7 +84,7 @@ class HandoverRules(unittest.TestCase):
     def test_both_agents_are_told_to_stop_without_content(self):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
-                for words in ("or are unsure, stop work on that item", "Do not describe it or hint at it", 'gives only its ID and "Stopped: a matter for the independent person."',
+                for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'gives only its ID and "Stopped: a matter for the independent person."',
                               "If there is also a danger to a person", "naming nobody and hinting at nobody", 'save nothing and say only "Stopped."'):
                     self.assertIn(words, told(text, role))
             self.assertNotIn("protected-findings", told(text, "Operator"))

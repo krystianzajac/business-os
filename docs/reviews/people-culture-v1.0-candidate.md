@@ -1,6 +1,14 @@
-# Adversarial review v1.0.0-rc.1 (candidate)
+# People and culture playbook: the author's own review of the v1.0 candidate
 
-Reviewed: people-culture 1.0.0-rc.1
+- **Package and version reviewed:** `people-culture`, "v1.0 candidate". Under `core/VERSIONING.md` that candidate is numbered 1.0.0-rc.1.
+- **Date:** 28 November 2026, as the record states.
+- **Not a review of 1.0.0.** The package has changed since. This is the author's own challenge, not an independent review.
+
+The record below is unchanged. It was `REVIEW.md` in the package until 13 December 2026. File names in it refer to that package.
+
+---
+
+# Adversarial review v1.0 candidate
 
 Author-led, 28 November 2026. No separately invoked model, practitioner or vendor reviewed this package; these are hostile perspectives applied by the author, not independent assurance. Before drafting I challenged whether People needs a standing agent team (no: one pooled capability), whether agents should be evaluated like employees (no: different rights, different record class, but the same discipline of fixed criteria and fair evidence), and whether role changes need a committee (no: one human decision on one frozen, independently verified pack).
 

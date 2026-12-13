@@ -22,7 +22,7 @@ const files=walk(root,"").filter(n=>!added.includes(n));
 for(const name of files){if(name!=="SHA256SUMS.txt"&&!seen.has(name))throw Error("unexpected "+name);}
 
 // 3. Required files (data-driven list; subfolders included).
-const required=["START_HERE.md","WHY_THIS_PLAYBOOK_EXISTS.md","CORE_RULES.md","MASTER_PLAYBOOK.md","ROUTES.md","RECORDS.md","DEPLOYMENT.md","CONFIG.template.json","UPSTREAM.md","COMMON_PIN.md","VALIDATION.md","REVIEW.md","CHANGELOG.md","policy-model.js","check-package.js","templates/README.md","AGENTS/README.md","BOOTSTRAP/FIRST_HOUR.md"];
+const required=["START_HERE.md","WHY_THIS_PLAYBOOK_EXISTS.md","CORE_RULES.md","MASTER_PLAYBOOK.md","ROUTES.md","RECORDS.md","DEPLOYMENT.md","CONFIG.template.json","UPSTREAM.md","COMMON_PIN.md","VALIDATION.md","CHANGELOG.md","policy-model.js","check-package.js","templates/README.md","AGENTS/README.md","BOOTSTRAP/FIRST_HOUR.md"];
 for(const name of required){if(!seen.has(name))throw Error("missing "+name);}
 
 // 3b. Common architecture pin: COMMON_PIN.md must record a SHA-256. The pinned contract is not published with this

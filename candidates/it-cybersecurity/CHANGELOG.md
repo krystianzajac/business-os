@@ -1,5 +1,7 @@
 # Changelog
 
+Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/it-cybersecurity-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
+
 Handover alignment, 13 December 2026: a Hardware and firmware interface; People receives the closed access record with denial evidence; an agent role change or retirement cites the role assignment record; the incident runbook says how priorities from other functions are received; the tool record asks each site to agree before one tool is chosen. No route, gate or authority changes.
 
 Review round 1 fixes, 13 December 2026: in the five new templates an agent now only drafts acknowledgements, answers, questions and reminders, and a person or a qualified executor sends them. The asset register gains column Z (insurance reference per device) and a two-way check. The card data example is marked unknown until the provider confirms. No rule, gate or route changed.

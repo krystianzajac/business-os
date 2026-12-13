@@ -1,5 +1,7 @@
 # Change log
 
+Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/operations-v1.0-candidate.md`, because a package does not carry a review of an earlier version. VALIDATION.md now states the condition that only that record held. No rule, route or control changed.
+
 Review correction, 13 December 2026: check P37 now treats a last check recorded as Unknown as out of use, the same as the status formula in the equipment register. No rule or template changed.
 
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.

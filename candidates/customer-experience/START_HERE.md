@@ -12,7 +12,7 @@ Customer experience playbook v1.0.0-rc.1, from AI Business OS, created by Krysti
 
 First hour (new installation: start with [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md)): identify entity, accountable CX owner, relationship owners, support channels, existing case/CRM/incident systems, entitlements, service hours, actual emergency coverage, technical access and policy. Inventory pending cases and unknown actions before doing new work. Copy [profile](PROFILE.template.json) privately; leave unknown fields unset and routes disabled. Read [deployment](DEPLOYMENT.md). Pick an existing board, not a new tracker.
 
-Map: [why](WHY_THIS_PLAYBOOK_EXISTS.md), [core rules](CORE_RULES.md), [master and roles](MASTER_PLAYBOOK.md), [routes](ROUTES.md), [records and controls](RECORDS_AND_CONTROLS.md), [deployment and recovery](DEPLOYMENT.md), [validation](VALIDATION.md), [review](REVIEW.md), [compatibility](COMPATIBILITY.md), [change history](CHANGELOG.md). The manifest verifies package bytes; it is not an authority grant. Load the referenced common contract at its immutable revision before installation. Verify the manifest from this directory with `node reference_checks.mjs --package` (Node.js standard library only); policy-model tests: `node reference_checks.mjs`.
+Map: [why](WHY_THIS_PLAYBOOK_EXISTS.md), [core rules](CORE_RULES.md), [master and roles](MASTER_PLAYBOOK.md), [routes](ROUTES.md), [records and controls](RECORDS_AND_CONTROLS.md), [deployment and recovery](DEPLOYMENT.md), [validation](VALIDATION.md), [compatibility](COMPATIBILITY.md), [change history](CHANGELOG.md). The manifest verifies package bytes; it is not an authority grant. Load the referenced common contract at its immutable revision before installation. Verify the manifest from this directory with `node reference_checks.mjs --package` (Node.js standard library only); policy-model tests: `node reference_checks.mjs`.
 
 ## What is in this package
 
@@ -20,7 +20,7 @@ Map: [why](WHY_THIS_PLAYBOOK_EXISTS.md), [core rules](CORE_RULES.md), [master an
 - **Roles:** `AGENTS/`, one installable file per MASTER_PLAYBOOK role, a small-team pooled specialist and human role cards ([AGENTS/README.md](AGENTS/README.md)).
 - **Set-up:** [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md and a private copy of PROFILE.template.json.
 - **Practitioner templates:** `templates/`, thirteen artefacts (support macro library, severity and escalation matrix, 30-day onboarding plan, customer health score, complaint and service recovery, remedy decision table, incident customer communications, NPS and CSAT programme, knowledge base article, support channel set-up, service quality and reporting, launch and release readiness, customer terms and changes), each with a worked example for the fictional company Fernhill ([templates/README.md](templates/README.md)). Templates grant no authority.
-- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md, VALIDATION.md, reference_checks.mjs, REVIEW.md, COMPATIBILITY.md, CHANGELOG.md, MANIFEST.sha256 (excludes itself).
+- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md, VALIDATION.md, reference_checks.mjs, COMPATIBILITY.md, CHANGELOG.md, MANIFEST.sha256 (excludes itself).
 
 ## Reading order
 

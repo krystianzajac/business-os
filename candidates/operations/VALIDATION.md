@@ -83,7 +83,7 @@ All following AGENT_ACCEPTANCE and LIVE_INTEGRATION cases are NOT RUN; evidence 
 ## Assurance map
 | Control | Evidence level | Owner / gap |
 |---|---|---|
-| Documentation/risk/route/record mapping | SPECIFIED | functional architect; independent central review pending |
+| Documentation/risk/route/record mapping | SPECIFIED | functional architect; independent central review pending; clean extraction and independent disclosure review still pending |
 | Synthetic ATP, budget, preflight, unknown and matching oracle | TESTED LOCALLY | authoring runtime; no real atomicity/auth/identity |
 | Scheduler, provider caps, credentials, shared exposure, WMS/QMS holds, read-back, physical evidence, recovery | SPECIFIED | respective runtime/Finance/Quality/Ops owners; INTEGRATED, EXTERNALLY ENFORCED and OBSERVED IN OPERATION not demonstrated |
 

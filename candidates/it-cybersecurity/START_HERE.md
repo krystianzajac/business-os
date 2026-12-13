@@ -11,7 +11,7 @@ Copy-ready adoption instruction (only after reviewed release):
 
 First session or resume: verify your own effective identity and scope (not the one you were told), current policy epoch and revocation list, open incidents, leases and unresolved actions. Load only your role and the triggered route. Record which lessons you actually applied.
 
-Map: CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (scope, roles, risk, cadence, scorecard); ROUTES.md (IT01 to IT12 and optional modules); CONTROL_AND_INTERFACES.md (authority, modes, reserved decisions, cross-functional handoffs); CONFIG.example.json (private copy only, everything disabled); DEPLOYMENT.md (bootstrap, qualification, recovery, emergency stop); WHY_THIS_PLAYBOOK_EXISTS.md (rationale and lessons); VALIDATION.md, policy_model.js and REVIEW.md (evidence); UPSTREAM.md (proposed common changes, not applied); CHANGELOG.md; MANIFEST.sha256 (excludes itself).
+Map: CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (scope, roles, risk, cadence, scorecard); ROUTES.md (IT01 to IT12 and optional modules); CONTROL_AND_INTERFACES.md (authority, modes, reserved decisions, cross-functional handoffs); CONFIG.example.json (private copy only, everything disabled); DEPLOYMENT.md (bootstrap, qualification, recovery, emergency stop); WHY_THIS_PLAYBOOK_EXISTS.md (rationale and lessons); VALIDATION.md and policy_model.js (evidence); UPSTREAM.md (proposed common changes, not applied); CHANGELOG.md; MANIFEST.sha256 (excludes itself).
 
 Check from a complete extraction: `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c MANIFEST.sha256`) and `node policy_model.js`. No credentials, network or file writes needed.
 
@@ -21,7 +21,7 @@ Check from a complete extraction: `shasum -a 256 -c MANIFEST.sha256` (Linux: `sh
 - **Roles:** AGENTS/, one installable file per agent role and human role cards (AGENTS/README.md).
 - **Set-up:** BOOTSTRAP/FIRST_HOUR.md (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md.
 - **Practitioner templates:** templates/, fourteen artefacts (asset and SaaS register, office and endpoint baseline, tool lifecycle record, service desk and awareness programme, security test and disclosure, system assurance review and IT plan, joiner, mover, leaver checklist, agent credential issuance record, quarterly access review, security incident runbook, backup and restore test record, supplier and model-provider questionnaire, UK Cyber Essentials readiness, tabletop exercise script), each with a worked example for the fictional company Fernhill (templates/README.md). Templates never grant authority; keep filled copies in the business's own workspace, not in the installed package.
-- **Evidence and housekeeping:** VALIDATION.md, policy_model.js, REVIEW.md, UPSTREAM.md, CHANGELOG.md, MANIFEST.sha256.
+- **Evidence and housekeeping:** VALIDATION.md, policy_model.js, UPSTREAM.md, CHANGELOG.md, MANIFEST.sha256.
 
 ## Reading order
 

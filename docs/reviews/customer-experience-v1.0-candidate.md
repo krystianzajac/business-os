@@ -1,6 +1,14 @@
-# Adversarial review v1.0.0-rc.1 (candidate)
+# Customer experience playbook: the author's own review of the v1.0 candidate
 
-Reviewed: customer-experience 1.0.0-rc.1
+- **Package and version reviewed:** `customer-experience`, "v1.0 candidate". Under `core/VERSIONING.md` that candidate is numbered 1.0.0-rc.1.
+- **Date:** the record gives no date for the review itself. Git history shows it was first published here on 5 December 2026 (commit `46cda11`).
+- **Not a review of 1.0.0.** The package has changed since. This is the author's own challenge, not an independent review.
+
+The record below is unchanged. It was `REVIEW.md` in the package until 13 December 2026. File names in it refer to that package.
+
+---
+
+# Adversarial review v1.0
 
 Author-led multi-perspective challenge, not a separate agent or an independent approval. Reviewed the commissioning baseline and candidate design before freezing. No actual customer or production system used. Central independent review remains required. Findings use severity relative to design risk.
 

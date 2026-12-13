@@ -1,5 +1,9 @@
 # Changelog
 
+## Review record moved, 13 December 2026
+
+The author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/quality-management-v1.0-candidate.md`, because a package does not carry a review of an earlier version. VALIDATION.md now states the condition that only that record held, and check-package.js no longer requires the file. No rule, route or control changed.
+
 ## Ready to package, 13 December 2026
 
 check-package.js also passes in an unpacked release ZIP, where the licence files sit beside the package. Any other extra file is still refused. No rule, route or control changed.

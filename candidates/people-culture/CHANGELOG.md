@@ -1,5 +1,7 @@
 # Changelog
 
+Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/people-culture-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
+
 Review correction, 13 December 2026: an acceptance counts only when the policy's current version is recorded and the person accepted that version. Stated in the policy pack and checked in case T03.
 
 Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.

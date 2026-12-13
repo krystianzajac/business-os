@@ -1,5 +1,7 @@
 # Changelog
 
+Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/legal-compliance-v1.0-candidate.md`, because a package does not carry a review of an earlier version. VALIDATION.md now states the condition that only that record held. No rule, route or control changed.
+
 Review round 1 fix, 13 December 2026: three templates asked for proof that exists only after publishing, sending or filing as a condition for doing it. Approval and proof are now separate lists, and proposed customer terms are tested before they are published. No route, gate owner or authority changes.
 
 Handover alignment, 13 December 2026: interfaces for Hardware and firmware and for Research and development; contract requests are acknowledged with a reviewer and date; one terms register; a Research disclosure is accepted as it is; health and safety incidents and property damage claims are named as triggers. No route, gate or authority changes.

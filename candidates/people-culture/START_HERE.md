@@ -13,7 +13,7 @@ Copy-ready adoption instruction (only after reviewed release):
 
 First session or resume: check identity, current policy, revocations and the authoritative HR and task state; load only the role and route you need. Lead picks the highest-value ready work. Keep one decision queue and carry on with unrelated safe work when something is blocked.
 
-Map: CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, risk, cadence, scorecard); ROUTES.md (R01 to R11, with R03 agent performance and role mobility, each with a Templates line); AGENTS/ (role files); BOOTSTRAP/FIRST_HOUR.md (day-one interview); templates/ (practitioner templates); CONTROL_AND_INTERFACES.md (modes, records, handoffs, XFI disposition); CONFIG.example.json (private copy only, all routes disabled); DEPLOYMENT.md (bootstrap and recovery); WHY_THIS_PLAYBOOK_EXISTS.md (rationale); VALIDATION.md, policy_model.js and REVIEW.md (evidence); UPSTREAM.md (proposed common changes only); CHANGELOG.md and MANIFEST.sha256 (excludes itself). From the package root run `node policy_model.js` and `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c`). No credentials or network needed.
+Map: CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, risk, cadence, scorecard); ROUTES.md (R01 to R11, with R03 agent performance and role mobility, each with a Templates line); AGENTS/ (role files); BOOTSTRAP/FIRST_HOUR.md (day-one interview); templates/ (practitioner templates); CONTROL_AND_INTERFACES.md (modes, records, handoffs, XFI disposition); CONFIG.example.json (private copy only, all routes disabled); DEPLOYMENT.md (bootstrap and recovery); WHY_THIS_PLAYBOOK_EXISTS.md (rationale); VALIDATION.md and policy_model.js (evidence); UPSTREAM.md (proposed common changes only); CHANGELOG.md and MANIFEST.sha256 (excludes itself). From the package root run `node policy_model.js` and `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c`). No credentials or network needed.
 
 ## What is in this package
 
@@ -21,7 +21,7 @@ Map: CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, risk, cadence, scorec
 - **Roles:** AGENTS/, one installable file each for the People Lead, pooled People specialist, Devil's Advocate and independent verifier, plus human role cards for the people owner, qualified adviser, role owner and case handler (AGENTS/README.md).
 - **Set-up:** BOOTSTRAP/FIRST_HOUR.md (twelve owner questions with safe defaults: HR system, adviser, policies, approvers, agent directory, role register), then DEPLOYMENT.md.
 - **Practitioner templates:** templates/, thirteen artefacts (role card for humans and agents, hiring scorecard and structured interview kit, agent qualification record wrapping `recipes/qualify-agent-for-role/`, onboarding plan, offboarding checklist with access read-back, one-to-one and performance review, skills and succession matrix, UK contractor engagement checklist, management overhead log, team experience programme, company policy pack, pay, benefits and promises review, training and product knowledge plan), each with a worked example for the fictional company Fernhill (templates/README.md). Templates grant no authority, and their employment law content supports, never replaces, qualified HR or legal advice.
-- **Evidence and housekeeping:** VALIDATION.md, policy_model.js, REVIEW.md, UPSTREAM.md, WHY_THIS_PLAYBOOK_EXISTS.md, CHANGELOG.md, MANIFEST.sha256 (excludes itself).
+- **Evidence and housekeeping:** VALIDATION.md, policy_model.js, UPSTREAM.md, WHY_THIS_PLAYBOOK_EXISTS.md, CHANGELOG.md, MANIFEST.sha256 (excludes itself).
 
 ## Reading order
 

@@ -1,6 +1,14 @@
-# Adversarial review v1.0.0-rc.1 (candidate)
+# Finance and fundraising playbook: the author's own review of the v1.0 candidate
 
-Reviewed: finance 1.0.0-rc.1
+- **Package and version reviewed:** `finance`, "v1.0 candidate". Under `core/VERSIONING.md` that candidate is numbered 1.0.0-rc.1.
+- **Date:** 27 November 2026, as the record states.
+- **Not a review of 1.0.0.** The package has changed since. This is the author's own challenge, not an independent review.
+
+The record below is unchanged. It was `REVIEW.md` in the package until 13 December 2026. File names in it refer to that package.
+
+---
+
+# Adversarial review v1.0 candidate
 
 Author-led, 27 November 2026. No separately invoked independent model or practitioner; these are deliberately hostile perspectives applied by the author, not third-party assurance. Review target: v1.0 candidate design on isolated branch; exact final revision and status in draft PR. Findings tracked to design fixes and test evidence; real agent/live verification remains open. Before authoring, challenged premise that all finance work should be autonomous, that a bank or ledger should be replaced, and that fundraising deserves permanent staff. Adopted pooled roles, optional fundraising, read/draft immediate, independently controlled posting, human release, no parallel ledger.
 

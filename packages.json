@@ -393,7 +393,7 @@
       "path": "candidates/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "c450b6d429251da4884fcf5ee43056a18171dc2b0646070e12aea5c1751a3f4c",
+      "manifest_sha256": "8a154b898e0900639d64b87ad409f6ad306e4a4ad97cc2b765b1cd3b6bb45d63",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -412,7 +412,7 @@
       "path": "candidates/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "d0d6902d630cbdc2c7d08e6b2f95e0d5d71649eeb13d62493b2b83db601539b3",
+      "manifest_sha256": "e1972eae3cf0ca26a9760a637a17cde66088e23396af1fc59ec2f66e417cb51f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -431,7 +431,7 @@
       "path": "candidates/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0b8a1e49f59bf66481581449c3c875b1b4a912905142474ca81f8f71e40705a5",
+      "manifest_sha256": "9c8d11f682d25fef92c1c6feef5aa92864063f9d0fdbbe7b11a0b4da538e2900",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -456,7 +456,7 @@
       "path": "candidates/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "a259cf7b681e39eef8745135598edb50367f5d8eb6bc6dde3373666339f6370d",
+      "manifest_sha256": "51f95b36fc331cdddf44301bb59f3d805282bbeec8ef4ae42748d3a655f64a7a",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -479,7 +479,7 @@
       "path": "candidates/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "6706ca527a6e2ee29d58bd91a5b95b769b327177a0052be477a0d17a09ee9670",
+      "manifest_sha256": "0220b194ec4e70c14f4c174bd44d57f0f86e0d62cfc1705878ac7edf8ec24c5a",
       "requires": [],
       "recipes": [
         "trade-secret-capture"
@@ -501,7 +501,7 @@
       "path": "candidates/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "6e2fa619d52eb81ce73e161af96d876b863a89916720bfce943b5222f50fe5c3",
+      "manifest_sha256": "6b65b28d37beeec5b9285411f9c5aafd24c5d6d192d39c41e1a447d0144fb506",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -520,7 +520,7 @@
       "path": "candidates/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "fad504036784305e55a4675edd82edbb18e43b817144b59b048281a371ef540f",
+      "manifest_sha256": "82c699a5f02dd667c1d8e75352f7220ddbe3b2e50769c38d5cbfbd367b6bab0c",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -539,7 +539,7 @@
       "path": "candidates/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f027ea6182313207bc6e79e86c5b964cbd25aeac2cbcab05ea30f850974911d9",
+      "manifest_sha256": "063e748ec8d56184a13855902a1949681fada621a8ffcff47f81797b1a80f7d7",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -558,7 +558,7 @@
       "path": "candidates/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "b2142c3f338d5cf3c8631112acbf9ac40a29c9739e651057bd51aee704453e90",
+      "manifest_sha256": "72110a329909f413bde46460d3b09b5417f7d33d290da390e0092605240aee5f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

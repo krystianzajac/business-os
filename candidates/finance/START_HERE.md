@@ -11,7 +11,7 @@ Copy-ready adoption instruction (only after reviewed release):
 
 First session/resume: check identity, current policy and revocations, authoritative task/finance state, leases and unresolved writes; load only the role and relevant route. Check lessons and record actual application, not ritual citations. Lead selects the highest-value ready work. Keep one decision queue; continue unrelated safe work.
 
-Map: COMMON_PIN.md (pins the common architecture candidate at revision 2026-11-30; no bundled copy); CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, work, measures); ROUTES.md (SOPs); CONTROL_AND_INTERFACES.md (authority, exposure, records, cross-team handoffs); CONFIG.example.json (private copy only); DEPLOYMENT.md (bootstrap/recovery); WHY_THIS_PLAYBOOK_EXISTS.md (rationale); VALIDATION.md, policy_model.js and REVIEW.md (evidence); UPSTREAM.md (proposed changes only); CHANGELOG.md and MANIFEST.sha256. The manifest excludes itself. From complete extraction run sha256sum -c MANIFEST.sha256 (macOS: shasum -a 256 -c MANIFEST.sha256) and node policy_model.js. No credentials or network needed.
+Map: COMMON_PIN.md (pins the common architecture candidate at revision 2026-11-30; no bundled copy); CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, work, measures); ROUTES.md (SOPs); CONTROL_AND_INTERFACES.md (authority, exposure, records, cross-team handoffs); CONFIG.example.json (private copy only); DEPLOYMENT.md (bootstrap/recovery); WHY_THIS_PLAYBOOK_EXISTS.md (rationale); VALIDATION.md and policy_model.js (evidence); UPSTREAM.md (proposed changes only); CHANGELOG.md and MANIFEST.sha256. The manifest excludes itself. From complete extraction run sha256sum -c MANIFEST.sha256 (macOS: shasum -a 256 -c MANIFEST.sha256) and node policy_model.js. No credentials or network needed.
 
 ## What is in this package
 
@@ -19,7 +19,7 @@ Map: COMMON_PIN.md (pins the common architecture candidate at revision 2026-11-3
 - **Roles:** AGENTS/, one installable file per role, a small-team pooled specialist and human role cards (AGENTS/README.md).
 - **Set-up:** BOOTSTRAP/FIRST_HOUR.md (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md.
 - **Practitioner templates:** templates/, seventeen artefacts (everyday finance policies, banking, treasury and insurance register, set-up and control calendar, customer account checks, grants and tax relief, equity, second-country entity, 13-week cash flow, month-end close, budget, board pack, unit economics, credit control, payment run, UK VAT preparation, spend request and supplier set-up, optional data room), each with a worked example for the fictional company Fernhill (templates/README.md).
-- **Evidence and housekeeping:** VALIDATION.md, policy_model.js, REVIEW.md, UPSTREAM.md, CHANGELOG.md, MANIFEST.sha256.
+- **Evidence and housekeeping:** VALIDATION.md, policy_model.js, UPSTREAM.md, CHANGELOG.md, MANIFEST.sha256.
 
 ## Reading order
 

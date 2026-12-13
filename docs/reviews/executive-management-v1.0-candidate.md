@@ -1,6 +1,14 @@
-# Adversarial review v1.0.0-rc.1 (candidate)
+# Executive management playbook: the author's own review of the v1.0 candidate
 
-Reviewed: executive-management 1.0.0-rc.1
+- **Package and version reviewed:** `executive-management`, "v1.0 candidate". Under `core/VERSIONING.md` that candidate is numbered 1.0.0-rc.1.
+- **Date:** 28 November 2026, as the record states.
+- **Not a review of 1.0.0.** The package has changed since. This is the author's own challenge, not an independent review.
+
+The record below is unchanged. It was `REVIEW.md` in the package until 13 December 2026. File names in it refer to that package.
+
+---
+
+# Adversarial review v1.0 candidate
 
 Author-led, 28 November 2026. This is not an independent review: no separate model, agent or practitioner was invoked. The author applied hostile perspectives (experienced executive, sceptical CFO, affected employee or customer, security reviewer, small-business operator). Independent central review is still required.
 

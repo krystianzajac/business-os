@@ -21,7 +21,7 @@ First session or resume: verify identity, entity, current policy epoch and revoc
 - **Roles:** `AGENTS/`, installable files for the Legal Lead, pooled specialist, Devil's Advocate and verifier, plus one card for the human roles (legal owner, qualified owner, signatory, company secretary).
 - **Set-up:** `BOOTSTRAP/FIRST_HOUR.md` (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md (bootstrap, security, recovery) and CONFIG.example.json (private copy only, all routes disabled).
 - **Practitioner templates:** `templates/`, thirteen artefacts (customer terms lifecycle, invention and know-how record, regulator correspondence log, contract request intake, contract review checklist, NDA playbook, clause positions record, signature authority matrix, obligations and renewals register, IP and licence register, regulatory horizon log, record of processing and DPIA, privacy notice and DPA checklist), each with a worked example for the fictional company Fernhill (`templates/README.md`). Templates support qualified advice, never replace it, and grant no authority.
-- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md; VALIDATION.md, policy_model.js and REVIEW.md (evidence); UPSTREAM.md (open architecture questions); CHANGELOG.md; MANIFEST.sha256 (excludes itself).
+- **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md; VALIDATION.md and policy_model.js (evidence); UPSTREAM.md (open architecture questions); CHANGELOG.md; MANIFEST.sha256 (excludes itself).
 
 From the package directory run `node policy_model.js` and `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c`). No credentials or network needed.
 

@@ -11,5 +11,6 @@ Use the released templates first: [playbooks/gtm/TEMPLATES](../../playbooks/gtm/
 | [SALES_METHODS.md](SALES_METHODS.md) | Quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events, loyalty |
 | [MARKETING_METHODS.md](MARKETING_METHODS.md) | Press, reputation and crisis, communities, case studies, creators, brand accounts and rollout, print, concepts and reporting |
 | [GAPS-NEXT.md](GAPS-NEXT.md) | What GTM is still missing, where v1.4 should put it and how it would be checked |
+| [FIELD_TEST_1.md](FIELD_TEST_1.md) | What happened when fresh agents used GTM v1.3.0 for a campaign brief and an outbound sequence, and the fixes proposed |
 
 `tests/test_gtm_next_methods.py` checks that each method has steps, a record and a check, and that the gap list and the methods agree. It does not prove that a method works.

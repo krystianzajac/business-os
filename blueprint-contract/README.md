@@ -133,6 +133,8 @@ python3 -I -B blueprint-contract/tools/handover.py --config rendered.json --out 
 - **Order:** urgent warnings, then private notes, then the review. The tool refuses a review until the private notes the reviewer saved are prepared.
 - **The exact text is saved once,** with its SHA-256, who gets it and who it was held from. Only the carrier may read that folder. The tool sends nothing, and is separate from any approval.
 
+**Known limit: the main draft can still give the secret away. Only a person reading the whole draft catches it.**
+
 The tool cannot tell whether a fact is true or confidential, who a draft is really about, or whether anyone read it. It knows a person by one reference in the overlay, and it cannot hold back what they hear another way. The business keeps the confirmations.
 
 **Tried with agents, once.** The Product practitioner and reviewer worked on invented records with two planted cases. A third agent, with no tools, played the carrier: it chose the arguments, and a script ran them.

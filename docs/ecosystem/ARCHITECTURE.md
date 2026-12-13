@@ -25,4 +25,4 @@ Align quality, information security and AI governance with applicable ISO 9001, 
 
 Functions: Coding and GTM are released; Executive management, Operations, Finance, Customer experience, Quality management, Project management, IT and cybersecurity, People and culture, and Legal and compliance are candidates. Planned: Product and innovation; optional Manufacturing, external Project Delivery, Hardware and systems engineering. A function is not necessarily a department or an agent. Preserve independent holds, financial exposure, authority and segregation when combining roles.
 
-Cross-product contract changes need a named owner, version, compatibility assessment, negative tests, migration and rollback. Independent review and human maintainer approval precede protected governance changes and releases.
+Cross-product contract changes need a named owner, version, compatibility assessment, negative tests, migration and rollback. Independent review and human maintainer approval precede protected governance changes. Releases follow the [release rule](../../GOVERNANCE.md#release-rule).

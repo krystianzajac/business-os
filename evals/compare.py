@@ -102,7 +102,7 @@ def render(before_dirs: list, after_dirs: list, arm: str, words_before: int, wor
               f"Improved: {', '.join(improved) or 'none'}. Worse: {', '.join(worse) or 'none'}.", "",
               "## Keep rule", ""] + [f"- {'PASS' if ok else 'FAIL'}: {why}" for ok, why in checks] + \
              ["", f"**Decision by the rule: {'KEEP' if keep else 'REJECT'}.** A kept change is still only a proposal: it goes "
-              "through review and the owner's release decision.", ""]
+              "through review and the release rule in GOVERNANCE.md.", ""]
     return "\n".join(lines)
 
 

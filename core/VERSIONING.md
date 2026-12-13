@@ -16,7 +16,7 @@ Raising a part resets the parts to its right to 0. When in doubt between two lev
 
 ## Candidates
 
-A candidate is written **X.Y.Z-rc.N**: the version it is proposed to become, then `-rc.` and a number that rises with each candidate of that version (`1.0.0-rc.1`, `1.0.0-rc.2`). A candidate never takes the released number until the founder releases it. Work published before release with an older numbering is recorded as pre-release history, never renumbered in place.
+A candidate is written **X.Y.Z-rc.N**: the version it is proposed to become, then `-rc.` and a number that rises with each candidate of that version (`1.0.0-rc.1`, `1.0.0-rc.2`). A candidate never takes the released number until it is released under the [release rule](../GOVERNANCE.md#release-rule). Work published before release with an older numbering is recorded as pre-release history, never renumbered in place.
 
 ## Where the version appears
 
@@ -33,6 +33,12 @@ Inside a package, any other file that declares a version (a title such as "Maste
 ## Tags
 
 A release tag is **`<id>-vX.Y.Z`**, for example `coding-v6.12.0`. Tags made before this rule stay as they are and read as the full number: `coding-v6.11` is 6.11.0, `gtm-v1.2` is 1.2.0 and `design-kit-v1.0` is 1.0.0. The release tooling accepts both forms. A tag is never moved or reused.
+
+## Releasing
+
+A release needs a **release-ready** pull request: the independent reviewer approved the exact commit, every check passed on that commit, no finding is open, the version rules on this page are met, and nothing in it is reserved to the owner. The engineering lead then merges, tags and publishes it, and sends the owner a "released" note with the link. The full rule, and what the owner still approves, is in [GOVERNANCE.md](../GOVERNANCE.md#release-rule).
+
+A version number, a tag or a passing check is never an approval by itself.
 
 ## Review and evidence records
 

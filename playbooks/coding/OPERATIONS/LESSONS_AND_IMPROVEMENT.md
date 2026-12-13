@@ -44,6 +44,15 @@ For a repeated escaped defect, flaky-process failure or repeated false PASS, inc
 
 The owner sets what share of each cycle goes to bugs and technical debt. The cycle summary shows planned against done. No share set is an open question, not zero.
 
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+This is the "Weekly per active project" review above, not a second one. Until the shared rule and recipe are approved, hold that review as it is written: it is the team's retro that every agent's start-up instructions name. Once they are approved, it follows them.
+
+- **Failure signals:** "tests pass" claims the verifier could not reproduce; reviews waiting too long; defects that reached users; rollbacks; a broken main branch; corrections the owner had to repeat.
+- **Metric:** pass claims checked that week that the verifier could not reproduce, out of all pass claims checked that week.
+
 ## What to measure
 
 Choose at most three metrics per experiment. Common ones: independently accepted outcomes per week, time from ready task to verified release, escaped defects, repeat CI failures/flakiness, redundant paid job-minutes, human interruptions, mean time to recover, quota stops and rework cycles. Include the cost of extra review/measurement itself. If an improvement cannot be measured safely, record an explicit qualitative acceptance criterion and reviewer; do not invent numeric savings.

@@ -50,7 +50,7 @@ class EverySectionIsThere(Words):
             "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md": ("Owner alerts use fixed wording", "Watchers that do not hide alerts", "Databases", "On call"),
             "BOOTSTRAP/AGENT_HOST_AND_CI.md": ("Containers",),
             "BOOTSTRAP/TECHNOLOGY_DEFAULTS.md": ("Choosing a technology",),
-            "OPERATIONS/LESSONS_AND_IMPROVEMENT.md": ("Debt has a share",),
+            "OPERATIONS/LESSONS_AND_IMPROVEMENT.md": ("Debt has a share", "Weekly self-improvement retro"),
             "OPERATIONS/ELEVATED_MODE.md": ("Elevated mode: mechanisms that exist",),
             "OPERATIONS/AGENT_TEAM_CONVENTIONS.md": ("Small traps",),
             "SECURITY/CONTINUOUS_SECURITY.md": ("Every project keeps its own secret guard", "What both checks must do", "Prove it with a realistic fake",
@@ -108,6 +108,13 @@ class Reviews(Words):
     def test_every_reviewer_is_pointed_at_the_rules(self):
         for name in ("independent-verifier", "combined-reviewer", "devils-advocate"):
             self.has((PLAYBOOK / "AGENTS" / (name + ".md")).read_text(encoding="utf-8"), "**Reviews that find the gaps:**", "convention 17")
+
+
+class WeeklyRetro(Words):
+    def test_the_duty_waits_for_approval_and_never_makes_a_second_weekly_review(self):
+        text = part("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", "Weekly self-improvement retro")
+        self.has(text, "This duty starts when they are approved", "not a second one", "hold that review as it is written", "**Failure signals:**", "**Metric:**")
+        self.assertNotRegex(text, r"\]\(|[0-9a-f]{64}")
 
 
 class OwnersQueue(Words):

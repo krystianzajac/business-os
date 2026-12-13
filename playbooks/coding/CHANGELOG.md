@@ -26,6 +26,7 @@
 - Watchers that do not hide alerts, databases, on call: `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`. Containers, choosing a technology, a share for debt, elevated-mode mechanisms that exist, small shell traps: the page each belongs to.
 - `OPERATIONS/GITHUB.md`: an Actions budget, ten rules against wasted minutes, and hosted or local agents. Optional.
 - Six lines a lead runs at every routine check: `AGENTS/lead.md`.
+- A weekly self-improvement retro, with its failure signals and metric: `OPERATIONS/LESSONS_AND_IMPROVEMENT.md`. The duty starts only when the shared rule and recipe are approved; until then the existing weekly review stands.
 
 The pre-tool guard is unchanged. Required tests and release authority are unchanged. Source: adopter feedback and a scope analysis, generalised.
 

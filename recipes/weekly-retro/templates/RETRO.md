@@ -2,7 +2,7 @@
 
 - Playbook and version: [ ]
 - Held by: [ ]
-- Playbook metric: [the metric your playbook names: this week's figure]
+- Playbook metric: [the metric your playbook names: this week's figure, or NO DATA: or WITHHELD: and the reason]
 - Previous retro: [link, or "none: first retro"]
 
 ## Where we looked

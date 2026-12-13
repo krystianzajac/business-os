@@ -272,6 +272,10 @@ class Checker(unittest.TestCase):
         line = "- Playbook metric: orders delivered in full by the date first promised: 17 of 20\n"
         for new in ("", "- Playbook metric: \n", "- Playbook metric: orders delivered in full\n"):
             self.assertRefused("'Playbook metric' has no figure", self.change(FIRST, line, new))
+        self.assertRefused("'Playbook metric' is out of 0", self.change(FIRST, "17 of 20", "0 of 0"))
+        self.assertRefused("'Playbook metric' has no figure", self.change(FIRST, "17 of 20", "NO DATA:"))
+        for new in ("NO DATA: no orders were due", "WITHHELD: below the minimum group size"):
+            self.assertEqual(check_retro.check(self.change(FIRST, "17 of 20", new)), [])
 
     def test_a_result_needs_a_number(self):
         self.assertRefused("no number read from the metric", self.change(SECOND, "held: 0 of 14 promises,", "held: looks fine,"), FIRST)

@@ -71,8 +71,11 @@ def parse(text: str) -> tuple[dict, list[str]]:
         elif name == "Held by":
             retro["lead"] = m.group(1).strip()
     m = re.search(r"^- Playbook metric:(.*)$", text, re.M)
-    if not m or blank(m.group(1)) or not re.search(r"\d", m.group(1)):
-        errs.append("'Playbook metric' has no figure for this week")
+    metric = m.group(1) if m and not blank(m.group(1)) else ""
+    if re.search(r"\b(?:out )?of 0\b(?![.,]\d)", metric):
+        errs.append("'Playbook metric' is out of 0; write NO DATA: and the reason")
+    elif not re.search(r"\d|\b(?:NO DATA|WITHHELD): *[A-Za-z]{2}", metric):
+        errs.append("'Playbook metric' has no figure for this week, and no NO DATA: or WITHHELD: with a reason")
     for name, columns in TABLES.items():
         parts = re.findall(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
         if len(parts) != 1:

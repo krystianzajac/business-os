@@ -33,7 +33,7 @@ Find the request, open that one template, and start. "Needs first" lists what th
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
 
 - **Failure signals:** claims published without evidence; follow-ups not sent on time; contact with someone who opted out; results reported from the wrong baseline; copy the owner had to correct.
-- **Metric:** published items corrected or withdrawn afterwards, out of the items published that week.
+- **Metric:** items published in the agreed window that were corrected or withdrawn, out of all items published in that window.
 
 At release this section moves into `OPERATIONS/QUALITY_AND_LEARNING.md`. Released GTM v1.2 is unchanged and does not have it.
 

@@ -33,8 +33,8 @@ Priority: P0 credible immediate harm or critical security/service incident; P1 m
 
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md).
 
-- **Failure signals:** missed SLAs; updates promised to a customer but not sent; reopened tickets and repeat contacts; cases closed without the customer confirming; stale knowledge articles; replies the owner had to correct.
-- **Metric:** reopened tickets, out of the tickets closed that week.
+- **Failure signals:** missed SLAs; updates promised to a customer but not sent; reopened tickets and repeat contacts; cases closed without proof of the outcome, or with no reply recorded as satisfied; stale knowledge articles; replies the owner had to correct.
+- **Metric:** tickets closed in the agreed window that were reopened, out of all tickets closed in that window.
 
 ## Balanced scorecard (definitions before targets)
 

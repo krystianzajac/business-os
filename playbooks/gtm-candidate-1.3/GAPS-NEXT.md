@@ -1,6 +1,6 @@
 # Gaps for GTM 1.4: Sales, Marketing and Business development
 
-**A work list, not a release.** Nothing here changes GTM 1.2 or the 1.3 templates, and nothing here is a procedure to run. Each row says what a scope analysis and an audit analysis found partly covered (P) or missing (M), where GTM 1.4 should put it and how it would be checked.
+**A work list, not a release.** Nothing here changes GTM 1.2 or the 1.3 templates. The procedures themselves are drafted in [SALES_METHODS.md](SALES_METHODS.md) and [MARKETING_METHODS.md](MARKETING_METHODS.md); this page only says what is missing and where it is answered. Each row says what a scope analysis and an audit analysis found partly covered (P) or missing (M), where GTM 1.4 should put it and how it would be checked.
 
 **How to read the IDs.** A number (such as 277) is a row of the scope analysis. SAL, MKT, DES and CX numbers are rows of the audit analysis. Both analyses are private; the gap is restated here in general terms. A gap found by both appears once.
 
@@ -28,6 +28,29 @@ Order: work that recurs weekly and carries money or legal risk first, then work 
 | N14 | Print, collateral and merchandise | New recipe or an Operations page | 172, 188, SAL-29 | Small |
 | N15 | Brand rollout and templates for non-designers | BRAND_BOOK | MKT-02, MKT-04 | Small |
 | N16 | Reporting and small additions | Named per row below | 155, 178, SAL-16, MKT-09, MKT-20, MKT-23 | Small |
+
+## Where the methods are
+
+Drafted, not yet reviewed or used on live work. Where the tables below name a new template or route, the section named here holds its content for now; whether it becomes a file of its own is decided when 1.4 is put together. A gap not listed here has no method in these two pages yet, or belongs to another playbook.
+
+| Section | Closes |
+|---|---|
+| [SALES_METHODS.md](SALES_METHODS.md), Quotes, discounts and price changes | SAL-19, SAL-20, SAL-22, SAL-35 |
+| [SALES_METHODS.md](SALES_METHODS.md), Enquiry to agreement | SAL-05, SAL-07, SAL-30, SAL-32 |
+| [SALES_METHODS.md](SALES_METHODS.md), Written proposals and information packs | 277, SAL-27, SAL-28, SAL-34 |
+| [SALES_METHODS.md](SALES_METHODS.md), What Sales may say about the product | SAL-10 |
+| [SALES_METHODS.md](SALES_METHODS.md), Tenders and bids | 278 |
+| [SALES_METHODS.md](SALES_METHODS.md), Specifiers, distributors, insurers and rebates | 266, 280, 282, 283 |
+| [SALES_METHODS.md](SALES_METHODS.md), Events, trade shows and accredited seminars | 142, 273, 281, SAL-04, SAL-33, MKT-16 |
+| [SALES_METHODS.md](SALES_METHODS.md), Keeping customers and rewarding loyalty | 166, SAL-25 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Public relations and media | 146, 164, 165, 174, 175, 177, MKT-07, MKT-14 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Reputation and crisis | 180, MKT-13, MKT-15, MKT-19, MKT-24 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Community moderation | 151, 152 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Case studies | 159, MKT-06 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Creators and experts | 143, MKT-08 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Brand: accounts, rollout and ready-made templates | MKT-02, MKT-04, MKT-17 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Print and merchandise | 172, 188, SAL-29 |
+| [MARKETING_METHODS.md](MARKETING_METHODS.md), Creative concepts, app store listings and reporting | 155, 178, SAL-16, MKT-09, MKT-20, MKT-23 |
 
 ## Sales
 

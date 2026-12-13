@@ -159,8 +159,8 @@ class Templates(unittest.TestCase):
                 self.fails("DEPLOYMENT.md: still has a template field or instruction")
 
     def test_a_missing_or_wrong_version_line_fails(self):
-        self.edit("ROUTES.md", "Template: ROUTES v1\n", "")
-        self.edit("REVIEW.md", "Template: REVIEW v1", "Template: ROUTES v1")
+        self.edit("ROUTES.md", "Template: ROUTES v2\n", "")
+        self.edit("REVIEW.md", "Template: REVIEW v1", "Template: ROUTES v2")
         self.edit("VALIDATION.md", "Template: VALIDATION v1", "Template: VALIDATION v2")
         self.fails("ROUTES.md: needs exactly one line", "REVIEW.md: needs exactly one line", "VALIDATION.md: follows template v2")
 
@@ -197,7 +197,9 @@ class Templates(unittest.TestCase):
                          ("goes to the independent person and to nobody else", "goes to the owner's deputy"),
                          ("That person decides who sees", "The owner decides who sees"),
                          ("is not enough.", "is enough."),
-                         ("A case about the independent person goes to the business owner.", ""),
+                         ("A case about the independent person goes to the business owner, who", "The business owner"),
+                         ("An agent does not save such a finding", "An agent saves such a finding"),
+                         ("Acts for their own area, and gets the warnings named for it", "Helps"),
                          ("An urgent warning is never held.", "A warning waits.")):
             with self.subTest(old):
                 self.setUp()
@@ -348,6 +350,27 @@ class Templates(unittest.TestCase):
         self.passes()
         self.edit("AGENTS/agent.md", "## Handover\n", "")
         self.fails("AGENTS/agent.md: has no section '## Handover'")
+
+
+    def test_links_to_recipes_and_forms_have_a_target(self):
+        for doc in ("ROUTES.md", "COOKBOOK.md"):
+            with self.subTest(doc):
+                self.setUp()
+                self.add(doc, "\n[a recipe](../../recipes/gone/RECIPE.md)\n")
+                self.fails(f"{doc}: links to ../../recipes/gone/RECIPE.md, which is not there")
+                (self.tmp / "recipes/gone").mkdir(parents=True)
+                (self.tmp / "recipes/gone/RECIPE.md").write_text("# Recipe\n")
+                self.passes()
+
+    def test_fill_in_records_live_in_forms(self):
+        (self.book / "FORMS").mkdir()
+        (self.book / "FORMS/RECORD.md").write_text("# Record\n")
+        self.passes()
+        for old in ("templates", "TEMPLATES"):
+            with self.subTest(old):
+                (self.book / "FORMS").rename(self.book / old)
+                self.fails("has a templates/ folder; fill-in records live in FORMS/")
+                (self.book / old).rename(self.book / "FORMS")
 
 
 if __name__ == "__main__":

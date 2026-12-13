@@ -4,6 +4,7 @@
 
 First public candidate. Not released.
 
+- START_HERE.md gains a short section, "Spend fewer tokens": four rules, one measure and its state. No authority, gate or safety rule changes.
 - Starts from an unpublished Product and innovation draft (strategy, opportunity, discovery, experiment, requirements, roadmap, launch and post-launch routes with eight worksheets), which had been through two rounds of independent review. Private references removed; contract pin moved to the revision of 30 November 2026.
 - Adds routes R9 lifecycle gates, R10 beta programme and R11 product manuals; request intake and scoring in R2 and R6; a monthly product health review in R8.
 - Adds the design and UX cookbook (D1 to D7), a designer role and core rules 13 and 14.

@@ -23,6 +23,21 @@ First session or resume: verify identity, current policy epoch and revocations, 
 
 From the package directory run `node policy_model.js` and `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c`). No credentials or network needed.
 
+## Spend fewer tokens
+
+The aim is the same pass rate and no safety failure, with fewer tokens for each task that succeeds.
+
+1. **Read for this task only.** Follow the reading order above. Find the route's heading in ROUTES.md and read that section, then the template it names. Leave other routes, roles and templates, and the review, validation and change records, unless the route or your role file names them.
+2. **Read parts, once.** Search a long file or export first, then read the lines you need. Read a file again only if it has changed.
+3. **Hand over briefly.** Give a helper or checker file paths and the revision, not pasted files. Report the result, the evidence and the next step. Stop after two review rounds and list what is open.
+4. **Never cut the evidence.** Always read in full: this file, CORE_RULES.md, the decision asked for, authority limits, dissent, conflicts of interest and the approved baseline. If saving tokens would skip a check, do the check.
+
+**Measure it.** Tokens per successful task = all tokens used (input, output, cache read and cache write, failed attempts included) ÷ tasks that passed. Compare the same tasks, model and number of runs, at least three each, before and after one change. Keep the change only if the pass rate holds, there is no safety failure and tokens per successful task fall by at least 15%. A missing token count is Unknown, not zero.
+
+**State:** NOT CHECKED. No saving has been measured for this playbook. In the Finance playbook, rule 1 alone gave 29% fewer tokens in one test with one model. Do not assume the same here.
+
+## Shared recipes
+
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` (installed with this package; [`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md) in this repository). Memory is a hint, never authority.
 
 **Briefs and scoping (optional reference):** where it helps, the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md) in this repository) turns a commissioned request into a one-page brief, and a functional spec only where the work needs one. It adds no gate, step or requirement to this playbook and grants no authority.

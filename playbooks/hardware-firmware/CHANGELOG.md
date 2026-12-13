@@ -4,6 +4,7 @@
 
 First public candidate. Not released.
 
+- START_HERE.md gains a short section, "Spend fewer tokens": four rules, one measure and its state. No authority, gate or safety rule changes.
 - Eleven routes (H1 to H11) and nine worksheets for specification, components, prototypes, firmware, test rigs, verification, over-the-air rollout, certification and revision changes.
 - A flash gate, a hardware-in-the-loop verdict and a staged rollout rule, each with an offline model and tests.
 

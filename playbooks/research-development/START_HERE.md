@@ -17,6 +17,19 @@ This function finds out whether something can work, before the business decides 
 
 First setup: [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) and [CONFIG.example.json](CONFIG.example.json).
 
+## Spend fewer tokens
+
+The aim is the same pass rate and no safety failure, with fewer tokens for each task that succeeds.
+
+1. **Read for this task only.** Follow the reading order above. Find the route's heading in ROUTES.md and read that section, then the template it names. Leave other routes, roles and templates, and the review, validation and change records, unless the route or your role file names them.
+2. **Read parts, once.** Search a long file or export first, then read the lines you need. Read a file again only if it has changed.
+3. **Hand over briefly.** Give a helper or checker file paths and the revision, not pasted files. Report the result, the evidence and the next step. Stop after two review rounds and list what is open.
+4. **Never cut the evidence.** Always read in full: this file, CORE_RULES.md, the rule fixed before the test, excluded data, safety conditions, Legal's answer and grant terms. If saving tokens would skip a check, do the check.
+
+**Measure it.** Tokens per successful task = all tokens used (input, output, cache read and cache write, failed attempts included) ÷ tasks that passed. Compare the same tasks, model and number of runs, at least three each, before and after one change. Keep the change only if the pass rate holds, there is no safety failure and tokens per successful task fall by at least 15%. A missing token count is Unknown, not zero.
+
+**State:** NOT CHECKED. No saving has been measured for this playbook. In the Finance playbook, rule 1 alone gave 29% fewer tokens in one test with one model. Do not assume the same here.
+
 ## Map
 
 - **Routes:** ROUTES.md, RD1 to RD8.

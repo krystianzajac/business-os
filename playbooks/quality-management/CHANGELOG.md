@@ -1,5 +1,9 @@
 # Changelog
 
+## Token section added, 13 December 2026
+
+START_HERE.md gains a short section, "Spend fewer tokens": four rules, one measure and its state. No authority, gate or safety rule changes.
+
 ## Shared recipe linked, 7 December 2026
 
 START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

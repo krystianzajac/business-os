@@ -39,5 +39,6 @@ What they leave out, and how they differ from the earlier private editions:
 - Review records and saved run results are not in the repository copies, so they are not in the releases. The Coding release keeps its tests and GTM its checks, but not the results of earlier runs or the reviews they passed. The design kit has no checks of its own.
 - History-specific wording was rewritten and the manifests regenerated, so the files and ZIP hashes differ from the earlier private archives.
 - Some pinned files still name earlier versions or history (see the top of this page). The design kit's README tells the reader to attach Coding v6.10 and GTM v1.1, the editions current when it was written; its prompts were not rechecked against Coding v6.11 and GTM v1.2. The [compatibility matrix](COMPATIBILITY_MATRIX.md) was recorded against Coding v6.10 and has not been redone for v6.11.
+- "Spend fewer tokens" is in the twelve department candidates only. Coding and GTM do not have it yet: it is planned for the versions after Coding 6.12 and GTM 1.3. Only Finance has a measurement, from one model; every other department reads NOT CHECKED.
 - The fourteen candidates, the recipes and the common architecture v0.2 candidate are not part of any release.
 - Nothing in a release is tested against live tools; the checks are offline.

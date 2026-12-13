@@ -4,6 +4,7 @@
 
 First public candidate. Not released.
 
+- START_HERE.md gains a short section, "Spend fewer tokens": four rules, one measure and its state. No authority, gate or safety rule changes.
 - Eight routes (RD1 to RD8) and seven worksheets: research project, technology scouting, concept test, lab register, invention disclosure, grant file, research data and report.
 - An offline model, with tests, of the concept decision, the publication check and equipment check-out.
 

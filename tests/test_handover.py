@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import fcntl
 import hashlib
 import importlib.util
 import io
@@ -71,7 +72,8 @@ class Handover(unittest.TestCase):
     def run_tool(self, content, *flags, config=CONFIG, kind=None, decide=True, **changes):
         """decide: first record that nobody is held back, as a carrier must. The tests of that rule turn it off."""
         if decide and (kind or KINDS.get(content.split()[0])) in ("review", "work"):
-            self.hold("nobody", config=config)
+            if self.hold("nobody", config=config).returncode:
+                self.hold("nobody", "--decider", "business-owner", config=config)
         self.n += 1
         draft = {"id": f"D-{self.n}", "role": "practitioner", "content": content, "sha256": hashlib.sha256(content.encode()).hexdigest(), **changes}
         (self.d / "draft.json").write_text(json.dumps(draft), encoding="utf-8")
@@ -147,7 +149,7 @@ class Handover(unittest.TestCase):
         self.run_tool(PRIVATE, "--to", "business-owner", "--about", "product-owner")
         self.run_tool(WARNING, *SAFETY[:-1], "safety-owner")
         _, got = self.run_tool(REVIEW, "--to", "product-owner", "safety-owner", "business-owner", "agent:operator", "--about", "nobody", "--private-notes", "1")
-        self.assertEqual(got["to"], [P + "business-owner", "agent:operator"])
+        self.assertEqual(got["to"], [P + "business-owner"], "the agent waits for the release too")
 
     def test_a_review_waits_for_the_private_notes(self):
         self.refused(REVIEW, "--to", "product-owner", "--about", "nobody")
@@ -227,7 +229,7 @@ class Handover(unittest.TestCase):
         f = next((self.d / "out").glob("*.json"))
         before, self.n = f.read_bytes(), 0
         again, _ = self.run_tool(WARNING)
-        self.assertEqual((again.returncode, f.read_bytes(), len(list(f.parent.iterdir()))), (1, before, 1))
+        self.assertEqual((again.returncode, f.read_bytes(), len(list(f.parent.glob("*.json")))), (1, before, 1))
         self.assertIn("already", again.stderr)
 
     def test_one_more_person_can_get_a_warning_that_already_went_out(self):
@@ -236,7 +238,7 @@ class Handover(unittest.TestCase):
         r, got = self.run_tool(WARNING, "--to", "safety-owner", "business-owner", "--deputy", "safety-deputy", "--about", "nobody", id="D-1")
         self.assertEqual((got["to"], got["already_had"], got["held_from"]), ([P + "business-owner"], [P + "safety-owner"], []))
         self.assertIn(f"ALREADY HAS IT {P}safety-owner", r.stdout)
-        self.assertEqual(len(list((self.d / "out").iterdir())), 2)
+        self.assertEqual(len(list((self.d / "out").glob("*.json"))), 2)
 
     def test_the_tool_still_checks_who_a_second_copy_is_about(self):
         self.run_tool(WARNING, id="D-1")
@@ -258,8 +260,9 @@ class Handover(unittest.TestCase):
     def test_many_records_on_one_item_stay_small(self):
         """The list of people once doubled with every record, until one file was larger than 200 MB."""
         sizes = []
+        self.hold("product-owner", "--decider", "business-owner")
         for n in range(9):
-            _, got = self.run_tool(f"# Note {n}", "--to", "business-owner", "--about", "product-owner", "--private-notes", "0", kind="work")
+            _, got = self.run_tool(f"# Note {n}", "--to", "business-owner", "--about", "product-owner", "--private-notes", "0", kind="work", decide=False)
             sizes.append(len(got["about"]))
         self.assertEqual(sizes, [1] * 9)
 
@@ -298,6 +301,82 @@ class Handover(unittest.TestCase):
         self.assertEqual((got["to"], got["deputy"]), ([P + "safety-owner", P + "business-owner"], None))
         self.refused(WARNING, "--to", "incident-commander", "--deputy", "safety-owner", "--about", "nobody", config=config)
 
+    def test_a_hold_over_a_person_needs_a_decider(self):
+        for n, people in enumerate((("product-owner",), ("safety-deputy", "agent:operator"), ("unsure",))):
+            with self.subTest(people=people):
+                r = self.hold(*people, item=f"T-2{n}")
+                self.assertEqual(r.returncode, 1)
+                self.assertIn("--decider", r.stderr)
+                self.assertEqual(self.hold(*people, "--decider", "business-owner", item=f"T-2{n}").returncode, 0)
+        for people in (("nobody",), ("agent:operator",), ("outsider",)):
+            self.assertEqual(self.hold(*people, item="T-30").returncode, 0, people)
+
+    def test_an_earlier_warning_or_note_about_a_person_needs_a_decider_too(self):
+        for n, about in enumerate(("product-owner", "unsure")):
+            with self.subTest(about=about):
+                self.run_tool(WARNING, "--to", "safety-owner", "--deputy", "safety-deputy", "--about", about, "--item", f"T-4{n}")
+                self.assertIn("--decider", self.hold("nobody", item=f"T-4{n}").stderr)
+                self.assertEqual(self.hold("nobody", "--decider", "business-owner", item=f"T-4{n}").returncode, 0)
+
+    def test_the_work_cannot_name_a_person_the_hold_did_not(self):
+        self.hold("nobody")
+        r, got = self.run_tool(WORK, "--to", "business-owner", "--about", "product-owner", "--private-notes", "0", kind="work", decide=False)
+        self.assertIsNone(got)
+        self.assertIn("--hold", r.stderr)
+        self.hold("product-owner", "--decider", "business-owner")
+        _, got = self.run_tool(WORK, "--to", "business-owner", "safety-owner", "--about", "product-owner", "--private-notes", "0", kind="work", decide=False)
+        self.assertEqual((got["to"], got["hold"]), ([P + "business-owner"], 2))
+
+    def test_a_decider_who_becomes_concerned_must_be_replaced(self):
+        self.hold("product-owner", "--decider", "business-owner")
+        self.run_tool(WARNING, *SAFETY[:-1], "business-owner")
+        self.assertIn("name another", self.hold("nobody").stderr)
+        self.assertEqual(self.hold("nobody", "--decider", "safety-owner").returncode, 0)
+
+    def test_one_run_at_a_time(self):
+        """A run waits for the one before it, and reads the records only after that."""
+        self.hold("nobody")
+        with (self.d / "out" / ".lock").open("r+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            (self.d / "late.json").write_text(json.dumps({"id": "D-1", "content": WORK, "sha256": hashlib.sha256(WORK.encode()).hexdigest()}), encoding="utf-8")
+            waiting = subprocess.Popen([sys.executable, "-I", "-B", str(TOOLS / "handover.py"), "--config", str(self.d / "config.json"), "--out", str(self.d / "out"), "--item", "T-7",
+                                        "--draft", str(self.d / "late.json"), "--kind", "work", "--to", "product-owner", *self.FLAGS], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                waiting.wait(1)
+            first = json.loads((self.d / "out/T-7.hold.1.json").read_text(encoding="utf-8"))
+            held = {**first, "number": 2, "about": [P + "product-owner"], "named": [P + "product-owner"], "decider": P + "business-owner"}
+            (self.d / "out/T-7.hold.2.json").write_text(json.dumps(held), encoding="utf-8")
+        said = waiting.communicate(timeout=20)[1]
+        self.assertEqual(waiting.returncode, 1)
+        self.assertIn(f"only {P}business-owner gets", said)
+        self.assertEqual(stat.S_IMODE((self.d / "out/.lock").stat().st_mode), 0o600)
+
+    def test_a_busy_folder_is_refused_and_not_ignored(self):
+        self.hold("nobody")
+        with (self.d / "out" / ".lock").open("r+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            r, got = self.run_tool(WARNING)
+        self.assertIsNone(got)
+        self.assertIn("another run", r.stderr)
+
+    def test_markup_the_tool_does_not_read_needs_a_person(self):
+        secret = "They asked to hide the estimate."
+        forms = ("<h2>Confidential</h2>", "<h2 class='x'\n>Confidential</h2>", "<div><b>Private</b></div>", "<summary>Private</summary>", "<!-- note -->", "&#80;rivate", "&nbsp;Private",
+                 "== Private ==", "= Private", "\\section{Private}", "Pri\u200bvate", "\u202eetavirP", "Private\x07")
+        for kind, content, to in (("work", WORK, "product-owner"), ("review", REVIEW, "product-owner"), ("private", PRIVATE, "business-owner")):
+            for form in forms:
+                with self.subTest(kind=kind, form=form), contextlib.redirect_stderr(io.StringIO()) as said, self.assertRaises(SystemExit):
+                    tool_module().check_kind(kind, {"title": "", "content": f"{content}\n\n{form}\n{secret}"})
+                self.assertIn("a person must", said.getvalue())
+                self.assertNotIn(secret, said.getvalue())
+        r, got = self.run_tool(f"{WARNING}\n<h2>Confidential</h2>\n{secret}", kind="urgent")
+        self.assertIn("Ask the carrier now", got["text"], "a warning still alerts, without its text")
+        self.assertNotIn(secret, r.stdout)
+
+    def test_signs_that_are_not_markup_are_fine(self):
+        text = WORK + "\n\n24 < 30 days, 5 > 3, R&D and Q&A. Score = 60.\r\nCaf\u00e9 \u2705"
+        self.assertEqual(self.run_tool(text, "--to", "product-owner", *self.FLAGS, kind="work")[0].returncode, 0)
+
     def test_an_agent_gets_its_review_after_a_private_note_about_it(self):
         """The ordinary case: the note is about the agent only, the owner is not concerned, and the agent must correct its draft."""
         flags = ("--about", "nobody", "--private-notes", "1")
@@ -330,7 +409,7 @@ class Handover(unittest.TestCase):
         _, got = self.run_tool(WARNING, "--to", "safety-owner", "--to", "product-owner", "--to", "business-owner", "--deputy", "safety-deputy",
                                "--about", "safety-owner", "--about", "product-owner")
         self.assertEqual((got["to"], got["held_from"]), ([P + "business-owner"], [P + "safety-owner", P + "product-owner"]))
-        out = self.hold("product-owner", "--hold", "safety-owner").stdout
+        out = self.hold("product-owner", "--hold", "safety-owner", "--decider", "business-owner").stdout
         self.assertIn(f"HOLD FROM {P}product-owner, {P}safety-owner", out)
         self.assertEqual(self.hold("nobody", "--hold", "safety-owner").returncode, 1)
 
@@ -346,7 +425,7 @@ class Handover(unittest.TestCase):
 
     def test_only_the_decider_releases_and_only_a_draft_they_have(self):
         release = (*self.FLAGS, "--released-by", "business-owner")
-        self.hold("safety-deputy")
+        self.hold("nobody")
         self.assertIn("only the --decider", self.run_tool(WORK, "--to", "product-owner", *release, kind="work", id="D-1", decide=False)[0].stderr)
         self.hold("safety-deputy", "--decider", "business-owner")
         self.assertIn("only the --decider", self.run_tool(WORK, "--to", "product-owner", *release, kind="work", id="D-1", decide=False)[0].stderr)
@@ -380,9 +459,10 @@ class Handover(unittest.TestCase):
                 self.assertEqual(got["to"], [P + "product-owner"])
 
     def test_the_release_command_itself_may_name_who_it_concerns(self):
+        self.run_tool(WARNING, *SAFETY[:-1], "unsure")
         self.hold("nobody", "--decider", "business-owner")
         self.run_tool(WORK, "--to", "business-owner", *self.FLAGS, kind="work", id="D-1", decide=False)
-        r, _ = self.run_tool(WORK, "--to", "product-owner", "--about", "product-owner", "--private-notes", "0", "--released-by", "business-owner", kind="work", id="D-1", decide=False)
+        r, _ = self.run_tool(WORK, "--to", "safety-owner", "--about", "safety-owner", "--private-notes", "0", "--released-by", "business-owner", kind="work", id="D-1", decide=False)
         self.assertIn("a release cannot reach", r.stderr)
 
     def test_unsure_is_settled_by_the_release(self):
@@ -484,7 +564,7 @@ class Handover(unittest.TestCase):
                 self.assertEqual((r.returncode, got), (1, None))
                 self.assertIn("--hold", r.stderr)
                 self.assertNotIn("PB-31", r.stdout + r.stderr)
-        self.assertEqual(self.hold("product-owner").returncode, 0)
+        self.assertEqual(self.hold("product-owner", "--decider", "business-owner").returncode, 0)
         for kind, content in (("work", WORK), ("review", REVIEW)):
             r, got = self.run_tool(content, "--to", "product-owner", "business-owner", "--about", "nobody", "--private-notes", "0", kind=kind, decide=False)
             self.assertEqual((got["to"], got["held_from"]), ([P + "business-owner"], [P + "product-owner"]), r.stderr)
@@ -497,10 +577,10 @@ class Handover(unittest.TestCase):
     def test_one_person_with_two_roles_is_held_under_both(self):
         config = copy.deepcopy(CONFIG)
         config["company"]["accountable"] += [{"duty": "security-owner", "personRef": P + "person-a"}, {"duty": "incident-commander", "personRef": P + "person-a"}]
-        self.hold("incident-commander", config=config)
+        self.hold("incident-commander", "--decider", "business-owner", config=config)
         for to in ("security-owner", "incident-commander"):
             r, _ = self.run_tool(WORK, "--to", to, "--about", "nobody", "--private-notes", "0", config=config, kind="work", decide=False)
-            self.assertIn("everyone named", r.stderr)
+            self.assertIn("only " + P, r.stderr)
         _, got = self.run_tool(WORK, "--to", "security-owner", "business-owner", "--about", "nobody", "--private-notes", "0", config=config, kind="work", decide=False)
         self.assertEqual((got["to"], got["held_from"]), ([P + "business-owner"], [P + "person-a"]))
 
@@ -510,13 +590,13 @@ class Handover(unittest.TestCase):
         self.run_tool(PRIVATE, "--to", "business-owner", "--about", "product-owner")
         r, _ = self.run_tool(WORK, *flags, "--private-notes", "1", kind="work", decide=False)
         self.assertIn("--hold", r.stderr)
-        self.assertIn("HOLD FROM " + P + "product-owner", self.hold("nobody").stdout)
+        self.assertIn("HOLD FROM " + P + "product-owner", self.hold("nobody", "--decider", "business-owner").stdout)
         self.assertEqual(self.run_tool(WORK, *flags, "--private-notes", "1", kind="work", decide=False)[1]["to"], [P + "business-owner"])
         self.run_tool(WARNING)
         self.assertIn("--hold", self.run_tool(REVIEW, *flags, "--private-notes", "1", decide=False)[0].stderr)
 
     def test_a_later_decision_adds_and_never_removes(self):
-        self.hold("product-owner")
+        self.hold("product-owner", "--decider", "business-owner")
         self.assertIn(P + "product-owner", self.hold("safety-owner").stdout)
         _, got = self.run_tool(WORK, "--to", "product-owner", "safety-owner", "business-owner", "--about", "nobody", "--private-notes", "0", kind="work", decide=False)
         self.assertEqual(got["to"], [P + "business-owner"])
@@ -534,7 +614,7 @@ class Handover(unittest.TestCase):
 
     def test_a_late_decision_says_who_already_has_it(self):
         self.run_tool(WORK, "--to", "product-owner", "--about", "nobody", "--private-notes", "0", kind="work")
-        self.assertIn(f"ALREADY HAS THE WORK OR REVIEW {P}product-owner", self.hold("product-owner").stdout)
+        self.assertIn(f"ALREADY HAS THE WORK OR REVIEW {P}product-owner", self.hold("product-owner", "--decider", "business-owner").stdout)
 
     def test_headings_count_the_same_wherever_they_are(self):
         """The same words are refused as the title, on the first line and as any kind of heading further down."""
@@ -545,12 +625,30 @@ class Handover(unittest.TestCase):
         for kind, content in base.items():
             for w in (w for other, words in says.items() if other != kind for w in words):
                 for title, text in ((w, content), ("", f"# {w}\n{secret}\n{content}"), *(("", f"{content}\n\n{x}\n{secret}") for x in (
-                        f"## {w}", f"**{w}**", f"__{w}__", f"{w}\n------", f"{w}\n===", f"> ### {w}", f"{w}:", f"- **{w}:** more", f"1. **{w}**", f"<h2>{w}</h2>", f"## 2. {w}", w.upper()))):
+                        f"## {w}", f"**{w}**", f"__{w}__", f"{w}\n------", f"{w}\n===", f"> ### {w}", f"{w}:", f"- **{w}:** more", f"1. **{w}**", f"\n{w}\n", w, f"- {w}", f"2. {w}", f"| {w}", f"## 2. {w}", w.upper()))):
                     with self.subTest(kind=kind, title=title, text=text[-90:]), contextlib.redirect_stderr(io.StringIO()) as said:
                         with self.assertRaises(SystemExit):
-                            tool.check_kind(kind, tool.headings({"title": title, "content": text}))
-                    self.assertIn("a person must look at it now", said.getvalue())
+                            tool.check_kind(kind, {"title": title, "content": text})
+                    self.assertIn(f"the carrier says {kind}, but the draft looks", said.getvalue())
                     self.assertNotIn(secret, said.getvalue())
+
+    def test_a_heading_may_end_like_a_sentence_or_be_long(self):
+        long = "Confidential finding " + "about the estimate " * 8
+        forms = ("## Confidential.", f"# {long}", "**Confidential.**", "- **Private.** More text.", f"**{long}** and more.", "Confidential.\n---", "CONFIDENTIAL.", "For the business owner only.", "Urgent: for the safety owner.")
+        for form in forms:
+            with self.subTest(form=form), contextlib.redirect_stderr(io.StringIO()) as said:
+                with self.assertRaises(SystemExit):
+                    tool_module().check_kind("work", {"title": "", "content": f"{WORK}\nMore text.\n{form}\nThe rest."})
+            self.assertIn("the draft looks", said.getvalue())
+
+    def test_unsure_about_the_work_goes_to_the_decider(self):
+        self.hold("nobody")
+        r, got = self.run_tool(WORK, "--to", "business-owner", "--about", "unsure", "--private-notes", "0", kind="work", id="D-1", decide=False)
+        self.assertIsNone(got)
+        self.assertIn("--hold", r.stderr)
+        self.hold("unsure", "--decider", "business-owner")
+        _, got = self.run_tool(WORK, "--to", "product-owner", "business-owner", "--about", "unsure", "--private-notes", "0", kind="work", id="D-1", decide=False)
+        self.assertEqual((got["to"], got["held_from"], got["about_said"]), ([P + "business-owner"], [P + "product-owner"], ["unsure"]))
 
     def test_a_later_heading_stops_the_whole_draft_and_shows_nothing(self):
         secret = "They asked to hide the estimate."
@@ -576,7 +674,7 @@ class Handover(unittest.TestCase):
             os.umask(old)
         self.assertIsNotNone(got)
         self.assertEqual(stat.S_IMODE((self.d / "out").stat().st_mode), 0o700)
-        self.assertEqual([stat.S_IMODE(f.stat().st_mode) for f in (self.d / "out").iterdir()], [0o600])
+        self.assertEqual([stat.S_IMODE(f.stat().st_mode) for f in (self.d / "out").iterdir()], [0o600] * 2)
 
     def test_a_folder_others_may_open_is_refused(self):
         out = self.d / "out"

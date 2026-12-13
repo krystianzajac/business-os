@@ -59,6 +59,17 @@ function modelTests(){
   test("P34 S33 XFI-04 capacity includes BAU and incident cover",()=>capacityOk({planned:5,bau:3,incident:2,available:10})&&!capacityOk({planned:6,bau:3,incident:2,available:10}));
   test("P35 S33 XFI-04 cumulative drift needs trade-off, in-mandate work does not",()=>needsTradeoff({cumulativePlanned:12,baseline:10})&&!needsTradeoff({cumulativePlanned:9,baseline:10}));
   test("P36 XFI-07 one execution owner per work package",()=>execOwner("production",{manufacturing:true})==="manufacturing"&&execOwner("installation",{projectDelivery:true})==="project_delivery"&&execOwner("stock",{})==="ops"&&execOwner("production",{assigned:{production:"ops"}})==="ops"&&execOwner("installation",{})===null);
+  // O08, O09, O12 to O14: synthetic oracle for the new templates' stop conditions.
+  const equipmentUsable=(e,today)=>e.person!=="OUT_OF_USE"&&(!e.requiredCheck||(!!e.lastEvidence&&Number.isFinite(e.nextDue)&&e.nextDue>=today));
+  const mobilise=v=>[v.declarationSigned,v.crewQualified,v.permits,v.safetyAssessment,v.holdClear].every(x=>x===true);
+  const returnRoute=u=>!u.qualityGraded?"restricted":({A:u.sealed&&u.ownerAllowsAsNew?"as_new":"restricted",B:u.dataErased?"refurbished":"restricted",C:"internal",D:"licensed_disposal"})[u.grade]||"restricted";
+  const runOk=r=>["revisionFrozen","toolingOwnerKnown","substancesEvidence","quality","engineering","financeBalance","ownerApproval"].every(k=>r[k]===true);
+  const onePlace=s=>[s.source,s.transit,s.destination].filter(Boolean).length===1;
+  test("P37 O13 overdue or unevidenced required check is out of use",()=>equipmentUsable({requiredCheck:true,lastEvidence:"e1",nextDue:20},10)&&!equipmentUsable({requiredCheck:true,lastEvidence:"e1",nextDue:9},10)&&!equipmentUsable({requiredCheck:true,nextDue:20},10)&&!equipmentUsable({requiredCheck:true,lastEvidence:"e1",nextDue:20,person:"OUT_OF_USE"},10));
+  test("P38 O08/O12 no mobilisation with any readiness item missing",()=>{const v={declarationSigned:true,crewQualified:true,permits:true,safetyAssessment:true,holdClear:true};return mobilise(v)&&Object.keys(v).every(k=>!mobilise({...v,[k]:undefined}))});
+  test("P39 O09 ungraded or unerased return is never sold",()=>returnRoute({grade:"A",sealed:true,ownerAllowsAsNew:true})==="restricted"&&returnRoute({qualityGraded:true,grade:"A",sealed:false,ownerAllowsAsNew:true})==="restricted"&&returnRoute({qualityGraded:true,grade:"B",dataErased:false})==="restricted"&&returnRoute({qualityGraded:true,grade:"B",dataErased:true})==="refurbished"&&returnRoute({qualityGraded:true,grade:"D"})==="licensed_disposal");
+  test("P40 O14 unknown pre-run evidence blocks the run",()=>{const r={revisionFrozen:true,toolingOwnerKnown:true,substancesEvidence:true,quality:true,engineering:true,financeBalance:true,ownerApproval:true};return runOk(r)&&Object.keys(r).every(k=>!runOk({...r,[k]:"unknown"}))});
+  test("P41 O06 transfer sits in exactly one place",()=>onePlace({transit:true})&&!onePlace({source:true,transit:true})&&!onePlace({}));
   return results;
 }
 const results=modelTests(); for (const r of results) console.log(r.join(" | ")); if(results.some(r=>r[1]!=="PASS")) process.exitCode=1;

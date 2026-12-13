@@ -74,6 +74,9 @@ Do not use it:
 | 13 | Landed cost comparison completed (section 3) | Goods | | | |
 | 14 | Technical qualification by Quality owner (sample or trial lot accepted) | Goods; alternate sources | | | |
 | 15 | Finance supplier set-up complete, bank details verified by Finance | All | | | |
+| 16 | Commitments and liabilities listed: minimum volumes, exclusivity, tooling we own there, notice period | Goods; custom work | | | |
+| 17 | No conflict over trade marks, product marks or IP between their goods and ours; Legal consulted if unsure | Goods; branded or custom work | | | |
+| 18 | Restricted substances evidence for the parts supplied, accepted by the Quality owner | Goods | | | |
 
 A check without evidence is a fail, not a pass. "Supplier said so" is evidence only of what the supplier said.
 
@@ -92,6 +95,19 @@ A check without evidence is a fail, not a pass. "Supplier said so" is evidence o
 | I | Lead time normal / worst case (days) | |
 | J | Minimum order value | |
 | K | Notes on terms (warranty, returns) | |
+
+### 3a. Negotiation record (material or repeat purchases)
+
+| Field | Entry |
+|---|---|
+| Alternatives compared, and what we do if talks fail | |
+| Supplier's cost breakdown (material, labour, overhead, margin, tooling), or refused | |
+| Target, limit and who approved them before talks | |
+| Rounds: date, their offer, our offer, what we gave and got | |
+| Result against target; terms agreed in writing (reference) | |
+| Lesson for the next negotiation | |
+
+Agents prepare and record. Only a person with authority makes or accepts an offer.
 
 ### 4. Decision
 

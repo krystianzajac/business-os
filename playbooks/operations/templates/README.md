@@ -15,6 +15,14 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Get this order out, and track what went wrong | [Order-to-delivery procedure and exception log](ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) | Firm reservation, verified address, hold register, booking authority | O07; Ops owner |
 | What do we do if a supplier, site, van or key person fails? | [Business continuity plan](BUSINESS_CONTINUITY_PLAN.md) | Commitments, supplier records, IT incident plan, insurance schedule | O10, O11; Ops owner |
 | What does each kind of order or job really cost us to deliver? | [Cost-to-serve calculator](COST_TO_SERVE_CALCULATOR.md) | Finance-closed month, valued costs, agreed allocation method | O11; Ops owner with Finance |
+| What do we expect to sell, make and deliver, and what must Sales know? | [Sales and operations review](SALES_AND_OPERATIONS_REVIEW.md) | Forecast, stock, capacity, release dates | O01 monthly; O03, O09, O11 quarterly; Ops owner |
+| Is the site ready, and how do we prove the work was good? Approve a partner installer | [Installation readiness and proof](INSTALLATION_READINESS_AND_PROOF.md) | Scope, acceptance criteria, named qualified crew | O08; Ops owner or Project Delivery |
+| Ship across a border, or move stock between sites | [Cross-border and site transfer](CROSS_BORDER_AND_SITE_TRANSFER.md) | Goods list, customs owner or broker | O06, O07; Ops owner |
+| Keep people safe; record an incident or near miss | [Health and safety file](HEALTH_AND_SAFETY_FILE.md) | Named competent person, site and activity list | O12; accountable person |
+| What equipment do we have, and what needs service or calibration? | [Equipment and maintenance register](EQUIPMENT_AND_MAINTENANCE_REGISTER.md) | Asset list, makers' intervals | O13; Ops owner |
+| Run the office: supplies, cleaning, security, calls, files, travel | [Workplace and office routine](WORKPLACE_AND_OFFICE_ROUTINE.md) | Workplace owner, spending limit | O13; workplace owner |
+| Manage the factory that makes our product | [Contract manufacturer file](CONTRACT_MANUFACTURER_FILE.md) | Contract, specification, Quality owner | O14; Ops owner |
+| Make the product for less, or change how it is made | [Design-to-cost review](DESIGN_TO_COST_REVIEW.md) | Bill of materials, paid prices | O14, O11; Ops owner with Engineering and Quality |
 | Count the stock and fix the record | [Stock count procedure](STOCK_COUNT_PROCEDURE.md) | Tolerance policy, named counters, custody location list | O05, O06; Ops owner |
 
 ## How to use a template
@@ -35,8 +43,16 @@ The [SOP template](SOP_TEMPLATE.md) is the meta-template. Any function's pack ma
 | [Business continuity plan](BUSINESS_CONTINUITY_PLAN.md) | O10, O11 | Tested plan per critical activity with recovery targets and owners | Supplier scorecard, capacity plan, IT incident plan, insurance |
 | [Cost-to-serve calculator](COST_TO_SERVE_CALCULATOR.md) | O11 (with O01, Finance) | Cost per accepted order or job by channel, product and customer type | Finance-valued costs, order and job records |
 | [Stock count procedure](STOCK_COUNT_PROCEDURE.md) (inventory businesses only) | O05, O06 | Blind count, investigated variances, authorised adjustments | Stock record snapshot, hold list, named counters |
+| [Sales and operations review](SALES_AND_OPERATIONS_REVIEW.md) | O01, O03, O09, O11 | Agreed supply view, notice to Sales, quarterly returns and purchasing actions | Capacity plan, pipeline, release dates, return records |
+| [Installation readiness and proof](INSTALLATION_READINESS_AND_PROOF.md) | O08 | Go or no-go, accepted proof, signed receipt | Safety file, equipment register, stock holds |
+| [Cross-border and site transfer](CROSS_BORDER_AND_SITE_TRANSFER.md) | O06, O07 | Checked document pack and movement log | Customs owner, stock record, Finance |
+| [Health and safety file](HEALTH_AND_SAFETY_FILE.md) | O12 (serves O08, O14) | Signed assessments, incident log, training status | Competent person, People's training record |
+| [Equipment and maintenance register](EQUIPMENT_AND_MAINTENANCE_REGISTER.md) | O13 (serves O04, O08, O14) | Due list, maintenance plan, breakdown records | Quality calibration rules, safety file |
+| [Workplace and office routine](WORKPLACE_AND_OFFICE_ROUTINE.md) | O13 | Completed routine, fault and supplies log | Finance limit, retention schedule, IT |
+| [Contract manufacturer file](CONTRACT_MANUFACTURER_FILE.md) (manufacturing module) | O14, O04 | Tooling register, pre-run decision, claims, exit test | Contract, Quality, Engineering, Finance |
+| [Design-to-cost review](DESIGN_TO_COST_REVIEW.md) (manufacturing module) | O14, O11 | Ranked ideas with payback; approved changes | Bill of materials, paid prices, change control |
 
-Suggested order for a new business: SOP template (so the team writes procedures one way), supplier onboarding, capacity plan and ATP check, order-to-delivery, stock count (if you hold stock), supplier scorecard after the first full quarter, cost-to-serve after the first Finance-valued month, business continuity plan within the first quarter. A pure service or digital business skips the stock count and uses the capacity half of the ATP template.
+Suggested order for a new business: health and safety file first, before anyone works on a site; then SOP template (so the team writes procedures one way), supplier onboarding, capacity plan and ATP check, order-to-delivery, stock count (if you hold stock), supplier scorecard after the first full quarter, cost-to-serve after the first Finance-valued month, business continuity plan within the first quarter. A pure service or digital business skips the stock count and uses the capacity half of the ATP template.
 
 ## The worked example company (fictional)
 

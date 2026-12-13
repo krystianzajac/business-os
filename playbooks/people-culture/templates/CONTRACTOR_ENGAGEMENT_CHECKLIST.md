@@ -92,7 +92,7 @@ Record the facts as they will actually be, not as the contract says. Typical con
 
 | # | Item | Owner | Done |
 |---|---|---|---|
-| 1 | Contract reflects the real working arrangements in section 3 | Legal | |
+| 1 | Contract asked for on Legal's contract request form (record the request ID) and reflects the real working arrangements in section 3 | Legal | |
 | 2 | Confidentiality and IP assignment | Legal | |
 | 3 | Data processing terms if the contractor handles personal data | Legal | |
 | 4 | Any checks the adviser says apply | People with adviser | |

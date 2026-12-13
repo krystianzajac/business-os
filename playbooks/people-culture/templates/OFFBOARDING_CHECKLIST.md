@@ -55,7 +55,7 @@ Do not use it:
 
 | # | System or grant | Grant type | Revocation requested | Revoked by (IT) | Read-back result | Read-back time |
 |---|---|---|---|---|---|---|
-| 1 | Identity provider account | | | | [disabled / still active] | |
+| 1 | Identity provider account | | | | [sign-in refused / still active], IT record ID | |
 | 2 | Email (forwarding or delegation decided by manager) | | | | | |
 | 3 | Each SaaS tool on the role card | | | | | |
 | 4 | Shared accounts and passwords the holder knew | | | [rotated] | | |
@@ -63,7 +63,7 @@ Do not use it:
 | 6 | Physical access (keys, fobs, alarm codes) | | | | | |
 | 7 | Personal devices with company data (per policy) | | | | | |
 
-Read-back rule: IT pulls the state from each system after revocation and records it. "Requested" is not done. Any grant still active after the deadline opens an incident with IT at once.
+Read-back rule: IT pulls the state from each system after revocation and records it. "Requested" is not done. IT returns its closed access record with evidence of a refused sign-in or use; record its ID here. "Disabled" alone does not close a row. Any grant still active after the deadline opens an incident with IT at once.
 
 ### 3. Work, knowledge and records
 
@@ -145,7 +145,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Adoption gates (before the output is used or published)
 
-- [ ] Every row has a read-back result and time from IT, not a request date.
+- [ ] Every row has a read-back result, time and record ID from IT, not a request date.
 - [ ] Any active grant after the deadline has an incident ID.
 - [ ] Single-source knowledge is transferred and the succession matrix updated.
 - [ ] Final pay input sent to Finance and met the cut-off.
@@ -162,9 +162,9 @@ Resigned 20 Nov 2026; notice served; last working day Friday 18 Dec 2026; revoca
 
 | # | Grant | Read-back | Time |
 |---|---|---|---|
-| 1 | Identity provider | Disabled | 18 Dec 17:34 |
-| 2 | Email | Disabled; auto-reply approved by Head of Growth; forwarding to Head of Growth for 30 days per policy | 18 Dec 17:34 |
-| 3 | CRM, phone tool, calendar booking, case system (read) | All disabled via single sign-on | 18 Dec 17:36 |
+| 1 | Identity provider | Sign-in refused; IT record IT-2026-219 | 18 Dec 17:34 |
+| 2 | Email | Sign-in refused; IT record IT-2026-219; auto-reply approved by Head of Growth; forwarding to Head of Growth for 30 days per policy | 18 Dec 17:34 |
+| 3 | CRM, phone tool, calendar booking, case system (read) | Sign-in to each refused after single sign-on was revoked; IT record IT-2026-219 | 18 Dec 17:36 |
 | 4 | Shared webinar account (shared password) | **Still usable at 17:45**; after rotation, old password refused | 18 Dec 17:45; 18 Dec 18:10 |
 | 5 | API keys and tokens | None found in the IT grant list or the CRM and webinar admin consoles | 18 Dec 17:40 |
 | 6 | Office fob | Returned; deactivated | 18 Dec 16:50 |

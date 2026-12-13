@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "people-culture",
-        "revision": "87816692f4676120ad6062b24752c4ddeffe07c1"
+        "revision": "1dec805be7098db67319356251865ea9d6833725"
       }
     ],
     "roles": [

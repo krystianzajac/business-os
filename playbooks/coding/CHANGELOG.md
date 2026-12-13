@@ -2,6 +2,8 @@
 
 ## v6.13.0 - every project guards its own secrets, reviews end, a lead that keeps moving (prepared 13 December 2026)
 
+**None of these rules has been tried in a real project for this release.** Reviewers checked the text, and tests ran the scripts and examples. Treat each rule as unproven until your own project has shown that it works there.
+
 **Stricter than v6.12.0.** A project pinned to an earlier version is unaffected. On adoption:
 
 - **Secrets, from day one.** Each project has its own session secret guard and its own required CI secret scan, both proven with a realistic fake and proven to refuse on failure, before work starts; v6.12.0 asked for secret scans before the first production release. A session that cannot be guarded works in restricted mode: no real credentials, and a person checks any text before it leaves the machine (`SECURITY/CONTINUOUS_SECURITY.md`, `BOOTSTRAP/FIRST_HOUR.md`).

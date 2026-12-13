@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "it-cybersecurity",
-        "revision": "1d6109c5be4c77f6b8f6ed54f8c9bddfa4308e1a"
+        "revision": "b498bcecdd61b8280c59b82f6f16151e37bfa8f2"
       }
     ],
     "roles": [

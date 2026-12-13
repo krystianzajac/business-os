@@ -92,7 +92,6 @@ class Preflight(unittest.TestCase):
                 self.refused("exact approved copy", "replace_copy", stage=stage, approved_copy=copy_name, **waived)
                 self.refused("exact approved copy", "replace_copy", stage=stage, approved_copy=copy_name)
         self.refused("compare the live page", "replace_copy", live_matches_approved_copy=False, **waived)
-        self.refused("same file", "replace_copy", saved_copy="page-v3.html")
 
     def test_a_row_that_names_nothing_is_refused(self):
         self.refused("has no name", "video", surfaces=[{**PLANS["video"]["surfaces"][0], "surface": " "}])

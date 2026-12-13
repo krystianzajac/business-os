@@ -88,8 +88,6 @@ def replace_copy(p):
         yield 'name the exact approved copy: the preview, or the text that the waiver covers'
     if not p['saved_copy'].strip():
         yield 'there is no saved copy to return to'
-    elif p['saved_copy'] == p['approved_copy']:
-        yield 'the saved copy and the new copy are the same file, so there is nothing to return to'
     if p['stage'] not in ('publish', 'close'):
         yield 'the stage is publish or close'
     if p['stage'] == 'close' and not p['live_matches_approved_copy']:

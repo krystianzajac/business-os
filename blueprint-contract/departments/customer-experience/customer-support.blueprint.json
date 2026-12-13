@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "customer-experience",
-        "revision": "0fc6a926b1cc9a3ff89c9d816ad593f99edf6d77"
+        "revision": "5de6af3563fd1d0d81a5ac3019d2782198a9342f"
       }
     ],
     "roles": [

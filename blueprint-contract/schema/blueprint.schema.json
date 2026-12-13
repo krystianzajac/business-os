@@ -25,6 +25,14 @@
             "version": {"$ref": "common.schema.json#/$defs/semver"}
           }
         },
+        "model": {"$ref": "common.schema.json#/$defs/model"},
+        "startText": {
+          "description": "What the agent is told at the start, line by line and in order: its job, what to read first, where its result goes and how the next agent gets it. Grants no access.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {"$ref": "common.schema.json#/$defs/startLine"}
+        },
         "playbooks": {
           "type": "array",
           "minItems": 1,

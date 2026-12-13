@@ -474,9 +474,59 @@ class TestMode(Examples):
 
 
 class TestModeOnARealBlueprint(Examples):
-    def test_test_mode_is_refused(self):
-        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "test"))
-        self.assertRejected("test-mode:", "mode test")
+    """Test mode takes a real Blueprint and overlay unchanged, and swaps every system for the test connector itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.edit(IB, lambda d: d["spec"].update(mode="test", secretRefs=[]))
+
+    def out(self):
+        return json.loads(blueprint.render(self.files()))
+
+    def test_the_real_documents_pass_unchanged(self):
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.doc(IB)["spec"]["blueprintRef"], json.loads((EXAMPLES / IB).read_text())["spec"]["blueprintRef"])
+        for name in (BP, OV):
+            self.assertEqual((self.tmp / name).read_bytes(), (EXAMPLES / name).read_bytes())
+
+    def test_the_access_list_per_system_survives(self):
+        live = json.loads(blueprint.render([EXAMPLES / n for n in (BASE, BP, OV, IB)]))["permissions"]["allow"]
+        self.assertEqual(live, ["crm.read", "documents.draft", "documents.read"])
+        self.assertEqual(self.out()["permissions"]["allow"], ["test-connector." + c for c in live])
+
+    def test_no_real_system_endpoint_or_credential_is_left(self):
+        out = self.out()
+        self.assertEqual(out["company"]["systems"], [{"id": "test-connector", "kind": "test-connector", "endpointRef": "test://example-ltd/connector"}])
+        self.assertEqual((out["company"]["credentialRefs"], out["instance"]["secretRefs"]), ([], []))
+        text = json.dumps(out)
+        for real in ("system://", "secretref://"):
+            self.assertNotIn(real, text)
+
+    def test_no_live_memory_scope_is_read_or_written(self):
+        memory = self.out()["memory"]
+        self.assertEqual((memory["read"], memory["write"]), ([], []))
+        self.assertEqual(memory["shadowWrite"], ["finance.briefings.drafts"])
+
+    def test_a_write_is_kept_only_where_every_layer_allows_it(self):
+        def writes(d):
+            d["spec"]["permissions"]["allow"].append("crm.update")
+            d["spec"]["permissions"]["externalWrite"] = True
+        self.edit(BP, writes)
+        self.rebind()
+        self.assertNotIn("test-connector.crm.update", self.out()["permissions"]["allow"])
+        self.edit(OV, writes)
+        self.assertIn("test-connector.crm.update", self.out()["permissions"]["allow"])
+        self.assertNotIn("crm.update", self.out()["permissions"]["allow"])
+
+    def test_a_secret_in_the_binding_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("secretRefs", ["secretref://example-ltd/finance/crm-read"]))
+        self.assertRejected("test-mode:", "secretRefs")
+
+    def test_every_other_mode_still_names_the_real_systems(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "shadow"))
+        out = self.out()
+        self.assertEqual([s["id"] for s in out["company"]["systems"]], ["crm", "documents"])
+        self.assertNotIn("test-connector", json.dumps(out))
 
     def test_the_overlay_cannot_name_the_test_connector(self):
         for system in ({"id": "test-connector", "kind": "crm", "endpointRef": "system://example-ltd/crm"},
@@ -487,6 +537,73 @@ class TestModeOnARealBlueprint(Examples):
                 self.setUp()
                 self.edit(OV, lambda d: d["spec"]["systems"].append(system))
                 self.assertRejected("test-mode:", "systems")
+
+
+class StartTextAndModel(Examples):
+    """What the agent is told, and the model it was tested with."""
+    TEXT = ["You are the operator. You prepare; people decide.", "Read CORE_RULES.md first.", "A second line with a \u00a3 sign."]
+    MODEL = {"provider": "example-provider", "id": "example-model-1.2"}
+
+    def blueprint_with(self, **fields):
+        self.edit(BP, lambda d: d["spec"].update(fields))
+        self.rebind()
+
+    def out(self):
+        return json.loads(blueprint.render(self.files()))
+
+    def test_both_reach_the_rendered_file_in_the_order_written(self):
+        self.blueprint_with(startText=self.TEXT, model=self.MODEL)
+        self.assertEqual(self.errors(), [])
+        self.assertEqual((self.out()["startText"], self.out()["model"]), (self.TEXT, self.MODEL))
+
+    def test_both_reach_it_in_test_mode_too(self):
+        self.blueprint_with(startText=self.TEXT, model=self.MODEL)
+        self.edit(IB, lambda d: d["spec"].update(mode="test", secretRefs=[]))
+        self.assertEqual((self.out()["startText"], self.out()["model"]), (self.TEXT, self.MODEL))
+
+    def test_a_blueprint_without_them_is_valid_noted_and_renders_without_the_keys(self):
+        self.assertEqual(self.errors(), [])
+        self.assertFalse({"startText", "model"} & set(self.out()))
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(blueprint.main(["validate", str(self.tmp)]), 0)
+        self.assertIn("NOTE Blueprint finance-operations: names no startText", buf.getvalue())
+        self.assertIn("NOTE Blueprint finance-operations: names no model", buf.getvalue())
+
+    def test_bad_values_are_refused(self):
+        for field, value in (("startText", []), ("startText", [""]), ("startText", ["two\nlines"]), ("startText", ["x" * 1001]), ("startText", "text"),
+                             ("model", {"provider": "example-provider"}), ("model", {"provider": "example-provider", "id": "latest"}),
+                             ("model", {"provider": "example-provider", "id": "example-model-latest"}), ("model", dict(self.MODEL, key="x"))):
+            with self.subTest(field=field, value=str(value)[:40]):
+                self.tearDown()
+                self.setUp()
+                self.blueprint_with(**{field: value})
+                self.assertRejected("schema:" if "latest" not in str(value) else "unresolved:", field)
+
+    def test_a_secret_in_the_start_text_is_refused(self):
+        self.blueprint_with(startText=["Use " + fake("gh" + "p_")])
+        self.assertRejected("secret:", "startText")
+
+    def test_another_model_in_the_overlay_needs_a_recorded_decision(self):
+        other = {"provider": "example-provider", "id": "example-model-2.0"}
+        self.blueprint_with(model=self.MODEL)
+        self.edit(OV, lambda d: d["spec"].__setitem__("model", other))
+        self.assertRejected("conflict:", "model")
+        self.edit(OV, lambda d: d["spec"].__setitem__("resolutions", [{"field": "model", "decisionRef": "decision://example-ltd/model-0001"}]))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.out()["model"], other)
+
+    def test_the_same_model_needs_no_decision_and_a_needless_one_is_refused(self):
+        self.blueprint_with(model=self.MODEL)
+        self.edit(OV, lambda d: d["spec"].__setitem__("model", self.MODEL))
+        self.assertEqual(self.errors(), [])
+        self.edit(OV, lambda d: d["spec"].__setitem__("resolutions", [{"field": "model", "decisionRef": "decision://example-ltd/model-0001"}]))
+        self.assertRejected("conflict:", "model")
+
+    def test_the_overlay_may_name_the_model_when_the_blueprint_names_none(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("model", self.MODEL))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.out()["model"], self.MODEL)
 
 
 class SecondReview(Examples):

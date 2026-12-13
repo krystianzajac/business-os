@@ -71,6 +71,8 @@ A site with an unanswered permit question is not ready to occupy.
 | F | Cause, corrective action, owner, due | |
 | G | Assessment reviewed after it? | Must be yes before closing |
 
+Send any incident that may need reporting to Legal (its route L09) and tell the insurance owner the same day. This never delays emergency action or a report that is already due.
+
 New starters see the current log summary. No entries does not prove there were no incidents: ask each site every month.
 
 ### 5. Safety training and permission to work
@@ -102,7 +104,7 @@ New starters see the current log summary. No entries does not prove there were n
 2. **If prerequisites are missing.** Draft with gaps marked Unknown and list each under section 7 with an owner. With no competent person named, drafts may continue but no assessment counts as done.
 3. Draft hazard prompts and known controls. Send them to the competent person, who visits or reviews and completes columns D to I.
 4. Every week, chase overdue actions, expired training and expired checks. Every month, ask each site for incidents and near misses.
-5. When an incident arrives, alert the named people at once, open the log entry and start the reporting clock the adviser confirmed.
+5. When an incident arrives, alert the named people at once (with Legal and the insurance owner if it may need reporting), open the log entry and start the reporting clock the adviser confirmed.
 6. Prepare the yearly review pack.
 
 **What the agent may do alone.** Keep lists, draft, remind, chase, flag expired items and prepare the review pack.
@@ -129,7 +131,7 @@ New starters see the current log summary. No entries does not prove there were n
 
 *Fictional example. Fernhill Software Ltd and every detail below are invented for illustration.*
 
-The agent lists four workplaces: the office, the store room, home working and Setup Day visits. It finds three signed assessments and none for loading the van. It marks that row Unknown and asks the competent person to assess it. Next week a specialist reports that a kit box slipped during loading; nobody was hurt. The agent logs a near miss, links it to the missing assessment and alerts the finance and operations manager. The competent person sets a maximum box weight and a two-person rule for the largest case. The log entry closes only when the assessment is signed and both specialists have had the briefing.
+The agent lists four workplaces: the office, the store room, home working and Setup Day visits. It finds three signed assessments and none for loading the van. It marks that row Unknown and asks the competent person to assess it. Next week a specialist reports that a kit box slipped during loading; nobody was hurt. The agent logs a near miss, links it to the missing assessment and alerts the finance and operations manager. Nobody has yet decided whether it needs reporting, so Legal and the insurance owner hear the same day. The competent person sets a maximum box weight and a two-person rule for the largest case. The log entry closes only when the assessment is signed and both specialists have had the briefing.
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|

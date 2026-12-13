@@ -42,6 +42,8 @@ Do not use it for stock for sale, for computers and phones, or to set a calibrat
 
 Status formula, with next due in H and a required-check result in G: `=IF(OR(G2="",G2="Unknown",NOT(ISNUMBER(H2))),"OVERDUE",IF(H2<TODAY(),"OVERDUE",IF(H2<=TODAY()+30,"DUE","OK")))`. A missing or Unknown last check, or a next due that is not a real date, shows OVERDUE. OUT OF USE is set by a person and overrides it. Where an item needs several checks, give each its own row.
 
+For calibration, copy the last date, the valid-until date and the status from Quality's calibration record, and cite its reference. Do not work out your own next date. If the two differ, Quality's record wins.
+
 ### 2. Maintenance plan (next 12 months)
 
 | Month | Item | Work | Done by (competent person or contractor) | Downtime, agreed with planning | Cost, approved by |
@@ -78,7 +80,7 @@ Items lost or unused; repeat breakdowns; repair or replace; spares to hold; warr
 2. **If prerequisites are missing.** Mark the interval or last check Unknown, treat the item as OVERDUE if the check is a safety or calibration one, and list the gap in section 6.
 3. Each week, list DUE and OVERDUE items, ask planning for a slot and request the work from the approved contractor within authority.
 4. For every overdue required check, tell the custodian and the planner that the item must not be used or booked.
-5. After work, file the evidence and set the next date from the date it was done.
+5. After work, file the evidence and set the next date from the date it was done. For calibration, take both dates from Quality's record.
 
 **What the agent may do alone.** Keep the register, calculate dates, remind, propose slots, draft purchase requests.
 

@@ -27,6 +27,11 @@ PLANS = {
     "ad_brake": {"finance_sales": 20000, "costs": COSTS, "good_until": (TODAY + datetime.timedelta(days=20)).isoformat(), "profit_floor_percent": "10",
                  "freeze_limit_days": "7", "frozen_since": "", "automatic_pause_approved_by": "",
                  "net_sales": 20000, "ad_spend": 4000, "previous_net_sales": 15000, "previous_ad_spend": 3000},
+    "money_screen": {"action": "activate", "approval": "AP-2", "created_paused": True, "read_back_matches": True, "create_approval": "AP-1"},
+    "published": {"address": "https://example.com/news", "published_at": "2026-03-02T09:00:00+00:00", "checked_at": "2026-03-02T11:00:00+00:00",
+                  "signed_out": True, "right_version_seen": True, "extras_left_on": []},
+    "prospects": {"criteria": [{"prospect": "Example Ltd", "criterion": "has field crews", "met": True, "quote": "our 12 field crews", "source": "https://example.com/about",
+                                "read_on": "2026-03-02", "saved_text": "We run\n our 12  field crews across the county."}]},
     "replace_copy": {"stage": "close", "preview_approved_by": "owner", "waived_in_writing_by": "", "approved_copy": "page-v3.html", "saved_copy": "page-v2.html", "live_matches_approved_copy": True},
     "public_action": {"action": "comment", "expected_account": "Example Ltd", "account_on_screen": "Example Ltd", "seconds_before": 5},
     "comments": {"comments": [{"theme": "pricing", "at": "2030-03-15T09:00"}, {"theme": "pricing", "at": "2030-03-15T12:00"}, {"theme": "hiring", "at": "2030-03-15T09:10"}]},
@@ -55,6 +60,34 @@ class Preflight(unittest.TestCase):
     def test_a_complete_plan_passes(self):
         for kind in PLANS:
             self.passes(kind)
+
+    def test_an_agent_without_approval_only_reads_a_money_screen(self):
+        for action in ("create", "edit", "activate"):
+            self.refused("do not open this screen", "money_screen", action=action, approval=" ")
+        self.passes("money_screen", action="read", approval="", created_paused=False, read_back_matches=False, create_approval="")
+        self.passes("money_screen", action="edit", created_paused=False, read_back_matches=False, create_approval="")
+        self.refused("the action is", "money_screen", action="look around")
+
+    def test_a_campaign_is_created_paused_and_switched_on_separately(self):
+        for action in ("create", "activate"):
+            self.refused("created paused", "money_screen", action=action, created_paused=False)
+        self.refused("read the paused campaign back", "money_screen", read_back_matches=False)
+        for earlier in ("", "AP-2", " AP-2 "):
+            self.refused("its own approval", "money_screen", create_approval=earlier)
+        self.passes("money_screen", action="create", read_back_matches=False, create_approval="")
+
+    def test_a_published_page_is_looked_at_later(self):
+        for when in ("2026-03-02T09:00:00+00:00", "2026-03-02T08:00:00+00:00", "2026-03-02T11:00:00", "", "2999-01-01T00:00:00+00:00"):
+            self.refused("later, as a separate step", "published", checked_at=when)
+        for field, value in (("signed_out", False), ("right_version_seen", False), ("address", "the news page")):
+            self.refused("signed out and see the right version", "published", **{field: value})
+        self.refused("an extra was left on, and it needs its own approval: email subscribers", "published", extras_left_on=["email subscribers"])
+
+    def test_no_exact_words_means_the_criterion_is_not_met(self):
+        row = PLANS["prospects"]["criteria"][0]
+        for field, value in (("quote", ""), ("quote", " "), ("quote", "about 12 field crews"), ("saved_text", ""), ("source", ""), ("read_on", "last week")):
+            self.refused("'has field crews' is not met", "prospects", criteria=[{**row, field: value}])
+        self.passes("prospects", criteria=[{**row, "met": False, "quote": "", "source": "", "saved_text": ""}])
 
     def test_absolute_words_are_tested_against_every_plan_and_setting(self):
         row = PLANS["claim"]["absolute_words_checked"][0]

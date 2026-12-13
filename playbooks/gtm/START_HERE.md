@@ -33,6 +33,7 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 | Recipe | Use it when | Version and status | In the ZIP | Draft? |
 |---|---|---|---|---|
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft, not checked |
+| [ask-for-public-reviews](../../recipes/ask-for-public-reviews/RECIPE.md) | You want public reviews from your customers | v0.1.0-rc.1, candidate | `recipes/ask-for-public-reviews/RECIPE.md` | Draft, not checked |
 | [choose-follow-up-route](../../recipes/choose-follow-up-route/RECIPE.md) | You draft follow-ups to people you have been in touch with | v0.1.0-rc.1, candidate | `recipes/choose-follow-up-route/RECIPE.md` | Draft, not checked |
 | [cold-email-send-watch-and-resume](../../recipes/cold-email-send-watch-and-resume/RECIPE.md) | You send cold business email and handle what comes back | v0.1.0-rc.1, candidate | `recipes/cold-email-send-watch-and-resume/RECIPE.md` | Draft, not checked |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft, not checked |

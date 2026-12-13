@@ -57,6 +57,7 @@
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "ask-for-public-reviews",
         "choose-follow-up-route",
         "cold-email-send-watch-and-resume",
         "durable-memory-and-resume",
@@ -386,6 +387,18 @@
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/edit-cms-draft-safely",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "ask-for-public-reviews",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/ask-for-public-reviews",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

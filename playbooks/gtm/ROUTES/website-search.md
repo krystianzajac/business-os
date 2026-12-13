@@ -11,6 +11,8 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Use research and real product assets; prepare on staging; validate accessibility, mobile, performance, forms, checkout if relevant, links, canonical/redirects, structured data, consent and tracking. Review before release; preserve rollback; verify public page and event. No fake citations or manipulative search tactics.
 
+Say no to every extra the publish screen offers, such as emailing subscribers or sharing elsewhere: each needs its own approval. Later, as a separate step, open the public address signed out and confirm that the right version is there. Run `published` before closing the task.
+
 Before this route acts, run the preflight check `replace_copy` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
 **Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [edit-cms-draft-safely](../../../recipes/edit-cms-draft-safely/RECIPE.md) when an agent changes a draft page through the API. Drafts only: prepare and show, and stop before any effect.

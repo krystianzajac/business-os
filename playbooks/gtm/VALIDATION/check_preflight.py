@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks one plan before its route starts: check_preflight.py KIND PLAN.json
 
-KIND is claim, outbound_test, paid, ad_brake, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
+KIND is claim, outbound_test, prospects, paid, ad_brake, money_screen, published, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
 Exit 0: nothing found. 1: refused, one line for each reason. 2: an input is not usable, which is never a pass.
 It only reads, it approves nothing, and every other check in this playbook still applies.
 """
@@ -21,6 +21,9 @@ FIELDS = {
     'ad_brake': {'finance_sales': int, 'costs': [{'cost': str, 'amount': int, 'source': str}], 'good_until': str, 'profit_floor_percent': str,
                  'freeze_limit_days': str, 'frozen_since': str, 'automatic_pause_approved_by': str,
                  'net_sales': int, 'ad_spend': int, 'previous_net_sales': int, 'previous_ad_spend': int},
+    'money_screen': {'action': str, 'approval': str, 'created_paused': bool, 'read_back_matches': bool, 'create_approval': str},
+    'published': {'address': str, 'published_at': str, 'checked_at': str, 'signed_out': bool, 'right_version_seen': bool, 'extras_left_on': list},
+    'prospects': {'criteria': [{'prospect': str, 'criterion': str, 'met': bool, 'quote': str, 'source': str, 'read_on': str, 'saved_text': str}]},
     'replace_copy': {'stage': str, 'preview_approved_by': str, 'waived_in_writing_by': str, 'approved_copy': str, 'saved_copy': str, 'live_matches_approved_copy': bool},
     'public_action': {'action': str, 'expected_account': str, 'account_on_screen': str, 'seconds_before': int},
     'comments': {'comments': [{'theme': str, 'at': str}]},
@@ -128,6 +131,45 @@ def ad_brake(p):
             yield '%s brought %.2f in sales for each 1 spent, and %.2f is needed: no increase' % (what, sales / spend, 1 / left)
 
 
+def money_screen(p):
+    if p['action'] not in ('read', 'create', 'edit', 'activate'):
+        yield 'the action is read, create, edit or activate'
+    elif p['action'] != 'read' and not p['approval'].strip():
+        yield 'no approval is recorded, so do not open this screen: some save on their own'
+    if p['action'] in ('create', 'activate') and not p['created_paused']:
+        yield 'a new campaign is created paused'
+    if p['action'] == 'activate':
+        if not p['read_back_matches']:
+            yield 'read the paused campaign back against the approved settings first'
+        if not p['create_approval'].strip() or p['create_approval'].strip() == p['approval'].strip():
+            yield 'switching it on needs its own approval, not the one for creating it'
+
+
+def moment(text):
+    try:
+        t = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return t if t.tzinfo else None
+
+
+def published(p):
+    put, seen = moment(p['published_at']), moment(p['checked_at'])
+    if put is None or seen is None or not put < seen <= datetime.datetime.now(datetime.timezone.utc):
+        yield 'check the public page later, as a separate step, and write down both times with their time zone'
+    if not re.match(r'https://\S+$', p['address']) or not p['signed_out'] or not p['right_version_seen']:
+        yield 'open the public address signed out and see the right version'
+    for extra in p['extras_left_on']:
+        yield 'an extra was left on, and it needs its own approval: %s' % extra
+
+
+def prospects(p):
+    flat = lambda text: ' '.join(text.split())
+    for c in p['criteria']:
+        if c['met'] and not (flat(c['quote']) and flat(c['quote']) in flat(c['saved_text']) and c['source'].strip() and date(c['read_on'])):
+            yield '%s: %r is not met: no exact words from a named, dated source' % (c['prospect'], c['criterion'])
+
+
 def replace_copy(p):
     if not p['preview_approved_by'].strip() and not p['waived_in_writing_by'].strip():
         yield 'the owner has neither approved a preview nor waived it in writing'
@@ -176,7 +218,8 @@ def video(p):
         yield 'this version holds changes nobody asked for: %d' % p['unexplained_changes']
 
 
-CHECKS = {'claim': claim, 'outbound_test': outbound_test, 'paid': paid, 'ad_brake': ad_brake, 'replace_copy': replace_copy,
+CHECKS = {'claim': claim, 'outbound_test': outbound_test, 'paid': paid, 'ad_brake': ad_brake, 'money_screen': money_screen,
+          'published': published, 'prospects': prospects, 'replace_copy': replace_copy,
           'public_action': public_action, 'comments': comments, 'video': video}
 
 

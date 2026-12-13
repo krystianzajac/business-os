@@ -63,7 +63,7 @@ The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verificati
 - ROUTES/: route library, end-to-end work and completion tests.
 - SECURITY/: data, security, claims and jurisdiction controls.
 - CONFIG/: private deployment template; TEMPLATES/: reusable operational records and 17 practitioner templates (start at TEMPLATES/README.md).
-- VALIDATION/: 74 deployment acceptance scenarios and two illustrative offline reference test suites, and three checks to run on live work (check_handoff.py, check_board.py, check_preflight.py).
+- VALIDATION/: 76 deployment acceptance scenarios and two illustrative offline reference test suites, and three checks to run on live work (check_handoff.py, check_board.py, check_preflight.py).
 - CHANGELOG.md: versions.
 
 Precedence: applicable law and platform requirements, enforced organisational security controls, core rules, authenticated approved business policy within core rules, master, route/role, task, lessons. A lesson cannot grant permission. If inconsistent, stop affected action, ask Lead to resolve; continue safe work. No human approval authorises an illegal or prohibited action.

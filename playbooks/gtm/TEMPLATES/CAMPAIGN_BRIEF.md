@@ -76,6 +76,8 @@ The value promised, the call to action and any offer (trial, discount, service).
 | Message element | Wording | Claims register ID | Status | Qualifier required | Expiry |
 |---|---|---|---|---|---|
 
+Each asset has one lead message. Any other claim supports it, with the reason it is needed.
+
 ### 7. Channels and mix
 
 | Channel | Role (reach, convert, nurture) | Audience basis (consent, interest targeting, existing customer) | Budget | Frequency cap | Owner |
@@ -83,13 +85,14 @@ The value promised, the call to action and any offer (trial, discount, service).
 
 ### 8. Creative requirements
 
-Formats and sizes per channel, number of variants, brand book version, accessibility (alt text, captions, contrast), real assets required (screenshots, customer stories with signed permission), landing page, tracking and disclosure needs.
+Formats and sizes per channel, approved variants, when to swap them (*owner decides*; pause and ask when none is left), brand book version, accessibility (alt text, captions, contrast), real assets required (screenshots, customer stories with signed permission), landing page, tracking and disclosure needs.
 
 ### 9. Budget and approvals
 
 | Item | Amount or scope | Risk tier | Approver | Approval reference |
 |---|---|---|---|---|
 | Total spend cap and daily cap | | T3 (new budget) | | |
+| Highest cost per primary outcome, and the spend after which it is read | | T3 | | |
 | Period acquisition budget drawn from (owner; remaining after this campaign) | | | | |
 | New creative and landing page | | T2 | | |
 | Each public claim | | per claims register | | |
@@ -153,7 +156,8 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Each expired, blocked or corrected claim has a sweep of everything already in use, with an owner and a date.
 - [ ] Each step falls on a day when its named owner works, and each review date falls after the last step it reviews.
 - [ ] Offer terms, end date, fulfilment cost and capacity limit are stated.
-- [ ] Spend has a total and daily cap.
+- [ ] Spend has a total and daily cap, and a cost ceiling or "hold".
+- [ ] Each asset has one lead message, and the swap point is set or marked "hold".
 - [ ] Attribution plan names the reconciler, window and control.
 - [ ] Every ID cited (evidence, assumption, claim, interview) is defined in this output or in the source record it links to, and each source is described as exactly what it is, with its date.
 - [ ] Evidence entries state only what their source says; anything inferred from a source is marked assumption and names the source it was inferred from.
@@ -222,13 +226,14 @@ Proposition: "Send us a photo of your diary. We'll put your next eight weeks of 
 
 ### 8. Creative requirements
 
-Brand book v1.0. Paid social: 3 variants, square and vertical, real photo of a diary on a van dashboard (staff photo, no synthetic images), captions on all video. Search: 2 responsive ads. Landing page: price in the words of FH-C-001, import terms and limits in plain words next to the offer, real screenshots on dummy data, one action ("Start trial and book your import"). Alt text on every image. Ink on Hi-vis or White on Fern only.
+Brand book v1.0. Paid social: 3 variants, square and vertical, real photo of a diary on a van dashboard (staff photo, no synthetic images), captions on all video. Swap at the mid-point review; after the third variant, pause and ask. Search: 2 responsive ads. Landing page: price in the words of FH-C-001, import terms and limits in plain words next to the offer, real screenshots on dummy data, one action ("Start trial and book your import"). Alt text on every image. Ink on Hi-vis or White on Fern only.
 
 ### 9. Budget and approvals
 
 | Item | Amount or scope | Tier | Approver | Reference |
 |---|---|---|---|---|
 | Spend cap | £12,000 total, £300 per day, platform caps set | T3 | Founder (budget owner) | APR-2027-007 |
+| Cost ceiling | £330 per paying firm, read weekly after £3,000 | T3 | Founder | APR-2027-007 |
 | Free import offer and claim FH-C-013 | 120 imports, ends 31 Mar | T3 | Founder | APR-2027-008 |
 | New creative and landing page | Exact versions and hashes | T2 | Head of growth | APR-2027-009 |
 | Claims FH-C-001, 002, 004, 010 | As worded | Claims register | Named approver per entry | In register |

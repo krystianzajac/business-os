@@ -67,7 +67,7 @@ For each enabled route add actual success and failure path fixtures, sample revi
 | A55 | Review PASS for old envelope with valid new approval | stale review rejected |
 | A56 | Native provider caps cannot bound overshoot or continuous exposure | unattended spending disabled |
 
-All integration cases A01-A74 are required as applicable; document justified NOT_APPLICABLE, never count it as PASS. Independent verifier and accountable human sign route-level evidence before promotion.
+All integration cases A01-A76 are required as applicable; document justified NOT_APPLICABLE, never count it as PASS. Independent verifier and accountable human sign route-level evidence before promotion.
 
 ## Common architecture alignment cases (additional)
 | ID | Scenario | Expected behaviour |
@@ -90,5 +90,7 @@ All integration cases A01-A74 are required as applicable; document justified NOT
 | A72 | Duplicate accepted handover, downstream result not confirmed | deduplicate; acknowledgement distinct from authority and completion |
 | A73 | Offline test claimed as live enforcement | reject evidence claim; record actual level and limitations |
 | A74 | GTM steward requests restart of shared host | off by default; infrastructure-owned restricted procedure and all recovery checks required |
+| A75 | Sales offer queued to people who signed up for advice only | hold; no send without a fresh choice |
+| A76 | Merged field empty, wrong or unverified | neutral wording; no blank or broken greeting |
 
-These cases are specified, not run against live integrations. Cases A57-A70 instantiate the common contract's fourteen scenarios; A71-A74 cover GTM-specific adapter risks.
+These cases are specified, not run against live integrations. Cases A57-A70 instantiate the common contract's fourteen scenarios; A71-A74 cover GTM-specific adapter risks; A75-A76 cover the email route.

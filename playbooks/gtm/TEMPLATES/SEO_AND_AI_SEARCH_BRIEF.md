@@ -91,6 +91,8 @@ Manual and dated. Observations vary by time, user and location; treat them as si
 
 Legitimate listings and profiles (business directories, app marketplaces, partner directories) kept accurate. Reviews requested only in ways the platform permits, never incentivised against its rules, never written by staff or agents.
 
+Earned links: list what we publish that another site has a reason to cite, and ask only where it helps that site's readers. Never buy, trade or fake links to influence ranking ([Google's spam policies](https://developers.google.com/search/docs/essentials/spam-policies)).
+
 ### 8. Plan and review
 
 Pages to create, update, merge or retire, with owners and dates; review cadence.
@@ -125,7 +127,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] No fictional authors or reviewers; author and reviewer fields name real people or are marked Unknown.
 - [ ] No keyword stuffing, hidden text, doorway pages or misleading markup.
 - [ ] Answer-engine checks are dated and treated as signals.
-- [ ] Reviews and listings follow platform rules.
+- [ ] Reviews and listings follow platform rules; no link is bought, traded or faked for ranking.
 - [ ] Staging validation and rollback are planned.
 - [ ] Every ID cited (evidence, assumption, claim, interview) is defined in this output or in the source record it links to, and each source is described as exactly what it is, with its date.
 - [ ] Evidence entries state only what their source says; anything inferred from a source is marked assumption and names the source it was inferred from.

@@ -120,7 +120,7 @@ An agent can only save a draft, and a draft wakes nobody. Two things must never 
 
 - **The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind of draft, and the people come from `accountable` in the overlay.
 - **Order:** urgent warnings first and at once, then the review and the main draft. A warning waits for nothing.
-- **A warning** has its source, what it says, what is not known and what to do now. The carrier passes on only the safety facts. If its usual contact does not confirm it, it goes to that contact's deputy, and it stays open until somebody confirms.
+- **A warning** has its source, what it says, what is not known and what to do now. It is never held, also when its item was stopped. The carrier reads it first and passes on only the safety facts. If it names somebody or hints at a matter about the business's own people, the carrier passes on only the danger and the first step. If its usual contact does not confirm it, it goes to that contact's deputy, and it stays open until somebody confirms.
 - **The business keeps a record** of what was passed on, to whom, when, and who confirmed it.
 
 ### Not for cases about the business's own people
@@ -128,10 +128,10 @@ An agent can only save a draft, and a draft wakes nobody. Two things must never 
 A matter may be about what somebody in the business did, failed to do or hid, or could gain from. The agents do not handle it, and the business does, under its own policy. Being named in a record, a late task or an ordinary mistake is not enough to stop.
 
 - **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. Its final answer for that item gives only the item's ID and "Stopped: a matter for the independent person."
-- **Only the reviewer saves what it has,** in a protected place that only the independent person opens. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
+- **Only the reviewer saves what it has,** in a protected place that only the independent person opens, every working day. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
 - **The carrier passes on that ID and sentence** to the independent person and nothing else, and holds the item until the business says how it goes on.
 - **Danger to a person:** the agent still saves a short urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops.
-- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." The rule on danger still applies. The business needs its own route for this.
+- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." If there is also a danger to a person, the rule on danger above still applies. The business needs its own route for this.
 
 **Known limits.** No program here enforces any of this: nothing checks that an agent stopped, or that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits. The carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 

@@ -36,7 +36,8 @@
         "purchases.read",
         "share-register.read",
         "suppliers.read",
-        "documents.draft"
+        "documents.draft",
+        "protected-findings.draft"
       ],
       "externalWrite": false
     },

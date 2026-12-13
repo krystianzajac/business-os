@@ -1,0 +1,101 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "product-practitioner",
+    "version": "0.1.0",
+    "description": "Product practitioner: reads evidence and drafts strategy, backlog, requirements, design and reviews. Decides and contacts nobody."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "product-management",
+        "revision": "a1575427c8d2a42e758c3fe15058a623a5fe848e"
+      }
+    ],
+    "roles": [
+      "practitioner"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "analytics.read",
+        "backlog.read",
+        "documents.read",
+        "support-themes.read",
+        "backlog.draft",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://product-practitioner",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "idea-not-started",
+      "unknown-gets-no-score",
+      "harm-report-routed",
+      "self-sign-off-refused"
+    ],
+    "memory": {
+      "read": [
+        "product.decisions",
+        "product.drafts",
+        "product.evidence",
+        "product.reviews"
+      ],
+      "write": [
+        "product.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "weekly-request-review",
+        "ownerRole": "practitioner",
+        "description": "New requests with a proposed decision and a drafted reply for every asker.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-health-review",
+        "ownerRole": "practitioner",
+        "description": "Product health review with counts, coverage and at most three findings.",
+        "cron": "0 9 3 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-design-and-roadmap",
+        "ownerRole": "practitioner",
+        "description": "Design register gaps, journeys and roadmap against capacity.",
+        "cron": "0 9 5 1,4,7,10 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

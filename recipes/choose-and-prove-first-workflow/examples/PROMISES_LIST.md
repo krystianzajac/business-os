@@ -20,7 +20,7 @@
 
 After round 1 most corrections were about the wrong owner. The team made a lasting rule: whoever speaks the promise owns it until someone else accepts it.
 
-**The decision.** The check finds nothing after round 3. After round 2 it refused, because 12 percent was above the limit. The founder raises tasks 1 to 3 to L1 and no others. Dana Reed ends the Friday spreadsheet once the new list has been trusted for a full round.
+**The decision.** The check finds nothing after round 3. After round 2 it refused, because 12 percent was above the limit. In round 3 the customer was first to notice only 1 of 20 late promises, 5 percent instead of 15. All four corrections came from task 1, so it stays at L0. The founder raises tasks 2 and 3 to L1 and no others. After one more full round, Dana Reed ends the Friday spreadsheet on the day the founder sets.
 
 ## The file
 
@@ -29,7 +29,7 @@ After round 1 most corrections were about the wrong owner. The team made a lasti
   "self_check": {"owner": [2, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2], "doer": [1, 2, 1, 0, 2, 1, 0, 0, 1, 1, 1, 1]},
   "workflow": {"name": "Daily list of promises due or late", "class": "INTERNAL_LOW", "never_list_checked_by": "Founder",
     "often": true, "written_rules": true, "measurable": true, "easy_to_undo": true},
-  "starting_number": {"what": "late promises that the customer noticed first", "count": 6, "out_of": 40, "when": "November 2026", "source": "support inbox and task board"},
+  "starting_number": {"what": "late promises that the customer noticed first", "count": 6, "out_of": 40, "when": "November 2026", "source": "support inbox and task board", "better": "lower"},
   "tasks": [
     {"task": "1. Find promises in notes and on the board", "may_earn": "L2", "checked_by": "Dana Reed"},
     {"task": "2. Write each as one line with its source", "may_earn": "L2", "checked_by": "Dana Reed"},
@@ -41,10 +41,11 @@ After round 1 most corrections were about the wrong owner. The team made a lasti
   "shadow": {"success": ["no late promise missed", "at most 10 percent corrected"], "success_fixed": "2027-01-04", "starts": "2027-01-07",
     "running_now": 1, "most_at_once": 1, "old_way_retired_by": "Dana Reed", "smallest_round": 40, "highest_rate_percent": 10},
   "rounds": [
-    {"checked": 50, "corrected": 9, "reasons": [{"reason": "wrong owner", "kind": "lasting rule", "cases": 6}, {"reason": "date missed", "kind": "one case", "cases": 3}]},
-    {"checked": 50, "corrected": 6, "reasons": [{"reason": "date missed", "kind": "improvement", "cases": 4}, {"reason": "not a promise", "kind": "one case", "cases": 2}]},
-    {"checked": 50, "corrected": 4, "reasons": [{"reason": "not a promise", "kind": "one case", "cases": 4}]}
+    {"checked": 50, "corrected": 9, "success_held": [true, false], "reasons": [{"task": 3, "reason": "wrong owner", "kind": "lasting rule", "cases": 6}, {"task": 3, "reason": "date missed", "kind": "one case", "cases": 3}]},
+    {"checked": 50, "corrected": 6, "success_held": [true, false], "reasons": [{"task": 3, "reason": "date missed", "kind": "improvement", "cases": 4}, {"task": 1, "reason": "not a promise", "kind": "one case", "cases": 2}]},
+    {"checked": 50, "corrected": 4, "success_held": [true, true], "reasons": [{"task": 1, "reason": "not a promise", "kind": "one case", "cases": 4}]}
   ],
+  "number_now": {"count": 1, "out_of": 20, "when": "round 3"},
   "serious_errors_open": 0
 }
 ```

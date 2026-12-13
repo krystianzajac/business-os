@@ -24,30 +24,30 @@ For a business that starts with AI agents, or whose first attempt stalled. Not f
 
 ## Steps
 
-1. [person] **Check yourself.** The owner and the person who does the daily work answer the twelve questions below, apart from each other, for how things are today. 0 is no, 1 is partly, 2 is yes. Write the answers in a file on the owner's own computer. Nothing is uploaded; if you show the file to an AI assistant, its provider sees it.
+1. [person] **Check yourself.** The owner and the person who does the daily work answer the twelve questions below, apart from each other, for how things are today. 0 is no, 1 is partly, 2 is yes. Copy [BLANK.json](BLANK.json) to the owner's own computer and fill in the answers, or tell them to the agent, which fills it in. Nothing is uploaded; what an AI assistant reads, its provider sees. **Working alone?** Ask someone who sees your work, such as an adviser, to be the second person. You then check every case yourself, so raise no task above L1, where you still approve each action.
 2. [agent] Run `python3 check_first_workflow.py self-check FILE.json`. It needs no network. It names the two weakest areas and every question on which the two people disagree. Talk about the disagreements before the scores.
-3. [agent, person decides] **Pick a single workflow.** A whole department is too big. The table suggests one for each area. It must be done often, follow written rules, be measurable and be easy to undo. The owner checks it against the list of what never to start with.
+3. [agent, person decides] **Pick a single workflow.** A whole department is too big. The table suggests one for each area. It must be done daily or weekly, follow written rules, be measurable and be easy to undo. The owner checks it against the list of what never to start with.
 4. [agent] **Write down one starting number** from existing records: what was counted, out of how many, when, and the source. No number, no start.
 5. [agent, person decides] **Split it: at least 5 tasks, at most 8.** Give each the highest level it may earn and a named person who checks it. This takes longer than expected; do it with the person who does the work.
 6. [person] **Fix the rules before the run:** what counts as success, the highest correction rate, the smallest number of cases per round, how many workflows may run in shadow at once (one is a good start), and who retires the old way. Run `check_first_workflow.py plan FILE.json`.
-7. [agent] **Run in shadow.** The old way stays in charge. A person checks every case in the round and records each correction with its reason. Nothing the agent makes has an effect outside.
-8. [agent] After each round run `check_first_workflow.py raise FILE.json`. A refusal means: stay at this level, find the cause and run another round.
-9. [person] **Decide:** stay, stop, or raise named tasks by one level, through the playbook's own approval. When the new way is trusted, the named person ends the old way on a set day, and it is not left running beside it.
+7. [agent] **Run in shadow.** The old way stays in charge. A person checks every case in the round, records each correction with its task and reason, and writes down for each success condition whether it held. Nothing the agent makes has an effect outside.
+8. [agent] Count the starting number again, in the same way. After each round run `check_first_workflow.py raise FILE.json`. A refusal means: stay at this level, find the cause and run another round.
+9. [person] **Decide:** stay, stop, or raise named tasks by one level, through the playbook's own approval. Look at two things first: is the starting number better, and which tasks did the corrections come from? A task that still needs correcting stays where it is. After one more full round at the new level, the named person ends the old way on the day the owner sets. It is not left running beside the new one.
 
 ## The twelve questions
 
 | Area | Questions | Playbook to start with | A first workflow to consider |
 |---|---|---|---|
-| Direction | 1. Would two people here name the same main goal for this quarter? 2. Does each kind of decision have one person who makes it? | Executive management | Weekly list of open decisions |
-| Written work | 3. Could a newcomer do your most frequent job from a written page? 4. When the job changes, is the page changed within a week? | Quality management | Compare one procedure with what was really done |
-| Records | 5. Is there one customer list that everyone trusts? 6. Do last month's figures match the bank without repairs? | Finance | List payments without a receipt |
+| Direction | 1. Would two people here name the same main goal for this quarter? 2. Does each kind of decision have one person who makes it? | Executive management | Daily list of decisions that wait for someone |
+| Written work | 3. Could a newcomer do your most frequent job from a written page? 4. When the job changes, is the page changed within a week? | Quality management | Weekly comparison of one procedure with what was really done |
+| Records | 5. Is there one customer list that everyone trusts? 6. Do last month's figures match the bank without repairs? | Finance | Weekly list of payments without a receipt |
 | Promises | 7. Is every promise to a customer written down with an owner and a date? 8. Do you know that something is late before the customer does? | Project management | Daily list of promises due or late |
-| Access | 9. Can you say today who can open each system? 10. Was a backup restored as a test in the last six months? | IT and cybersecurity | Monthly list of accounts without an owner |
-| Checks | 11. Does someone other than the author check work before it leaves? 12. After the same mistake twice, does something change? | Customer experience | Group incoming questions by subject |
+| Access | 9. Can you say today who can open each system? 10. Was a backup restored as a test in the last six months? | IT and cybersecurity | Weekly list of accounts without an owner |
+| Checks | 11. Does someone other than the author check work before it leaves? 12. After the same mistake twice, does something change? | Customer experience | Daily grouping of incoming questions by subject |
 
 ## Never start with
 
-Anything that our [common architecture](../../core/v0.2-candidate/COMMON_ARCHITECTURE.md) calls CONSEQUENTIAL or PROHIBITED. In plain words: moving money, prices or credit; hiring, pay or dismissal; contracts, tax or legal filings; safety or health; sensitive personal data; changes to access or security; deleting what cannot be restored. A first workflow is INTERNAL_LOW or ROUTINE_BOUNDED. Unsure means no.
+Anything that our [common architecture](../../core/v0.2-candidate/COMMON_ARCHITECTURE.md) calls CONSEQUENTIAL or PROHIBITED. In plain words: moving money, prices or credit; hiring, pay or dismissal; contracts, tax or legal filings; safety or health; sensitive personal data; changes to access or security; deleting what cannot be restored. A first workflow is INTERNAL_LOW (only your own team sees it, and a mistake costs minutes) or ROUTINE_BOUNDED (the same small action each time, inside fixed limits). Unsure means no.
 
 ## Levels and corrections
 
@@ -58,7 +58,7 @@ Anything that our [common architecture](../../core/v0.2-candidate/COMMON_ARCHITE
 | L2 | Repeat it inside written limits |
 | L3 | Do new work inside a delegated scope. Rarely right for a first workflow |
 
-Every task starts at L0. **Correction rate** = cases a person changed / cases a person checked. Each correction gets a reason, and is one of the three kinds in the common architecture, section 6: feedback on one case, a lasting rule, or a proposed improvement. Autonomy may not go up while the latest rate is higher than the one before, one of the last two rounds has too few cases, a correction has no reason, or a serious error is open. A passing check is never permission.
+Every task starts at L0. **Correction rate** = cases a person changed / cases a person checked. Each correction gets a reason, and is one of the three kinds in the common architecture, section 6: feedback on one case, a lasting rule, or a proposed improvement. Autonomy may not go up while the latest rate is higher than the one before, one of the last two rounds has too few cases, a correction has no task or reason, a success condition failed in the latest round, the starting number is worse or not counted again, or a serious error is open. A passing check is never permission.
 
 **Going down needs no meeting.** If the latest rate is above the limit or a serious error is open, every raised task goes down one level at once. Only a person raises it again.
 
@@ -116,7 +116,7 @@ Keep stopped workflows and the reasons for corrections: they are the best instru
 
 ## Acceptance evidence
 
-The [worked example](examples/PROMISES_LIST.md) passes all three checks, and each broken copy in the tests is refused. The script checks form and arithmetic. It cannot tell whether the cases were really checked.
+The [worked example](examples/PROMISES_LIST.md) passes all three checks, and each broken copy in the tests is refused. The script checks form and arithmetic. It cannot tell whether the cases were really checked or a condition really held: a person confirms that.
 
 ## Evidence level
 

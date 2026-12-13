@@ -75,7 +75,8 @@ class Check(unittest.TestCase):
     def test_an_unsafe_first_workflow_is_refused(self):
         for risk in ("CONSEQUENTIAL", "PROHIBITED", "NEW_OR_CHANGED", ""):
             self.refused("a first workflow is INTERNAL_LOW or ROUTINE_BOUNDED", "plan", (("workflow", "class"), risk))
-        self.refused("nobody checked the workflow", "plan", (("workflow", "never_list_checked_by"), " "))
+        for name in (" ", "AI assistant"):
+            self.refused("no named person checked", "plan", (("workflow", "never_list_checked_by"), name))
         for need in ("often", "written_rules", "measurable", "easy_to_undo"):
             self.refused("'%s' is not true" % need.replace("_", " "), "plan", (("workflow", need), False))
 
@@ -101,11 +102,12 @@ class Check(unittest.TestCase):
         for nothing in ([], [" "]):
             self.refused("say what counts as success", "plan", (("shadow", "success"), nothing))
         self.refused("2 workflows run in shadow, and the limit is 1", "plan", (("shadow", "running_now"), 2))
-        self.refused("retire the old way", "plan", (("shadow", "old_way_retired_by"), ""))
+        for name in ("", "the agent"):
+            self.refused("retire the old way", "plan", (("shadow", "old_way_retired_by"), name))
         self.refused("below 100 percent", "plan", (("shadow", "highest_rate_percent"), 100))
 
     def test_autonomy_stays_while_the_rate_rises_or_the_sample_is_small(self):
-        self.refused("the correction rate rose", "raise", (("rounds", 1), DATA["rounds"][2]), (("rounds", 2), {"checked": 50, "corrected": 5, "reasons": [{"reason": "date missed", "kind": "one case", "cases": 5}]}))
+        self.refused("the correction rate rose", "raise", (("rounds", 1), DATA["rounds"][2]), (("rounds", 2), {"checked": 50, "corrected": 5, "success_held": [True, True], "reasons": [{"task": 3, "reason": "date missed", "kind": "one case", "cases": 5}]}))
         self.refused("round 3: 39 cases are too few", "raise", (("rounds", 2, "checked"), 39))
         self.refused("round 2: 39 cases are too few", "raise", (("rounds", 1, "checked"), 39))
         self.passes("raise", (("rounds", 0, "checked"), 39))     # an early small round does not block for ever
@@ -119,6 +121,35 @@ class Check(unittest.TestCase):
         self.refused("a serious error is open: every raised task goes down one level now", "raise", (("serious_errors_open",), 1))
         self.passes("raise", (("shadow", "highest_rate_percent"), 8))
         self.assertIn("Only a person raises it again.", RECIPE)
+
+    def test_success_is_recorded_and_has_to_hold(self):
+        self.refused("a success condition failed in the latest round: no late promise missed", "raise", (("rounds", 2, "success_held", 0), False))
+        for held in ([], [True], [True, "yes"]):
+            self.refused("say for each success condition", "raise", (("rounds", 2, "success_held"), held))
+
+    def test_the_starting_number_is_counted_again(self):
+        self.assertIn("Starting number: 15.0 percent, now 5.0 percent", self.passes("raise"))
+        for again in ({}, {"count": 1, "out_of": 20, "when": ""}, {"count": 21, "out_of": 20, "when": "round 3"}):
+            self.refused("count the starting number again", "raise", (("number_now",), again))
+        self.refused("worse than before", "raise", (("number_now", "count"), 4))
+        self.passes("raise", (("number_now", "count"), 3))
+        self.refused("worse than before", "raise", (("starting_number", "better"), "higher"))
+        self.refused("lower or a higher", "plan", (("starting_number", "better"), ""))
+
+    def test_each_correction_names_its_task(self):
+        self.assertIn("Corrections in the latest round: task 1: 4\n", self.passes("raise"))
+        for task in (0, 7, "1"):
+            self.refused("needs the number of its task", "raise", (("rounds", 2, "reasons", 0, "task"), task))
+
+    def test_a_newcomer_can_start_from_the_blank_file(self):
+        blank = json.loads((FOLDER / "BLANK.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(blank), set(DATA))
+        code, out = self.run_it("self-check", blank)
+        self.assertEqual((code, "all twelve questions" in out), (1, True), out)
+        self.assertEqual(self.run_it("plan", blank)[0], 1)
+        self.assertEqual(self.run_it("raise", blank)[0], 1)
+        self.assertEqual(self.run_it("self-check", {**blank, "self_check": DATA["self_check"]})[0], 0)
+        self.assertIn("'self_check' is missing. Start from a copy of BLANK.json", self.run_it("self-check", {"answers": []})[1])
 
     def test_every_correction_has_a_reason_and_a_kind(self):
         for field, value in (("reason", ""), ("kind", "other"), ("cases", 3)):

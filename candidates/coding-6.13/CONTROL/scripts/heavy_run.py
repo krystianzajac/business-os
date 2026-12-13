@@ -328,6 +328,8 @@ class Store:
                     os.unlink(name, dir_fd=self.queue)
                 except BlockingIOError:
                     live.append(name)
+                except FileNotFoundError:
+                    pass                                # its job ended between the open and the lock, and took it away
                 finally:
                     os.close(fd)
         finally:

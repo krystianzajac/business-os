@@ -63,7 +63,7 @@ Coding does not fill these and makes no claim that they are closed.
 | FB-16 | Release-note checkers fail on nothing | TESTING_AND_REVIEW.md, S4 | An empty folder fails |
 | FB-17 | Elevated mode names only mechanisms that exist | OPERATIONS_ADDITIONS.md, Elevated mode: mechanisms that exist | Each mechanism links the provider's page; with none, the mode is refused for that scope |
 | FB-18 | Small shell and platform traps | OPERATIONS_ADDITIONS.md, Small traps | Test: the time limit example ends a long command |
-| FB-19 | The lead never idles; feedback is work; reviews are asked for; claims cite a row | OPERATIONS_ADDITIONS.md, A lead that keeps moving | The five checklist lines at each routine check |
+| FB-19 | The lead never idles; feedback is work; reviews are asked for; claims cite a row; a question to many reaches each | OPERATIONS_ADDITIONS.md, A lead that keeps moving | The six checklist lines at each routine check |
 | FB-20 | Filters do not hide a new alert | OPERATIONS_ADDITIONS.md, Watchers that do not hide alerts | Test: a new alert on the same line arrives at once |
 | FB-21 | At the review cap, remove or shrink first | README.md, two review rounds, then an exit | The round 2 record says whether removal was possible |
 | FB-23 | A second model family reviews the riskiest changes | TESTING_AND_REVIEW.md, R6 | The review record names both, or the accepted gap |

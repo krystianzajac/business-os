@@ -56,7 +56,7 @@ class AgentTeamsV06(unittest.TestCase):
         for words in ("Every ask to the owner is a card", "Each turn ends with the answer",
                       "No local path or localhost sent to a remote owner", "checked by a separate scheduled check",
                       "started the next unblocked item within one routine check", "live request of the right kind",
-                      "what did not run says NOT CHECKED", "No review thread resolved with a question open",
+                      "what did not run says NOT CHECKED", "a sign of delivery per recipient", "No review thread resolved with a question open",
                       "no approval was taken from dictated words", "the smallest that would do"):
             self.assertIn(words, checklist)
 

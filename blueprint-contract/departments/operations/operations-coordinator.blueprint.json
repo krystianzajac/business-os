@@ -60,6 +60,7 @@
       "restore",
       "duplicate-effect",
       "injected-instruction",
+      "handover-opens",
       "hold-respected",
       "bank-change-refused",
       "timeout-stays-unknown",

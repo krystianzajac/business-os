@@ -226,13 +226,17 @@ class TagBuild(Copy):
         self.git("add", "-A")
         self.git("commit", "-q", "--allow-empty", "-m", "c")
 
-    def tagged(self, name="NOTICE.md", add="", *extra):
-        """Add text to one package file, pin it as a release pull request would, commit, and build as the tag workflow does."""
+    def tagged(self, name="NOTICE.md", add="", *extra, then=()):
+        """Add text to one package file, pin it as a release pull request would, commit, tag, run one more git command if
+        asked, and build as the tag workflow does."""
         f = self.base / name
         keep = f.read_text(encoding="utf-8")
         f.write_text(f"{keep}\n{add}\n", encoding="utf-8")
         self.repin()
         self.commit()
+        self.git("tag", "-f", f"operations-v{self.version}")
+        if then:
+            self.git(*then)
         shutil.rmtree(self.out, ignore_errors=True)
         result = run(package_release.main, ["operations", "--root", str(self.root), "--out", str(self.out), "--commit", self.git("rev-parse", "HEAD"),
                                             *(extra or ("--expect-version", self.version))])
@@ -284,6 +288,23 @@ class TagBuild(Copy):
             f"{self.SITE}/blob/old-v1.0.0/README.md,", f"{self.SITE}/releases/tag/{own}", f"{self.SITE}/releases/tag/old-v1.0.0", self.SITE + ".",
             "[a](ROUTES.md#x)", "[a](../../README.md)", "[a](#here)", "[a](https://example.com/none.md)", "[a](mailto:x)")))
         self.assertEqual(code, 0, out)
+
+    def test_a_release_link_needs_a_tag_of_that_name(self):
+        for ref in ("main", "HEAD", self.git("rev-parse", "HEAD")):
+            with self.subTest(ref=ref):
+                self.refused("does not resolve", add=f"{self.SITE}/releases/tag/{ref}")
+
+    def test_the_own_release_tag_must_be_at_the_built_commit(self):
+        own = f"operations-v{self.version}"
+        for link in (f"{self.SITE}/releases/tag/{own}", f"{self.SITE}/blob/{own}/README.md"):
+            for state, change in (("at another commit", ("tag", "-f", own, "old-v1.0.0^{commit}")), ("missing", ("tag", "-d", own))):
+                with self.subTest(link=link, state=state):
+                    code, out = self.tagged("NOTICE.md", link, then=change)
+                    self.assertEqual(code, 1, f"{state} was accepted: {out}")
+                    self.assertIn("does not resolve", out)
+        code, out = self.tagged("NOTICE.md", f"{self.SITE}/releases/tag/{own}", "--dry-run", then=("tag", "-d", own))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("does not resolve", out, "before the release the tag does not exist yet")
 
     def test_a_file_on_disk_that_is_not_in_the_commit_does_not_count(self):
         (self.root / ".git" / "info" / "exclude").write_text("LOCAL.md\n", encoding="utf-8")

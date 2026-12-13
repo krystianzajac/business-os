@@ -158,10 +158,11 @@ def in_commit(root: Path, ref: str, path: str) -> bool:
     return subprocess.run(["git", "-C", str(root), "cat-file", "-e", spec], capture_output=True).returncode == 0
 
 
-def check_tag_build(root: Path, pkg: dict, repository: str, commit: str) -> list[str]:
+def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged: bool) -> list[str]:
     """A package built from a release tag says nothing that was true only before the release, in any file but its change
-    log, and each repository link in START_HERE.md and NOTICE.md resolves at the tagged commit. Links to main and to the
-    release's own tag are read at that commit. Anchors, issues, pull requests and other sites are not checked."""
+    log, and each repository link in START_HERE.md and NOTICE.md resolves at the tagged commit. Links to main are
+    read at that commit. A release link needs a tag of that name; a branch or commit does not count. The release's own
+    tag must be at that commit. Only a build that is not from a tag (tagged=False) may lack it. Anchors, issues, pull requests and other sites are not checked."""
     if pkg.get("published") is True:
         return []
     base, errs = root / pkg["path"], []
@@ -177,14 +178,23 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str) -> list
     file_link = re.compile(rf"(?:https://github\.com/{slug}/(?:blob|tree|raw)|https://raw\.githubusercontent\.com/{slug})/({URL_PART}+)(?:/({URL_PART}(?:{URL_PART}|/)*))?")
     tag_link = re.compile(rf"https://github\.com/{slug}/releases/tag/({URL_PART}+)")
 
+    def own_tag_fits() -> bool:
+        at = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"refs/tags/{own}^{{commit}}"], capture_output=True, text=True)
+        return at.stdout.strip() == commit if at.returncode == 0 else not tagged
+
     def resolves(ref: str, path: str) -> bool:
-        return in_commit(root, commit if ref in ("main", "HEAD", own) else ref, path)
+        if ref == own:
+            return own_tag_fits() and in_commit(root, commit, path)
+        return in_commit(root, commit if ref in ("main", "HEAD") else ref, path)
+
+    def released(tag: str) -> bool:
+        return own_tag_fits() if tag == own else in_commit(root, f"refs/tags/{tag}", "")
     for name in ("START_HERE.md", "NOTICE.md"):
         if not (base / name).is_file():
             continue
         text = (base / name).read_text(encoding="utf-8")
         bad = [m.group(0) for m in file_link.finditer(text) if not resolves(m.group(1), unquote(m.group(2) or "").rstrip("/.,;:"))]
-        bad += [m.group(0) for m in tag_link.finditer(text) if not resolves(m.group(1).rstrip(".,;:"), "")]
+        bad += [m.group(0) for m in tag_link.finditer(text) if not released(m.group(1).rstrip(".,;:"))]
         for target in (next(filter(None, m.groups())) for m in LOCAL_LINK.finditer(text)):
             if re.match(r"[a-z][a-z0-9+.-]*:|#", target, re.I):
                 continue
@@ -349,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
     if not errs and pkg.get("status") != "candidate":
         errs = check_release_text(root, pkg)
         if not errs:
-            stale = check_tag_build(root, pkg, repository, args.commit)
+            stale = check_tag_build(root, pkg, repository, args.commit, args.expect_version is not None)
             if args.expect_version is not None:
                 errs = stale
             else:

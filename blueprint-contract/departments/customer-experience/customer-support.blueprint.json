@@ -26,6 +26,7 @@
       "default": "deny",
       "allow": [
         "cases.read",
+        "cases.search",
         "device-status.read",
         "documents.read",
         "entitlements.read",

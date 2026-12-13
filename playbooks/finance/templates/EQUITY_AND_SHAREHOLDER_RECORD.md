@@ -35,17 +35,19 @@ Do not use it:
 
 ### 1. Share event checklist
 
-| ID | Step | Owner | Evidence |
-|---|---|---|---|
-| V1 | What is happening, for whom, how many, class, price | Finance owner | Term sheet or request |
-| V2 | Authority: articles, existing limits, rights of existing holders to buy first, consents needed | Legal | Written note |
-| V3 | Tax scheme check before any money or shares move (section 3) | Qualified adviser | Written advice |
-| V4 | Board and shareholder approvals signed | Legal; directors | Resolutions |
-| V5 | Money received and cleared before shares are issued, unless counsel says otherwise | Finance | Bank line |
-| V6 | Register updated | Legal | Extract |
-| V7 | Official filing made by the authorised human within the legal deadline | Legal | Receipt |
-| V8 | Certificate issued within the legal deadline: number, holder, class, amount, signatures; old certificates cancelled | Legal | Certificate log |
-| V9 | Cap table, ledger and data room updated; a second person agrees all three to the register | Finance; reviewer | Nil difference |
+First decide, for this event, which steps apply. Legal or the qualified adviser decides, and the source is written down. A blank means the step applies and is not done.
+
+| ID | Step | Applies to this event? Yes or no, decided by, source and date | Owner | Evidence, for each step that applies |
+|---|---|---|---|---|
+| V1 | What is happening, for whom, how many, class, price, and whether payment is in money or something else | Always | Finance owner | Term sheet or request |
+| V2 | Authority: articles, existing limits, rights of existing holders to buy first, and exactly which approvals and consents this event needs | Always | Legal | Written note naming each approval |
+| V3 | Tax scheme check before any money or shares move (section 3) | | Qualified adviser | Written advice |
+| V4 | Every approval and consent that V2 named is signed: board, shareholders or others | | Legal; the approvers | Each signed resolution or consent |
+| V5 | What is paid for the shares has been received before they are issued: cleared money, or for anything else the evidence counsel names | | Finance; counsel if not money | Bank line, or counsel's written confirmation |
+| V6 | Register updated | | Legal | Extract |
+| V7 | Official filing made by the authorised human within the legal deadline | | Legal | Receipt |
+| V8 | Certificate issued within the legal deadline: number, holder, class, amount, signatures; old certificates cancelled | | Legal | Certificate log |
+| V9 | Cap table, ledger and data room updated; a second person agrees all three to the register | Always | Finance; reviewer | Nil difference |
 
 ### 2. Option register
 
@@ -97,7 +99,7 @@ A planned event that touches a condition stops until the adviser has answered.
 
 1. **Agree the starting point.** Compare register, certificates, filings, option records and cap table. Fix differences before any new event.
 2. **Prepare.** Draft the checklist, documents list and cap table effect for the event.
-3. **If prerequisites are missing.** If any of these is missing (the current register, the plan rules, a signed approval, the adviser's tax answer, or cleared money), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. Until each is in place the shares are not issued, and the cap table shows the event as proposed.
+3. **If prerequisites are missing.** If any of these is missing (the current register, the decision on which steps apply, or the evidence for a step that does, such as plan rules, a signed approval, the adviser's tax answer or cleared money), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. Until every step that applies before issue has its evidence, the shares are not issued, and the cap table shows the event as proposed.
 4. **Hand over.** Legal and authorised humans approve, sign, issue and file.
 5. **Read back.** Check the public filing and the register, then close V9.
 6. **Watch.** Put vesting, expiry, scheme and filing dates on the calendar.
@@ -114,6 +116,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 - [ ] Register, certificates, filings and cap table agree, or each difference has an owner.
 - [ ] Proposed and completed events are shown separately.
+- [ ] Each step of each event says whether it applies, who decided and from what source.
 - [ ] Each scheme condition has an official source, an end date and a check this quarter.
 - [ ] Each option grant shows its approval, valuation, vesting and last exercise date.
 - [ ] The newsletter has labelled figures and no offer.
@@ -121,6 +124,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Adoption gates (before the output is used or published)
 
+- [ ] Legal confirmed which approvals the event needs, and that each step marked "no" truly does not apply.
 - [ ] Legal confirmed authority, filings and certificates.
 - [ ] A qualified adviser confirmed the tax points before the event.
 - [ ] A second person agreed the cap table to the register.

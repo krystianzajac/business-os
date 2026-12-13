@@ -34,6 +34,8 @@ Event-driven: respond to approved triggers (replies, customer events, budget/hea
 
 Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
 
+This is the review under "Weekly improvement / change control" in OPERATIONS/QUALITY_AND_LEARNING.md, not a second one. Until the shared rule and recipe are approved, hold that review as it is written. Once they are approved, it follows them.
+
 - **Failure signals:** claims published without a live approval; contact with somebody who had opted out; spend above its approved limit; replies and hand-offs left without an owner; work reported done without a read-back.
 - **Metric:** items published in the agreed window that were corrected or withdrawn, out of all items published in that window.
 

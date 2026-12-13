@@ -53,6 +53,12 @@ class Methods(unittest.TestCase):
         self.assertIn("An owner's request for sample copy does not replace that approval.", text)
         self.assertNotIn("reply 'no'", text)
 
+    def test_the_weekly_retro_waits_for_approval_and_is_no_second_review(self):
+        text = (FOLDER.parent / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").split("\n## Weekly self-improvement retro\n")[1].split("\n## ")[0]
+        for words in ("This duty starts when they are approved", "not a second one", "hold that review as it is written", "**Failure signals:**", "**Metric:**"):
+            self.assertIn(words, text)
+        self.assertNotRegex(text, r"\]\(|[0-9a-f]{64}")
+
 
 if __name__ == "__main__":
     unittest.main()

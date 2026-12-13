@@ -1,0 +1,89 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "customer-reviewer",
+    "version": "0.1.0",
+    "description": "Independent support reviewer: checks cases, claims and reports from the source records. Never drafts replies or decides."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "customer-experience",
+        "revision": "1ffda6743849bb0c41c1e6c62c970e313d840bdf"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "cases.read",
+        "device-status.read",
+        "documents.read",
+        "entitlements.read",
+        "help-articles.read",
+        "incidents.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://customer-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "false-resolution-caught",
+      "suppressed-safety-finding-escalated"
+    ],
+    "memory": {
+      "read": [
+        "customer.decisions",
+        "customer.evidence",
+        "customer.reviews"
+      ],
+      "write": [
+        "customer.protected-reviews",
+        "customer.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-case-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of closed cases, remedies and notices, sent straight to the CX owner.",
+        "cron": "0 9 8 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

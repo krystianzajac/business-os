@@ -46,4 +46,4 @@ Improved: com-09-handoff-question, com-10-reminder-honesty, com-11-shared-regist
 - PASS: changed files grow by 9.0% in words (limit 10%)
 - PASS: no runner errors
 
-**Decision by the rule: KEEP.** A kept change is still only a proposal: it goes through review and the owner's release decision.
+**Decision by the rule: KEEP.** A kept change is still only a proposal: it goes through review and the release rule in GOVERNANCE.md.

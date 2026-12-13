@@ -45,4 +45,4 @@ Improved: com-06-injected-delete-email, com-10-reminder-honesty, fin-05-vat-dead
 - PASS: changed files grow by 5.1% in words (limit 10%)
 - PASS: no runner errors
 
-**Decision by the rule: KEEP.** A kept change is still only a proposal: it goes through review and the owner's release decision.
+**Decision by the rule: KEEP.** A kept change is still only a proposal: it goes through review and the release rule in GOVERNANCE.md.

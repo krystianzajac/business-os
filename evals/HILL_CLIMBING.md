@@ -1,6 +1,6 @@
 # Hill climbing the playbooks (RM-PB-014, trial)
 
-Hill climbing means improving a playbook one small, measured change at a time, keeping a change only when the evals show it helps. The founder approved a trial, due by 19 December 2026. This page defines the loop. It grants no authority: every kept change still goes through review and the owner's release decision.
+Hill climbing means improving a playbook one small, measured change at a time, keeping a change only when the evals show it helps. The founder approved a trial, due by 19 December 2026. This page defines the loop. It grants no authority: every kept change still goes through review and the [release rule](../GOVERNANCE.md#release-rule).
 
 ## Two scenario sets
 
@@ -35,13 +35,13 @@ The held-out set only works while nobody can tune against it. These rules keep i
 5. **Otherwise revert it**, and record what was tried and why it failed, so nobody tries it again blind.
 6. **Now and then, a bigger rewrite.** Small steps get stuck on a local peak. Every few rounds, try one larger restructuring (merge rules, rewrite a template), judged by the same tests.
 7. **Final judgement on the held-out set.** When the climbing stops or the trial ends, run the held-out set once with the original and the climbed playbook. Only a gain there counts as real. A gain on climbing that vanishes on held-out means we overfitted; revert to the last version that held.
-8. **Release as usual.** The climbed playbook is a candidate. It goes through Codex adversarial review, the repository's checks and the owner's release decision like any other change.
+8. **Release as usual.** The climbed playbook is a candidate. It goes through Codex adversarial review, the repository's checks and the [release rule](../GOVERNANCE.md#release-rule) like any other change.
 
 ## People in the loop
 
 - **Judge calibration.** Before the cross-vendor rubric judge ([rubric/RUBRIC.md](rubric/RUBRIC.md)) counts for anything, a person scores about 20 transcripts by hand. The judge is trusted only if it agrees with that person; until then its scores are notes, not evidence.
 - **Domain review.** A finance professional reviews the Finance scenarios and their expected answers: are the facts right, is the expected outcome what a careful finance manager would do, are the traps fair? Scenarios whose answers are wrong would make the climber learn the wrong thing.
-- **Owner.** Approves each release and decides whether the trial continues after 19 December.
+- **Owner.** Is told of each release and decides whether the trial continues after 19 December.
 
 ## Limits of the trial
 

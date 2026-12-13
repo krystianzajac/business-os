@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = ROOT / "playbooks" / "coding-candidate-6.12" / "README.md"
+README = ROOT / "candidates" / "coding-6.12" / "README.md"
 RELEASED = ROOT / "playbooks" / "coding"
 
 BRIEF = "`TEMPLATES/TASK_CARD.md`, the agent brief, and `AGENTS/lead.md`, "

@@ -1,4 +1,4 @@
-"""Checks the Coding v6.12 candidate's "Using GitHub" page (playbooks/coding-candidate-6.12/GITHUB.md).
+"""Checks the Coding v6.12 candidate's "Using GitHub" page (candidates/coding-6.12/GITHUB.md).
 
 The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
 every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part has
@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CANDIDATE = ROOT / "playbooks" / "coding-candidate-6.12"
+CANDIDATE = ROOT / "candidates" / "coding-6.12"
 PAGE = CANDIDATE / "GITHUB.md"
 FENCE = re.compile(r"^```yaml\n(.*?)^```$", re.M | re.S)
 RULE = re.compile(r"^### Rule (\d+)\. ", re.M)

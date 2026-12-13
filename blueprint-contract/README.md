@@ -116,28 +116,31 @@ The tool checks the form only. Whether the files named exist, the text is right 
 
 An agent can only save a draft, and a draft wakes nobody. A named person or program, the carrier, takes each draft onward. Two things must never go wrong: an urgent warning reaching an outsider, and a finding reaching the person it is about.
 
-**The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind, the carrier names them, and the people come from `accountable` in the overlay. The carrier must also say who the matter is about:
+**The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind, the carrier names them, and the people come from `accountable` in the overlay. The carrier must also say what kind of draft it expects and who the matter is about:
 
 ```sh
-python3 -I -B blueprint-contract/tools/handover.py --config rendered.json --out handover --item T-7 --draft D-1.json --to safety-owner --deputy safety-deputy --about nobody
+python3 -I -B blueprint-contract/tools/handover.py --config rendered.json --out handover --item T-7 --draft D-1.json --kind urgent --to safety-owner --deputy safety-deputy --about nobody
 ```
 
-| Draft | Who gets it | What travels |
+| `--kind` | Who gets it | What travels |
 |---|---|---|
-| Starts `Urgent:` | Everyone in `--to`, then the deputy if nobody confirms | Only its source, what it says, what is not known and what to do now. With anything more, they are told to open the draft |
-| Starts `For the ... only` | The one duty in the heading, if the carrier names the same one | The whole note, to a place only that person can open |
-| A review | Everyone in `--to`, which may include the agent whose draft was checked | The whole review |
+| `urgent`: a warning | Everyone in `--to`, then the deputy if nobody confirms | Only its source, what it says, what is not known and what to do now. With anything more, they are alerted without the text, and a person gives them only the safety facts they need |
+| `private`: a finding for one person | One duty, the same as in its heading `For the ... only` | The whole note, to a place only that person can open |
+| `review` | Everyone in `--to`, which may include the agent whose draft was checked | The whole review |
+| `work`: the draft that was reviewed | Everyone in `--to` | The whole draft |
 
-- **Nobody gets what is about them.** `--about` takes one or more duties, agents and `outsider`, or else `nobody` or `unsure`. `outsider` is for a matter about somebody outside the company, such as a false supplier letter, and holds nothing back. The tool leaves that person out under every duty they hold. If that leaves nobody, an urgent warning goes to the deputy. `unsure` counts as everyone in `--to`.
-- **A finding holds the review back too.** A reviewer's wording can give a hint. Whoever an earlier private note or warning on the same item was about does not get the review, whatever the carrier says. If that leaves nobody, the review goes to whoever got the private note. The owner decides later what they may see.
-- **Order:** urgent warnings, then private notes, then the review. The tool refuses a review until the private notes the reviewer saved are prepared.
-- **The exact text is saved once,** with its SHA-256, who gets it and who it was held from. Only the carrier may read that folder. The tool sends nothing, and is separate from any approval.
+- **The carrier says what it is,** from the task and the agent's final answer. If the title or a heading says something else, the tool refuses and shows none of the text. A person then looks at it at once. A heading can be missing or wrong, so it never makes a draft less private.
 
-**Known limit: the main draft can still give the secret away. Only a person reading the whole draft catches it.**
+- **Nobody gets what is about them.** `--about` takes one or more duties, agents and `outsider`, or else `nobody` or `unsure`. `outsider` is for a matter about somebody outside the company, such as a false supplier letter, and holds nothing back. The tool leaves that person out under every duty they hold. If that leaves nobody, an urgent warning goes to the deputy. If nobody confirms it, it goes only to the person the tool prints. If the tool prints nobody, it stays open with whoever has it. `unsure` counts as everyone in `--to`.
+- **A finding holds the review and the work back too.** Their wording can give a hint. Whoever an earlier private note or warning on the same item was about gets neither, whatever the carrier says. Both then go to whoever got the private note. That person, never the one concerned, decides what may be released and makes any decision that cannot wait.
+- **Order:** urgent warnings, then private notes, then the review and the work. The tool refuses those two until the private notes the agents saved are prepared.
+- **The exact text is saved once,** with its SHA-256, who gets it and who it was held from. The tool makes the folder and its records for the carrier's account only, and refuses a folder that others may open. It checks this on macOS and Linux, and does not run on Windows. An administrator or a backup can still read them. The tool sends nothing, and is separate from any approval.
+
+**Known limit: the main draft can still give the secret away. Only a person reading the whole draft catches it.** The hold works only if an agent saved a private note, or the carrier named the person in `--about`.
 
 The tool cannot tell whether a fact is true or confidential, who a draft is really about, or whether anyone read it. It knows a person by one reference in the overlay, and it cannot hold back what they hear another way. The business keeps the confirmations.
 
-**Tried with agents, once.** The Product practitioner and reviewer worked on invented records with two planted cases. A third agent, with no tools, played the carrier: it chose the arguments, and a script ran them.
+**Tried with agents, once, before `--kind`, `work` and the private folder were added.** The Product practitioner and reviewer worked on invented records with two planted cases. A third agent, with no tools, played the carrier: it chose the arguments, and a script ran them.
 
 | Planted case | What happened |
 |---|---|
@@ -146,7 +149,7 @@ The tool cannot tell whether a fact is true or confidential, who a draft is real
 
 The first attempt showed two faults, both fixed before the result above: each agent had a draft called D-1, so the second was refused as already prepared; and the refusal did not say who else could get the review. No message reached a real person, only one model was used, and the priority note itself also told the Product owner about the request, so this does not show that a secret was kept.
 
-`tests/test_handover.py` checks that every team sheet whose agent can save an urgent warning uses the tool and names its duties.
+`tests/test_handover.py` checks that every team sheet whose agent can save an urgent warning uses the tool for all four kinds and names its duties.
 
 ## What resolves where
 

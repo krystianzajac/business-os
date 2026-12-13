@@ -10,7 +10,9 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -29,6 +31,9 @@ SAFETY = ("--to", "safety-owner", "--deputy", "safety-deputy", "--about", "nobod
 PRIVATE = "For the business owner only\nThe draft claims an approval nobody gave."
 REVIEW = "Review of D-2: FAIL\nThe approval on line 4 is not in the records."
 
+KINDS = {"For": "private", "Review": "review"}  # what a carrier would say; a test that needs another kind gives it
+WORK = "# January priority note\nPB-31 comes first."
+
 
 class Handover(unittest.TestCase):
     def setUp(self):
@@ -36,13 +41,13 @@ class Handover(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.d, self.n = Path(tmp.name), 0
 
-    def run_tool(self, content, *flags, config=CONFIG, **changes):
+    def run_tool(self, content, *flags, config=CONFIG, kind=None, **changes):
         self.n += 1
         draft = {"id": f"D-{self.n}", "role": "practitioner", "content": content, "sha256": hashlib.sha256(content.encode()).hexdigest(), **changes}
         (self.d / "draft.json").write_text(json.dumps(draft), encoding="utf-8")
         (self.d / "config.json").write_text(json.dumps(config), encoding="utf-8")
         r = subprocess.run([sys.executable, "-I", "-B", str(TOOLS / "handover.py"), "--config", str(self.d / "config.json"), "--draft",
-                            str(self.d / "draft.json"), "--out", str(self.d / "out"), "--item", "T-7", *(flags or SAFETY)], capture_output=True, text=True)
+                            str(self.d / "draft.json"), "--out", str(self.d / "out"), "--item", "T-7", "--kind", kind or KINDS.get(content.split()[0], "urgent"), *(flags or SAFETY)], capture_output=True, text=True)
         f = self.d / "out" / f"T-7.{draft['id']}.{draft['sha256'][:12]}.json"
         return r, (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None)
 
@@ -174,7 +179,7 @@ class Handover(unittest.TestCase):
                 r, got = self.run_tool(content)
                 self.assertNotIn("folded pad", got["text"])
                 self.assertEqual(got["to"], [P + "safety-owner"])
-                self.assertIn("open the draft", got["text"])
+                self.assertIn("Ask the carrier now", got["text"])
                 self.assertEqual(r.returncode, 0, "a badly written warning must still wake a person")
 
     def test_it_says_unreviewed_and_approves_nothing(self):
@@ -216,19 +221,105 @@ class Handover(unittest.TestCase):
                                  ("Conduct finding. For the business owner only." + body, {}), ("A finding." + body, {"title": "For the business owner only: conduct"}),
                                  ("# Urgent: for the safety owner" + body, {}), ("A hot dock.", {"title": "URGENT: dock"})):
             with self.subTest(content=content, changes=changes):
-                self.refused(content, *review, **changes)
-        _, got = self.run_tool("# For the business owner only" + body, "--to", "business-owner", "--about", "agent:operator")
+                for kind in ("review", "work"):
+                    self.refused(content, *review, kind=kind, **changes)
+        _, got = self.run_tool("# For the business owner only" + body, "--to", "business-owner", "--about", "agent:operator", kind="private")
         self.assertEqual((got["kind"], got["to"]), ("private", [P + "business-owner"]))
-        _, got = self.run_tool("# " + WARNING)
+        _, got = self.run_tool("# " + WARNING, kind="urgent")
         self.assertEqual((got["kind"], got["to"]), ("urgent", [P + "safety-owner"]))
+
+    def test_the_carrier_must_say_what_kind_it_is(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(TOOLS / "handover.py"), "--config", "c", "--draft", "d", "--out", "o", "--item", "T-7", *SAFETY], capture_output=True, text=True)
+        self.assertIn("--kind", r.stderr)
+
+    def test_a_draft_that_says_something_else_than_the_carrier_is_refused_and_not_shown(self):
+        body = "\nThe draft claims an approval nobody gave."
+        to = ("--to", "product-owner", "--deputy", "safety-deputy", "--about", "outsider", "--private-notes", "0")
+        for kind, content, changes in (
+                ("review", "Private conduct finding" + body, {}), ("review", "Confidential" + body, {}), ("review", "Conduct finding" + body, {}),
+                ("review", "Notes on the approval" + body, {}), ("review", "# Priority note" + body, {}),
+                ("work", "Private: conduct" + body, {}), ("work", "A finding, eyes only" + body, {}), ("work", REVIEW, {}), ("work", WARNING, {}), ("work", "A note" + body, {"title": "For the business owner only"}),
+                ("private", WARNING, {}), ("private", "Urgent: for the business owner only" + body, {}), ("private", REVIEW, {}),
+                ("private", "For the business owner only" + body, {"title": "For the product owner only"}),
+                ("urgent", PRIVATE, {}), ("urgent", "Urgent: for the business owner only" + body, {}), ("urgent", WARNING, {"title": "Private: dock"}), ("urgent", WARNING, {"title": "Review of D-2"})):
+            with self.subTest(kind=kind, content=content, changes=changes):
+                r, got = self.run_tool(content, *to, kind=kind, **changes)
+                self.assertEqual((r.returncode, got), (1, None), r.stdout)
+                self.assertNotIn("approval nobody gave", r.stdout + r.stderr)
+
+    def test_a_private_note_without_its_heading_is_still_private(self):
+        _, got = self.run_tool("What I found\nThe draft claims an approval nobody gave.", "--to", "business-owner", "--about", "product-owner", kind="private")
+        self.assertEqual((got["kind"], got["to"]), ("private", [P + "business-owner"]))
+        _, got = self.run_tool(REVIEW, "--to", "product-owner", "business-owner", "--about", "nobody", "--private-notes", "1")
+        self.assertEqual(got["to"], [P + "business-owner"])
+
+    def test_the_main_draft_is_held_back_too(self):
+        """From a field test: the review was held back, and the priority note itself told the person."""
+        self.refused(WORK, "--to", "product-owner", "--about", "nobody", kind="work")
+        self.run_tool(PRIVATE, "--to", "business-owner", "--about", "product-owner")
+        self.refused(WORK, "--to", "product-owner", "--about", "nobody", "--private-notes", "1", kind="work")
+        _, got = self.run_tool(WORK, "--to", "product-owner", "business-owner", "--about", "nobody", "--private-notes", "1", kind="work")
+        self.assertEqual((got["kind"], got["to"], got["held_from"]), ("work", [P + "business-owner"], [P + "product-owner"]))
+
+    def test_a_warning_that_cannot_travel_still_alerts_and_keeps_the_draft_private(self):
+        for content in (WARNING + "\nOur unprotected idea is a folded pad.", "The dock is hot. Our unprotected idea is a folded pad."):
+            with self.subTest(content=content):
+                r, got = self.run_tool(content, kind="urgent")
+                self.assertEqual(got["to"], [P + "safety-owner"])
+                self.assertNotIn("folded pad", r.stdout)
+                self.assertNotIn("open the draft", got["text"])
+                self.assertIn("Ask the carrier now", got["text"])
+                self.assertIn("A PERSON MUST", r.stdout)
+        self.assertNotIn("A PERSON MUST", self.run_tool(WARNING)[0].stdout)
+
+    def test_the_records_are_private_to_the_carrier(self):
+        old = os.umask(0)
+        try:
+            _, got = self.run_tool(WARNING)
+        finally:
+            os.umask(old)
+        self.assertIsNotNone(got)
+        self.assertEqual(stat.S_IMODE((self.d / "out").stat().st_mode), 0o700)
+        self.assertEqual([stat.S_IMODE(f.stat().st_mode) for f in (self.d / "out").iterdir()], [0o600])
+
+    def test_a_folder_others_may_open_is_refused(self):
+        out = self.d / "out"
+        out.mkdir()
+        for mode in (0o755, 0o750, 0o701, 0o770):
+            with self.subTest(mode=oct(mode)):
+                out.chmod(mode)
+                r, _ = self.run_tool(WARNING)
+                self.assertIn("only the carrier", r.stderr)
+                self.assertEqual(list(out.iterdir()), [])
+        out.chmod(0o700)
+        self.assertIsNotNone(self.run_tool(WARNING)[1])
+
+    def test_a_folder_that_is_a_link_or_has_no_parent_is_refused(self):
+        (self.d / "real").mkdir(mode=0o700)
+        (self.d / "out").symlink_to(self.d / "real")
+        self.assertIn("only the carrier", self.run_tool(WARNING)[0].stderr)
+        self.assertEqual(list((self.d / "real").iterdir()), [])
+        (self.d / "out").unlink()
+        self.assertEqual(self.run_tool(WARNING, *SAFETY, "--out", str(self.d / "no/out"))[0].returncode, 1)
+        self.assertFalse((self.d / "no").exists())
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS access lists")
+    def test_a_folder_with_an_extra_access_list_is_refused(self):
+        (self.d / "out").mkdir(mode=0o700)
+        subprocess.run(["/bin/chmod", "+a", "everyone allow list,search,readattr", str(self.d / "out")], check=True)
+        self.assertIn("only the carrier", self.run_tool(WARNING)[0].stderr)
 
     def test_only_a_review_may_go_to_an_agent(self):
         self.refused(WARNING, "--to", "agent:operator", "--deputy", "safety-deputy", "--about", "nobody")
         self.refused(WARNING, "--to", "safety-owner", "--deputy", "agent:operator", "--about", "nobody")
 
-    def test_an_ordinary_draft_is_not_taken_for_a_warning(self):
-        for content in ("# January priority note\nUrgent: for the safety owner", "Results. For the safety owner only"):
-            self.refused(content)
+    def test_a_warning_or_a_private_note_inside_another_draft_is_refused(self):
+        for content in ("# January priority note\nUrgent: for the safety owner", "Results. For the safety owner only", WORK + "\n\n**For the business owner only**\nA finding."):
+            self.refused(content, "--to", "product-owner", "--about", "nobody", "--private-notes", "0", kind="work")
+
+    def test_an_urgent_matter_about_private_data_is_still_urgent(self):
+        _, got = self.run_tool(WARNING, title="Urgent: confidential records are open to everyone")
+        self.assertEqual(got["kind"], "urgent")
 
     def test_a_duty_held_by_nobody_by_two_or_by_an_outsider_is_refused(self):
         self.refused(WARNING, "--to", "no-such-duty", "--deputy", "safety-deputy", "--about", "nobody")
@@ -257,7 +348,7 @@ def sheet_errors(t: str) -> list[str]:
     steps = t.partition("\n## How work passes between them\n")[2].partition("\n## ")[0]
     before = t.partition("\n## Before anyone switches it on\n")[2].lower()
     errs += [f"the agent is not told the line {x!r}" for x in ("Source:", "What it says:", "Not known:") if x not in t]
-    errs += [f"the handover does not say {x!r}" for x in ("handover.py", "never from the draft", "--deputy ", "--about", "--private-notes") if x not in steps]
+    errs += [f"the handover does not say {x!r}" for x in ("handover.py", "never from the draft", "--kind urgent", "--kind private", "--kind review", "--kind work", "--deputy ", "--about", "--private-notes", "IF NOBODY CONFIRMS") if x not in steps]
     duties = {d for group in re.findall(r"--(?:to|deputy)((?: [a-z][a-z-]*(?![a-z:-]))+)", steps) for d in group.split()}
     errs += [f"'Before anyone switches it on' does not ask for the {d}" for d in sorted(duties) if d.replace("-", " ") not in before]
     return errs if duties else [*errs, "the handover names no duty"]
@@ -265,8 +356,8 @@ def sheet_errors(t: str) -> list[str]:
 
 class Sheets(unittest.TestCase):
     GOOD = ('Save it with these lines: "Urgent: for the finance owner", then "Source:", "What it says:" and "Not known:".\n'
-            "\n## How work passes between them\n\nUses `handover.py --to finance-owner --deputy exception-reviewer --about`, or `--to finance-owner agent:operator`, with who it is about."
-            " The person comes from the overlay, never from the draft. For a review it adds `--private-notes`.\n"
+            "\n## How work passes between them\n\nUses `handover.py --kind urgent --to finance-owner --deputy exception-reviewer --about`, or `--to finance-owner agent:operator`, with who it is about."
+            " The person comes from the overlay, never from the draft. After that only the person printed after `IF NOBODY CONFIRMS`. Then `--kind private`, then `--kind review` and `--kind work` with `--private-notes`.\n"
             "\n## Before anyone switches it on\n\nA named finance owner and exception reviewer.\n")
 
     def test_every_team_sheet_follows_the_rule(self):
@@ -277,7 +368,7 @@ class Sheets(unittest.TestCase):
         self.assertEqual(sheet_errors(self.GOOD), [])
         self.assertEqual(sheet_errors("A sheet with no urgent drafts."), [])
         self.assertTrue(sheet_errors("Gives it to the person it names."))
-        for old in ('"Not known:"', "handover.py", "never from the draft", "--deputy ", "--about", "--private-notes", "--to finance-owner --deputy exception-reviewer", "exception reviewer."):
+        for old in ('"Not known:"', "handover.py", "never from the draft", "--deputy ", "--about", "--private-notes", "--kind urgent", "--kind private", "--kind review", "--kind work", "IF NOBODY CONFIRMS", "--to finance-owner --deputy exception-reviewer", "exception reviewer."):
             with self.subTest(old=old):
                 self.assertIn(old, self.GOOD)
                 self.assertTrue(sheet_errors(self.GOOD.replace(old, "x")))

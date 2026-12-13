@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "product-management",
-        "revision": "a1575427c8d2a42e758c3fe15058a623a5fe848e"
+        "revision": "0c61d025531cab332771263b572de18063583701"
       }
     ],
     "roles": [

@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [Product management](../../../playbooks/product-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Product management](../../../candidates/product-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [product-practitioner](product-practitioner.blueprint.json), [product-reviewer](product-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Practitioner** (agent) | Combines the playbook's [Lead](../../../playbooks/product-management/AGENTS/lead.md), [practitioner](../../../playbooks/product-management/AGENTS/practitioner.md) and [designer](../../../playbooks/product-management/AGENTS/designer.md): gathers evidence and drafts every worksheet | Changes the live backlog, contacts a customer, decides a gate, signs off a design or reviews its own work |
-| **Reviewer** (agent) | Combines the [devil's advocate](../../../playbooks/product-management/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/product-management/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Practitioner** (agent) | Combines the playbook's [Lead](../../../candidates/product-management/AGENTS/lead.md), [practitioner](../../../candidates/product-management/AGENTS/practitioner.md) and [designer](../../../candidates/product-management/AGENTS/designer.md): gathers evidence and drafts every worksheet | Changes the live backlog, contacts a customer, decides a gate, signs off a design or reviews its own work |
+| **Reviewer** (agent) | Combines the [devil's advocate](../../../candidates/product-management/AGENTS/devils-advocate.md) and [verifier](../../../candidates/product-management/AGENTS/verifier.md): challenges a plan, or checks a frozen result | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **Product owner** | Marks ideas do, sets priorities, decides the gates assigned to them | Signs off their own design |
 | **Design sign-off owner** | Accepts a design before build and after build | Draws the design they accept |
 | **Relationship owner** | Clears and makes every customer contact | Delegates contact to an agent here |

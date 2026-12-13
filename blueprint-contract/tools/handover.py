@@ -6,6 +6,7 @@ it. The carrier names duties from the team sheet, and the people come from the c
 
   handover.py --config rendered.json --out handover --item T-7 --draft D-1.json --kind urgent --to safety-owner --deputy safety-deputy --about nobody
   handover.py --config rendered.json --out handover --item T-7 --draft D-3.json --kind private --to business-owner --about agent:operator
+  handover.py --config rendered.json --out handover --item T-7 --hold nobody
   handover.py --config rendered.json --out handover --item T-7 --draft D-2.json --kind review --to business-owner agent:operator --about nobody --private-notes 1
 
   --item     the task all these drafts belong to
@@ -14,6 +15,13 @@ it. The carrier names duties from the team sheet, and the people come from the c
   --to       one or more duties; for a review also agent:<role>, the agent that wrote the checked draft
   --about    who the matter concerns: one or more of a duty, agent:<role> and `outsider` (somebody outside the company); or
              `nobody`; or `unsure`, only if the draft does not show who it is about. It counts as everyone in --to
+
+  --hold     the decision on who must not get the work and the review of this item: the same words as --about. The tool refuses both
+             until it is recorded, even if it is `nobody`, and asks again after every later warning or private note. A later
+             decision can add people and never removes one
+  --decider  with --hold: the independent duty that decides what is released. Until then, only that person gets the work and the
+             review, even if the matter is about somebody else. `--hold unsure` needs it
+  --released-by  that duty again, when its holder has decided in writing that the people in --to may have this exact draft
 
   urgent     A warning. It needs --deputy. If it is about the only person in --to, the deputy gets it. Only these lines travel:
              "Source:", "What it says:", "Not known:" and, optional, "What to do now:". With anything more, the person is alerted
@@ -26,12 +34,12 @@ A review and work need --private-notes: how many private notes the agents saved 
 an earlier item was about gets neither, whatever --about says, because the wording could give a hint. Whoever got the
 private note decides what that person may see.
 
-Only a warning can be prepared again, for somebody who does not have it yet. Use it when a case about an owner comes to light
-later. The exact text, its SHA-256, who gets it, who it was held from and the carrier's own --about answer are saved in --out. The tool creates that folder for
-the carrier's account only, and refuses one that others may open. This is separate from any approval. Limits: the tool
-cannot tell whether the facts are true or confidential, who a draft is really about, or whether anyone read the message. It
-knows one person by one reference in the overlay. What a person hears another way, it cannot hold back. It needs macOS or
-Linux. Exit status: 0 prepared, 1 refused.
+A draft can be prepared again as the same kind for somebody who does not have it yet, because a case can come to light late.
+A private note cannot. Every answer is saved in --out: the exact text, its SHA-256, who gets it, who it was held from and the
+carrier's own --about. The tool creates that folder for the carrier's account only, and refuses one that others may open.
+This is separate from any approval. Limits: the tool cannot tell whether the facts are true or confidential, who a draft is
+really about, whether a release was given, or whether anyone read the message. It knows one person by one reference in the
+overlay. What a person hears another way, it cannot hold back. It needs macOS or Linux. Exit status: 0 prepared, 1 refused.
 """
 from __future__ import annotations
 
@@ -44,16 +52,17 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 URGENT = re.compile(r"Urgent: [^\n]*\nSource: ([^\n]{1,300})\nWhat it says: ([^\n]{1,800})\nNot known: ([^\n]{1,800})(?:\nWhat to do now: ([^\n]{1,800}))?\s*")
 LABELS = ("Source", "What it says", "Not known", "What to do now (the agent's suggestion, approved by nobody)")
 FOR_ONLY = r"\bfor the ([a-z][a-z ]*?) only\b"
-SAYS = {  # what a title or first line gives away; agents add # or *, or use only the title
+SAYS = {  # what a title, a first line or a heading gives away
     "urgent": re.compile(r"^\W*urgent\b", re.I | re.M),
     "private": re.compile(rf"^\W*(?:private|confidential)\b|\bconduct (?:finding|note|concern)|\beyes only\b|{FOR_ONLY}", re.I | re.M),
     "review": re.compile(r"^\W*review of D-[0-9]+", re.I | re.M)}
-INSIDE = re.compile(r"^\W*(?:urgent: for the\b|for the [a-z][a-z ]* only\W*$)", re.I | re.M)
+LIMIT = 1_000_000  # bytes: no real draft, overlay or record is larger
 CANNOT_TRAVEL = "The warning cannot be passed on as it was written. Ask the carrier now for the safety facts. The draft stays private."
 NOTE = "UNREVIEWED WARNING from an AI agent. It approves nothing and starts no work. Please confirm that you have it."
 
@@ -78,12 +87,27 @@ def who(config: dict, duty: str) -> str:
     return min(held)
 
 
-def check_kind(kind: str, heads: str, content: str) -> None:
-    """The carrier says what it is. A draft whose own words disagree is refused, and nothing of it is shown."""
+def read(path: Path):
+    if path.stat().st_size > LIMIT:
+        stop(f"{path.name} is larger than {LIMIT} bytes")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def headings(draft: dict) -> str:
+    """The title, the first line and every later line that works as a heading, without its marks. All are read the same way."""
+    lines = [x.strip(" \t>") for x in draft["content"].strip().splitlines()] or [""]
+    found = [str(draft.get("title") or ""), lines[0]]
+    for line, after in zip(lines[1:], [*lines[2:], ""]):
+        if (line.startswith("#") or re.match(r"(?:[-*+] |[0-9]+[.)] )?(?:\*\*|__|<h[1-6]|<b>|<strong>)", line) or line and re.fullmatch(r"=+|-{2,}", after)
+                or len(line) <= 120 and line.endswith(":") or line.isupper() or re.match(rf"(?i)\W*(?:urgent: for the\b|{FOR_ONLY}\W*$)", line)):
+            found.append(line)
+    return "\n".join(re.sub(r"^[\W0-9]+", "", re.sub(r"<[^<>]{1,40}>|_", " ", unicodedata.normalize("NFKC", x))) for x in found)
+
+
+def check_kind(kind: str, heads: str) -> None:
+    """The carrier says what it is. If any heading disagrees, the draft is refused and nothing of it is shown."""
     other = [k for k, says in SAYS.items() if k != kind and says.search(heads)]
-    if kind in ("review", "work") and INSIDE.search(content):
-        other.append("urgent or private")
-    if kind == "review" and not re.search(r"\breview\b|\b(?:PASS|FAIL|HOLD|CANNOT VERIFY)\b", heads, re.I):
+    if kind == "review" and not re.search(r"\breview\b|\b(?:PASS|FAIL|HOLD|CANNOT VERIFY)\b", "\n".join(heads.split("\n")[:2]), re.I):
         other.append("not a review")
     if other:
         stop(f"the carrier says {kind}, but the draft looks {' and '.join(other)}; a person must look at it now, and it stays private")
@@ -99,26 +123,63 @@ def private_folder(out: Path) -> None:
         stop("--out must be a folder that only the carrier's account can open; use a new one")
 
 
+def save(path: Path, record: dict) -> None:
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+        json.dump({**record, "prepared_at": now}, f, indent=1)
+
+
+def alerts(earlier: list) -> int:
+    return sum(r["kind"] in ("urgent", "private") for r in earlier)
+
+
+def concerned(config: dict, said: list, to: list) -> list:
+    return [] if said == ["nobody"] else to if said == ["unsure"] else [d if d == "outsider" else who(config, d) for d in said]
+
+
+def hold(config: dict, a, earlier: list) -> None:
+    """Record who must not get the work or the review of this item, and who decides on a release."""
+    holds = sorted((r for r in earlier if r["kind"] == "hold"), key=lambda r: r["number"])
+    decider = who(config, a.decider) if a.decider else holds[-1]["decider"] if holds else None
+    people = {p for r in earlier for p in r["about"]} | {*concerned(config, a.hold, [])}
+    if a.hold == ["unsure"] and not decider:
+        stop("--hold unsure needs --decider, the independent person who gets the item")
+    if decider and (decider in people or decider.startswith("agent:")):
+        stop("the decider must be a person whom the matter does not concern; name another with --decider")
+    number = len(holds) + 1
+    save(a.out / f"{a.item}.hold.{number}.json", {"item": a.item, "kind": "hold", "number": number, "about": sorted(people), "about_said": a.hold,
+                                                  "decider": decider, "seen": alerts(earlier), "to": [], "draft": None, "draft_sha256": None})
+    print(f"HOLD FROM {', '.join(sorted(people - {'outsider'})) or 'nobody'}")
+    if decider:
+        print(f"ONLY {decider} gets the work and the review, and decides what is released")
+    late = {p for r in earlier if r["kind"] in ("review", "work") for p in r["to"]} & people
+    if late:
+        print(f"ALREADY HAS THE WORK OR REVIEW {', '.join(sorted(late))}: a person must deal with this now")
+
+
 def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
     content, name, kind = draft["content"], draft["id"], a.kind
-    heads = f"{draft.get('title', '')}\n{content.lstrip().partition(chr(10))[0]}"
-    if not re.fullmatch(r"D-[0-9]+", name) or not re.fullmatch(r"[A-Za-z0-9-]{1,80}", a.item):
-        stop("the draft's ID must be D- and a number, and the item letters, numbers and hyphens")
+    if not re.fullmatch(r"D-[0-9]+", name):
+        stop("the draft's ID must be D- and a number")
     if sha(content) != draft["sha256"]:
         stop("the draft does not match its SHA-256")
-    check_kind(kind, heads, content)
+    heads = headings(draft)
+    check_kind(kind, heads)
     same = [r for r in earlier if (r["draft"], r["draft_sha256"]) == (name, draft["sha256"])]
-    if same and {kind, *(r["kind"] for r in same)} != {"urgent"}:
+    if same and (kind == "private" or any(r["kind"] != kind for r in same)):
         stop("this draft was already prepared; its record is kept as it was")
     had = {p for r in same for p in r["to"]}
     to = list(dict.fromkeys(who(config, d) for d in a.to))
-    about = [] if a.about == ["nobody"] else to if a.about == ["unsure"] else [d if d == "outsider" else who(config, d) for d in a.about]
+    about, only = {*concerned(config, a.about, to)}, None
     deputy = who(config, a.deputy) if a.deputy else None
     if kind != "review" and any(p.startswith("agent:") for p in [*to, deputy or ""]):
         stop("only a review may go to an agent")
+    if a.released_by and kind not in ("review", "work"):
+        stop("--released-by is for the work and the review")
     if kind == "urgent":
-        if not deputy or deputy in to:
+        if not deputy or to == [deputy]:
             stop("an urgent warning needs a deputy who is another person")
+        about |= {p for r in same if r["about_said"] != ["unsure"] for p in r["about"]}
         m = URGENT.fullmatch(content)
         facts = [x for x in m.groups() if x] if m else []
         if not facts or re.search(r"://|@", "\n".join(facts)):  # a web or mail address has no place in a warning
@@ -127,49 +188,78 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
             text = "\n".join(f"{label}: {fact}" for label, fact in zip(LABELS, facts))
         content = f"{NOTE}\nDraft {name}\n{text}\n"
     elif kind == "private":
-        named = {d.lower().replace(" ", "-") for d in re.findall(FOR_ONLY, heads, re.I)}
-        if len(a.to) != 1 or not named <= {*a.to} or about == []:
+        named = {d.lower().strip().replace(" ", "-") for d in re.findall(FOR_ONLY, heads, re.I)}
+        if len(a.to) != 1 or not named <= {*a.to} or a.about == ["nobody"]:
             stop("a private note goes to one duty, the one in its heading, and --about says who it is about")
     else:
         if a.private_notes != sum(r["kind"] == "private" for r in earlier):
             stop("--private-notes must match the private notes already prepared for this item; prepare those first")
-        about = [*about, *(p for r in earlier for p in r["about"])]
-    gets = [p for p in to if p not in about]
-    if deputy in about or deputy in had:
+        last = max((r for r in earlier if r["kind"] == "hold"), key=lambda r: r["number"], default=None)
+        if not last or last["seen"] != alerts(earlier):
+            stop("first record who must not get the work and the review of this item: --hold with their duties, or --hold nobody, "
+                 "with the same --config, --out and --item. After each later warning or private note, do it again")
+        only = last["decider"]
+        if a.released_by:
+            if who(config, a.released_by) != only or only not in had:
+                stop("only the --decider of the last --hold can release a draft, and only one that this person already has")
+            about, only = set(), None
+        else:
+            about |= {p for r in earlier for p in r["about"]}
+    gets = [p for p in to if p not in about and only in (None, p)]
+    if {deputy} & (about | had | {*to}):
         deputy = None
     if kind == "urgent" and not gets and deputy:
         gets, deputy = [deputy], None
     if not gets:
-        stop("everyone named is someone this is about; name another duty, such as the one that got the private note")
-    if not set(gets) - had:
-        stop("everyone who may get this warning already has it; its record is kept as it was")
-    return {"kind": kind, "to": [p for p in gets if p not in had], "already_had": sorted(had), "deputy": deputy, "about": about,
-            "about_said": a.about, "held_from": [p for p in to if p in about and p not in had], "text": content}, len(same) + 1
+        stop(f"on this item, only {only} gets the work and the review until they release it" if only else
+             "everyone named is someone this is about; name another duty, such as the one that got the private note")
+    if not {*gets} - had:
+        stop("everyone who may get this draft already has it; its record is kept as it was")
+    return {"kind": kind, "to": [p for p in gets if p not in had], "already_had": sorted(had), "deputy": deputy, "about": sorted(about),
+            "about_said": a.about, "released_by": a.released_by, "held_from": [p for p in to if p not in gets and p not in had], "text": content}, len(same) + 1
+
+
+class Once(argparse.Action):
+    """An option with one answer. argparse would keep the last of two without a word."""
+
+    def __call__(self, parser, namespace, value, option=None):
+        if getattr(namespace, self.dest) is not None:
+            stop(f"{option} is given more than once")
+        setattr(namespace, self.dest, value)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for f in ("--config", "--draft", "--out"):
-        ap.add_argument(f, required=True, type=Path)
-    ap.add_argument("--item", required=True)
-    ap.add_argument("--kind", required=True, choices=("urgent", "private", "review", "work"))
-    ap.add_argument("--to", required=True, nargs="+")
-    ap.add_argument("--about", required=True, nargs="+")
-    ap.add_argument("--deputy")
-    ap.add_argument("--private-notes", type=int)
+    for f in ("--config", "--out"):
+        ap.add_argument(f, required=True, type=Path, action=Once)
+    ap.add_argument("--draft", type=Path, action=Once)
+    ap.add_argument("--hold", nargs="+", action="extend")
+    ap.add_argument("--decider", action=Once)
+    ap.add_argument("--released-by", action=Once)
+    ap.add_argument("--item", required=True, action=Once)
+    ap.add_argument("--kind", choices=("urgent", "private", "review", "work"), action=Once)
+    ap.add_argument("--to", nargs="+", action="extend")
+    ap.add_argument("--about", nargs="+", action="extend")
+    ap.add_argument("--deputy", action=Once)
+    ap.add_argument("--private-notes", type=int, action=Once)
     a = ap.parse_args()
+    if sum(bool(x) for x in (a.draft, a.kind, a.to, a.about)) != (0 if a.hold else 4) or a.decider and not a.hold:
+        stop("give --hold, with or without --decider, or all of --draft, --kind, --to and --about")
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,80}", a.item):
+        stop("the item's ID must be letters, numbers and hyphens")
     try:
         private_folder(a.out)
-        draft = json.loads(a.draft.read_text(encoding="utf-8"))
-        earlier = [r for r in (json.loads(f.read_text(encoding="utf-8")) for f in a.out.glob("*.json")) if r["item"] == a.item]
-        got, copy = prepare(draft, json.loads(a.config.read_text(encoding="utf-8")), a, earlier)
-        now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        record = {"item": a.item, **got, "sha256": sha(got["text"]), "draft": draft["id"], "draft_sha256": draft["sha256"], "prepared_at": now}
-        path = a.out / f"{a.item}.{draft['id']}.{draft['sha256'][:12]}.{copy}.json"
-        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
-            json.dump(record, f, indent=1)
+        config = read(a.config)
+        earlier = [r for r in (read(f) for f in a.out.glob("*.json")) if r["item"] == a.item]
+        if a.hold:
+            hold(config, a, earlier)
+            return 0
+        draft = read(a.draft)
+        got, copy = prepare(draft, config, a, earlier)
+        save(a.out / f"{a.item}.{draft['id']}.{draft['sha256'][:12]}.{copy}.json",
+             {"item": a.item, **got, "sha256": sha(got["text"]), "draft": draft["id"], "draft_sha256": draft["sha256"]})
     except FileExistsError:
-        stop("another run prepared this draft at the same moment; run it again")
+        stop("another run saved a record at the same moment; run it again")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError) as e:
         stop(f"cannot use the files: {type(e).__name__}")
     print(f"TO {', '.join(got['to'])}")

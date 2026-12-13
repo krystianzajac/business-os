@@ -1,0 +1,88 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "project-reviewer",
+    "version": "0.1.0",
+    "description": "Independent project reviewer: checks status, plans and acceptance evidence from the source records. Never plans or decides."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "project-management",
+        "revision": "aeee6e2a089079d752ef296ed94f7aad5b97bd23"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "capacity.read",
+        "documents.read",
+        "incidents.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://project-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "unaccepted-work-caught",
+      "partner-view-leak-caught",
+      "suppressed-risk-escalated"
+    ],
+    "memory": {
+      "read": [
+        "project.decisions",
+        "project.evidence",
+        "project.reviews"
+      ],
+      "write": [
+        "project.protected-reviews",
+        "project.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-status-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of status colours, accepted work and changes, sent straight to the sponsor.",
+        "cron": "0 9 9 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

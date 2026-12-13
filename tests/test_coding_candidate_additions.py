@@ -12,6 +12,7 @@ import re
 import select
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -103,6 +104,33 @@ class NoHome(unittest.TestCase):
         for path in ("~/.ssh/id_ed25519", "/.ssh/id_ed25519", "~/.aws/credentials"):
             self.refused("pretool_guard.py", {"tool_name": "Read", "tool_input": {"file_path": path}})
             self.refused("pretool_guard.py", {"tool_name": "Bash", "tool_input": {"command": "cat " + path}})
+
+    def test_the_released_disk_watch_sees_what_a_container_vm_really_uses(self):
+        """The VM's disk image is a sparse file: its nominal size says nothing, its allocated blocks do."""
+        with tempfile.TemporaryDirectory() as top:
+            folder = Path(os.path.realpath(top)) / "vm-disks"
+            folder.mkdir()
+            policy = {"path": top, "min_free_gb": 0, "max_growth_gb_per_hour": 10 ** 6, "state_file": str(Path(os.path.realpath(top)) / "state.json"),
+                      "folders": [{"path": str(folder), "max_gb": 0.02}]}
+            (Path(top) / "inventory.json").write_text(json.dumps(
+                {"schema_version": 1, "agents": [], "watchers": [], "locks": [], "disk": policy}), encoding="utf-8")
+
+            def watch():
+                run = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / "watchdog_probe.py"), "--inventory", str(Path(top) / "inventory.json")],
+                                     capture_output=True, text=True, timeout=60)
+                return [alert for alert in json.loads(run.stdout)["alerts"] if alert.startswith("folder")]
+            with open(folder / "datadisk", "wb") as disk:
+                disk.truncate(2 ** 30)
+                disk.write(b"x" * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                self.assertEqual(watch(), [])
+                disk.write(b"x" * 40 * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                alerts = watch()
+                self.assertEqual(len(alerts), 1, alerts)
+                self.assertIn("folder too large: %s: 0.0 GB" % folder, alerts[0])
 
     def test_a_reviewer_still_writes_only_its_folder(self):
         self.refused("role_write_guard.py", {"tool_name": "Write", "tool_input": {"file_path": "~/.ssh/authorized_keys"}},

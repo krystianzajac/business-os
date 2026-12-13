@@ -7,8 +7,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import signal
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/housekeeping_probe.py'
 spec = importlib.util.spec_from_file_location('housekeeping_probe', SCRIPT)
@@ -177,6 +179,18 @@ class Command(Base):
         r = self.run_it({'copies': {'roots': [str(self.root)], 'projects': [str(self.main)]}, 'time_limit_seconds': 0.000001})
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn('NOT_CHECKED: the time limit', r.stdout)
+
+    def test_an_alarm_after_the_look_has_ended_does_not_crash_it(self):
+        (self.top / 'i.json').write_text('{"drills": []}')
+        self.addCleanup(signal.signal, signal.SIGALRM, signal.getsignal(signal.SIGALRM))
+        said = []
+
+        def late_alarm(*words):
+            os.kill(os.getpid(), signal.SIGALRM)
+            said.append(words)
+        with mock.patch.object(sys, 'argv', ['probe', '--inventory', str(self.top / 'i.json')]), mock.patch.object(hp, 'print', late_alarm, create=True):
+            self.assertEqual(hp.main(), 0)
+        self.assertEqual(said, [('HOUSEKEEPING_CLEAR',)])
 
 
 if __name__ == '__main__':

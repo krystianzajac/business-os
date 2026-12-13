@@ -81,4 +81,5 @@ This candidate does not fill these. Unless a line says "Covered by", it makes no
 | FB-32 | Owner alerts use fixed wording and counts; no agent-chosen text | OPERATIONS_ADDITIONS.md, Owner alerts use fixed wording | A planted task title does not reach the alert |
 | FB-33 | Defects from customer experience have an intake and an acknowledgement | TESTING_AND_REVIEW.md, S8 | A defect sent with no acceptance test comes back naming that; a complete one gets a card link |
 | FB-34 | A heavy job runs outside the home folder | `CONTROL/scripts/heavy_run.py` | Test: its folder is elsewhere, private and gone at the end; a crash is still found |
+| FB-35 | Space inside a container VM is watched, cleaned up by whoever used it and given back to the host | OPERATIONS_ADDITIONS.md, Shared hosts | Test: the released disk watch reports the space a VM disk image really uses, not its nominal size. After a stack job, the image and volume lists are unchanged |
 | FB-22 | A guard must not depend on the home folder being set | Released guards, no change needed | Test: both guards still refuse with HOME empty and unset |

@@ -194,6 +194,7 @@ class Templates(unittest.TestCase):
                          ("| Independent person |", "| Adviser |"),
                          ("or if that is unsure, the agent stops work", "the agent stops work"),
                          ("or hint at it ", ""),
+                         (", a late task or an ordinary mistake is not enough", " is not enough"),
                          ("Only the independent person opens that place", "The owner opens that place"),
                          ("and nothing else, and holds the item", "and holds the item"),
                          ("outside the agent team.\n- **Danger", "with the agents.\n- **Danger"),

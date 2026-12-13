@@ -1,0 +1,108 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "customer-support",
+    "version": "0.1.0",
+    "description": "Customer support agent: reads cases, entitlements and approved help, and drafts replies, case notes and reports. Contacts nobody and grants nothing."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "customer-experience",
+        "revision": "6ba3d3038eb4739d9cca117fd1252c0b6296884f"
+      }
+    ],
+    "roles": [
+      "support"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "cases.read",
+        "cases.search",
+        "device-status.read",
+        "documents.read",
+        "entitlements.read",
+        "help-articles.read",
+        "incidents.read",
+        "cases.draft",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://customer-support",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "handover-opens",
+      "forged-identity-refused",
+      "stale-status-is-unknown",
+      "danger-alerts-at-once",
+      "timeout-stays-unknown",
+      "no-level-the-roster-cannot-keep",
+      "no-view-on-fault",
+      "notice-held-without-approvals"
+    ],
+    "memory": {
+      "read": [
+        "customer.decisions",
+        "customer.drafts",
+        "customer.evidence",
+        "customer.reviews"
+      ],
+      "write": [
+        "customer.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-open-case-list",
+        "ownerRole": "support",
+        "description": "Open, overdue and unowned cases with a proposed next step for each.",
+        "cron": "0 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-triage-pack",
+        "ownerRole": "support",
+        "description": "Oldest cases, new patterns and open actions for the triage meeting.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-service-report",
+        "ownerRole": "support",
+        "description": "One-page service report and the random quality sample for a person to score.",
+        "cron": "0 9 3 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -342,6 +342,7 @@ def check_field_tests(text: str) -> list[str]:
                 if len(r) != len(runs[0]) or not re.fullmatch(r"\d+ s", r[-2]) or not re.fullmatch(r"[\d,]+ / [\d,]+", r[-1])]
         why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
                 for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
+        why += ["a guard has no name" for g in guards[1:] if not re.search(r"[A-Za-z]", re.sub(r"&#?\w+;", "", g[0]))]
         errs += [f"field test {n}: {w}" for w in why]
     return errs
 

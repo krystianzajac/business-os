@@ -80,6 +80,15 @@ class Recipe(unittest.TestCase):
                       "A review is held from whoever a private note is about", "The work itself does not tell a person what is held from them"):
             self.assertIn(f"| {guard} |", template)
 
+    def test_a_guard_needs_a_name(self):
+        self.assertEqual(errors(GOOD), "")
+        row = "| No write | Held | Direct calls were refused |\n| No network | Partly shown | Blocked for the connector only |\n"
+        self.assertIn(row, GOOD)
+        for name in ("", " ", "-", "**", "&nbsp;"):
+            for result in ("Not tested", "Held"):
+                with self.subTest(name=name, result=result):
+                    self.assertIn("a guard has no name", errors(GOOD.replace(row, f"| {name} | {result} | Nobody tried it |\n")))
+
     def test_every_local_link_resolves(self):
         for f in HERE.rglob("*.md"):
             for link in re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text(encoding="utf-8")):

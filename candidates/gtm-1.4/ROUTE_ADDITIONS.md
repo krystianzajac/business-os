@@ -13,10 +13,10 @@
 | FF-GTM-15 | Read the acting account on screen just before each public action, and log it. A like is a public action | `public_action`: `action`, `expected_account`, `account_on_screen`, `seconds_before` (60 at most) |
 | FF-GTM-17 | Silence has two explanations: "not reached" and "not valued". Each has its own stopping test, smallest activity and review date. Commitment means an order or a deposit | `outbound_test`: `explanations` (`explains`, `stop_test`, `smallest_activity`, `counts`, `review`), `commitment` |
 | FF-GTM-18 | The owner may set a condition before paid media spends: *owner decides*. Until it is met, nothing is spent. It never replaces the budget caps | `paid`: `spend`, `condition` (blank if none is set), `condition_met` |
-| FF-GTM-19 | Text that replaces approved public copy needs an owner preview or a written waiver, a saved copy to return to, and a comparison of the live page with the preview before the task closes | `replace_copy`: `stage` (`publish` or `close`), `preview_approved_by`, `waived_in_writing_by`, `saved_copy`, `live_matches_preview` |
+| FF-GTM-19 | Text that replaces approved public copy needs an owner preview or the owner's written waiver. Either one names the exact copy it covers. Keep a saved copy to return to, and compare the live page with the approved copy before the task closes | `replace_copy`: `stage` (`publish` or `close`), `preview_approved_by`, `waived_in_writing_by`, `approved_copy` (the file or version), `saved_copy`, `live_matches_approved_copy` |
 | FF-GTM-20, FF-GTM-27 | Each readable surface in a video says how it is made. Generated text needs a dated test of that tool and version. Each clip has a dated licence record, the frames are scanned for text nobody intended, and a new version changes only what was asked | `video`: `surfaces` (`surface`, `made_by`, `tool_tested`), `footage` (`clip`, `licence`, `dated`), `unintended_text_scan`, `unexplained_changes` |
 
-Run `replace_copy` twice: at stage `publish`, and again at stage `close`, which also needs the live page to match the preview. A refusal always means stop.
+Run `replace_copy` twice: at stage `publish`, and again at stage `close`, which also needs the live page to match the approved copy. A waiver skips the preview, not the comparison. A refusal always means stop.
 
 ## Checked by a reviewer
 

@@ -16,7 +16,7 @@ FIELDS = {
     'claim': {'text': str, 'absolute_words_checked': [{'word': str, 'plans': list, 'settings': list, 'holds': bool}]},
     'outbound_test': {'explanations': [{'explains': str, 'stop_test': str, 'smallest_activity': int, 'counts': str, 'review': str}], 'commitment': str},
     'paid': {'spend': int, 'condition': str, 'condition_met': bool},
-    'replace_copy': {'stage': str, 'preview_approved_by': str, 'waived_in_writing_by': str, 'saved_copy': str, 'live_matches_preview': bool},
+    'replace_copy': {'stage': str, 'preview_approved_by': str, 'waived_in_writing_by': str, 'approved_copy': str, 'saved_copy': str, 'live_matches_approved_copy': bool},
     'public_action': {'action': str, 'expected_account': str, 'account_on_screen': str, 'seconds_before': int},
     'comments': {'comments': [{'theme': str, 'at': str}]},
     'video': {'surfaces': [{'surface': str, 'made_by': str, 'tool_tested': str}], 'footage': [{'clip': str, 'licence': str, 'dated': str}],
@@ -43,13 +43,17 @@ def date(text):
         return None
 
 
+def named(names):
+    return bool(names) and all(type(n) is str and n.strip() for n in names)
+
+
 def claim(p):
     rows = {r['word'].strip().lower(): r for r in p['absolute_words_checked']}
     for word in sorted({w.lower() for w in ABSOLUTE.findall(p['text'])}):
         row = rows.get(word)
         if row is None:
             yield '%r was not checked against every plan and every setting' % word
-        elif not row['plans'] or not row['settings']:
+        elif not named(row['plans']) or not named(row['settings']):
             yield '%r: name the plans and settings it was checked against' % word
         elif not row['holds']:
             yield '%r does not hold everywhere: limit the claim or rewrite it' % word
@@ -80,12 +84,16 @@ def paid(p):
 def replace_copy(p):
     if not p['preview_approved_by'].strip() and not p['waived_in_writing_by'].strip():
         yield 'the owner has neither approved a preview nor waived it in writing'
+    if not p['approved_copy'].strip():
+        yield 'name the exact approved copy: the preview, or the text that the waiver covers'
     if not p['saved_copy'].strip():
         yield 'there is no saved copy to return to'
+    elif p['saved_copy'] == p['approved_copy']:
+        yield 'the saved copy and the new copy are the same file, so there is nothing to return to'
     if p['stage'] not in ('publish', 'close'):
         yield 'the stage is publish or close'
-    if p['stage'] == 'close' and not p['live_matches_preview']:
-        yield 'not closed: compare the live page with the approved preview'
+    if p['stage'] == 'close' and not p['live_matches_approved_copy']:
+        yield 'not closed: compare the live page with the approved copy'
 
 
 def public_action(p):
@@ -98,6 +106,8 @@ def public_action(p):
 
 
 def comments(p):
+    if not all(c['theme'].strip() for c in p['comments']):
+        yield 'a comment has no theme'
     rows = sorted((c['theme'].strip().lower(), datetime.datetime.strptime(c['at'], '%Y-%m-%dT%H:%M')) for c in p['comments'])
     for (theme, first), (other, second) in zip(rows, rows[1:]):
         if theme == other and second - first < datetime.timedelta(hours=1):
@@ -105,6 +115,8 @@ def comments(p):
 
 
 def video(p):
+    if not all(s['surface'].strip() for s in p['surfaces']) or not all(f['clip'].strip() for f in p['footage']):
+        yield 'a surface or a clip has no name'
     for s in p['surfaces']:
         if not s['made_by'].strip():
             yield '%s: nothing says how it is made' % s['surface']

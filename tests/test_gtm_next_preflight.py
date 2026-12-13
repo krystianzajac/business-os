@@ -21,7 +21,7 @@ PLANS = {
     "claim": {"text": "Every user sees the report.", "absolute_words_checked": [{"word": "every", "plans": ["all"], "settings": ["all"], "holds": True}]},
     "outbound_test": {"explanations": [REACH, VALUE], "commitment": "order"},
     "paid": {"spend": 100, "condition": "10 paying customers", "condition_met": True},
-    "replace_copy": {"stage": "close", "preview_approved_by": "owner", "waived_in_writing_by": "", "saved_copy": "page-v2.html", "live_matches_preview": True},
+    "replace_copy": {"stage": "close", "preview_approved_by": "owner", "waived_in_writing_by": "", "approved_copy": "page-v3.html", "saved_copy": "page-v2.html", "live_matches_approved_copy": True},
     "public_action": {"action": "comment", "expected_account": "Example Ltd", "account_on_screen": "Example Ltd", "seconds_before": 5},
     "comments": {"comments": [{"theme": "pricing", "at": "2030-03-15T09:00"}, {"theme": "pricing", "at": "2030-03-15T12:00"}, {"theme": "hiring", "at": "2030-03-15T09:10"}]},
     "video": {"surfaces": [{"surface": "label on the box", "made_by": "rendered text", "tool_tested": ""}], "footage": [{"clip": "a.mp4", "licence": "own footage", "dated": "2030-03-01"}],
@@ -55,7 +55,8 @@ class Preflight(unittest.TestCase):
         self.refused("'every' was not checked", "claim", absolute_words_checked=[])
         self.refused("does not hold", "claim", absolute_words_checked=[{**row, "holds": False}])
         for gap in ("plans", "settings"):
-            self.refused("plans and settings", "claim", absolute_words_checked=[{**row, gap: []}])
+            for names in ([], [""], ["all", " "], [None]):
+                self.refused("plans and settings", "claim", absolute_words_checked=[{**row, gap: names}])
         for text in ("It NEVER fails.", "Only admins can, if they ask.", "All reports are free."):
             self.refused("was not checked", "claim", text=text, absolute_words_checked=[])
         for text in ("Most users see the report.", "We call it Allied.", "Reports are ready by noon."):
@@ -79,10 +80,24 @@ class Preflight(unittest.TestCase):
         self.refused("preview", "replace_copy", preview_approved_by="")
         self.passes("replace_copy", preview_approved_by="", waived_in_writing_by="owner")
         self.refused("saved copy", "replace_copy", saved_copy="")
-        self.refused("compare the live page", "replace_copy", live_matches_preview=False)
-        self.passes("replace_copy", stage="publish", live_matches_preview=False)
+        self.refused("compare the live page", "replace_copy", live_matches_approved_copy=False)
+        self.passes("replace_copy", stage="publish", live_matches_approved_copy=False)
         self.refused("preview", "replace_copy", stage="publish", preview_approved_by="")
-        self.refused("the stage is", "replace_copy", stage="done", live_matches_preview=False)
+        self.refused("the stage is", "replace_copy", stage="done", live_matches_approved_copy=False)
+
+    def test_a_waiver_names_the_exact_copy_it_covers(self):
+        waived = {"preview_approved_by": "", "waived_in_writing_by": "owner"}
+        for stage in ("publish", "close"):
+            for copy_name in ("", " "):
+                self.refused("exact approved copy", "replace_copy", stage=stage, approved_copy=copy_name, **waived)
+                self.refused("exact approved copy", "replace_copy", stage=stage, approved_copy=copy_name)
+        self.refused("compare the live page", "replace_copy", live_matches_approved_copy=False, **waived)
+        self.refused("same file", "replace_copy", saved_copy="page-v3.html")
+
+    def test_a_row_that_names_nothing_is_refused(self):
+        self.refused("has no name", "video", surfaces=[{**PLANS["video"]["surfaces"][0], "surface": " "}])
+        self.refused("has no name", "video", footage=[{**PLANS["video"]["footage"][0], "clip": ""}])
+        self.refused("has no theme", "comments", comments=[{"theme": " ", "at": "2030-03-15T09:00"}])
 
     def test_the_account_is_read_just_before_each_public_action(self):
         for action in ("comment", "like"):

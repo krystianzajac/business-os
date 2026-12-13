@@ -11,6 +11,12 @@ DEPARTMENTS = ROOT / "blueprint-contract" / "departments"
 CHECKED = ("product-management", "hardware-firmware", "research-development")
 
 
+def playbook_folder(playbook_id: str) -> Path:
+    """Where packages.json says the playbook is, because a candidate moves when it is released."""
+    packages = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
+    return ROOT / next(p["path"] for p in packages if p["id"] == playbook_id)
+
+
 def sheets():
     return [DEPARTMENTS / d for d in CHECKED if (DEPARTMENTS / d).is_dir()]
 
@@ -41,7 +47,7 @@ class StartInstructions(unittest.TestCase):
                 self.assertIn("CORE_RULES.md", files)
                 self.assertTrue(any(f.startswith("AGENTS/") for f in files), f"{d.name} {role}")
                 for f in files:
-                    self.assertTrue((ROOT / "playbooks" / d.name / f).is_file(), f"{d.name} {role}: {f}")
+                    self.assertTrue((playbook_folder(d.name) / f).is_file(), f"{d.name} {role}: {f}")
 
     def test_each_agent_is_told_exactly_where_it_may_save(self):
         for d in sheets():

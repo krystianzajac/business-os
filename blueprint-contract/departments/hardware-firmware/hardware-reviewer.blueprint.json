@@ -16,11 +16,11 @@
     "playbooks": [
       {
         "ref": "hardware-firmware",
-        "revision": "df6330b20ecf9cd861d0d57f164bcc4ad24910fe"
+        "revision": "5d61a5237e7ef4432f517274938d35dac4e0bea1"
       },
       {
         "ref": "coding",
-        "revision": "df6330b20ecf9cd861d0d57f164bcc4ad24910fe"
+        "revision": "5d61a5237e7ef4432f517274938d35dac4e0bea1"
       }
     ],
     "roles": [

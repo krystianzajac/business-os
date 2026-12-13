@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Agent tests: **NOT CHECKED**, none has been run. |
-| Playbook | [Hardware and firmware](../../../playbooks/hardware-firmware/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Hardware and firmware](../../../candidates/hardware-firmware/START_HERE.md), a candidate, at the revision named in each Blueprint |
 | Files | [hardware-engineer](hardware-engineer.blueprint.json), [hardware-reviewer](hardware-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Engineer** (agent) | Combines the playbook's [Lead](../../../playbooks/hardware-firmware/AGENTS/lead.md), [hardware engineer](../../../playbooks/hardware-firmware/AGENTS/hardware-engineer.md) and [firmware engineer](../../../playbooks/hardware-firmware/AGENTS/firmware-engineer.md): drafts designs, code, rig jobs, plans and notices | Flashes a device, starts an update, holds a signing key, orders parts, calls a product compliant or gives the verdict on its own change |
-| **Reviewer** (agent) | The playbook's [verifier](../../../playbooks/hardware-firmware/AGENTS/verifier.md): reads raw logs and gives PASS, FAIL or NOT CHECKED for an exact image and revision | Prepares, fixes, approves or acts; challenges and verifies the same item |
+| **Engineer** (agent) | Combines the playbook's [Lead](../../../candidates/hardware-firmware/AGENTS/lead.md), [hardware engineer](../../../candidates/hardware-firmware/AGENTS/hardware-engineer.md) and [firmware engineer](../../../candidates/hardware-firmware/AGENTS/firmware-engineer.md): drafts designs, code, rig jobs, plans and notices | Flashes a device, starts an update, holds a signing key, orders parts, calls a product compliant or gives the verdict on its own change |
+| **Reviewer** (agent) | The playbook's [verifier](../../../candidates/hardware-firmware/AGENTS/verifier.md): reads raw logs and gives PASS, FAIL or NOT CHECKED for an exact image and revision | Prepares, fixes, approves or acts; challenges and verifies the same item |
 | **Rig operator** | Owns the rig register; starts each drafted rig job | Flashes a board that is not in the register |
 | **Release identity (a person or protected pipeline)** | Signs the exact image the reviewer passed | Changes the image, or shares the key |
 | **Business owner, or written delegate** | Decides every flash outside the rig register and every over-the-air stage | Gives an open-ended approval |

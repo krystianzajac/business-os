@@ -1,6 +1,5 @@
 ---
 name: ops-pooled-specialist
-model: inherit
 description: Small-team pooled Ops specialist; combines planning, procurement drafting, inventory and fulfilment records and service coordination; inherits every prohibition of the four specialist files.
 tools: Read, Grep, Glob, Write
 ---

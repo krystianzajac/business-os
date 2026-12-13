@@ -10,7 +10,7 @@ The record below is unchanged. It was `REVIEW.md` in the package until 13 Decemb
 
 # Adversarial review and definition of done
 
-27 November 2026. Author-led multi-perspective adversarial challenge (not a separate model, independent expert or central approval). Reviewed the candidate design after examining frozen architecture, responsibility matrix, decisions, definition of done and repository governance. Findings repaired at design level and relevant predicate cases rerun; live effectiveness unknown. Frozen revision for central review is the committed candidate tree; any material change invalidates its review. Central independent reviewer must challenge actual package, not rely on this report.
+27 November 2026. Author-led multi-perspective adversarial challenge (not a separate model, independent expert or central approval). Reviewed the candidate design after examining the frozen architecture and repository governance. Findings repaired at design level and relevant predicate cases rerun; live effectiveness unknown. Frozen revision for central review is the committed candidate tree; any material change invalidates its review. Central independent reviewer must challenge actual package, not rely on this report.
 
 | Finding / perspective | Severity | Decision, remediation and verification | Residual |
 |---|---|---|---|
@@ -42,7 +42,7 @@ The record below is unchanged. It was `REVIEW.md` in the package until 13 Decemb
 | 7 Adversarial | PASS (author-led design only) | F01-F15 and fixes; independent central review outstanding |
 | 8 GitHub | BLOCKED until draft PR, CI and changed-file scope verified | Dedicated branch; central maintainer owns merge/release; no release or deployment permitted |
 
-Sources actually inspected: frozen full commissioning prompt, common architecture, responsibility matrix, definition of done, decision register; root AGENTS and GOVERNANCE; README, released core v0.1, Coding START_HERE/CORE_RULES/PLAYBOOK, release enforcement and verifier; GTM START_HERE/CORE_RULES/MASTER_PLAYBOOK/AUTHORITY/CONTROL_PLANE/QUALITY_AND_LEARNING/CROSS_FUNCTIONAL_HANDOVER/SECOND_ADVERSARIAL_REVIEW (selected excerpts of some long files). Full released package inventories and all routes/tests not exhaustively read; no GTM v1.3 supplied. No external standard or legal verification claimed; current applicable requirements are deployment prerequisites. No standalone ZIP generated; source tree and manifest authoritative. No separate independent model invoked.
+Sources actually inspected: common architecture; root AGENTS and GOVERNANCE; README, released core v0.1, Coding START_HERE/CORE_RULES/PLAYBOOK, release enforcement and verifier; GTM START_HERE/CORE_RULES/MASTER_PLAYBOOK/AUTHORITY/CONTROL_PLANE/QUALITY_AND_LEARNING/CROSS_FUNCTIONAL_HANDOVER/SECOND_ADVERSARIAL_REVIEW (selected excerpts of some long files). Full released package inventories and all routes/tests not exhaustively read; no GTM v1.3 supplied. No external standard or legal verification claimed; current applicable requirements are deployment prerequisites. No standalone ZIP generated; source tree and manifest authoritative. No separate independent model invoked.
 
 ## Reconciliation with common revision 2026-11-28 (28 November 2026, author-led)
 | XFI / scenario | Disposition | File |

@@ -130,58 +130,58 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 *Fictional example. Fernhill and all roles, figures, dates and references below are invented for illustration.*
 
-### LL-2026-011 Finished work waited with no next owner
+### LL-2026-011 Security review missed in the first plan
 
 | Field | Value |
 |---|---|
-| Source | PRJ-2026-07 RAID I-07-01 (27 Nov); PRJ-2026-05 closure (4 Dec), linked as a recurrence |
+| Source | PRJ-2026-07 RAID I-07-01 (24 Nov) and dependency DEP-07-03 |
 | Date raised, by | 27 Nov 2026, PM Lead agent |
 | Kind | PROBLEM |
-| Scope | All projects |
+| Scope | All projects that store or move personal data |
 
-**Evidence.** The import research summary (WP-112 output R2) was verified on 18 Nov and sat 7 business days, until 27 Nov, with no next owner (RAID I-07-01). On 27 Nov the board held 4 verified outputs across projects with no next owner; median age 5 business days (board, 27 Nov). The old status page counted none of them, because "verified" sat in a done column.
+**Evidence.** The first plan for guided import had no IT security review of file storage. The planners assumed that it was part of WP-135. It was added on 24 Nov as DEP-07-03, after the Devil's Advocate asked who reviews the storage of customers' personal data. It sits on the critical path for M1.
 
-**Hypothesis.** The board has no place to record who takes the next step, so verified feels like finished to the maker. Disproved if outputs with a named next owner wait as long.
+**Hypothesis.** The planning questions ask which functions must deliver something, not which must review something. Disproved if plans that answer the new question still miss a review.
 
 **Smallest fix.**
 
 | Field | Value |
 |---|---|
-| Change | Add "next owner and due date, or FINAL" as a fixed line at the top of every board item description, under the "next step with" line; the daily sweep checks it |
-| Where | CAPACITY_AND_WIP_BOARD_RULES.md section 6 (Fernhill's private copy); WEEKLY_STATUS_REPORT.md rule line already covers it |
-| Owner of the change (agreed) | Head of Product (board owner), agreed 30 Nov in the board item for this lesson |
-| Cost and time | About 30 minutes to update open items; no tool change |
-| Rollback | Remove the line; the sweep reverts to column-based counting |
+| Change | Add one planning question: "Does this project store or move personal data? If so, who reviews that, and by when?" |
+| Where | DEPENDENCY_MAP.md, the first step of listing dependencies (Fernhill's private copy) |
+| Owner of the change (agreed) | Head of Product, agreed 30 Nov in the board item for this lesson |
+| Cost and time | About 15 minutes; no tool change |
+| Rollback | Remove the question |
 | Does it weaken any control? | No |
 
 **Measure.**
 
 | Measure | Baseline (source, as-of) | Target | Check date | Result | Verified by |
 |---|---|---|---|---|---|
-| Verified outputs with no next owner, older than 1 business day | 4 (board, 27 Nov) | 0 | 8 Jan 2027 | Pending | Verifier, on the check date |
-| Median age in business days of verified outputs with no next step started | 5 (board, 27 Nov) | 2 or fewer | 8 Jan 2027 | Pending | Verifier, on the check date |
+| Reviews found missing after a plan was baselined | 1 (dependency map, 24 Nov) | 0 | 8 Jan 2027 | Pending | Verifier, on the check date |
+| Open projects whose plan answers the question | 1 of 3 (plans, 30 Nov) | 3 of 3 | 8 Jan 2027 | Pending | Verifier, on the check date |
 
-Status: IN_PLACE from 1 Dec 2026. Promotion to start gate condition 4 is proposed, not yet decided.
+Status: IN_PLACE from 1 Dec 2026. Adding the question to the project charter is proposed, not yet decided.
 
-### LL-2026-012 Single reviewer as a sequential bottleneck (summary)
+### LL-2026-012 Dates set from capacity that was not firm (summary)
 
-Evidence: Engineering lead reviewed every engineering package and also covered incidents; review queue 3 against 2; median wait 4.5 business days (board, 30 Nov); WP-131 slipped 4 business days in review (PRJ-2026-05 closure). Fix (one change): independent packages are reviewed in parallel by a second named reviewer, the CTO, starting with WP-135. Owner: Engineering lead and CTO, agreed 1 Dec (PDL-07-002). Cost: CTO review time inside CAP-2026-034; no tool change. Rollback: return to a single reviewer. Weakens a control? No: a reviewer still never reviews their own work. Measure: median review wait, baseline 4.5 business days (board, 30 Nov), target 2 or fewer, check 8 Jan 2027, verified by the Verifier. Status: IN_PLACE from 1 Dec. A backup reviewer for the Engineering lead is a separate open action (CAPACITY_AND_WIP_BOARD_RULES.md example, action 2), not part of this fix.
+Evidence: the PRJ-2026-07 charter was ratified on 23 Nov with a 30 Nov start, while Engineering's answer was conditional on a free WIP slot; WP-135 could not start on that date (RAID I-07-02), and the forecasts for M1 to M3 moved by 5 business days. Fix (one change): milestones are dated from the first firm capacity reservation; until then the charter stays PROPOSED. Owner: Head of Product, agreed 1 Dec. Cost: none; no tool change. Rollback: return to dates from conditional answers. Weakens a control? No. Measure: baselined milestones that rest on conditional capacity, baseline 4 (M1 to M4, plan of 27 Nov), target 0 in new charters, check 8 Jan 2027, verified by the Verifier. Status: IN_PLACE from 1 Dec.
 
 ### Lessons index (extract)
 
 | LL ID | Theme | Fix | Status | Recurrences | Promoted to |
 |---|---|---|---|---|---|
-| LL-2026-008 | Status page green while work waited on Legal | Count waiting by "next step with" | VERIFIED | 1 | Status report RAG rule line (waiting over 3 business days) |
-| LL-2026-011 | Finished but unowned | Next owner line on every item | IN_PLACE | 2 (PRJ-2026-05, PRJ-2026-07) | Proposed: start gate condition 4 |
-| LL-2026-012 | Single reviewer bottleneck | Second reviewer for independent packages | IN_PLACE | 1 | |
+| LL-2026-008 | Estimates written by the planner | The person who does the work gives the estimate | VERIFIED | 1 | Plan template, estimate column |
+| LL-2026-011 | Review missing from the plan | One planning question on personal data | IN_PLACE | 0 | Proposed: project charter |
+| LL-2026-012 | Dates from capacity that was not firm | Date milestones from firm capacity | IN_PLACE | 0 | |
 
-Honest gap: the baseline count of 4 unowned outputs is a single day's snapshot. A four-week baseline would be better; it was not available because the field did not exist before.
+Honest gap: each baseline comes from one project. That is enough to try a small fix, not to show a pattern.
 
 ### Open decisions and next actions
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|
-| 1 | Decide promotion of the next-owner check to start gate condition 4 | Head of Product, as rule owner for Fernhill's board | LL-2026-011 PROMOTED | PENDING approval |
+| 1 | Decide whether the personal data question goes into the project charter | Head of Product | LL-2026-011 PROMOTED | PENDING approval |
 | 2 | Record results for both lessons on 8 Jan 2027 | PM Lead, verified by the Verifier | VERIFIED or NOT_EFFECTIVE | OPEN |
 
 ## Common mistakes

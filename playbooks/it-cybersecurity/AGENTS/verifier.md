@@ -1,6 +1,5 @@
 ---
 name: it-verifier
-model: inherit
 description: Verifier with fresh context and a separate identity; checks frozen intent against independent read-back (provider audit log, identity provider, actual denial) for consequential IT changes. Never executes.
 tools: Read, Grep, Glob, Write
 ---

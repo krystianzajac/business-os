@@ -1,6 +1,5 @@
 ---
 name: finance-tax-payroll-liaison
-model: inherit
 description: Tax and payroll liaison; prepares records, calendars and reconciliations for VAT, payroll taxes and statutory filings, and routes judgement to qualified advisers and releases to authorised humans.
 tools: Read, Grep, Glob, Write, Edit
 ---

@@ -1,6 +1,6 @@
 # Management overhead log
 
-Executes ADR-032 (management overhead is measured as human minutes per role per week and shown in Mission Control) for route R03 (agent performance management) and R01 (role design). Feeds the "agent role fit" measure in MASTER_PLAYBOOK's scorecard, the context section of the [agent qualification record](AGENT_QUALIFICATION_RECORD.md) and the overhead budget on each [role card](ROLE_CARD.md).
+Measures management overhead as human minutes per role per week, shown in Mission Control, for route R03 (agent performance management) and R01 (role design). Feeds the "agent role fit" measure in MASTER_PLAYBOOK's scorecard, the context section of the [agent qualification record](AGENT_QUALIFICATION_RECORD.md) and the overhead budget on each [role card](ROLE_CARD.md).
 
 ## Purpose
 
@@ -61,7 +61,7 @@ Formulas (spreadsheet): `Total = SUM(Planned:Setup)`; `Minutes per accepted outc
 - Each human records their own minutes weekly, by role and category. Rounded to 5 minutes is fine. Label figures "self-reported".
 - Missing entries are "not recorded", never zero.
 - A role with zero accepted outcomes shows "n/a" per outcome, and the total still counts.
-- Interruptions caused by a platform limit (for example a session-only runtime needing a human to start it) are noted, because they point to a fit finding, not an execution shortfall.
+- Interruptions or rework caused by a platform limit (for example a connector that reads only part of a list, so that a human checks the rest) are noted, because they point to a fit finding, not an execution shortfall.
 
 ### 5. Open decisions and next actions
 
@@ -76,7 +76,7 @@ List each missing entry, missing budget, pending decision and open question here
 2. **If prerequisites are missing.** If any of these is missing (the list of agent roles and their overhead budgets, a human's weekly entry, accepted outcome counts from the board, or role change dates), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. A missing entry is "not recorded", never zero and never estimated from calendars or activity; a missing budget is Unknown and goes to the role owner. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting.
 3. **Add counts from records:** decision queue items and accepted outcomes per role from the board.
 4. **Compute** totals, per-outcome figures, budget checks and four-week trends.
-5. **Flag** roles over budget for two consecutive weeks, rising trends, and interruptions that suggest a platform limit.
+5. **Flag** roles over budget for two consecutive weeks, rising trends, and interruptions or rework that suggest a platform limit.
 6. **Publish** the monthly view to Mission Control and the scorecard, labelled self-reported.
 7. **Feed** weekly totals into the context section of open qualification records.
 
@@ -97,7 +97,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Totals, per-outcome figures and the budget check follow the formulas, and the budget check excludes setup.
 - [ ] Trends use at least four weeks.
 - [ ] No human role and no individual human productivity figure appears.
-- [ ] Platform-limit interruptions are noted.
+- [ ] Platform-limit interruptions and rework are noted.
 - [ ] Missing entries, pending decisions and open questions are listed under "Open decisions and next actions", each with an owner.
 
 ### Adoption gates (before the output is used or published)
@@ -112,18 +112,18 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Week | Role ID | Holder | Planned | Interrupt | Rework | Setup | Total | Accepted | Per outcome | Budget | Source and note |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 23 Nov | ROLE-EX-01 | Executive Lead agent | 95 | 30 | 10 | 0 | 135 | 6 | 22.5 | 120 | Founder |
-| 23 Nov | ROLE-EX-04 | Runtime A | 0 | 40 | 0 | 0 | 40 | 2 | 20.0 | 10 | Founder started sessions on 3 mornings (platform limit) |
+| 23 Nov | ROLE-EX-04 | Runtime A | 10 | 5 | 30 | 0 | 45 | 3 | 15.0 | 10 | Finance and operations manager; long lists checked again by hand (platform limit) |
 | 23 Nov | ROLE-PC-01 | People Lead agent | 35 | 10 | 20 | 0 | 65 | 3 | 21.7 | 60 | Founder, late entry; rework on a role card draft |
 | 23 Nov | ROLE-CX-01 | CX Lead agent | 60 | 45 | 20 | 0 | 125 | 9 | 13.9 | 120 | CX lead, late entry |
 | 23 Nov | ROLE-XF-01 | Shared reviewer agent | Not recorded | | | | Not recorded | 7 | n/a | Unknown | No entry; follow-up sent; budget not yet set on the role card |
 | 30 Nov | ROLE-EX-01 | Executive Lead agent | 90 | 25 | 10 | 0 | 125 | 6 | 20.8 | 120 | Founder; DEC-2026-052 week |
-| 30 Nov | ROLE-EX-04 | Runtime A, Runtime B shadow | 0 | 35 | 0 | 25 | 60 | 2 | 30.0 | 10 | Setup: reading Runtime B shadow reports |
+| 30 Nov | ROLE-EX-04 | Runtime A, Runtime B shadow | 10 | 5 | 25 | 28 | 68 | 4 | 17.0 | 10 | Finance and operations manager; setup: reading Runtime B shadow reports |
 | 30 Nov | ROLE-PC-01 | People Lead agent | 40 | 10 | 15 | 0 | 65 | 4 | 16.3 | 60 | Founder |
 | 30 Nov | ROLE-CX-01 | CX Lead agent | 60 | 40 | 20 | 0 | 120 | 9 | 13.3 | 120 | CX lead |
 | 30 Nov | ROLE-XF-01 | Shared reviewer agent | Not recorded | | | | Not recorded | 6 | n/a | Unknown | No entry after one follow-up |
-| 7 Dec | ROLE-EX-04 | Runtime B | 10 | 3 | 0 | 15 | 28 | 5 | 5.6 | 10 | First live week; setup is onboarding checks |
+| 7 Dec | ROLE-EX-04 | Runtime B | 10 | 2 | 4 | 18 | 34 | 5 | 6.8 | 10 | First live week; setup is onboarding checks |
 
-Formula check, ROLE-EX-04 on 7 Dec: Total minus setup is 13, against a budget of 10: OVER, as expected in a first live week; review again after four weeks. Runtime A's weeks were over budget because a human had to start each session, which the log notes as a platform limit, consistent with PQR-2026-011.
+Formula check, ROLE-EX-04 on 7 Dec: Total minus setup is 16, against a budget of 10: OVER, as expected in a first live week; review again after four weeks. Runtime A's weeks were over budget because a human had to check the long lists again, which the log notes as a platform limit, consistent with PQR-2026-011.
 
 Excerpt: People, Executive, CX and shared reviewer roles; other functions' agent rows are omitted here. For the week of 7 Dec only ROLE-EX-04 is shown.
 
@@ -132,7 +132,7 @@ Excerpt: People, Executive, CX and shared reviewer roles; other functions' agent
 | Role | Four-week average | Excluding setup | Trend | Per outcome | Over-budget weeks | Action |
 |---|---|---|---|---|---|---|
 | Executive Lead agent | 132 | 132 | Flat | 21.5 | 4 of 4 | Founder to try a single daily decision batch (proposal from the Executive Lead) |
-| Exception sweep | 48 | 42 | Flat until the change; Runtime B live from 9 Dec | 24.0 | 4 of 4 | Reassigned (RAR-2026-007); recheck in January |
+| Daily figures check | 51 | 44 | Flat until the change; Runtime B live from 9 Dec | 17.0 | 4 of 4 | Reassigned (RAR-2026-007); recheck in January |
 | People Lead agent | 70 | 70 | Falling | 19.5 | 3 of 4 | Rework fell after role card examples were added |
 | CX Lead agent | 124 | 124 | Flat | 13.8 | 2 of 4 | Interruptions mostly remedy questions: propose a clearer remedy table |
 | Shared reviewer | Not recorded | Not recorded | n/a | n/a | n/a | Set an overhead budget and ask reviewers of its output to log time |
@@ -145,7 +145,7 @@ Shown in Mission Control as "human minutes per agent role per week (self-reporte
 |---|---|---|---|---|
 | 1 | Set an overhead budget on the shared reviewer role card | Founder and CEO, as role owner | Budget check for ROLE-XF-01 | OPEN |
 | 2 | Decide whether to try a single daily decision batch for ROLE-EX-01 | Founder and CEO | Executive Lead overhead | OPEN |
-| 3 | Recheck ROLE-EX-04 after four live weeks | People Lead agent prepares; founder decides | Exception sweep budget | OPEN (January 2027) |
+| 3 | Recheck ROLE-EX-04 after four live weeks | People Lead agent prepares; founder decides | Daily figures check budget | OPEN (January 2027) |
 
 ## Common mistakes
 

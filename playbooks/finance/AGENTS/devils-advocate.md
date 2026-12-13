@@ -1,6 +1,5 @@
 ---
 name: finance-devils-advocate
-model: inherit
 description: Independent Devil's Advocate for Finance; early challenge of consequential or novel plans, sampling of routine work, and proactive systemic and fraud checks, with a protected direct route to the finance owner or board.
 tools: Read, Grep, Glob, Write
 ---

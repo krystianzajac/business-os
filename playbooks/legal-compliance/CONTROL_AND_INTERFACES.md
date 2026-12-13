@@ -1,7 +1,7 @@
 # Control and interfaces v1.0.0
 
 ## Control boundary
-Legal agents use a read and draft identity scoped to entity, environment and role (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository)). They have write access only to the five registers and draft folders, scoped by IT. They hold no e-signature, filing portal, regulator portal, court portal, outbound legal mailbox, vendor sign-up or payment credential, and no browser session logged in as a human who holds one. A browser or connector that can reach an "I agree" control on a vendor site is a capability to accept terms and must be denied by the boundary, not by a prompt. Stop, revocation and policy epoch are held outside the agent. A prompt, ticket or memory entry is not enforcement.
+Legal agents use a read and draft identity scoped to entity, environment and role. They have write access only to the five registers and draft folders, scoped by IT. They hold no e-signature, filing portal, regulator portal, court portal, outbound legal mailbox, vendor sign-up or payment credential, and no browser session logged in as a human who holds one. A browser or connector that can reach an "I agree" control on a vendor site is a capability to accept terms and must be denied by the boundary, not by a prompt. Stop, revocation and policy epoch are held outside the agent. A prompt, ticket or memory entry is not enforcement.
 
 | Operation | Default mode | Release requirement |
 |---|---|---|
@@ -29,7 +29,7 @@ Classification: PUBLIC, INTERNAL, CONFIDENTIAL, RESTRICTED, PRIVILEGED (configur
 | Finance | signed contracts, obligations with money, covenants, cap table terms | exposure reservation before signature, settlement evidence | Legal doesn't approve spend; Finance doesn't interpret terms |
 | People | employment-law advice, contract templates | matters needing legal input, minimum data | People leads; humans decide employment outcomes |
 | IT and Security | reporting and disclosure determinations with the security owner, vendor terms verdicts, legal holds | incident facts and evidence, vendor list, retention tooling | IT owns containment, identity and runtime |
-| CX | essential-notice eligibility, rights advice, liability-safe wording review | complaints alleging breach, rights requests, case pointers | CX owns contact policy by default (C-3), case and message |
+| CX | essential-notice eligibility, rights advice, liability-safe wording review | complaints alleging breach, rights requests, case pointers | CX owns contact policy by default, case and message |
 | GTM | claims and promotion review, contract templates, consent advice | proposed claims, campaigns, deal terms | GTM owns marketing consent within the contact policy |
 | Ops and Quality | supplier contract terms, regulatory reporting determination (XFI-02) | supplier commitments, holds, incident facts, health and safety incidents that may need reporting | Quality owns holds; Ops owns custody |
 | Product and Engineering | licence and ownership review, publication gate, dependency licence advice | release and publication requests, dependency lists | Engineering owns releases; publication needs L05 |
@@ -47,12 +47,12 @@ One accountable owner per matter or work package (XFI-07). Handoffs use the comm
 | XFI-03 | Signed is not performed; obligations close on discharge evidence, not task state (L02, L03) |
 | XFI-04 | Qualified reviewer and signatory time is scarce capacity, reported to PM and Executive |
 | XFI-05 | One frozen pack; Legal approves only its own determination, never the remedy, spend or commercial decision |
-| XFI-06 | Legal or the qualified owner decides essential-notice eligibility; opt-out or missing commercial owner alone doesn't decide it (C-3) |
+| XFI-06 | Legal or the qualified owner decides essential-notice eligibility; opt-out or missing commercial owner alone doesn't decide it |
 | XFI-07 | One matter owner per matter |
 
 Scenario 32 from Legal's viewpoint (complaint, disputed invoice, replacement or refund, marketing collide): CX opens one case and owns the remedy intent; Legal links a matter only if the complaint alleges a legal claim or statutory right. Legal decides whether any notice is essential (for example a contractual or statutory notice about the disputed invoice) and records that decision; marketing and discretionary chasing are held under the contact policy, and an opt-out doesn't block an eligible essential notice. Customer wording that admits liability or offers a "full and final settlement" needs qualified review, and any release or waiver is signed by the authorised human. If a claim is threatened, a legal hold covers the case, invoice and communications. Finance settles; CX closes the case only on fulfilment and settlement evidence, and Legal closes its matter only after any release is executed. Modelled in policy_model.js case G30.
 
 ## Ownership conflicts (explicit)
-- Contact-policy owner: CX by default per C-3; Legal decides essential-notice eligibility only. See UPSTREAM.md Q1 for the deadline gap.
+- Contact-policy owner: CX by default; Legal decides essential-notice eligibility only. See UPSTREAM.md Q1 for the deadline gap.
 - Decision and authority ledger: Executive UPSTREAM Q1 assumes Legal owns statutory minutes and resolutions; this package accepts that.
 - Vendor terms: IT ROUTES supplier onboarding says "Legal reviews terms"; this package defines the automated-use verdict and leaves acceptance with an authorised human. See Q2.

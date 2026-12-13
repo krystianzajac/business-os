@@ -20,7 +20,16 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "Do not enable live writes or replace an existing working policy." | this page |
 | "Do not claim production readiness from package tests." | DEPLOYMENT.md |
 
-**Design review only.** Depends on Common Architecture v0.2 candidate amendment revision 2026-11-30 (reconciled from the frozen commissioning revision), not the released v0.1 pin. Do not enable live writes or replace an existing working policy. See [compatibility and upstream proposals](COMPATIBILITY.md).
+**Design review only.** Depends on Common Architecture v0.2 candidate amendment revision 2026-11-30, not the released v0.1 pin. Do not enable live writes or replace an existing working policy. See [compatibility and upstream proposals](COMPATIBILITY.md).
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## Copy-ready instruction
 
@@ -35,7 +44,7 @@ Map: [why](WHY_THIS_PLAYBOOK_EXISTS.md), [core rules](CORE_RULES.md), [master an
 - **Rules and control:** CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, work engine, scorecard, learning); ROUTES.md (R1 to R11, each with a Templates line); RECORDS_AND_CONTROLS.md (risk classes, authority, write lifecycle, contact arbitration, interfaces).
 - **Roles:** `AGENTS/`, one installable file per MASTER_PLAYBOOK role, a small-team pooled specialist and human role cards ([AGENTS/README.md](AGENTS/README.md)).
 - **Set-up:** [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md and a private copy of PROFILE.template.json.
-- **Practitioner templates:** `templates/`, thirteen artefacts (support macro library, severity and escalation matrix, 30-day onboarding plan, customer health score, complaint and service recovery, remedy decision table, incident customer communications, NPS and CSAT programme, knowledge base article, support channel set-up, service quality and reporting, launch and release readiness, customer terms and changes), each with a worked example for the fictional company Fernhill ([templates/README.md](templates/README.md)). Templates grant no authority.
+- **Practitioner templates:** `templates/`, thirteen artefacts (support macro library, severity and escalation matrix, 30-day onboarding plan, customer health score, complaint and service recovery, remedy decision table, incident customer communications, customer survey programme, knowledge base article, support channel set-up, service quality and reporting, launch and release readiness, customer terms and changes), each with a worked example for the fictional company Fernhill ([templates/README.md](templates/README.md)). Templates grant no authority.
 - **Evidence and housekeeping:** WHY_THIS_PLAYBOOK_EXISTS.md, VALIDATION.md, reference_checks.mjs, COMPATIBILITY.md, CHANGELOG.md, MANIFEST.sha256 (excludes itself).
 
 ## Reading order

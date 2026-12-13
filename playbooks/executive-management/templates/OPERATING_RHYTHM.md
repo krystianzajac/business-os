@@ -33,7 +33,7 @@ Do not use it:
 | Decision latency and expiries | Decision register | Last quarter |
 | Scheduler and wake-mode evidence | Capability register (IT) | Per loop |
 
-The WIP unit is an owned work package in an open state (ADR-028): Executive sets the limit in the baseline; PM enforces it when work starts. Count BAU, incident cover and scarce reviewers and approvers as capacity.
+The WIP unit is an owned work package in an open state: Executive sets the limit in the baseline; PM enforces it when work starts. Count BAU, incident cover and scarce reviewers and approvers as capacity.
 
 ## Template
 
@@ -53,7 +53,7 @@ The WIP unit is an owned work package in an open state (ADR-028): Executive sets
 Check, and stay silent when clean:
 
 1. Stalled roles past the stall tolerance.
-2. Verified outputs with no next owner or due date, or past due (ADR-029: every finished output names its next owner and due date, or is explicitly final).
+2. Verified outputs with no next owner or due date, or past due (every finished output names its next owner and due date, or is explicitly final).
 3. Open owned work packages in Now above the WIP limit.
 4. Review queue above its limit.
 5. Decisions within two business days of deadline, or expired.
@@ -155,18 +155,18 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 | Loop | When | Length | Owner | Attendees | Automated? | Output |
 |---|---|---|---|---|---|---|
-| Exception sweep | 07:00 business days | 0 min if clean | Executive Lead agent | None | NOT AUTOMATED until scheduler qualified; Head of Product starts the session at 08:30 meanwhile | Exception list in the Decisions list |
+| Exception sweep | 07:00 business days | 0 min if clean | Executive Lead agent | None | NOT AUTOMATED until the missed-run alert is tested; Head of Product checks each morning that the list arrived | Exception list in the Decisions list |
 | Portfolio and decision review | Monday 09:30 | 30 min | Founder and CEO | Founder, Executive Lead agent, function leads as needed | NOT AUTOMATED: human meeting | Decisions, owner note |
 | Scorecard and risk review | First Tuesday of the month | 45 min | Founder and CEO | Founder, Executive Lead agent, Finance manager | NOT AUTOMATED: human meeting | Scorecard, risk changes, role review |
 | Investor update | By 10th working day | Written | Founder and CEO | None | NOT AUTOMATED: agent drafts when the founder asks; founder signs off | Update to about 20 investors |
 | QBR and board | Second week after quarter end | 2 hours plus board | Founder and CEO | Founder, function leads, three directors | NOT AUTOMATED: human meetings | QBR pack, OKR scores |
 | Retrospective and drill | Same week as QBR | 60 min | Founder and CEO | Founder, Executive Lead agent, engineering lead | NOT AUTOMATED: human meeting | Lesson record, drill result |
 
-Honest gap: the sweep is a 07:00 loop on paper only. Until the scheduled runtime is qualified (RAR-2026-007), it runs late morning and misses overnight items.
+Honest gap: nobody has yet tested the alert for a missed sweep. Until that is done, the sweep counts as not automated, and a person checks each morning that the list arrived.
 
 ### 3. Weekly review, Monday 30 November 2026
 
-- Exceptions: two verified outputs with no next owner (pricing page copy; churn analysis). Lead assigned next owners within mandate before the meeting; reported, not discussed.
+- Exceptions: one overdue next step (invoice export, waiting for a supplier's answer). Lead asked the owner for a new date before the meeting; reported, not discussed.
 - Decision queue: DEC-2026-052 displacement to bring WIP from 8 to 6 (move the referral scheme and the pricing page test to Next). Founder decided: option B, authenticated in the decision queue. DEC-2026-057 landlord bundle wording: deferred to 7 December pending Legal view on claim FH-C-009.
 - WIP: 8 against 6; after DEC-2026-052, 6. No new Now starts until a package finishes.
 - Commitments, all on the board: Head of Growth to re-plan the referral scheme and pricing page test for January by 9 December (DEC-2026-052); Head of Growth to brief inside sales on the bundle, excluding the wording still with Legal, by 4 December.
@@ -195,7 +195,7 @@ First process adoption check and offering lifecycle check: at the January 2027 Q
 
 | # | Item | Owner | What it unblocks | Status |
 |---|---|---|---|---|
-| 1 | Qualify the scheduled runtime for the sweep (RAR-2026-007) | Engineering lead | Sweep marked automated | OPEN |
+| 1 | Test the alert for a missed sweep | Engineering lead | Sweep marked automated | OPEN |
 | 2 | First quarterly adoption and offering lifecycle checks | Function leads; Head of Product | Adoption gates for those checks | OPEN, due January 2027 QBR |
 
 ## Common mistakes

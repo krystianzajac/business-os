@@ -6,11 +6,11 @@ So this function is a small capability, not a legal department. It keeps the reg
 
 Design challenge before drafting: we rejected a standing team of legal agents (one Lead on event and weekly triggers plus a pooled specialist is enough for most businesses), a new contract lifecycle tool (use the existing document store, board or contract system), and any agent authority to accept terms, even low-value click-through terms. That last one is deliberate. Click-through acceptance is the most common way an agent binds a business without anyone noticing, and the value of a subscription says nothing about the rights it gives away.
 
-Anonymised programme evidence this package generalises:
-- Licensing was chosen as CC BY-SA 4.0 for documents and Apache 2.0 for software. The founder approved the choice, it applies only on publication, and it followed an ownership review of contributed and agent-generated material. Nothing was licensed while the material stayed private.
+General rules this package builds in:
+- Review the ownership of contributed and agent-generated material before choosing a licence. The authorised owner approves the choice, and it applies only on publication. Private material is not licensed.
 - A trade mark screen informs a human decision; it is not a clearance opinion.
-- Vendor subscription terms (for example "interactive use only") were checked against intended automated use before anyone relied on them for unattended agent work.
-- Publication was kept separate from private development merges. A merge to a private main branch is not a release to the public, and the publication gate has its own ownership, licence and secrets review.
+- Check vendor subscription terms (for example "interactive use only") against the intended automated use before anyone relies on them for unattended agent work.
+- Keep publication separate from private development merges. A merge to a private main branch is not a release to the public, and the publication gate has its own ownership, licence and secrets review.
 
 Fictional examples: a supplier contract renews automatically unless notice is given 90 days before the end date; the register computes the notice deadline, alerts the owner well ahead and records the human decision. A counterparty returns a "signed" PDF whose text differs from the approved version; the signature route holds it as suspected tampering. A manager says "we accept the risk, skip the notification"; risk acceptance can't waive a legal duty, so the matter goes to the qualified owner with the deadline.
 

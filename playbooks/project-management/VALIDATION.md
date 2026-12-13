@@ -32,10 +32,10 @@ Added 13 December 2026 for the Customer delivery route: cases CD1 to CD11, so `n
 Synthetic policy model only; live boundaries, holds, contact slots and reservations remain untested.
 | XFI / scenario | Disposition | File |
 |---|---|---|
-| XFI-01 resources/commitments | Changed: lifecycle states, remaining quantity, release evidence | CORE_RULES 7, RECORDS.json capacity, UPSTREAM PM-ADR-01 resolved |
+| XFI-01 resources/commitments | Changed: lifecycle states, remaining quantity, release evidence | CORE_RULES 7, RECORDS.json capacity, UPSTREAM Proposal 1 resolved |
 | XFI-02 Quality hold | Changed: stale/missing hold source blocks, lift needs fresh checks, no replay; Quality owns hold | ROUTES incident, reference_checks ready/afterLift |
-| XFI-03 task vs outcome | Changed: PM closure administrative, partial delivery visible | ROUTES close; PM-ADR-02 resolved |
-| XFI-04 roadmap/capacity | Changed: cumulative allocation vs last approved baseline, Now/Next/Later, one Executive decision | ROUTES portfolio; PM-ADR-02 resolved |
+| XFI-03 task vs outcome | Changed: PM closure administrative, partial delivery visible | ROUTES close; Proposal 2 resolved |
+| XFI-04 roadmap/capacity | Changed: cumulative allocation vs last approved baseline, Now/Next/Later, one Executive decision | ROUTES portfolio; Proposal 2 resolved |
 | XFI-05 evidence reuse | Changed: one frozen pack, each authority own decision | CORE_RULES 8 |
 | XFI-06 contact arbitration | Satisfied by deferral: relationship/case owner, no PM send | CORE_RULES 3, ROUTES monitor/interfaces |
 | XFI-07 work-package owner | Changed: one execution owner, External Project Delivery for installations | ROUTES optional modules/interfaces |
@@ -43,3 +43,15 @@ Synthetic policy model only; live boundaries, holds, contact slots and reservati
 | Scenario 31 | Tested S31 (PM blocks and records; Quality/Ops contain) | reference_checks.js |
 | Scenario 32 | Tested S32 (PM no premature closure; CX/Finance own remedy) | reference_checks.js |
 | Scenario 33 | Tested S33 (PM primary) | reference_checks.js |
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

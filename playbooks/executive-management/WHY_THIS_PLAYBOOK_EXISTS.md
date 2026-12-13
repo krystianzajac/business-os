@@ -6,12 +6,12 @@ It's deliberately not a super-agent. Strategic priority is not spend authority, 
 
 Design challenge before drafting: does this need a standing agent team? Usually not. In a small business it's a weekly loop run by one Lead agent with the founder, plus the existing DA. A standing executive staff is justified only where the portfolio is large enough that exceptions arrive daily.
 
-Field observations from the programme building this framework (anonymised, practitioner-reported, not independently verified):
-- A role holder's runtime could not wake unattended, so delivery stalled for a day with nobody noticing. Lesson: assign roles to runtimes whose verified wake mode fits the duty, and treat no useful progress past a threshold as an exception.
-- Five finished packages sat in drafts because no one owned the next step. Lesson: a verified output needs a named next owner and due date, or it is an exception.
-- Work in progress far exceeded the agreed cap. Lesson: the WIP limit is part of the approved baseline; starting more is a displacement decision, not a default.
-- Review ran one item at a time and became the bottleneck. Lesson: count reviewer capacity in the portfolio like any scarce resource, and fix it by pooling or scheduling, never by skipping mandatory review.
-- A leadership role was reassigned on demonstrated delivery against criteria fixed in advance, after an improvement period with no moving goalposts. The review separated platform limits from poor execution. Lesson: that is the default role assignment procedure (route E06).
+Rules for any business that runs agents:
+- The WIP limit is part of the approved baseline. Starting more is a displacement decision, not a default.
+- Count reviewer capacity in the portfolio like any scarce resource. Relieve it by pooling or scheduling, never by skipping mandatory review.
+- Every verified output names its next owner and due date. Without them it is an exception.
+- Reassign a role on demonstrated delivery against criteria fixed in advance, after an improvement period whose criteria don't move. Keep platform limits apart from poor execution: they need a fix or another runtime, not an improvement period. That is the default role assignment procedure (route E06).
+- Assign a role to a runtime only if its verified wake mode fits the duty. Treat no useful progress past a threshold as an exception.
 
 Fictional example: GTM wants a discount campaign that lifts sign-ups, Ops wants fewer small orders, Finance wants margin. Each case is reasonable. Executive puts one trade-off against the company scorecard to the owner with options, cost and deadline, rather than letting the loudest metric win.
 

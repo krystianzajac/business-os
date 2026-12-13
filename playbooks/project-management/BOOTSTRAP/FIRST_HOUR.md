@@ -9,7 +9,7 @@ Use this when installing the package, or when a business with projects already r
 | 1 | Which legal entity, and who is the sponsor of each running project? | Record `OWNER_UNCONFIRMED` per project; plans and drafts only; one entity per installation |
 | 2 | Which board is the single source of work? | The existing board, unchanged; no second tracker. If none, a plain list in the private workspace with no notifications (`../templates/CAPACITY_AND_WIP_BOARD_RULES.md` section 1) |
 | 3 | What does each board column mean, and which automations fire? | Map columns to record states read-only; every automation is untrusted until its effect is tested; no agent writes to items with untested triggers |
-| 4 | What is the WIP limit, and who sets it? | Executive sets it (ADR-028). Until decided: count open owned work packages today and propose a limit at or below that count; no new start without the Executive owner's explicit yes |
+| 4 | What is the WIP limit, and who sets it? | Executive sets it. Until decided: count open owned work packages today and propose a limit at or below that count; no new start without the Executive owner's explicit yes |
 | 5 | What is the operating rhythm, and where is each function's backlog, who decides on it and how often is it groomed? | Fit Executive's: daily exception sweep (NOT AUTOMATED until a scheduler is qualified; name who starts it), weekly status issued before the weekly portfolio review (`../templates/WEEKLY_STATUS_REPORT.md`); each function's existing backlog list, groomed weekly by its owner |
 | 6 | What is the baseline policy? | Original baseline frozen at charter ratification; changed only by change request with an authenticated decision; tolerance zero business days on committed milestones until Executive sets one (`../templates/CHANGE_REQUEST.md`) |
 | 7 | Who accepts outcomes, per project and deliverable? | None assumed. Without a named acceptance owner, work can reach verified but never completed; the gap is shown on the status report |
@@ -24,7 +24,7 @@ Use this when installing the package, or when a business with projects already r
 ## Day-one minimum
 
 - [ ] Entity, Executive owner and authenticated decision channel identified; PM Lead identity recorded
-- [ ] Read-only access to the board confirmed; credential isolation checked (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository))
+- [ ] Read-only access to the board confirmed; credential isolation checked (each agent identity can reach only the credentials its role needs)
 - [ ] Board columns mapped to record states; automations listed, none trusted yet
 - [ ] Inventory: running projects with sponsor, acceptance owner and baseline; overdue or unowned work packages; disputed baselines; critical blockers
 - [ ] WIP counted at the agreed unit; over-limit items listed, not stopped

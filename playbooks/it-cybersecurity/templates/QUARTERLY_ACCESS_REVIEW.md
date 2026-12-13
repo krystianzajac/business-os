@@ -6,7 +6,7 @@ Executes the periodic review in routes IT02 (humans) and IT03 (agents), and the 
 
 Show, from the providers themselves, who and what can actually reach each important system, and compare that with the last approved baseline. The output is a list of confirmed access, access to remove, and decisions for owners, with evidence a second reviewer can repeat.
 
-The review compares against the last approved baseline, not against last quarter's actual access (Boiling Frog Protocol, CORE_RULES rule 9). Small additions that each looked reasonable are how a narrow agent becomes an administrator. Every permission is read back from the provider at the time of the review, never taken from memory, a previous report, an agent's own description of its scope, or the issuance record alone (ADR-034).
+The review compares against the last approved baseline, not against last quarter's actual access (Boiling Frog Protocol, CORE_RULES rule 9). Small additions that each looked reasonable are how a narrow agent becomes an administrator. Every permission is read back from the provider at the time of the review, never taken from memory, a previous report, an agent's own description of its scope, or the issuance record alone.
 
 ## When to use (and when not)
 

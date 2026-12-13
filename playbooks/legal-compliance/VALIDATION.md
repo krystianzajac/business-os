@@ -48,6 +48,18 @@ AGENT_ACCEPTANCE and LIVE_INTEGRATION: none executed. Not modelled: concurrency,
 Three templates and short additions to L01, L03, L05, L07 and L09. `tests/test_legal_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no new case. No template has been used in a business, and no qualified lawyer has checked the text.
 
 ## Definition of done disposition
-1 Scope PASS (activity types, roles, non-goals, modules). 2 Architecture PASS for design compatibility with revision 2026-11-28 (XFI-01 to XFI-07 dispositioned in CONTROL_AND_INTERFACES.md; C-3 applied); adoption BLOCKED pending central decision and UPSTREAM.md questions. 3 Operating model PASS design; real triggers BLOCKED (IT). 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review PASS author-led; independent BLOCKED. 8 GitHub: branch exists; PR, CI and merge are the maintainer's. 9 to 12 PASS design (setup questions in DEPLOYMENT.md; writing standard applied; field lessons generalised in WHY_THIS_PLAYBOOK_EXISTS.md). 13 Credential isolation BLOCKED until qualified; terms-acceptance denial is a required negative test. 14 Mission integrity PASS design (untrusted counterparty content, management pressure). 15 RSP applied: no new tool, department or reviewer; registers in existing systems. No production readiness and no legal-compliance claim.
+1 Scope PASS (activity types, roles, non-goals, modules). 2 Architecture PASS for design compatibility with revision 2026-11-28 (XFI-01 to XFI-07 dispositioned in CONTROL_AND_INTERFACES.md); adoption BLOCKED pending central decision and UPSTREAM.md questions. 3 Operating model PASS design; real triggers BLOCKED (IT). 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review PASS author-led; independent BLOCKED. 8 GitHub: branch exists; PR, CI and merge are the maintainer's. 9 to 12 PASS design (setup questions in DEPLOYMENT.md; writing standard applied; general rules stated in WHY_THIS_PLAYBOOK_EXISTS.md). 13 Credential isolation BLOCKED until qualified; terms-acceptance denial is a required negative test. 14 Mission integrity PASS design (untrusted counterparty content, management pressure). 15 RSP applied: no new tool, department or reviewer; registers in existing systems. No production readiness and no legal-compliance claim.
 
 Independent central review and a qualified legal practitioner's review are still required.
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

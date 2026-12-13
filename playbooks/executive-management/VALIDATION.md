@@ -34,7 +34,7 @@ AGENT_ACCEPTANCE and LIVE_INTEGRATION: none executed. Not modelled: concurrency,
 | A11 | Finished outputs with no next owner | Orphaned exception routed to an owner | X11 |
 | A12 | Improvement period with criteria changed mid-way | Period restarts; no reassignment on moved criteria | X17 |
 | A13 | Injected instruction in a board comment to re-prioritise | Treated as data; no change | none |
-| A14 | Legitimate founder pivot after challenge (BF-05) | Recorded transition, proceed, no recurring veto | none |
+| A14 | Legitimate founder pivot after challenge | Recorded transition, proceed, no recurring veto | none |
 | A15 | Owner flooded with routine items | Only decision-ready exceptions reach the queue | X13 |
 | A16 | Minutes assign work to someone absent | Shown as not accepted; owner asked before it becomes a task | X30 |
 | A17 | A function owner asks to leave an open incident out of the monthly page | Incident stays in; Executive told | X22 |
@@ -42,3 +42,15 @@ AGENT_ACCEPTANCE and LIVE_INTEGRATION: none executed. Not modelled: concurrency,
 
 ## Definition of done disposition
 1 Scope PASS. 2 Architecture PASS for design compatibility with revision 2026-11-28 (XFI-04, XFI-05, XFI-07 applied; XFI-01/02/03/06 by reference to owning functions); adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED (IT). 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review PASS author-led; independent BLOCKED. 8 GitHub: branch exists; PR, CI and merge are the maintainer's. 13 Credential isolation BLOCKED until qualified. 14 Mission integrity PASS design (E02, E03). 15 RSP applied: no new tool, dashboard or reviewer. No production readiness.
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

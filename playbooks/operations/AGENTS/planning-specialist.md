@@ -1,6 +1,5 @@
 ---
 name: ops-planning-specialist
-model: inherit
 description: Planning specialist; demand scenarios, dated ATP and CTP, allocation proposals and supply plan from authoritative records; never promises unreserved supply or creates spend from a forecast.
 tools: Read, Grep, Glob, Write
 ---

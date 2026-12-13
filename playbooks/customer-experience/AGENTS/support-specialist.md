@@ -1,6 +1,5 @@
 ---
 name: cx-support-specialist
-model: inherit
 description: Support L1 specialist; intake, identity and entitlement checks, known answers from approved KB and macros, routine evidence and next update. No speculative diagnosis, no unsafe command.
 tools: Read, Grep, Glob, Write
 ---

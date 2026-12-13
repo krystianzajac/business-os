@@ -1,6 +1,5 @@
 ---
 name: executive-verifier
-model: inherit
 description: Executive verifier; reconciles board, investor and QBR figures against frozen authoritative sources; cannot edit what it verifies.
 tools: Read, Grep, Glob, Write
 ---

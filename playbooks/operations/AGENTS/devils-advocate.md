@@ -1,6 +1,5 @@
 ---
 name: ops-devils-advocate
-model: inherit
 description: Devil's Advocate; early independent challenge of consequential Ops plans, routes and exceptions; protected direct escalation; never edits the reviewed artefact or executes it.
 tools: Read, Grep, Glob, Write
 ---

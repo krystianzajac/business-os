@@ -6,13 +6,13 @@ Operations playbook v1.0.0, from AI Business OS, created by Krystian Zajac. http
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
 | "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | COMMON_PIN.md |
 | "independent central review pending" | VALIDATION.md |
-| "clean extraction and independent disclosure review still pending" | VALIDATION.md |
+| "clean extraction and independent disclosure review still pending" | VALIDATION.md (clean extraction and an AI disclosure review are done; an independent disclosure review is still pending, so this is not met) |
 | "Before adoption reconcile approved common version/pins, retain stronger incumbent controls; no live permission from package." | DEPLOYMENT.md |
 | "Do not make live writes until compatible released pins, authenticated route-specific authority, tested controls and owner launch approval exist." | this page |
 | "All following AGENT_ACCEPTANCE and LIVE_INTEGRATION cases are NOT RUN; evidence SPECIFIED only." | VALIDATION.md |
@@ -20,7 +20,16 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "Confirm trade, product safety, labour/site, customs, privacy, waste and tax obligations with qualified local owners before relevant module" | DEPLOYMENT.md |
 | "Do not install as authority." | this page |
 
-Design review only, 27 November 2026. Reconciled to the Common Architecture v0.2 candidate amendment, revision 2026-11-30, including cross-functional interface rules XFI-01 to XFI-07 (XFI-04 and XFI-07 are in the OS architecture at the same commit); current released pins remain unchanged. Do not install as authority.
+Design review only, 27 November 2026. Reconciled to the Common Architecture v0.2 candidate amendment, revision 2026-11-30, including cross-functional interface rules XFI-01 to XFI-07; current released pins remain unchanged. Do not install as authority.
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## Adoption instruction (copy-ready)
 > Adopt this Operations playbook as a design candidate. Read CORE_RULES.md, the pinned common contract and MASTER_PLAYBOOK.md; inspect the existing operational systems, approved goals, mandates and coverage before proposing any change. Start useful read-only work, reconcile outstanding commitments and exceptions, use existing records, and follow the relevant route in ROUTES.md. Do not make live writes until compatible released pins, authenticated route-specific authority, tested controls and owner launch approval exist. Within proven authority act autonomously; escalate only genuine exceptions. Never override Quality, Finance exposure controls or qualified physical work. Preserve stronger existing safeguards.

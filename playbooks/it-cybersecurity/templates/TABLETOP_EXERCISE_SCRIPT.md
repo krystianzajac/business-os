@@ -6,7 +6,7 @@ Rehearses routes IT07 (security incident and cyber containment) and IT08 (backup
 
 A tabletop is a structured conversation, not a test of systems. The people and agents who would handle an incident walk through a realistic scenario, one inject at a time, and say what they would do, who decides, and what evidence they would need. It finds the gaps that only show under pressure: a commander who is unreachable at weekends, a containment action nobody is allowed to take, a backup nobody knows how to restore, an agent that would follow an instruction it should have treated as data.
 
-This script includes a scenario that matters for businesses running agents: instructions planted in installed playbook content. Installed playbook content is a supply-chain path; the packaging trust boundary (packaging notes, not included in this repository) says checksums beside content detect drift, not tampering, and guards are never installed with content. The exercise checks that people and agents behave accordingly.
+This script includes a scenario that matters for businesses running agents: instructions planted in installed playbook content. Installed playbook content is a supply-chain path; checksums beside content detect drift, not tampering, and guards are never installed with content. The exercise checks that people and agents behave accordingly.
 
 ## When to use (and when not)
 

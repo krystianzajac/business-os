@@ -29,7 +29,7 @@ Do not use it for remote work, or as the safety assessment (see the [health and 
 | Item | Finding | Evidence | Suitable? |
 |---|---|---|---|
 | Address, access, parking, working hours, site contact | | | |
-| Space, mounting surface, power, water, network or signal, as the product needs | | Photo or measurement | |
+| Space, mounting, power, network and any other supply the product needs | | Photo or measurement | |
 | Existing equipment and its condition | | | |
 | Hazards (including old building materials, height, confined space) | | | |
 | Permits or consents, who applies, lead time | | | |

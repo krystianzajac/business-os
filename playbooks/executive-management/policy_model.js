@@ -92,7 +92,7 @@ function run() {
   const base = () => ({ rev: 7, capacity: { build: 10, review: 4, bau: 8 }, protected: { build: 0, review: 1, bau: 0 }, wipLimit: 4 });
   const item = (id, demand, o = {}) => ({ id, demand, horizon: "now", state: "running", inMandate: true, baselineRev: 7, ...o });
   const pack = o => ({ rev: 1, options: ["do_nothing", "a"], recommendation: "a", cost: 5, evidence: ["e1"], consequences: "c", deadline: 20, owner: "owner", ...o });
-  const role = o => ({ decider: "lead", assignee: "arch1", candidate: "arch2", deciderKind: "agent", accountable: false, criteriaFixedBeforePeriod: true,
+  const role = o => ({ decider: "lead", assignee: "agent1", candidate: "agent2", deciderKind: "agent", accountable: false, criteriaFixedBeforePeriod: true,
     criteriaRevAtStart: 2, criteriaRevNow: 2, cause: "execution", periodComplete: true, metCriteria: false, candidateCapabilityVerified: true, ...o });
   const cases = [
     ["X01 in-mandate reprioritisation by Lead", () => authorise(dec("reprioritise"), lead, ctx()) === "authorised"],

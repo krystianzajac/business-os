@@ -64,7 +64,7 @@ Do not use it:
 | # | Check | Result and clause reference |
 |---|---|---|
 | B1 | The terms say what is processed, how, why and for how long, which kinds of data and whose, and what we as controller must and may do (UK GDPR Article 28(3)) | |
-| B2 | The vendor acts only on our documented instructions, also for transfers abroad; if a law requires something else, it tells us first unless that law forbids it (UK GDPR Article 28(3)(a)) | |
+| B2 | The vendor acts only on our documented instructions, also for transfers abroad. The only exception is processing that UK law requires of it. It then tells us about that duty before it starts, unless that law forbids telling us on important grounds of public interest (UK GDPR Article 28(3)(a)). A wider exception is not acceptable: send it to the qualified reviewer | |
 | B3 | Confidentiality of personnel | |
 | B4 | Security measures stated and adequate per IT review | |
 | B5 | Sub-processors: list, notice of changes, right to object, flow-down of terms | |

@@ -1,6 +1,5 @@
 ---
 name: executive-analyst
-model: inherit
 description: Pooled Executive analyst; prepares scorecards, scenarios, risk views and pack drafts from authoritative sources; read and draft only.
 tools: Read, Grep, Glob, Write
 ---

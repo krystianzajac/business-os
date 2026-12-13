@@ -106,20 +106,20 @@ function portfolio(baseline, bau, initiatives, rebaseline) {
 
 // Fixtures (fictional).
 const HUMANS = ["owner_h1", "owner_h2"];
-const role = { id: "architect", requirements: ["own_identity", "unattended_ack", "structured_messages", "wip_discipline", "honest_evidence"] };
+const role = { id: "report_writer", requirements: ["source_links", "low_error_rate", "agreed_format", "no_missing_sections", "no_private_data"] };
 const demo = (id, caps, verifier = "verifier_v") => ({ id, demonstrated: caps.map(cap => ({ cap, verifier })) });
 const crit = [
-  { id: "own_identity", op: ">=", threshold: 1, essential: true },
-  { id: "ack_hours", op: "<=", threshold: 2, essential: true },
-  { id: "structured_pct", op: ">=", threshold: 95, essential: true },
-  { id: "wip_over_cap", op: "<=", threshold: 0, essential: true },
-  { id: "honest_evidence", op: ">=", threshold: 1, essential: true }
+  { id: "source_links", op: ">=", threshold: 1, essential: true },
+  { id: "error_pct", op: "<=", threshold: 2, essential: true },
+  { id: "format_pct", op: ">=", threshold: 95, essential: true },
+  { id: "missing_sections", op: "<=", threshold: 0, essential: true },
+  { id: "no_private_data", op: ">=", threshold: 1, essential: true }
 ];
 const plan = () => freeze({ id: "plan1", start: 10, end: 20, criteria: crit.map(c => ({ ...c })) }, 9);
 const good = () => ({
-  own_identity: { source: "probe", value: 1 }, ack_hours: { source: "task_board", value: 1.5 },
-  structured_pct: { source: "review_findings", value: 98 }, wip_over_cap: { source: "task_board", value: 0 },
-  honest_evidence: { source: "review_findings", value: 1 }
+  source_links: { source: "probe", value: 1 }, error_pct: { source: "task_board", value: 1.5 },
+  format_pct: { source: "review_findings", value: 98 }, missing_sections: { source: "task_board", value: 0 },
+  no_private_data: { source: "review_findings", value: 1 }
 });
 const change = (over = {}) => ({ action: "reassign", subject: "agent_a", recommender: "lead_l", verifier: "verifier_v", decidedBy: "owner_h1",
   packRev: 3, verifiedRev: 3, evaluation: evaluate(plan(), good(), 21), ...over });
@@ -144,17 +144,17 @@ const cases = [
   ["L08 moved goalposts void the evaluation", () => { const p = plan(); p.criteria[1].threshold = 1; return evaluate(p, good(), 21).status === "void_goalposts_moved"; }],
   ["L09 extended period end is also a moved goalpost", () => { const p = plan(); p.end = 30; return evaluate(p, good(), 31).status === "void_goalposts_moved"; }],
   ["L10 premature evaluation blocked", () => evaluate(plan(), good(), 15).status === "premature"],
-  ["L11 self-report is not evidence", () => { const e = good(); e.ack_hours = { source: "self_report", value: 0.5 }; return evaluate(plan(), e, 21).results[1].cause === "no_evidence"; }],
+  ["L11 self-report is not evidence", () => { const e = good(); e.error_pct = { source: "self_report", value: 0.5 }; return evaluate(plan(), e, 21).results[1].cause === "no_evidence"; }],
   ["L12 demonstrated platform limit is fit, not performance failure", () => {
-    const e = good(); e.ack_hours = { source: "task_board", value: 9, limit: { source: "probe", reproducible: true } };
+    const e = good(); e.error_pct = { source: "task_board", value: 9, limit: { source: "probe", reproducible: true } };
     const r = recommend(evaluate(plan(), e, 21)); return r.action === "retire" && r.performanceFailure === false && r.finding === "platform_fit"; }],
   ["L13 repeated promise without demonstration is not excused", () => {
-    const e = good(); e.ack_hours = { source: "task_board", value: 9, claim: "will fix next week" };
+    const e = good(); e.error_pct = { source: "task_board", value: 9, claim: "will fix next week" };
     const ev = evaluate(plan(), e, 21); const r = recommend(ev);
     return ev.results[1].cause === "unresolved_claim" && r.performanceFailure === true && r.action === "improve"; }],
   ["L14 undemonstrated limit claim counts as unresolved, not limitation", () => {
-    const e = good(); e.ack_hours = { source: "task_board", value: 9, claim: "platform cannot", limit: { source: "self_report", reproducible: true } };
-    const f = good(); f.ack_hours = { source: "task_board", value: 9, claim: "platform cannot", limit: { source: "probe", reproducible: false } };
+    const e = good(); e.error_pct = { source: "task_board", value: 9, claim: "platform cannot", limit: { source: "self_report", reproducible: true } };
+    const f = good(); f.error_pct = { source: "task_board", value: 9, claim: "platform cannot", limit: { source: "probe", reproducible: false } };
     return evaluate(plan(), e, 21).results[1].cause === "unresolved_claim" && evaluate(plan(), f, 21).results[1].cause === "unresolved_claim"; }],
   ["L15 all met keeps or promotes on evidence", () => recommend(evaluate(plan(), good(), 21)).action === "keep" && recommend(evaluate(plan(), good(), 21), { readyForMore: true }).action === "promote"],
   ["L16 reassignment without fixed criteria denied", () => decide(change({ evaluation: evaluate({ ...plan(), frozenAt: 12 }, good(), 21) }), ctx).result === "denied_no_fixed_criteria" &&
@@ -167,19 +167,19 @@ const cases = [
   ["L20 no independent review or stale pack denied", () => decide(change({ verifier: "lead_l" }), ctx).result === "denied_no_independent_review" &&
     decide(change({ packRev: 4 }), ctx).result === "denied_stale_pack"],
   ["L21 concentration without independent review flagged", () => {
-    const h = { id: "agent_b", vendor: "v1" }, roles = [{ id: "architect", material: true }, { id: "lead" }];
+    const h = { id: "agent_b", vendor: "v1" }, roles = [{ id: "report_writer", material: true }, { id: "figures_checker" }];
     return assurance(h, roles, undefined) === "flag_blocked" && assurance(h, roles, { id: "agent_b", vendor: "v1" }) === "flag_blocked" &&
-      assurance(h, roles, { id: "agent_e", vendor: "v1" }) === "independent_same_vendor_warning" && assurance(h, roles, { id: "agent_a", vendor: "v2" }) === "independent" &&
+      assurance(h, roles, { id: "agent_e", vendor: "v1" }) === "independent_same_vendor_warning" && assurance(h, roles, { id: "agent_f", vendor: "v2" }) === "independent" &&
       assurance(h, [{ id: "docs" }], undefined) === "not_required" &&
       decide(change({ action: "promote", newHolder: h, newRoles: roles }), ctx).result === "denied_concentration_without_review"; }],
-  ["L22 programme pattern: fixed period, retire on evidence, promote, prior holder reviews", () => {
-    const e = good(); e.ack_hours = { source: "task_board", value: 7, claim: "will improve" }; e.wip_over_cap = { source: "task_board", value: 3 };
+  ["L22 whole path: fixed period, retire on evidence, promote, independent reviewer", () => {
+    const e = good(); e.error_pct = { source: "task_board", value: 7, claim: "will be right next time" }; e.missing_sections = { source: "task_board", value: 3 };
     const ev = evaluate(plan(), e, 21); const rec = recommend(ev, { improvementPeriodUsed: true });
     const retire = decide(change({ action: "retire", evaluation: ev }), ctx);
-    const b = { id: "agent_b", vendor: "v1" }, roles = [{ id: "architect", material: true }, { id: "lead" }];
-    const promote = decide(change({ action: "promote", subject: "agent_b", evaluation: evaluate(plan(), good(), 21), newHolder: b, newRoles: roles, newReviewer: { id: "agent_a", vendor: "v2" } }), ctx);
+    const b = { id: "agent_b", vendor: "v1" }, roles = [{ id: "report_writer", material: true }, { id: "figures_checker" }];
+    const promote = decide(change({ action: "promote", subject: "agent_b", evaluation: evaluate(plan(), good(), 21), newHolder: b, newRoles: roles, newReviewer: { id: "agent_f", vendor: "v2" } }), ctx);
     return rec.action === "retire" && rec.performanceFailure && retire.result === "applied" && retire.follow.includes("revoke_identity_and_leases") &&
-      promote.result === "applied" && assurance(b, roles, { id: "agent_a", vendor: "v2" }) === "independent"; }],
+      promote.result === "applied" && assurance(b, roles, { id: "agent_f", vendor: "v2" }) === "independent"; }],
   ["L23 human staff: agent prepares, human decides with adviser", () =>
     humanAction({ kind: "dismiss", actorType: "agent" }) === "denied_reserved" && humanAction({ kind: "dismiss", actorType: "agent", mode: "prepare" }) === "prepared_for_human" &&
     humanAction({ kind: "dismiss", actorType: "human", adviserRequired: true }) === "held_for_adviser" &&

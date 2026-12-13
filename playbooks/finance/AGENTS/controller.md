@@ -1,6 +1,5 @@
 ---
 name: finance-controller
-model: inherit
 description: Controller; owns chart of accounts mapping, accounting policy application, close, period-lock evidence and reconciliation oversight. Cannot reconcile own postings or payments.
 tools: Read, Grep, Glob, Write, Edit
 ---

@@ -176,21 +176,21 @@ Day one and week one: access read back with IT on the morning of 4 Jan; policy a
 | Day 60 (5 Mar) | Leads onboarding calls with the buddy listening; handles data import questions with the guided import tool | Guided import (from PRJ-2026-07); escalation paths | 5 Mar: buddy and CX lead review two led calls |
 | Day 90 (2 Apr, the last working day before day 90) | First agreed outcome: five sampled onboarding cases pass quality review | Phone coaching if wanted | 2 Apr review: quality review of five sampled cases; starter's feedback on recruitment and onboarding asked for |
 
-### Agent: Runtime B as exception sweep owner (ROLE-EX-04)
+### Agent: Runtime B as daily figures checker (ROLE-EX-04)
 
 | # | Item | Evidence | Done |
 |---|---|---|---|
-| 1 | Decision | DEC-2026-054 (qualification, 3 Dec), DEC-2026-055 (assignment, effective 7 Dec) | 3 Dec |
+| 1 | Decision | DEC-2026-056 (qualification, 3 Dec), DEC-2026-055 (assignment, 3 Dec, effective 7 Dec) | 3 Dec |
 | 2 to 4 | Identity rt-b-ex-01, CI-01 to CI-10, read-back and denial test | IT records, 4 Dec | 4 Dec |
 | 5, 7 | Role card v2, AUTH-014, WIP cap 1, escalation to Executive Lead; SUPERVISED, L1, set by the founder as role owner | Startup record | 4 Dec |
-| 6 | Reviewer: Runtime A, two samples a week for four weeks | Role register | 4 Dec |
+| 6 | Reviewer: shared independent reviewer agent, two samples a week for four weeks | Role register | 4 Dec |
 | 8 | SCHEDULED 07:00 business days; watchdog alert to Executive Lead if no report by 07:40 | Capability register | 4 Dec |
-| 9 | Outputs 7, 8 and 9 Dec each checked by Runtime A before the Executive Lead relied on them: PASS, PASS, PASS; role marked live on 9 Dec | Review records | 9 Dec |
+| 9 | Outputs 7, 8 and 9 Dec each checked by the shared reviewer before the sheet went to the founder: PASS, PASS, PASS; role marked live on 9 Dec | Review records | 9 Dec |
 | 10 | Handoff to Executive Lead acknowledged | Queue | 7 Dec |
-| 11 | Founder minutes: 12, 6, 4, 3, 3 | Overhead log | 11 Dec |
-| 12 | Restart test on 9 Dec: resumed from the checkpoint, no repeated notes | Resume record | 9 Dec |
+| 11 | Human minutes: 14, 8, 5, 4, 3 | Overhead log | 11 Dec |
+| 12 | Restart test on 9 Dec: resumed from the last complete list, no repeated notes | Resume record | 9 Dec |
 | 13 | PQR-2026-013 approved by the founder and frozen 4 Dec for 7 Dec to 1 Jan | Role register | 4 Dec |
-| 14 | Note to founder: live from 9 Dec, five on-time reports, one question acknowledged in 40 minutes | Note | 11 Dec |
+| 14 | Note to founder: live from 9 Dec, five complete reports, every row count right, two differences found and reported to the Executive Lead | Note | 11 Dec |
 
 **Honest gap.** The human plan's day-60 learning depends on the guided import release (M4, 29 Jan 2027). If it slips, the day-60 outcome moves with it and the CX lead records why; the starter is not judged on a delay outside their control.
 

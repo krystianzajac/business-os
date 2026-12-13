@@ -113,7 +113,7 @@ function run() {
     ["C02 fallback to human session refused", () => tok(state(), { source: "human_session" }) === "denied_fallback"],
     ["C03 fallback to shared default credential refused", () => tok(state(), { source: "shared" }) === "denied_fallback"],
     ["C04 caller requests another agent's token", () => tok(state(), { caller: "agentB" }) === "denied_impersonation"],
-    ["C05 shared identity across runtimes refused (K-2)", () => tok(state(), { caller: "agentS", identity: "agentS" }) === "denied_shared_identity"],
+    ["C05 shared identity across runtimes refused", () => tok(state(), { caller: "agentS", identity: "agentS" }) === "denied_shared_identity"],
     ["C06 cross-entity token refused", () => tok(state(), { caller: "agentX", identity: "agentX", entity: "B", repos: ["x1"] }) === "denied_entity"],
     ["C07 another agent uses a leaked token", () => { const s = state(); const t = tok(s); return use(s, t, { actor: "agentB", entity: "A", repo: "r1", perm: "contents:write", now }) === "403_wrong_actor"; }],
     ["C08 consequential route on P0 host refused, P1 allowed", () => { const s = state(); return tok(s, { consequential: true }) === "denied_isolation"

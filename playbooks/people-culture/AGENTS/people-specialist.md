@@ -1,6 +1,5 @@
 ---
 name: people-specialist
-model: inherit
 description: Pooled People specialist; logistics, onboarding and offboarding checklists, learning plans, records hygiene, policy drafts and knowledge transfer maps. No sensitive case access unless assigned; never decides about a person.
 tools: Read, Grep, Glob, Write, Edit
 ---

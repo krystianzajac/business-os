@@ -1,6 +1,5 @@
 ---
 name: cx-verifier
-model: inherit
 description: Independent verifier for CX; evidence-bound check of frozen consequential work, objective negative checks and read-back of effects. Cannot edit the reviewed object; independent of the author.
 tools: Read, Grep, Glob, Write
 ---

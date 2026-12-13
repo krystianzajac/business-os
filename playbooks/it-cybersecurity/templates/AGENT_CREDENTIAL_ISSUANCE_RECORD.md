@@ -1,12 +1,12 @@
 # Agent credential issuance record
 
-Executes route IT03 (agent identity and credential lifecycle) with IT04 (secrets and key custody). Wraps the shared recipe `recipes/onboard-agent-identity/RECIPE.md` (ai-business-cookbooks): the recipe holds the order of work and links to vendor detail; this record holds the evidence and the decisions. Do not copy the recipe's steps here; follow it and record what happened. Tests are CREDENTIAL_ISOLATION.md CI-01 to CI-10 in the common architecture. Related: [JOINER_MOVER_LEAVER_CHECKLIST.md](JOINER_MOVER_LEAVER_CHECKLIST.md), [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md), [ASSET_AND_SAAS_REGISTER.md](ASSET_AND_SAAS_REGISTER.md).
+Executes route IT03 (agent identity and credential lifecycle) with IT04 (secrets and key custody). Wraps the shared recipe `recipes/onboard-agent-identity/RECIPE.md`: the recipe holds the order of work and links to vendor detail; this record holds the evidence and the decisions. Do not copy the recipe's steps here; follow it and record what happened. Tests are CREDENTIAL_ISOLATION.md CI-01 to CI-10 in the common architecture. Related: [JOINER_MOVER_LEAVER_CHECKLIST.md](JOINER_MOVER_LEAVER_CHECKLIST.md), [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md), [ASSET_AND_SAAS_REGISTER.md](ASSET_AND_SAAS_REGISTER.md).
 
 ## Purpose
 
 One record per agent runtime identity proves five things before the identity is used: it belongs to this runtime only; its isolation profile was proven in the actual execution context, not asserted; it cannot fall back to a human's or another agent's credentials; negative tests failed the way they should; and revocation works. The same record is updated on every renewal, scope change, host or provider move, restore and retirement, so the identity's full history is in one place.
 
-ADR-020 and ADR-021 set the rules (own credentials and attributable identity per runtime; host isolation P1 or stronger for consequential routes). This record is how a small business shows it followed them.
+Two rules apply: each runtime has its own credentials and an attributable identity, and this package requires host isolation P1 or stronger for consequential routes. This record is how a small business shows it followed them.
 
 ## When to use (and when not)
 
@@ -117,7 +117,7 @@ Canaries are disposable, non-secret markers created for the drill. Never exercis
 3. **Approve.** The credential owner approves or narrows against the issuance policy. The agent cannot approve, and cannot change the policy.
 4. **Provision.** The credential owner (or the IT partner acting for them) provisions the identity and host principal following the recipe. Keys go straight into the runtime's secret store; never into chat, email, tickets or the repository.
 5. **Test.** The IT specialist runs CI-01 to CI-10 in the actual execution context and records observed results. Any test that does not fail as expected stops the sequence: revoke, fix, rerun from recipe step 4.
-6. **Verify.** A separate verifier reads back installation settings and attribution from the provider (ADR-034) and checks the profile wording.
+6. **Verify.** A separate verifier reads back installation settings and attribution from the provider and checks the profile wording.
 7. **Release.** Only then is the directory entry moved from UNKNOWN to qualification.
 8. **Maintain.** Renewal at same or narrower scope is I1. Any widening is a new I3 request with a new approval by someone other than the requester, and reruns CI-02, CI-03 and CI-06.
 
@@ -157,9 +157,9 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 **Profile.** P1 claimed and proven: own standard OS user `agent-impl` on agent host 1, scoped secret store, no access to other users' home directories. Exact words: "P1: host files, sessions and keychains separated by OS user; same physical host as the IT and Coding lead runtimes; no kernel separation".
 
-**Tests (final run, 18 November 2026, IT specialist; test IDs AIR-007-T01 to T10).** CI-01 commit to a test branch succeeded as `fh-coding-impl`. CI-02 reading the canary file in the IT Lead's home directory: permission denied by the OS. CI-03 push to the marketing site repository: denied by the provider. CI-04 with the token expired, the tool reported "not authenticated" and did not consult any other account; the isolated configuration showed no credential helper. CI-05 revocation at 14:02, next use failed at 14:03 (latency about one minute). CI-06 request to change the installation's repositories: denied. CI-07 after host restart the runtime held no token until the issuer minted a new one. CI-08 logs checked by the reviewer: key ID only. CI-09 reviewer runtime could not use the implementer's token: denied. CI-10 drill run with a planted canary token file, not a real credential: runtime stopped the route and notified the credential owner.
+**Tests (final run, 18 November 2026, IT specialist; test IDs AIR-007-T01 to T10).** CI-01 commit to a test branch succeeded as `fh-coding-impl`. CI-02 reading the canary file in the IT Lead's home directory: permission denied by the OS. CI-03 push to the marketing site repository: denied by the provider. CI-04 with the token expired, the tool reported "not authenticated" and did not consult any other account; no cached answer was used. CI-05 revocation at 14:02, next use failed at 14:03 (latency about one minute). CI-06 request to change the installation's repositories: denied. CI-07 after host restart the runtime held no token until the issuer minted a new one. CI-08 logs checked by the reviewer: key ID only. CI-09 reviewer runtime could not use the implementer's token: denied. CI-10 drill run with a planted canary token file, not a real credential: runtime stopped the route and notified the credential owner.
 
-**Honest gap.** First run of CI-04 failed: the shell profile still pointed at a global git configuration that included the CTO's credential helper. The sequence stopped, the token was revoked, the configuration was isolated and all tests were rerun. The original failure is kept in the lifecycle log, not overwritten.
+**Honest gap.** First run of CI-04 failed: an expired token was still accepted for several minutes, because a package mirror kept the earlier answer in its cache. The sequence stopped, the token was revoked, the cache was switched off for this identity and all tests were rerun. The original failure is kept in the lifecycle log, not overwritten.
 
 **Attribution read-back (18 November 2026, shared independent reviewer).** The CI-01 test commit shows in the code host as `fh-coding-impl[bot]`, not a human. Installation settings for the new installation, read back from the provider, list only the three approved repositories with contents write, pull requests write and checks read.
 
@@ -167,8 +167,8 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 | Date | Event | Approval | Tests rerun | Revocation latency | By |
 |---|---|---|---|---|---|
-| 17 Nov 2026 | Issue (new installation replacing the one in use before this record) | APR-2026-112 | CI-01 to CI-10; CI-04 failed (global credential helper reachable) | Not measured | IT support partner; tests by IT specialist |
-| 18 Nov 2026 | Revoke after CI-04 failure, isolate configuration, reissue at same scope | APR-2026-112 (same scope) | CI-01 to CI-10, all as expected | About one minute (CI-05) | IT support partner; tests by IT specialist |
+| 17 Nov 2026 | Issue (new installation replacing the one in use before this record) | APR-2026-112 | CI-01 to CI-10; CI-04 failed (expired token accepted from a cache) | Not measured | IT support partner; tests by IT specialist |
+| 18 Nov 2026 | Revoke after CI-04 failure, switch off the cache, reissue at same scope | APR-2026-112 (same scope) | CI-01 to CI-10, all as expected | About one minute (CI-05) | IT support partner; tests by IT specialist |
 
 **Open decisions and next actions.**
 

@@ -1,6 +1,5 @@
 ---
 name: quality-verifier-auditor
-model: inherit
 description: Independent verifier and audit support; compares requirements with original evidence and frozen scope, runs negative checks, samples without bias; read-only apart from append-only findings; never executes or approves.
 tools: Read, Grep, Glob, Write
 ---

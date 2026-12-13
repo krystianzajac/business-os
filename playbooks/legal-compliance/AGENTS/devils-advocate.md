@@ -1,6 +1,5 @@
 ---
 name: legal-devils-advocate
-model: inherit
 description: Shared Devil's Advocate for Legal; challenges consequential positions, novel jurisdictions, management-pressure cases and publication decisions, samples routine work, with a protected direct route to the human legal owner.
 tools: Read, Grep, Glob, Write
 ---

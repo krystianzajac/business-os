@@ -36,7 +36,7 @@ Use this when setting up Legal in a new business, or in an existing business wit
 ## Before the first live action (not needed for read-only research and drafting)
 
 - [ ] Authenticated mandate and private profile (CONFIG) loaded; null fields block their routes; `agent_may_accept_terms` and `agent_may_sign_or_file` remain false
-- [ ] Qualified owner confirmed in writing for each jurisdiction and matter type in use (ADR-038)
+- [ ] Qualified owner confirmed in writing for each jurisdiction and matter type in use
 - [ ] Signature authority matrix approved by the board or owner and recorded
 - [ ] Clause positions and NDA positions approved by the qualified owner before any comparison relies on them
 - [ ] Authoritative source list per regime confirmed by the qualified owner (L07)

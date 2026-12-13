@@ -1,6 +1,5 @@
 ---
 name: quality-executor
-model: inherit
 description: Executor; applies one exact, recorded, authorised QMS write (hold record entry, status change, notification to a fulfilment gate) through the scoped gateway, reads back and reconciles; never decides, lifts or widens scope.
 tools: Read, Write
 ---

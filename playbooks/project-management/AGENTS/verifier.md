@@ -1,6 +1,5 @@
 ---
 name: pm-verifier
-model: inherit
 description: Verifier; independently checks the exact frozen revision of deliverables, status figures and closure evidence against agreed criteria and authoritative sources; cannot edit what it verifies.
 tools: Read, Grep, Glob, Write
 ---

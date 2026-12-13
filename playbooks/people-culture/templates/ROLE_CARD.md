@@ -48,7 +48,7 @@ Do not use it:
 | Function | |
 | Role owner (human) | [title] |
 | Holder type | [human / agent / either / mixed: name the split] |
-| Accountable role | [yes / no]. Yes means the holder answers for an outcome, approves or decides within a mandate. Assigning a yes role is a founder or owner decision (ADR-027) |
+| Accountable role | [yes / no]. Yes means the holder answers for an outcome, approves or decides within a mandate. Assigning a yes role is a founder or owner decision |
 | Current holder | [principal ID, or VACANT] |
 | Card revision and date | |
 | Trigger | [goal, charter, leaver or capacity gap, with its reference] |
@@ -165,32 +165,32 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 Two cards in the same format: one agent role and one human role.
 
-### Card A: exception sweep owner
+### Card A: daily figures checker
 
 | Field | Entry |
 |---|---|
 | Role ID | ROLE-EX-04 |
-| Role title | Exception sweep owner |
+| Role title | Daily figures checker |
 | Function | Executive |
 | Role owner | Founder and CEO |
 | Holder type | Agent |
-| Accountable role | No. Reports exceptions; decides nothing |
-| Current holder | Runtime A (until 4 Dec 2026, when its sweep lease was revoked); Runtime B from 7 Dec 2026 (RAR-2026-007) |
-| Card revision | v2, 24 Nov 2026 (v1 omitted the wake mode requirement) |
-| Trigger | Holder fit finding: probe P-A-03 showed Runtime A could not run without a human session (recorded in PQR-2026-011), so the card was revised before candidates were compared on RAR-2026-007 |
-| Purpose | Tell the founder each business day, before 07:30, what is stalled, orphaned, over WIP or near a decision deadline, and stay silent when clean |
-| Outcomes | O1 report or "clean" by 07:30 on at least 95% of business days (denominator: business days in period); O2 no exception later found by the weekly review that was visible at sweep time (denominator: weekly reviews) |
-| Not this role's job | Fixing exceptions (owners do); prioritising (Executive Lead) |
+| Accountable role | No. Reports differences; decides nothing |
+| Current holder | Runtime A (until 4 Dec 2026, when its access for this role was revoked); Runtime B from 7 Dec 2026 (RAR-2026-007) |
+| Card revision | v2, 24 Nov 2026 (v1 did not list reading a whole list as a required capability) |
+| Trigger | Holder fit finding: probe P-A-03 on 23 Nov showed that Runtime A's connector reads only the first 100 rows of a list (recorded in PQR-2026-011), so the card was revised before candidates were compared on RAR-2026-007 |
+| Purpose | Before the daily figures sheet goes to the founder, check each figure against its source and list every difference, or say "no differences" |
+| Outcomes | O1 every figure checked against the complete source list in at least 95% of reports (denominator: reports in period); O2 no wrong figure later found in a weekly sample that the checker had passed (denominator: weekly samples) |
+| Not this role's job | Correcting a source (its owner does); explaining or forecasting the figures (Finance) |
 
-Capabilities: C1 SCHEDULED wake without a human session (probe: three unattended runs at 07:00, essential); C2 connectors and scope: read access to the PM board and decision queue only, write access to exception notes only (IT read-back and denial test, essential); C3 persistence of last sweep state between runs (probe, essential); C4 structured exception note in the decision queue format (sample review, essential); C5 acknowledgement of a question within 2 hours when unattended (probe, desirable). WIP cap 1 (one sweep at a time).
+Capabilities: C1 reads every row of a list, whatever its length (probe: test list of 1,250 rows with planted errors, essential); C2 connectors and scope: read access to the four source lists only, write access to difference notes only (IT read-back and denial test, essential); C3 carries open differences from one report to the next (probe, essential); C4 difference note in the agreed format (sample review, essential); C5 states how many rows were read and how many the source holds (probe, desirable). Wake mode: SCHEDULED, 07:00 on business days. Acknowledgement time: none set, because the role takes no questions; they go to the Executive Lead. WIP cap 1 (one sheet at a time).
 
-Authority: may read the board and queue and write exception notes; must ask the Executive Lead before contacting any owner directly; must never change a task, a decision or a WIP setting. AUTH-014. Independent reviewer: Runtime A samples two reports a week for four weeks after handover. Evidence: board timestamps and weekly review records. Review policy: four-week evaluation periods, criteria frozen at period start; role owner decides. Next review: 1 Jan 2027, at the end of the first evaluation period. Overhead budget: 10 human minutes a week. Backup: Executive Lead runs the sweep manually, marked NOT AUTOMATED.
+Authority: may read the source lists and write difference notes; must ask the Executive Lead before contacting any source owner directly; must never change a source, a figure or the sheet. AUTH-014. Independent reviewer: the shared independent reviewer agent samples two reports a week for four weeks after the change. Evidence: reports, source totals and weekly samples. Review policy: four-week evaluation periods, criteria frozen at period start; role owner decides. Next review: 4 Jan 2027, after the first evaluation period. Overhead budget: 10 human minutes a week. Backup: the finance and operations manager checks the sheet by hand, marked NOT AUTOMATED.
 
 Approval: role owner approved v2 on 24 Nov 2026 (DEC-2026-051); not accountable, so no founder assignment beyond the role owner decision; no adviser check needed. Capacity: no change to headcount or the approved baseline (a holder change only).
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|
-| 1 | Record whether the 2 hour acknowledgement threshold (C5) suits this role after the first period | Founder and CEO | C5 kept or revised for the next period | OPEN |
+| 1 | Decide whether the row count (C5) becomes essential after the first period | Founder and CEO | C5 kept or revised for the next period | OPEN |
 
 ### Card B: support and onboarding adviser
 

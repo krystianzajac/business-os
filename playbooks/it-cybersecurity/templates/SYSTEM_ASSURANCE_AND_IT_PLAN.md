@@ -55,7 +55,7 @@ Answer is yes (with evidence and date), no, unknown or does not apply (with reas
 
 ### 2. Connected products (only if we make or supply devices)
 
-Engineering owns these controls and how they are built. IT records whether evidence exists, because a device in a customer's home is also an entry to our systems.
+Engineering owns these controls and how they are built. IT records whether evidence exists, because a device at a customer's site is also an entry to our systems.
 
 | ID | Question | Evidence owner | Answer and evidence | Gap, owner, due |
 |---|---|---|---|---|

@@ -31,7 +31,7 @@ Do not use it:
 | Devices | Device management console export | Include unmanaged devices that sign in to company services (identity provider sign-in log) |
 | Cloud accounts and environments | Cloud console account list | One row per account and environment |
 | SaaS tools | Identity provider app list, SaaS admin consoles, finance subscriptions and card statements (Finance supplies a read-only list) | Reconcile all three; each source misses tools the others catch |
-| Code repositories and CI | Code host organisation settings | Protection columns read back from the provider (ADR-034) |
+| Code repositories and CI | Code host organisation settings | Protection columns read back from the provider |
 | Agent runtimes | Agent directory, credential issuer audit log, host user list | One row per runtime, not per agent role name |
 | Model providers | Contract record, API key inventory by reference, finance subscriptions | Include consumer accounts used for work; they are shadow IT |
 | Data classification | Data steward's scheme (IT10) | Highest class the asset holds |
@@ -71,7 +71,7 @@ Do not use it:
 | O | Backup and last successful restore | Pointer to [BACKUP_RESTORE_TEST_RECORD.md](BACKUP_RESTORE_TEST_RECORD.md) entry; "not backed up" is allowed and visible |
 | P | Recovery objective | From security owner; blank is a gap |
 | Q | Supplier review | Pointer to questionnaire; date; approved data classes |
-| R | Automation permitted by terms | Yes, no, unknown, with terms version and date checked (ADR-035) |
+| R | Automation permitted by terms | Yes, no, unknown, with terms version and date checked |
 | S | Scheduler, watchdog and machine health (agent runtimes) | Real scheduler or NOT AUTOMATED; watchdog location outside the runtime; for the machine, disk and memory: owner told, floors and fall set, last reading and time, or `NOT_AUTOMATED` as a gap with owner and date (IT06) |
 | T | Cost and native cap | Monthly cost; native provider cap set (yes, no) |
 | U | Status | Active, exception (reason), retiring (date), retired |
@@ -104,7 +104,7 @@ Typical exceptions: no owner, shadow IT, unsupported software, no multi-factor a
 
 One row per approved use of a model provider or AI tool row above. A tool is approved only for the uses listed here; a new use, or a higher data class for an existing use, goes through IT09 ([SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md](SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md)) before any non-public data reaches it. An experiment the owner has marked do may run inside an approved row, or with public or synthetic data. Output is checked against authoritative sources before anyone relies on it, and sensitive actions keep their qualified human approval.
 
-| Asset ID | Approved use case | Data classes allowed | Tenant or admin settings required (read back, date) | Retention and training terms (questionnaire reference; accepted by named human, ADR-035) | Identities and permissions | Review owner; next review |
+| Asset ID | Approved use case | Data classes allowed | Tenant or admin settings required (read back, date) | Retention and training terms (questionnaire reference; accepted by named human) | Identities and permissions | Review owner; next review |
 |---|---|---|---|---|---|---|
 
 ### 6. Open decisions and next actions
@@ -126,7 +126,7 @@ Missing sources, pending verification and questions that are not asset exception
 
 **What the agent may do alone.** Read sources within its scope, draft and update register rows, flag exceptions, propose owners and remind owners of due items.
 
-**What the agent may not do alone.** Change any account, permission, setting or subscription; disable, delete or block a tool, including shadow IT; sign in to a service as a human or with another identity; accept or check new terms on a supplier's behalf (ADR-035); approve a model provider for a data class; decide risk acceptance. Permission expansion, credential issuance policy and disclosure remain reserved human decisions.
+**What the agent may not do alone.** Change any account, permission, setting or subscription; disable, delete or block a tool, including shadow IT; sign in to a service as a human or with another identity; accept or check new terms on a supplier's behalf; approve a model provider for a data class; decide risk acceptance. Permission expansion, credential issuance policy and disclosure remain reserved human decisions.
 
 ## Quality checklist
 
@@ -149,7 +149,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 - [ ] A separate identity verified the sample (at least the agent runtime rows, every admin count and every "yes" in the protection columns) against the provider, and the result is recorded.
 - [ ] Reviews due on this sync ran in tier order, tier-one rows first.
-- [ ] Each section 5 row's retention and training terms were accepted by the named human (ADR-035), with the reference recorded.
+- [ ] Each section 5 row's retention and training terms were accepted by the named human, with the reference recorded.
 
 ## Worked example
 

@@ -6,7 +6,7 @@ Legal and compliance playbook v1.0.0, from AI Business OS, created by Krystian Z
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -24,7 +24,7 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "HUMAN_EXECUTED operations never promote to agent execution under this package." | DEPLOYMENT.md |
 | "No template has been used in a business, and no qualified lawyer has checked the text." | VALIDATION.md |
 | "No production readiness and no legal-compliance claim." | VALIDATION.md |
-| "No clean ZIP extraction test; no CI run." | VALIDATION.md |
+| "No clean ZIP extraction test; no CI run." | VALIDATION.md (done for 1.0.0: clean extraction and CI run) |
 
 Status: released text, no operational authorisation, no legal advice and no claim of compliance with the law of any jurisdiction. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30; the referenced file COMMON_ARCHITECTURE.md of the common architecture v0.2 candidate (a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`) has SHA-256 c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15 (pin moved 7 December 2026, CHANGELOG). This package references the contract rather than copying it. Released pins are unchanged. Do not install as an approved standard.
 
@@ -32,6 +32,15 @@ Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned Legal and compliance playbook alongside our existing contract, document, board and issue systems and our qualified advisers. Keep five small registers (obligations, contracts, licences and IP, regulatory and policy, matters) in systems we already use. Watch deadlines, prepare research and drafts, route every consequential question to the named qualified owner and every signature, filing, acceptance of terms, waiver, disclosure or representation to an authorised human. Never present research as legal advice, never claim we comply with a law, and never sign, file, accept, waive, disclose or speak for the business to an authority. All live routes stay disabled until the installation gate in DEPLOYMENT.md passes.
 
 First session or resume: verify identity, entity, current policy epoch and revocations, the named qualified owner and authorised signatories per entity, open matters and legal holds, and every obligation due inside the alert window. Work the nearest hard deadline first; continue unrelated safe work while anything is blocked. New installation: start with `BOOTSTRAP/FIRST_HOUR.md`.
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## Reading order
 1. Always: this file and CORE_RULES.md.

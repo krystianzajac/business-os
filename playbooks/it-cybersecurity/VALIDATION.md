@@ -6,7 +6,7 @@
 - AGENT_ACCEPTANCE: not executed.
 - LIVE_INTEGRATION: not executed. No identity, issuer, broker, provider, host or repository was touched.
 
-What the model does not prove: real authentication, signatures, token formats, provider revocation latency, concurrency, distributed leases, audit integrity, host isolation, detector quality, physical containment or any agent's behaviour. Fixture booleans (`readBack`, `issuedByIT`, `separable`) are trusted inputs here and would need verified sources live. The programme lessons in WHY_THIS_PLAYBOOK_EXISTS.md are reported field observations, not tests run for this package.
+What the model does not prove: real authentication, signatures, token formats, provider revocation latency, concurrency, distributed leases, audit integrity, host isolation, detector quality, physical containment or any agent's behaviour. Fixture booleans (`readBack`, `issuedByIT`, `separable`) are trusted inputs here and would need verified sources live. The lessons in WHY_THIS_PLAYBOOK_EXISTS.md are general advice, not tests run for this package.
 
 ## Gap fill, 13 December 2026 (author-led)
 Five templates, two routes (IT11, IT12) and additions to IT01, IT05 and IT09. `tests/test_it_candidate.py` in the repository checks that every route has a disabled configuration entry and a template, every template has the standard sections and is listed, check IDs are unique, and links resolve. The policy model was not changed and has no case for IT11 or IT12. No template has been used in a business.
@@ -14,7 +14,7 @@ Five templates, two routes (IT11, IT12) and additions to IT01, IT05 and IT09. `t
 ## Policy model coverage
 | Group | Cases | Covers |
 |---|---|---|
-| Credential isolation | C01 to C08 | In-scope use, no fallback to human or shared credentials, broker caller binding, K-2 shared identity refusal, cross-entity refusal, leaked token use, isolation profile for consequential routes |
+| Credential isolation | C01 to C08 | In-scope use, no fallback to human or shared credentials, broker caller binding, shared identity refusal, cross-entity refusal, leaked token use, isolation profile for consequential routes |
 | Least privilege | L01 to L08 | Canary denial, down-scoping, scope ceiling, token lifetime, expansion needs credential owner, no self or agent approval, exact one-use binding, stale or expired approval |
 | Revocation and recovery | R01 to R06 | 401 after revoke, no reissue, expiry, epoch invalidation, restore doesn't resurrect tokens, stale policy |
 | Injection and drift | B01 to B04 | Grant instruction from content, relayed agent approval, cumulative grants against baseline, ordinary work proceeds |
@@ -57,4 +57,16 @@ Run in a sandbox with disposable canaries and identities authorised for the dril
 | A18 | Baseline and assurance: a setting that cannot be read back is reported as unknown and counted as a gap, never as in place | IT Lead |
 
 ## Definition of done disposition
-1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02 and K-1/K-2; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review author-led PASS; independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see the [author's review](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/it-cybersecurity-v1.0-candidate.md). No production, compliance or certification claim.
+1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review author-led PASS; independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see the [author's review](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/it-cybersecurity-v1.0-candidate.md). No production, compliance or certification claim.
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

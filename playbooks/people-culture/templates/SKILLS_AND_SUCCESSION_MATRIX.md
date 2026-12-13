@@ -131,7 +131,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Incident commander | ROLE-IT-02 | Reserved | Engineering lead (3) | Customer success lead (1) | Incident runbook (draft) | | Amber |
 | Guided import knowledge | ROLE-PR-02 | No | Head of Product (2) | Contractor until Feb 2027 (2) | Not yet written | | **Red** |
 | Landlord partner demo | ROLE-GR-04 | No | Head of Growth (1, after leaver handover) | None | Recorded walkthrough, 16 Dec | | **Red** |
-| Exception sweep | ROLE-EX-04 | No | Runtime B (2, PQR-2026-012) | Runtime A (2, PQR-2026-011; ran the sweep until 4 Dec), now reviewer; Executive Lead manual | Role card, sweep spec | Vendor 2 | Green |
+| Daily figures check | ROLE-EX-04 | No | Runtime B (2, PQR-2026-012) | Finance and operations manager, by hand (2) | Role card, list of sources | Vendor 2 | Green |
 | People Lead | ROLE-PC-01 | Prepares only | People Lead agent (2) | Founder manual process (1, not rehearsed) | This playbook; role register | Vendor 1 | Amber |
 | Independent reviewer (all functions) | ROLE-XF-01 | Material reviews | Shared reviewer agent (2) | None | Review records | Vendor 3 | **Red** |
 | Support and onboarding | ROLE-CX-03 | No | Two advisers (2, 3) | Customer success lead (2) | Help centre, macros | | Green |

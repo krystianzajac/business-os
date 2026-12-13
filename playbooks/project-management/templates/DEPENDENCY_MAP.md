@@ -132,7 +132,7 @@ Days waiting are business days from the request date to MET, or to 30 Nov for ro
 | IT | 1 | 0 | 4 days | 1 |
 | Finance | 0 | 0 | n/a | 0 |
 
-Reading: Engineering review is the cross-project bottleneck, not Legal, although Legal items are older. This fed the second-reviewer proposal (CAPACITY_AND_WIP_BOARD_RULES.md section 5).
+Reading: Engineering review has the most open items; the Legal items are older. This fed the second-reviewer proposal (CAPACITY_AND_WIP_BOARD_RULES.md section 5).
 
 Honest gap: DEP-07-03 was missed in the first plan because the security review was assumed to sit inside WP-135. It was added on 24 Nov after the Devil's Advocate asked who reviews storage of customers' personal data. It is on the critical path for M1, and the IT answer is still only an acknowledgement.
 

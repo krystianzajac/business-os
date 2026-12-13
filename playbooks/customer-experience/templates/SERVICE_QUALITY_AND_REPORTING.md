@@ -1,6 +1,6 @@
 # Service quality and reporting
 
-Executes route R10 (service management). Uses case data, the [severity matrix](SEVERITY_AND_ESCALATION_MATRIX.md) targets and the [NPS and CSAT programme](NPS_AND_CSAT_PROGRAMME.md). The monthly page feeds Executive's function report.
+Executes route R10 (service management). Uses case data, the [severity matrix](SEVERITY_AND_ESCALATION_MATRIX.md) targets and the [customer survey programme](CUSTOMER_SURVEY_PROGRAMME.md). The monthly page feeds Executive's function report.
 
 ## Purpose
 

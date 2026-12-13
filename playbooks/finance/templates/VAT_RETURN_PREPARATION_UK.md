@@ -68,7 +68,7 @@ Do not use it:
 | Box | What it holds (our words; what counts: HMRC's current VAT Notice 700/12) | Ledger source | Amount | Variance to ledger | Notes |
 |---|---|---|---|---|---|
 | 1 | Output VAT for the period, without box 2 | Output VAT codes plus reverse charge output | | | |
-| 2 | VAT owed on goods brought into Northern Ireland from the EU (where applicable) | Per adviser | | | |
+| 2 | VAT owed on goods brought into Northern Ireland from the EU, including related costs we pay the supplier (where applicable) | Per adviser | | | |
 | 3 | Boxes 1 and 2 together | Calculated | | | |
 | 4 | Input VAT we reclaim, including on box 2 goods | Input VAT codes plus reverse charge input | | | |
 | 5 | Difference between boxes 3 and 4: to pay, or to reclaim | Calculated | | | |

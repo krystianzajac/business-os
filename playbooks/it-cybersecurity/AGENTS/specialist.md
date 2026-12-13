@@ -1,6 +1,5 @@
 ---
 name: it-specialist
-model: inherit
 description: Pooled IT specialist; inventory, access review, patch and vulnerability analysis, log triage, backup checks and supplier review. Reads and drafts by default; acts only through qualified routes.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---

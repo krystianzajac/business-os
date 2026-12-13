@@ -4,7 +4,7 @@ Executes the Monitor/unblock route in `../ROUTES.md` and feeds Executive's Monda
 
 ## Purpose
 
-The status report tells the sponsor and Executive, in one page, whether the project will deliver its accepted outcome by the current approved baseline, what is in the way, and what decision is needed from them. Its colour is **computed from evidence by a fixed rule**, not chosen. It also reports the two things programme evidence shows status pages hide: work that is waiting on someone else, and finished work that nobody owns the next step of.
+The status report tells the sponsor and Executive, in one page, whether the project will deliver its accepted outcome by the current approved baseline, what is in the way, and what decision is needed from them. Its colour is **computed from evidence by a fixed rule**, not chosen. It also reports two things a status page can hide: work that is waiting on someone else, and finished work that nobody owns the next step of.
 
 A green status means "on evidence, this will land". It never means "nobody has told me otherwise". Unknown is not green (`../CORE_RULES.md` rule 2), and nobody can improve a computed colour by commentary. They can add context, or make it worse.
 
@@ -153,8 +153,8 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 | Field | Value |
 |---|---|
-| Computed status | **AMBER**: (a) M1 to M4 forecasts later than baseline but within the 5-day tolerance set in BASE-2026.3 (M1 +5, M4 +2); (b) one finished output unowned for 7 business days during the week (18 to 27 Nov), resolved 27 Nov; (c) open WIP 8 over limit 6; (d) Engineering lead review queue 3 over limit 2; (e) critical-path reservation CAP-2026-031 conditional within 10 business days of need |
-| Previous week | GREEN (old status page) |
+| Computed status | **AMBER**: (a) M1 to M4 forecasts later than baseline but within the 5-day tolerance set in BASE-2026.3 (M1 +5, M4 +2); (b) open WIP 8 over limit 6; (c) Engineering lead review queue 3 over limit 2; (d) critical-path reservation CAP-2026-031 conditional within 10 business days of need |
+| Previous week | Not reported (first report) |
 | Baselines | Current BL-07.1; original BL-07.1 |
 | As-of | Plan PLAN-07 rev 2, 27 Nov 17:00; board, RAID log, dependency map and decision logs 30 Nov 08:00; hold record 30 Nov 08:00 (no holds) |
 
@@ -170,11 +170,11 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Waiting | 3 (DEP-07-03, DEP-07-04, WP-135 start) | not counted | |
 | Of which on another function | 3 (IT DEP-07-03; Legal DEP-07-04; Executive DEC-2026-052 for WP-135) | not counted | |
 | Oldest wait | 6 business days (DEP-07-04 since 20 Nov; need-by 18 Dec, so not past need-by) | | 3 past need-by or SLA |
-| Finished but unowned | 0 (was 1: import research summary, 18 to 27 Nov) | 1 | 0 after 1 business day |
+| Finished but unowned | 0 | 0 | 0 after 1 business day |
 | Open WIP / limit | 8 / 6 | 8 / 6 | 6 |
 | Review queue, Engineering lead | 3 / 2 | 3 / 2 | 2 |
 
-What changed: research summary given an owner; DEC-2026-052 queued to bring WIP to 6; second reviewer proposed.
+What changed: the IT security review (DEP-07-03) added to the plan; DEC-2026-052 queued to bring WIP to 6; second reviewer proposed.
 
 Decisions needed: DEC-2026-052 (Founder, today, Executive decision queue) to free a WIP slot; without it WP-135 cannot start and M4 slips further.
 
@@ -184,7 +184,7 @@ Open decisions and next actions: (1) Executive to confirm the evidence-freshness
 
 Distribution: Head of Product (sponsor) and Executive Lead; portfolio view. Internal only.
 
-**Why the colour changed.** The old status page showed GREEN for three weeks. It counted only the project's own packages in "in progress", so the Legal and IT waits did not appear, the research summary sitting unowned since 18 November was invisible, and WIP over the limit was a portfolio fact nobody connected to this project's start date. Applied to the same evidence, the rule gives AMBER on five lines. Nothing about the project changed; the report started telling the truth.
+**Why the colour is AMBER.** Four rule lines fire. Waiting is counted by where the next step sits, so the Legal and IT items count even though no package of the project itself is late. Comments cannot improve the colour; only a change in the evidence can.
 
 ### Portfolio roll-up line
 

@@ -18,7 +18,7 @@ Worker identities read and draft. Executors hold only their route's operations. 
 
 Exact approvals bind actor, identity, resource, permission set, lifetime, policy epoch and expiry, and are consumed once. Standing mandates bind a route, caps, expiry and revocation. A review PASS is not an execution credential.
 
-## Isolation profiles (K-2)
+## Isolation profiles
 | Profile | What is enforced | Allowed routes |
 |---|---|---|
 | P0 shared OS account, per-agent git/GitHub identity, protected CI | Attribution and repository writes through protected CI only | Non-consequential work and routes whose whole consequence passes protected CI |
@@ -34,7 +34,7 @@ Use the existing identity provider (identities), issuer audit log (tokens), inve
 | Interface | Contract |
 |---|---|
 | IT <-> every function | Provides scoped identities and qualification evidence; functions prove eligibility and keep their own route rules |
-| IT <-> Coding/Engineering | IT owns identities, repository protection settings, runner trust and secret custody; Coding owns delivery gates and releases; Engineering owns product security fixes. K-1 lead-held keys only as an approved, scoped, expiring profile entry |
+| IT <-> Coding/Engineering | IT owns identities, repository protection settings, runner trust and secret custody; Coding owns delivery gates and releases; Engineering owns product security fixes. Lead-held keys only as an approved, scoped, expiring profile entry |
 | IT <-> Hardware and firmware | IT provides key custody, the signing service, a separate network for test rigs and the incident lead; Hardware provides the device inventory, vulnerabilities found in shipped firmware and, at once, any suspected key exposure. No signing and no field update without IT's confirmation |
 | IT <-> People | Authenticated joiner, mover, leaver events with the date and time access must end; IT returns the closed access record with the denial evidence; IT never decides employment facts |
 | IT <-> Legal | Incident facts and evidence to Legal; Legal decides reporting, disclosure and deadlines with the security owner; supplier terms; legal holds |

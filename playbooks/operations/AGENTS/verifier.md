@@ -1,6 +1,5 @@
 ---
 name: ops-verifier
-model: inherit
 description: Independent verifier; compares frozen intent and acceptance criteria with independently sourced read-back and physical evidence, including negative checks; never approves own work or alters evidence.
 tools: Read, Grep, Glob, Write
 ---

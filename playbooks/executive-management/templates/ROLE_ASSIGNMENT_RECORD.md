@@ -2,9 +2,9 @@
 
 ## Purpose
 
-An agent role assignment record documents who (which agent runtime) fills a logical role, on what criteria, on what evidence, and who decided. It is the working artefact of route E06 (../ROUTES.md) and implements ADR-027: People recommends on qualification evidence, IT provisions identity, Executive decides within mandate, and accountable human roles are founder decisions. People owns the role register; IT owns the identity directory; the two are linked by principal ID.
+An agent role assignment record documents who (which agent runtime) fills a logical role, on what criteria, on what evidence, and who decided. It is the working artefact of route E06 (../ROUTES.md) and applies four rules: People recommends on qualification evidence, IT provisions identity, Executive decides within mandate, and accountable human roles are founder decisions. People owns the role register; IT owns the identity directory; the two are linked by principal ID.
 
-The record exists to stop three failures: assigning a role to a runtime that cannot actually do it (for example a session-only runtime given an unattended daily sweep); blaming an agent for a platform limit; and moving the goalposts during an improvement period. It does this by fixing the criteria before anyone looks at the evidence, separating platform limits from execution shortfalls, and recording a human or in-mandate decision on that evidence.
+The record exists to stop three failures: assigning a role to a runtime that cannot actually do it (for example a runtime whose connector reads only part of a list, given a check that needs every row); blaming an agent for a platform limit; and moving the goalposts during an improvement period. It does this by fixing the criteria before anyone looks at the evidence, separating platform limits from execution shortfalls, and recording a human or in-mandate decision on that evidence.
 
 A previous holder of a role may become the reviewer of its successor's output. That uses existing knowledge, gives independent checking, and keeps the separation between doer and checker.
 
@@ -150,13 +150,13 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Field | Value |
 |---|---|
 | Record ID | RAR-2026-007 |
-| Logical role | Exception sweep owner (Executive) |
+| Logical role | Daily figures checker (Executive) |
 | Role register revision | PRR-2026.3 |
-| Outcomes | A clean or exception report every business day by 07:30 |
-| Criteria | Report delivered by 07:30 on at least 95% of business days; no missed exception later found by the weekly review |
-| Evidence window | 2 Nov to 27 Nov 2026 (20 business days) |
-| Criteria frozen on | 1 Nov 2026 |
-| Required capabilities | SCHEDULED wake mode; read access to PM board and decision queue; persistence of last sweep state; no write except exception notes |
+| Outcomes | Every figure on the daily figures sheet checked against its source, with each difference listed |
+| Criteria | Every figure checked against the complete source list in at least 95% of reports; each report states how many rows were read and how many the source holds; no wrong figure later found in a weekly sample that the checker had passed |
+| Evidence window | 9 Nov to 27 Nov 2026 (15 business days) |
+| Criteria frozen on | 6 Nov 2026 |
+| Required capabilities | Reads every row of a list, whatever its length; SCHEDULED wake mode; read access to the four source lists; carries open differences forward; no write except difference notes |
 | Permissions class | Identical to current holder |
 | Accountable role? | No (People role register PRR-2026.3) |
 
@@ -165,38 +165,38 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Field | Value |
 |---|---|
 | Trigger | Missed criteria |
-| Evidence | Report by 07:30 on 9 of 20 business days (45%), PM board timestamps, 27 Nov. When the report ran, no exceptions were missed (4 weekly reviews) |
-| Diagnosis | PLATFORM_LIMIT |
-| Reasoning | Current runtime is SESSION-only; it ran only when a human opened a session, usually after 08:00. Output quality was fine when it ran |
+| Evidence | Complete on 8 of 15 reports (53%); the other seven covered a list of more than 100 rows. Row count stated in 4 of 15 (27%). On lists of up to 100 rows no wrong figure was passed (3 weekly samples) |
+| Diagnosis | PLATFORM_LIMIT for the incomplete lists; EXECUTION_SHORTFALL for the missing row counts |
+| Reasoning | The connector returns the first 100 rows and no error (probe P-A-03, three times). No instruction can change that, so it is no fault of the agent. The row count was possible, and four reports had it; the instruction was unclear and has been rewritten. An improvement period could fix the row counts but not the limit, so the role needs another runtime |
 
 ### 3. Candidates
 
 | Runtime | Match | Gaps | People recommendation | Cost |
 |---|---|---|---|---|
-| Runtime A (current) | No: SESSION only | No scheduler | Retain for other work | n/a |
-| Runtime B | Yes: SCHEDULED verified by IT, 24 Nov (IT capability register) | None | Recommend (qualification record PQR-2026-012) | Within existing envelope FIN-RES-014, Finance confirmed |
+| Runtime A (current) | No: reads 100 rows at most | No verified way to read longer lists; the supplier's plan for a later version is not evidence | Consider for other work, after its own qualification | n/a |
+| Runtime B | Yes: whole lists and SCHEDULED verified by IT, 24 Nov (IT capability register) | One wrong row count in three shadow reports | Recommend for a first period (qualification record PQR-2026-012) | Within existing envelope FIN-RES-014, Finance confirmed |
 
 ### 4. Decision
 
-Reassign to Runtime B. Decided by the Executive Lead within mandate (role not accountable, identical permissions), AUTH-014, logged as DEC-2026-055 on 1 Dec 2026, effective 7 Dec 2026. DA challenge: "Is Runtime B's scheduler independent of the same host?" IT confirmed separate scheduler host; closed.
+Reassign to Runtime B. Decided by the Executive Lead within mandate (role not accountable, identical permissions), AUTH-014, logged as DEC-2026-055 on 3 Dec 2026, after the founder's qualification decision (DEC-2026-056), effective 7 Dec 2026. DA challenge: "What if a list grows beyond what Runtime B was tested on?" The probe used 1,250 rows, and the longest real list so far had 340; each report now compares its count with the source's own total, so a short read shows at once. Closed.
 
 ### 5. Transition
 
 | Step | Owner | Done (date) |
 |---|---|---|
-| Outgoing identity, leases and sessions revoked | IT | Runtime A's sweep lease revoked, 4 Dec 2026 |
-| Pending work reconciled and reassigned | Executive Lead | One open exception note moved to Runtime B, 4 Dec 2026 |
+| Outgoing identity, leases and sessions revoked | IT | Runtime A's access to the source lists and its scheduled run revoked, 4 Dec 2026 |
+| Pending work reconciled and reassigned | Executive Lead | One open difference moved to Runtime B with its source rows, 4 Dec 2026 |
 | New identity provisioned with role permissions only | IT | Runtime B, 4 Dec 2026 |
-| Read-back of new scope and denial test | IT | Passed (write to decision answers refused), 4 Dec 2026 |
-| Previous holder's new role | Executive Lead | Runtime A reviews the sweep output for four weeks, sampling two reports a week |
-| First output checked by reviewer | Runtime A | 7 Dec 2026: PASS |
-| Next review date | Executive Lead | 29 Jan 2027 |
+| Read-back of new scope and denial test | IT | Passed (write to a source list refused), 4 Dec 2026 |
+| Previous holder's new role | Executive Lead | None yet. Runtime A left the role and does not review it; drafting meeting notes is proposed, with its own qualification first |
+| First output checked by reviewer | Shared independent reviewer agent | 7 Dec 2026: PASS |
+| Next review date | Executive Lead | 4 Jan 2027 |
 
-Honest gap: the daily sweep stays marked NOT AUTOMATED in the operating rhythm until the scheduler has run for one full evidence window; the qualification so far covers three days.
+Honest gap: the qualification covers three days. Until the first evaluation period is complete, the finance and operations manager still checks one figure a day by hand.
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|
-| 1 | Confirm a full 20-business-day window of scheduled runs, then remove the NOT AUTOMATED marking | Executive Lead | Operating rhythm automation status | OPEN, check 29 Jan 2027 |
+| 1 | Review the first evaluation period (7 Dec 2026 to 1 Jan 2027), then decide whether the daily hand check can stop | Executive Lead, with the finance and operations manager | End of the hand check | OPEN, check 4 Jan 2027 |
 
 ## Common mistakes
 
@@ -206,4 +206,4 @@ Honest gap: the daily sweep stays marked NOT AUTOMATED in the operating rhythm u
 - **Starting the new holder before read-back.** Unverified scope is assumed scope.
 - **Self-assignment.** An agent nominating itself for a role it then fills.
 - **Treating a human role like an agent role.** Human roles go to People and a human.
-- **Discarding the previous holder.** As reviewer, it often catches what the new holder misses.
+- **Forgetting the previous holder.** Decide its next use, as a reviewer or in another role, or remove its access completely.

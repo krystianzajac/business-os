@@ -123,9 +123,9 @@ Quality sets the test and grades each unit; the owner decides which grades are s
 | Owner decision | Entry |
 |---|---|
 | Shipping policy: carriers, cut-off, who pays, insurance limit, permits, when goods change owner | |
-| Staff product programme: who is eligible, price or loan, tax treatment (Finance), approval | |
+| Staff purchases or loans: who is eligible, price or loan, tax treatment (Finance), approval | |
 
-Staff units follow this same procedure with a normal order, reservation, serial record and receipt. Installation at a staff member's home uses the [installation template](INSTALLATION_READINESS_AND_PROOF.md). Nothing leaves stock informally.
+Staff units follow this same procedure with a normal order, reservation, serial record and receipt. Any installation uses the [installation template](INSTALLATION_READINESS_AND_PROOF.md). Nothing leaves stock informally.
 
 ### 8. Open decisions and next actions
 
@@ -144,7 +144,7 @@ Each missing input, pending approval, open exception decision and known gap, wit
 
 **What the agent may do alone.** Prepare pick lists, pack lists and booking intents; run steps 1 to 3, 5, 9 and 11; raise and chase exceptions; initiate authorised containment (stop allocation, pick and dispatch of affected items) and notify Quality immediately; draft facts for CX.
 
-**What the agent may not do alone.** Make or change a customer promise; handle goods physically (the custodian does); book outside the route's mode (in SUPERVISED, each booking needs exact human approval); rebook after an unclear result; substitute an item, revision or lot without an approved decision and fresh checks; lift or reinterpret a hold; contact the customer (CX, XFI-06) or offer a remedy (CX and Finance, ADR-018); close on POD alone; delete an exception. Approvers: the route's named approver for bookings; Quality for anything held; Finance for cost.
+**What the agent may not do alone.** Make or change a customer promise; handle goods physically (the custodian does); book outside the route's mode (in SUPERVISED, each booking needs exact human approval); rebook after an unclear result; substitute an item, revision or lot without an approved decision and fresh checks; lift or reinterpret a hold; contact the customer (CX, XFI-06) or offer a remedy (CX and Finance); close on POD alone; delete an exception. Approvers: the route's named approver for bookings; Quality for anything held; Finance for cost.
 
 ## Quality checklist
 

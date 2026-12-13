@@ -113,3 +113,15 @@ Shared common v0.2 scenarios 1-33 remain integration obligations where relevant;
 
 ## Gap fill, 13 December 2026 (author-led)
 Three templates and short additions to R09 and R10. `tests/test_quality_candidate.py` in the repository checks check IDs, index and links; `check-package.js` covers the rest. The policy model is unchanged. No template has been used in a business, and no qualified person has checked the product compliance topics or the security readiness list against any standard.
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for no change here.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

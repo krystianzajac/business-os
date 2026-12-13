@@ -8,7 +8,7 @@ Executes route L05 (licensing, IP, ownership and publication) and records vendor
 
 The business should know what it is allowed to use, on what terms, and what it owns and may give away. That matters most at three moments: when agents or automated routes start relying on a tool or data source (are we allowed to use it that way?); when someone proposes to publish code, documents or data (do we own it, and under what licence will it go out?); and when a new name is chosen (has anyone checked who else uses it?).
 
-This register holds one row per inbound licence or terms, outbound licence, ownership review and name screen. Its most important control is the publication gate: nothing is published or licensed outward until ownership is reviewed, the licence decision is recorded, scans are clean and the founder-reserved publication decision is made (ADR-036). A licence decision applies only from publication.
+This register holds one row per inbound licence or terms, outbound licence, ownership review and name screen. Its most important control is the publication gate: nothing is published or licensed outward until ownership is reviewed, the licence decision is recorded, scans are clean and the founder-reserved publication decision is made. A licence decision applies only from publication.
 
 ## When to use (and when not)
 
@@ -79,10 +79,10 @@ Do not use it:
 | C3 | Notices present (licence file, copyright notices, third-party notices) | | |
 | C4 | Secrets scan clean | | IT or Engineering |
 | C5 | Personal data scan clean | | Privacy owner |
-| C6 | Security and confidentiality clearance | | IT (ADR-036) |
-| C7 | Legal clearance on ownership and licence | | Qualified owner (ADR-036) |
+| C6 | Security and confidentiality clearance | | IT |
+| C7 | Legal clearance on ownership and licence | | Qualified owner |
 | C8 | Maintainer approval of the exact version and hash | | |
-| C9 | Founder-reserved publication decision (Executive owns, ADR-036) | | Founder |
+| C9 | Founder-reserved publication decision (Executive owns) | | Founder |
 | C10 | Published by authorised human or separately qualified publishing route; publication reference and date | | |
 
 ### Part D: Name or mark screen
@@ -111,7 +111,7 @@ Do not use it:
 
 **What the agent may do alone.** Legal research (retrieve terms, check clauses, propose verdicts, run screens, list contributors and dependencies, labelled UNVERIFIED) and legal administration (register entries, hashes, tasks, internal reminders, gate pack assembly).
 
-**What the agent may not do.** Accept terms of any kind, including click-through, browser or API sign-up; choose the outbound licence; decide ownership or that material is free to use; clear a name; make the publication decision; publish, push to a public repository or upload a package; tell a vendor or contributor the business's position. Acceptance is by an authorised human; ownership and clearance advice by the qualified owner; the licence decision by the authorised owner; publication by the founder under ADR-036.
+**What the agent may not do.** Accept terms of any kind, including click-through, browser or API sign-up; choose the outbound licence; decide ownership or that material is free to use; clear a name; make the publication decision; publish, push to a public repository or upload a package; tell a vendor or contributor the business's position. Acceptance is by an authorised human; ownership and clearance advice by the qualified owner; the licence decision by the authorised owner; publication by the founder.
 
 ## Quality checklist
 
@@ -133,7 +133,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every ownership GAP is closed or accepted on qualified owner advice.
 - [ ] Licence decision by the authorised owner recorded as applying only from publication.
 - [ ] Secrets and personal data scans clean on the exact version and hash published; maintainer approval of that hash recorded.
-- [ ] Security and legal clearances recorded (ADR-036).
+- [ ] Security and legal clearances recorded.
 - [ ] Founder decision recorded before publication.
 - [ ] Any name relied on for a product has qualified owner advice and a business owner decision.
 

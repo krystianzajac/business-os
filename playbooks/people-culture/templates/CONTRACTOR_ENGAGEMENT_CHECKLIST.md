@@ -152,7 +152,7 @@ List each missing input, Unknown status point, pending advice or approval and op
 
 **What the agent may do.** Draft the record; ask factual questions; prepare the facts pack for the adviser; draft the statement of work from the manager's input; track items; raise access requests with expiry; prompt checks; run the exit.
 
-**What the agent may not do.** Determine or state employment or tax status; run CEST on the business's behalf as if its result were a decision; issue a status determination statement; give the contractor tax or legal advice; agree fees, sign or accept contract terms (ADR-035: agents never accept third-party terms); grant access; or approve invoices. Humans decide: the engaging manager and people owner on whether to engage; the adviser advises on status; the authorised signatory signs; Finance approves spend and payment.
+**What the agent may not do.** Determine or state employment or tax status; run CEST on the business's behalf as if its result were a decision; issue a status determination statement; give the contractor tax or legal advice; agree fees, sign or accept contract terms (agents never accept third-party terms); grant access; or approve invoices. Humans decide: the engaging manager and people owner on whether to engage; the adviser advises on status; the authorised signatory signs; Finance approves spend and payment.
 
 ## Quality checklist
 

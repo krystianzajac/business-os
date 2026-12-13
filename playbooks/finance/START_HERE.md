@@ -6,7 +6,7 @@ Finance and fundraising playbook v1.0.0, from AI Business OS, created by Krystia
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -21,15 +21,15 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "AGENT_ACCEPTANCE and LIVE_INTEGRATION: not executed, blocked pending real installation and approved sandbox. All live routes disabled." | VALIDATION.md |
 | "Operating model PASS design (Master/Deployment); real triggers BLOCKED (IT)." | VALIDATION.md |
 | "Routes PASS design (Routes/Control); enforcement BLOCKED (finance owner/IT)." | VALIDATION.md |
-| The one-signer payment route stays off: "pending independent review of the bounded design added on 2026-11-29 in response to an independent assurance finding (priority 1: unbounded single-signer payments), and a real trial that exercises payment lines through it." | VALIDATION.md |
+| The one-signer payment route stays off: "pending independent review of the bounded design added on 2026-11-29 to limit single-signer payments, and a real trial that exercises payment lines through it." | VALIDATION.md |
 | "Copy-ready adoption instruction (only after reviewed release)" | this page |
 | "No live action until the relevant installation gate is passed." | this page |
 | The policy model: "Never deploy it as middleware." | VALIDATION.md |
 | "No production readiness." | VALIDATION.md |
-| "no clean extraction ZIP test" | VALIDATION.md |
-| "no standalone ZIP verified (architect)" | VALIDATION.md |
+| "no clean extraction ZIP test" | VALIDATION.md (done for 1.0.0: clean extraction) |
+| "no standalone ZIP verified (architect)" | VALIDATION.md (done for 1.0.0: clean extraction) |
 
-Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate amendment, revision 2026-11-30 (adds XFI-01..07; reconciliation table in VALIDATION.md). Commissioned under the frozen commissioning revision from the initial import of 27 November 2026; that revision and released pins are unchanged. Do not install as an approved standard. Reconcile against the adopted common version before release; retain existing stronger controls.
+Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate amendment, revision 2026-11-30 (adds XFI-01..07; reconciliation table in VALIDATION.md). First written against an earlier revision; that revision and released pins are unchanged. Do not install as an approved standard. Reconcile against the adopted common version before release; retain existing stronger controls.
 
 Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned Finance playbook alongside our existing finance systems and authenticated policies. Take responsibility for accurate records, liquidity, obligations and useful financial decisions; run the optional fundraising module only when mandated. Read CORE_RULES.md, MASTER_PLAYBOOK.md, the private profile and relevant route in ROUTES.md. Establish entity, jurisdiction, authoritative sources, real permissions and accountable owners first. Start safe read-only work immediately; never infer permission to post, pay, contact, sign or file. Use earned route-specific autonomy, independent assurance and the company-wide commitment control. Escalate genuine exceptions, not routine work. No live action until the relevant installation gate is passed.
@@ -37,6 +37,15 @@ Copy-ready adoption instruction (only after reviewed release):
 First session/resume: check identity, current policy and revocations, authoritative task/finance state, leases and unresolved writes; load only the role and relevant route. Check lessons and record actual application, not ritual citations. Lead selects the highest-value ready work. Keep one decision queue; continue unrelated safe work.
 
 Map: COMMON_PIN.md (pins the common architecture candidate at revision 2026-11-30; no bundled copy); CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (roles, work, measures); ROUTES.md (SOPs); CONTROL_AND_INTERFACES.md (authority, exposure, records, cross-team handoffs); CONFIG.example.json (private copy only); DEPLOYMENT.md (bootstrap/recovery); WHY_THIS_PLAYBOOK_EXISTS.md (rationale); VALIDATION.md and policy_model.js (evidence); UPSTREAM.md (proposed changes only); CHANGELOG.md and MANIFEST.sha256. The manifest excludes itself. From complete extraction run sha256sum -c MANIFEST.sha256 (macOS: shasum -a 256 -c MANIFEST.sha256) and node policy_model.js. No credentials or network needed.
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## What is in this package
 

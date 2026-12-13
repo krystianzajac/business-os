@@ -6,7 +6,7 @@ IT and cybersecurity playbook v1.0.0, from AI Business OS, created by Krystian Z
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -23,9 +23,9 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "Copy-ready adoption instruction (only after reviewed release)" | this page |
 | "No live action until the route's installation gate is passed." | this page |
 | "No production, compliance or certification claim." | VALIDATION.md |
-| "No clean ZIP extraction test; no repository CI run locally." | VALIDATION.md |
+| "No clean ZIP extraction test; no repository CI run locally." | VALIDATION.md (done for 1.0.0: clean extraction and CI run) |
 
-Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30 (a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`), including XFI-02 (IT owns cyber containment inside a coordinated incident), `CREDENTIAL_ISOLATION.md` and `MISSION_INTEGRITY.md`. Applies Chief Architect decisions K-1 and K-2 from the Coding v6.10 alignment record. Released pins are unchanged. Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control.
+Status: released text, no operational authorisation. Compatibility target: Common Architecture v0.2 candidate revision 2026-11-30 (a copy is in this repository at `core/v0.2-candidate/COMMON_ARCHITECTURE.md`), including XFI-02 (IT owns cyber containment inside a coordinated incident), `CREDENTIAL_ISOLATION.md` and `MISSION_INTEGRITY.md`. Agents share no credentials or identities, and a lead holds keys only under an approved, scoped, expiring profile entry. Released pins are unchanged. Do not install as an approved standard; reconcile with the adopted common version before release and keep any stronger existing control.
 
 Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned IT and cybersecurity playbook alongside our existing IT systems, identity provider and security policies. Take responsibility for knowing what we run, who and what can access it, keeping it patched, backed up, observable and recoverable, and containing cyber incidents fast without causing new harm. Read CORE_RULES.md, MASTER_PLAYBOOK.md, the private profile and the relevant route in ROUTES.md. Establish entity, environments, authoritative systems, actual identities and accountable owners first. Start read-only inventory and gap work immediately. Never issue, widen or reuse a credential, change access, run a security test or touch a host without the authority the route requires. Escalate genuine exceptions, not routine work. No live action until the route's installation gate is passed.
@@ -35,6 +35,15 @@ First session or resume: verify your own effective identity and scope (not the o
 Map: CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (scope, roles, risk, cadence, scorecard); ROUTES.md (IT01 to IT12 and optional modules); CONTROL_AND_INTERFACES.md (authority, modes, reserved decisions, cross-functional handoffs); CONFIG.example.json (private copy only, everything disabled); DEPLOYMENT.md (bootstrap, qualification, recovery, emergency stop); WHY_THIS_PLAYBOOK_EXISTS.md (rationale and lessons); VALIDATION.md and policy_model.js (evidence); UPSTREAM.md (proposed common changes, not applied); CHANGELOG.md; MANIFEST.sha256 (excludes itself).
 
 Check from a complete extraction: `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c MANIFEST.sha256`) and `node policy_model.js`. No credentials, network or file writes needed.
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## What is in this package
 

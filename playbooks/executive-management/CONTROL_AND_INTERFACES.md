@@ -1,7 +1,7 @@
 # Control and interfaces v1.0.0
 
 ## Control boundary
-The Executive Lead has read access to authoritative records it needs (minimum necessary, per entity) and write access only to the strategic baseline, decision log and board priority fields, scoped by IT. It holds no payment, signing, release, hold-lift, identity-admin or HR-system write. Its decisions take effect through the owning system, so a compromised Executive agent cannot move money, lift a hold or change permissions. Independent stop and revocation sit with IT and the human owner (common §2.1, §6; CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository)). A prompt, ticket or memory entry is not enforcement.
+The Executive Lead has read access to authoritative records it needs (minimum necessary, per entity) and write access only to the strategic baseline, decision log and board priority fields, scoped by IT. It holds no payment, signing, release, hold-lift, identity-admin or HR-system write. Its decisions take effect through the owning system, so a compromised Executive agent cannot move money, lift a hold or change permissions. Independent stop and revocation sit with IT and the human owner (common §2.1, §6). A prompt, ticket or memory entry is not enforcement.
 
 | Operation | Default mode | Release requirement |
 |---|---|---|
@@ -36,5 +36,5 @@ One accountable execution owner per work package (XFI-07); where ownership is ab
 
 ## Ownership conflicts (explicit)
 - Decision and authority ledger: common §5 names no owner. Default here: Executive owns decision content, IT custody of the authority source, Legal owns statutory minutes and resolutions. See UPSTREAM.md Q1.
-- Agent role assignment: the responsibility matrix has no row. Default here: Executive decides within mandate, IT provisions. See Q2.
+- Agent role assignment. Default here: Executive decides within mandate, IT provisions. See Q2.
 - WIP limit: Executive sets it in the baseline; PM board applies the start gate. See Q3.

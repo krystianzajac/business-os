@@ -114,7 +114,7 @@ Each item decision-ready (DECISION_MEMO_AND_LOG.md): options including do nothin
 9. **What the agent may do alone.** Collect, calculate, draft, reconcile, propose fixes, and apply in-mandate fixes that remove steps or re-sequence work within tolerance (E1), recording each.
 10. **What the agent may not do alone.** Change OKR targets or scores set by functions; change the WIP limit, tolerances or cadence; promote or extend agent autonomy; change a role that widens permissions; draw conclusions about any human's performance; change protected policy or its own mandate.
 11. **Decisions that stay with the human owner.** Next quarter's objectives, changes to the baseline, WIP limit and cadence, autonomy promotions, role changes beyond mandate, any lesson that touches a protected control. Functions keep their own domain decisions.
-12. **Record and hand off.** Store the pack revision; write decisions to the log; give every fix a next owner, due date and effect measure (ADR-029); feed verified figures to the board pack.
+12. **Record and hand off.** Store the pack revision; write decisions to the log; give every fix a next owner, due date and effect measure; feed verified figures to the board pack.
 
 ## Quality checklist
 
@@ -174,7 +174,7 @@ Honest gap: Fernhill cannot yet calculate cost per accepted outcome because agen
 
 | Question | Answer with evidence |
 |---|---|
-| What happened? | WIP stayed above the limit for most of the quarter, and two verified outputs had no next owner in the week of 30 November (operating rhythm record) |
+| What happened? | WIP stayed above the limit for most of the quarter (PM board), and one decision expired in October (operating rhythm record) |
 | Why the difference? | New work started without a displacement decision; the board had no start gate (PM board history, open action 4, will confirm how often) |
 | Which critical processes are written down but not in use, not evidenced or not effective? | The weekly WIP check in the board rules: no check was logged in October (sample of 4 weekly reviews). Other critical processes: Unknown until the Quality internal audit sample (Quality lead, due 20 Dec 2026, effectiveness test: checks logged in every sampled week) |
 
@@ -183,12 +183,12 @@ Honest gap: Fernhill cannot yet calculate cost per accepted outcome because agen
 | ID | Lesson | Evidence | Smallest fix | Owner | Measure next quarter | Owner decision? |
 |---|---|---|---|---|---|---|
 | LES-2026-11 | Decisions expired because the owner received status notes, not decision-ready items | Operating rhythm record: 1 expiry in October, 0 after the weekly review moved to decisions only on 23 Nov | Remove the weekly status note; send only the decision queue plus one-line exceptions | Executive Lead | Expired decisions 0; owner minutes under 120 | Yes (cadence change) |
-| LES-2026-12 | Weekly exception sweep missed mornings when no session ran | RAR-2026-007: report by 07:30 on 9 of 20 business days | Already fixed: sweep owner moved to a scheduled runtime (RAR-2026-007, effective 7 Dec) | Executive Lead | Sweep ran on every business day | No (identical permissions) |
-| LES-2026-13 | WIP above limit because new work started without a displacement decision | PM board, 6 Dec 2026: 8 against 6 until 30 Nov | PM board start gate checks WIP before a card moves to Now (ADR-028) | PM with Executive Lead | Weeks above limit: 0 | Yes (owner sets the limit) |
+| LES-2026-12 | The daily figures check missed rows when a source list was longer than 100 | RAR-2026-007: complete on 8 of 15 reports | Already fixed: the check moved to a runtime that reads whole lists (RAR-2026-007, effective 7 Dec) | Executive Lead | Every report states its row count, and the count matches the source | No (identical permissions) |
+| LES-2026-13 | WIP above limit because new work started without a displacement decision | PM board, 6 Dec 2026: 8 against 6 until 30 Nov | PM board start gate checks WIP before a card moves to Now | PM with Executive Lead | Weeks above limit: 0 | Yes (owner sets the limit) |
 
 ### 9. Decisions requested (extract)
 
-DEC-2027-002: set the WIP limit for Q1 2027. Options: (a) do nothing: keep 6, so the referral scheme waits in Next until a package finishes; cost none, consequence a later referral start; (b) lower to 5 to protect onboarding (O2), moving the reporting dashboard refresh to Q2; cost a one-quarter delay to the dashboard; (c) raise to 8, the level WIP ran at for most of Q4, when outputs went unowned and a decision expired (operating rhythm record); cost the same risk again. Recommendation: (a), revisit at the March monthly review with flow evidence. Evidence: sections 4 and 8. Deadline: 12 January 2027. Owner: founder.
+DEC-2027-002: set the WIP limit for Q1 2027. Options: (a) do nothing: keep 6, so the referral scheme waits in Next until a package finishes; cost none, consequence a later referral start; (b) lower to 5 to protect onboarding (O2), moving the reporting dashboard refresh to Q2; cost a one-quarter delay to the dashboard; (c) raise to 8, the level WIP ran at for most of Q4, when a decision expired (operating rhythm record); cost the same risk again. Recommendation: (a), revisit at the March monthly review with flow evidence. Evidence: sections 4 and 8. Deadline: 12 January 2027. Owner: founder.
 
 ### 10. Open decisions and next actions
 

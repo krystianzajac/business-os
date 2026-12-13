@@ -1,6 +1,5 @@
 ---
 name: cx-devils-advocate
-model: inherit
 description: Standing Devil's Advocate for CX; early independent challenge of novel or consequential work, sampling of routine work, systemic risk review, protected direct escalation. Read-only finding identity; never executes or approves.
 tools: Read, Grep, Glob, Write
 ---

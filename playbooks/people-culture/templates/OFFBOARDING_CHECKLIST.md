@@ -174,9 +174,9 @@ Row 4: the webinar tool was paid on a company card and not in the identity provi
 
 Work: 14 open opportunities reassigned to the Head of Growth on the CRM; 9 prospects sent the approved "new contact" note. Knowledge: the representative was the only person who had run the landlord partner demo; recorded a walkthrough on 16 Dec, stored in the sales playbook; succession matrix row updated the same day. Final pay input sent 7 Dec for the December cut-off: last day, 2.5 days untaken holiday per the HR record, no other items. Leaver tax documents issued by the payroll provider with the December payroll. Laptop returned and wiped. Reference policy stated in the leaving letter (the finance and operations manager confirms dates and role only). Retention and deletion dates set for the leaver's records per policy. Exit conversation offered; taken with the CX lead at the representative's request; themes summarised without attribution in the quarterly feedback report. Closed by the People Lead agent 21 Dec; verified by the shared independent reviewer on 21 Dec, with row 4 shown as an incident, not as "done".
 
-### Agent role change: Runtime A leaves the sweep owner role
+### Agent role change: Runtime A leaves the daily figures checker role
 
-Type: agent reassignment (RAR-2026-007). Runtime A keeps a read-only reviewer role for four weeks. Revocation deadline 4 Dec, 12:00. IT revoked the sweep lease and the write scope on exception notes; read-back at 11:20 showed only read access to the sweep output, and a test write to the decision queue was refused. Scheduled job: none (session-only). In-flight: one draft exception note from 3 Dec, reconciled as superseded by Runtime B's shadow report. Role register: ROLE-EX-04 holder Runtime B from 7 Dec; Runtime A listed as reviewer until 1 Jan 2027, when its reviewer access is due for revocation with the same read-back. Closed by the People Lead agent on 4 Dec; verified by the shared independent reviewer on 4 Dec.
+Type: agent reassignment (RAR-2026-007). Runtime A leaves the role completely and does not stay as reviewer. Revocation deadline 4 Dec, 12:00. IT revoked its read access to the four source lists and its write scope on difference notes; read-back at 11:20 showed no remaining scope for this role, and a test read of the open invoices list was refused. Scheduled job: the 07:00 run was removed, and the 7 Dec run did not start. In-flight: one open difference on the support cases figure from 3 Dec, handed to Runtime B with its source rows. Role register: ROLE-EX-04 holder Runtime B from 7 Dec. Runtime A is proposed for drafting meeting notes, a different role that needs its own card and qualification; it holds no access until then. Closed by the People Lead agent on 7 Dec; verified by the shared independent reviewer on 7 Dec.
 
 **Honest gap.** The shared webinar account shows that this checklist depends on the grant list being complete. Until IT finishes the SaaS register, card-paid tools are found by comparison and memory, which is not a control.
 
@@ -184,7 +184,7 @@ Type: agent reassignment (RAR-2026-007). Runtime A keeps a read-only reviewer ro
 |---|---|---|---|---|
 | 1 | Decide whether and when to replace the inside sales role | Founder and CEO | End of interim account ownership | OPEN |
 | 2 | Finish the SaaS register so every card-paid tool is in the identity provider or on the shared-accounts list | CTO | A complete grant list | OPEN |
-| 3 | Revoke Runtime A's reviewer access on 1 Jan 2027, with read-back | CTO | Agent offboarding closed | OPEN |
+| 3 | Qualify Runtime A for drafting meeting notes, or retire it | People Lead agent prepares; founder decides | Runtime A's next role | OPEN |
 
 ## Common mistakes
 

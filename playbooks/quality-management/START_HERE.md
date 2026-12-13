@@ -6,7 +6,7 @@ Quality management playbook v1.0.0, from AI Business OS, created by Krystian Zaj
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -21,7 +21,7 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "central independent review outstanding." | VALIDATION.md |
 | "AGENT_ACCEPTANCE and LIVE_INTEGRATION: NOT RUN" | VALIDATION.md |
 | "actual cross-team implementation and central decisions on UQ-03/UQ-04 remain pending" | UPSTREAM.md |
-| "Repository CI and actual candidate package check remain pending." | VALIDATION.md |
+| "Repository CI and actual candidate package check remain pending." | VALIDATION.md (done for 1.0.0: CI run and package check) |
 
 27 November 2026, reconciled 28 November 2026 | Design review only | Common architecture v0.2 candidate, frozen at revision 2026-11-30 (section 10 read 30 November 2026, CHANGELOG)
 
@@ -32,6 +32,15 @@ First hour: identify accountable quality human and independent escalation deputy
 Read WHY_THIS_PLAYBOOK_EXISTS.md for rationale, DEPLOYMENT.md for rollout and recovery, RECORDS.md for handoffs and templates, VALIDATION.md for evidence and tests, UPSTREAM.md for central decisions. COMMON_PIN.md is the frozen candidate, not a released pin. Run node policy-model.js and node check-package.js from this directory with a supported Node runtime; neither uses live credentials. Do not install or deploy from this draft.
 
 On every resume: check authenticated policy, identity, current work, holds, evidence revisions, outstanding actions and current leases. Retrieve only relevant route and approved specifications. Stop affected work if uncertain; continue unrelated safe work. A conversation is not an always-on QMS.
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## What is in this package
 - **Rules and control:** CORE_RULES.md (mandatory), MASTER_PLAYBOOK.md (roles, risk and autonomy, work engine, measures, learning), ROUTES.md (R01 to R10, each with a Templates line), RECORDS.md (record field sets, handover and action envelopes, and the interface table with other functions; this package has no separate CONTROL_AND_INTERFACES.md), CONFIG.template.json (inert).

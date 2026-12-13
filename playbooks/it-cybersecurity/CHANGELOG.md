@@ -2,9 +2,13 @@
 
 ## v1.0.0, 13 December 2026
 
-First release. The folder moves from `candidates/it-cybersecurity` to `playbooks/it-cybersecurity`, and the candidate wording is replaced. No rule, route, gate or authority is removed or weakened. WHY_THIS_PLAYBOOK_EXISTS.md now states its lessons as general advice. Every rule in them stands as before. Not tried in a business.
+First release. The folder moves from `candidates/it-cybersecurity` to `playbooks/it-cybersecurity`, and the candidate wording is replaced. No rule, route, gate or authority is removed or weakened. WHY_THIS_PLAYBOOK_EXISTS.md now states its lessons as general advice. Every rule in them stands as before. Rules are written out in plain words, and some wording in the worked examples has changed. One rule, on model choice, is added (below). No other control changed. Not tried in a business.
 
-One addition: "Weekly self-improvement retro" in MASTER_PLAYBOOK.md, with this department's failure signals and one metric. The duty starts only when the shared rule and recipe are approved.
+Added: "Weekly self-improvement retro" in MASTER_PLAYBOOK.md, with this department's failure signals and one metric. The duty starts only when the shared rule and recipe are approved.
+
+The first page now states the four principles that apply to all work under this playbook.
+
+The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 
 Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex has reviewed the changes, but no qualified expert has checked the content.
 
@@ -24,26 +28,26 @@ Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference
 
 Core pin moved, 7 December 2026: from revision 2026-11-28 to revision 2026-11-30 (SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`), after reading what changed in COMMON_ARCHITECTURE.md: section 10 (working with humans who are not at the agent's machine, 15 entries) was added and nothing else in that file changed. Other core files were not read. Author-led reading, not an independent review. The core rules here already cite section 10 (capture first; finish as soon as possible), which the pinned revision now holds. Each of the 15 entries applies to IT and cybersecurity as written in section 10; nothing here restates them, and a stronger IT and cybersecurity rule still applies. No rule, route, gate, authority, template or check changed: only the pin statements (START_HERE.md, the configuration example) and the manifest.
 
-Published as a candidate in this repository on 5 December 2026, copied from the private source revision of 1 December 2026. Paths into that repository, private record IDs and commit references were replaced with plain descriptions; contract revisions are named by date. No rule, route, test case or control changed.
+Published as a candidate in this repository on 5 December 2026. No rule, route, test case or control changed.
 
 Ready means decided 2026-11-30: three sentences in CORE_RULES.md (the second: capture first takes precedence over every route, template, step and example; the third: faults, incidents and standing duties don't wait), finish as soon as possible: an idea is captured and waits for the owner (common v0.2 §10). No authority or gate changed.
 
 ## 1.0 candidate machine health (30 November 2026)
-- IT06 gains a machine health rule (RM-IT-004): disk and memory of every machine agents run on reported to a named owner, low floor and fast fall alert, unknown is never fine, heavy work stops itself, `NOT_AUTOMATED` shown as a gap. FIRST_HOUR.md (two lines), the asset register (column S) and VALIDATION.md (A15) ask for it. No control weakened; policy model unchanged. SPECIFIED; nothing installed. Still a candidate.
+- IT06 gains a machine health rule: disk and memory of every machine agents run on reported to a named owner, low floor and fast fall alert, unknown is never fine, heavy work stops itself, `NOT_AUTOMATED` shown as a gap. FIRST_HOUR.md (two lines), the asset register (column S) and VALIDATION.md (A15) ask for it. No control weakened; policy model unchanged. SPECIFIED; nothing installed. Still a candidate.
 
-## 1.0 candidate trial lessons (29 November 2026)
-- Applies the lessons of the first GTM templates acceptance trial (record not public) to every template: each quality checklist split into draft quality and adoption gates (approvals, verifier read-backs and denials, restores and exercises actually run, external actions and sign-offs moved to gates; no control removed), with the Unknown rule; an "If prerequisites are missing" step in every template, treating an Unknown access, credential, backup or control state as the unsafe one; an "Open decisions and next actions" list in every template; worked examples audited line by line against their draft-quality lists and corrected; templates/README.md gains a task-to-template table. Policy model unchanged (43/43). Still a candidate.
+## 1.0 candidate, two-part checklists (29 November 2026)
+- In every template, the quality checklist is split into draft quality and adoption gates (approvals, verifier read-backs and denials, restores and exercises actually run, external actions and sign-offs moved to gates; no control removed), with the Unknown rule; an "If prerequisites are missing" step in every template, treating an Unknown access, credential, backup or control state as the unsafe one; an "Open decisions and next actions" list in every template; worked examples audited line by line against their draft-quality lists and corrected; templates/README.md gains a task-to-template table. Policy model unchanged (43/43). Still a candidate.
 
-## 1.0 candidate field inputs (29 November 2026)
-- Applies three field inputs (purpose, criticality and review dates in the asset register; incident ownership and recovery objectives; approved AI tools and use cases; a fourth, on joiners and leavers, was already covered); changed templates/SECURITY_INCIDENT_RUNBOOK.md, templates/BACKUP_RESTORE_TEST_RECORD.md and templates/ASSET_AND_SAAS_REGISTER.md (fields, checklist lines and an approved AI use-case table only); no control weakened.
+## 1.0 candidate, register and recovery fields (29 November 2026)
+- Adds fields (purpose, criticality and review dates in the asset register; incident ownership and recovery objectives; approved AI tools and use cases); changed templates/SECURITY_INCIDENT_RUNBOOK.md, templates/BACKUP_RESTORE_TEST_RECORD.md and templates/ASSET_AND_SAAS_REGISTER.md (fields, checklist lines and an approved AI use-case table only); no control weakened.
 
 ## 1.0 candidate practitioner layer (29 November 2026)
-- Adds the practitioner layer (IT practitioner layers 3/12). New templates/ (nine templates plus README index: asset and SaaS register including model providers and agent runtimes, joiner, mover, leaver checklist for humans and agents, agent credential issuance record wrapping recipes/onboard-agent-identity/, quarterly access review with provider read-back (ADR-034), security incident runbook with severity table and allowlist containment (ADR-033), backup and restore test record, supplier and model-provider questionnaire including training and automation terms (ADR-035), UK Cyber Essentials readiness stated generically with a pointer to the official scheme, tabletop exercise script including prompt injection via installed playbook content), each with authority boundaries, quality checklist and a worked example for fictional Fernhill.
+- Adds the practitioner layer. New templates/ (nine templates plus README index: asset and SaaS register including model providers and agent runtimes, joiner, mover, leaver checklist for humans and agents, agent credential issuance record wrapping recipes/onboard-agent-identity/, quarterly access review with provider read-back, security incident runbook with severity table and allowlist containment, backup and restore test record, supplier and model-provider questionnaire including training and automation terms, UK Cyber Essentials readiness stated generically with a pointer to the official scheme, tabletop exercise script including prompt injection via installed playbook content), each with authority boundaries, quality checklist and a worked example for fictional Fernhill.
 - New AGENTS/ (lead, pooled specialist, containment executor, DA, verifier, human role cards, README) and BOOTSTRAP/FIRST_HOUR.md (twelve questions with safe defaults).
 - ROUTES.md gains a Templates line per route; START_HERE.md gains package contents and reading order. No rule or authority text changed; no control weakened; policy model unchanged (43/43). Still a candidate.
 
 ## 1.0 candidate (28 November 2026)
-- First candidate against common v0.2 at revision 2026-11-28, applying XFI-02 and decisions K-1 and K-2.
+- First candidate against common v0.2 at revision 2026-11-28, applying XFI-02.
 - Ten routes (IT01 to IT10), four optional modules, all disabled by default.
 - Synthetic policy model with 43 cases covering credential isolation, least privilege, revocation, injection and drift, containment boundaries, scenario 31 and host reboot.
 - Author-led review; no independent review, agent acceptance or live integration.

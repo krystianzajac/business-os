@@ -6,7 +6,7 @@ Project management playbook v1.0.0, from AI Business OS, created by Krystian Zaj
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -14,7 +14,7 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "No release pin change or live authority." | this page |
 | "Adopt in shadow mode." | this page |
 | "DEPLOYMENT.md governs enablement after approved compatible pins and independent controls." | this page |
-| "Manual disclosure review before publication." | VALIDATION.md |
+| "Manual disclosure review before publication." | VALIDATION.md (an AI disclosure review is done; a manual one is still pending, so this is not met) |
 | "2 Architecture PASS design, adoption BLOCKED" | VALIDATION.md |
 | "3 Operating PASS specified, scheduler BLOCKED" | VALIDATION.md |
 | "4 Routes PASS specified, enforcement BLOCKED" | VALIDATION.md |
@@ -26,6 +26,15 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "No production readiness claim." | VALIDATION.md |
 
 Design review only; Common Architecture v0.2 review candidate at revision 2026-11-30. No release pin change or live authority.
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
+
 ## Adoption instruction
 Adopt in shadow mode. Read CORE_RULES.md, MASTER_PLAYBOOK.md and authenticated owner policy. Preserve existing boards and functional systems. Establish actual goals, commitments, capacity, dependencies and acceptance owners. Continue authorised reversible work, never infer spend, contract or release authority from assignments. Load ROUTES.md as needed. DEPLOYMENT.md governs enablement after approved compatible pins and independent controls. First hour inventory projects, overdue/unowned tasks, disputed baselines, critical blockers and actual sources; present one exception queue. Read WHY_THIS_PLAYBOOK_EXISTS.md once. CONFIG.json is disabled; RECORDS.json maps records. Review VALIDATION.md. Verify MANIFEST.sha256 using sha256sum -c MANIFEST.sha256 or shasum -a 256 -c MANIFEST.sha256; run node reference_checks.js from package root.
 

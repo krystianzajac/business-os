@@ -4,7 +4,7 @@
 
 A decision memo turns a question into something a human owner can answer in minutes: the options (always including "do nothing"), a recommendation, cost, evidence, consequences, a deadline and who is eligible to decide. The decision log is the running register of those decisions and their answers. Together they implement route E05's single decision queue and route E01's decision rights (../ROUTES.md), and the decision record fields in ../CONTROL_AND_INTERFACES.md.
 
-Two architecture decisions shape this template. ADR-026: Executive keeps the decision register, and each authority owner owns its own entries (Finance owns spend decisions, Legal owns resolutions, and so on). ADR-029: every finished output names its next owner and due date, or is explicitly marked final. A decision with no next owner is the commonest way approved work stalls.
+Two rules shape this template. Executive keeps the decision register, and each authority owner owns its own entries (Finance owns spend decisions, Legal owns resolutions, and so on). Every finished output names its next owner and due date, or is explicitly marked final. A decision with no next owner is the commonest way approved work stalls.
 
 A good memo makes the owner's job a choice, not research. A good log lets anyone, human or agent, find what was decided, by whom, under which authority, and what happens next.
 
@@ -93,7 +93,7 @@ One row per decision. Keep it in the existing decision queue; do not create a ne
 | ID | Date | Question | Class | Decider | Answer | Authority ref | Owner of entry | Next owner | Next due | Final? | Expiry or review | Supersedes | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-Status values: OPEN, AWAITING_ANSWER, DECIDED, HELD_EXPIRED, SUPERSEDED, CLOSED. "Owner of entry" follows ADR-026: the authority owner of that kind of decision, for example Finance for a reservation, Executive for priority.
+Status values: OPEN, AWAITING_ANSWER, DECIDED, HELD_EXPIRED, SUPERSEDED, CLOSED. "Owner of entry" is the authority owner of that kind of decision, for example Finance for a reservation, Executive for priority.
 
 ## How an agent runs it
 
@@ -107,7 +107,7 @@ Status values: OPEN, AWAITING_ANSWER, DECIDED, HELD_EXPIRED, SUPERSEDED, CLOSED.
 8. **Freeze and queue.** Freeze the memo and place it in the one decision queue with a deadline.
 9. **Wait without blocking.** Continue unrelated safe work. At the deadline with no authenticated answer, set HELD_EXPIRED, hold the affected action and tell the owner once.
 10. **Record the answer** only from an authenticated response that resolves to the decider. A relayed "yes" in chat is not an answer.
-11. **Set the next step.** Fill next owner and due date, or mark FINAL with a reason (ADR-029). Put every resulting commitment on the PM board.
+11. **Set the next step.** Fill next owner and due date, or mark FINAL with a reason. Put every resulting commitment on the PM board.
 12. **Verify downstream.** At the next due date, check the effect happened; if not, it becomes an exception.
 13. **What the agent may do alone.** Draft, deduplicate, gather evidence, queue, chase once, log, decide in-mandate items, set HELD_EXPIRED and assign next owners within existing owners.
 14. **What the agent may not do alone.** Answer a reserved decision, treat silence as approval, edit an answer after it is recorded, change the eligible decider, or write an entry another authority owner owns.
@@ -124,7 +124,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every figure has source, as-of and denominator, or is marked Unknown with how and from whom it will be obtained.
 - [ ] Deadline and what holds if it passes are stated.
 - [ ] The eligible decider matches the governance charter.
-- [ ] Entry owner follows ADR-026.
+- [ ] Entry owner is the authority owner of that kind of decision.
 - [ ] No duplicate open item exists for the same question.
 - [ ] Missing prerequisites, pending approvals and open questions are listed under "Open decisions and next actions", each with an owner.
 
@@ -156,7 +156,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 | Option | What happens | Cost | Main risk | Reversible? |
 |---|---|---|---|---|
-| A. Do nothing | WIP stays 8 | Median verified-output wait keeps rising (4.5 days, median of the 23 outputs verified in November, PM board, 30 Nov) | Engineering lead covers incident rota and two reviews; slips likely | Yes |
+| A. Do nothing | WIP stays 8 | Median verified-output wait keeps rising (4.5 days, median of the 23 outputs verified in November, PM board, 30 Nov) | Engineering lead is fully booked; slips likely | Yes |
 | B. Move WP-124 and WP-130 to Next | WIP 6 | Referral scheme starts January; no money cost | Head of Growth loses a Q4 test | Yes |
 | C. Move WP-133 and WP-131 to Next | WIP 6 | Service reminders delayed; no money cost | Assumption A3 (reminders protect revenue; GTM evidence register) stays untested | Yes |
 
@@ -199,6 +199,6 @@ Honest gap: DEC-2026-050 was approved by email before the log existed; it was re
 - **Leaving out "do nothing".** Without it the owner cannot see the cost of acting.
 - **Piecemeal displacement.** Three small memos hide one big trade-off.
 - **Silence as consent.** An expired deadline holds the action; it never approves it.
-- **No next owner.** Decided work then waits in drafts (ADR-029).
-- **Executive writing Finance's entries.** Each authority owner owns its entries (ADR-026).
+- **No next owner.** Decided work then waits in drafts.
+- **Executive writing Finance's entries.** Each authority owner owns its entries.
 - **Editing answers after the fact.** Supersede with a new entry; keep history.

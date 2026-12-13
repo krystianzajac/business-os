@@ -24,12 +24,12 @@ Find the request, open that one template, and start. "Needs first" lists what th
 
 Every template has the same sections: purpose; when to use (and when not); inputs and evidence; the template; how an agent runs it (including what the agent may and may not do alone, and who approves); quality checklist; worked example; common mistakes. Fill it from authoritative records (the board, functional systems, Finance, the Executive decision log), cite source and as-of for every date and figure, and mark each statement as evidence or assumption. Each quality checklist has two parts. **Draft quality** is what a first draft must pass; a field marked Unknown, with how and from whom the answer will be obtained, passes it, and an invented value never does. **Adoption gates** (approvals, independent review, acknowledgements, external actions and checks that need data the business has not yet supplied) stay open until the output is adopted, and nothing is used, sent or published while a gate is open. A draft is finished when draft quality passes, not when every field has text. The worked example in each template shows a draft that passes its own checklist: copy its patterns, not its figures.
 
-Four lessons from programme evidence run through every template:
+Four rules run through every template:
 
-1. **Finished but unowned.** Finished work packages waited in draft because no one owned the next step. Every finished output names its next owner and due date, or is marked final (ADR-029). The status report, the closure record and the board rules all check for it.
-2. **WIP far over its cap.** Work in progress is counted as owned work packages in an open state; Executive sets the limit and PM enforces it when work starts (ADR-028). Starting is the control point, not reporting.
-3. **Review as a sequential bottleneck.** One reviewer for everything turns a plan into a queue. Review capacity is planned and counted like any other capacity, with a review queue limit.
-4. **A status page that hid waiting.** Work waiting on another function was shown as in progress, so the page stayed green. Waiting is counted by where the next step sits, not by the board column, and RAG is computed from evidence (`WEEKLY_STATUS_REPORT.md`).
+1. **Every finished output has an owner.** It names its next owner and due date, or is marked final. The status report, the closure record and the board rules all check for it.
+2. **The WIP limit is enforced at the start.** Work in progress is counted as owned work packages in an open state; Executive sets the limit and PM enforces it when work starts. Starting is the control point, not reporting.
+3. **Review capacity is planned.** It is counted like any other capacity, with a review queue limit, so that one reviewer does not turn a plan into a queue.
+4. **Waiting is shown.** It is counted by where the next step sits, not by the board column, and RAG is computed from evidence (`WEEKLY_STATUS_REPORT.md`).
 
 ## Index
 

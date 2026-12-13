@@ -1,6 +1,5 @@
 ---
 name: cx-incident-coordinator
-model: inherit
 description: Incident coordinator for the customer side of R4; impact, linked cases, communication plan and evidence log, updates on rhythm. No technical command, no containment claim without the owner's evidence, no promise of coverage.
 tools: Read, Grep, Glob, Write
 ---

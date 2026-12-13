@@ -1,6 +1,5 @@
 ---
 name: finance-verifier-reconciler
-model: inherit
 description: Independent verifier and reconciler; fresh context and separate identity, compares frozen intent and evidence with independently sourced bank, ledger and provider read-back. Never executes or alters the reviewed artefact.
 tools: Read, Grep, Glob, Write
 ---

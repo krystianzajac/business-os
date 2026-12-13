@@ -1,12 +1,12 @@
 # Capacity and WIP board rules
 
-Executes the Plan/reserve and Portfolio routes in `../ROUTES.md`. Implements ADR-028 (WIP is counted as owned work packages in an open state; Executive sets the limit, PM enforces it when work starts), common XFI-01 and XFI-04, and the `capacity`, `graph_node` and `task_states` records in `../RECORDS.json`. The limit itself comes from Executive (`../../executive-management/templates/OPERATING_RHYTHM.md`). Used by [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md) and [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md).
+Executes the Plan/reserve and Portfolio routes in `../ROUTES.md`. Implements the WIP rule (WIP is counted as owned work packages in an open state; Executive sets the limit, PM enforces it when work starts), common XFI-01 and XFI-04, and the `capacity`, `graph_node` and `task_states` records in `../RECORDS.json`. The limit itself comes from Executive (`../../executive-management/templates/OPERATING_RHYTHM.md`). Used by [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md) and [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md).
 
 ## Purpose
 
 These rules make the existing board tell the truth about how much work is open, who can actually do it, and what is waiting. They fix four things: the **unit** WIP is counted in, the **start gate** where the limit is enforced, how **capacity reservations** are recorded and released, and how **review capacity** is counted so review does not become a hidden queue.
 
-Programme evidence shows why each rule exists. WIP ran far above its cap because the limit was reported but not enforced at the moment work started. Review became a sequential bottleneck because one reviewer was assumed to be infinite. Finished work waited because the board had no field for who takes the next step. And a status page stayed green because work waiting on another function sat in an "in progress" column. The rules below close each gap at the board, where the work is.
+Each rule closes one gap. The WIP limit is enforced at the moment work starts, because reporting alone does not hold it. Review capacity is counted, because no reviewer is infinite. Every finished item has a field for who takes the next step. Work that waits on another function is counted as waiting, not as in progress. The rules apply at the board, where the work is.
 
 This is a rules sheet for the board the business already uses. It creates no new tool.
 
@@ -90,7 +90,7 @@ Rules: every package names a reviewer at start; no reviewer holds more open revi
 
 ### 6. Finished-but-unowned check
 
-Every verified output has a next owner and due date, or FINAL with a reason (ADR-029). Daily sweep lists any without; within one business day the PM Lead names a next owner from existing owners within mandate, or raises one decision.
+Every verified output has a next owner and due date, or FINAL with a reason. Daily sweep lists any without; within one business day the PM Lead names a next owner from existing owners within mandate, or raises one decision.
 
 ### 7. Open decisions and next actions
 
@@ -158,7 +158,7 @@ Automations (tested in the test board, 20 Nov 2026): "move to Done notifies the 
 | 4 Dec 2026 | 6 | 5 | 2 | 0 | WP-131 accepted; one slot free |
 | 7 Dec 2026 | 6 | 6 | 2 | 0 | WP-135 started through the gate |
 
-Before these rules, the board showed 3 items "waiting". Counting by "next step with" found 4 on 23 November: WP-138's predecessor wording sat with Legal but was in the "in progress" column.
+Counted by "next step with", 4 items were waiting on 23 November. One of them, WP-138's predecessor wording, sat with Legal although its card was in the "in progress" column.
 
 ### 3. Start gate, 30 Nov 2026: WP-135 guided import engine
 
@@ -188,7 +188,7 @@ As of 30 Nov 2026; median wait in business days over the last 4 weeks (board).
 | Engineering lead | Engineering | 2 | 3 (over limit by 1) | 4.5 days | None: listed as action 2 |
 | CTO | Engineering, security | 2 | 1 | 1 day | Engineering lead |
 
-The Engineering lead was reviewer for every engineering package and also on the incident rota. Proposed to the Engineering lead and CTO: CTO reviews WP-135; independent packages reviewed in parallel. Accepted by both on 1 Dec (PDL-07-002). The Engineering lead's queue is still over its limit until one open review closes; no new package naming them as reviewer starts until then.
+The Engineering lead's queue was one over its limit. Proposed to the Engineering lead and CTO: CTO reviews WP-135; independent packages reviewed in parallel. Accepted by both on 1 Dec (PDL-07-002). The Engineering lead's queue is still over its limit until one open review closes; no new package naming them as reviewer starts until then.
 
 Honest gap: Fernhill's board has no "next step with" field; it is kept as the first line of each item's description, which the sweep parses. A malformed line is reported as unknown.
 

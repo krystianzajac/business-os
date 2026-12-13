@@ -1,6 +1,6 @@
 # Bootstrap, security and recovery
 
-First hour: identify the human owner, deputy, entities and existing governance (strategy documents, board, decision log, risk register). Change nothing. Confirm read access only, credential isolation (CREDENTIAL_ISOLATION.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository)) and no live writes. Draft the governance charter from existing sources and put it to the owner as one decision.
+First hour: identify the human owner, deputy, entities and existing governance (strategy documents, board, decision log, risk register). Change nothing. Confirm read access only, credential isolation (each agent identity can reach only the credentials its role needs) and no live writes. Draft the governance charter from existing sources and put it to the owner as one decision.
 
 First week: build the source map (board, ledger, QMS, risk registers, authority source) and baseline the scorecard. Record the capability register per role: runtime, verified wake mode (EVENT, SCHEDULED, SESSION, HUMAN_ASSISTED), scheduler, persistence, scoped identity, read and write scope, denial evidence, stop. A role needing unattended progress on a SESSION-only runtime is reassigned or marked NOT AUTOMATED with a human cadence. Set WIP limit, tolerances and cadence from the owner's decision. Shadow the exception sweep and one portfolio review on real data; compare with the owner's judgement.
 

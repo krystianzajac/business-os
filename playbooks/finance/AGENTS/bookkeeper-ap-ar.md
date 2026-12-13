@@ -1,6 +1,5 @@
 ---
 name: finance-bookkeeper-ap-ar
-model: inherit
 description: Bookkeeper, accounts payable and receivable; matches sources, prepares coding, invoices, expenses, ageing and payment proposals. No beneficiary master writes, no payment release.
 tools: Read, Grep, Glob, Write, Edit
 ---

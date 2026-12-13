@@ -6,7 +6,7 @@ Serves every route in `../ROUTES.md`. Fills the `decision` record in `../RECORDS
 
 Projects take many small decisions that never need the human owner: which package goes first within tolerance, which reviewer takes which package, how a dependency is sequenced. They also depend on larger decisions taken elsewhere: Executive priorities, Finance reservations, Legal positions. The project decision log records the first kind in full and the second kind as **pointers only**, with the project-level effect.
 
-This keeps one source of truth. Executive's register holds every decision that goes through the company's decision queue, and each authority owner owns its own entries (ADR-026). If the project log restated those decisions, the two would drift and someone would act on the wrong one. So for an external decision the project log holds the ID, the decider, the one-line effect on this project, and the next owner and due date for the project's part of it (ADR-029).
+This keeps one source of truth. Executive's register holds every decision that goes through the company's decision queue, and each authority owner owns its own entries. If the project log restated those decisions, the two would drift and someone would act on the wrong one. So for an external decision the project log holds the ID, the decider, the one-line effect on this project, and the next owner and due date for the project's part of it.
 
 ## When to use (and when not)
 
@@ -131,7 +131,7 @@ Honest gap: PDL-07-002 was agreed in a chat thread between the Engineering lead 
 
 - **Two registers for one decision.** Point to Executive's entry; do not copy it.
 - **Logging what was not decided.** A proposal is not a decision; wait for the authenticated answer.
-- **No next owner.** A decided change with no owner waits in draft (ADR-029).
+- **No next owner.** A decided change with no owner waits in draft.
 - **PM deciding beyond mandate because the owner is busy.** Queue it; an expired deadline holds the action.
 - **Editing old rows.** Supersede with a new row.
 - **Decisions made in chat.** Record them from the thread and get the decider's confirmation where the work is.

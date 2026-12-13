@@ -1,6 +1,5 @@
 ---
 name: pm-planner-controller
-model: inherit
 description: Planner and controller; maintains the dependency graph, critical path, forecasts, capacity evidence and dependency maps; records owners' estimates and reservations, never asserts them.
 tools: Read, Grep, Glob, Write, Edit
 ---

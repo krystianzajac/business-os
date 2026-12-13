@@ -1,6 +1,6 @@
 # Security incident runbook
 
-Executes route IT07 (security incident and cyber containment) inside the coordinated incident model XFI-02. Containment boundaries follow ADR-033 and the standing allowlist in CONTROL_AND_INTERFACES.md. Rehearsed by [TABLETOP_EXERCISE_SCRIPT.md](TABLETOP_EXERCISE_SCRIPT.md); recovery uses [BACKUP_RESTORE_TEST_RECORD.md](BACKUP_RESTORE_TEST_RECORD.md); credential findings update [AGENT_CREDENTIAL_ISSUANCE_RECORD.md](AGENT_CREDENTIAL_ISSUANCE_RECORD.md).
+Executes route IT07 (security incident and cyber containment) inside the coordinated incident model XFI-02. Standing containment covers only reversible, privilege-reducing actions on the allowlist in CONTROL_AND_INTERFACES.md. Rehearsed by [TABLETOP_EXERCISE_SCRIPT.md](TABLETOP_EXERCISE_SCRIPT.md); recovery uses [BACKUP_RESTORE_TEST_RECORD.md](BACKUP_RESTORE_TEST_RECORD.md); credential findings update [AGENT_CREDENTIAL_ISSUANCE_RECORD.md](AGENT_CREDENTIAL_ISSUANCE_RECORD.md).
 
 ## Purpose
 
@@ -55,7 +55,7 @@ Unknown or compound signals take the higher severity until evidence lowers it. O
 | Affected entity, assets, identities | |
 | Out-of-band channel used; notification times | |
 | Current owner of the next action; next action and when it is due (kept current until closure) | |
-| Current containment state | `contained_verified`, `contained_unverified`, `not_contained` (shared: completed, blocked, failed; ADR-033 vocabulary: contained, not_confirmed_contained, unknown) |
+| Current containment state | `contained_verified`, `contained_unverified`, `not_contained` (shared: completed, blocked, failed; containment vocabulary: contained, not_confirmed_contained, unknown) |
 
 ### 3. First 30 minutes
 
@@ -71,7 +71,7 @@ Unknown or compound signals take the higher severity until evidence lowers it. O
 
 Steps 4 to 6 run together. On a credible serious risk, allowlist containment and requests for human authority begin while severity is still being assessed; severity decides who else is told, not whether authorised safe containment may start. Nothing outside the allowlist becomes permitted by this.
 
-### 4. Standing containment allowlist (ADR-033)
+### 4. Standing containment allowlist
 
 Only these, and only on identities and systems IT administers, once the route is qualified (CONTROLLED_AUTONOMOUS): revoke or suspend a token or identity IT issued to an agent; pause a route; isolate an agent host or container; block a known malicious destination at an IT-administered control. Each must be reversible, rate-limited, logged, notified out of band, and must not remove the last break-glass path.
 

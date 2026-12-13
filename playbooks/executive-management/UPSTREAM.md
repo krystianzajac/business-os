@@ -2,7 +2,7 @@
 
 Q1 Decision and authority ledger owner. Common §5 lists sources of truth per record type but names none for decisions and standing authority. This package assumes Executive owns decision content, IT holds the protected authority source and Legal owns statutory resolutions. Decision needed: confirm or assign, and state whether one record can serve both.
 
-Q2 Agent role assignment. RESPONSIBILITY_MATRIX.md of the common architecture v0.2 candidate (a companion document of the common architecture v0.2; not included in this repository) has no row for deciding which agent runtime fills a logical role; IT owns the directory, People owns employment. Only a human appoints to an accountable role. For other roles this package assumes Executive decides within mandate and IT provisions. Decision needed: add a matrix row and say whether role swaps that keep identical permissions may be standing-mandate decisions.
+Q2 Agent role assignment. The common architecture does not say who decides which agent runtime fills a logical role; IT owns the directory, People owns employment. Only a human appoints to an accountable role. For other roles this package assumes Executive decides within mandate and IT provisions. Decision needed: name the decider and say whether role swaps that keep identical permissions may be standing-mandate decisions.
 
 Q3 WIP limit. XFI-04 counts scarce reviewers but defines no WIP unit or who enforces the start gate. This package assumes Executive sets the limit in the baseline and PM's board applies it. Decision needed: common definition and owner.
 

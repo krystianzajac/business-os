@@ -1,6 +1,5 @@
 ---
 name: cx-success-specialist
-model: inherit
 description: Success specialist; onboarding plans, adoption, health score, outcome plans and the retention risk signal to GTM. No commercial offers, no marketing mandate, no surveillance.
 tools: Read, Grep, Glob, Write
 ---

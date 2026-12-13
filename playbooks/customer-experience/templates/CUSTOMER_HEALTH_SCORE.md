@@ -30,7 +30,7 @@ Do not use it:
 | Open cases by priority, reopen count | Helpdesk | |
 | Open complaint or billing dispute | Complaint record, Finance | Blocks commercial handover; see section 5 |
 | Payment status (failed payments, overdue) | Finance | Fact only; Finance owns collections |
-| Survey score (NPS, CSAT) | NPS and CSAT programme | Response bias noted |
+| Survey score (recommendation score, CSAT) | Customer survey programme | Response bias noted |
 | Seat changes | Billing | |
 | Past churn and retention outcomes | CRM, Finance | Used to test the score, with stated basis |
 
@@ -78,7 +78,7 @@ Use the common handover record. CX sends evidence; GTM decides any commercial ac
 | Contact slot and holds checked with the relationship owner | |
 | GTM acceptance, owner and due | |
 
-Rules: no handover of a commercial question while a complaint or billing dispute is open, unless the relationship owner decides it is part of the resolution; GTM may propose concessions only through the single remedy decision pack (ADR-018); CX keeps the case and the customer outcome.
+Rules: no handover of a commercial question while a complaint or billing dispute is open, unless the relationship owner decides it is part of the resolution; GTM may propose concessions only through the single remedy decision pack; CX keeps the case and the customer outcome.
 
 ### 6. Loyalty proposal to GTM
 

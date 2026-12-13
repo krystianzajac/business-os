@@ -1,12 +1,12 @@
 # Project closure and handover record
 
-Executes the Accept/handover and Close/benefits routes in `../ROUTES.md`. Implements ADR-029 (every finished output names its next owner and due date, or is final) and XFI-03 (PM closure is administrative, not delivery, billing eligibility, resolution or settlement). Uses `handoff`, `receiver_ack` and the task states in `../RECORDS.json`. Reads [PROJECT_CHARTER.md](PROJECT_CHARTER.md), [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md), [RAID_LOG.md](RAID_LOG.md) and [CAPACITY_AND_WIP_BOARD_RULES.md](CAPACITY_AND_WIP_BOARD_RULES.md). Feeds [LESSONS_LEARNED.md](LESSONS_LEARNED.md).
+Executes the Accept/handover and Close/benefits routes in `../ROUTES.md`. Implements the next-owner rule (every finished output names its next owner and due date, or is final) and XFI-03 (PM closure is administrative, not delivery, billing eligibility, resolution or settlement). Uses `handoff`, `receiver_ack` and the task states in `../RECORDS.json`. Reads [PROJECT_CHARTER.md](PROJECT_CHARTER.md), [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md), [RAID_LOG.md](RAID_LOG.md) and [CAPACITY_AND_WIP_BOARD_RULES.md](CAPACITY_AND_WIP_BOARD_RULES.md). Feeds [LESSONS_LEARNED.md](LESSONS_LEARNED.md).
 
 ## Purpose
 
 Closure ends the project's temporary organisation without losing anything it produced. The record proves each deliverable was accepted against the criteria agreed at the start, by its rightful owner, from an exact revision; hands every output, open issue, asset and support duty to a named receiving owner who has agreed, with a due date for the next step; releases capacity that was verifiably not used; keeps the benefits window open with its owner; and captures lessons.
 
-Programme evidence shows the failure this prevents. Finished work packages waited in draft because nobody owned the next step. Each looked done to its maker and invisible to everyone else. The handover table below allows no row without a next owner and due date, or an explicit FINAL with a reason.
+A finished work package needs an owner for its next step. Without one it looks done to its maker and is invisible to everyone else. The handover table below allows no row without a next owner and due date, or an explicit FINAL with a reason.
 
 Closure is administrative. It does not mean the outcome is achieved, an invoice may be raised, a customer issue is resolved or a contract is settled. Those belong to their owners and their evidence (XFI-03). The benefits owner reports the outcome separately, in its window.
 
@@ -171,7 +171,7 @@ Not external delivery: the outputs are internal support tools, so the external d
 
 RAID (log read 4 Dec 2026): one entry open, I-05-03 billing-dispute wording, handed over as the residual issue row; all others CLOSED by their owners.
 
-Rebaselines: none. Cause of variance: review waited 4 business days in the Engineering lead's queue for a link-checking script; logged as a lesson.
+Rebaselines: none. Cause of variance: the list of old help links arrived 4 business days after the plan needed it; logged as lesson LL-2026-013.
 
 ### 5. Capacity
 
@@ -189,7 +189,7 @@ Financial and contractual closure: contractor hours are paid by Finance under th
 
 ### 7. Closure decision
 
-CX lead accepted closure in the decision queue, 4 Dec 2026 (authenticated, PDL-05-006). No gate waived; the billing-dispute macros wait for Finance. Lessons LL-2026-011 and LL-2026-012. WP-131 completed; WIP slot freed for WP-135.
+CX lead accepted closure in the decision queue, 4 Dec 2026 (authenticated, PDL-05-006). No gate waived; the billing-dispute macros wait for Finance. Lesson LL-2026-013 (ask for the list of old links before the plan is dated). WP-131 completed; WIP slot freed for WP-135.
 
 Honest gap: the support team lead first acknowledged the guide without agreeing the 18 December date. Acknowledgement is not agreement, so closure was put to the sponsor only after the date was agreed later on 4 December (CX-ACK-312).
 

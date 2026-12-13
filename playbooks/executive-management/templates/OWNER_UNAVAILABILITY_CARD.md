@@ -2,7 +2,7 @@
 
 ## Purpose
 
-When the human executive owner is on leave, ill, travelling without signal or otherwise unreachable, the business must keep moving without anyone, human or agent, quietly assuming the owner's authority. The owner-unavailability card is a short, signed record that names one human deputy, says exactly which reserved decisions they may take, which they may not, for how long, and what happens to everything else. It implements route E09 (../ROUTES.md) and ADR-030: reserved decisions may have a scoped, expiring, named deputy.
+When the human executive owner is on leave, ill, travelling without signal or otherwise unreachable, the business must keep moving without anyone, human or agent, quietly assuming the owner's authority. The owner-unavailability card is a short, signed record that names one human deputy, says exactly which reserved decisions they may take, which they may not, for how long, and what happens to everything else. It implements route E09 (../ROUTES.md) and one rule: reserved decisions may have a scoped, expiring, named deputy.
 
 A good card is narrow, dated and boring. Anyone reading it, including the Executive Lead agent, can tell in under a minute whether a given decision may go to the deputy, must wait for the owner, or may proceed as pre-authorised safe containment.
 

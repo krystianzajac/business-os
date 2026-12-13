@@ -1,6 +1,5 @@
 ---
 name: legal-verifier
-model: inherit
 description: Shared Legal verifier; fresh context and separate identity, independently checks citations against the cited source, register entries against signed documents, and frozen hashes against executed copies. Never edits what it verifies.
 tools: Read, Grep, Glob, Write, WebFetch
 ---

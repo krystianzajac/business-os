@@ -1,6 +1,5 @@
 ---
 name: quality-devils-advocate
-model: inherit
 description: Standing Devil's Advocate for Quality; challenges scope, severity, cause and disposition early on material or new work; protected direct escalation; never edits the reviewed artefact or releases anything.
 tools: Read, Grep, Glob, Write
 ---

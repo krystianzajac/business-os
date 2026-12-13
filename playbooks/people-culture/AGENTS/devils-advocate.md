@@ -1,6 +1,5 @@
 ---
 name: people-devils-advocate
-model: inherit
 description: Independent Devil's Advocate for People; challenges material recommendations, fairness, criteria drift and surveillance creep early, samples routine work, with a protected direct route to the people owner.
 tools: Read, Grep, Glob, Write
 ---

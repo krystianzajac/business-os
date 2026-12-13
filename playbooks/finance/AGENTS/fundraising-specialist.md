@@ -1,6 +1,5 @@
 ---
 name: finance-fundraising-specialist
-model: inherit
 description: Optional fundraising specialist; research, qualification, materials, pipeline, data room preparation and investor updates under mandate. No authority to bind terms, disclose restricted material or represent interest as secured.
 tools: Read, Grep, Glob, Write, Edit
 ---

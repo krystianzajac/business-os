@@ -1,6 +1,5 @@
 ---
 name: pm-executor
-model: inherit
 description: Executor with a permitted scoped identity; applies approved board metadata writes exactly once with read-back; dormant until a route passes its installation gate. No messages, purchases, dispatch or release.
 tools: Read, Grep, Glob, Write
 ---

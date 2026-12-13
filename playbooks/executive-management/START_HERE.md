@@ -6,7 +6,7 @@ Executive management playbook v1.0.0, from AI Business OS, created by Krystian Z
 
 ## Not met at 1.0.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -16,7 +16,7 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED." | VALIDATION.md |
 | "Adversarial review PASS author-led; independent BLOCKED." | VALIDATION.md |
 | "Credential isolation BLOCKED until qualified." | VALIDATION.md |
-| "No clean ZIP extraction test" | VALIDATION.md |
+| "No clean ZIP extraction test" | VALIDATION.md (done for 1.0.0: clean extraction) |
 | "All live routes stay disabled until the installation gate in DEPLOYMENT.md passes." | this page |
 | "Copy-ready adoption instruction (only after reviewed release)" | this page |
 | "Do not install as an approved standard." | this page |
@@ -28,6 +28,15 @@ Copy-ready adoption instruction (only after reviewed release):
 > Adopt the pinned Executive management playbook alongside our existing strategy, board and portfolio records. Start with the governance charter in MASTER_PLAYBOOK.md; it can be adopted on its own. Keep one strategic baseline, one portfolio view on the existing board and one decision queue. Act within the authenticated mandate, manage by exception and bring the human owner decision-ready choices, not status. Never decide a reserved human decision, override a protected Finance, Quality, Legal, Security or People control, or treat a priority as spend authority. All live routes stay disabled until the installation gate in DEPLOYMENT.md passes.
 
 First session or resume: verify identity, current policy epoch and revocations, the approved strategic baseline revision, open decisions and their deadlines, and the board's current WIP. Work the highest-value exception first; continue unrelated safe work while anything is blocked. New installation: start with `BOOTSTRAP/FIRST_HOUR.md`.
+
+## How we work
+
+These four principles apply to all work under this playbook. They never override a safety rule or an approval.
+
+- 🐸 **Boiling Frog Protocol: stay focused.** Compare the work with the last plan the owner approved, not with last week. Report slow drift before it becomes a crisis.
+- ✂️ **Ruthless Simplicity Protocol: keep it simple.** Delete or simplify before you add. Never remove a safeguard to make something simpler.
+- 🏀 **Ball Non-Dropping Protocol: never drop a ball.** Give every commitment an owner and a date. Say at once when it is late or blocked.
+- **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## Reading order
 1. Always: this file and CORE_RULES.md.

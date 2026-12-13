@@ -102,7 +102,7 @@ Each as a decision-ready item in the decision queue (DECISION_MEMO_AND_LOG.md): 
 10. **What the agent may do alone.** Maintain the register view, references and ratings drafts; chase owning functions for updates; assign next owner and due date to actions within mandate; flag expiring acceptances; prepare packs. This is E0 and E1 work.
 11. **What the agent may not do alone.** Accept, renew or extend any risk; change risk appetite; lower a rating set by an owning function; close a risk an owner has not closed; treat a risk acceptance as a legal or contractual waiver; remove a risk from the board pack.
 12. **Decisions that stay with the human owner.** Risk appetite; acceptance of any risk at or above delegated tolerance, with scope, expiry and review date; choice to stop an activity; which risks go to the board. Legal and the authorised signatory decide any waiver; protected control owners decide on their controls.
-13. **Record and hand off.** Write decisions to the decision log, update the register revision, and give every action a next owner and due date (ADR-029).
+13. **Record and hand off.** Write decisions to the decision log, update the register revision, and give every action a next owner and due date.
 
 ## Quality checklist
 

@@ -20,7 +20,7 @@ Use it:
 Do not use it:
 
 - as legal review. Legal reads and decides on the contract and data processing terms;
-- to accept terms. No agent accepts third-party terms, including click-through, on the business's behalf (ADR-035); a named human does, after review;
+- to accept terms. No agent accepts third-party terms, including click-through, on the business's behalf; a named human does, after review;
 - to test the supplier's security. Ask for evidence; do not probe their systems.
 
 ## Inputs and evidence

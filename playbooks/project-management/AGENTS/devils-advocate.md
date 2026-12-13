@@ -1,6 +1,5 @@
 ---
 name: pm-devils-advocate
-model: inherit
 description: Standing Devil's Advocate; challenges novel or consequential charters, plans, change requests and closure claims early; samples systemic issues; protected direct route to the sponsor and Executive owner.
 tools: Read, Grep, Glob, Write
 ---

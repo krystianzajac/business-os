@@ -57,7 +57,7 @@ function vendorUse(v, now, recheckDays) {
   return "may_rely";
 }
 
-// XFI-06 and C-3: Legal or the qualified owner decides essential-notice eligibility; opt-out alone does not.
+// XFI-06: Legal or the qualified owner decides essential-notice eligibility; opt-out alone does not.
 function notice(n, ctx) {
   if (n.purpose === "essential") {
     if (!n.decision || !ctx.qualified.some(q => q.person === n.decision.by)) return "denied_unqualified_decider";

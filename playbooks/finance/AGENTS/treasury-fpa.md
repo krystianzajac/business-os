@@ -1,6 +1,5 @@
 ---
 name: finance-treasury-fpa
-model: inherit
 description: Treasury and FP&A; cash reconciliation view, 13-week forecast, budget and rolling forecast, exposure, unit economics and covenant calendar. No bank write access or trading.
 tools: Read, Grep, Glob, Write, Edit
 ---

@@ -1,7 +1,7 @@
 # Validation and acceptance v1.0.0
 
 ## Status: one-signer route
-The one-signer route (AGENTS/human-roles.md, Minimum human cover) remains disabled (`one_signer_route.enabled` false, caps, period and reconciliation deadline zero) pending independent review of the bounded design added on 2026-11-29 in response to an independent assurance finding (priority 1: unbounded single-signer payments), and a real trial that exercises payment lines through it. The first Finance templates acceptance trial exercised no payment lines. P37-P51 are synthetic model cases only, not acceptance evidence.
+The one-signer route (AGENTS/human-roles.md, Minimum human cover) remains disabled (`one_signer_route.enabled` false, caps, period and reconciliation deadline zero) pending independent review of the bounded design added on 2026-11-29 to limit single-signer payments, and a real trial that exercises payment lines through it. The first template trial exercised no payment lines. P37-P51 are synthetic model cases only, not acceptance evidence.
 
 ## Actual evidence
 2026-11-27, author-led. PACKAGE: candidate inventory, manifest and safe defaults checked in authoring environment (see PR for final read-back and CI status); no clean extraction ZIP test. POLICY_MODEL: 51/51 synthetic cases executed (P25-P36 added 2026-11-28 for XFI-01/03/05/06 and scenarios 30/32; P37-P51 added 2026-11-29 for the bounded one-signer route) in the JavaScript authoring runtime using the same run() function stored in policy_model.js. Run node policy_model.js from the package root; no network or credentials. It is a serial in-memory example, not a real gateway. It exercises aggregate headroom, replay, entity, stale epoch, stop, authority type, prohibited operations, unknown outcomes, verified final reconciliation, partial conversion, verified unused release, invoice trigger, per-decision approval on one frozen pack, contact arbitration, outcome closure, and one-signer enablement, expiry, caps with same-beneficiary aggregation, cooling-off and eligibility, prior reconciliation blocking, deadline escalation and independent exception closure. XFI fixtures (firm promise, release evidence, trigger, approver identity, contact flags) are booleans or strings, not verified sources. It does not model concurrency, real signatures, payload hashes, multi-cap/multi-currency, partial settlements, actual dispatch-time expiry/fence/recipient checks, period lock, tax, contact eligibility, distributed leases or provider semantics; fixture booleans are not trusted proof. The final reconciliation fixture assumes final liability is independently determined, not just a partial payment. Never deploy it as middleware. AGENT_ACCEPTANCE and LIVE_INTEGRATION: not executed, blocked pending real installation and approved sandbox. All live routes disabled.
@@ -96,3 +96,15 @@ Design disposition only; no independent review, live boundary test or enforcemen
 | Scenario 31 shared booking hold | Finance part satisfied: refund, credit and settlement separately authorised | ROUTES.md R04; Quality row; not modelled |
 | Scenario 32 complaint, dispute, refund | Satisfied: dispute hold, human refund, own-decision approvals, settlement before closure | ROUTES.md R02/R04; P36 |
 | Scenario 33 cumulative capacity | Finance part satisfied: cumulative cost vs baseline, standing in-mandate work proceeds | ROUTES.md R08; P01/P02 |
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

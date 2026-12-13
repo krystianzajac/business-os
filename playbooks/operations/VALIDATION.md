@@ -88,3 +88,15 @@ All following AGENT_ACCEPTANCE and LIVE_INTEGRATION cases are NOT RUN; evidence 
 | Scheduler, provider caps, credentials, shared exposure, WMS/QMS holds, read-back, physical evidence, recovery | SPECIFIED | respective runtime/Finance/Quality/Ops owners; INTEGRATED, EXTERNALLY ENFORCED and OBSERVED IN OPERATION not demonstrated |
 
 Package validation on clean checkout: sha256sum -c MANIFEST.sha256 or shasum -a 256 -c MANIFEST.sha256; node reference_checks.js. Check manifest inventory equals package files except manifest, no symlinks; inspect synthetic defaults and candidate-only diff. Root CI validates existing released packages but not necessarily this candidate; maintainer to verify CI and candidate checks separately. No release or live readiness implied.
+
+## Release checks for 1.0.0, 13 December 2026
+
+AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+
+- Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
+- CI: the repository's `validate` workflow passed.
+- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+
+The final release commit is checked again. Those results are on pull request 110 in the source repository.
+
+These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.

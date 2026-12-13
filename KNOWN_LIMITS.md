@@ -32,7 +32,12 @@ Three packages were released from this repository on 5 December 2026: the [Codin
 
 To check a release: in the folder holding the ZIP and its `.sha256` file, run for example `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` (the other two are `Universal-GTM-Playbook-v1.2.zip.sha256` and `Design-Kit-v1.0.zip.sha256`); then, inside the unpacked folder, `shasum -a 256 -c MANIFEST.sha256` (GTM: `SHA256SUMS.txt`).
 
-What they contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
+Two newer versions were released on 13 December 2026 and replace the first ones as the current releases: the [Universal GTM playbook v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) (tag `gtm-v1.3.0`, 77 package files) and the [Coding playbook v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) (`coding-v6.12.0`, 106 package files), manifests included. They are built and checked the same way (`Universal-GTM-Playbook-v1.3.0.zip.sha256` and `Coding-Playbook-v6.12.0.zip.sha256`), and the limits below apply to them too. Two more limits apply:
+
+- The `START_HERE.md` of both links to a versioning recipe, `recipes/versioning/RECIPE.md` on `main`, that is still a proposal and not yet on `main`. The link does not resolve until that recipe is merged.
+- The `NOTICE.md` inside each was packed before publication and still says "prepared, not yet published". `releases.json` has the current status.
+
+What the first releases contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
 
 What they leave out, and how they differ from the earlier private editions:
 

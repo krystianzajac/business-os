@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0-rc.1",
+  "mode": "SHADOW",
+  "entity_ref": null,
+  "authority_policy_ref": null,
+  "project_list_ref": null,
+  "budget_method_ref": null,
+  "research_lead_ref": null,
+  "lab_owner_ref": null,
+  "safety_owner_ref": null,
+  "compliance_owner_ref": null,
+  "ip_decision_owner_ref": null,
+  "grant_search_owner_ref": null,
+  "equipment_register_ref": null,
+  "raw_data_store_ref": null,
+  "approved_confidential_tools": [],
+  "target_markets": [],
+  "max_external_spend_minor_units": 0,
+  "external_disclosure_enabled": false,
+  "practical_work_enabled": false
+}

@@ -132,6 +132,20 @@
       "autonomy": "L0",
       "authority_ref": null,
       "evidence_ref": null
+    },
+    "R10": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
+    },
+    "R11": {
+      "mode": "DISABLED/SHADOW",
+      "external_writes": false,
+      "autonomy": "L0",
+      "authority_ref": null,
+      "evidence_ref": null
     }
   },
   "remote_command_allowlist": [],

@@ -92,12 +92,22 @@ Record the facts as they will actually be, not as the contract says. Typical con
 
 | # | Item | Owner | Done |
 |---|---|---|---|
-| 1 | Contract reflects the real working arrangements in section 3 | Legal | |
+| 1 | Contract asked for on Legal's contract request form (record the request ID) and reflects the real working arrangements in section 3 | Legal | |
 | 2 | Confidentiality and IP assignment | Legal | |
 | 3 | Data processing terms if the contractor handles personal data | Legal | |
 | 4 | Any checks the adviser says apply | People with adviser | |
 | 5 | Supplier set-up and bank details verified through Finance's process | Finance | |
 | 6 | Insurance the contract requires | Legal | |
+
+**What we may offer a contractor** (the owner fills this once for each country, with the adviser; it keeps contractors from being treated as staff by accident):
+
+| Item | Yes, no or ask | Reason or condition |
+|---|---|---|
+| Company equipment, email address, job title | | |
+| Paid leave, sick pay, bonus, pension, staff benefits | | |
+| Training paid by us (beyond our product and safety) | | |
+| Company events and gifts | | |
+| Fixed hours, exclusivity, managing our staff | | |
 
 ### 5. Access (least privilege, time-limited)
 

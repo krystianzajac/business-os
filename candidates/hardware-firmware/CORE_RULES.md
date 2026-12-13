@@ -1,0 +1,16 @@
+# Core rules v0.1.0-rc.1
+
+1. **Work from a numbered requirement.** Every design, change and test names the requirement it serves and the exact hardware and firmware revision. If the requirement is unclear, return it to Product; do not guess.
+2. **Capture first.** An idea is one line and waits until the owner marks it do. Faults, incidents and standing duties do not wait.
+3. **Real hardware decides.** A firmware change is verified on the real target board. A simulator result is useful, and is labelled as one; alone it is enough only for work with no effect on a device, such as comments or build notes.
+4. **Not checked is not passed.** Rig offline, sensor out of calibration, sample too small, wrong revision: record NOT CHECKED, hold the release and fix the cause.
+5. **The flash gate.** Agents may flash rig boards listed in the rig register. Any device used by a customer, a field engineer or a production line, and every over-the-air rollout, is a customer-affecting release. It needs the owner's recorded decision unless the owner has delegated that exact class in writing.
+6. **One authorisation, one action.** An authorisation names the target, image digest, hardware revision and expiry. Claim it first, then act, at most once. If the result is uncertain, read the device. Do not try again until the state is known and a new authorisation exists.
+7. **Never strand a device.** No image is released unless the device recovers from a power cut, a bad image and a failed start. An update keeps the working image until the new one has proved itself. An image below the security floor is refused; automatic return to the last good image is a separate, tested path.
+8. **Signing is separate.** Only the release identity signs. Keys never reach developers, agents, rigs, logs or worksheets. Development boards use development keys that field devices refuse.
+9. **Nobody verifies their own work.** The person or agent that made the change does not write its verdict. A separate verifier repeats or reads the raw evidence.
+10. **Every revision is traceable.** Design files, bill of materials, firmware, test reports and certificates are stored under the revision they describe, and the business can say which revision is in which field unit, or that it is Unknown.
+11. **A change can void a certificate.** Before a change to a radio, power, safety or enclosure part, or to firmware that controls them, the compliance owner says whether the certificate still stands. Agents never state that a product is compliant.
+12. **Protocol changes are contracts.** A change to what a device sends or accepts ships only after every consumer's tests pass, or both versions are supported for a stated period.
+13. **People first in the lab.** Mains, batteries, pressure, heat, moving parts and radio power need the risk assessment and qualified person the business has set. Agents do not command such a rig without a tested stop that works when the agent does not.
+14. **Use the common classes.** INTERNAL_LOW, ROUTINE_BOUNDED, NEW_OR_CHANGED, CONSEQUENTIAL and PROHIBITED apply to the complete action. Rig work starts at ROUTINE_BOUNDED once the rig is qualified. Anything leaving the lab is CONSEQUENTIAL. Purchases, outside laboratories and manufacturer instructions follow Finance's and the owner's authority.

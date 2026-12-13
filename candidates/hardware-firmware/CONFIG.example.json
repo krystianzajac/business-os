@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0-rc.1",
+  "mode": "SHADOW",
+  "entity_ref": null,
+  "authority_policy_ref": null,
+  "product_requirements_ref": null,
+  "revision_map_ref": null,
+  "rig_register_ref": null,
+  "design_archive_ref": null,
+  "certificate_list_ref": null,
+  "field_release_owner_ref": null,
+  "field_release_delegation_ref": null,
+  "release_identity_ref": null,
+  "compliance_owner_ref": null,
+  "safety_owner_ref": null,
+  "halt_source_ref": null,
+  "target_markets": [],
+  "rig_boards": [],
+  "rollout_stop_rule_ref": null,
+  "field_flash_enabled": false,
+  "ota_enabled": false
+}

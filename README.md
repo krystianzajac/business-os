@@ -49,7 +49,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and eleven candidates, listed below. GTM v1.3.0 is prepared for release and not yet published.
+Two playbooks released 5 December 2026 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and twelve candidates, listed below. GTM v1.3.0 is prepared for release and not yet published.
 
 | Function | Status | Start here |
 |---|---|---|
@@ -58,7 +58,7 @@ Two playbooks released 5 December 2026 (what each release leaves out is in [KNOW
 
 ### Candidate
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The ten department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI.
+Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The eleven department playbooks each have a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2 candidate, which is not published here, so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)). The Coding v6.13.0-rc.1 candidate is the part of the v6.12.0 candidate that v6.12.0 left out, checked in CI.
 
 | Function | In one line | Start here |
 |---|---|---|
@@ -70,6 +70,7 @@ Published for review in [candidates/](candidates/README.md): **not released and 
 | Operations | Spot shortages, late suppliers and costly exceptions before they reach customers | [candidates/operations](candidates/operations/START_HERE.md) |
 | People and culture | Roles, onboarding, access removal, skills and fair decisions, for people and agents | [candidates/people-culture](candidates/people-culture/START_HERE.md) |
 | Product management | Whose problem to solve, what evidence accepts the answer, with a design and UX cookbook | [candidates/product-management](candidates/product-management/START_HERE.md) |
+| Hardware and firmware | Specification to field update: parts, prototypes, test rigs, certification, a flash gate and staged over-the-air rollouts | [candidates/hardware-firmware](candidates/hardware-firmware/START_HERE.md) |
 | Project management | Honest, coordinated delivery on the existing board, not a new hierarchy | [candidates/project-management](candidates/project-management/START_HERE.md) |
 | Quality management | Prevent customer harm by making correct outcomes demonstrable | [candidates/quality-management](candidates/quality-management/START_HERE.md) |
 | Coding v6.13.0-rc.1 | What Coding v6.12.0 left out: items that need the owner's approval, and the Using GitHub page | [candidates/coding-6.13](candidates/coding-6.13/README.md) |

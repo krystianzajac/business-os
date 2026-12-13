@@ -82,7 +82,7 @@
       {
         "id": "monthly-evidence-sample",
         "ownerRole": "reviewer",
-        "description": "Sample of orders, receipts, stock corrections and readiness packs, sent straight to the Operations owner.",
+        "description": "Sample of orders, receipts, stock corrections and readiness packs, for the Operations owner.",
         "cron": "0 9 9 * *",
         "timezone": "Europe/London"
       }

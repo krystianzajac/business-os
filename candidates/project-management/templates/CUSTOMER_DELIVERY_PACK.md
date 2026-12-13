@@ -29,12 +29,14 @@ Do not use it for internal projects, to send anything to a customer without the 
 | Gate | Record (pointer) | Owner | Met? |
 |---|---|---|---|
 | Site or customer suitable, with success criteria agreed | Operations survey or requirements | | |
-| Permits and access requested early, with expiry dates | Operations; also a plan dependency | | |
+| Access confirmed for this visit, and every permit granted and valid on its date, or none needed | Operations, O08 | | |
 | Customer declared the site or data ready before people travel | Operations or customer record | | |
 | Acceptance evidence agreed: which photos, tests or sign-off | Contract and specification | | |
 | Delivery people passed section 6 | People, Operations | | |
 | Section 5: emergency contacts tested, and Legal confirmed who pays | This pack | Relationship owner, Legal | |
 | Overseas: function check after installation and engineering cover reserved | Operations, Engineering | | |
+
+Ask for permits and access early: that is a task in the plan, with an owner and expiry dates. A request or a pending permit does not meet the gate, and nobody travels on one.
 
 A gate not met blocks that work only. The customer hears early, from the relationship owner.
 
@@ -145,6 +147,7 @@ Read it before planning a similar job. Add to it at closure. Repeated problems g
 - [ ] Every serious open risk is in the report or has a recorded reason why not.
 - [ ] Each "who pays" row cites a clause or is marked Unknown.
 - [ ] No view shows another customer, cost or margin.
+- [ ] Each permit is marked granted, pending or not needed. Only granted or not needed meets the gate.
 
 ### Adoption gates (before use)
 

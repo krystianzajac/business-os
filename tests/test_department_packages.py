@@ -178,10 +178,13 @@ class DryRun(Copy):
                     for n, data in want.items():
                         self.assertIn(f"{hashlib.sha256(data).hexdigest()}  {n}", source)
                     self.assertIn(f"`{rid}`" if rid not in p["recipes"] and rid != "recipe-contract" else f"`recipes/{rid}/", first)
+                self.assertIn("except links to ../../recipes/, see below", source)
+                for rid in packed - {"recipe-contract"}:
+                    self.assertRegex(source, rf"(?m)^- {rid}, v[^;]+; draft-only, not independently checked$")
                 for rid in p["recipes"]:
                     _, version, status = package_release.RECIPE_STATUS.search(files[f"recipes/{rid}/RECIPE.md"].decode("utf-8")).groups()
                     self.assertIn(f"- {rid}, v{version}, {status}", source)
-                    self.assertRegex(first, rf"(?m)^\| \[{rid}\].*\| v{re.escape(version)}, {re.escape(status)} \|")
+                    self.assertRegex(first, rf"(?m)^\| \[{rid}\].*\| v{re.escape(version)}, {re.escape(status)} \| `recipes/{rid}/RECIPE\.md` \| Draft only: prepare and show \|$")
 
     def test_publishing_a_release_never_changes_its_recipes(self):
         self.assertEqual(package_release.WITHOUT_RECIPES, {"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})

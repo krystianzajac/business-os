@@ -18,6 +18,10 @@ Two candidates remain: what Coding v6.12.0 left out (`candidates/coding-6.13`) a
 - All nine pin the revision of 30 November 2026, which holds section 10 of the contract that their newest core rule (capture first: a new idea waits for the owner's decision, while faults, incidents and standing duties go ahead) cites. Eight moved from the revision of 28 November 2026 on 7 December 2026, after an author-led reading of what changed (section 10 added, nothing else in the file), recorded in each change log; that reading is not an independent review.
 - Their own checks (synthetic policy models, package checks and manifests with complete file lists) run in the `validate` workflow on Node.js 26.13.1. They test each playbook's model, not live enforcement.
 - Contract revisions are named by date.
+- Each department ZIP also holds the shared recipes its playbook uses, those they need, and the recipe contract. Every one of these recipes is a draft (Status: draft-only) with no recorded independent check: use it to prepare and show, and stop before any effect. Each START_HERE.md says so.
+- `register-recurring-responsibility` names a Scheduler candidate and a defaults catalogue, and `qualify-agent-for-role` names Scheduler rule 14. These are not published. The states that an occurrence moves through are in the first recipe's `templates/OCCURRENCE_RECORD.md`.
+- `onboard-agent-identity` links to vendor detail on the `main` branch of another repository, so that detail can change after this release.
+- `ai-opportunity-review`, `kpi-dashboard-and-review` and `shared-enquiry-triage` still name the common architecture v0.1, while the department playbooks require v0.2.
 
 One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, pre-release 0.13.0, build 13; its next release will be 1.0.0), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
 
@@ -36,7 +40,7 @@ To check a release: in the folder holding the ZIP and its `.sha256` file, run fo
 
 Two newer versions were released on 13 December 2026 and replace the first ones as the current releases: the [Universal GTM playbook v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) (tag `gtm-v1.3.0`, 77 package files) and the [Coding playbook v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) (`coding-v6.12.0`, 106 package files), manifests included. They are built and checked the same way (`Universal-GTM-Playbook-v1.3.0.zip.sha256` and `Coding-Playbook-v6.12.0.zip.sha256`), and the limits below apply to them too. Two more limits apply:
 
-- The `START_HERE.md` of both links to a versioning recipe, `recipes/versioning/RECIPE.md` on `main`, that is still a proposal and not yet on `main`. The link does not resolve until that recipe is merged.
+- The `START_HERE.md` of both links to a versioning recipe, `recipes/versioning/RECIPE.md` on `main`. The recipe is on `main` now, but it is still a draft (Status: draft-only) with no recorded independent check.
 - The `NOTICE.md` inside each was packed before publication and still says "prepared, not yet published". `releases.json` has the current status.
 
 What the first releases contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
@@ -46,5 +50,5 @@ What they leave out, and how they differ from the earlier private editions:
 - Review records and saved run results are not in the repository copies, so they are not in the releases. The Coding release keeps its tests and GTM its checks, but not the results of earlier runs or the reviews they passed. The design kit has no checks of its own.
 - History-specific wording was rewritten and the manifests regenerated, so the files and ZIP hashes differ from the earlier private archives.
 - Some pinned files still name earlier versions or history (see the top of this page). The design kit's README tells the reader to attach Coding v6.10 and GTM v1.1, the editions current when it was written; its prompts were not rechecked against Coding v6.11 and GTM v1.2. The [compatibility matrix](COMPATIBILITY_MATRIX.md) was recorded against Coding v6.10 and has not been redone for v6.11.
-- The candidates, the recipes and the common architecture v0.2 candidate are not part of any of these releases.
+- The candidates, the recipes and the common architecture v0.2 candidate are not part of any of the Coding, GTM and design kit releases named in this section.
 - Nothing in a release is tested against live tools; the checks are offline.

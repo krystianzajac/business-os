@@ -8,11 +8,11 @@ One measure changed: the metric in "Weekly self-improvement retro" in MASTER_PLA
 
 A few labels and sentences that stood close to a standard, official guidance or a survey method are now in our own words: templates/CONTRACTOR_ENGAGEMENT_CHECKLIST.md. Their meaning is unchanged.
 
-The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is.
+The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each, and says that all of them are drafts. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is.
 
 The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 
-Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex has reviewed the changes, but no qualified expert has checked the content.
+Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex, an AI reviewer, reviewed the text while it was being prepared, but no qualified expert has checked the content.
 
 Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/people-culture-v1.0-candidate.md`, because a package does not carry a review of an earlier version. No rule, route or control changed.
 

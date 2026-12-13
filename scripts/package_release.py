@@ -73,6 +73,7 @@ CONTRACT_FOLDER = "recipe-contract"
 # Published before recipes went into the ZIPs; a rebuild must match. Do not add a release here: the published flag changes after a release, its contents must not.
 WITHOUT_RECIPES = frozenset({"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})
 RECIPE_STATUS = re.compile(r"^\| ID, revision, status \| `([^`]+)`, v([^,|]+), ([^|]+?) \|$", re.M)
+RECIPE_CHECK = re.compile(r"^\| Checked by \| ([^|]+?) \|$.*?^\| Status \| ([^|]+?) \|$", re.M | re.S)
 LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(\S+)", re.M)
 
 
@@ -162,10 +163,14 @@ def recipe_lines(root: Path, ids: list[str], files: dict[str, bytes]) -> list[st
         if rid == CONTRACT_FOLDER:
             lines.append(f"- {rid}, v{versions[rid]}, candidate: the rules every recipe follows")
         else:
-            found = RECIPE_STATUS.search((root / "recipes" / rid / "RECIPE.md").read_text(encoding="utf-8"))
+            text = (root / "recipes" / rid / "RECIPE.md").read_text(encoding="utf-8")
+            found, check = RECIPE_STATUS.search(text), RECIPE_CHECK.search(text)
+            if not check:
+                raise ValueError(f"recipe {rid}: it does not say who checked it, or its status")
             if not found or found.group(1) != rid or found.group(2) != versions.get(rid):
                 raise ValueError(f"recipe {rid}: its version or status line does not agree with packages.json")
-            lines.append(f"- {rid}, v{found.group(2)}, {found.group(3)}")
+            checker = "not independently checked" if check.group(1) == "missing" else f"checked by {check.group(1)}"
+            lines.append(f"- {rid}, v{found.group(2)}, {found.group(3)}; {check.group(2)}, {checker}")
         lines += [f"    {hashlib.sha256(data).hexdigest()}  {rel}" for rel, data in files.items() if rel.startswith(f"recipes/{rid}/")]
     return lines
 
@@ -294,7 +299,7 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
     ]
     if contract:
         lines += [f"Requires, not included here: {contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}",
-                  "Links that leave this folder (../../) open in the repository, at the commit above."]
+                  "Links that leave this folder (../../) open in the repository, at the commit above" + (", except links to ../../recipes/, see below." if shared else ".")]
     if shared:
         lines += recipe_lines(root, recipes or [], shared)
     lines += ["", "Licences"]

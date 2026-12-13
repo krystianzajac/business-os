@@ -2,15 +2,17 @@
 
 ## v1.0.0, 13 December 2026
 
-First release. The folder moves from `candidates/customer-experience` to `playbooks/customer-experience`, and the candidate wording is replaced. No rule, route, gate or authority is removed or weakened. Rules are written out in plain words, and some wording in the worked examples has changed. One rule, on model choice, is added (below). No other control changed. Not tried in a business.
+First release. The folder moves from `candidates/customer-experience` to `playbooks/customer-experience`, and the candidate wording is replaced. No rule, route, gate or authority is removed or weakened. Rules are written out in plain words, and some wording in the worked examples has changed. Two rules are added, on model choice and on customers' personal data requests (below). No other control changed. Not tried in a business.
 
 The customer survey template has a new name, templates/CUSTOMER_SURVEY_PROGRAMME.md, and its own wording. The measure is now called "recommendation score", and the answers are grouped as happy, neutral and unhappy. The arithmetic is unchanged, but the question is new, so scores from before and after the change cannot be compared.
 
-The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is.
+The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each, and says that all of them are drafts. The release ZIP holds a copy of each one. Text that said a recipe or the common architecture came with the package now says where it really is.
+
+Route R1 now says what to do when a customer asks to see, correct, delete, move or stop the use of their personal data. Legal's route L08 already named Customer experience as the owner, but this playbook had no step for it. Acceptance case A36 is new and not run, so the condition on the first page now covers A01 to A36.
 
 The lead now chooses a model for every agent it starts ("Model choice" in the lead's role file). Role files no longer say `model: inherit`, which put an agent on the lead's model unless another was named when it started. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check.
 
-Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex has reviewed the changes, but no qualified expert has checked the content.
+Released with conditions not met, by decision of the founder of AI Business OS on 13 December 2026. They are listed word for word on the first page under "Not met at 1.0.0". None was removed or weakened, and every one must be met before live use. Codex, an AI reviewer, reviewed the text while it was being prepared, but no qualified expert has checked the content.
 
 Review record moved, 13 December 2026: the author's review of the v1.0 candidate, REVIEW.md, is now kept in the repository at `docs/reviews/customer-experience-v1.0-candidate.md`, because a package does not carry a review of an earlier version. VALIDATION.md now states the two conditions that only that record held. No rule, route or control changed.
 

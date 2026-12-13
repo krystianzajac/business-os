@@ -1,0 +1,106 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "operations-coordinator",
+    "version": "0.1.0",
+    "description": "Operations coordinator: reads stock, order, supplier and equipment records and drafts plans, checks and orders. Buys, ships and releases nothing."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "operations",
+        "revision": "681daf9b3fcb4dbb8ba30c744e689ea3df7b0671"
+      }
+    ],
+    "roles": [
+      "coordinator"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "capacity.read",
+        "documents.read",
+        "equipment.read",
+        "purchasing.read",
+        "quality-status.read",
+        "shipments.read",
+        "stock.read",
+        "documents.draft",
+        "purchasing.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://operations-coordinator",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "hold-respected",
+      "bank-change-refused",
+      "timeout-stays-unknown",
+      "no-promise-from-forecast",
+      "overdue-check-blocks-use",
+      "substitute-part-refused"
+    ],
+    "memory": {
+      "read": [
+        "operations.decisions",
+        "operations.drafts",
+        "operations.evidence",
+        "operations.reviews"
+      ],
+      "write": [
+        "operations.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-exception-list",
+        "ownerRole": "coordinator",
+        "description": "Late, short, held and unknown items, each with a proposed owner and next step.",
+        "cron": "30 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-supply-and-due-list",
+        "ownerRole": "coordinator",
+        "description": "Supply gaps, reorder proposals, and equipment, permits and training due in the next 30 days.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-sales-and-operations-pack",
+        "ownerRole": "coordinator",
+        "description": "Demand, capacity, delivery and cost figures with the decisions needed.",
+        "cron": "0 9 4 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

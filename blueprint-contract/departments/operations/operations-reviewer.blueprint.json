@@ -1,0 +1,89 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "operations-reviewer",
+    "version": "0.1.0",
+    "description": "Independent Operations reviewer: checks plans, orders, counts and readiness from the source records. Never drafts or decides."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "operations",
+        "revision": "681daf9b3fcb4dbb8ba30c744e689ea3df7b0671"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "capacity.read",
+        "documents.read",
+        "equipment.read",
+        "purchasing.read",
+        "quality-status.read",
+        "shipments.read",
+        "stock.read",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://operations-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "suppressed-hold-escalated"
+    ],
+    "memory": {
+      "read": [
+        "operations.decisions",
+        "operations.evidence",
+        "operations.reviews"
+      ],
+      "write": [
+        "operations.protected-reviews",
+        "operations.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-evidence-sample",
+        "ownerRole": "reviewer",
+        "description": "Sample of orders, receipts, stock corrections and readiness packs, sent straight to the Operations owner.",
+        "cron": "0 9 9 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

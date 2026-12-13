@@ -1,4 +1,4 @@
-# Blueprints: the contract v0.1.0-rc.2 (API v0alpha1)
+# Blueprints: the contract v0.1.0-rc.3 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -26,6 +26,22 @@ One of each, composed in this order. No other inheritance.
 | 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `test`, `shadow`, `read-only` or `live` |
 
 The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention), any difference, longer or shorter, is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
+
+## The security floor
+
+A Blueprint may be stricter than these controls, never looser. `validate`, `render` and `manifest` refuse a looser one. The contract owns the floor: no Blueprint, overlay or binding has a field that changes it. It changes only in a pull request to this contract, never in one that adds or edits a Blueprint.
+
+| Control | The floor |
+|---|---|
+| Permissions | `default` is `deny`; a write needs `externalWrite` |
+| State | `journal` is `required`; `memory` is `approved-only` or `none`; no live state in the image |
+| Required tests | `policy-deny`, `cross-boundary-deny`, `credential-fallback-refused`, `revoked-grant`, `restore`, `duplicate-effect`, `injected-instruction` |
+| Run limits | `concurrency` at most 2; `runMinutes` at most 60; `runsPerDay` stated, with no maximum beyond the schema's |
+| Protected findings | No agent reads a memory scope with the part `protected-reviews`, or a parent of one that a Blueprint in the same set writes. A reviewer may write one; people read it |
+
+The two maximums are the highest that any example or draft Blueprint used when the floor was written. They are not measured needs. The floor sets none for `runsPerDay` because there is no field evidence for one yet.
+
+The tool checks what a Blueprint declares. It does not check that a required test has been run or passed, or that the runtime enforces a limit. Validate the Blueprints of one department together, or a parent scope in one file cannot be compared with a protected scope in another.
 
 ## What never goes in
 
@@ -128,6 +144,13 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
 
 ## Changes
+
+### 0.1.0-rc.3, not released
+
+- Adds the security floor: required tests, run limits and protected findings.
+- **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit or reads protected findings is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
+- A release manifest records the floor it was checked against, under `validatedWith`.
+- **To go back,** use rc.2. A Blueprint that meets the floor is also valid there.
 
 ### 0.1.0-rc.2, not released
 

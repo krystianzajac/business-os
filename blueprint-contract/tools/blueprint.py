@@ -37,6 +37,9 @@ Semantic rules (validate):
     proves presence only; the mandate is verified at provisioning;
   * test mode reaches the reserved system "test-connector" and nothing else: no
     other capability, system or credential. Every other mode refuses it;
+  * the security floor: a Blueprint keeps every required safety test, states its
+    run limits within the floor's, and never reads protected findings. It may be
+    tighter, never looser, and no document can change the floor;
   * no value or key anywhere that matches a known secret pattern, whatever the
     field. A pattern check, not proof that a document holds no secret.
 
@@ -71,6 +74,11 @@ EFFECTS = {
 }  # must match the action list in common.schema.json#/$defs/capability
 TEST_SYSTEM = "test-connector"  # reserved: the only system test mode may use, and no other mode may
 TEST_ENDPOINT = "test://"  # reserved: the only kind of endpoint the test connector may have
+# The security floor (README.md, "The security floor"): owned by the contract, never by a Blueprint. The schema fixes
+# the other minimum controls: default deny, a required journal, approved-only memory and no live state in the image.
+FLOOR_TESTS = {"policy-deny", "cross-boundary-deny", "credential-fallback-refused", "revoked-grant", "restore", "duplicate-effect", "injected-instruction"}
+FLOOR_LIMITS = {"concurrency": 2, "runMinutes": 60, "runsPerDay": None}  # the highest value allowed; None: any, but it must be stated
+PROTECTED = "protected-reviews"  # a memory scope holding this part is written by a reviewer and read by people only
 
 
 # --------------------------------------------------------------------------
@@ -403,8 +411,32 @@ def load_set(files, validator=None):
     return ds, errs, docs
 
 
-def check_blueprint(ds: DocSet, bp) -> list:
+def security_floor() -> dict:
+    """The floor as data, recorded in every release manifest."""
+    return {"tests": sorted(FLOOR_TESTS), "limits": dict(FLOOR_LIMITS), "neverRead": PROTECTED}
+
+
+def check_floor(ds: DocSet, bp) -> list:
+    """A Blueprint may tighten the floor, never loosen it. There is no override."""
     errs, s, name = [], bp["spec"], bp["metadata"]["name"]
+    missing = sorted(FLOOR_TESTS - set(s["tests"]))
+    if missing:
+        errs.append(f"floor: Blueprint {name}: lacks the required tests {missing}")
+    for key, highest in FLOOR_LIMITS.items():
+        if key not in s["limits"]:
+            errs.append(f"floor: Blueprint {name}: states no limit for {key}")
+        elif highest is not None and s["limits"][key] > highest:
+            errs.append(f"floor: Blueprint {name}: {key} {s['limits'][key]} is above the floor's {highest}")
+    # Protected findings, wherever a Blueprint in the set writes them, and every parent scope that would reach them.
+    protected = {w for b in ds.by_kind["Blueprint"].values() for w in b["spec"]["memory"]["write"] if PROTECTED in w.split(".")}
+    for r in s["memory"]["read"]:
+        if PROTECTED in r.split(".") or any(w.startswith(r + ".") for w in protected):
+            errs.append(f"floor: Blueprint {name}: memory read {r!r} reaches protected findings, which only people read")
+    return errs
+
+
+def check_blueprint(ds: DocSet, bp) -> list:
+    errs, s, name = check_floor(ds, bp), bp["spec"], bp["metadata"]["name"]
     bname, _, bver = s["baseRef"].partition("@")
     base = ds.get("Base", bname)
     if base is None or base["metadata"]["version"] != bver:
@@ -702,7 +734,8 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
         "kind": "ReleaseManifest",
         "files": entries,
         "documents": sorted(documents, key=lambda d: (d["kind"], d["name"])),
-        "validatedWith": {"schemas": [{"file": n, "sha256": h} for n, h in sorted(validator.hashes.items())]},
+        "validatedWith": {"schemas": [{"file": n, "sha256": h} for n, h in sorted(validator.hashes.items())],
+                          "securityFloor": security_floor()},
         "signature": {"status": "unsigned", "detachedFile": f"{name}.sig", "note": SIGNATURE_NOTE},
     })
 

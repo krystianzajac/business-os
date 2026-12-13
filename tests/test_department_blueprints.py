@@ -21,6 +21,12 @@ def folders() -> list[Path]:
     return sorted(p for p in DEPARTMENTS.iterdir() if p.is_dir())
 
 
+def playbook_folder(playbook_id: str) -> Path:
+    """Where packages.json says the playbook is, because a candidate moves when it is released."""
+    packages = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
+    return ROOT / next(p["path"] for p in packages if p["id"] == playbook_id)
+
+
 def load(folder: Path) -> dict[str, dict]:
     docs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))]
     return {d["metadata"]["name"]: d["spec"] for d in docs}
@@ -98,7 +104,7 @@ class Departments(unittest.TestCase):
 
     def test_the_sheet_covers_every_route_of_the_playbook_once(self):
         for f in folders():
-            playbook = (ROOT / "candidates" / f.name / "ROUTES.md").read_text(encoding="utf-8")
+            playbook = (playbook_folder(f.name) / "ROUTES.md").read_text(encoding="utf-8")
             expected = re.findall(r"^## ([A-Z]{1,3}\d{1,2}) ", playbook, flags=re.M)
             sheet = [r[0] for r in rows(section((f / "README.md").read_text(encoding="utf-8"), "Routes"))]
             self.assertTrue(expected)
@@ -121,7 +127,7 @@ class Departments(unittest.TestCase):
 
     def test_the_acceptance_cases_named_exist_in_the_playbook(self):
         for f in folders():
-            known = (ROOT / "candidates" / f.name / "VALIDATION.md").read_text(encoding="utf-8")
+            known = (playbook_folder(f.name) / "VALIDATION.md").read_text(encoding="utf-8")
             table = rows(section((f / "README.md").read_text(encoding="utf-8"), "Tests that must pass before use"))
             for r in table:
                 for case in re.findall(r"\bA\d\d\b", r[-1]):

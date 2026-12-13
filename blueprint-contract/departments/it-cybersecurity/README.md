@@ -78,14 +78,14 @@ For a suspected insider, or a finding about the operator's conduct, save a separ
 
 Neither agent can open the other's drafts, so a person, or a program the business controls, carries each item.
 
-| Step | Who | What happens |
-|---|---|---|
-| 1 | Operator | Saves the draft and gives its ID |
-| 2 | Carrier | Calculates the draft's SHA-256 fingerprint. Puts it, the exact draft, its item ID, the as-of date and the job (check or challenge) in the reviewer's task. Secret values stay masked. Refuses an item that already had the other job. The agents cannot calculate a fingerprint |
-| 3 | Reviewer | Checks it against the sources and saves PASS, FAIL or CANNOT VERIFY for that fingerprint |
-| 4 | Carrier | Gives the saved review to the security owner, and to the operator if something needs correcting. Never gives the operator the reviewer's final answer, which may mention a protected finding. Anything headed "For the security owner only" goes to the security owner alone, at once |
-| 5 | Operator | Corrects it as a new draft with the same item ID and a new fingerprint, which goes back to step 2 |
-| 6 | Security owner | After a PASS, approves that exact fingerprint or does not. After CANNOT VERIFY, has the missing evidence found or records a decision on each gap first. Then the carrier checks the fingerprint again and a person makes the change |
+| Step | Who | Where the item is | What happens |
+|---|---|---|---|
+| 1 | Operator | Its own drafts, in documents, incidents or board | Saves the draft and gives its ID |
+| 2 | Carrier | The operator's drafts, which the carrier can open | Calculates the draft's SHA-256 fingerprint. Puts it, the exact draft, its item ID, the as-of date and the job (check or challenge) in the reviewer's task. Secret values stay masked. Refuses an item that already had the other job. The agents cannot calculate a fingerprint |
+| 3 | Reviewer | Its own task, then the source records it may read | Checks it against the sources and saves PASS, FAIL or CANNOT VERIFY for that fingerprint |
+| 4 | Carrier | The reviewer's drafts, which the carrier can open | Gives the saved review to the security owner, and to the operator if something needs correcting. Never gives the operator the reviewer's final answer, which may mention a protected finding. Anything headed "For the security owner only" goes to the security owner alone, at once |
+| 5 | Operator | The review, in its new task | Corrects it as a new draft with the same item ID and a new fingerprint, which goes back to step 2 |
+| 6 | Security owner | The draft and the review, from the carrier | After a PASS, approves that exact fingerprint or does not. After CANNOT VERIFY, has the missing evidence found or records a decision on each gap first. Then the carrier checks the fingerprint again and a person makes the change |
 
 A changed draft needs a new review and a new approval.
 

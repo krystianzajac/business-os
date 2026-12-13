@@ -32,7 +32,7 @@ Event-driven: respond to approved triggers (replies, customer events, budget/hea
 
 ## Weekly self-improvement retro
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately, and neither is in this release. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
 
 This is the review under "Weekly improvement / change control" in OPERATIONS/QUALITY_AND_LEARNING.md, not a second one. Until the shared rule and recipe are approved, hold that review as it is written. Once they are approved, it follows them.
 

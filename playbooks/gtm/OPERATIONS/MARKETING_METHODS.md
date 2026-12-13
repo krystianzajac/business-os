@@ -23,7 +23,7 @@
 
 ## Reputation and crisis
 
-*Works with the recipe `public-review-monitoring-and-reply` and the Customer experience page for incident messages.*
+*Works with the recipe [public-review-monitoring-and-reply](../../../recipes/public-review-monitoring-and-reply/RECIPE.md) (in the ZIP, `recipes/public-review-monitoring-and-reply/RECIPE.md`) and the Customer experience page for incident messages.*
 
 1. **Stakeholder map.** List the groups that affect us or are affected: customers, partners, staff, neighbours, regulators, media, investors. For each: what they care about, our contact owner, last contact, next contact. Review it twice a year.
 2. **Listening.** Choose the sources (reviews, search results, social posts, press, support themes, partner comments), the days and the person. Each month count positive, neutral and negative with examples and the number read. Software that scores sentiment is checked against 20 items read by a person. Report the change and its likely cause, and say when there are too few items to tell.

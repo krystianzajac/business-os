@@ -28,7 +28,7 @@ Changes to existing text, from a [test of v1.3.0 with an invented business](http
 
 MASTER_PLAYBOOK.md names GTM's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved.
 
-The first page now states the four principles that apply to all work under this playbook.
+The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each. The release ZIP holds a copy of each one. Six routes name the recipes that help with them; using one is optional, and the stricter rule holds.
 
 Model choice: in Claude Code, an agent started without a named model normally runs on the lead's model, so the routing rule could fail without anyone noticing. The rule now says to name one, and AGENTS/lead.md points to it. GTM's role files never had a line that sets a model.
 

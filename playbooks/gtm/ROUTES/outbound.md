@@ -13,6 +13,8 @@ Research and deduplicate eligible list; sample per segment; review claims and pe
 
 Before this route acts, run the preflight check `outbound_test` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
+**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone is new or was contacted; [cold-email-send-watch-and-resume](../../../recipes/cold-email-send-watch-and-resume/RECIPE.md) for cold business email. Its numbers are examples; the approved limits apply.
+
 ## Acceptance criteria
 Verified send counts, CRM outcomes, suppression and handovers; campaign monitored through response window.
 

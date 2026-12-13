@@ -47,7 +47,20 @@
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
       "requires": [],
-      "recipes": [],
+      "recipes": [
+        "brief-and-scope",
+        "choose-follow-up-route",
+        "cold-email-send-watch-and-resume",
+        "durable-memory-and-resume",
+        "edit-cms-draft-safely",
+        "kpi-dashboard-and-review",
+        "public-review-monitoring-and-reply",
+        "register-recurring-responsibility",
+        "render-brand-graphics-from-html",
+        "shared-enquiry-triage",
+        "verify-contact-and-pipeline-history",
+        "versioning"
+      ],
       "interfaces": [],
       "load": {
         "always": [

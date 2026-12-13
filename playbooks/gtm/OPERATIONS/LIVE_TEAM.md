@@ -7,7 +7,7 @@ A written rule lapses when nothing notices. Export the team's board once a day a
 ## The rules
 
 1. **Waiting for a person.** Each ask says when it will be chased. Chase it once, on that day, and list it first in the next update. No reply never means yes. A stop does not wait for anyone: stop first, then report.
-2. **A rule names its mechanism.** Something must make each standing duty happen: a scheduled routine, a field in a template, or a gate that a reviewer holds. Each run leaves a record, also when there was nothing to do. The recipe [register-recurring-responsibility](https://github.com/krystianzajac/business-os/blob/main/recipes/register-recurring-responsibility/RECIPE.md) sets it up.
+2. **A rule names its mechanism.** Something must make each standing duty happen: a scheduled routine, a field in a template, or a gate that a reviewer holds. Each run leaves a record, also when there was nothing to do. The recipe [register-recurring-responsibility](../../../recipes/register-recurring-responsibility/RECIPE.md) (in the ZIP, `recipes/register-recurring-responsibility/RECIPE.md`) sets it up.
 3. **Conflicting instructions from one person** become one open question. Follow the stricter reading meanwhile, ask once, and never choose silently.
 4. **When the way is blocked, stop and say so.** Never reach the same effect by another way: [core/STOPS_AND_GATES.md](https://github.com/krystianzajac/business-os/blob/main/core/STOPS_AND_GATES.md), section 1.
 5. **Criticism of something live** raises one question at once: does it come down now, or stay up during the fix? Record the answer before the fix starts. Taking it down counts as publishing, so it needs its own yes.

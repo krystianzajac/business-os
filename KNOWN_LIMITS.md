@@ -32,7 +32,9 @@ Three packages were released from this repository on 5 December 2026: the [Codin
 
 To check a release: in the folder holding the ZIP and its `.sha256` file, run for example `shasum -a 256 -c Coding-Playbook-v6.11.zip.sha256` (the other two are `Universal-GTM-Playbook-v1.2.zip.sha256` and `Design-Kit-v1.0.zip.sha256`); then, inside the unpacked folder, `shasum -a 256 -c MANIFEST.sha256` (GTM: `SHA256SUMS.txt`).
 
-What they contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
+The [Universal GTM playbook v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) (tag `gtm-v1.3.0`) was released 13 December 2026 and replaces v1.2 as the current GTM release. It is built and checked the same way (`Universal-GTM-Playbook-v1.3.0.zip.sha256`, then `SHA256SUMS.txt`) and holds 77 package files, manifest included. The limits below apply to it too.
+
+What the first releases contain: every file the package's manifest lists (Coding 99 files, GTM 58, design kit 16, manifest included), with their offline tests and checks, and, added by the build and not in the manifest, `LICENSE` (CC BY-SA 4.0), `LICENSING.md`, `LICENSES/Apache-2.0.txt` (Coding and GTM) and `SOURCE.txt` (tag, repository, commit, licence scope, attribution). `SOURCE.txt` puts Python and YAML files under Apache-2.0 and every other file under CC BY-SA 4.0.
 
 What they leave out, and how they differ from the earlier private editions:
 

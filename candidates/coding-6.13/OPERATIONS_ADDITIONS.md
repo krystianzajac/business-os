@@ -21,7 +21,7 @@ Joins `OPERATIONS/DISK.md` and `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`.
 - **Leave no command file behind.** `heavy_run.py` takes its command as arguments and writes no file. A wrapper that must write one removes it once read, and on every signal, while waiting too.
 - **Space inside a container VM.** On macOS and Windows, containers run in a VM with one large disk image on the host. It grows out of sight of every project folder, and deleting images does not shrink it.
   - *Watch it.* Name the folder of the VM's disk image in the `folders` of the disk policy (`watchdog_probe.py`), with a limit. The probe counts the space really used, not the image's nominal size. Find the folder in your tool's documentation; for Colima look under `~/.colima/_lima/_disks`, and write the path in full. A folder that does not exist is passed over in silence, so set the limit to 0 once, see the alert, and put it back. `docker system df` shows how much of it is images nobody runs.
-  - *Clean up what you brought.* A job that starts a local stack removes its own containers and volumes at the end, after a failure too, and the images it brought in that nothing else uses. Check: the lists of containers, volumes and images are the same before and after.
+  - *Clean up what you brought.* A job that starts a local stack gives its containers, volumes and networks its own label. At the end, after a failure too, it removes only what carries that label, and then checks that nothing with it is left. Images are shared, even one that this job pulled: another project's stopped stack may need it. An image stays until its owners have released it, as below. Do not judge by lists from before and after, because another job may have changed them.
   - *Give the space back.* After a removal, trim the VM's file system when no heavy job is running (for Colima, `colima ssh -- sudo fstrim -av`). It frees only blocks that are already unused. Read the host's free space before and after; without the trim, a removal can look as if it did nothing.
   - *Never prune the whole host on a schedule.* That no container uses an image now does not show that nobody needs it: another project's stack may only be stopped. When the watch alerts, the lead lists the unused images with their size and asks the projects on the host; only images their owner has released are removed, by name. Volumes hold data and are never part of it.
 - **End what you started.** Check CI with short calls in the foreground, report the moment it ends, pass or fail, and leave no wait loop, watcher or test process behind. Try the status command once, with the token in use, before you wait on it. Only "still running" means wait: an error such as 403 or 404 is reported at once, and so is no run at all for the commit (a pull request with a conflict may start none). Every wait has a time limit.
@@ -31,13 +31,14 @@ Joins `OPERATIONS/DISK.md` and `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`.
 
 Joins `CONTROL/README.md`. A separate proposal says that every project keeps its own secret guard and CI secret scan. This adds what several projects on one machine need.
 
-- **Put a project's guard in the project's own settings.** Use a machine-wide hook only for what every session on the account can reach, such as a database login or a credentials folder. A hook reads text and can be missed, so the better fix is a login for each project that cannot reach another project's live systems.
+- **Put a project's guard in the project's own settings.** Use a machine-wide hook only for what every session on the account can reach, such as a database login or a credentials folder. A hook reads text and can be missed. What really enforces the limit is a separate login for each project that cannot reach another project's live systems; the hook is only a tripwire in front of it.
 - **A machine-wide hook looks at the target first, then at whose call it is.**
   - *Live assets:* it blocks a dangerous call to its project's live assets from any session. It knows them by exact markers: the live database and hosting references, the credentials folder, the names of the token variables and the repository's path.
+  - *Unclear targets:* from any session, it blocks a call that could delete or overwrite something in a live service when it cannot read the target from the call, for example a linked project, a saved profile or a target held in a file. The folder shows who is calling, not what will be hit. Naming a target that is not protected lets the call through.
   - *Everything else,* such as the search for keys in text, applies only to its own project: the session's project folder or its current folder is inside the project. It compares resolved paths, part by part, and ignores letter case where the disk does. When it cannot tell, it blocks.
   - *Itself:* it blocks when it does not run from its expected path, because a copy would take every session for a stranger.
 
-  Test each case with made-up names ("act" means that all its rules apply):
+  Test each case with made-up names. "Act" means that all its rules apply. "Ignore" applies only after the target has been ruled out:
 
   | Call | Result |
   |---|---|
@@ -50,16 +51,25 @@ Joins `CONTROL/README.md`. A separate proposal says that every project keeps its
   | elsewhere, resets and names the live database | block |
   | elsewhere, reads the project's credentials folder | block |
   | started elsewhere, changed into the project, resets "the linked project" and names no target | block |
+  | elsewhere, deletes from a live service, and the target cannot be read from the call | block |
   | from a folder that cannot be told | block |
   | any call, read by a copy of the hook in another folder | block |
 
-- **The hook runs reviewed code only.** A hook that runs from a working checkout runs whatever branch someone left there. Give it its own checkout that no agent works in, and record the reviewed commit somewhere else. The routine health check runs this and reports any output; moving to a newer commit is a reviewed change, never an automatic pull:
+- **The hook runs reviewed files only.** A hook that runs from a working checkout runs whatever someone left there. Install a copy of the reviewed commit, with every file that it loads (modules and settings too), in a folder that no agent can write to, and let the agent settings call it there. Start it so that it loads nothing from the current folder (`python3 -I`). When you install it, list its files; keep the list outside that folder, where no agent can write either:
 
   ```sh
-  test "$(git -C "$HOOKS" rev-parse HEAD)" = "$REVIEWED" &&
-    changes=$(git -C "$HOOKS" status --porcelain) && test -z "$changes" ||
-    { echo "REPORT: the guard is not the reviewed commit, unchanged"; exit 1; }
+  (cd "$HOOKS" && find . ! -type d -exec shasum -a 256 {} + | LC_ALL=C sort) > "$REVIEWED"
   ```
+
+  The routine health check compares, and reports any output. A newer version is a reviewed change, never an automatic pull:
+
+  ```sh
+  test -s "$REVIEWED" && test -z "$(find "$HOOKS" -type l)" &&
+    test "$(cd "$HOOKS" && find . ! -type d -exec shasum -a 256 {} + | LC_ALL=C sort)" = "$(cat "$REVIEWED")" ||
+    { echo "REPORT: the guard's files are not the reviewed ones"; exit 1; }
+  ```
+
+  This shows the files at that moment, not that the hook ran, nor what the interpreter itself is. Until the installed hook has refused a fake there, record it as NOT CHECKED.
 - **A guard passes only when it stops a fresh session itself.** After each change, start a new session in the way the team really starts them and try one harmless fake. It passes only if the refusal names this guard. Any other refusal, such as the permission mode, another hook, a missing file or the model declining, proves nothing about it: record NOT CHECKED. Feeding the script by hand tests its rules, not that it is connected.
 - **Tell the others first.** Before a machine-wide hook is narrowed or removed, the owner of every other project there confirms that their own guard refuses a realistic fake.
 - **Keep proving it.** The project's routine health check feeds its own guard one fake secret and expects a refusal. Turning one exact allowance into a wildcard makes the guard's tests fail.

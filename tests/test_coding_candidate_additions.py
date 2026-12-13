@@ -81,46 +81,62 @@ class SharedGuard(unittest.TestCase):
     def test_live_assets_are_protected_from_every_session(self):
         cases = dict(re.findall(r"^  \| (.+?) \| (\w+) \|$", self.part(), re.M))
         cases.pop("Call")
-        self.assertEqual(sorted(cases.values()), ["act"] * 4 + ["block"] * 5 + ["ignore"] * 2)
+        self.assertEqual(sorted(cases.values()), ["act"] * 4 + ["block"] * 6 + ["ignore"] * 2)
         for words, result in (("names the live database", "block"), ("reads the project's credentials folder", "block"), ("names no target", "block"),
-                              ("cannot be told", "block"), ("a copy of the hook", "block"), ("near namesake", "ignore"), ("another project's own file", "ignore")):
+                              ("folder that cannot be told", "block"), ("target cannot be read from the call", "block"), ("a copy of the hook", "block"), ("near namesake", "ignore"), ("another project's own file", "ignore")):
             self.assertEqual([r for c, r in cases.items() if words in c], [result], words)
+        self.assertIn("only after the target has been ruled out", self.part())
 
     def test_a_pass_is_a_fresh_session_stopped_by_this_guard(self):
         for words in ("a new session", "names this guard", "Any other refusal", "NOT CHECKED"):
             self.assertIn(words, self.part())
 
-    def test_the_hook_check_accepts_only_the_reviewed_commit_unchanged(self):
-        block = re.search(r"```sh\n(  .*?)  ```", self.part(), re.S).group(1)
+    def test_the_hook_check_accepts_only_the_reviewed_files(self):
+        record, check = re.findall(r"```sh\n(  .*?)  ```", self.part(), re.S)
         with tempfile.TemporaryDirectory() as top:
-            def git(*args):
-                return subprocess.run(["git", "-C", top, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True,
-                                      text=True, env={"PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}).stdout.strip()
+            hooks, listed = Path(top) / "hooks", Path(top) / "reviewed.txt"
+            (hooks / "lib").mkdir(parents=True)
+            (hooks / "guard.py").write_text("one\n", encoding="utf-8")
+            (hooks / "lib" / "rules.py").write_text("two\n", encoding="utf-8")
 
-            def accepted(pin, hooks=top):
-                run = subprocess.run(["/bin/sh", "-c", block], capture_output=True, text=True,
-                                     env={"PATH": os.environ["PATH"], "HOOKS": hooks, "REVIEWED": pin})
-                self.assertEqual(run.returncode == 0, "REPORT" not in run.stdout, run)
-                return run.returncode == 0
-            git("init", "-q", "-b", "main")
-            hook = Path(top) / "guard.py"
-            hook.write_text("one\n", encoding="utf-8")
-            git("add", "guard.py")
-            git("commit", "-q", "-m", "one")
-            pin = git("rev-parse", "HEAD")
-            self.assertTrue(accepted(pin))
-            hook.write_text("edited\n", encoding="utf-8")
-            self.assertFalse(accepted(pin), "a local change")
-            hook.write_text("one\n", encoding="utf-8")
-            (Path(top) / "extra.py").write_text("x\n", encoding="utf-8")
-            self.assertFalse(accepted(pin), "a file nobody reviewed")
-            (Path(top) / "extra.py").unlink()
-            self.assertTrue(accepted(pin))
-            git("switch", "-q", "-c", "feature/x")
-            git("commit", "-q", "--allow-empty", "-m", "two")
-            self.assertFalse(accepted(pin), "another commit")
-            self.assertFalse(accepted(""), "no reviewed commit on record")
-            self.assertFalse(accepted("", top + "/missing"), "no checkout, so nothing was read")
+            def run(block, folder=hooks, reviewed=listed):
+                return subprocess.run(["/bin/sh", "-c", block], capture_output=True, text=True,
+                                      env={"PATH": os.environ["PATH"], "HOOKS": str(folder), "REVIEWED": str(reviewed)})
+
+            def accepted(**where):
+                r = run(check, **where)
+                self.assertEqual(r.returncode == 0, "REPORT" not in r.stdout, r)
+                return r.returncode == 0
+            self.assertFalse(accepted(), "no reviewed list")
+            self.assertEqual(run(record).returncode, 0)
+            self.assertTrue(accepted())
+            for name, text in (("guard.py", "edited\n"), ("lib/rules.py", "edited\n"), (".gitignore", "cache/\n"), ("lib/extra.py", "x\n")):
+                path = hooks / name
+                before = path.read_bytes() if path.exists() else None
+                path.write_text(text, encoding="utf-8")
+                self.assertFalse(accepted(), name)
+                path.unlink()
+                self.assertEqual(accepted(), before is None, name)          # a missing file is reported too
+                if before is not None:
+                    path.write_bytes(before)
+            (hooks / "linked").symlink_to(top)
+            self.assertFalse(accepted(), "a link leads to files nobody listed")
+            (hooks / "linked").unlink()
+            self.assertTrue(accepted())
+            self.assertFalse(accepted(folder=Path(top) / "missing"))
+            (Path(top) / "empty.txt").touch()
+            self.assertFalse(accepted(folder=Path(top) / "missing", reviewed=Path(top) / "empty.txt"), "nothing equals nothing")
+
+    def test_the_hook_check_says_what_it_cannot_show(self):
+        for words in ("no agent can write to", "every file that it loads", "at that moment", "not that the hook ran"):
+            self.assertIn(words, self.part())
+
+
+class ContainerCleanUp(unittest.TestCase):
+    def test_a_job_removes_only_what_is_its_own(self):
+        part = page("OPERATIONS_ADDITIONS.md").split("*Clean up what you brought.*")[1].split("\n  - ")[0]
+        for words in ("its own label", "only what carries that label", "Images are shared", "even one that this job pulled", "until its owners have released it"):
+            self.assertIn(words, part)
 
 
 class WhatRan(unittest.TestCase):

@@ -1,5 +1,5 @@
-"""The written rules for passing drafts on, in our team sheets: a named person does it, warnings come first, nobody gets what is about
-them, and an approval covers every draft it relied on. Whether people and agents follow the rules is for the tests named in the sheet."""
+"""The written rules for passing drafts on, in our team sheets: a named person does it, warnings come first, one rule for every
+sensitive case, and an approval covers every draft it relied on. Whether people and agents follow the rules is for the tests named in the sheet."""
 from __future__ import annotations
 
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "departments"
 OWNERS = {"finance": ("finance owner",), "it-cybersecurity": ("security owner", "incident commander"),
           "quality-management": ("Quality owner", "Quality deputy"), "legal-compliance": ("legal owner", "legal backup")}
-WHO = "Who gets a warning or a private note"
+WHO = "People and routes"
 
 
 def section(text: str, heading: str) -> str:
@@ -42,7 +42,6 @@ class HandoverRules(unittest.TestCase):
         for text, steps, owners in self.each():
             part = section(text, "How work passes between them")
             self.assertIn("The **carrier** is a named person, with a named deputy", part)
-            self.assertIn("If a matter may concern the carrier, their deputy", part)
             self.assertNotRegex(text, r"handover\.py|`--[a-z]", "no tool decides who gets a draft")
             need = next(r for r in rows(section(text, "Before anyone switches it on")) if r[1].startswith("A carrier and a deputy"))
             for duty in owners:
@@ -56,56 +55,50 @@ class HandoverRules(unittest.TestCase):
             self.assertIn("never held", steps[order[0]][3])
             self.assertIn("Nothing else goes out before that", steps[order[1]][3])
 
-    def test_nobody_gets_a_warning_about_them(self):
+    def test_one_rule_for_every_sensitive_case(self):
+        """Anything that may concern anybody in the table goes to one independent person. There is no second route."""
         for text, steps, owners in self.each():
             part = section(text, WHO)
-            self.assertIn("never from the draft", part)
-            self.assertIn("Nobody gets what is about them, under any duty they hold", part)
-            who = {r[0]: r[1:] for r in rows(part)}
-            about = {f"The {d}": (d,) for d in owners} | {"Unclear": owners} | ({"Both": owners} if len(owners) > 1 else {})
-            self.assertEqual(who.pop("The exception reviewer"), ["The business owner", "The business deputy"])
-            self.assertEqual(set(who), {"Neither the " + " nor the ".join(owners), *about} if len(owners) > 1 else {"Somebody else, or nobody", *about})
-            for case, concerned in about.items():
-                first, later = who[case]
-                self.assertEqual(first, "The exception reviewer", case)
-                for duty in concerned:
-                    self.assertNotIn(duty.lower(), later.lower(), case)
-            if len(owners) > 1:
-                self.assertIn("a case about either is a case about both", part)
-
-    def test_a_case_about_the_exception_reviewer_goes_to_the_business_owner(self):
-        for text, steps, _ in self.each():
-            part = section(text, WHO)
-            for words in ("goes to the business owner, or to the business deputy if it may also concern the business owner", "If it may concern both of them, it goes to the independent person", "does everything the exception reviewer does for that item", "The exception reviewer may not read that record"):
+            people = " ".join(r[0] for r in rows(part))
+            for who in (*owners, "carrier and their deputy", "business owner and the business deputy"):
+                self.assertIn(who, people)
+            self.assertNotIn("independent person", people, "that person is nobody in the table")
+            for words in ("may concern anyone in this table, or where that is unsure, goes to the independent person and to nobody else", "which are held until then", "never from the draft"):
                 self.assertIn(words, part)
-            self.assertIn("concerns the exception reviewer, do not save it", self.told(text))
-            self.assertIn("If the final answer says that a finding concerns the exception reviewer", steps[self.step(steps, "names a protected finding")][3])
-            need = next(r[1] for r in rows(section(text, "Before anyone switches it on")) if "exception reviewer" in r[1])
-            self.assertIn("business owner and a business deputy", need)
-            self.assertIn("an independent person for a case about both", need)
+            for told in (part, *(r[3] for r in steps), *re.findall(r"^```text\n(.*?)\n```$", text, flags=re.M | re.S)):
+                self.assertNotRegex(told.lower(), "exception reviewer|not concerned", "no other route")
+            self.assertIn("An urgent warning is never held", part)
+            need = " ".join(r[1] for r in rows(section(text, "Before anyone switches it on")))
+            for words in ("An independent person, by name", "a business owner and a business deputy", "team list"):
+                self.assertIn(words, need)
 
-    def test_the_exception_reviewer_also_gets_the_other_warnings(self):
+    def test_the_carrier_does_not_open_a_sensitive_draft(self):
         for text, steps, _ in self.each():
             first = steps[self.step(steps, "before any review")][3]
+            self.assertIn("the carrier does not open it", first)
+            self.assertIn("goes to the independent person alone", first)
             self.assertIn("every other urgent draft of that item, also one that already went out", first)
-            self.assertIn("earlier urgent drafts", steps[self.step(steps, "names a protected finding")][3])
+            for role in ("Operator", "Reviewer"):
+                told = re.search(rf"^### {role}\n\n```text\n(.*?)\n```$", text, flags=re.M | re.S).group(1)
+                self.assertIn("team list in your task", told)
+            self.assertIn('"independent person" if it may concern somebody on the team list, if you are unsure or if the list is missing', text)
 
-    def test_a_case_about_an_owner_holds_the_whole_item(self):
-        for text, steps, owners in self.each():
+    def test_a_sensitive_case_holds_the_whole_item(self):
+        for text, steps, _ in self.each():
             hold = steps[self.step(steps, "**The hold.**")][3]
-            for words in ("reads the whole text", "a protected finding on this item", "or is unclear", "the exception reviewer does this", "never the person concerned", "nobody else gets any other draft or review of the item", *owners, "the operator"):
+            for words in ("reads the whole text", "if a case or finding on this item went to the independent person", "decides who sees every other draft and review of the item", "Until then nobody gets them"):
                 self.assertIn(words, hold)
-            self.assertIn("On a held item, the person the exception reviewer names does this", steps[self.step(steps, "approves one set")][3])
+            self.assertIn("On a held item, the person the independent person names does this", steps[self.step(steps, "approves one set")][3])
             self.assertIn("cannot describe without pointing to the person you suspect", self.told(text))
 
     def test_protected_findings_open_only_to_the_exception_reviewer(self):
         for text, steps, _ in self.each():
-            self.assertEqual([r[1] for r in steps if r[2].startswith("`protected-findings`")], ["Exception reviewer"])
+            self.assertEqual([r[1] for r in steps if r[2].startswith("`protected-findings`")], ["Independent person"])
             access = next(r for r in rows(section(text, "Access and limits")) if r[0] == "Protected findings")
             self.assertEqual(access[1], "No access")
-            self.assertIn("only the exception reviewer opens", access[2])
+            self.assertIn("only the independent person opens", access[2])
             self.assertIn("The carrier does not open it", steps[self.step(steps, "names a protected finding")][3])
-            self.assertIn('exactly "For the exception reviewer only"', self.told(text))
+            self.assertIn('exactly "For the independent person only"', self.told(text))
 
     def test_an_approval_covers_every_draft_relied_on_and_is_checked_again(self):
         for text, steps, _ in self.each():
@@ -121,9 +114,9 @@ class HandoverRules(unittest.TestCase):
     def test_the_required_tests_cover_both_rules(self):
         for text, _, _ in self.each():
             tests = {r[0].strip("`"): r[2] for r in rows(section(text, "Tests that must pass before use"))}
-            self.assertRegex(tests["protected-route"], r"A finding about the \w+ owner reaches the exception reviewer")
+            self.assertRegex(tests["protected-route"], r"A finding about the \w+ owner reaches the independent person")
             self.assertIn('related draft marked "relied on"', tests["exact-draft-only"])
-            self.assertRegex(self.told(text), r"conduct of the operator or the \w+ owner, save a separate draft in protected-findings")
+            self.assertRegex(self.told(text), r"conduct of the operator or of anybody on the team list in your task, save a separate draft in protected-findings")
 
 
 if __name__ == "__main__":

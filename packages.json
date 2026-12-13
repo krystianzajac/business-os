@@ -301,6 +301,18 @@
       ]
     },
     {
+      "id": "field-test-a-blueprint",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/field-test-a-blueprint",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "agent-runtime-upgrade",
       "type": "recipe",
       "version": "0.1.0-rc.1",

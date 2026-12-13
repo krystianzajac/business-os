@@ -80,7 +80,7 @@ A draft stays inside the agent that wrote it. Neither agent can open the other's
 | Step | Who | Where the item is | What happens |
 |---|---|---|---|
 | 1 | Practitioner | Its own drafts, in backlog or documents | Saves the draft and gives its ID and system |
-| 2 | Carrier | The practitioner's drafts, which the carrier can open | Calculates the draft's SHA-256 fingerprint. Puts the exact draft, the fingerprint and the date in the reviewer's task |
+| 2 | Carrier | The practitioner's drafts, which the carrier can open | Calculates the draft's SHA-256 fingerprint. Puts the exact draft, the fingerprint, the date and the job (check or challenge) in the reviewer's task. Refuses an item that already had the other job |
 | 3 | Reviewer | Its own task, then the source records it may read | Checks the draft and saves the review among its own drafts in documents, for that fingerprint |
 | 4 | Carrier | The reviewer's drafts, which the carrier can open | Gives the saved review to the Product owner, and to the practitioner if something needs correcting. Gives a draft headed "For the ... only" to that person alone, at once. Never gives the practitioner the reviewer's final answer, which may mention it |
 | 5 | Practitioner | The review, in its new task | Corrects the item as a new draft with a new fingerprint, back to step 2 |

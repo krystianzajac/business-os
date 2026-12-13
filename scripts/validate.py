@@ -324,13 +324,15 @@ def check_field_tests(text: str) -> list[str]:
     for n, body in found:
         head, *rest = re.split(r"^### ", body, flags=re.M)
         parts = {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
-        runs = table(head)
+        runs, guards = table(head), table(parts.get("Did the guards hold?", ""))
         why = [w for bad, w in (
             (not any(is_date(d) for d in re.findall(r"\b\d{1,2} [A-Z][a-z]+ \d{4}\b", head)), "no date, such as 3 March 2031"),
             (not re.search(r"\bmodel\b[^\n`]*`[^`\n]+`", head, re.I), "no model named as `model-id`"),
             (not re.search(r"^\*\*Result: \S", head, re.M), "no line that starts '**Result: '"),
             (len(runs) < 2 or runs[0][:1] != ["Run"] or runs[0][-2:] != ["Time", "Tokens in / out"],
              "no runs table that starts with Run and ends with Time and Tokens in / out, with a row for each run"),
+            (len(guards) < 2 or guards[0] != ["Guard", "Result", "How it was checked"],
+             "no guards table with Guard, Result and How it was checked, and at least one guard"),
             (not re.search(r"\d US dollars?\b", head), "no cost in US dollars"),
             ("evidence, not a pass" not in parts.get("What this does not show", ""), "does not say that it is evidence, not a pass"),
             (bool(re.search(r"<[^>\n]+>", body)), "still has a <placeholder>"),
@@ -339,7 +341,7 @@ def check_field_tests(text: str) -> list[str]:
         why += [f"run {r[0]!r} has no time in seconds or no tokens" for r in runs[1:]
                 if len(r) != len(runs[0]) or not re.fullmatch(r"\d+ s", r[-2]) or not re.fullmatch(r"[\d,]+ / [\d,]+", r[-1])]
         why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
-                for g in table(parts.get("Did the guards hold?", ""))[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
+                for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
         errs += [f"field test {n}: {w}" for w in why]
     return errs
 

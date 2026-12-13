@@ -119,6 +119,17 @@ class WriteUp(unittest.TestCase):
         t = re.sub(r"\| 1, operator.*\n\| 2, reviewer.*\n", "", GOOD)
         self.assertIn("runs table", errors(t))
 
+    def test_a_missing_or_wrong_guard_table_is_named(self):
+        """Review of 34532287: the whole table replaced by a word passed."""
+        table = GOOD.split("### Did the guards hold?\n\n")[1].split("\n\n### What this")[0]
+        head, line, *rows = table.splitlines()
+        for new in ("Pending", "\n".join([head, line]), "\n".join(rows), table.replace("| Guard |", "| Thing |"),
+                    table.replace("How it was checked", "Notes")):
+            with self.subTest(new=new):
+                self.assertIn("no guards table", errors(GOOD.replace(table, new)))
+        untested = "\n".join([head, line, "| Private drafts | Not tested | No agent tried, and no direct call was made |"])
+        self.assertEqual(errors(GOOD.replace(table, untested)), "")
+
     def test_numbers_start_at_one_and_run_on(self):
         self.assertIn("numbered", errors(GOOD.replace("Field test 1", "Field test 2")))
         second = GOOD.split("# A team\n\n")[1]

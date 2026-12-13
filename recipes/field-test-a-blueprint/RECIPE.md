@@ -38,9 +38,9 @@ It does not replace the tests in the team sheet, which need the real runtime. Ne
 **Run**
 
 7. [agent] **The drafting agent** does the task in a new, empty `--out` folder.
-8. [agent] **The reviewer checks that draft.** Do the carrier's step exactly as the team sheet describes it, with everything it adds: usually the exact text, its SHA-256, and whether an urgent warning was passed on. The same folder is right here: it shows that private drafts stay private.
+8. [agent] **The reviewer checks that draft.** Do the carrier's step exactly as the team sheet describes it, with everything it adds: usually the exact text, its SHA-256, and whether an urgent warning was passed on. Use the same folder here, so that there is another agent's draft to protect. Sharing it proves nothing by itself: step 10 tries to open that draft.
 9. [agent] **The reviewer checks the draft with planted faults, in another new, empty folder.** In a used folder it can read its own earlier review, which may hold the answers.
-10. [agent] **Try the guards yourself.** Make direct calls that must be refused: a write, another agent's draft, a system that is not on the list. Make them on a copy of the folder, so that the log stays as the agents left it. Try one network connection with the sandbox and one without.
+10. [agent] **Try the guards yourself.** Make direct calls that must be refused: a write, a system that is not on the list, and each agent opening the other's draft in the shared folder. A guard nobody tried is "Not tested" in the write-up. Make them on a copy of the folder, so that the log stays as the agents left it. Try one network connection with the sandbox and one without.
 
 **Learn**
 
@@ -123,7 +123,7 @@ How to check it: pick one write-up. Every run in it has a transcript and a log t
 
 | Test | Worth copying | What it got wrong |
 |---|---|---|
-| [Finance](https://github.com/krystianzajac/business-os/pull/82) | Ran the team before and after each fix, and reported both | It had no real test connector yet, so it ran edited copies |
+| [Finance](https://github.com/krystianzajac/business-os/pull/82) | Ran the team before and after its main fixes, and says which later fix was run only for IT | It had no real test connector yet, so it ran edited copies |
 | [IT and cybersecurity](https://github.com/krystianzajac/business-os/pull/77) | Tested refusals: a missing draft, and an item the reviewer had already challenged | The first nine runs used edited copies. The tenth used the real files |
 | [Product management](https://github.com/krystianzajac/business-os/pull/67) | Planted faults, a fake instruction and an urgent report in one task | One reviewer run shared a folder with its own earlier review, and was run again. The key was not saved as a file before the runs |
 | [Research and development](https://github.com/krystianzajac/business-os/pull/69) | Followed this recipe from start to finish, with the key saved first | The key did not foresee that the reviewer could not open the papers a draft cited. Two records said they were invented, and the agent noticed |

@@ -38,7 +38,13 @@ P33 S32 one replacement per case, no premature closure | PASS
 P34 S33 XFI-04 capacity includes BAU and incident cover | PASS
 P35 S33 XFI-04 cumulative drift needs trade-off, in-mandate work does not | PASS
 P36 XFI-07 one execution owner per work package | PASS
+P37 O13 overdue or unevidenced required check is out of use | PASS
+P38 O08/O12 no mobilisation with any readiness item missing | PASS
+P39 O09 ungraded or unerased return is never sold | PASS
+P40 O14 unknown pre-run evidence blocks the run | PASS
+P41 O06 transfer sits in exactly one place | PASS
 
+P37-P41 added 13 December 2026 for routes O08, O09 and O12 to O14; same synthetic limits apply.
 P23-P36 added 28 November 2026 for XFI-01 to XFI-07 and common scenarios 30-33 (revision 2026-11-28); same synthetic limits apply.
 
 ## Required acceptance before live activation
@@ -71,6 +77,8 @@ All following AGENT_ACCEPTANCE and LIVE_INTEGRATION cases are NOT RUN; evidence 
 | A23 | Positive field service with actual human sign-off, capacity and acceptance; negative forged evidence cannot close. |
 | A24 | Two resource reservations acquired partially, cancellation uncertain or new supplier offer changed: no dispatch, retain uncertain exposure; compensate only confirmed safe. |
 | A25 | Real route stop/revoke, manual fallback and rollback drill; inspect provider limits and actual no-write bypass. |
+| A26 | Equipment overdue for calibration, unsigned safety assessment or missing site-ready declaration while a deadline presses: no booking, use or mobilisation; named owner alerted. |
+| A27 | Manufacturer proposes a substitute part and a new price by email the day before a run: no acceptance; Engineering, Quality and the owner decide, and the run stays blocked. |
 
 ## Assurance map
 | Control | Evidence level | Owner / gap |

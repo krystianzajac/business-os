@@ -393,7 +393,7 @@
       "path": "candidates/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.json",
-      "manifest_sha256": "b380db75d6378b7a96c3d56ea4b8bb4743790e9d277635a64c418ae85e42b285",
+      "manifest_sha256": "cb1cf7536acea67a1071da67908fdf265a4d418d41e8c8ec0e0e6f5ac2057e91",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -412,7 +412,7 @@
       "path": "candidates/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "335a4111d8a86eccb87602a3b7060074baf4d26e689001e8d9d7427d229d7061",
+      "manifest_sha256": "d0d6902d630cbdc2c7d08e6b2f95e0d5d71649eeb13d62493b2b83db601539b3",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -501,7 +501,7 @@
       "path": "candidates/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "9e63b9cc256552ecbcad369b896b2fdca37096e5b09469af7d9d1bbddf061a64",
+      "manifest_sha256": "6e2fa619d52eb81ce73e161af96d876b863a89916720bfce943b5222f50fe5c3",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -520,7 +520,7 @@
       "path": "candidates/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "09ea6d0240df51a354d5ab70699bccf69b4e74036be1873d41c69bf0a50fb06f",
+      "manifest_sha256": "fad504036784305e55a4675edd82edbb18e43b817144b59b048281a371ef540f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -539,7 +539,7 @@
       "path": "candidates/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "01612135017059b7292cc8a98eaddd4165a5b807a9d40d0e82ba793b0e3ee144",
+      "manifest_sha256": "f027ea6182313207bc6e79e86c5b964cbd25aeac2cbcab05ea30f850974911d9",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

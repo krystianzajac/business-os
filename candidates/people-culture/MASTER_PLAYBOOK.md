@@ -52,6 +52,13 @@ Priority: safety and safeguarding, legal deadlines (right to work, notice period
 
 No idle polling where events exist; manual checklist NOT AUTOMATED where no scheduler. Missing data is not zero.
 
+## Weekly self-improvement retro
+
+Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+
+- **Failure signals:** late joiner or leaver steps; overdue training; agent evaluations not held on time; role register gaps; drafts the people owner had to correct. Use counts only, never details of a person or case.
+- **Metric:** joiner and leaver steps done late, out of the steps due that week. Share it only above the minimum group size; below that, only the people owner sees it.
+
 ## Balanced scorecard (baseline before targets)
 | Measure | Definition and guardrail |
 |---|---|

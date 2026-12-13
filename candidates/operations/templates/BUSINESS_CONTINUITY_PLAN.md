@@ -64,6 +64,8 @@ The maximum tolerable disruption is how long the activity can stop before harm b
 | Scenario | Detection signal | First response (who, within what time) | Workaround | Pre-approved? (reference) | Limits of the workaround |
 |---|---|---|---|---|---|
 
+Include logistics scenarios: carrier failure or strike, border delay, loss or theft in transit, store damage, one route or port unavailable, and a shipment whose value is above the insurance limit.
+
 A workaround is pre-approved only if its authority already exists: an approved alternate supplier within its scope, a standing mandate, a tested manual procedure. Anything else is a decision for the named owner at the time.
 
 ### 5. Holds, exposure and custody during disruption

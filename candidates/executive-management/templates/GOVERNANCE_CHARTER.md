@@ -68,7 +68,7 @@ Start from the default list in ../MASTER_PLAYBOOK.md. Overlays may add; they may
 | Budget envelope and risk appetite | | | | |
 | Risk acceptance above delegated tolerance | | | | |
 | Displacement beyond the Lead's mandate | | | | |
-| Appointing or removing humans in accountable roles | | | No | With People |
+| Appointing anyone, human or agent, to an accountable role, or removing them | | | No | With People |
 | Any employment consequence | | | No | People and human only |
 | Delegating authority or promoting autonomy | | | | |
 | Signing off external board, investor or regulator reports | | | | |
@@ -82,7 +82,7 @@ Start from the default list in ../MASTER_PLAYBOOK.md. Overlays may add; they may
 | Maintain the strategic baseline record | No change to objectives or targets | Baseline revision |
 | In-tolerance priority changes | [for example within one objective, no more than two items moved] | Decision register |
 | Enforce the WIP limit | Limit [N] open owned work packages in Now | Baseline, PM board |
-| Assign agent roles with identical permissions | Fixed criteria, ROLE_ASSIGNMENT_RECORD.md | Role register |
+| Assign agent roles that are not accountable, with identical permissions | Fixed criteria, ROLE_ASSIGNMENT_RECORD.md | Role register |
 | Assign next owner and due date to verified outputs | Within existing owners | PM board |
 | Prepare packs and run the cadence | Draft only; external sign-off reserved | OPERATING_RHYTHM.md |
 
@@ -187,7 +187,7 @@ Status: approved by the founder, DEC-2026-054 (authenticated, 6 Dec 2026), after
 | Budget envelope and risk appetite | Founder and CEO | Board approves annual budget | No | Finance manager consolidates |
 | Risk acceptance above delegated tolerance | Founder and CEO | | Yes, up to low impact, 30-day expiry | |
 | Displacement beyond the Lead's mandate | Founder and CEO | | Yes, within approved objectives | |
-| Appointing or removing humans in accountable roles | Founder and CEO | People decision with founder | No | With People |
+| Appointing anyone, human or agent, to an accountable role, or removing them | Founder and CEO | People decision with founder | No | With People |
 | Any employment consequence | Founder and CEO | People | No | People and human only |
 | Delegating authority or promoting autonomy | Founder and CEO | IT updates the authority record | No | |
 | Signing off external board, investor or regulator reports | Founder and CEO | Verifier PASS first | Yes, monthly investor update only | Board pack and regulator reports: founder only |
@@ -201,7 +201,7 @@ Status: approved by the founder, DEC-2026-054 (authenticated, 6 Dec 2026), after
 | Maintain the strategic baseline record | No change to objectives or targets | Baseline revision |
 | In-tolerance priority changes | Within one objective, at most two Now items swapped per week, no change to Finance reservations | Decision register |
 | Enforce the WIP limit | 6 open owned work packages in Now (current 8; reduction plan DEC-2026-052) | Baseline, PM board |
-| Assign agent roles with identical permissions | Fixed criteria, ROLE_ASSIGNMENT_RECORD.md | Role register (RAR records) |
+| Assign agent roles that are not accountable, with identical permissions | Fixed criteria, ROLE_ASSIGNMENT_RECORD.md | Role register (RAR records) |
 | Assign next owner and due date to verified outputs | Within existing owners | PM board |
 | Prepare packs and run the cadence | Draft only; external sign-off reserved | OPERATING_RHYTHM.md |
 

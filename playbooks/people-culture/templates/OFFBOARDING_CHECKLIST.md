@@ -76,16 +76,28 @@ Read-back rule: IT pulls the state from each system after revocation and records
 | 12 | Agents: in-flight actions reconciled (none dispatching or unknown); leases released; checkpoint archived | People Lead with IT | | |
 | 13 | Role register updated: holder removed, role VACANT or successor recorded | People | | |
 
+**Knowledge capture for a departing lead or sole expert (start at notice, finish a week before the last day):**
+
+| Topic | What they write or show | Receiver confirmed they can do it |
+|---|---|---|
+| Vision: what good looks like for this service, and what they would change next | | |
+| Recurring tasks: what, when, how, where the record is | | |
+| People who matter: role, what they rely on us for, how to work with them (no private opinions) | | |
+| Open promises and risks: to whom, by when | | |
+| Decisions and the reasons behind them | | |
+| The receiver does one full cycle while the leaver watches | | |
+
 ### 4. Pay, equipment and goodbye (humans)
 
 | # | Item | Owner | Due | Done |
 |---|---|---|---|---|
 | 14 | Final pay input to Finance: last day, holiday balance, notice items, approved items only | People to Finance | Payroll cut-off | |
 | 15 | Leaver tax documents issued by the payroll provider | Finance | | |
-| 16 | Equipment returned and wiped, or written off with Finance | IT | | |
-| 17 | Exit conversation offered (opt-in, with someone other than the line manager if preferred) | People | | |
-| 18 | Reference policy stated (who gives references, what is confirmed) | People | | |
-| 19 | Retention and deletion dates set for the leaver's records per policy | People | | |
+| 16 | Equipment returned from every site and home, and wiped, or written off with Finance; loss or damage handled only under the written policy, any deduction checked by the adviser | IT | | |
+| 17 | Promise register checked: anything still owed is delivered, settled or decided by the owner | People | | |
+| 18 | Exit conversation offered (opt-in, with someone other than the line manager if preferred) | People | | |
+| 19 | Reference policy stated (who gives references, what is confirmed) | People | | |
+| 20 | Retention and deletion dates set for the leaver's records per policy | People | | |
 
 ### 5. Close
 

@@ -195,7 +195,13 @@ const cases = [
     const approved = portfolio(base, bau, inits, { by: "executive", decisionId: "d1", capacity: { trainer_hours: 60, reviewer_hours: 30 } });
     const routine = portfolio(base, bau, []);
     return r.status === "tradeoff_required" && r.eachFits === true && r.bau === "proceed" && r.decisions === 1 &&
-      silent.status === "denied_silent_rebaseline" && approved.status === "proceed" && routine.status === "proceed" && routine.decisions === 0; }]
+      silent.status === "denied_silent_rebaseline" && approved.status === "proceed" && routine.status === "proceed" && routine.decisions === 0; }],
+  // R05, R08, R09 and R11 templates: synthetic stop conditions only.
+  ["T01 R11 personal date used only with opt-in", () => { const use = p => p.optIn === true; return use({ optIn: true }) && !use({ optIn: false }) && !use({}); }],
+  ["T02 R11 small or unset group is never reported", () => { const show = (n, min) => Number.isInteger(min) && min > 1 && n >= min; return show(8, 5) && !show(4, 5) && !show(8, null) && !show(8, 0); }],
+  ["T03 R09 silence or an old version is not acceptance", () => { const ok = a => a.accepted === true && a.version === a.current; return ok({ accepted: true, version: 2, current: 2 }) && !ok({ version: 2, current: 2 }) && !ok({ accepted: true, version: 1, current: 2 }); }],
+  ["T04 R08 benchmark needs two dated sources", () => { const ok = s => s.filter(x => x.date && x.match !== "no").length >= 2; return ok([{ date: 1, match: "yes" }, { date: 2, match: "close" }]) && !ok([{ date: 1, match: "yes" }]) && !ok([{ date: 1, match: "yes" }, { match: "yes" }]); }],
+  ["T05 R05 work needing training waits when it is missing or expired", () => { const may = (req, done, now) => req.every(r => done[r] > now); return may(["safety"], { safety: 10 }, 5) && !may(["safety"], {}, 5) && !may(["safety"], { safety: 4 }, 5); }]
 ];
 
 const failed = cases.filter(([, fn]) => { try { return fn() !== true; } catch (e) { return true; } }).map(([n]) => n);

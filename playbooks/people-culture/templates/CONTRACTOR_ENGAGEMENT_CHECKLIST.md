@@ -99,6 +99,16 @@ Record the facts as they will actually be, not as the contract says. Typical con
 | 5 | Supplier set-up and bank details verified through Finance's process | Finance | |
 | 6 | Insurance the contract requires | Legal | |
 
+**What we may offer a contractor** (the owner fills this once for each country, with the adviser; it keeps contractors from being treated as staff by accident):
+
+| Item | Yes, no or ask | Reason or condition |
+|---|---|---|
+| Company equipment, email address, job title | | |
+| Paid leave, sick pay, bonus, pension, staff benefits | | |
+| Training paid by us (beyond our product and safety) | | |
+| Company events and gifts | | |
+| Fixed hours, exclusivity, managing our staff | | |
+
 ### 5. Access (least privilege, time-limited)
 
 | System | Scope | Own account (no shared logins) | Expiry date | Granted by IT | Read-back |

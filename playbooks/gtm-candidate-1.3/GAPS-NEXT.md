@@ -1,0 +1,108 @@
+# Gaps for GTM 1.4: Sales, Marketing and Business development
+
+**A work list, not a release.** Nothing here changes GTM 1.2 or the 1.3 templates, and nothing here is a procedure to run. Each row says what a scope analysis and an audit analysis found partly covered (P) or missing (M), where GTM 1.4 should put it and how it would be checked.
+
+**How to read the IDs.** A number (such as 277) is a row of the scope analysis. SAL, MKT, DES and CX numbers are rows of the audit analysis. Both analyses are private; the gap is restated here in general terms. A gap found by both appears once.
+
+**Rules for 1.4.** Extend an existing route or template before adding one. Where the owner must decide (discount limits, what counts as a conflict, budgets, risk appetite), add a field for the decision and a safe default of "hold", never a policy.
+
+## Work items, in order
+
+Order: work that recurs weekly and carries money or legal risk first, then work with a route to extend, then occasional work.
+
+| Item | What 1.4 adds | Home | Gaps closed | Size |
+|---|---|---|---|---|
+| N1 | Discount and quote authority: price band, something in return for every discount, reason recorded, approval above the band, price-change notices | PRICING_AND_PACKAGING, SALES_PLAYBOOK | SAL-19, SAL-20, SAL-22, SAL-35 | Medium |
+| N2 | Written proposals and information packs from approved claims | New template WRITTEN_PROPOSAL; DISCOVERY_AND_DEMO | 277, SAL-27, SAL-28, SAL-34 | Medium |
+| N3 | Enquiry to agreement: one sales procedure, a CRM data owner, screening before acceptance, cover at peak times | SALES_PLAYBOOK; recipe `shared-enquiry-triage` | SAL-05, SAL-07, SAL-30, SAL-32 | Medium |
+| N4 | Sales and product link: claims question session, slips, early involvement, demand for future products | LAUNCH_PLAN, SALES_PLAYBOOK; Product management R2, R6 and R9 | 272, SAL-10, SAL-11, SAL-12, SAL-15 | Small |
+| N5 | Brand account register with named owner and recovery | New template; with IT and cybersecurity | MKT-17 | Small |
+| N6 | PR and reputation: goals, press release, media pack, speaking, awards, rapid response, crisis plan, monitoring | New route `pr-and-reputation` | 146, 164, 165, 174, 175, 177, 180, MKT-01, MKT-07, MKT-13, MKT-14, MKT-15, MKT-19, MKT-24, DES-14 | Large |
+| N7 | Events, trade shows and accredited seminars | `campaign-launch` route, new template EVENT_PLAN | 142, 273, 281, SAL-04, SAL-33, MKT-16 | Medium |
+| N8 | Community moderation | `channel-community` role, `organic-social` route | 151, 152, CX-12 | Small |
+| N9 | Case studies with consent and evidence | New template CASE_STUDY | 159, MKT-06 | Small |
+| N10 | Creators and experts: brief, agreement, disclosure | `partner` route, PARTNER_PROGRAMME | 143, MKT-08 | Small |
+| N11 | Specifiers, distributors, insurers, rebates | `partner` route, PARTNER_PROGRAMME | 266, 280, 282, 283 | Medium |
+| N12 | Retention and loyalty | `retention-expansion` route | 166, SAL-25 | Small |
+| N13 | Tenders and bid log | `outbound` or a short new route | 278 | Small |
+| N14 | Print, collateral and merchandise | New recipe or an Operations page | 172, 188, SAL-29 | Small |
+| N15 | Brand rollout and templates for non-designers | BRAND_BOOK | MKT-02, MKT-04 | Small |
+| N16 | Reporting and small additions | Named per row below | 155, 178, SAL-16, MKT-09, MKT-20, MKT-23 | Small |
+
+## Sales
+
+| ID | State | Gap | Item and place | Check in 1.4 |
+|---|---|---|---|---|
+| 277, SAL-28 | P, M | No written proposal procedure or pre-approved templates | N2, WRITTEN_PROPOSAL | Every claim and price cites an approved source |
+| 278 | M | Tender and specification portals are not registered or watched; no bid log | N13 | Log shows portal, deadline, bid or no-bid and reason |
+| SAL-05 | P | No owner for CRM imports, exports, integrations and KPI data | N3, SALES_PLAYBOOK | Named role; each KPI names its live source |
+| SAL-07 | M | Prospects are not screened for reputation or fit before acceptance | N3, SALES_PLAYBOOK | Screening result recorded before a proposal; owner decides the criteria |
+| SAL-10 | P | No regular question session for Sales on products and claims | N4, SALES_PLAYBOOK | Date, questions and answers linked to the claims register |
+| SAL-11 | M | Sales is brought into new products late | N4, LAUNCH_PLAN | Told-at gate from Product management R9 |
+| SAL-12 | M | Sales is not told when a release slips | N4, LAUNCH_PLAN | Date told and customers affected |
+| 272, SAL-15 | P | Product feedback and demand heard by Sales do not reach Product | N4, SALES_PLAYBOOK | Request ID from Product management R2 |
+| SAL-16 | P | Market research is not reported monthly to management | N16, `market-research` route | Monthly note with source dates |
+| SAL-19 | M | Discounts are given without something in return | N1, PRICING_AND_PACKAGING | Each discount names what was received |
+| SAL-20 | P | Discount reason and limits of authority are not recorded | N1, PRICING_AND_PACKAGING | Reason on every deal; above the owner's band, an approval reference |
+| SAL-22 | P | Price changes do not reach agreements and customers | N1, PRICING_AND_PACKAGING | Agreement revision and notice date per customer |
+| SAL-27 | P | No presentation outline, short clips or demonstration unit | N2, DISCOVERY_AND_DEMO | List with owner and product revision shown |
+| SAL-30 | P | No single procedure from enquiry to trade account, terms and agreement | N3, SALES_PLAYBOOK | Each stage names owner, record and next step |
+| SAL-32 | M | No plan for extra help at peak times | N3, SALES_PLAYBOOK | Trigger, source of help and limits |
+| SAL-34 | M | Prospects get no information pack until they ask | N2, WRITTEN_PROPOSAL | Pack version; contact rules checked first |
+| SAL-35 | P | Quotes are not checked for authority and consistency | N1, PRICING_AND_PACKAGING | Sample of quotes against the price list |
+
+## Business development
+
+| ID | State | Gap | Item and place | Check in 1.4 |
+|---|---|---|---|---|
+| 266 | P | No procedure for consultancies and specifiers who recommend products | N11, PARTNER_PROGRAMME | Contact owner, approved material, disclosure |
+| 273, SAL-04 | P, M | No calendar or procedure for networking and events | N7, EVENT_PLAN | Goal, cost, follow-up owner and result |
+| 280 | P | No selection and onboarding for distributors abroad | N11, PARTNER_PROGRAMME | Due diligence, territory and terms, with Legal |
+| 281, SAL-33 | M | No accredited seminars for professionals | N7, EVENT_PLAN | Accreditation reference and expiry |
+| 282 | P | No procedure for insurer partnerships and endorsements | N11, PARTNER_PROGRAMME | Written permission for each endorsement |
+| 283 | M | Third-party rebates for customers are not pursued or recorded | N11, PARTNER_PROGRAMME | Scheme terms, eligibility source, expiry |
+| SAL-25 | P | No plan for visits, hospitality, events and customer news | N12, `retention-expansion` | Plan per segment; hospitality follows company policy |
+| SAL-29 | M | Printed material and samples are not tracked | N14 | Stock, version and owner |
+
+## Marketing
+
+| ID | State | Gap | Item and place | Check in 1.4 |
+|---|---|---|---|---|
+| 142, MKT-16 | P | No trade show procedure or event goals | N7, EVENT_PLAN | Goal set before booking; result against it |
+| 143, MKT-08 | P, M | Creator briefs, agreements and disclosure are not kept | N10, PARTNER_PROGRAMME | Signed agreement and disclosure checked on the live post |
+| 146, MKT-07 | M | No award applications, or register of awards and press quotes | N6 | Register with proof, permitted use and expiry |
+| 151, 152, CX-12 | P, M | Forums and chat communities have no moderator or rules | N8, `channel-community` | Named moderator, rules, reply time and escalation |
+| 155 | P | No procedure for creative concepts | N16, CAMPAIGN_BRIEF | At least two concepts judged against the brief |
+| 159, MKT-06 | P, M | Projects do not become case studies | N9, CASE_STUDY | Consent, evidence for each figure, review date |
+| 164 | P | No fast approval for posts on current issues | N6 | Named approver and time limit; no answer means no post |
+| 165, DES-14 | M, P | No media pack | N6 | Version, owner and half-yearly review |
+| 166 | P | No loyalty programme design | N12, `retention-expansion` | Cost and liability agreed with Finance |
+| 172, 188 | M | No procedure for print and merchandise | N14 | Proof approved, quantity reason, superseded stock removed |
+| 174, 175, MKT-14 | M | No PR route or goals | N6 | Goal, spokesperson and approval for each release |
+| 177 | M | Speaking slots are not sought or tracked | N6 | Log with audience, topic and outcome |
+| 178 | P | App store listings are not covered by the search route | N16, `website-search` | Listing version, claims and result |
+| 180 | P | No stakeholder map | N6 | Owner and last contact per group |
+| MKT-01 | M | Award and certification marks are not cleared again after a rebrand | N6, BRAND_BOOK | Permission date per mark |
+| MKT-02 | P | No rebrand rollout order, channel list or customer notice | N15, BRAND_BOOK | Every place the brand appears, with done date |
+| MKT-04 | P | Few templates for people who do not design | N15, BRAND_BOOK | Templates listed with owner and revision |
+| MKT-09 | P | Marketing to investors and crowdfunding is not considered | N16, with Finance and Legal | Legal's clearance before any wording is used |
+| MKT-13, MKT-19 | M, P | Brand image and sentiment are not watched | N6 | Sources, cadence and threshold for action |
+| MKT-15 | M | No crisis communications plan | N6 | Roles, holding statement, yearly rehearsal date |
+| MKT-17 | M | No register of social and brand accounts | N5 | Owner, recovery route and vault reference; never the credential |
+| MKT-20 | P | Analytics set-up and report recipients are not documented | N16, MEASUREMENT | Set-up note and recipient list |
+| MKT-23 | P | Marketing goals are not shared inside the company | N16, CAMPAIGN_BRIEF | Where goals and ideas are posted |
+| MKT-24 | P | No procedure for negative reactions | N6; recipe `public-review-monitoring-and-reply` | Reply, escalate or leave, with reason |
+
+## Closed elsewhere
+
+Journeys and their approval, interface design, design standards, design research, user testing, prototypes, design feedback and design tools (scope rows 147, 154, 161, 163, 170, 171, 173, 176 and 183 to 186) are proposed in the Product management candidate's design cookbook, not in GTM.
+
+## Decisions the owner must make before 1.4
+
+| Decision | Waits for it |
+|---|---|
+| Discount band, who approves above it, and what counts as fair value in return | N1 |
+| Grounds for declining a prospect | N3 |
+| Who may speak for the company, and who approves in a crisis | N6 |
+| Event and hospitality budget and limits | N7, N12 |
+| Whether paid creators and endorsements are used at all | N10, N11 |

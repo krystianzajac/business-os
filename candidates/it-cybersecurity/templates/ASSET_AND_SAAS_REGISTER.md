@@ -1,6 +1,6 @@
 # Asset and SaaS register
 
-Executes route IT01 (asset, software and SaaS inventory). Feeds IT05 baselines and [CYBER_ESSENTIALS_READINESS.md](CYBER_ESSENTIALS_READINESS.md), IT06 runtime monitoring, IT09 supplier review ([SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md](SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md)), IT10 classification and the scope of [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md).
+Executes route IT01 (asset, software and SaaS inventory). Feeds IT05 baselines and [CYBER_ESSENTIALS_READINESS.md](CYBER_ESSENTIALS_READINESS.md), IT06 runtime monitoring, IT09 supplier review ([SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md](SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md)), IT10 classification, the standards in [OFFICE_AND_ENDPOINT_BASELINE.md](OFFICE_AND_ENDPOINT_BASELINE.md), the systems in [SYSTEM_ASSURANCE_AND_IT_PLAN.md](SYSTEM_ASSURANCE_AND_IT_PLAN.md) and the scope of [QUARTERLY_ACCESS_REVIEW.md](QUARTERLY_ACCESS_REVIEW.md).
 
 ## Purpose
 
@@ -67,7 +67,7 @@ Do not use it:
 | K | Isolation profile proven (agent runtimes only) | P0, P1, P2 or none, with test reference; exact words for partial isolation |
 | L | Multi-factor authentication enforced | Read back; "unknown" until read back |
 | M | Protection status | For repositories: required review, required checks, no force push, restricted workflow permissions, environment protection; read-back date |
-| N | Patch or support status | Supported until date; auto-update on or off |
+| N | Patch or support status | Supported until date; auto-update on or off; for devices, warranty or service contract end |
 | O | Backup and last successful restore | Pointer to [BACKUP_RESTORE_TEST_RECORD.md](BACKUP_RESTORE_TEST_RECORD.md) entry; "not backed up" is allowed and visible |
 | P | Recovery objective | From security owner; blank is a gap |
 | Q | Supplier review | Pointer to questionnaire; date; approved data classes |
@@ -79,6 +79,7 @@ Do not use it:
 | W | Purpose and criticality tier | Why the business uses it; tier one where loss stops revenue, safety or legal duties. Reviews and restore tests run in tier order |
 | X | Retention, licence and continuity terms | Pointers only: retention schedule entry; licence or dependency obligations (Legal's IP and licence register ID); provider exit and continuity answers (questionnaire section 5) |
 | Y | Next review due | Set by tier; past due is an exception |
+| Z | Insurance (devices) | Policy or schedule reference in Finance's insurance register, or "not insured" with who decided and when; "unknown" is a gap |
 
 ### 3. Exceptions
 
@@ -92,6 +93,7 @@ Typical exceptions: no owner, shadow IT, unsupported software, no multi-factor a
 | Check | Result |
 |---|---|
 | Every finance subscription line maps to a row | |
+| Every insured device is on the insurer's schedule, and every device on the schedule has a row | |
 | Every identity provider app maps to a row | |
 | Every agent identity in the issuer log maps to exactly one runtime row | |
 | Every runtime row has an identity of its own (no human or shared account) | |

@@ -16,7 +16,7 @@
       "id": "coding",
       "type": "playbook",
       "version": "6.12.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "playbooks",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -42,7 +42,7 @@
       "id": "gtm",
       "type": "playbook",
       "version": "1.3.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -89,7 +89,7 @@
     {
       "id": "blueprint-contract",
       "type": "contract",
-      "version": "0.1.0-rc.1",
+      "version": "0.1.0-rc.2",
       "status": "draft",
       "repo": "playbooks",
       "path": "blueprint-contract",
@@ -123,7 +123,7 @@
     {
       "id": "agent-teams",
       "type": "recipe",
-      "version": "0.5.0-rc.1",
+      "version": "0.6.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/agent-teams",
@@ -159,7 +159,7 @@
     {
       "id": "durable-memory-and-resume",
       "type": "recipe",
-      "version": "0.2.0-rc.1",
+      "version": "0.3.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/durable-memory-and-resume",
@@ -171,7 +171,7 @@
     {
       "id": "register-recurring-responsibility",
       "type": "recipe",
-      "version": "0.1.0-rc.1",
+      "version": "0.2.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/register-recurring-responsibility",
@@ -255,7 +255,7 @@
     {
       "id": "brief-and-scope",
       "type": "recipe",
-      "version": "0.1.0-rc.1",
+      "version": "0.2.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/brief-and-scope",
@@ -313,6 +313,78 @@
       ]
     },
     {
+      "id": "cold-email-send-watch-and-resume",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/cold-email-send-watch-and-resume",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "drafter-reviewer-owner-loop",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/drafter-reviewer-owner-loop",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "render-brand-graphics-from-html",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/render-brand-graphics-from-html",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "edit-cms-draft-safely",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/edit-cms-draft-safely",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "choose-follow-up-route",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/choose-follow-up-route",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "contained-agent-team",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/contained-agent-team",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "customer-experience",
       "type": "playbook",
       "version": "1.0.0-rc.1",
@@ -321,7 +393,7 @@
       "path": "candidates/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "da0497617666ef3906077aad5e966d4f258508422880efd49db9b9518b7d1484",
+      "manifest_sha256": "c450b6d429251da4884fcf5ee43056a18171dc2b0646070e12aea5c1751a3f4c",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -340,7 +412,7 @@
       "path": "candidates/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "335a4111d8a86eccb87602a3b7060074baf4d26e689001e8d9d7427d229d7061",
+      "manifest_sha256": "d0d6902d630cbdc2c7d08e6b2f95e0d5d71649eeb13d62493b2b83db601539b3",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -359,10 +431,12 @@
       "path": "candidates/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "db0238249213e2f04f98bb826a147357e78b44426cc8c887515697e3f0b35efc",
+      "manifest_sha256": "0b8a1e49f59bf66481581449c3c875b1b4a912905142474ca81f8f71e40705a5",
       "requires": [],
       "recipes": [
+        "ai-opportunity-review",
         "label-financial-figures",
+        "register-recurring-responsibility",
         "verify-contact-and-pipeline-history"
       ],
       "common_contract": {
@@ -382,7 +456,7 @@
       "path": "candidates/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "2e5206d25610e7229286eced5958d938ff24aec96b673036ce499943ef1d95ae",
+      "manifest_sha256": "a259cf7b681e39eef8745135598edb50367f5d8eb6bc6dde3373666339f6370d",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -405,8 +479,11 @@
       "path": "candidates/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0b74b827955dc599b3efa24e0297092c40d7deae3c1d9857d7f33440cc61e360",
+      "manifest_sha256": "6706ca527a6e2ee29d58bd91a5b95b769b327177a0052be477a0d17a09ee9670",
       "requires": [],
+      "recipes": [
+        "trade-secret-capture"
+      ],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
         "revision": "2026-11-30",
@@ -424,7 +501,7 @@
       "path": "candidates/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "9e63b9cc256552ecbcad369b896b2fdca37096e5b09469af7d9d1bbddf061a64",
+      "manifest_sha256": "6e2fa619d52eb81ce73e161af96d876b863a89916720bfce943b5222f50fe5c3",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -443,7 +520,7 @@
       "path": "candidates/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "09ea6d0240df51a354d5ab70699bccf69b4e74036be1873d41c69bf0a50fb06f",
+      "manifest_sha256": "fad504036784305e55a4675edd82edbb18e43b817144b59b048281a371ef540f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -462,7 +539,7 @@
       "path": "candidates/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "01612135017059b7292cc8a98eaddd4165a5b807a9d40d0e82ba793b0e3ee144",
+      "manifest_sha256": "f027ea6182313207bc6e79e86c5b964cbd25aeac2cbcab05ea30f850974911d9",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -481,7 +558,7 @@
       "path": "candidates/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "682cc736e6078df89d33609fcc5f009a49058f4fa39972453fc2899724dd7b31",
+      "manifest_sha256": "b2142c3f338d5cf3c8631112acbf9ac40a29c9739e651057bd51aee704453e90",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -501,6 +578,18 @@
       "entry": "README.md",
       "requires": [
         "coding"
+      ]
+    },
+    {
+      "id": "gtm-1.4-candidate",
+      "type": "playbook",
+      "version": "1.4.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "candidates/gtm-1.4",
+      "entry": "README.md",
+      "requires": [
+        "gtm"
       ]
     }
   ],

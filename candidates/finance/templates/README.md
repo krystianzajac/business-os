@@ -18,6 +18,13 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Customers are paying late | [Credit control and dunning](CREDIT_CONTROL_AND_DUNNING.md) | Aged debtors, CX case status, contact policy | R02; bookkeeper-ap-ar |
 | Prepare the VAT return | [VAT return (UK)](VAT_RETURN_PREPARATION_UK.md) | Locked period, VAT reports, adviser, HMRC dates | R06; tax-payroll-liaison |
 | Get ready for investor diligence | [Investor data room index](INVESTOR_DATA_ROOM_INDEX.md) | Board mandate, Legal owner | R10; fundraising-specialist |
+| What are our rules on expenses, travel, cards, gifts or leaving? | [Everyday finance policy pack](FINANCE_POLICY_PACK.md) | Existing rules, owner decisions, Legal and tax advice | R13; Lead, owner decides |
+| Who can reach our money, what do banks cost us, are we insured? | [Banking, treasury and insurance register](BANKING_TREASURY_AND_INSURANCE_REGISTER.md) | Provider user lists, statements, policies | R04, R05; treasury-fpa |
+| Set up the books, or run the quarterly and yearly finance controls | [Finance set-up and control calendar](FINANCE_SETUP_AND_CONTROL_CALENDAR.md) | Signed accounts, accounting policies, owners | R01, R07, R09; controller |
+| A customer wants credit terms, or a key partner needs checking | [Customer account and due diligence record](CUSTOMER_ACCOUNT_AND_DUE_DILIGENCE.md) | Application, official registers, authority matrix | R02, R03; bookkeeper-ap-ar |
+| Should we apply for this grant? Prepare the R&D tax claim | [Grant and R&D tax relief record](GRANT_AND_TAX_RELIEF_RECORD.md) | Official call text, time records, adviser | R11; Lead |
+| Issue shares, grant options, hold the shareholder meeting | [Equity and shareholder record](EQUITY_AND_SHAREHOLDER_RECORD.md) | Register, plan rules, approvals, tax advice | R14; Lead with Legal |
+| We have, or plan, an entity or employee in another country | [Second-country entity calendar](SECOND_ENTITY_CALENDAR.md) | Local adviser's written duties list | R12; tax-payroll-liaison |
 
 ## Minimum reading
 
@@ -51,8 +58,15 @@ Every template has the same sections: purpose; when to use (and when not); input
 | [VAT return preparation (UK)](VAT_RETURN_PREPARATION_UK.md) | R06 | Box tie-out and adviser pack; submission evidence | Locked period, VAT reports, adviser |
 | [Spend request and supplier set-up](SPEND_REQUEST_AND_SUPPLIER_SETUP.md) | R03 (with R04, R08) | Approved, reserved commitment; verified supplier | Budget, authority matrix, official registers |
 | [Investor data room index](INVESTOR_DATA_ROOM_INDEX.md) (optional) | R10 | Controlled diligence index and access register | All of the above, Legal |
+| [Everyday finance policy pack](FINANCE_POLICY_PACK.md) | R13 | Approved rules, acceptance record, gift and card registers | Owner decisions, Legal, People |
+| [Banking, treasury and insurance register](BANKING_TREASURY_AND_INSURANCE_REGISTER.md) | R04, R05 | Accounts, access, deposit protection, currency cost and cover in one place | Bank and provider portals, insurers |
+| [Finance set-up and control calendar](FINANCE_SETUP_AND_CONTROL_CALENDAR.md) | R01, R06, R07, R09, R12 | Checked ledger set-up; controls with owner, date and evidence | Controller, external accountant |
+| [Customer account and due diligence record](CUSTOMER_ACCOUNT_AND_DUE_DILIGENCE.md) | R02, R03 | Checked customer, recorded terms, query log | Official registers, authority matrix |
+| [Grant and R&D tax relief record](GRANT_AND_TAX_RELIEF_RECORD.md) | R11 | Go or no-go, application, claims and evidence | Ledger, time records, qualified adviser |
+| [Equity and shareholder record](EQUITY_AND_SHAREHOLDER_RECORD.md) | R14 | Completed events; register and cap table agree | Legal registers, qualified adviser |
+| [Second-country entity calendar](SECOND_ENTITY_CALENDAR.md) | R12 | Confirmed duties, filings and receipts | Local adviser, payroll provider |
 
-Suggested order for a new business: spend request and supplier set-up, payment run, month-end close, 13-week cash flow, management accounts, credit control, VAT, budget, unit economics, then the data room if fundraising is mandated.
+Suggested order for a new business: spend request and supplier set-up, payment run, month-end close, 13-week cash flow, management accounts, credit control, VAT, budget, unit economics, then the data room if fundraising is mandated. Run the ledger set-up first where there are no books yet; add the banking register, finance policies and customer checks in the first month, and the other new records when their trigger occurs.
 
 ## The worked example company (fictional)
 

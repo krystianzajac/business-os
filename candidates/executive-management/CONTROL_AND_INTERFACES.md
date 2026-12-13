@@ -7,8 +7,8 @@ The Executive Lead has read access to authoritative records it needs (minimum ne
 |---|---|---|
 | Analysis, drafts, packs, sweeps | SHADOW | authorised read access |
 | In-tolerance re-ordering, WIP enforcement, next-owner assignment | SHADOW -> CONTROLLED_AUTONOMOUS | qualified board write scope, tolerances, read-back, stop |
-| Agent role swap, identical permissions | SHADOW -> CONTROLLED_AUTONOMOUS | E06 criteria record, IT provisioning and revocation drill |
-| Strategy, displacement beyond mandate, budget envelope, risk acceptance, external reports, delegation, human roles | HUMAN_EXECUTED decision | decision-ready pack, DA challenge, authenticated owner answer |
+| Agent role swap, role not accountable, identical permissions | SHADOW -> CONTROLLED_AUTONOMOUS | E06 criteria record, IT provisioning and revocation drill |
+| Strategy, displacement beyond mandate, budget envelope, risk acceptance, external reports, delegation, human roles, accountable roles | HUMAN_EXECUTED decision | decision-ready pack, DA challenge, authenticated owner answer |
 | Overriding protected controls, concealment, self-authorisation | PROHIBITED | never |
 
 ## Decision and authority record

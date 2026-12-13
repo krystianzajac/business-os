@@ -146,6 +146,22 @@
       "cap": null,
       "evidence_ref": null,
       "expiry": null
+    },
+    "R13": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R14": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
     }
   },
   "one_signer_route": {

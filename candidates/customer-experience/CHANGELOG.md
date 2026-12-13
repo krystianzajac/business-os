@@ -2,6 +2,9 @@
 
 Ready to package, 13 December 2026: the manifest is now MANIFEST.sha256, in the same format as the other departments; MANIFEST.json is removed. The package check also passes in an unpacked release ZIP, where the licence files sit beside the package and the folder name has spaces. No rule, route or control changed.
 
+Weekly retro section added, 13 December 2026: MASTER_PLAYBOOK.md names this function's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved; their links and pin follow then. No route, gate, authority, template or check changed. Still a candidate.
+
+Gaps filled from two private gap analyses, 13 December 2026. New routes R10 (service management, quality and launch readiness) and R11 (customer terms, renewals and claims). Four new templates: support channel set-up and review, service quality and reporting, launch and release readiness, customer terms and changes. The customer health score gains a loyalty proposal to GTM. R8 links the public review recipe. Two inert routes in PROFILE.template.json, synthetic cases M56 to M60, acceptance cases A33 to A35 (not run); the package check now expects eleven routes. Handovers matched with Legal, Finance and Product: Legal keeps the one terms register, the person named in the authority matrix decides trade accounts, and the release owner is the person who records go or no-go in Product's launch readiness record. Owner choices are template fields, not policy. No existing rule, authority or gate was weakened. Still a candidate.
 
 Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 

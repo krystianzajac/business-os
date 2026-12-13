@@ -149,7 +149,7 @@ class Versions(unittest.TestCase):
     # Item 6: the recipe revision row names exactly one version.
     def test_a_second_revision_in_the_recipe_row_is_refused(self):
         f = self.tmp / "recipes/brief-and-scope/RECIPE.md"
-        f.write_text(f.read_text(encoding="utf-8").replace("v0.1.0-rc.1, candidate |", "v0.1.0-rc.1, candidate (also v0.2.0-rc.2) |"), encoding="utf-8")
+        f.write_text(f.read_text(encoding="utf-8").replace("v0.2.0-rc.1, candidate |", "v0.2.0-rc.1, candidate (also v0.3.0-rc.2) |"), encoding="utf-8")
         self.refused("the revision row must name exactly one version")
 
     # Item 5: evidence files, and versions named only in the body, need a matching declaration.

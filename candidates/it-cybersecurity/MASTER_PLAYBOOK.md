@@ -1,7 +1,7 @@
 # Master playbook v1.0.0-rc.1 (candidate)
 
 ## Mission and scope
-Organisation-wide digital infrastructure and security for any industry or size: assets and software, identity and access for people and agents, secrets, endpoints, SaaS and cloud, networks, patching and vulnerabilities, logging and agent observability, backup and continuity, cyber incidents, supplier and model-provider security, data classification and retention, access-controlled knowledge search, and the agent runtime (scheduler, watchdog, failover, cost).
+Organisation-wide digital infrastructure and security for any industry or size: assets and software, identity and access for people and agents, secrets, endpoints, SaaS and cloud, networks, patching and vulnerabilities, logging and agent observability, backup and continuity, cyber incidents, supplier and model-provider security, data classification and retention, access-controlled knowledge search, the agent runtime (scheduler, watchdog, failover, cost), office and endpoint standards, the internal service desk, tools help and security awareness, and system assurance with a yearly IT plan.
 
 Complements Coding: Coding owns project-level delivery gates, code review and release; IT owns the organisation baseline those gates rely on (identities, repository protection settings, CI runner trust, secret custody). IT never duplicates a delivery gate.
 
@@ -41,10 +41,11 @@ GOALS (examples, fictional): every agent runtime on its own attributable identit
 |---|---|
 | Identity event (joiner, mover, leaver, agent onboard or retire) | IT02 or IT03 within owner SLA; leaver and agent retirement revocation verified by actual denial |
 | Credential expiry window | Renew at same scope only; anything else is an I3 request |
-| Daily | Alert triage, failed backups, missed loops, watchdog health, cost against cap, new critical advisories |
+| Daily | Service desk requests, alert triage, failed backups, missed loops, watchdog health, cost against cap, new critical advisories |
 | Weekly | Patch ring progress, vulnerability ageing, open exceptions, drift against last approved access baseline, decision queue |
-| Monthly | Access review sample, supplier and SaaS changes, repository and CI protection sweep, cost review |
-| Quarterly | Restore drill, revocation drill, incident tabletop, recovery objective review, canary negative tests |
+| Monthly | Access review sample, supplier and SaaS changes, repository and CI protection sweep, cost review, network and admin rights check, licence check, service desk repeats |
+| Quarterly | Restore drill, revocation drill, incident tabletop, recovery objective review, canary negative tests, office and endpoint baseline, system assurance for tier one, one awareness topic |
+| Yearly | Penetration test with retest, bug bounty decision, device refresh plan, one-year IT plan for the budget calendar |
 
 ## Balanced scorecard (baseline first)
 | Measure | Definition and guardrail |

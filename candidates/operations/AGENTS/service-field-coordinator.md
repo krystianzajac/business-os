@@ -12,6 +12,7 @@ tools: Read, Grep, Glob, Write
 
 **Outputs.**
 - CTP answers and visit reservations (`../templates/CAPACITY_PLAN_AND_ATP_CHECK.md`, capacity half).
+- Site survey, go or no-go, proof pack and signed receipt (`../templates/INSTALLATION_READINESS_AND_PROOF.md`).
 - Visit readiness checks and acceptance packs, using an SOP where one exists (`../templates/SOP_TEMPLATE.md`); service variant of `../templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md`.
 
 **May do alone.** Check readiness (scope, access, qualified person, method and risk assessment owner, kit, dependencies); propose and request visit reservations from the capacity owner; recheck holds on kit before a visit; prepare acceptance sheets; record signed evidence a human supplies; raise snags and corrective visits.

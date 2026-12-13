@@ -4,6 +4,17 @@
 
 check-package.js also passes in an unpacked release ZIP, where the licence files sit beside the package. Any other extra file is still refused. No rule, route or control changed.
 
+## Review round 1 fix, 13 December 2026
+
+An audit action that its new owner has not accepted stays open with Quality. RECORDS.md already said so; scenario A32 and the functional audit pack now say the same. No route, gate or authority changes.
+
+## Handover alignment, 13 December 2026
+
+Handover rows for Hardware and firmware and for CAPA or audit action owners; a CAPA action is assigned only when its owner accepts it; one technical file and certificate list per product. No route, gate or authority changes.
+
+## Gap fill, 13 December 2026
+
+Three templates: functional audit pack, product compliance and certification file, information security management readiness. R09 and R10 gain short sections and links; START_HERE.md, templates/README.md and VALIDATION.md (A31 to A34) follow. No route added. No rule, gate, authority or policy model case changed. Standards are cited by name; no text is reproduced. Still a candidate.
 
 ## Version written in full, 9 December 2026
 

@@ -1,0 +1,12 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "InstanceBinding",
+  "metadata": {"name": "example-ltd-checked-actions-test", "description": "INVENTED example. Test mode: writes reach the test connector and nothing else."},
+  "spec": {
+    "blueprintRef": "checked-actions-test@sha256:9ba256d98f14eb179bd8723dea83c4df6bb109ad14e8b20e1482a13a40ffd5b2",
+    "company": "example-ltd-test",
+    "identityRef": "identity://example-ltd/checked-actions-test/instance-0001",
+    "secretRefs": [],
+    "mode": "test"
+  }
+}

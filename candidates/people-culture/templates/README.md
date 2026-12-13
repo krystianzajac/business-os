@@ -17,6 +17,10 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Someone is leaving, or an agent is moving off a role | [Offboarding checklist](OFFBOARDING_CHECKLIST.md) | Leaver or role change record, grant list from IT | R04; manager with IT |
 | Prepare a one-to-one or a performance review | [One-to-one and performance review](ONE_TO_ONE_AND_PERFORMANCE_REVIEW.md) | Agreed objectives, evidence the person can see | R06; manager |
 | What happens if this person or agent is unavailable? | [Skills and succession matrix](SKILLS_AND_SUCCESSION_MATRIX.md) | Role register, reserved authorities, agreed levels | R10; people owner |
+| Plan recognition, events, culture, surveys or the retention review | [Team experience programme](TEAM_EXPERIENCE_PROGRAMME.md) | Values, opt-ins, budget, minimum group size | R11; people owner |
+| Write or change a company policy, or collect acceptance | [Company policy pack](COMPANY_POLICY_PACK.md) | Policy owner's decisions, adviser check | R09; policy owner |
+| Benchmark pay, run the pay review, track what we promised | [Pay, benefits and promises review](PAY_AND_PROMISES_REVIEW.md) | Levels, dated market sources, budget | R08; people owner with Finance |
+| Plan training, the product knowledge pack or mentoring | [Training and product knowledge plan](TRAINING_AND_KNOWLEDGE_PLAN.md) | Role cards, content owners | R05; people owner |
 | Bring in a freelancer or contractor | [Contractor engagement checklist](CONTRACTOR_ENGAGEMENT_CHECKLIST.md) | Statement of work, Finance reservation, adviser's view | R08; engaging manager and people owner |
 | How much of our time do the agents take? | [Management overhead log](MANAGEMENT_OVERHEAD_LOG.md) | Agent role list with budgets, humans' own weekly entries | R03; role owner |
 
@@ -39,8 +43,12 @@ Across every template, agents prepare and humans decide. Agents never decide hir
 | [Skills and succession matrix](SKILLS_AND_SUCCESSION_MATRIX.md) | R10 (R01, R05) | Capability coverage, single points of knowledge or authority, named backups | Role register; role cards |
 | [Contractor engagement checklist (UK)](CONTRACTOR_ENGAGEMENT_CHECKLIST.md) | R08 (R01, R04) | Engagement record with status considerations, adviser sign-off, access and exit | Approved budget; scope of work |
 | [Management overhead log](MANAGEMENT_OVERHEAD_LOG.md) | R03 (R01; ADR-032) | Human minutes per agent role per week, per accepted outcome | Decision queue; task board |
+| [Team experience programme](TEAM_EXPERIENCE_PROGRAMME.md) | R11 | Yearly plan, recognition and events routine, retention review, people measures | Values, opt-ins, budget |
+| [Company policy pack](COMPANY_POLICY_PACK.md) | R09 | Policy register, one-page policies, acceptance record | Policy owners, adviser |
+| [Pay, benefits and promises review](PAY_AND_PROMISES_REVIEW.md) | R08 | Benchmark, review pack, promise register | Role cards, market sources, Finance |
+| [Training and product knowledge plan](TRAINING_AND_KNOWLEDGE_PLAN.md) | R05 (R04) | Required training list, product pack, mentoring, effect check | Content owners, skills matrix |
 
-Suggested order at installation: role card (start the role register from existing roles), skills and succession matrix (find single points of failure early), offboarding checklist (stale access is an incident), onboarding plan, management overhead log, agent qualification record, then hiring, one-to-one and contractor templates on their triggers.
+Suggested order at installation: role card (start the role register from existing roles), skills and succession matrix (find single points of failure early), offboarding checklist (stale access is an incident), onboarding plan, management overhead log, agent qualification record, then the company policy pack and the training plan; hiring, one-to-one, contractor, pay and team experience templates on their triggers.
 
 ## Interfaces with other functions
 

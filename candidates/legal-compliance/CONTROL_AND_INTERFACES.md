@@ -31,8 +31,10 @@ Classification: PUBLIC, INTERNAL, CONFIDENTIAL, RESTRICTED, PRIVILEGED (configur
 | IT and Security | reporting and disclosure determinations with the security owner, vendor terms verdicts, legal holds | incident facts and evidence, vendor list, retention tooling | IT owns containment, identity and runtime |
 | CX | essential-notice eligibility, rights advice, liability-safe wording review | complaints alleging breach, rights requests, case pointers | CX owns contact policy by default (C-3), case and message |
 | GTM | claims and promotion review, contract templates, consent advice | proposed claims, campaigns, deal terms | GTM owns marketing consent within the contact policy |
-| Ops and Quality | supplier contract terms, regulatory reporting determination (XFI-02) | supplier commitments, holds, incident facts | Quality owns holds; Ops owns custody |
+| Ops and Quality | supplier contract terms, regulatory reporting determination (XFI-02) | supplier commitments, holds, incident facts, health and safety incidents that may need reporting | Quality owns holds; Ops owns custody |
 | Product and Engineering | licence and ownership review, publication gate, dependency licence advice | release and publication requests, dependency lists | Engineering owns releases; publication needs L05 |
+| Hardware and firmware | standards interpretation, certification route, who may sign, notification duties | technical file, change impact, markets | a qualified person signs; shipment to a market waits for the answer |
+| Research and development | the business owner's decision (protect, keep secret, publish or nothing) with every deadline, rights in shared work | invention disclosure, partner work, markets and materials | nothing is shown outside before the decision |
 | PM | legal dependencies and review capacity | board items needing Legal | PM coordinates; scarce reviewer capacity counts (XFI-04) |
 
 One accountable owner per matter or work package (XFI-07). Handoffs use the common §4 record; acknowledgement is not acceptance or authority. Standalone deployment: if no Legal agent exists, the human legal owner holds the registers and deadline duty; N/A only when genuinely irrelevant.

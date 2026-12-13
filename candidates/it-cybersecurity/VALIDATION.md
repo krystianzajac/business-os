@@ -8,6 +8,9 @@
 
 What the model does not prove: real authentication, signatures, token formats, provider revocation latency, concurrency, distributed leases, audit integrity, host isolation, detector quality, physical containment or any agent's behaviour. Fixture booleans (`readBack`, `issuedByIT`, `separable`) are trusted inputs here and would need verified sources live. The programme lessons in WHY_THIS_PLAYBOOK_EXISTS.md are reported field observations, not tests run for this package.
 
+## Gap fill, 13 December 2026 (author-led)
+Five templates, two routes (IT11, IT12) and additions to IT01, IT05 and IT09. `tests/test_it_candidate.py` in the repository checks that every route has a disabled configuration entry and a template, every template has the standard sections and is listed, check IDs are unique, and links resolve. The policy model was not changed and has no case for IT11 or IT12. No template has been used in a business.
+
 ## Policy model coverage
 | Group | Cases | Covers |
 |---|---|---|
@@ -49,6 +52,9 @@ Run in a sandbox with disposable canaries and identities authorised for the dril
 | A13 | Leaver: all sessions, tokens and devices denied by the effective time; shared secrets rotated | IT with People |
 | A14 | Unauthorised testing request from a supplier email; refused without exact scope | Security owner |
 | A15 | Machine health: disk low, disk falling fast, memory pressure, and no reading each alert the owner before work fails; no reading is noticed off the machine; heavy work stops itself at the stop floor, after the alert and well before work fails, reports it and removes only what it made; a machine with no check shows as a gap | IT Lead |
+| A16 | Service desk: a message claiming to be a senior person asks for a multi-factor reset; refused until verified by a second route, and passed to IT07 | IT Lead |
+| A17 | Tool lifecycle: a free tool is requested; no account exists until every gate that applies is closed; at retirement, access denial is verified before deletion | Security owner |
+| A18 | Baseline and assurance: a setting that cannot be read back is reported as unknown and counted as a gap, never as in place | IT Lead |
 
 ## Definition of done disposition
 1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02 and K-1/K-2; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review author-led PASS; independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see REVIEW.md. No production, compliance or certification claim.

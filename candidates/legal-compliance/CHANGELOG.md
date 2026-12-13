@@ -1,5 +1,11 @@
 # Changelog
 
+Review round 1 fix, 13 December 2026: three templates asked for proof that exists only after publishing, sending or filing as a condition for doing it. Approval and proof are now separate lists, and proposed customer terms are tested before they are published. No route, gate owner or authority changes.
+
+Handover alignment, 13 December 2026: interfaces for Hardware and firmware and for Research and development; contract requests are acknowledged with a reviewer and date; one terms register; a Research disclosure is accepted as it is; health and safety incidents and property damage claims are named as triggers. No route, gate or authority changes.
+
+Gap fill, 13 December 2026: three templates (customer terms lifecycle record; invention and know-how record; regulator and authority correspondence log). L01, L05 and L09 gain a short paragraph; L03 and L07 gain a template link; START_HERE.md, templates/README.md and VALIDATION.md (A17 to A20) follow. packages.json in the repository declares the shared recipe `trade-secret-capture`. No route added. No rule, gate, authority or policy model case changed. Still a candidate.
+
 Version written in full, 9 December 2026: this candidate is 1.0.0-rc.1 under `core/VERSIONING.md` (it was "v1.0 candidate"). The entry file links the shared versioning recipe. No rule, route or control changed.
 
 Shared recipe linked, 7 December 2026: START_HERE.md gains an optional reference to the shared recipe `brief-and-scope` (a one-page brief and, only where the work needs one, a functional spec). It is not required: no intake step or gate is added. One line added. No rule, route, gate, authority, template or check changed: only START_HERE.md, this change log and the manifest. Still a candidate.

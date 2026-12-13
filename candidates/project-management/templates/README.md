@@ -16,6 +16,7 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | How is the project going this week? | [Weekly status report](WEEKLY_STATUS_REPORT.md) | Plan; RAID log; board; WIP rules | Monitor/unblock |
 | We need to change scope, dates or budget | [Change request](CHANGE_REQUEST.md) | Charter; plan; decision log | Change/rebaseline |
 | Record a project decision | [Project decision log](PROJECT_DECISION_LOG.md) | Executive decision log | All routes |
+| Deliver to a customer or with a partner: what do they see, who do we call, who pays? | [Customer delivery pack](CUSTOMER_DELIVERY_PACK.md) | Charter; plan; signed contract; Operations O08 records | Customer delivery |
 | The work is done: hand it over and close the project | [Closure and handover record](CLOSURE_AND_HANDOVER.md) | Charter; plan; RAID log; receiving owners | Accept/handover, Close/benefits |
 | What did we learn, and what will we change? | [Lessons learned record](LESSONS_LEARNED.md) | Closure record; incidents; status history | Close/benefits, Incident/recover |
 
@@ -42,10 +43,11 @@ Four lessons from programme evidence run through every template:
 | [Weekly status report](WEEKLY_STATUS_REPORT.md) | Monitor/unblock | Evidence-based RAG, waiting count, finished-but-unowned check, decisions needed | Plan; RAID; board; WIP rules |
 | [Change request](CHANGE_REQUEST.md) | Change/rebaseline | Frozen change, impact, decision, new baseline revision with original preserved | Charter; plan; decision log |
 | [Project decision log](PROJECT_DECISION_LOG.md) | All routes | Project-level decisions and pointers to Executive's register | Executive `DECISION_MEMO_AND_LOG.md` |
+| [Customer delivery pack](CUSTOMER_DELIVERY_PACK.md) | Customer delivery | Start gates, role-based views, measures, customer report, emergency tree, delivery people ready | Charter; plan; contract; Operations O08 records |
 | [Closure and handover record](CLOSURE_AND_HANDOVER.md) | Accept/handover, Close/benefits | Acceptance evidence, handover with next owner and due date or final, benefits window | Charter; plan; RAID; receiving owners |
 | [Lessons learned record](LESSONS_LEARNED.md) | Close/benefits, Incident/recover | One lesson, smallest fix, owner, measure | Closure; incidents; status history |
 
-Suggested order at installation: capacity and WIP board rules (they govern the existing board), project charter, plan and milestone tracker, dependency map, RAID log, then the weekly status report from the first week. Change request, decision log, closure and lessons are used on their triggers.
+Suggested order at installation: capacity and WIP board rules (they govern the existing board), project charter, plan and milestone tracker, dependency map, RAID log, then the weekly status report from the first week. Customer delivery pack, change request, decision log, closure and lessons are used on their triggers.
 
 ## Interfaces with Executive management
 

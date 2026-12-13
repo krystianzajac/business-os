@@ -48,8 +48,8 @@ class Handover(unittest.TestCase):
         (self.d / "config.json").write_text(json.dumps(config), encoding="utf-8")
         r = subprocess.run([sys.executable, "-I", "-B", str(TOOLS / "handover.py"), "--config", str(self.d / "config.json"), "--draft",
                             str(self.d / "draft.json"), "--out", str(self.d / "out"), "--item", "T-7", "--kind", kind or KINDS.get(content.split()[0], "urgent"), *(flags or SAFETY)], capture_output=True, text=True)
-        f = self.d / "out" / f"T-7.{draft['id']}.{draft['sha256'][:12]}.json"
-        return r, (json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None)
+        saved = sorted((self.d / "out").glob(f"*.{draft['id']}.{draft['sha256'][:12]}.*.json")) if r.returncode == 0 else []
+        return r, (json.loads(saved[-1].read_text(encoding="utf-8")) if saved else None)
 
     def refused(self, *a, **k):
         r, got = self.run_tool(*a, **k)
@@ -196,8 +196,48 @@ class Handover(unittest.TestCase):
         self.assertIn(got["text"], r.stdout)
         f = next((self.d / "out").glob("*.json"))
         before, self.n = f.read_bytes(), 0
-        again, _ = self.run_tool(WARNING, *SAFETY[:-1], "safety-owner")
-        self.assertEqual((again.returncode, f.read_bytes()), (1, before))
+        again, _ = self.run_tool(WARNING)
+        self.assertEqual((again.returncode, f.read_bytes(), len(list(f.parent.iterdir()))), (1, before, 1))
+        self.assertIn("already", again.stderr)
+
+    def test_one_more_person_can_get_a_warning_that_already_went_out(self):
+        """From a field test: a case about the owner came to light after the warning had gone to that owner."""
+        self.run_tool(WARNING, id="D-1")
+        r, got = self.run_tool(WARNING, "--to", "safety-owner", "business-owner", "--deputy", "safety-deputy", "--about", "nobody", id="D-1")
+        self.assertEqual((got["to"], got["already_had"], got["held_from"]), ([P + "business-owner"], [P + "safety-owner"], []))
+        self.assertIn(f"ALREADY HAS IT {P}safety-owner", r.stdout)
+        self.assertEqual(len(list((self.d / "out").iterdir())), 2)
+
+    def test_the_tool_still_checks_who_a_second_copy_is_about(self):
+        self.run_tool(WARNING, id="D-1")
+        _, got = self.run_tool(WARNING, "--to", "business-owner", "product-owner", "--deputy", "safety-deputy", "--about", "product-owner", id="D-1")
+        self.assertEqual((got["to"], got["held_from"]), ([P + "business-owner"], [P + "product-owner"]))
+        _, got = self.run_tool(WARNING, *SAFETY[:-1], "safety-owner", id="D-1")
+        self.assertEqual((got["to"], got["deputy"], got["already_had"]), ([P + "safety-deputy"], None, [P + "business-owner", P + "safety-owner"]))
+        self.assertEqual(got["held_from"], [], "they have it already, so nothing was held from them")
+
+    def test_a_deputy_who_has_it_is_not_named_again(self):
+        self.run_tool(WARNING, "--to", "safety-deputy", "--deputy", "business-owner", "--about", "nobody", id="D-1")
+        _, got = self.run_tool(WARNING, *SAFETY, id="D-1")
+        self.assertEqual((got["to"], got["deputy"]), ([P + "safety-owner"], None))
+
+    def test_only_a_warning_can_be_prepared_twice(self):
+        for content, kind, to in ((PRIVATE, "private", "outsider"), (REVIEW, "review", "nobody"), (WORK, "work", "nobody")):
+            with self.subTest(kind=kind):
+                flags = ("--about", to, *(() if kind == "private" else ("--private-notes", "1")))
+                self.assertEqual(self.run_tool(content, "--to", "business-owner", *flags, kind=kind, id="D-1")[0].returncode, 0)
+                again, _ = self.run_tool(content, "--to", "business-owner" if kind == "private" else "product-owner", *flags, kind=kind, id="D-1")
+                self.assertIn("already prepared", again.stderr)
+
+    def test_a_draft_does_not_change_its_kind(self):
+        self.run_tool(WORK, "--to", "business-owner", "--about", "nobody", "--private-notes", "0", kind="work", id="D-1")
+        r, _ = self.run_tool(WORK, kind="urgent", id="D-1")
+        self.assertIn("already prepared", r.stderr)
+
+    def test_the_record_shows_what_the_carrier_answered(self):
+        for said in (("unsure",), ("safety-owner",), ("nobody",), ("outsider", "product-owner")):
+            with self.subTest(said=said):
+                self.assertEqual(self.run_tool(WARNING, *SAFETY[:-1], *said)[1]["about_said"], list(said))
 
     def test_a_changed_draft_or_an_id_that_is_a_path_is_stopped(self):
         self.refused(WARNING, sha256="0" * 64)

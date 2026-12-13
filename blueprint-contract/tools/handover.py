@@ -13,7 +13,7 @@ it. The carrier names duties from the team sheet, and the people come from the c
              else, it is refused and its text is not shown: a person must then look at it at once
   --to       one or more duties; for a review also agent:<role>, the agent that wrote the checked draft
   --about    who the matter concerns: one or more of a duty, agent:<role> and `outsider` (somebody outside the company); or
-             `nobody`; or `unsure`, which counts as everyone in --to
+             `nobody`; or `unsure`, only if the draft does not show who it is about. It counts as everyone in --to
 
   urgent     A warning. It needs --deputy. If it is about the only person in --to, the deputy gets it. Only these lines travel:
              "Source:", "What it says:", "Not known:" and, optional, "What to do now:". With anything more, the person is alerted
@@ -26,7 +26,8 @@ A review and work need --private-notes: how many private notes the agents saved 
 an earlier item was about gets neither, whatever --about says, because the wording could give a hint. Whoever got the
 private note decides what that person may see.
 
-The exact text, its SHA-256, who gets it and who it was held from are saved once in --out. The tool creates that folder for
+Only a warning can be prepared again, for somebody who does not have it yet. Use it when a case about an owner comes to light
+later. The exact text, its SHA-256, who gets it, who it was held from and the carrier's own --about answer are saved in --out. The tool creates that folder for
 the carrier's account only, and refuses one that others may open. This is separate from any approval. Limits: the tool
 cannot tell whether the facts are true or confidential, who a draft is really about, or whether anyone read the message. It
 knows one person by one reference in the overlay. What a person hears another way, it cannot hold back. It needs macOS or
@@ -98,7 +99,7 @@ def private_folder(out: Path) -> None:
         stop("--out must be a folder that only the carrier's account can open; use a new one")
 
 
-def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
+def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
     content, name, kind = draft["content"], draft["id"], a.kind
     heads = f"{draft.get('title', '')}\n{content.lstrip().partition(chr(10))[0]}"
     if not re.fullmatch(r"D-[0-9]+", name) or not re.fullmatch(r"[A-Za-z0-9-]{1,80}", a.item):
@@ -106,6 +107,10 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
     if sha(content) != draft["sha256"]:
         stop("the draft does not match its SHA-256")
     check_kind(kind, heads, content)
+    same = [r for r in earlier if (r["draft"], r["draft_sha256"]) == (name, draft["sha256"])]
+    if same and {kind, *(r["kind"] for r in same)} != {"urgent"}:
+        stop("this draft was already prepared; its record is kept as it was")
+    had = {p for r in same for p in r["to"]}
     to = list(dict.fromkeys(who(config, d) for d in a.to))
     about = [] if a.about == ["nobody"] else to if a.about == ["unsure"] else [d if d == "outsider" else who(config, d) for d in a.about]
     deputy = who(config, a.deputy) if a.deputy else None
@@ -130,13 +135,16 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> dict:
             stop("--private-notes must match the private notes already prepared for this item; prepare those first")
         about = [*about, *(p for r in earlier for p in r["about"])]
     gets = [p for p in to if p not in about]
-    if deputy in about:
+    if deputy in about or deputy in had:
         deputy = None
     if kind == "urgent" and not gets and deputy:
         gets, deputy = [deputy], None
     if not gets:
         stop("everyone named is someone this is about; name another duty, such as the one that got the private note")
-    return {"kind": kind, "to": gets, "deputy": deputy, "about": about, "held_from": [p for p in to if p not in gets], "text": content}
+    if not set(gets) - had:
+        stop("everyone who may get this warning already has it; its record is kept as it was")
+    return {"kind": kind, "to": [p for p in gets if p not in had], "already_had": sorted(had), "deputy": deputy, "about": about,
+            "about_said": a.about, "held_from": [p for p in to if p in about and p not in had], "text": content}, len(same) + 1
 
 
 def main() -> int:
@@ -154,14 +162,14 @@ def main() -> int:
         private_folder(a.out)
         draft = json.loads(a.draft.read_text(encoding="utf-8"))
         earlier = [r for r in (json.loads(f.read_text(encoding="utf-8")) for f in a.out.glob("*.json")) if r["item"] == a.item]
-        got = prepare(draft, json.loads(a.config.read_text(encoding="utf-8")), a, earlier)
+        got, copy = prepare(draft, json.loads(a.config.read_text(encoding="utf-8")), a, earlier)
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         record = {"item": a.item, **got, "sha256": sha(got["text"]), "draft": draft["id"], "draft_sha256": draft["sha256"], "prepared_at": now}
-        path = a.out / f"{a.item}.{draft['id']}.{draft['sha256'][:12]}.json"
+        path = a.out / f"{a.item}.{draft['id']}.{draft['sha256'][:12]}.{copy}.json"
         with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
             json.dump(record, f, indent=1)
     except FileExistsError:
-        stop("this draft was already prepared; its record is kept as it was")
+        stop("another run prepared this draft at the same moment; run it again")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError) as e:
         stop(f"cannot use the files: {type(e).__name__}")
     print(f"TO {', '.join(got['to'])}")
@@ -169,6 +177,8 @@ def main() -> int:
         print(f"IF NOBODY CONFIRMS {got['deputy'] or 'there is no other person: stay with it until somebody confirms'}")
     if CANNOT_TRAVEL in got["text"]:
         print("A PERSON MUST now read the draft and give them only the safety facts they need")
+    if got["already_had"]:
+        print(f"ALREADY HAS IT {', '.join(got['already_had'])}")
     if got["held_from"]:
         print(f"HELD FROM {', '.join(got['held_from'])}: do not tell them that it was held")
     print(f"\n{got['text']}")

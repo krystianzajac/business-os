@@ -8,6 +8,8 @@ Template: KNOWN_LIMITS v1
 
 > Instruction: work people might expect here but will not find, and who should do it instead.
 
+Not for use on cases about the business's own people. The agents stop, and the business handles the matter under its own policy. [AGENTS/README.md](AGENTS/README.md) says how.
+
 [FILL: limits]
 
 ## What is not proven

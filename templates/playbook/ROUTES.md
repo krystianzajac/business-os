@@ -1,6 +1,6 @@
 # Routes
 
-Template: ROUTES v2
+Template: ROUTES v1
 
 ## Rules for every route
 

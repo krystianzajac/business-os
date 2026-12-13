@@ -1,6 +1,6 @@
 # [FILL: playbook name] v[FILL: version]
 
-Template: START_HERE v2
+Template: START_HERE v1
 
 > Instruction: keep the title as the first line, because the release check reads the version from it. Then say in two or three sentences: what this playbook is for, whether it is a candidate or a release, its licence, and that it grants no authority.
 

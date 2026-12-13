@@ -58,6 +58,19 @@ class Pages(unittest.TestCase):
                 self.assertTrue((ROOT / "playbooks" / "coding" / path).is_file(), path)
 
 
+class StartAndAlert(unittest.TestCase):
+    def test_every_way_to_start_work_gets_the_same_guard_and_the_same_test(self):
+        part = page("OPERATIONS_ADDITIONS.md").split("## Every tool that can start work")[1].split("\n## ")[0]
+        self.assertEqual(part.count("- [ ] "), 3)
+        for words in ("scheduler, task board", "the same guard on the same fields", "through each tool, and each refused it"):
+            self.assertIn(words, part)
+
+    def test_an_owner_alert_carries_no_chosen_text(self):
+        part = page("OPERATIONS_ADDITIONS.md").split("## Owner alerts use fixed wording")[1].split("\n## ")[0]
+        self.assertIn("only with counts, times and names from a fixed list", part)
+        self.assertIn("never through the alert sender", part)
+
+
 class Examples(unittest.TestCase):
     def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
         block = re.search(r"```sh\n(python3 -u.*?)```", page("OPERATIONS_ADDITIONS.md"), re.S).group(1)

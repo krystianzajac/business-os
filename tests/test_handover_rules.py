@@ -77,6 +77,14 @@ class HandoverRules(unittest.TestCase):
             self.assertIn('"relied on" or "not relied on"', told)
             self.assertRegex(told, r"conduct of the operator or the \w+ owner, save a separate draft in protected-findings")
 
+    def test_a_review_cannot_warn_the_person_it_concerns(self):
+        for text, steps in self.each():
+            carry = [r[3] for r in steps if "names a protected finding" in r[3]]
+            self.assertEqual(len(carry), 1)
+            self.assertIn("holds the review until the exception reviewer releases it", carry[0])
+            told = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", text, flags=re.M | re.S).group(1)
+            self.assertIn("cannot describe without pointing to the person you suspect", told)
+
 
 if __name__ == "__main__":
     unittest.main()

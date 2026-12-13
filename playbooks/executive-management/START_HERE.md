@@ -15,10 +15,10 @@ First session or resume: verify identity, current policy epoch and revocations, 
 3. Then only the route you need in ROUTES.md, and the template it names, on demand. Do not load every template.
 
 ## What is in this package
-- CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (charter, roles, cadence, scorecard); ROUTES.md (E01 to E10, each linking its templates); CONTROL_AND_INTERFACES.md (authority, decision record, conflicts, interfaces).
+- CORE_RULES.md (mandatory); MASTER_PLAYBOOK.md (charter, roles, cadence, scorecard); ROUTES.md (E01 to E11, each linking its templates); CONTROL_AND_INTERFACES.md (authority, decision record, conflicts, interfaces).
 - `AGENTS/`: installable role files for the Executive Lead, analyst, Devil's Advocate and verifier. Human owner and deputy are not agent roles; see the charter and deputy card.
 - `BOOTSTRAP/FIRST_HOUR.md`: ten setup questions with safe defaults, day-one minimum and the checks before any route leaves SHADOW.
-- `templates/`: governance charter, strategy one-pager, quarterly OKRs, operating rhythm, decision memo and log, corporate risk register, board and investor update, quarterly business review pack, owner-unavailability card and agent role assignment record, each with a fictional worked example (index in `templates/README.md`). Templates grant no authority.
+- `templates/`: governance charter, strategy one-pager, quarterly OKRs, operating rhythm, decision memo and log, corporate risk register, board and investor update, quarterly business review pack, owner-unavailability card, agent role assignment record, meetings and minutes, monthly function report, sustainability review and founder diary and brief, each with a fictional worked example (index in `templates/README.md`). Templates grant no authority.
 - CONFIG.example.json (private copy only, all routes disabled); DEPLOYMENT.md (bootstrap, security, recovery); WHY_THIS_PLAYBOOK_EXISTS.md; VALIDATION.md, policy_model.js and REVIEW.md (evidence); UPSTREAM.md (open architecture questions); CHANGELOG.md; MANIFEST.sha256 (excludes itself).
 
 From the package directory run `node policy_model.js` and `shasum -a 256 -c MANIFEST.sha256` (Linux: `sha256sum -c`). No credentials or network needed.

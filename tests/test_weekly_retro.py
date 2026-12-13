@@ -297,23 +297,26 @@ class Checker(unittest.TestCase):
             self.assertRefused("does not name the metric", self.change(FIRST, line, new))
 
     def test_this_weeks_figure_is_a_measurement_in_its_own_field(self):
-        for new in ("figures for week 47 are still being collected", "week 47", "47 figures still to come", "about 17 of 20", "85%", "17/20", "", "[a number]", "PASS 17"):
+        for new in ("figures for week 47 are still being collected", "week 47", "47 figures still to come", "about 17 of 20", "85%", "17/20", "", "[a number]", "PASS 17", "0.5 of 1", "17 of 20.5", "17.0 of 20"):
             with self.subTest(new):
                 self.assertRefused("is not a number, 'N of M'", self.change(FIRST, self.FIGURE, f"- This week's figure: {new}\n"))
         self.assertRefused("is not there exactly once", self.change(FIRST, self.FIGURE, ""))
         self.assertRefused("is not there exactly once", self.change(FIRST, self.FIGURE, self.FIGURE * 2))
         self.assertRefused("is not there exactly once", self.change(FIRST, self.FIGURE, "").replace("by the date first promised, out", "by the date first promised: 17 of 20, out"))
         self.assertRefused("out of 0", self.change(FIRST, "17 of 20", "0 of 0"))
-        self.assertRefused("more than the whole", self.change(FIRST, "17 of 20", "21 of 20"))
+        for new in ("21 of 20", "9007199254740993 of 9007199254740992", "1,021 of 1,020"):
+            self.assertRefused("more than the whole", self.change(FIRST, "17 of 20", new))
+        whole = self.change(FIRST, ", out of all orders first promised for that week", "")
+        self.assertEqual(check_retro.check(self.change(whole, "17 of 20", "2.5")), [], "a metric that is not a ratio may have a decimal")
         self.assertRefused("is 'N of M' when the metric says 'out of'", self.change(FIRST, "17 of 20", "17"))
         for new in ("0 of 20", "1,017 of 1,020", "17 of 20; three were one day late"):
             self.assertEqual(check_retro.check(self.change(FIRST, "17 of 20", new)), [], new)
 
     def test_no_figure_needs_a_status_and_a_reason(self):
-        for new in ("NO DATA:", "WITHHELD: n/a", "NO DATA: 47"):
+        for new in ("NO DATA:", "WITHHELD: n/a", "NO DATA: 47", "NO DATA: none", "WITHHELD: pending", "NO DATA: unknown", "WITHHELD: TBD", "NO DATA: [reason]"):
             self.assertRefused("gives no reason", self.change(FIRST, "17 of 20", new))
         self.assertRefused("is not a number, 'N of M'", self.change(FIRST, "17 of 20", "NO DATA"))
-        for new in ("NO DATA: no orders were due", "WITHHELD: below the minimum group size"):
+        for new in ("NO DATA: no orders were due", "WITHHELD: below the minimum group size", "WITHHELD: confidentiality", "NO DATA: shutdown"):
             self.assertEqual(check_retro.check(self.change(FIRST, "17 of 20", new)), [])
 
     def test_a_result_needs_a_number(self):

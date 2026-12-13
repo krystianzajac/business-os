@@ -34,8 +34,8 @@ OLD_ID = re.compile(r"(?<![\d-])\d{4}-\d{2}-\d{2}-\d+")
 GUARD = re.compile(r"(" + "|".join(GUARDS) + r"): (\S.*)$")
 ADOPTION = re.compile(r"(?:(QUARANTINED)|ADOPTED by ((?:human|agent):[a-z0-9][a-z0-9-]*) on (\d{4}-\d{2}-\d{2})), from (\S.*)$")
 LOCAL = re.compile(r"local\b", re.I)
-NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
-FIGURE = re.compile(rf"(?P<n>{NUMBER})(?: of (?P<of>{NUMBER}))?(?:; \S.*)?|(?:NO DATA|WITHHELD):(?P<why>.*)")
+WHOLE = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
+FIGURE = re.compile(rf"(?:(?P<n>{WHOLE}) of (?P<of>{WHOLE})|{WHOLE}(?:\.[0-9]+)?)(?:; \S.*)?|(?:NO DATA|WITHHELD):(?P<why>.*)")
 RESULT = re.compile(r"(held|didn't hold|unproven): (\S.*)$")
 
 
@@ -64,10 +64,10 @@ def check_metric(text: str) -> list[str]:
         return ["'- This week's figure:' is not there exactly once"]
     m = FIGURE.fullmatch(figure[0].strip())
     if not m:
-        return ["'This week's figure' is not a number, 'N of M', or NO DATA: or WITHHELD: with a reason"]
+        return ["'This week's figure' is not a number, 'N of M' in whole numbers, or NO DATA: or WITHHELD: with a reason"]
     if m["why"] is not None:
-        return [] if not blank(m["why"]) and len(re.findall(r"[A-Za-z]{2,}", m["why"])) >= 2 else ["'This week's figure' gives no reason"]
-    n, of = (float(x.replace(",", "")) if x else None for x in (m["n"], m["of"]))
+        return [] if not blank(m["why"]) and re.search(r"[A-Za-z]{3,}", m["why"]) else ["'This week's figure' gives no reason"]
+    n, of = (int(x.replace(",", "")) if x else None for x in (m["n"], m["of"]))
     if of == 0:
         return ["'This week's figure' is out of 0; write NO DATA: and the reason"]
     if of is not None and n > of:

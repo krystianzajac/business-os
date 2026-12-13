@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "operations",
-        "revision": "681daf9b3fcb4dbb8ba30c744e689ea3df7b0671"
+        "revision": "ce5a65a9ea2d778e624c9519dbf633ef3028317d"
       }
     ],
     "roles": [

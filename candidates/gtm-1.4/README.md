@@ -10,6 +10,7 @@ Use the released templates first: [playbooks/gtm/TEMPLATES](../../playbooks/gtm/
 |---|---|
 | [SALES_METHODS.md](SALES_METHODS.md) | Quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events, loyalty |
 | [MARKETING_METHODS.md](MARKETING_METHODS.md) | Press, reputation and crisis, communities, case studies, creators, brand accounts and rollout, print, concepts and reporting |
+| [REVIEW_AND_APPROVALS.md](REVIEW_AND_APPROVALS.md) | Claims word for word, one approval per gate, reviews of the rendered result, and a script that checks the hand-off |
 | [GAPS-NEXT.md](GAPS-NEXT.md) | What GTM is still missing, where v1.4 should put it and how it would be checked |
 
-`tests/test_gtm_next_methods.py` checks that each method has steps, a record and a check, and that the gap list and the methods agree. It does not prove that a method works.
+`tests/test_gtm_next_methods.py` checks that each method has steps, a record and a check, and that the gap list and the methods agree. It does not prove that a method works. `tests/test_gtm_next_handoff.py` breaks one rule at a time and checks that the script refuses it.

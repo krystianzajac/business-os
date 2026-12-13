@@ -134,6 +134,8 @@ Journeys and their approval, interface design, design standards, design research
 
 Lessons from adopters, restated in general terms. Same rules as above: this is a work list, and nothing here changes a release. The example beside each item is its first acceptance test; it must fail against today's text and pass after the change. No item may weaken a stricter local control.
 
+**Drafted so far:** FF-GTM-01, 03, 04 and 05 in [REVIEW_AND_APPROVALS.md](REVIEW_AND_APPROVALS.md), each with its acceptance test.
+
 | ID | What 1.4 adds | Place | Check in 1.4 |
 |---|---|---|---|
 | FF-GTM-01 | Claims match the approved register's wording, qualifier included, and the hand-off names the register revision. An automatic comparison runs before any review | SECURITY/CLAIMS_AND_BRAND, CORE_RULES rule 5 | A paraphrased claim fails until the register itself changes |

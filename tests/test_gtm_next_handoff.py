@@ -1,0 +1,173 @@
+"""The GTM 1.4 hand-off check: each case is one way a review or an approval was skipped, and must be refused.
+
+Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_handoff.py'
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FOLDER = ROOT / "candidates" / "gtm-1.4"
+SCRIPT = FOLDER / "scripts" / "check_handoff.py"
+CLAIM = "Invoices go out the same day, for jobs closed before 5 pm."
+DRAFT = "Less paperwork for small teams.\n" + CLAIM + " Book a call to see it.\n"
+SHA = hashlib.sha256(DRAFT.encode()).hexdigest()
+OLD = "0" * 64
+REGISTER = {"revision": "r12", "claims": [
+    {"id": "C1", "status": "APPROVED", "wording": CLAIM, "qualifier": "for jobs closed before 5 pm", "expires": "2099-01-01", "surfaces": []},
+    {"id": "C2", "status": "APPROVED_WITH_LIMITS", "wording": "Set up in one day.", "qualifier": "", "expires": "2099-01-01", "surfaces": ["web page"]},
+]}
+HANDOFF = {
+    "author": "writer", "surface": "email", "artifact_sha256": SHA, "register_revision": "r12",
+    "claims": [{"id": "C1", "sentence": CLAIM}],
+    "renders": [{"form": "email preview, phone width", "artifact_sha256": SHA, "seen_by": "challenger"}],
+    "reviews": [
+        {"kind": "checks", "by": "check_handoff", "artifact_sha256": SHA, "verdict": "PASS", "conditions": []},
+        {"kind": "challenge", "by": "challenger", "artifact_sha256": SHA, "verdict": "PASS", "conditions": []},
+    ],
+    "request": {"gates": ["publish"]},
+    "approvals": [{"gate": "publish", "by": "owner", "artifact_sha256": SHA}],
+}
+
+
+class Handoff(unittest.TestCase):
+    def run_it(self, step, handoff=HANDOFF, register=REGISTER, draft=DRAFT):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for name, body in (("h.json", json.dumps(handoff)), ("r.json", json.dumps(register)), ("d.txt", draft)):
+                p = Path(d) / name
+                p.write_bytes(body.encode())
+                paths.append(str(p))
+            r = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), step, *paths], capture_output=True, text=True, timeout=30)
+        return r.returncode, r.stdout + r.stderr
+
+    def changed(self, **fields):
+        return {**copy.deepcopy(HANDOFF), **fields}
+
+    def refused(self, why, step, **inputs):
+        code, out = self.run_it(step, **inputs)
+        self.assertEqual(code, 1, out)
+        self.assertIn(why, out)
+
+    def with_draft(self, draft, sentence):
+        sha = hashlib.sha256(draft.encode()).hexdigest()
+        text = json.dumps(HANDOFF).replace(SHA, sha)
+        return {"draft": draft, "handoff": {**json.loads(text), "claims": [{"id": "C1", "sentence": sentence}]}}
+
+    def test_a_complete_hand_off_passes_each_step(self):
+        for step in ("challenge", "approver", "publish"):
+            self.assertEqual(self.run_it(step)[0], 0, step)
+
+    # A1
+    def test_a_paraphrase_fails_until_the_register_changes(self):
+        new = "Invoices are sent the same day, for jobs closed before 5 pm."
+        inputs = self.with_draft(DRAFT.replace(CLAIM, new), new)
+        self.refused("not the approved wording", "challenge", **inputs)
+        register = copy.deepcopy(REGISTER)
+        register["claims"][0]["wording"] = new
+        self.assertEqual(self.run_it("challenge", register=register, **inputs)[0], 0)
+
+    def test_a_moved_qualifier_or_added_words_fail(self):
+        for new in ("Invoices go out the same day. This is for jobs closed before 5 pm.", "It is certain that " + CLAIM):
+            self.refused("not the approved wording", "challenge", **self.with_draft(DRAFT.replace(CLAIM, new), new))
+        hidden = self.with_draft(DRAFT.replace(CLAIM, "Nobody says: " + CLAIM), CLAIM)
+        self.refused("not a whole sentence of the draft", "challenge", **hidden)
+
+    def test_a_register_entry_that_leaves_its_qualifier_out_fails(self):
+        register = copy.deepcopy(REGISTER)
+        register["claims"][0]["qualifier"] = "in the UK"
+        self.refused("qualifier is not in its wording", "challenge", register=register)
+
+    def test_the_register_revision_is_recorded_and_current(self):
+        for revision in ("", "r11"):
+            self.refused("register revision", "challenge", handoff=self.changed(register_revision=revision))
+
+    def test_only_a_live_claim_on_an_allowed_surface_is_used(self):
+        for field, value, why in (("status", "PROPOSED", "status"), ("status", "BLOCKED", "status"), ("expires", "2020-01-01", "expired")):
+            register = copy.deepcopy(REGISTER)
+            register["claims"][0][field] = value
+            self.refused(why, "challenge", register=register)
+        limited = self.with_draft("Set up in one day.\n", "Set up in one day.")
+        limited["handoff"]["claims"][0]["id"] = "C2"
+        self.refused("surface", "challenge", **limited)
+        limited["handoff"]["surface"] = "web page"
+        self.assertEqual(self.run_it("challenge", **limited)[0], 0)
+        self.refused("not in the register", "challenge", handoff=self.changed(claims=[{"id": "C9", "sentence": CLAIM}]))
+
+    # A2
+    def test_a_request_names_exactly_one_gate(self):
+        for gates in ([], ["publish", "send_or_spend"], ["everything"]):
+            self.refused("exactly one gate", "approver", handoff=self.changed(request={"gates": gates}))
+
+    def test_one_yes_never_carries_over(self):
+        self.refused("no approval for send_or_spend", "send_or_spend")
+        wording = self.changed(approvals=[{"gate": "wording", "by": "owner", "artifact_sha256": SHA}])
+        self.refused("no approval for publish", "publish", handoff=wording)
+
+    def test_an_approval_is_for_this_version_and_not_by_its_author(self):
+        for gap in ({"artifact_sha256": OLD}, {"by": "writer"}, {"by": "challenger"}, {"by": ""}):
+            self.refused("no approval for publish", "publish",
+                         handoff=self.changed(approvals=[{**HANDOFF["approvals"][0], **gap}]))
+
+    # A3
+    def test_a_review_of_the_source_alone_is_incomplete(self):
+        self.refused("no render", "challenge", handoff=self.changed(renders=[]))
+        old = [{**HANDOFF["renders"][0], "artifact_sha256": OLD}]
+        self.refused("no render", "challenge", handoff=self.changed(renders=old))
+        mine = [{**HANDOFF["renders"][0], "seen_by": "writer"}]
+        self.refused("challenger did not open a render", "approver", handoff=self.changed(renders=mine))
+
+    # A4
+    def test_the_challenge_is_neither_skipped_nor_first(self):
+        checks, challenge = HANDOFF["reviews"]
+        self.refused("no independent challenge", "approver", handoff=self.changed(reviews=[checks]))
+        self.refused("before the checks passed", "approver", handoff=self.changed(reviews=[challenge, checks]))
+        self.refused("before the checks passed", "approver", handoff=self.changed(reviews=[{**checks, "verdict": "FAIL"}, challenge]))
+        self.refused("no independent challenge", "approver", handoff=self.changed(reviews=[checks, {**challenge, "by": "writer"}]))
+        self.refused("another version", "publish", handoff=self.changed(
+            reviews=[{**r, "artifact_sha256": OLD} for r in HANDOFF["reviews"]]))
+
+    # A5
+    def test_a_conditional_pass_is_a_fail_until_its_reviewer_confirms_each_condition(self):
+        def reviews(**confirmed):
+            old = [{**r, "artifact_sha256": OLD} for r in copy.deepcopy(HANDOFF["reviews"])]
+            old[1].update(verdict="PASS_WITH_CONDITIONS", conditions=[{"text": "Fix the crop", "confirmed_by": "", "confirmed_sha256": "", **confirmed}])
+            return old
+        done = {"confirmed_by": "challenger", "confirmed_sha256": SHA}
+        self.assertEqual(self.run_it("publish", handoff=self.changed(reviews=reviews(**done)))[0], 0)
+        for gap in ({}, {**done, "confirmed_by": "writer"}, {**done, "confirmed_sha256": OLD}):
+            self.refused("condition not confirmed", "publish", handoff=self.changed(reviews=reviews(**gap)))
+        none = reviews()
+        none[1]["conditions"] = []
+        self.refused("lists no condition", "publish", handoff=self.changed(reviews=none))
+
+    def test_the_latest_challenge_counts(self):
+        failed = {**HANDOFF["reviews"][1], "verdict": "FAIL"}
+        self.refused("the latest challenge is FAIL", "publish", handoff=self.changed(reviews=HANDOFF["reviews"] + [failed]))
+
+    def test_a_changed_draft_or_an_unusable_file_never_passes(self):
+        self.refused("draft is not the version", "publish", draft=DRAFT + "One more line.\n")
+        for broken in ([], {}, self.changed(claims="none"), self.changed(reviews=[None]), {**HANDOFF, "note": "x"}):
+            code, out = self.run_it("publish", handoff=broken)
+            self.assertEqual(code, 2, out)
+            self.assertNotIn("Traceback", out)
+        self.assertEqual(self.run_it("everything")[0], 2)
+
+
+class Page(unittest.TestCase):
+    def test_the_page_states_the_limits_and_links_the_shared_rules(self):
+        text = (FOLDER / "REVIEW_AND_APPROVALS.md").read_text(encoding="utf-8")
+        for needed in ("core/STOPS_AND_GATES.md", "check_handoff.py", "It grants no authority.", "PASS_WITH_CONDITIONS",
+                       "cannot see a claim that the author did not list", "does not prove who"):
+            self.assertIn(needed, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

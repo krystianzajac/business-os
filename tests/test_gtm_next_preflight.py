@@ -20,7 +20,22 @@ REACH = {"explains": "not reached", "stop_test": "No reply from 100 verified buy
 VALUE = {"explains": "not valued", "stop_test": "No order after 10 conversations", "smallest_activity": 10, "counts": "conversations", "review": "2030-04-01"}
 TODAY = datetime.date.today()
 COSTS = [{"cost": c, "amount": a, "source": "closed month"} for c, a in (("goods or service", 9000), ("delivery", 2000), ("payment fees", 600), ("returns", 400))]
+ago = lambda n: (TODAY - datetime.timedelta(days=n)).isoformat()
+LIMITS = [{"control": c, "limit": l, "now": n} for c, l, n in (
+    ("new prospects per day", "20", "20"), ("messages in the batch", "200", "140"), ("touches per prospect", "3", "3"), ("days between touches", "5", "5"),
+    ("bounce percent", "3", "2.9"), ("spam report percent", "0.1", "0.09"), ("complaints", "1", "0"))]
+DEAL = {"deal": "Example Ltd", "stage_days": "18", "usual_days": "9", "last_contact": ago(14), "next_step": TODAY.isoformat(), "moved": "1", "people": "2", "reported": []}
+EVENT = {"event": "booking", "arrived": 12, "matched": 9, "reported": 9, "test_sent_on": ago(3), "test_found": True, "test_removed": True}
+CAMPAIGN = {"campaign": "spring", "tracking_proven": True, "page_works": True, "frozen": False, "results": 20, "days": 7, "moved_percent": 30,
+            "cause_known": False, "result": "test", "changes": 1, "raises_spend": False}
 PLANS = {
+    "outbound_send": {"spf": True, "dkim": True, "dmarc": True, "sender_matches": True, "opt_out_works": True, "reply_reaches_person": True, "tested_on": ago(1),
+                      "last_change": ago(1), "limits_confirmed_by": "owner", "limits": LIMITS,
+                      "replies": [{"type": t, "person": "Dana"} for t in ("interested", "not now", "wrong person", "complaint", "data rights")],
+                      "companies": [{"company": "Example Ltd", "sender": "Dana", "sequence": "A"}, {"company": "Sample Ltd", "sender": "Sam", "sequence": "B"}]},
+    "deal_watch": {"limits_confirmed_by": "owner", "times_usual": 2, "contact_days": 14, "close_moves": 2, "contacts": 2, "deals": [DEAL]},
+    "tracking": {"last_change": ago(3), "events": [EVENT]},
+    "paid_weekly": {"limits_confirmed_by": "owner", "fewest_results": 20, "fewest_days": 7, "big_move_percent": 30, "campaigns": [CAMPAIGN]},
     "claim": {"text": "Every user sees the report.", "absolute_words_checked": [{"word": "every", "plans": ["all"], "settings": ["all"], "holds": True}]},
     "outbound_test": {"explanations": [REACH, VALUE], "commitment": "order"},
     "paid": {"spend": 100, "condition": "10 paying customers", "condition_met": True, "freeze_limit_days": "7"},
@@ -60,6 +75,69 @@ class Preflight(unittest.TestCase):
     def test_a_complete_plan_passes(self):
         for kind in PLANS:
             self.passes(kind)
+
+    def test_nothing_is_sent_before_the_domain_passed_a_real_test(self):
+        for field in ("spf", "dkim", "dmarc", "sender_matches", "opt_out_works", "reply_reaches_person"):
+            self.refused("did not pass in a real test message", "outbound_send", **{field: False})
+        for when in ("", ago(2), ago(-1)):
+            self.refused("no test since the last change", "outbound_send", tested_on=when)
+        self.refused("no test since the last change", "outbound_send", last_change="")
+
+    def test_outbound_limits_are_confirmed_and_stop_the_batch(self):
+        def limits(control, **change):
+            return [{**r, **change} if r["control"] == control else r for r in LIMITS]
+        self.refused("has not confirmed the limits", "outbound_send", limits_confirmed_by=" ")
+        for control, now in (("bounce percent", "3"), ("spam report percent", "0.1"), ("complaints", "1")):
+            self.refused(control + " reached its limit", "outbound_send", limits=limits(control, now=now))
+        for control, now in (("new prospects per day", "21"), ("messages in the batch", "201"), ("touches per prospect", "4"), ("days between touches", "4")):
+            self.refused(control + " is outside its limit", "outbound_send", limits=limits(control, now=now))
+        for row in LIMITS:
+            self.refused(row["control"] + ": the limit or the present figure is missing", "outbound_send", limits=[r for r in LIMITS if r != row])
+            self.refused(row["control"] + ": the limit or", "outbound_send", limits=limits(row["control"], limit=""))
+
+    def test_every_reply_has_a_person_and_every_company_one_sender(self):
+        replies = PLANS["outbound_send"]["replies"]
+        for row in replies:
+            self.refused("answer this reply: " + row["type"], "outbound_send", replies=[r for r in replies if r != row])
+            self.refused("answer this reply: " + row["type"], "outbound_send", replies=[{**r, "person": ""} if r == row else r for r in replies])
+        self.refused("one sender and one sequence", "outbound_send", companies=[{"company": "Example Ltd", "sender": " ", "sequence": "A"}])
+        for change in ({"sender": "Sam"}, {"sequence": "B"}, {"sender": ""}):
+            first = {"company": "Example Ltd", "sender": "Dana", "sequence": "A"}
+            self.refused("one sender and one sequence", "outbound_send", companies=[first, {**first, "company": "example ltd ", **change}])
+
+    def test_the_deal_report_shows_what_fired_and_nothing_else(self):
+        def deals(**change):
+            return {"deals": [{**DEAL, **change}]}
+        for name, change in (("stage", {"stage_days": "19"}), ("contact", {"last_contact": ago(15)}), ("next step", {"next_step": ago(1)}), ("next step", {"next_step": ""}),
+                             ("close date", {"moved": "2"}), ("one contact", {"people": "1"})):
+            self.refused("fired and is not in the report: " + name, "deal_watch", **deals(**change))
+            self.passes("deal_watch", **deals(**change, reported=[name]))
+            self.refused("did not fire: " + name, "deal_watch", **deals(reported=[name]))
+        for field in ("stage_days", "usual_days", "last_contact", "moved", "people"):
+            self.refused("not in the report: unknown: " + field, "deal_watch", **deals(**{field: ""}))      # unknown is never fine
+        self.refused("has not confirmed", "deal_watch", limits_confirmed_by="")
+
+    def test_an_event_that_fired_is_not_a_result(self):
+        for change in ({"reported": 12}, {"matched": 13, "reported": 13}):
+            self.refused("report only what matches", "tracking", events=[{**EVENT, **change}])
+        for change in ({"test_found": False}, {"test_sent_on": ago(4)}, {"test_sent_on": ""}):
+            self.refused("no marked test came through", "tracking", events=[{**EVENT, **change}])
+        self.refused("still in the figures", "tracking", events=[{**EVENT, "test_removed": False}])
+
+    def test_the_weekly_paid_check_takes_the_first_result_that_fits(self):
+        def one(**change):
+            return {"campaigns": [{**CAMPAIGN, **change}]}
+        for right, change in (("fix", {"tracking_proven": False}), ("fix", {"page_works": False}), ("fix", {"tracking_proven": False, "frozen": True}),
+                              ("hold", {"frozen": True}), ("hold", {"results": 19}), ("hold", {"days": 6}), ("hold", {"results": 19, "moved_percent": 31}),
+                              ("investigate", {"moved_percent": 31})):
+            self.refused("the result is %s, not test" % right, "paid_weekly", **one(**change))
+            self.passes("paid_weekly", **one(**change, result=right, changes=0))
+        self.passes("paid_weekly", **one(moved_percent=31, cause_known=True))
+        self.passes("paid_weekly", **one(page_works=False, result="fix", changes=2))      # a repair may take more than one change
+        self.refused("test means one change", "paid_weekly", **one(changes=2))
+        self.refused("hold means no change", "paid_weekly", **one(frozen=True, result="hold"))
+        self.refused("never raises spending", "paid_weekly", **one(raises_spend=True))
+        self.refused("has not confirmed", "paid_weekly", limits_confirmed_by="")
 
     def test_an_agent_without_approval_only_reads_a_money_screen(self):
         for action in ("create", "edit", "activate"):

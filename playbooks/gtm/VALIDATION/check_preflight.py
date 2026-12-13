@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks one plan before its route starts: check_preflight.py KIND PLAN.json
 
-KIND is claim, outbound_test, prospects, paid, ad_brake, money_screen, published, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
+KIND is claim, outbound_send, outbound_test, prospects, deal_watch, tracking, paid, paid_weekly, ad_brake, money_screen, published, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
 Exit 0: nothing found. 1: refused, one line for each reason. 2: an input is not usable, which is never a pass.
 It only reads, it approves nothing, and every other check in this playbook still applies.
 """
@@ -14,7 +14,19 @@ from fractions import Fraction
 ABSOLUTE = re.compile(r'\b(every|everyone|always|never|all|any|only|none)\b', re.I)
 LONGEST_SECONDS = 60
 COSTS = ('goods or service', 'delivery', 'payment fees', 'returns')
+CAPS = ('new prospects per day', 'messages in the batch', 'touches per prospect')
+STOPS = ('bounce percent', 'spam report percent', 'complaints')
+REPLIES = ('interested', 'not now', 'wrong person', 'complaint', 'data rights')
 FIELDS = {
+    'outbound_send': {'spf': bool, 'dkim': bool, 'dmarc': bool, 'sender_matches': bool, 'opt_out_works': bool, 'reply_reaches_person': bool, 'tested_on': str,
+                      'last_change': str, 'limits_confirmed_by': str, 'limits': [{'control': str, 'limit': str, 'now': str}],
+                      'replies': [{'type': str, 'person': str}], 'companies': [{'company': str, 'sender': str, 'sequence': str}]},
+    'deal_watch': {'limits_confirmed_by': str, 'times_usual': int, 'contact_days': int, 'close_moves': int, 'contacts': int,
+                   'deals': [{'deal': str, 'stage_days': str, 'usual_days': str, 'last_contact': str, 'next_step': str, 'moved': str, 'people': str, 'reported': list}]},
+    'tracking': {'last_change': str, 'events': [{'event': str, 'arrived': int, 'matched': int, 'reported': int, 'test_sent_on': str, 'test_found': bool, 'test_removed': bool}]},
+    'paid_weekly': {'limits_confirmed_by': str, 'fewest_results': int, 'fewest_days': int, 'big_move_percent': int,
+                    'campaigns': [{'campaign': str, 'tracking_proven': bool, 'page_works': bool, 'frozen': bool, 'results': int, 'days': int, 'moved_percent': int,
+                                   'cause_known': bool, 'result': str, 'changes': int, 'raises_spend': bool}]},
     'claim': {'text': str, 'absolute_words_checked': [{'word': str, 'plans': list, 'settings': list, 'holds': bool}]},
     'outbound_test': {'explanations': [{'explains': str, 'stop_test': str, 'smallest_activity': int, 'counts': str, 'review': str}], 'commitment': str},
     'paid': {'spend': int, 'condition': str, 'condition_met': bool, 'freeze_limit_days': str},
@@ -69,6 +81,96 @@ def claim(p):
             yield '%r: name the plans and settings it was checked against' % word
         elif not row['holds']:
             yield '%r does not hold everywhere: limit the claim or rewrite it' % word
+
+
+def number(text):
+    return Fraction(text) if re.fullmatch(r'\d{1,6}(\.\d{1,4})?', text) else None
+
+
+def tested_since(test, change):
+    """A test counts only if it came on or after the last change, and not in the future."""
+    test, change = date(test), date(change)
+    return None not in (test, change) and change <= test <= datetime.date.today()
+
+
+def outbound_send(p):
+    for field, what in (('spf', 'SPF'), ('dkim', 'DKIM'), ('dmarc', 'DMARC'), ('sender_matches', 'the visible sender'), ('opt_out_works', 'the opt-out'),
+                        ('reply_reaches_person', 'a reply to a person')):
+        if not p[field]:
+            yield '%s did not pass in a real test message' % what
+    if not tested_since(p['tested_on'], p['last_change']):
+        yield 'test the sending domain again: there is no test since the last change'
+    if not p['limits_confirmed_by'].strip():
+        yield 'the owner has not confirmed the limits'
+    rows = {r['control']: (number(r['limit']), number(r['now'])) for r in p['limits']}
+    for control in (*CAPS, 'days between touches', *STOPS):
+        limit, now = rows.get(control, (None, None))
+        if limit is None or now is None:
+            yield '%s: the limit or the present figure is missing' % control
+        elif control in STOPS and now >= limit:
+            yield '%s reached its limit: stop, and a person decides on the restart' % control
+        elif control in CAPS and now > limit or control == 'days between touches' and now < limit:
+            yield '%s is outside its limit' % control
+    people = {r['type']: r['person'].strip() for r in p['replies']}
+    for kind in REPLIES:
+        if not people.get(kind):
+            yield 'nobody is named to answer this reply: %s' % kind
+    seen = {}
+    for c in p['companies']:
+        who = (c['sender'].strip().lower(), c['sequence'].strip().lower())
+        if not all(who) or seen.setdefault(c['company'].strip().lower(), who) != who:
+            yield '%s: one sender and one sequence at a time' % c['company']
+
+
+def deal_watch(p):
+    if not p['limits_confirmed_by'].strip():
+        yield 'the owner has not confirmed the limits'
+    today = datetime.date.today()
+    for d in p['deals']:
+        days_in, usual, moved, people = (number(d[f]) for f in ('stage_days', 'usual_days', 'moved', 'people'))
+        contact, step = date(d['last_contact']), date(d['next_step'])
+        fired = {'unknown: ' + name for name, value in (('stage_days', days_in), ('usual_days', usual), ('last_contact', contact), ('moved', moved), ('people', people)) if value is None}
+        fired |= {name for name, yes in (
+            ('stage', None not in (days_in, usual) and days_in > usual * p['times_usual']),
+            ('contact', contact is not None and (today - contact).days > p['contact_days']),
+            ('next step', step is None or step < today),
+            ('close date', moved is not None and moved >= p['close_moves']),
+            ('one contact', people is not None and people < p['contacts'])) if yes}
+        said = {str(s) for s in d['reported']}
+        for name in sorted(fired - said):
+            yield '%s: this fired and is not in the report: %s' % (d['deal'], name)
+        for name in sorted(said - fired):
+            yield '%s: this is in the report and did not fire: %s' % (d['deal'], name)
+
+
+def tracking(p):
+    for e in p['events']:
+        if e['reported'] != e['matched'] or e['matched'] > e['arrived']:
+            yield '%s: report only what matches the business\'s own record' % e['event']
+        if not e['test_found'] or not tested_since(e['test_sent_on'], p['last_change']):
+            yield '%s: no marked test came through since the last change' % e['event']
+        if not e['test_removed']:
+            yield '%s: the test is still in the figures' % e['event']
+
+
+def paid_weekly(p):
+    if not p['limits_confirmed_by'].strip():
+        yield 'the owner has not confirmed the limits'
+    for c in p['campaigns']:
+        if not c['tracking_proven'] or not c['page_works']:
+            right = 'fix'
+        elif c['frozen'] or c['results'] < p['fewest_results'] or c['days'] < p['fewest_days']:
+            right = 'hold'
+        elif c['moved_percent'] > p['big_move_percent'] and not c['cause_known']:
+            right = 'investigate'
+        else:
+            right = 'test'
+        if c['result'] != right:
+            yield '%s: the result is %s, not %s' % (c['campaign'], right, c['result'])
+        if c['changes'] != (right == 'test') and right != 'fix':
+            yield '%s: %s means %s' % (c['campaign'], right, 'one change' if right == 'test' else 'no change')
+        if c['raises_spend']:
+            yield '%s: this check never raises spending; only the advertising brake lets an increase be proposed' % c['campaign']
 
 
 def outbound_test(p):
@@ -218,7 +320,7 @@ def video(p):
         yield 'this version holds changes nobody asked for: %d' % p['unexplained_changes']
 
 
-CHECKS = {'claim': claim, 'outbound_test': outbound_test, 'paid': paid, 'ad_brake': ad_brake, 'money_screen': money_screen,
+CHECKS = {'claim': claim, 'outbound_send': outbound_send, 'deal_watch': deal_watch, 'tracking': tracking, 'paid_weekly': paid_weekly, 'outbound_test': outbound_test, 'paid': paid, 'ad_brake': ad_brake, 'money_screen': money_screen,
           'published': published, 'prospects': prospects, 'replace_copy': replace_copy,
           'public_action': public_action, 'comments': comments, 'video': video}
 

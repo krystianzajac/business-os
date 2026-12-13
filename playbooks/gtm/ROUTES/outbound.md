@@ -11,7 +11,7 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Research and deduplicate eligible list; sample per segment; review claims and personalised facts; validate batch manifest and template rules; recheck current consent/eligibility, suppression, actor and frequency before each send; respect rate limits; log actual message ID; stop on bounce/complaint/anomaly thresholds; process replies and opt-outs; no cross-channel evasion.
 
-Before this route acts, run the preflight check `outbound_test` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+Before this route acts, run the preflight checks `outbound_send`, `prospects` and `outbound_test` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
 **Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone is new or was contacted; [cold-email-send-watch-and-resume](../../../recipes/cold-email-send-watch-and-resume/RECIPE.md) for cold business email. Its numbers are examples; the approved limits apply. Drafts only: prepare and show, and stop before any effect.
 

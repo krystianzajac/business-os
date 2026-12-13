@@ -11,7 +11,7 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Use research and real product assets; prepare on staging; validate accessibility, mobile, performance, forms, checkout if relevant, links, canonical/redirects, structured data, consent and tracking. Review before release; preserve rollback; verify public page and event. No fake citations or manipulative search tactics.
 
-Say no to every extra the publish screen offers, such as emailing subscribers or sharing elsewhere: each needs its own approval. Later, as a separate step, open the public address signed out and confirm that the right version is there. Run `published` before closing the task.
+Say no to every extra the publish screen offers, such as emailing subscribers or sharing elsewhere: each needs its own approval. Later, as a separate step, open the public address signed out and confirm that the right version is there. Run `published` before closing the task. After a change to a form or tag, run `tracking` too: an event that fired is not a result.
 
 Before this route acts, run the preflight check `replace_copy` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 

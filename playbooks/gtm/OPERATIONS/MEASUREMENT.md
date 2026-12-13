@@ -50,6 +50,29 @@ The total of 4.40 looks healthy. The last 1,000 brought only 2.00 and lost 200, 
 
 Run the check `ad_brake` in [ROUTE_ADDITIONS.md](ROUTE_ADDITIONS.md). It does this arithmetic and freezes in the same cases.
 
+## Tracking proof
+
+A result passes three states. Count only the third.
+
+1. **Fired:** the page or app tried to send the event.
+2. **Arrived:** the measuring tool received it.
+3. **Matched:** it belongs to a real order, booking or enquiry in the business's own record. This is the number you report.
+
+Before launch, and again after every change to the site, form or tag: send one marked test through as a customer would, without real personal data, find it at the other end, and take it out of the figures. Run `tracking` in [ROUTE_ADDITIONS.md](ROUTE_ADDITIONS.md).
+
+## Weekly check of paid accounts
+
+Each campaign gets one result. The first row that fits wins. The cost ceiling and stop rules come before this table: above them, pause and report.
+
+| Result | When | What may happen |
+|---|---|---|
+| **Fix** | Tracking is not proven, or the landing page does not work | Repair it. Judge nothing until it is proven again |
+| **Hold** | The advertising brake froze spending, or there is too little data: fewer than 20 matched results or 7 days | Change nothing |
+| **Investigate** | Cost per result moved by more than 30% and nobody knows why | Find the cause. Change nothing yet |
+| **Test** | Everything else | Propose one change, with its own approval |
+
+The three numbers are our starting point, not measured; the owner confirms them. **No result here raises spending.** Only the advertising brake lets an increase be proposed. Run `paid_weekly` in [ROUTE_ADDITIONS.md](ROUTE_ADDITIONS.md).
+
 ## Experiment protocol
 Register hypothesis, segment, intended causal mechanism, primary metric, guardrails, baseline, design (randomised A/B or holdout when feasible), sample size or minimum useful effect rationale, duration, allocation, spend and stopping rules before launch. Randomise at appropriate level; prevent overlapping tests from contaminating cohorts; check instrumentation and sample imbalance. Do not stop on favourable noise or present before/after as causal. Low sample B2B: qualitative evidence and directional estimates, label uncertainty; use matched cohorts where appropriate. Stop immediately on safety, complaint, spend or capacity guardrail. At end: record results and intervals where available, data limitations, costs, decision (scale, iterate, stop, inconclusive), follow-up owner. Scaling must remain within approved authority; no budget increase based solely on a single promising signal.
 

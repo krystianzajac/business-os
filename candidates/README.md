@@ -6,6 +6,7 @@ Everything in this folder is a candidate: published for review, **not released a
 |---|---|
 | `customer-experience`, `executive-management`, `finance`, `it-cybersecurity`, `legal-compliance`, `operations`, `people-culture`, `project-management`, `quality-management` | The nine department playbooks, v1.0 candidates |
 | `coding-6.13` | What Coding v6.12.0 left out, proposed for a later release |
+| `gtm-1.4` | Draft methods and the gap list, proposed for GTM v1.4 |
 
 Each folder carries its own `NOTICE.md` (credit line, source and licences) and the credit line under its title, because adopters often copy only the folder. Please keep them, or credit the project in the way the applicable licence allows; keeping NOTICE.md and the title credit is the project's preferred method.
 

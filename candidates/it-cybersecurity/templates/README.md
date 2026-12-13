@@ -17,6 +17,11 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Is this supplier or AI tool safe for our data? | [Supplier and model-provider security questionnaire](SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md) | Purpose and data list, data classification, supplier documents | IT09; security owner decides, Legal reviews terms |
 | Are we ready for Cyber Essentials? | [Cyber Essentials readiness checklist (UK)](CYBER_ESSENTIALS_READINESS.md) | Current official requirements, scope decision, asset register | IT05; security owner, named human signatory |
 | Rehearse how we would handle an incident or restore | [Tabletop exercise script](TABLETOP_EXERCISE_SCRIPT.md) | Incident runbook, restore record, contact list, a facilitator who did not write the runbook | IT07, IT08; security owner |
+| What are our standards for laptops, networks, phones and office IT, and are we meeting them? | [Office and endpoint baseline](OFFICE_AND_ENDPOINT_BASELINE.md) | Asset register, read-only console access, owner's standards | IT05; security owner |
+| Can we use this tool? Is this tool still worth paying for? How do we switch it off? | [Tool lifecycle record](TOOL_LIFECYCLE_RECORD.md) | The need, supplier terms, seat usage | IT09 with IT11; tool owner, security owner, Finance |
+| Someone needs IT help, or staff need security or tools training | [Service desk and awareness programme](SERVICE_DESK_AND_AWARENESS.md) | One chosen intake, cover hours, training record | IT11; IT Lead, security owner approves the plan |
+| Plan a penetration test, or handle a weakness an outsider reported | [Security test and vulnerability disclosure](SECURITY_TEST_AND_DISCLOSURE.md) | Question to answer, exact targets, signed scope, third-party permission | IT05; security owner authorises |
+| Is this important system in good order? What should IT change next year? | [System assurance review and IT plan](SYSTEM_ASSURANCE_AND_IT_PLAN.md) | Register tiers, evidence owners, budget timetable | IT12; security owner, evidence owners answer |
 
 ## How to use a template
 
@@ -41,8 +46,13 @@ Three rules apply to every template and are not repeated as permissions anywhere
 | [Supplier and model-provider security questionnaire](SUPPLIER_MODEL_PROVIDER_QUESTIONNAIRE.md) | IT09 | Evidence-based recommendation for the security owner and Legal | Contract and terms, supplier evidence, data classification |
 | [Cyber Essentials readiness checklist (UK)](CYBER_ESSENTIALS_READINESS.md) | IT05 | Gap list against the five control themes, owners and dates | Asset register, configuration baselines, patch records |
 | [Tabletop exercise script](TABLETOP_EXERCISE_SCRIPT.md) | IT07, IT08 | Rehearsed decisions, gaps and lessons, including a prompt-injection scenario | Incident runbook, restore record, contact list |
+| [Office and endpoint baseline](OFFICE_AND_ENDPOINT_BASELINE.md) | IT05 | Approved standards with their real state, refresh plan, network and number registers | Asset register, device management, network consoles |
+| [Tool lifecycle record](TOOL_LIFECYCLE_RECORD.md) | IT09, IT11 | One record per tool from request to retirement | Supplier questionnaire, admin consoles, finance subscriptions |
+| [Service desk and awareness programme](SERVICE_DESK_AND_AWARENESS.md) | IT11 | Answered requests, fixed causes, a quarterly topic people can act on | Identity provider, training record, incident themes |
+| [Security test and vulnerability disclosure](SECURITY_TEST_AND_DISCLOSURE.md) | IT05 | Signed test scope, retested findings, a working disclosure route | Asset register, third-party permissions |
+| [System assurance review and IT plan](SYSTEM_ASSURANCE_AND_IT_PLAN.md) | IT12 | Evidence and gaps per system; costed one-year plan | Asset register, Legal, Engineering, Quality and Finance answers |
 
-Suggested order for a new business: asset and SaaS register, agent credential issuance record (for agents already running), joiner, mover, leaver checklist, backup and restore test, incident runbook, quarterly access review, supplier questionnaire, Cyber Essentials readiness, then the first tabletop.
+Suggested order for a new business: asset and SaaS register, agent credential issuance record (for agents already running), joiner, mover, leaver checklist, backup and restore test, incident runbook, quarterly access review, supplier questionnaire, Cyber Essentials readiness, then the first tabletop. After that: service desk, office and endpoint baseline, tool lifecycle, system assurance, then the first security test.
 
 ## The worked example company (fictional)
 

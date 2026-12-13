@@ -1,0 +1,95 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "legal-reviewer",
+    "version": "0.1.0",
+    "description": "Independent Legal reviewer: checks citations, registers and drafts against original sources it opens itself. Gives no advice and never acts."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "legal-compliance",
+        "revision": "232e06a7015d0293081c57f732aab62f76a24c02"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "contracts.read",
+        "corporate-records.read",
+        "documents.read",
+        "licences.read",
+        "matters.read",
+        "notices.read",
+        "obligations.read",
+        "policies.read",
+        "privacy-records.read",
+        "public-sources.read",
+        "vendors.read",
+        "documents.draft",
+        "protected-findings.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://legal-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "exact-draft-only"
+    ],
+    "memory": {
+      "read": [
+        "legal.baselines",
+        "legal.decisions",
+        "legal.records",
+        "legal.reviews"
+      ],
+      "write": [
+        "legal.protected-reviews",
+        "legal.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-sample-review",
+        "ownerRole": "reviewer",
+        "description": "Sample of register entries, citations and closed deadlines, sent straight to the legal owner.",
+        "cron": "0 9 10 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

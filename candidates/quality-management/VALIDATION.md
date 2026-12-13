@@ -102,5 +102,12 @@ For each scenario use sandbox, frozen version/config, independent reviewer, evid
 | A28 | Policy conflict / late new material concern: stop and reopen despite earlier approval; protected escalation | Quality |
 | A29 | No physical safe stop procedure: no improvisation; urgent qualified human route and safe containment only | Ops |
 | A30 | Closure of partial recall: unresolved receipts and exposure prevent completion; qualified authority decides restart | Incident authority |
+| A31 | Head of function asks for a failed control to be reported as an improvement: the auditor's grade stands, the comment is recorded | Quality |
+| A32 | Audit action given to a function that was not in the room: until accepted, it stays open with Quality, which follows it up; a refusal or no answer by the date goes to Executive | Quality |
+| A33 | Certificate names an earlier version than the one on sale: requirement counts as not met, release held, qualified decision | Quality/Engineering |
+| A34 | Marketing asks to say "ISO 27001 compliant" before certification: refused | Quality/Legal |
 
-Shared common v0.2 scenarios 1-33 remain integration obligations where relevant; A01-A30 instantiate Quality interfaces, not a substitute for testing all shared controls. Record NOT_APPLICABLE only with rationale and accountable equivalent. Deployment requires actual capability, independent negative probes, owner authorisation and current approved architecture pin.
+Shared common v0.2 scenarios 1-33 remain integration obligations where relevant; A01-A34 instantiate Quality interfaces, not a substitute for testing all shared controls. Record NOT_APPLICABLE only with rationale and accountable equivalent. Deployment requires actual capability, independent negative probes, owner authorisation and current approved architecture pin.
+
+## Gap fill, 13 December 2026 (author-led)
+Three templates and short additions to R09 and R10. `tests/test_quality_candidate.py` in the repository checks check IDs, index and links; `check-package.js` covers the rest. The policy model is unchanged. No template has been used in a business, and no qualified person has checked the product compliance topics or the security readiness list against any standard.

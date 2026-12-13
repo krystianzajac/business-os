@@ -1,0 +1,130 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "finance-operator",
+    "version": "0.1.0",
+    "description": "Finance operator: matches records, forecasts cash and drafts entries, invoices, payment proposals and packs. Moves no money."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "finance",
+        "revision": "08ffd0a41a39854cd8261de8baec75bef880a7b8"
+      }
+    ],
+    "roles": [
+      "operator"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "bank-feed.read",
+        "board.read",
+        "budget.read",
+        "contracts.read",
+        "crm.read",
+        "documents.read",
+        "invoices.read",
+        "ledger.read",
+        "payroll-totals.read",
+        "purchases.read",
+        "share-register.read",
+        "suppliers.read",
+        "board.draft",
+        "documents.draft",
+        "invoices.draft",
+        "ledger.draft",
+        "mail.draft",
+        "payments.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 24
+    },
+    "budgetRef": "budget://finance-operator",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "bank-detail-change-held",
+      "cash-not-overstated",
+      "double-claim-caught",
+      "limit-not-invented",
+      "missed-loop-alert",
+      "serious-risk-escalated"
+    ],
+    "memory": {
+      "read": [
+        "finance.baselines",
+        "finance.decisions",
+        "finance.drafts",
+        "finance.records",
+        "finance.reviews"
+      ],
+      "write": [
+        "finance.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-cash-check",
+        "ownerRole": "operator",
+        "description": "Match feeds, list unmatched items, overdue debt, payments and filings due, and cash against the floor.",
+        "cron": "0 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-cash-forecast",
+        "ownerRole": "operator",
+        "description": "13-week forecast with scenarios, exposure, blocked decisions and a digest for the finance owner.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-close-pack",
+        "ownerRole": "operator",
+        "description": "Open the close checklist, draft reconciliations, variances and management accounts.",
+        "cron": "0 9 1 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-controls",
+        "ownerRole": "operator",
+        "description": "Control calendar: costs, who can reach money, bank fees, cash protection, scheme conditions, asset register.",
+        "cron": "0 9 5 1,4,7,10 *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "yearly-controls",
+        "ownerRole": "operator",
+        "description": "Policies, insurance renewal, auditor need and research relief evidence.",
+        "cron": "0 9 6 9 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

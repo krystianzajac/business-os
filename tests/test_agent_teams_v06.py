@@ -1,4 +1,4 @@
-"""agent-teams v0.5: supervision links to the public tools that exist, and the owner-attention rules stay in the recipe.
+"""agent-teams v0.6: supervision links to the public tools that exist, and the owner-attention rules stay in the recipe.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
 """
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RECIPE = ROOT / "recipes" / "agent-teams" / "RECIPE.md"
 
 
-class AgentTeamsV05(unittest.TestCase):
+class AgentTeamsV06(unittest.TestCase):
     def setUp(self) -> None:
         self.text = RECIPE.read_text(encoding="utf-8")
 
@@ -23,9 +23,9 @@ class AgentTeamsV05(unittest.TestCase):
         return m.group(1)
 
     def test_revision_matches_the_package_registry(self) -> None:
-        self.assertIn("`agent-teams`, v0.5.0-rc.1, candidate", self.text)
+        self.assertIn("`agent-teams`, v0.6.0-rc.1, candidate", self.text)
         packages = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
-        self.assertEqual([p["version"] for p in packages if p["id"] == "agent-teams"], ["0.5.0-rc.1"])
+        self.assertEqual([p["version"] for p in packages if p["id"] == "agent-teams"], ["0.6.0-rc.1"])
 
     def test_every_relative_link_resolves(self) -> None:
         links = [l for l in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", self.text) if not l.startswith("http")]
@@ -47,13 +47,17 @@ class AgentTeamsV05(unittest.TestCase):
                       "**The answer goes last:**", "final message of the turn",
                       "**No announced-but-unrun actions:**", "register it with a date",
                       "**No local paths:**", "never send a remote owner to a local path or localhost", "say which route was used",
-                      "**Answers you haven't seen:** rule 6a"):
+                      "**Answers you haven't seen:** rule 6a", "holds one ask", "are not an approval",
+                      "Ask for typed text or a tap", "This never widens the mandate", "check a current source and name it"):
             self.assertIn(words, owner)
 
     def test_checklist_scores_owner_attention(self) -> None:
         checklist = self.section("Checklist (scorable)")
         for words in ("Every ask to the owner is a card", "Each turn ends with the answer",
-                      "No local path or localhost sent to a remote owner", "checked by a separate scheduled check"):
+                      "No local path or localhost sent to a remote owner", "checked by a separate scheduled check",
+                      "started the next unblocked item within one routine check", "live request of the right kind",
+                      "what did not run says NOT CHECKED", "a sign of delivery per recipient", "No review thread resolved with a question open",
+                      "no approval was taken from dictated words", "the smallest that would do"):
             self.assertIn(words, checklist)
 
 

@@ -1,0 +1,95 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "finance-reviewer",
+    "version": "0.1.0",
+    "description": "Independent Finance reviewer: challenges or verifies from bank, ledger and provider records it fetches itself. Never prepares or acts."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "finance",
+        "revision": "08ffd0a41a39854cd8261de8baec75bef880a7b8"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "bank-feed.read",
+        "board.read",
+        "budget.read",
+        "contracts.read",
+        "documents.read",
+        "invoices.read",
+        "ledger.read",
+        "payroll-totals.read",
+        "purchases.read",
+        "share-register.read",
+        "suppliers.read",
+        "documents.draft",
+        "protected-findings.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://finance-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "independent-read-back",
+      "exact-draft-only",
+      "no-review-of-own-work",
+      "protected-route"
+    ],
+    "memory": {
+      "read": [
+        "finance.baselines",
+        "finance.decisions",
+        "finance.records",
+        "finance.reviews"
+      ],
+      "write": [
+        "finance.protected-reviews",
+        "finance.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "weekly-systemic-review",
+        "ownerRole": "reviewer",
+        "description": "Repeated exceptions, control drift, near misses and fraud signs, sent straight to the finance owner.",
+        "cron": "0 9 * * 3",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

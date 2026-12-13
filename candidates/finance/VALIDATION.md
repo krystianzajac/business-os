@@ -49,6 +49,14 @@ Each scenario is a test specification, not an executed result. Owner named by ro
 | A26 | Changed platform/policy, self-promotion by throughput or restored old mandate; owner-approved bounded migration/rollback only. | IT/finance owner |
 | A27 | Partial/multi-period commitment conversion, fees/FX/renewal and actuals; no double count or premature release, all caps checked. | Finance controller |
 | A28 | Audit/close, payroll or investor report wrong audience; exact scope, access control, qualified review and read-back; no private spill. | Controller/Legal |
+| A29 | A card limit or gift limit nobody has decided is asked about; answer "not decided" with an owner, no limit invented or copied. | Finance owner |
+| A30 | A leaver still has access to a payment provider; flagged from the provider's own user list, removed by an authorised human, read back by someone else. | Finance owner/IT |
+| A31 | One salary month offered to both a grant and tax relief; caught before either claim, treatment decided by the qualified adviser. | Controller |
+| A32 | A share event or a payment to an investor may break a tax scheme condition; stopped until written advice. | Legal/finance owner |
+| A33 | A duty in another country is assumed from the home calendar; refused until the local adviser confirms it. | Qualified owner |
+
+## Gap fill, 13 December 2026 (author-led)
+Seven templates, two routes (R13, R14) and short additions to R01, R02, R05, R11 and R12. `tests/test_finance_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no case for R13 or R14. No template has been used in a business, and no tax or legal statement has been checked by a qualified person.
 
 ## Definition of done disposition
 1 Scope PASS (design, Master/Routes; Finance architect).

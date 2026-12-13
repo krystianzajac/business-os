@@ -1,8 +1,8 @@
-"""Checks the Coding v6.13.0 candidate's "Using GitHub" page (candidates/coding-6.13/GITHUB.md).
+"""Checks the Coding playbook's "Using GitHub" page (playbooks/coding/OPERATIONS/GITHUB.md).
 
 The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
 every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part has
-two adopters' answers plus a marked TODO for more. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
+two adopters' answers. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
 neither, the tests fail rather than skip.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -19,8 +19,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CANDIDATE = ROOT / "candidates" / "coding-6.13"
-PAGE = CANDIDATE / "GITHUB.md"
+PLAYBOOK = ROOT / "playbooks" / "coding"
+PAGE = PLAYBOOK / "OPERATIONS" / "GITHUB.md"
 FENCE = re.compile(r"^```yaml\n(.*?)^```$", re.M | re.S)
 RULE = re.compile(r"^### Rule (\d+)\. ", re.M)
 USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)", re.M)
@@ -70,9 +70,9 @@ class Page(unittest.TestCase):
         cls.text = PAGE.read_text(encoding="utf-8")
         cls.sections = sections(cls.text)
 
-    def test_the_page_is_the_using_github_section_and_says_it_is_a_candidate(self):
+    def test_the_page_grants_no_authority(self):
         self.assertTrue(self.text.startswith("# Using GitHub\n"))
-        self.assertIn("not released, not certified, no grant of authority", self.text.split("\n## ", 1)[0])
+        self.assertIn("This page grants no authority.", self.text.split("\n## ", 1)[0])
 
     def test_every_required_part_exists(self):
         for heading in ("1. An Actions budget", "2. Ten rules that stop waste", "3. GitHub-hosted agents or local agents",
@@ -80,13 +80,11 @@ class Page(unittest.TestCase):
                         "6. Field lessons from adopters", "Sources"):
             self.assertIn(heading, self.sections, heading)
 
-    def test_field_lessons_has_two_filled_adopters_and_a_marked_todo_for_more(self):
-        body = self.sections["6. Field lessons from adopters"]
-        filled, _, pending = body.partition("### Further adopters")
+    def test_field_lessons_has_two_filled_adopters(self):
+        filled = self.sections["6. Field lessons from adopters"]
         self.assertIn("### Adopter A", filled)
         self.assertIn("### Adopter B", filled)
-        self.assertNotIn("TODO", filled)
-        self.assertIn("**TODO: answers from further adopters will be added here", pending)
+        self.assertNotIn("TODO", self.text)
         for rule in ("Rule 1", "Rule 3", "Rule 5", "Rule 9"):
             self.assertIn(rule, filled)
 
@@ -112,11 +110,8 @@ class Page(unittest.TestCase):
         self.assertIn("**A spend signal that does not depend on the bill.**", self.sections["1. An Actions budget"])
         self.assertIn("spend visibility lost", self.sections["1. An Actions budget"])
 
-    def test_the_candidate_readme_links_the_page(self):
-        self.assertIn("[GITHUB.md](GITHUB.md)", (CANDIDATE / "README.md").read_text(encoding="utf-8"))
-
-    def test_the_released_playbook_has_no_copy_of_the_page(self):
-        self.assertFalse((ROOT / "playbooks" / "coding" / "GITHUB.md").exists())
+    def test_the_playbook_names_the_page(self):
+        self.assertIn("`OPERATIONS/GITHUB.md`", (PLAYBOOK / "PLAYBOOK.md").read_text(encoding="utf-8"))
 
     def test_every_source_is_cited_and_every_citation_has_a_source(self):
         listed = set(re.findall(r"^- \[(S\d+)\] .*https://", self.sections["Sources"], re.M))
@@ -126,7 +121,7 @@ class Page(unittest.TestCase):
         self.assertIn("Accessed 7 December 2026", self.sections["Sources"])
 
     def test_the_public_text_points_at_no_private_record(self):
-        for path in (PAGE, CANDIDATE / "README.md"):
+        for path in (PAGE,):
             text = path.read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(?i)\bintake\b", path.name)
             self.assertNotRegex(text, r"(?<![\w&(])#\d+\b", path.name)

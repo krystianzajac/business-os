@@ -18,5 +18,15 @@ These are small defaults for unattended development. Keep a single project-owned
 14. **A failure that happens only under load is a bug, not a flake:** reproduce it locally under deliberate load (through the heavy-job queue) and record a failure rate on the unfixed code first; fix it by forcing the order the test means to test, never with a retry or a longer timeout.
 15. **Update the branch before CI:** before starting CI on a branch meant to merge, bring it up to date with its base, and merge nothing else into the base while that run is in flight.
 16. **One poller per CI run:** watch each run with one poller at a fixed interval of about two minutes; parallel watchers use up the hosting API's request limit. Cancel stale queued runs for an offline self-hosted runner.
+17. **Two review rounds, then an exit:** an independent review of one change has at most two rounds. The reviewer gives every finding a state: OPEN, CLOSED_WITH_EVIDENCE, MITIGATED or DISPROVEN, so round 2 rechecks those findings rather than starting a fresh review. After round 2, each finding still OPEN takes one of three exits. Try the first before the others: more hardening at the cap usually brings the next edge case. A **simplification** (take the feature out of the release, make its scope smaller, or remove what is hard to get right; the changed tree is still rechecked, core rule 6), a **host or environment check** recorded as evidence, or an **accepted risk**, written down by the person who owns that risk, with a concrete trigger that reopens it. The lead may accept only a minor finding on a T2 or T3 change; a T1 finding or a critical finding needs the owner, a security finding needs the waiver `SECURITY/CONTINUOUS_SECURITY.md` asks for, and a critical DA finding still blocks its release (core rule 10).
+18. **On a host that several sessions or projects share,** follow "Shared hosts" in `OPERATIONS/DISK.md`: say that you wait, stop only what you own, end what you started, and never set a Git identity in a shared repository.
 
 Each adopted convention should cite a real failure or measurement in the receiving project's private register. Project data is not copied into the distributable playbook.
+
+## Small traps
+
+- macOS has no `timeout`. This works on macOS and Linux: `perl -e 'alarm shift; exec @ARGV' 600 command`.
+- In zsh, `"$sha:refs/heads/x"` changes the value, because `:r` is a modifier. Write `"${sha}:refs/heads/x"`. `set -- $x` does not split words in zsh.
+- Runs started by a dependency bot get no Actions secrets. Use the bot's own secret store, with the least access.
+- Before running an unfamiliar script or alias that deletes data or touches credentials, read what it does. Never remove a stored credential to fix an error without the owner's yes.
+- A guard may need to read a commit message before it runs. Write the message file in one call and pass its literal absolute path in the next; a repeat of the refused command is refused again.

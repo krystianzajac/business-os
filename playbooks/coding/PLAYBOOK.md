@@ -1,4 +1,4 @@
-# Claude Code playbook v6.12.0
+# Claude Code playbook v6.13.0
 
 **Status:** Company-neutral default methodology, 21 November 2026. It is not a blanket installation of production controls or any third-party specification toolkit.
 
@@ -31,6 +31,8 @@ Three action classes:
 - **DO automatically:** research, authorised design, bounded implementation, refactoring preserving intended behaviour, tests, routine security fixes and checked releases when the project has verified external enforcement.
 - **PROPOSE/EXCEPTION:** material unratified product changes, destructive or irreversible data actions, new financial commitments, privilege expansion, loss of critical controls or ambiguous behaviour whose consequences are severe. Create one precise decision card and continue other ready work.
 - **NEVER:** self-authorise, fake evidence or identity, leak secrets, evade vendor terms, modify protected controls to make a red build green, or claim deployment succeeded without read-back.
+
+**A guard refusal is a stop, even when it looks wrong.** Never do the refused action another way: not with another tool, other wording, in parts or by another route. **Suspecting a false positive does not lift the stop:** the refused action stays stopped until the guard's owner has fixed the guard; recording the suspicion is not permission to proceed. Record it with the actor, the exact message, the command's shape with private values removed, "believed false positive: yes or no" and status open, and go on with other ready work. **A named retry is allowed only for a form-only refusal**: one whose message says the action itself is allowed and names the form it must take (for example "write the file, then run it in a separate command"). The same controls must then check the resulting action, and what it will do, before it runs. If they cannot see what will run, or any refusal of the action's substance remains, the action stays stopped. A refusal that names no form is not a form-only refusal, and the released `pretool_guard.py` names none. The playbook lists each guard's form-only refusals and their named forms. The guard's owner reviews the records as one batch, not one ask per refusal, and fixes a confirmed false positive in the guard itself, with a regression test for that case and the guard's existing refusals still refused; never with a standing exception for agents. Guards match what a command would run or read, not text it writes as data, where they can tell the two apart; where they cannot, they refuse.
 
 ## 3. Routes: no universal execution machinery
 
@@ -78,6 +80,15 @@ See `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md` and `SECURITY/UK_DATA_PROTECTION.
 **Practical quality questions:** Is the desired behaviour clear and falsifiable? What should *not* happen? Are permissions, errors, data changes, observability, rollback and external contracts addressed when relevant? Do requirements, design, tasks and evidence agree? Does every nontrivial requirement have an accountable path to a real check? Do not make every question mandatory for every low-risk fix.
 
 **Proof boundary:** specifications, feature trace tables, self-assigned checkmarks and LLM convergence verdicts are review aids, **not executable security gates**. Existing role separation, frozen evidence, protected CI and release authority remain unchanged. Spend additional specification effort only when it reduces rework or improves accepted output; measure that benefit.
+
+### Reviews that find the gaps
+
+- **R1. At least three mutations.** A T1 or T2 review breaks the change on purpose in at least three ways and records which test went red for each. A mutation nothing caught is a finding. If the change has fewer than three behaviours to break, the review says so.
+- **R2. Name the layer that enforces.** For a change that looks like a permission change, the review names where access is really enforced (server route, row rule, database function) before it judges whether access widens. A check in the browser protects nothing.
+- **R3. A short recheck for a pure merge.** When a reviewed change only had its base merged in, the reviewer may recheck the output of `git show --remerge-diff <merge commit>` and CI on the new head, instead of the whole change. It applies only if every resolution is mechanical, such as two import lines kept. Anything that touches logic, or a T1 file, gets the normal recheck.
+- **R4. Critical journeys.** The revenue paths (sign-up, checkout, payment, renewal, refund) and the paths that let people in are listed, each with the automated test that covers it. Before risky work on one, the DA writes three ways it could fail and how each would be noticed.
+- **R5. One architecture owner.** The setup record names who decides architecture. A change to a boundary, a data store or an outside dependency gets a short decision record before code. Where rules for the sector apply, the record names them and who checked.
+- **R6. A second model family for the riskiest changes.** Before a change to access, identity, inboxes, secrets or core rules is merged or deployed, a reviewer running on a different provider's model also tries to break it, because one family shares its blind spots. No provider is prescribed. Where only one is available, the review says so and the owner accepts that gap.
 
 ## 6. Task lifecycle: small and durable
 
@@ -144,6 +155,8 @@ Default optimisation order:
 
 **Eliminate needless runs without weakening release validity.** Prefer small/cheap deterministic checks during iteration and heavy browser/security suites on a frozen merge candidate. Cancel superseded PR-branch runs where safe; batch frequent pushes; avoid reflexive reruns; cache dependencies safely; make parallelism/sharding costed choices. Do **not** indiscriminately disable `push` checks on `main`, `merge_group` checks, required status checks, post-deploy smoke tests or environment-specific validation. Reuse a prior result only when the tested tree, dependencies, configuration, required checks, target integration state and provider commit/merge requirements actually permit it. Retest when the merge changes bytes, the dependency graph changes, or the protected merge queue requires a new result. A skipped required test is a blocked release, never a cost saving.
 
+**Using GitHub:** `OPERATIONS/GITHUB.md` has an Actions budget, ten rules that stop wasted minutes, each with a snippet, and when a GitHub-hosted agent suits. Skip it if the project does not use GitHub.
+
 **Stop/continue rule:** when a paid service hits the approved cap, run-rate limit, untrusted budget configuration or lost observability, stop *new paid consumption* under that service. Continue safe research, existing local/free checks or other independently authorised jobs; keep requirements and regression evidence intact. Log the reason, exact financial exposure, blocked release(s) and cheapest safe recovery, and show one decision card only if the existing standing mandate cannot cover it. Never increase a cap, switch to a different paid account or remove tests to manufacture progress. A budget incident is a priority event for the lead and DA.
 
 **Authoritative sources:** GitHub's current [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing), [spending budgets](https://docs.github.com/en/billing/how-tos/set-up-budgets), and [merge queue requirements](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue). Rates and product rules are time-sensitive; check again at install time.
@@ -173,6 +186,8 @@ The original `pull_request` sample can be disabled by the candidate's own workfl
 ## 13. Owner interface and state
 
 Give the owner one authoritative external board view with: goals, next ready tasks, what's shipped, blockers, with weekly cost actuals/forecast, plus a `Waiting on you` decision queue containing precisely what choice is required, consequences and a recommended option. Do not ask the owner for access/actions already delegated and reachable. Keep concise daily/periodic summaries; don't send a notification every time an agent goes idle. Every important task result contains the committed SHA/tree, tests/CI links, DA disposition and deployed revision where relevant.
+
+**The `Waiting on you` queue:** every ask carries **since** (the date first asked, shown as its age, oldest first), **recommend** (the recommended answer in one line) and **if no answer** (what happens if it is never answered, often "nothing breaks; it stays parked"). A recommendation whose answer leads to a gated action says so in its own text, for example "yes (then one approval)", never implying that no further approval is needed. `CONTROL/scripts/check_asks.py` checks the owner's queue before it is shown. It refuses an ask with a field missing, a malformed or future date, text too long to show, or a recommendation that hides a further approval. Asks older than a week are printed as information, oldest first; they page nobody.
 
 **Unattended does not mean uncontrolled spending.** The lead must know what each recurring automation costs, how it is bounded, and what provider evidence proves the amount. **Unattended does not mean unattended failure.** If the team is idle without a reason, the watchdog is down, every task is blocked, or quota has exhausted all legitimate capacity, show an explicit status and retry at the next legitimate event. Never bypass quality, vendor terms or credentials to create artificial activity.
 
@@ -236,7 +251,7 @@ The starter policy, the self-editable sample workflow and the path for an agent 
 
 **Keep working habits small:** read `OPERATIONS/AGENT_TEAM_CONVENTIONS.md` when setting up a new team; use one `TEMPLATES/MEMORY_INDEX.md` with the current `TEMPLATES/RESUME_POINT.md` after compaction; keep a single existing backlog and owner decision interface. The lead consults a compact capabilities table at each session start and before any owner ask. Agent model selection remains based on measured task quality/throughput, not a permanent forced expensive model for every minor task.
 
-For light bootstrap use `BOOTSTRAP/FIRST_HOUR.md`; defer production signing, scanners, backups and elevated-release authorisation until the affected launch/release phase, without postponing safe development.
+For light bootstrap use `BOOTSTRAP/FIRST_HOUR.md`; defer production signing, scanners other than the secret guard and the CI secret scan, backups and elevated-release authorisation until the affected launch/release phase, without postponing safe development.
 
 ## Optional host-level reboot recovery
 

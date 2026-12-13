@@ -44,6 +44,10 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Coding v6.13.0
+
+Release prepared, not yet published. v6.13.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v6.13.0 is still not migrated to the common contract. It is stricter than v6.12.0: secret checks from day one, review rules R1 to R6 and a two-round limit, a guard refusal is a stop, and a free-memory floor for heavy jobs; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v6.12.0: clear what `heavy_run.py` says is left, then replace it in every project of the account at the same time. Rollback: the same order, then reinstall v6.12.0. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
+
 ## Coding v6.12.0
 
 v6.12.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v6.12.0 is still not migrated to the common contract. It adds the heavy-job queue, scratch subfolders, scouting and three conventions inside the playbook. It follows `core/DURABLE_MEMORY.md` as v6.11 did; it does not pin `core/STOPS_AND_GATES.md`. Migration from v6.11: use the same `heavy_run.py` in every project of the account (a v6.11 runner takes no ticket). Rollback: reinstall v6.11. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.

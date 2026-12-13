@@ -1,8 +1,4 @@
-"""Coding v6.13 candidate additions to the heavy-job runner: a free-memory floor. Every job here is a harmless shell loop in a temporary store.
-
-Loaded by tests/test_coding_candidate_heavy_run.py, which puts this file beside the released runner tests and the
-candidate's heavy_run.py, so that the released tests run against the candidate too.
-"""
+"""The heavy-job runner's free-memory floor (v6.13.0). Every job here is a harmless shell loop in a temporary store."""
 import importlib.util
 import unittest
 from pathlib import Path

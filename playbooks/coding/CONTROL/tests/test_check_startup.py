@@ -13,7 +13,7 @@ spec = importlib.util.spec_from_file_location('check_startup', SCRIPT)
 cs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cs)
 # The block the page tells people to copy, so that the page and the check cannot drift apart.
-BLOCK = re.search(r'```text\n(Start from START_HERE.*?)```', (ROOT / 'OPERATIONS_ADDITIONS.md').read_text(encoding='utf-8'), re.S).group(1)
+BLOCK = re.search(r'```text\n(Start from START_HERE.*?)```', (ROOT / 'BOOTSTRAP/FIRST_HOUR.md').read_text(encoding='utf-8'), re.S).group(1)
 
 
 class Startup(unittest.TestCase):

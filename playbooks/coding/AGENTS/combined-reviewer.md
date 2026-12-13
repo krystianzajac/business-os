@@ -35,4 +35,6 @@ Not the implementer. Read the original task, changed files and exact frozen SHA/
 
 **Scout brief coverage:** where the task has a scout brief, compare the frozen diff with it: a changed file outside its scope, an out-of-scope file touched, or a listed test not run is a finding the implementer must explain. This adds to the coverage check in `PLAYBOOK.md` section 5, item 4; it does not replace it. Read the original task and the diff directly, never only the scout brief.
 
+**Reviews that find the gaps:** apply R1 to R3 of `PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations, the enforcing layer, and the short recheck for a pure merge. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+
 **Scratch paths written:** the report ends with one more line, listing every file the agent wrote in scratch, complete, not a sample (or "none"), so a collision is visible in the record. Each path is given from the shared scratch root (for example `fix-159/result.log`, never a bare `result.log`), and includes outputs of child processes the agent started. Any write outside the assigned subfolder is reported with its actual location, and is a finding.

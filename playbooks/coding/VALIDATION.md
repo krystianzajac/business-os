@@ -1,5 +1,11 @@
 # Validation and adversarial review
 
+## v6.13.0 - secrets, reviews, shared hosts (prepared 13 December 2026)
+
+`heavy_run.py` runs the v6.12.0 suite with three lines adapted (the list of limits, where the run's folder is, and which disks the floor covers), plus `test_heavy_run_memory.py` and `test_heavy_run_temp.py`. `check_asks.py`, `check_startup.py` and `housekeeping_probe.py` have their own tests. The repository's `tests/test_coding_613.py`, `tests/test_coding_guard_rule.py` and `tests/test_coding_github.py` check the wording, and run the alert filter, the time-limit example, both guards with no home folder and the disk watch on a sparse file.
+
+**Not tested:** the rules in a real project. No live secret guard, CI secret scan, machine-wide hook, container VM clean-up, load test, failover, on-call page or hosted agent was run for this release. The text says what each adopting project must prove for itself.
+
 ## v6.12.0 - heavy-job queue, scratch subfolders, scouting (9 December 2026)
 
 `heavy_run.py` runs the full v6.11 suite plus `test_heavy_run_queue.py` (order, dead waiter and holder, deadline, overdue holder, signals while waiting, load readings). `list_test_collaborators.py` is tested as a process for every exit code and for the absence of misleading text. The scratch and scouting wording is checked by the repository's `tests/test_coding_scratch_rule.py` and `tests/test_coding_scouting.py`, which also run the root-level listing example against a real folder. Tested on macOS (APFS) and in the `validate` workflow on Linux. Not tested: the queue across OS accounts (not ordered by design), a hostile process of the same account, or whether scouting helps: that is the trial's measurement.

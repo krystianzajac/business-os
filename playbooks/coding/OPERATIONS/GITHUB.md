@@ -1,6 +1,6 @@
 # Using GitHub
 
-**Candidate for Coding v6.13.0-rc.1: not released, not certified, no grant of authority.** This page proposes a new "Using GitHub" section for the Coding playbook. The Coding playbook in [playbooks/coding](../../playbooks/coding/START_HERE.md) is unchanged. Facts about GitHub are dated and sourced (see [Sources](#sources)); recheck them before you rely on a price or a limit, because both change often.
+Added in v6.13.0. This page grants no authority. Facts about GitHub are dated and sourced (see [Sources](#sources)); recheck them before you rely on a price or a limit, because both change often.
 
 Most teams keep their code on GitHub, so most adopters will meet two costs there: **Actions minutes** and **agent sessions**. Our own lesson: we used to burn far too many Actions minutes on runs nobody needed, such as every push to a draft, duplicate runs for the same commit, and a full suite where a quick check would do. The rules below stop that. Projects that do not use GitHub can skip this page.
 
@@ -252,7 +252,7 @@ jobs:
 
 ### Rule 9. No polling loops inside workflows
 
-A step that sleeps in a loop waiting for a deployment, another run or a status pays for every minute it waits. Trigger on the event instead: `workflow_run` starts a job when another workflow completes, and `needs` orders jobs inside one run. Outside Actions, watch a run with one poller at a fixed interval of about two minutes (see the follow-ups in this candidate's [README](README.md)). Scheduled workflows run at most every 5 minutes; use the longest interval that still serves the purpose, and cost each schedule by its job count, at least one billed minute per job, not by its duration. [S6] Agents waiting for CI wait outside Actions: locally a wait is free, inside a job every waiting minute is billed. A `workflow_run` job runs with the base repository's privileges, so it must never check out and run code from a pull request.
+A step that sleeps in a loop waiting for a deployment, another run or a status pays for every minute it waits. Trigger on the event instead: `workflow_run` starts a job when another workflow completes, and `needs` orders jobs inside one run. Outside Actions, watch a run with one poller at a fixed interval of about two minutes (`OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 16). Scheduled workflows run at most every 5 minutes; use the longest interval that still serves the purpose, and cost each schedule by its job count, at least one billed minute per job, not by its duration. [S6] Agents waiting for CI wait outside Actions: locally a wait is free, inside a job every waiting minute is billed. A `workflow_run` job runs with the base repository's privileges, so it must never check out and run code from a pull request.
 
 ```yaml
 on:
@@ -326,7 +326,7 @@ jobs:
 
 ### Self-hosted runners: cheaper minutes, more risk
 
-A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but not electricity, hardware, administration or security work (PLAYBOOK.md section 10). GitHub's guidance: self-hosted runners "should almost never be used for public repositories", because anyone who can fork and open a pull request can run code on them and compromise them persistently. If you use them on private repositories, prefer ephemeral just-in-time runners that run one job and are removed, keep them in separate runner groups, give them no standing credentials, and do not use `pull_request_target` to run untrusted code with secrets. [S10] A shared machine also needs the heavy-job queue of this candidate (`heavy_run.py`), or CI jobs and local agents will fill its disk together. One adopter moved all jobs to one self-hosted runner in a virtual machine on a spare computer: hosted minutes fell to near zero and the cost moved to queue time, which the owner accepted. Choose that only when the volume justifies it, and watch the runner's downtime.
+A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but not electricity, hardware, administration or security work (PLAYBOOK.md section 10). GitHub's guidance: self-hosted runners "should almost never be used for public repositories", because anyone who can fork and open a pull request can run code on them and compromise them persistently. If you use them on private repositories, prefer ephemeral just-in-time runners that run one job and are removed, keep them in separate runner groups, give them no standing credentials, and do not use `pull_request_target` to run untrusted code with secrets. [S10] A shared machine also needs the heavy-job queue (`CONTROL/scripts/heavy_run.py`, `OPERATIONS/DISK.md`), or CI jobs and local agents will fill its disk together. One adopter moved all jobs to one self-hosted runner in a virtual machine on a spare computer: hosted minutes fell to near zero and the cost moved to queue time, which the owner accepted. Choose that only when the volume justifies it, and watch the runner's downtime.
 
 **Reboot checklist for a self-hosted runner**, run after every restart of the host:
 
@@ -432,10 +432,6 @@ Answers from adopters, generalised and with rough figures only. Each one names t
 **What they are applying:** the concurrency group of rule 1 on every pull request workflow, `push` runs keyed on the run, never on production deploys; deploys on merge unless a preview is used for review; an always-run gate job for documents-only changes instead of a path filter on a required check.
 
 **On GitHub-hosted agents** (not used yet; would consider them for small, self-contained changes). The concerns, in order: production and signing credentials must never reach a coding worker, and an agent in Actions sits next to repository secrets unless the job is secret-free and a deny test proves it; agents spend much of their time waiting, which is free locally and billed in Actions, and a hung agent bills until the timeout; gates needing local state (database containers, signing material) would still run elsewhere; and unattended use needs a stall signal as good as the local one. Section 3.
-
-### Further adopters
-
-**TODO: answers from further adopters will be added here in the same form:** what it cost, where the minutes went, what fixed it, and the rule it changes.
 
 ## Sources
 

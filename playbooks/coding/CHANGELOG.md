@@ -1,5 +1,32 @@
 # Release history - shareable edition
 
+## v6.13.0 - every project guards its own secrets, reviews end, a lead that keeps moving (prepared 13 December 2026)
+
+**Stricter than v6.12.0.** A project pinned to an earlier version is unaffected. On adoption:
+
+- **Secrets, from day one.** Each project has its own session secret guard and its own required CI secret scan, both proven with a realistic fake and proven to refuse on failure, before work starts; v6.12.0 asked for secret scans before the first production release. A session that cannot be guarded works in restricted mode: no real credentials, and a person checks any text before it leaves the machine (`SECURITY/CONTINUOUS_SECURITY.md`, `BOOTSTRAP/FIRST_HOUR.md`).
+- **Reviews.** At least three deliberate breaks for each T1 or T2 change (R1), the enforcing layer named (R2), a short recheck only for a purely mechanical merge (R3), critical journeys listed with their tests (R4), one named architecture owner (R5) and a second model family for the riskiest changes, or the owner's accepted gap (R6): `PLAYBOOK.md` section 5. At most two review rounds, then simplify, prove or accept the risk: `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+- **A guard refusal is a stop, even when it looks wrong** (`PLAYBOOK.md` section 2). The only retry is the form that the guard itself names.
+- **Heavy jobs need free memory.** `heavy_run.py` starts nothing under 10% free memory (`memory_share`, settable), or when it cannot read the figure.
+- **The owner's queue.** Every ask says since when, what is recommended and what happens with no answer (`PLAYBOOK.md` section 13, `CONTROL/scripts/check_asks.py`).
+- **Every agent's start-up instructions hold four fixed lines,** checked by `CONTROL/scripts/check_startup.py` (`BOOTSTRAP/FIRST_HOUR.md`).
+- **Every tool that can start work has the same guard**; one without a guard starts nothing (`CONTROL/README.md`).
+- **Releases.** A held promotion is pinned, a status follows a read-back, an exemption needs four answers, "ready" means run on the target, and a pass names what ran (`CONTROL/RELEASE_ENFORCEMENT.md`, S1 to S9).
+- **Owner alerts use fixed wording**, with no text that an agent chose (`OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, section 6).
+
+**Action on adoption:** replace `heavy_run.py` in every project of the account at the same time. First clear what the old runner says is left. A job's temporary folder is now in the system temporary area, not under `~/.playbook-heavy` (`OPERATIONS/DISK.md`); a v6.12.0 runner does not look there, so it would call what a v6.13.0 run left "only its record" and would not count it. Going back to v6.12.0 needs the same order: look at what v6.13.0 left, then change the script.
+
+**Also added:**
+
+- `CONTROL/scripts/housekeeping_probe.py`: read-only; forgotten copies and overdue drills (`CONTROL/WATCHDOG_SETUP.md`).
+- Tests that meet the real thing (T1 to T7), manual and exploratory testing, performance and scale, browsers and languages: `BOOTSTRAP/QUALITY_BASELINE.md`.
+- Shared hosts, container disk space and where temporary folders go: `OPERATIONS/DISK.md`. Guards on a shared machine: `CONTROL/README.md`.
+- Watchers that do not hide alerts, databases, on call: `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`. Containers, choosing a technology, a share for debt, elevated-mode mechanisms that exist, small shell traps: the page each belongs to.
+- `OPERATIONS/GITHUB.md`: an Actions budget, ten rules against wasted minutes, and hosted or local agents. Optional.
+- Six lines a lead runs at every routine check: `AGENTS/lead.md`.
+
+The pre-tool guard is unchanged. Required tests and release authority are unchanged. Source: adopter feedback and a scope analysis, generalised.
+
 ## v6.12.0 - heavy jobs in arrival order, one scratch subfolder per agent, scouting (9 December 2026)
 
 - `CONTROL/scripts/heavy_run.py`: heavy jobs start in arrival order. Each job takes a numbered ticket and holds a lock on it while it waits or runs; a dead waiter or holder gives up its place at once; `--accept` never ends the one-job guarantee; one deadline covers the whole wait; a waiter names the holder and calls one past its time limit OVERDUE, never signalling it; a signal while waiting ends only the wait; the one-minute load average is recorded at each end of a hold (`LOAD ROSE`, `LOAD UNKNOWN`). Every v6.11 guard is kept. `OPERATIONS/DISK.md` gains the queue and how a project opts in; synthetic load is a heavy job (`PLAYBOOK.md` section 9, item 5).

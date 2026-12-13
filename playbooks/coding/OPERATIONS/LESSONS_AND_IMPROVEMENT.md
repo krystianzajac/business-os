@@ -40,6 +40,10 @@ If no durable scheduler exists, label the cadence `NOT AUTOMATED` and add it to 
 
 For a repeated escaped defect, flaky-process failure or repeated false PASS, include a path to a new regression test, lint rule, hook or monitoring threshold that fails on the old problem, plus a successful control case. If no machine-checkable guard is appropriate, record the DA-reviewed justification and evidence for a human process alternative. A repeated failure without a guard or justified exception is an unresolved process lesson, not an improvement. Do not let agents modify protected governance without the existing trusted authority.
 
+## Debt has a share
+
+The owner sets what share of each cycle goes to bugs and technical debt. The cycle summary shows planned against done. No share set is an open question, not zero.
+
 ## What to measure
 
 Choose at most three metrics per experiment. Common ones: independently accepted outcomes per week, time from ready task to verified release, escaped defects, repeat CI failures/flakiness, redundant paid job-minutes, human interruptions, mean time to recover, quota stops and rework cycles. Include the cost of extra review/measurement itself. If an improvement cannot be measured safely, record an explicit qualitative acceptance criterion and reviewer; do not invent numeric savings.

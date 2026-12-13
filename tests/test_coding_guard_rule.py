@@ -1,4 +1,4 @@
-"""The Coding v6.13.0 candidate's guard-refusal item keeps a refusal a stop: a suspected false positive does not lift it,
+"""The Coding playbook's guard-refusal rule (v6.13.0) keeps a refusal a stop: a suspected false positive does not lift it,
 and a named retry is allowed only for a form-only refusal, with the resulting action checked by the same controls first.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -11,15 +11,15 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = ROOT / "candidates" / "coding-6.13" / "README.md"
+PAGE = ROOT / "playbooks" / "coding" / "PLAYBOOK.md"
 GUARD = ROOT / "playbooks" / "coding" / "CONTROL" / "scripts" / "pretool_guard.py"
 
 
 def guard_item() -> str:
-    text = README.read_text(encoding="utf-8")
-    m = re.search(r"^- `PLAYBOOK\.md` \(authority\) and `CONTROL/README\.md` \(`pretool_guard\.py`\), (.+)$", text, re.M)
+    text = PAGE.read_text(encoding="utf-8").split("\n## 2. ")[1].split("\n## ")[0]
+    m = re.search(r"^(\*\*A guard refusal is a stop.+)$", text, re.M)
     if m is None:
-        raise AssertionError("the guard-refusal item is missing from the candidate README")
+        raise AssertionError("the guard-refusal rule is missing from PLAYBOOK.md section 2")
     return m.group(1)
 
 

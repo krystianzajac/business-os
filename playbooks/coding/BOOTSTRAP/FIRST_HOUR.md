@@ -1,6 +1,6 @@
 # First hour: get useful work started without misrepresenting release readiness
 
-Use this on **new projects**. For an existing healthy project, audit only gaps, preserve working infrastructure and begin its existing backlog. Do **not** force mobile setup on a web-only project or four slow scanners before the first safe code task.
+Use this on **new projects**. For an existing healthy project, audit only gaps, preserve working infrastructure and begin its existing backlog. Do **not** force mobile setup on a web-only project or four slow scanners before the first safe code task. The secret guard and the CI secret scan are the exception: a key can leak with the first commit or post, so both are there on day one.
 
 ## Ten decisions, with safe defaults
 
@@ -27,6 +27,11 @@ Use this on **new projects**. For an existing healthy project, audit only gaps, 
 - [ ] Establish branch/worktree, exact install/build/test/single-test commands and short `CLAUDE.md`/`AGENTS.md`
 - [ ] Confirm role responsibilities, one writer, DA for relevant risks and a safe way to record findings
 - [ ] Measure free disk space; state the temp space budget per session in the setup record; schedule `watchdog_probe.py` with a `disk` policy (or record `WATCHDOG_NOT_AUTOMATED`); prove `heavy_run.py` runs and removes its folder (`OPERATIONS/DISK.md`)
+- [ ] This project's own secret guard is installed in project-level settings. In a real session it refused a realistic fake at every entry point it covers, and allowed one ordinary call.
+- [ ] This project's own CI secret scan is a required check. It finds a fake made inside the job on every run, and the host refused to merge a change that failed it.
+- [ ] Both checks refused when the scanner was missing, when the check timed out and when an input could not be read. The record names the versions tested.
+- [ ] Neither check depends on a hook, setting or file that belongs to another project.
+- [ ] If the agent tool has no hook that can block: the session is recorded as **not qualified** and works in restricted mode (`SECURITY/CONTINUOUS_SECURITY.md`)
 - [ ] Confirm existing spend limits and avoid unapproved paid resources
 - [ ] Choose the first reversible, testable, in-mandate task and start; stage missing prerequisites separately
 
@@ -34,7 +39,7 @@ Use this on **new projects**. For an existing healthy project, audit only gaps, 
 
 - [ ] Owner/source authority and data-handling boundaries authenticated
 - [ ] Required CI and base-controlled risk check independently negative-tested
-- [ ] SAST/SCA/secrets scans and relevant mobile/container/IaC checks wired to actual required results
+- [ ] SAST/SCA scans, the day-one secret scan and relevant mobile/container/IaC checks wired to actual required results
 - [ ] Security follow-up cadence and post-deploy inventory owner assigned
 - [ ] Release identity/assurance profile explicitly declared; if elevated, owner acceptance + eligibility proven
 - [ ] Hosting, DNS, DB migrations, environment secrets, rollback and SHA read-back tested
@@ -44,3 +49,18 @@ Use this on **new projects**. For an existing healthy project, audit only gaps, 
 - [ ] For 24/7 operation only: external scheduler, liveness monitoring, resumable work and single-writer restart tested
 
 These are *conditioned by product scope* and cannot be replaced by ticking a box. Attach evidence to the existing board and use `TEMPLATES/PROJECT_SETUP_RECORD.json` for the machine-readable self-attestation, not as privileged authority.
+
+## Every agent starts from the playbook
+
+It covers every agent the team runs, reviewers and other vendors' agents too. Put these four lines in each agent's start-up instructions, with your own version and role page, and change no other word:
+
+```text
+Start from START_HERE.md and AGENTS/lead.md in the Coding playbook v6.13.0.
+While work for you is open, never idle: wake at a short interval, within your spending limit.
+Where the work splits and your tool allows it, lead helpers; you stay answerable for the result.
+Take part in the team's retro every week, or at the rhythm the owner has set.
+```
+
+- [ ] Every agent's start-up instructions are on one list, and `CONTROL/scripts/check_startup.py` passes on all of them. It refuses a file with any of the four lines missing or reworded. Run it when an agent is added and whenever its instructions change.
+
+Add no agent to the rota until it passes. A long poll is only for an empty queue. A reviewer may have helpers gather evidence; it reads the change and gives the verdict itself. Where a tool cannot do one of the four, the line stays and the next line says what does it instead, such as an outside timer that wakes the agent. The check reads instructions; whether the agent follows them shows in its work and at the retro.

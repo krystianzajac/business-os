@@ -97,6 +97,12 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'HEAD~1' }}
         run: python3 -I -B scripts/check_updates.py --base "$BASE"
 
+      # Playbooks: same documents, headings and fixed text, on the current template version (templates/playbook/README.md).
+      - name: Playbooks against their templates
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'HEAD~1' }}
+        run: python3 -I -B scripts/check_playbook_templates.py --base "$BASE"
+
       - name: Release packages build and re-verify
         run: |
           for p in coding gtm design-kit; do python3 -I -B scripts/package_release.py "$p" --out "$RUNNER_TEMP/dist"; done

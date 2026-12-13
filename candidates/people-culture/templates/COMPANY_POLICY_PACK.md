@@ -61,7 +61,7 @@ Do not use it to give legal advice, or to announce sensitive news such as redund
 | Person | Policies and versions due | Reason (joined, changed, yearly) | Sent | Accepted | Reminder | With manager |
 |---|---|---|---|---|---|---|
 
-Acceptance rate: `=accepted/due`. If the bottom number is 0, write NO DATA and show both counts. Silence is not acceptance. A person who disagrees or does not understand gets a conversation, not another reminder.
+Acceptance rate: `=accepted/due`. If the bottom number is 0, write NO DATA and show both counts. Silence is not acceptance. Nor is an acceptance without a recorded version, or of a version that is not the current one. A person who disagrees or does not understand gets a conversation, not another reminder.
 
 ### 5. Employment law risk list
 

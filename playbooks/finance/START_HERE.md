@@ -13,10 +13,10 @@ Map: COMMON_PIN.md (pins the common architecture candidate at revision 2026-11-3
 
 ## What is in this package
 
-- **Rules and control:** CORE_RULES.md, MASTER_PLAYBOOK.md (roles, work engine, rhythms, scorecard), ROUTES.md (R01 to R12, each with a Templates line), CONTROL_AND_INTERFACES.md.
+- **Rules and control:** CORE_RULES.md, MASTER_PLAYBOOK.md (roles, work engine, rhythms, scorecard), ROUTES.md (R01 to R14, each with a Templates line), CONTROL_AND_INTERFACES.md.
 - **Roles:** AGENTS/, one installable file per role, a small-team pooled specialist and human role cards (AGENTS/README.md).
 - **Set-up:** BOOTSTRAP/FIRST_HOUR.md (twelve owner questions with safe defaults, day-one minimum, before first live action), then DEPLOYMENT.md.
-- **Practitioner templates:** templates/, ten artefacts (13-week cash flow, month-end close, budget, board pack, unit economics, credit control, payment run, UK VAT preparation, spend request and supplier set-up, optional data room), each with a worked example for the fictional company Fernhill (templates/README.md).
+- **Practitioner templates:** templates/, seventeen artefacts (everyday finance policies, banking, treasury and insurance register, set-up and control calendar, customer account checks, grants and tax relief, equity, second-country entity, 13-week cash flow, month-end close, budget, board pack, unit economics, credit control, payment run, UK VAT preparation, spend request and supplier set-up, optional data room), each with a worked example for the fictional company Fernhill (templates/README.md).
 - **Evidence and housekeeping:** VALIDATION.md, policy_model.js, REVIEW.md, UPSTREAM.md, CHANGELOG.md, MANIFEST.sha256.
 
 ## Reading order

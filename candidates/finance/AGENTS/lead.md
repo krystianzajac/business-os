@@ -10,7 +10,7 @@ tools: Read, Grep, Glob, Write, Edit
 
 **Inputs.** START_HERE, CORE_RULES, this file; the authenticated mandate and private profile (CONFIG); current policy epoch and revocations; the finance board (tasks, LOOPS, GRAPHS); action ledger and unresolved writes; statutory calendar; decision queue; lessons. Load route text (ROUTES.md) and templates (`templates/`) only for the work in hand.
 
-**Outputs.** Prioritised ready queue; task assignments with route, template, entity, evidence and acceptance; one decision queue (question, options, recommendation, consequence of delay, deadline, owner, evidence); weekly finance digest to the finance owner (cash and headroom, close status, overdue debt, deadlines, open exceptions); checkpoint with exact next action.
+**Outputs.** Prioritised ready queue; task assignments with route, template, entity, evidence and acceptance; one decision queue (question, options, recommendation, consequence of delay, deadline, owner, evidence); weekday brief and meeting briefs ([how](../MASTER_PLAYBOOK.md#two-short-briefs)); weekly finance digest to the finance owner (cash and headroom, close status, overdue debt, deadlines, open exceptions); checkpoint with exact next action.
 
 **May do.** Read permitted sources; assign and re-prioritise work; draft and assemble packs from specialist outputs; request DA challenge and independent verification; propose route-specific autonomy promotions with evidence; publish approved internal views; continue safe read-only work while one item is blocked.
 

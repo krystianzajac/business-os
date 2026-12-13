@@ -85,6 +85,27 @@ class Structure(unittest.TestCase):
             body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
             self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
 
+    def test_investor_wording_keeps_confidences_and_never_hides_a_material_fact(self):
+        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
+        for needle in ("does not re-pitch", "eligible audience", "never volunteers a cash problem or another party's terms",
+                       "never hides, denies or softens a material fact", "finance owner and counsel", "Nothing is sent until they decide",
+                       "If the finance owner asks for it to be hidden"):
+            self.assertIn(needle, rules)
+
+    def test_both_briefs_are_described_and_neither_is_a_new_route(self):
+        text = (BASE / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").split("\n## Two short briefs\n")[1].split("\n## ")[0]
+        weekday, meeting = text.split("**Meeting brief.**")
+        for needle in ("**Weekday brief.**", "already in the queue", "source read on that run", "no more than five", "delivered", "NOT AUTOMATED"):
+            self.assertIn(needle, weekday)
+        for needle in ("one recommended next step", "not searched", "copies", "finance owner approves"):
+            self.assertIn(needle, meeting)
+        self.assertEqual(len(routes()), 14)
+        self.assertIn("weekday brief and meeting briefs", (BASE / "AGENTS/lead.md").read_text(encoding="utf-8"))
+
+    def test_the_acceptance_cases_are_numbered_without_gaps(self):
+        ids = re.findall(r"^\| A(\d\d) \|", (BASE / "VALIDATION.md").read_text(encoding="utf-8"), flags=re.M)
+        self.assertEqual(ids, [f"{i:02d}" for i in range(1, 40)])
+
     def test_relative_links_resolve(self):
         for p in BASE.rglob("*.md"):
             for target in LINK.findall(p.read_text(encoding="utf-8")):

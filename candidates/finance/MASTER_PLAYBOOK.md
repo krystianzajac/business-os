@@ -42,6 +42,13 @@ GOALS: outcome, metric definition, baseline, target, deadline, accountable human
 
 Every loop has private numeric time/cost/attempt bounds and owner/backup; default disabled if missing. No idle polling where real events work; if scheduler absent, manual checklist NOT AUTOMATED. SLA based on actual coverage (including out-of-hours incident fallback). Missing data is not zero.
 
+## Two short briefs
+Both are drafts for the finance owner, inside the company only. Every figure has one label and its date. A brief that may go to anyone outside the finance circle leaves out cash and other parties' terms, and says that it does.
+
+**Weekday brief.** The Lead writes it after the daily run. It says what moved, or that nothing did; what is overdue or blocked, and who it waits for; no more than five messages from real people that need the owner; and today's meetings, clashes and tomorrow's heavy items. It points to decisions already in the queue and does not ask them again. Every status comes from a source read on that run. It counts as done when it is delivered, not when the scheduler ran. Until a missed-run drill has passed, it is NOT AUTOMATED.
+
+**Meeting brief.** For an investor, lender, adviser or other important finance meeting, delivered in time to read. It says when, who confirmed and why they meet; the history, and which mailboxes or domains were not searched; and the few facts likely to come up, each with its source. It ends with one recommended next step, not a list of options. Give a second only if the first depends on something the meeting will reveal. Work on copies, never the owner's originals, and share nothing until the finance owner approves it.
+
 ## Balanced scorecard (baseline before targets)
 Owner sets source, denominator, as-of period, segmentation, confidence, target and counter-metric. Controller verifies against source and frozen definitions; do not silently change denominator.
 | Measure | Definition and guardrail |

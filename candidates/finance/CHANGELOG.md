@@ -1,5 +1,7 @@
 # Changelog
 
+Briefs and investor wording, 13 December 2026 (adopter feedback): R10 says what investors and lenders are told, including that a material fact is never hidden and who decides on disclosure. MASTER_PLAYBOOK.md describes a weekday brief and a meeting brief. Acceptance cases A34 to A39 are new. No route, gate or authority is added.
+
 Handover alignment, 13 December 2026: the Legal interface names the contract request form and the executed copy; the Product and Engineering interface also names Hardware and Research; the spend request points contract terms to Legal; R05 says who the insurance owner is. No route, gate or authority changes.
 
 Review round 1 fix, 13 December 2026: the share event checklist now records, for each event, whether a step applies, who decided and from what source. Approvals follow what Legal names, and shares paid for with something other than money can complete on counsel's written confirmation. No rule, gate or route changed.

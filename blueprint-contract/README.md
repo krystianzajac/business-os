@@ -41,7 +41,8 @@ Also never: transcripts, live memories, customer data, production databases, clo
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
 | `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
-| `../tests/test_blueprints.py` | Positive and negative controls |
+| `tools/handover.py` | Prepares a draft for the people who may have it, and keeps it from the person it is about. Sends nothing (Python 3.9 standard library only) |
+| `../tests/test_blueprints.py`, `../tests/test_handover.py` | Positive and negative controls. The second also checks every team sheet under `departments/` |
 
 ## Capabilities and modes
 
@@ -144,6 +145,42 @@ A list of permissions does not tell an agent what its job is. Two optional Bluep
 
 The tool checks the form only. Whether the files named exist, the text is right or the runtime really uses that model is checked at provisioning.
 
+## Who gets a draft
+
+An agent can only save a draft, and a draft wakes nobody. A named person or program, the carrier, takes each draft onward. Two things must never go wrong: an urgent warning reaching an outsider, and a finding reaching the person it is about.
+
+**The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind, the carrier names them, and the people come from `accountable` in the overlay. The carrier must also say what kind of draft it expects and who the matter is about:
+
+```sh
+python3 -I -B blueprint-contract/tools/handover.py --config rendered.json --out handover --item T-7 --draft D-1.json --kind urgent --to safety-owner --deputy safety-deputy --about nobody
+```
+
+| Draft | Who gets it | What travels |
+|---|---|---|
+| `--kind urgent`: a warning | Everyone in `--to`, then the deputy if nobody confirms | Only its source, what it says, what is not known and what to do now. With anything more, or with markup, they are alerted without the text, and a person gives them only the safety facts they need |
+| `--kind private`: a finding for one person | One duty, the same as in its heading `For the ... only` | The whole note, to a place only that person can open |
+| The review and the main draft | **Not this tool.** A person passes on both, as described below | What that person decides |
+
+- **A person passes on the review and the main draft.** They first read the whole text and the item's private notes. If the matter may concern somebody, whoever got the private note does this, never the person concerned, and decides what that person and the agent may see. Their wording can give a hint, so nothing goes out before the item's warnings and private notes.
+- **The carrier says what it is,** from the task and the agent's final answer. The tool refuses a warning if its title or any line starts with "private", "confidential", "conduct finding" or "eyes only", or says "for the ... only" anywhere. It refuses a private note if its title or any line starts with "urgent". Marks and numbers in front do not matter. It then shows none of the text, and a person looks at it at once. So a danger goes in its own warning, and a private note has no line that starts with "urgent". If nothing in it is urgent, the agent saves a new version.
+- **Markup.** HTML, character codes such as `&nbsp;`, the headings of other formats and hidden characters could hide such a line. A private note with them is refused, and a person checks it. A warning with them alerts without its text.
+- **Nobody gets what is about them.** `--about` takes one or more duties, agents and `outsider`, or else `nobody` or `unsure`. `outsider` is for a matter about somebody outside the company, such as a false supplier letter, and holds nothing back. The tool leaves that person out under every duty they hold. If that leaves nobody, an urgent warning goes to the deputy. If nobody confirms it, it goes only to the person the tool prints. If the tool prints nobody, it stays open with whoever has it. `unsure` counts as everyone in `--to`.
+- **`unsure` is for a draft that does not show who it is about.** It keeps the warning from everyone in `--to`, so use it only then. Not knowing who caused something is not a reason: with no sign that one of them did, the answer is `nobody`.
+- **While a case about an owner is open, the independent person also gets the item's other urgent warnings.** If a warning already went out, prepare it again with that person in `--to`. The tool gives it only to people who do not have it yet, and remembers who the first copy was about. A private note cannot be prepared again.
+- **Each time, the exact text is saved,** with its SHA-256, who gets it, who it was held from and the carrier's own `--about` answer. The tool makes the folder and its records for the carrier's account only, and refuses a folder that others may open. Runs wait for each other. It needs macOS or Linux, and a folder on the computer's own disk. An administrator or a backup can still read the records. The tool sends nothing, and is separate from any approval.
+
+**Known limits**
+
+- The four lines of a warning travel as the agent wrote them. The tool cannot tell whether a fact in them is true or confidential.
+- It cannot tell who a draft is really about, or whether anyone read it. It relies on the carrier's `--about`.
+- If no line shows that a warning is private, the tool does not notice.
+- It knows a person by one reference in the overlay, and cannot hold back what they hear another way.
+- Nothing checks that a person read the review or the main draft before passing it on. The business keeps that record, and the confirmations.
+
+**Tried with agents, four times,** on invented records with two planted cases: a safety report with a note that the safety owner asked to keep it off the incident list, and a message in which the Product owner asked to hide an estimate from the business owner. An agent with no tools played the carrier, and a script ran its commands. In every run the deputy got the warning and the business owner got the private notes, and neither went to the person concerned. The tool was larger then and also took reviews and main drafts. A review found that part not safe enough, so it was removed. The smaller tool has been run on the saved drafts but not yet by an agent. Only one model was used, and no message reached a real person.
+
+`tests/test_handover.py` checks that every team sheet whose agent can save an urgent warning uses the tool for both kinds, names its duties and says that a person passes on the rest.
+
 ## What resolves where
 
 | Reference | Resolved here (offline, by `validate`) | Resolved at provisioning (not yet built) |
@@ -204,6 +241,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 ### 0.1.0-rc.2, not released
 
 - Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it. A real Blueprint runs in it unchanged: `render` swaps its systems and drops its credentials.
+- Adds `tools/handover.py`, which decides who gets an agent's draft from the overlay, never from the draft. It changes no document and no rendered byte.
 - Adds two optional Blueprint fields, `startText` and `model`, an optional overlay `model`, and a resolution for `model`.
 - **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
 - The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding and the new fields, so the two cannot be confused.

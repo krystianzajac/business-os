@@ -19,6 +19,8 @@ RevOps defines sources, denominators, currency, time zone, attribution window, c
 Choose 1-3 primary outcomes for the business-model pack; channel proxies (engagement, impressions, CTR, traffic, ranking) diagnose bottlenecks, not primary success. Monitor sales handover quality and time to action; track cancellations, churn and support load so growth isn't achieved at customer expense. Track campaign IDs, UTM taxonomy, events and CRM source; obtain required permissions before tracking. Platform-reported conversions overlap; deduplicate first-party events and disclose limitations.
 
 ## Advertising brake
+**Before the first paid launch, the owner sets the freeze limit:** how many days running advertising may go on during a freeze. Suggestion, not a rule: 7 days. It is kept in the approval registry. Without it, no paid launch and no increase.
+
 Use it before any increase in advertising, and at each weekly review. It covers all advertising together; the cost ceiling in ROUTES/paid-campaign.md covers one campaign.
 
 1. **Finance supplies the costs.** For a closed period: net sales (after discounts, refunds and sales tax) and every cost that rises with a sale, which are goods or service, delivery, payment fees and the handling of returns (the refunds are already out of net sales). Finance also gives the source of each cost and the last day the figures are good for. The hand-off goes through TEMPLATES/RECORDS.md. Nobody in GTM estimates a missing cost.
@@ -28,7 +30,7 @@ Use it before any increase in advertising, and at each weekly review. It covers 
 
 | Result | What happens |
 |---|---|
-| A cost is missing, the figures are out of date or the floor is not set | **Freeze.** Show no figure. No increase, no new campaign and no moving of budget. Stops and cuts stay allowed. Ask Finance or the owner. Running spend stays within its approved caps; how long it may go on during a freeze: *owner decides* |
+| A cost is missing, the figures are out of date or the floor or freeze limit is not set | **Freeze.** Show no figure. No increase, no new campaign and no moving of budget. Stops and cuts stay allowed. Ask Finance or the owner. Record the day the freeze began. Running spend stays within its approved caps until the freeze limit. Then tell the owner and propose a pause, or pause at once if the owner approved that in advance |
 | The total is below the need | No increase. Propose a cut |
 | The total is enough, but the last extra spend is not | No increase. Propose going back to the spend before it |
 | Both are enough | An increase may be proposed. It still needs its own approval and caps |

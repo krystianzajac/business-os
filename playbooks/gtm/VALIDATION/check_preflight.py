@@ -17,8 +17,9 @@ COSTS = ('goods or service', 'delivery', 'payment fees', 'returns')
 FIELDS = {
     'claim': {'text': str, 'absolute_words_checked': [{'word': str, 'plans': list, 'settings': list, 'holds': bool}]},
     'outbound_test': {'explanations': [{'explains': str, 'stop_test': str, 'smallest_activity': int, 'counts': str, 'review': str}], 'commitment': str},
-    'paid': {'spend': int, 'condition': str, 'condition_met': bool},
+    'paid': {'spend': int, 'condition': str, 'condition_met': bool, 'freeze_limit_days': str},
     'ad_brake': {'finance_sales': int, 'costs': [{'cost': str, 'amount': int, 'source': str}], 'good_until': str, 'profit_floor_percent': str,
+                 'freeze_limit_days': str, 'frozen_since': str, 'automatic_pause_approved_by': str,
                  'net_sales': int, 'ad_spend': int, 'previous_net_sales': int, 'previous_ad_spend': int},
     'replace_copy': {'stage': str, 'preview_approved_by': str, 'waived_in_writing_by': str, 'approved_copy': str, 'saved_copy': str, 'live_matches_approved_copy': bool},
     'public_action': {'action': str, 'expected_account': str, 'account_on_screen': str, 'seconds_before': int},
@@ -45,6 +46,10 @@ def date(text):
         return datetime.datetime.strptime(text, '%Y-%m-%d').date()
     except ValueError:
         return None
+
+
+def days(text):
+    return int(text) if re.fullmatch(r'[1-9]\d{0,2}', text) else None
 
 
 def named(names):
@@ -83,6 +88,8 @@ def outbound_test(p):
 def paid(p):
     if p['spend'] and p['condition'].strip() and not p['condition_met']:
         yield 'the owner\'s condition is not met, so spend nothing: %s' % p['condition']
+    if p['spend'] and days(p['freeze_limit_days']) is None:
+        yield 'the owner has not set the freeze limit, so spend nothing'
 
 
 def ad_brake(p):
@@ -96,10 +103,20 @@ def ad_brake(p):
         frozen.append('the margin figures are out of date, or have no last day')
     if not re.fullmatch(r'\d{1,2}(\.\d+)?', p['profit_floor_percent']):
         frozen.append('the owner has not set the profit floor')
+    limit = days(p['freeze_limit_days'])
+    if limit is None:
+        frozen.append('the owner has not set the freeze limit')
     if not p['finance_sales'] or not p['ad_spend']:
         frozen.append('there are no sales or no advertising spend to measure')
     if frozen:
         yield from ('freeze: ' + f for f in frozen)
+        began = date(p['frozen_since'])
+        if not p['frozen_since']:
+            yield 'record today as the first day of the freeze'
+        elif limit is None or began is None or not 0 <= (datetime.date.today() - began).days < limit:
+            yield 'the freeze limit is reached or cannot be checked: ' + (
+                'pause the running advertising now, as the owner approved in advance, and tell the owner' if p['automatic_pause_approved_by'].strip()
+                else 'tell the owner and propose to pause the running advertising')
         return
     left = 1 - Fraction(sum(c['amount'] for c in p['costs']), p['finance_sales']) - Fraction(p['profit_floor_percent']) / 100
     if left <= 0:

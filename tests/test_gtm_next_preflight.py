@@ -23,8 +23,9 @@ COSTS = [{"cost": c, "amount": a, "source": "closed month"} for c, a in (("goods
 PLANS = {
     "claim": {"text": "Every user sees the report.", "absolute_words_checked": [{"word": "every", "plans": ["all"], "settings": ["all"], "holds": True}]},
     "outbound_test": {"explanations": [REACH, VALUE], "commitment": "order"},
-    "paid": {"spend": 100, "condition": "10 paying customers", "condition_met": True},
+    "paid": {"spend": 100, "condition": "10 paying customers", "condition_met": True, "freeze_limit_days": "7"},
     "ad_brake": {"finance_sales": 20000, "costs": COSTS, "good_until": (TODAY + datetime.timedelta(days=20)).isoformat(), "profit_floor_percent": "10",
+                 "freeze_limit_days": "7", "frozen_since": "", "automatic_pause_approved_by": "",
                  "net_sales": 20000, "ad_spend": 4000, "previous_net_sales": 15000, "previous_ad_spend": 3000},
     "replace_copy": {"stage": "close", "preview_approved_by": "owner", "waived_in_writing_by": "", "approved_copy": "page-v3.html", "saved_copy": "page-v2.html", "live_matches_approved_copy": True},
     "public_action": {"action": "comment", "expected_account": "Example Ltd", "account_on_screen": "Example Ltd", "seconds_before": 5},
@@ -92,8 +93,26 @@ class Preflight(unittest.TestCase):
         for day in ((TODAY - datetime.timedelta(days=2)).isoformat(), "", "soon"):
             self.frozen("out of date", good_until=day)
         self.frozen("profit floor", profit_floor_percent="")
+        self.frozen("record today as the first day", good_until="")
         for field in ("finance_sales", "ad_spend"):
             self.frozen("to measure", **{field: 0})
+
+    def test_no_paid_launch_or_increase_without_a_freeze_limit(self):
+        for missing in ("", "0", "soon"):
+            self.refused("has not set the freeze limit, so spend nothing", "paid", freeze_limit_days=missing)
+            self.frozen("has not set the freeze limit", freeze_limit_days=missing)
+        self.passes("paid", spend=0, freeze_limit_days="")
+
+    def test_a_freeze_that_reaches_its_limit_goes_to_the_owner(self):
+        ago = lambda n: (TODAY - datetime.timedelta(days=n)).isoformat()
+        for began in (ago(8), ago(7), ago(-2), "last week"):
+            self.frozen("tell the owner and propose to pause", good_until="", frozen_since=began)
+            self.frozen("pause the running advertising now, as the owner approved in advance", good_until="", frozen_since=began, automatic_pause_approved_by="owner")
+        self.frozen("cannot be checked: tell the owner", freeze_limit_days="", frozen_since=ago(1))
+        code, out = self.run_it("ad_brake", {**PLANS["ad_brake"], "good_until": "", "frozen_since": ago(5)})
+        self.assertEqual(code, 1)
+        self.assertNotIn("pause", out)
+        self.passes("ad_brake", frozen_since=ago(8))            # current figures end the freeze
 
     def test_the_brake_freezes_when_a_cost_is_missing(self):
         for i, row in enumerate(COSTS):

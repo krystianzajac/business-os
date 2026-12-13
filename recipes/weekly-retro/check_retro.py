@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-COLUMNS = ["ID", "Class", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
+COLUMNS = ["ID", "Class", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Adopted?", "Metric to watch", "Held?"]
 SOURCES = ["Owner corrections", "Missed duties", "Review stalls", "False pass claims", "Incidents"]
 TABLES = {
     "Where we looked": ["Source", "Found", "Where we looked"],
@@ -31,6 +31,7 @@ NO_CHANGE = "NO_PROCESS_CHANGE_NEEDED"
 GUARDS = ["GUARDED", "GUARD_PENDING", "PROCESS_ONLY", NO_CHANGE]
 OLD_ID = re.compile(r"(?<![\d-])\d{4}-\d{2}-\d{2}-\d+")
 GUARD = re.compile(r"(" + "|".join(GUARDS) + r"): (\S.*)$")
+ADOPTION = re.compile(r"(?:(QUARANTINED)|ADOPTED by ((?:human|agent):[a-z0-9][a-z0-9-]*) on (\d{4}-\d{2}-\d{2})), from (\S.*)$")
 LOCAL = re.compile(r"local\b", re.I)
 RESULT = re.compile(r"(held|didn't hold|unproven): (\S.*)$")
 
@@ -62,11 +63,13 @@ def parse(text: str) -> tuple[dict, list[str]]:
     found = re.findall(r"^- Previous retro: (.+)$", text, re.M)
     if len(found) != 1:
         errs.append("'- Previous retro:' is not there exactly once")
-    retro = {"date": date, "previous": found[0].strip() if found else "", "tables": {}}
+    retro = {"date": date, "previous": found[0].strip() if found else "", "lead": "", "tables": {}}
     for name in ("Playbook and version", "Held by"):
         m = re.search(rf"^- {name}:(.*)$", text, re.M)
         if not m or blank(m.group(1)):
             errs.append(f"'{name}' is missing")
+        elif name == "Held by":
+            retro["lead"] = m.group(1).strip()
     for name, columns in TABLES.items():
         parts = re.findall(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
         if len(parts) != 1:
@@ -116,6 +119,30 @@ def check_row(row: dict, where: str) -> list[str]:
         errs.append(f"{at}: GUARD_PENDING has no date")
     if blank(row["Metric to watch"]) or len(re.findall(r"\d+", row["Metric to watch"])) < 2:
         errs.append(f"{at}: no metric to watch with its figure now and the figure expected")
+    return errs
+
+
+def check_adoption(row: dict, where: str, retro: dict, before: dict | None = None) -> list[str]:
+    """A lesson is quarantined until a person or the lead adopts it, and its source is always recorded."""
+    at = f"{where}, row {row['ID'] or '(no ID)'}"
+    m = ADOPTION.match(row["Adopted?"])
+    if not m or not LINK.search(m.group(4)):
+        return [f"{at}: 'Adopted?' is not 'QUARANTINED, from' or 'ADOPTED by name on date, from', then an https link to the lesson's source"]
+    errs = []
+    quarantined, who, when, source = m.groups()
+    was = ADOPTION.match(before["Adopted?"]) if before else None
+    if was and was.group(4) != source:
+        errs.append(f"{at}: the lesson's source changed since the previous retro")
+    if quarantined:
+        if row["Guard"].startswith("PROCESS_ONLY"):
+            errs.append(f"{at}: PROCESS_ONLY puts the lesson to use, but it is still quarantined")
+        return errs
+    if not day(when) or day(when) > retro["date"]:
+        errs.append(f"{at}: the adoption date is not a date up to this retro")
+    if who.startswith("agent:") and who != retro["lead"] and not (before and before["Adopted?"] == row["Adopted?"]):
+        errs.append(f"{at}: adopted by {who}; only a person or the lead who holds this retro may adopt a lesson")
+    if LOCAL.match(row["Lesson filed"]):
+        errs.append(f"{at}: a suspected preference stays quarantined until it happens twice")
     return errs
 
 
@@ -187,6 +214,7 @@ def check(text: str, *previous: str) -> list[str]:
         if row["ID"] != f"{date}-{n}":
             errs.append(f"{THIS}, row {n}: the ID is not {date}-{n}")
         errs += check_row(row, THIS)
+        errs += check_adoption(row, THIS, retro)
         if row["Guard"].startswith(NO_CHANGE):
             if row["Held?"] != "not checked":
                 errs.append(f"{THIS}, row {row['ID']}: nothing changed, so 'Held?' is 'not checked'")
@@ -242,8 +270,9 @@ def check(text: str, *previous: str) -> list[str]:
         if sorted(ids) != sorted(carried):
             errs.append(f"'{LAST}' has {', '.join(ids) or 'no rows'}; the previous retro left {', '.join(carried) or 'no rows'}")
         for row in last:
-            if row["ID"] in carried and any(row[c] != carried[row["ID"]][c] for c in COLUMNS[:-1] if c != "Guard"):
-                errs.append(f"{LAST}, row {row['ID']}: reworded since the previous retro; copy it unchanged (only the guard may be updated)")
+            errs += check_adoption(row, LAST, retro, carried.get(row["ID"]))
+            if row["ID"] in carried and any(row[c] != carried[row["ID"]][c] for c in COLUMNS[:-1] if c not in ("Guard", "Adopted?")):
+                errs.append(f"{LAST}, row {row['ID']}: reworded since the previous retro; copy it unchanged (only the guard and the adoption may be updated)")
         want = {"Since": before["Since"], "Held": before["Held"] + tally["held"],
                 "Didn't hold": before["Didn't hold"] + tally["didn't hold"], "Unproven": tally["unproven"]}
         if now and now != want:

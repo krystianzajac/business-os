@@ -43,7 +43,7 @@ GRAPHS: event -> scope/triage -> contain -> evidence -> independent challenge ->
 
 Decision queue: one accountable owner queue with risk, evidence, options, recommendation, cost, deadline and consequence of delay; urgent independent incident path bypasses ordinary queue. Escalate if Lead conflicted/suppressing/unavailable or material risk emerges after approval. Settled low-impact disagreements advisory. No automatic approvals from silence.
 
-**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `9200d0cd313f247779bc124b604f926108a4d4e940d465e4212b21646cbb0e3d`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: escaped defects, corrective actions overdue or found ineffective, expired calibration or training, holds missed or lifted without evidence, and pass results that a recheck overturned.
+**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `6e4a602a5398779dbfa09d389837df626365acc59cf2ea53ccea2c6537b918c4`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: escaped defects, corrective actions overdue or found ineffective, expired calibration or training, holds missed or lifted without evidence, and pass results that a recheck overturned.
 
 ## Measures and management review
 Use cohort/time window, source, owner, data freshness, coverage, baseline and target approved in profile. Publish unknowns, not zeros. Quality steward computes, independent verifier samples source and missingness; Finance reconciles costs. Suggested metrics:

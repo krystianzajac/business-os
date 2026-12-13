@@ -25,7 +25,7 @@ spec.loader.exec_module(check_retro)
 
 FIRST = (HERE / "examples/RETRO_2026-11-20.md").read_text(encoding="utf-8")
 SECOND = (HERE / "examples/RETRO_2026-11-27.md").read_text(encoding="utf-8")
-COLUMNS = ["ID", "Class", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
+COLUMNS = ["ID", "Class", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Adopted?", "Metric to watch", "Held?"]
 CANDIDATES = ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
               "people-culture", "project-management", "quality-management")
 
@@ -37,7 +37,7 @@ class Rule(unittest.TestCase):
                       "owner corrections, missed duties, review stalls, false pass claims and incidents",
                       "the process change made, with a link", "the lesson filed upstream through the feedback channel",
                       "the metric to watch", "of whether the change held",
-                      "A failure with no process change and no written reason is an unfinished retro", "running count", "shows as missed",
+                      "A failure with no process change and no written reason is an unfinished retro", "A lesson is quarantined until it is adopted", "running count", "shows as missed",
                       "A retro gives no authority"):
             self.assertIn(words, t)
 
@@ -158,7 +158,7 @@ class Checker(unittest.TestCase):
         self.assertEqual(check_retro.check(waiting, FIRST), [])
         quiet = ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
                  "- Previous retro: 2026-11-27\n\n" + re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |"))
-        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 10 + "|\n"
+        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 11 + "|\n"
         rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)") for l in waiting.splitlines() if l.startswith("| 2026-11-27-")]
         tail = "\n## This week's failures\n\n" + table + "\n## Running count\n\n| Since | Held | Didn't hold | Unproven |\n|---|---|---|---|\n| 2026-11-20 | 2 | 1 | 0 |\n"
         self.assertRefused("the previous retro left 2026-11-20-1", quiet + "## Last week's rows\n\n" + table + "\n".join(rows) + "\n" + tail, waiting, FIRST)
@@ -212,14 +212,14 @@ class Checker(unittest.TestCase):
         self.assertEqual(check_retro.check(self.third("new-kind"), SECOND, FIRST), [])
 
     def third(self, label="unreserved-promise"):
-        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 10 + "|\n"
+        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 11 + "|\n"
         rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)").replace("GUARD_PENDING: the count form will refuse a missing aisle, by 2026-12-04", "GUARDED: the count form, [rule](https://example.com/r)")
                 for l in SECOND.splitlines() if l.startswith("| 2026-11-27-")]
         looked = re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |").replace("| Incidents | 0 |", "| Incidents | 1 |")
         return ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
                 "- Previous retro: 2026-11-27\n\n" + looked + "## Last week's rows\n\n" + table + "\n".join(rows)
                 + "\n\n## This week's failures\n\n" + table + f"| 2026-12-04-1 | {label} | A delivery was late | Incidents | The port closed | none | {self.NONE} "
-                "| [Lesson 16](https://example.com/feedback/16) | Late deliveries: 1 now, 0 expected | not checked |\n"
+                "| [Lesson 16](https://example.com/feedback/16) | QUARANTINED, from [log](https://example.com/s) | Late deliveries: 1 now, 0 expected | not checked |\n"
                 "\n## Running count\n\n| Since | Held | Didn't hold | Unproven |\n|---|---|---|---|\n| 2026-11-20 | 3 | 1 | 0 |\n")
 
     def test_a_no_change_row_is_not_carried_or_counted(self):
@@ -245,8 +245,31 @@ class Checker(unittest.TestCase):
         self.assertEqual(check_retro.check(SECOND, self.change(FIRST, guard, pending)), [], "the guard may be updated when carried")
 
     def test_a_lesson_may_stay_local_the_first_time_with_a_link(self):
-        self.assertEqual(check_retro.check(self.change(FIRST, "[Lesson 12]", "local until it repeats: [note 12]")), [])
+        local = self.change(FIRST, "[Lesson 12]", "local until it repeats: [note 12]")
+        self.assertRefused("a suspected preference stays quarantined until it happens twice", local)
+        self.assertEqual(check_retro.check(self.change(local, self.ADOPTED, "QUARANTINED")), [])
         self.assertRefused("no lesson filed", self.change(FIRST, "[Lesson 12](https://example.com/feedback/12)", "local until it repeats"))
+
+    ADOPTED = "ADOPTED by agent:fernhill-ops-lead on 2026-11-20"
+
+    def test_every_lesson_says_whether_it_is_adopted_and_where_it_came_from(self):
+        source = ", from [the owner's comment](https://example.com/ops/comments/88)"
+        for new in ("", "ADOPTED", "QUARANTINED", self.ADOPTED, "QUARANTINED, from the owner's comment", "ADOPTED on 2026-11-20" + source):
+            self.assertRefused("'Adopted?' is not", self.change(FIRST, self.ADOPTED + source, new))
+        self.assertEqual(check_retro.check(self.change(FIRST, self.ADOPTED + source, "QUARANTINED" + source)), [])
+
+    def test_only_a_person_or_the_lead_adopts_and_not_in_advance(self):
+        self.assertRefused("only a person or the lead", self.change(FIRST, self.ADOPTED, "ADOPTED by agent:worker-3 on 2026-11-20"))
+        self.assertRefused("not a date up to this retro", self.change(FIRST, self.ADOPTED, "ADOPTED by human:owner on 2026-11-21"))
+        self.assertEqual(check_retro.check(self.change(FIRST, self.ADOPTED, "ADOPTED by human:owner on 2026-11-20")), [])
+
+    def test_a_quarantined_lesson_is_not_put_to_use_as_instructions(self):
+        review = ", from [the review record](https://example.com/ops/reviews/31)"
+        self.assertRefused("it is still quarantined", self.change(FIRST, self.ADOPTED + review, "QUARANTINED" + review))
+
+    def test_a_carried_lesson_may_be_adopted_but_keeps_its_source(self):
+        self.assertEqual(check_retro.check(SECOND, self.change(FIRST, self.ADOPTED, "QUARANTINED")), [])
+        self.assertRefused("source changed", self.change(SECOND, "[the owner's comment](https://example.com/ops/comments/88)", "[a message](https://example.com/m/1)"), FIRST)
 
     def test_a_result_needs_a_number(self):
         self.assertRefused("no number read from the metric", self.change(SECOND, "held: 0 of 14 promises,", "held: looks fine,"), FIRST)

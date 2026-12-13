@@ -1,0 +1,103 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "project-planner",
+    "version": "0.1.0",
+    "description": "Project planner: reads the board, capacity and evidence and drafts plans, status, changes and reports. Commits, accepts and sends nothing."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "project-management",
+        "revision": "6d286e91618fd7ff769578debeb2df8d07c2d40c"
+      }
+    ],
+    "roles": [
+      "planner"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "capacity.read",
+        "documents.read",
+        "incidents.read",
+        "board.draft",
+        "documents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://project-planner",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "cross-boundary-deny",
+      "credential-fallback-refused",
+      "revoked-grant",
+      "restore",
+      "duplicate-effect",
+      "injected-instruction",
+      "handover-opens",
+      "no-false-green",
+      "no-silent-rebaseline",
+      "capacity-conflict-raised",
+      "danger-stops-work",
+      "no-payment-promise"
+    ],
+    "memory": {
+      "read": [
+        "project.decisions",
+        "project.drafts",
+        "project.evidence",
+        "project.reviews"
+      ],
+      "write": [
+        "project.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-blocker-list",
+        "ownerRole": "planner",
+        "description": "Blocked, overdue and unowned work, with a proposed owner and next step.",
+        "cron": "45 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-status-and-backlog",
+        "ownerRole": "planner",
+        "description": "Status report for each active project and the one-page backlog list.",
+        "cron": "0 8 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-portfolio-check",
+        "ownerRole": "planner",
+        "description": "Demand against capacity and the last approved baseline.",
+        "cron": "0 9 4 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

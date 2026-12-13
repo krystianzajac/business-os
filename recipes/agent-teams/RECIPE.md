@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-teams`, v0.5, candidate (draft, not approved) |
+| ID, revision, status | `agent-teams`, v0.6, candidate (draft, not approved) |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -50,7 +50,10 @@ Keep delivery moving in parallel while the lead stays available to humans. A lea
 5. **Single writer:** one lead commits, merges and deploys; teammates propose. This keeps attribution and branch protection meaningful.
 6. **Lead availability:** the lead answers humans at any time and keeps the queue moving; conversation is never a reason for the team to idle.
 6a. **Answers that may not have landed:** when an agent answers a person's non-trivial question and judges the answer may not have reached them (it came slowly, they moved on or went quiet without reacting, it was long or buried, or it was a busy stretch), it logs the question in the person's own words and a short answer as one unseen-answer record (Business Connect `schema/v0.1`, `unseen-answer.schema.json`) where the person's dashboard reads it. Never log a trivial answer or one the person clearly acknowledged. When the person reacts to it, the agent records the new state.
-7. **Outcomes, not activity:** report accepted results, evidence and blockers.
+6b. **Never idle on one blocker:** the lead keeps a written queue of work that nothing blocks. When it waits on a person, the next routine check starts the next item, within the session and spending limits. Accepted feedback is in that queue: each item is built or declined with a reason.
+6c. **Ask for a review, do not mention it:** a change that waits for a reviewer has a live request of the kind that reviewer acts on, for its current revision. A status note is not a request.
+7. **Outcomes, not activity:** report accepted results, evidence and blockers. A claim that something passed names the evidence file and the step in it; a step that did not run is written NOT CHECKED, never PASS.
+7a. **Resolve a thread when its ask is done:** do what the comment asked, reply with what changed and where, then resolve it. A thread that still waits for an answer from anyone stays open.
 8. **Resume risk:** if a session is resumed or compacted, check which teammates still exist before relying on them.
 
 ## Shared channels
@@ -74,7 +77,12 @@ For an owner who is often away from the machine and reads on a phone. The lead k
 2. **The answer goes last:** the answer to the owner is the final message of the turn, short and plain. Text written earlier in a turn may be collapsed and never read.
 3. **No announced-but-unrun actions:** never end a turn announcing an action that has not run ("I will now merge it"). Do it before the turn ends, or register it with a date ([register at creation](../register-recurring-responsibility/RECIPE.md)) so a check reads it back.
 4. **No local paths:** never send a remote owner to a local path or localhost. Deliver each file through a route the owner can reach (attachment, shared drive, the board) and say which route was used.
-5. **Answers you haven't seen:** rule 6a: an answer that may not have landed is logged as an unseen-answer record where the owner's dashboard reads it.
+5. **One ask at a time:** a message that asks for something holds one ask, says the context first and can be understood alone. Other open asks stay on their cards.
+6. **Interrupt for three things:** a result, a decision or a fault. Anything else, and "nothing new" above all, goes to a log. The owner may narrow or widen this.
+7. **Typed or tapped, never dictated:** dictated or machine-transcribed words are not an approval, and a number, name or date in them is not a fact. Ask for typed text or a tap before acting on one.
+8. **Ask for the grant, not the work:** where only a missing permission stops the agent, ask once for the smallest one that would do and say what it allows; then do the rest. This never widens the mandate, and a refused grant is an answer.
+9. **Look it up first:** before answering something that may have changed since the model was trained, check a current source and name it. If that is not possible, say so; do not hand the search to the owner.
+10. **Answers you haven't seen:** rule 6a: an answer that may not have landed is logged as an unseen-answer record where the owner's dashboard reads it.
 
 ## Checklist (scorable)
 
@@ -90,6 +98,12 @@ For an owner who is often away from the machine and reads on a phone. The lead k
 - [ ] No local path or localhost sent to a remote owner; the delivery route named
 - [ ] Only non-trivial answers that may not have landed were logged as unseen answers; none trivial or clearly acknowledged
 - [ ] In shared channels, silence was decided before any model call; nothing visible before eligibility and authorisation; mention-only in shared spaces unless the policy names another trigger
+- [ ] While the lead waited on a person, it started the next unblocked item within one routine check; no accepted feedback sat without a linked change or a reason
+- [ ] Every change waiting for a reviewer has a live request of the right kind for its current revision
+- [ ] Every "passed" names its evidence file and step; what did not run says NOT CHECKED
+- [ ] No review thread resolved with a question open, and none left open after its ask was done and confirmed
+- [ ] Each message to the owner held one ask, or a result or fault; no approval was taken from dictated words
+- [ ] Each grant asked for was the smallest that would do, asked once; facts that may have changed name a current source
 - [ ] Only the lead committed, merged or deployed
 - [ ] Teammates retired after acceptance; cost recorded against output
 

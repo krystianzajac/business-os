@@ -1,0 +1,105 @@
+"""Checks the Coding v6.13.0 candidate's additions: its two small scripts' own tests, the examples in its pages, the
+released guards with no home folder, and that every line of its gap list points at something that is there.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CANDIDATE = ROOT / "candidates" / "coding-6.13"
+GUARDS = ROOT / "playbooks" / "coding" / "CONTROL" / "scripts"
+
+
+def page(name: str) -> str:
+    return (CANDIDATE / name).read_text(encoding="utf-8")
+
+
+class Pages(unittest.TestCase):
+    def rows(self):
+        return [[c.strip() for c in line.strip("|\n").split("|")] for line in page("GAPS.md").splitlines()
+                if line.startswith("| ") and not line.startswith("| ID ")]
+
+    def test_every_gap_is_listed_once_with_a_place_and_a_check(self):
+        rows = self.rows()
+        self.assertGreater(len(rows), 40)
+        ids = [i.strip() for row in rows for i in row[0].split(",")]
+        self.assertEqual(sorted(ids), sorted(set(ids)))
+        for row in rows:
+            self.assertTrue(all(row), row)
+
+    def test_every_place_exists(self):
+        seen = 0
+        for row in self.rows():
+            for cell in row:
+                for name, part in re.findall(r"^(\w+\.md), (.+)$", cell):
+                    text, seen = page(name), seen + 1
+                    for mark in ["**%s. " % p for p in part.split(" to ")] if re.match(r"[TRS]\d", part) else [part]:
+                        self.assertTrue(mark in text if mark.startswith("**") or name == "README.md" else "\n## %s\n" % mark in text, row)
+                for name in re.findall(r"`(CONTROL/\S+)`", cell):
+                    self.assertTrue((CANDIDATE / name).is_file(), name)
+        self.assertGreater(seen, 30)
+
+    def test_every_page_a_section_joins_is_released(self):
+        for name in ("TESTING_AND_REVIEW.md", "OPERATIONS_ADDITIONS.md"):
+            joins = re.findall(r"`((?:BOOTSTRAP|OPERATIONS|SECURITY|CONTROL|AGENTS|TEMPLATES)/\w+\.md|PLAYBOOK\.md)`", page(name))
+            self.assertGreater(len(joins), 5)
+            for path in joins:
+                self.assertTrue((ROOT / "playbooks" / "coding" / path).is_file(), path)
+
+
+class Examples(unittest.TestCase):
+    def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
+        block = re.search(r"```sh\n(python3 -u.*?)```", page("OPERATIONS_ADDITIONS.md"), re.S).group(1)
+        p = subprocess.Popen(["/bin/sh", "-c", block], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.stdin.close)
+        p.stdin.write(b"disk low: cache\ndisk low: cache; watcher stale\n")
+        p.stdin.flush()                                 # the pipe stays open: a step that buffers would say nothing yet
+        self.assertTrue(select.select([p.stdout], [], [], 20)[0], "the new alert was held back")
+        self.assertEqual(p.stdout.readline(), b"watcher stale\n")
+
+    def test_the_time_limit_example_ends_a_long_command(self):
+        line = re.search(r"`(perl -e 'alarm.*?') 600 command`", page("OPERATIONS_ADDITIONS.md")).group(1)
+        started = time.monotonic()
+        self.assertNotEqual(subprocess.run(["/bin/sh", "-c", line + " 1 sleep 30"], stderr=subprocess.DEVNULL).returncode, 0)
+        self.assertLess(time.monotonic() - started, 20)
+
+
+class NoHome(unittest.TestCase):
+    """The released guards match key paths by name or allow one folder; neither may open up when HOME is empty or unset."""
+
+    def refused(self, script, event, *args):
+        for home in ({}, {"HOME": ""}):
+            r = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / script), *args], input=json.dumps(event), text=True,
+                               env={"PATH": "/usr/bin:/bin", **home}, capture_output=True)
+            self.assertEqual(r.returncode, 2, (script, event, home, r.stderr))
+
+    def test_key_paths_stay_refused(self):
+        for path in ("~/.ssh/id_ed25519", "/.ssh/id_ed25519", "~/.aws/credentials"):
+            self.refused("pretool_guard.py", {"tool_name": "Read", "tool_input": {"file_path": path}})
+            self.refused("pretool_guard.py", {"tool_name": "Bash", "tool_input": {"command": "cat " + path}})
+
+    def test_a_reviewer_still_writes_only_its_folder(self):
+        self.refused("role_write_guard.py", {"tool_name": "Write", "tool_input": {"file_path": "~/.ssh/authorized_keys"}},
+                     "--role", "independent-verifier", "--root", os.path.realpath(ROOT))
+
+
+def load_tests(loader: unittest.TestLoader, standard: unittest.TestSuite, pattern: str | None) -> unittest.TestSuite:
+    for name in ("test_check_asks", "test_housekeeping_probe"):
+        spec = importlib.util.spec_from_file_location("coding_candidate_" + name, CANDIDATE / "CONTROL" / "tests" / (name + ".py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        standard.addTests(loader.loadTestsFromModule(module))
+    return standard

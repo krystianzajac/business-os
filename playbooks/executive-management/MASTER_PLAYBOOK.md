@@ -41,6 +41,8 @@ GOALS: company objectives with baseline, measure, target, deadline, owner and co
 
 No scheduler means the loop is NOT AUTOMATED and runs when a human starts it.
 
+**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `1a52ebdadc8cf65556e078b57dbe3bcf3c1b867c4805b0899d7263ea28035059`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: decisions left past their deadline, finished work with no next owner, work in progress over the limit, stalled roles nobody noticed, and status reported without evidence.
+
 ## Balanced scorecard (baseline before target; source, denominator, as-of)
 | Measure | Definition and guardrail |
 |---|---|

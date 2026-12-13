@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Check the form of a weekly self-improvement retro (templates/RETRO.md). Standard library only, read-only.
+
+Usage: python3 -I check_retro.py RETRO.md [--previous LAST_RETRO.md]
+Exit status: 0 the form is complete, 1 it is not, 2 bad usage or an unreadable file.
+
+It proves that the parts are there and agree with each other and with the previous retro, not that they are true.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import re
+import sys
+from pathlib import Path
+
+COLUMNS = ["ID", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
+SOURCES = ["Owner corrections", "Missed duties", "Review stalls", "False pass claims", "Incidents"]
+TABLES = {
+    "Where we looked": ["Source", "Found", "Where we looked"],
+    "Last week's rows": COLUMNS,
+    "This week's failures": COLUMNS,
+    "Running count": ["Since", "Held", "Didn't hold", "Unproven"],
+}
+LAST, THIS = "Last week's rows", "This week's failures"
+LINK = re.compile(r"\[[^\]]+\]\(https://[^\s)]+\)")
+NOTHING = r"(?:none|no|nothing|n/?a|tb[cd]|to ?do|pending|unknown|not yet)"
+EMPTY = re.compile(rf"\W*$|\W*{NOTHING}\s*(?:[:;,.(-]|$)", re.I)
+NOT_DONE = re.compile(r"\W*(?:none|no change|no lesson|not yet|tb[cd]|to ?do|pending)\b", re.I)
+GUARDS = ["GUARDED", "GUARD_PENDING", "PROCESS_ONLY"]
+GUARD = re.compile(r"(" + "|".join(GUARDS) + r"): (\S.*)$")
+LOCAL = re.compile(r"local\b", re.I)
+RESULT = re.compile(r"(held|didn't hold|unproven): (\S.*)$")
+
+
+def day(text: str) -> datetime.date | None:
+    try:
+        return datetime.date.fromisoformat(text) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
+    except ValueError:
+        return None
+
+
+def blank(cell: str) -> bool:
+    """Nothing, a placeholder left from the template, or a word that stands for nothing."""
+    return bool(EMPTY.match(cell)) or bool(re.search(r"\[[^\]]*\](?!\()", cell))
+
+
+def cells(line: str) -> list[str]:
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))] if line.strip().strip("|") else []
+
+
+def parse(text: str) -> tuple[dict, list[str]]:
+    """Return {date, previous, tables: {name: rows}} and the errors that stop a section from being read."""
+    text = text.replace("’", "'")
+    errs: list[str] = []
+    title = re.match(r"# Weekly retro: (\S.*), (\d{4}-\d{2}-\d{2})\n", text)
+    date = day(title.group(2)) if title else None
+    if not date or blank(title.group(1)):
+        errs.append("the first line is not '# Weekly retro: team, YYYY-MM-DD'")
+    found = re.findall(r"^- Previous retro: (.+)$", text, re.M)
+    if len(found) != 1:
+        errs.append("'- Previous retro:' is not there exactly once")
+    retro = {"date": date, "previous": found[0].strip() if found else "", "tables": {}}
+    for name in ("Playbook and version", "Held by"):
+        m = re.search(rf"^- {name}:(.*)$", text, re.M)
+        if not m or blank(m.group(1)):
+            errs.append(f"'{name}' is missing")
+    for name, columns in TABLES.items():
+        parts = re.findall(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if len(parts) != 1:
+            errs.append(f"section '{name}' is not there exactly once")
+            continue
+        lines = [l for l in parts[0].splitlines() if l.strip().startswith("|")]
+        if not lines or cells(lines[0]) != columns or len(lines) < 2 or not re.fullmatch(r"\|(?:\s*:?-+:?\s*\|)+", lines[1].strip()):
+            errs.append(f"'{name}' does not have exactly the columns: {', '.join(columns)}")
+            continue
+        rows = [cells(l) for l in lines[2:]]
+        if any(len(r) != len(columns) for r in rows):
+            errs.append(f"'{name}' has a row that does not have {len(columns)} cells")
+            continue
+        retro["tables"][name] = [dict(zip(columns, r)) for r in rows]
+    return retro, errs
+
+
+def check_row(row: dict, where: str) -> list[str]:
+    """The parts every failure needs, this week and when it is carried to the next."""
+    at = f"{where}, row {row['ID'] or '(no ID)'}"
+    errs = []
+    if blank(row["Failure"]):
+        errs.append(f"{at}: the failure is not described")
+    if row["Source"] not in SOURCES:
+        errs.append(f"{at}: the source is not one of: {', '.join(SOURCES)}")
+    for column, what in (("Process change", "process change"), ("Lesson filed", "lesson filed upstream")):
+        if blank(row[column]) or NOT_DONE.match(row[column]) or not LINK.search(row[column]):
+            errs.append(f"{at}: no {what} with an https link")
+    if blank(row["Root cause"]):
+        errs.append(f"{at}: no root cause")
+    g = GUARD.match(row["Guard"])
+    if not g or blank(g.group(2)):
+        errs.append(f"{at}: the guard is not {', '.join(GUARDS[:-1])} or {GUARDS[-1]}, then what it is")
+    elif g.group(1) == "GUARDED" and not LINK.search(g.group(2)):
+        errs.append(f"{at}: GUARDED has no https link to the guard")
+    elif g.group(1) == "GUARD_PENDING" and not any(day(d) for d in re.findall(r"\d{4}-\d{2}-\d{2}", g.group(2))):
+        errs.append(f"{at}: GUARD_PENDING has no date")
+    if blank(row["Metric to watch"]) or len(re.findall(r"\d+", row["Metric to watch"])) < 2:
+        errs.append(f"{at}: no metric to watch with its figure now and the figure expected")
+    return errs
+
+
+def count(retro: dict, errs: list[str]) -> dict:
+    rows = retro["tables"]["Running count"]
+    if len(rows) != 1 or not day(rows[0]["Since"]) or not all(re.fullmatch(r"\d+", rows[0][c]) for c in ("Held", "Didn't hold", "Unproven")):
+        errs.append("the running count is not one row with a date and three whole numbers")
+        return {}
+    return {"Since": rows[0]["Since"], **{c: int(rows[0][c]) for c in ("Held", "Didn't hold", "Unproven")}}
+
+
+def check(text: str, previous: str | None = None) -> list[str]:
+    retro, errs = parse(text)
+    if errs:
+        return errs
+    date, last, this = retro["date"], retro["tables"][LAST], retro["tables"][THIS]
+
+    looked = retro["tables"]["Where we looked"]
+    if [r["Source"] for r in looked] != SOURCES:
+        errs.append(f"'Where we looked' does not list each source once, in order: {', '.join(SOURCES)}")
+    for r in looked:
+        if blank(r["Where we looked"]):
+            errs.append(f"'Where we looked' does not say where for {r['Source']}")
+        n = sum(1 for row in this if row["Source"] == r["Source"])
+        if r["Found"] != str(n):
+            errs.append(f"{r['Source']}: {r['Found']} found, but {n} row(s) this week")
+
+    for n, row in enumerate(this, 1):
+        if row["ID"] != f"{date}-{n}":
+            errs.append(f"{THIS}, row {n}: the ID is not {date}-{n}")
+        errs += check_row(row, THIS)
+        due = day(row["Held?"].removeprefix("check ")) if row["Held?"].startswith("check ") else None
+        if not due or not 0 < (due - date).days <= 7:
+            errs.append(f"{THIS}, row {row['ID']}: 'Held?' is not 'check' and a date within the next seven days")
+
+    tally = {"held": 0, "didn't hold": 0, "unproven": 0}
+    for row in last:
+        errs += check_row(row, LAST)
+        m = RESULT.match(row["Held?"])
+        if not m or blank(m.group(2)):
+            errs.append(f"{LAST}, row {row['ID']}: 'Held?' is not held, didn't hold or unproven, then the evidence or the reason")
+            continue
+        tally[m.group(1)] += 1
+        if m.group(1) != "unproven" and not LINK.search(m.group(2)):
+            errs.append(f"{LAST}, row {row['ID']}: the result has no https link to its evidence")
+        if m.group(1) != "unproven" and not re.search(r"\d", LINK.sub("", m.group(2))):
+            errs.append(f"{LAST}, row {row['ID']}: the result has no number read from the metric")
+        if m.group(1) == "held" and row["Guard"].startswith("GUARD_PENDING"):
+            errs.append(f"{LAST}, row {row['ID']}: held, but its guard is still pending; it is unproven until the guard is in place")
+        if m.group(1) == "didn't hold":
+            again = [r for r in this if re.search(rf"(?<![\d-]){re.escape(row['ID'])}(?!\d)", r["Failure"])]
+            if not again:
+                errs.append(f"{LAST}, row {row['ID']}: it didn't hold, but no row this week names it")
+            elif any(r["Process change"] == row["Process change"] for r in again):
+                errs.append(f"{LAST}, row {row['ID']}: it didn't hold, and this week's row repeats the same change")
+
+    for row in this:
+        if re.search(r"(?<![\d-])\d{4}-\d{2}-\d{2}-\d+", row["Failure"]):
+            if row["Guard"].startswith("PROCESS_ONLY"):
+                errs.append(f"{THIS}, row {row['ID']}: it came back, so PROCESS_ONLY is not enough; give it a guard")
+            if LOCAL.match(row["Lesson filed"]):
+                errs.append(f"{THIS}, row {row['ID']}: it came back, so the lesson goes upstream")
+
+    now = count(retro, errs)
+    before = {"Since": str(date), "Held": 0, "Didn't hold": 0}
+    carried: dict[str, dict] = {}
+    first = retro["previous"].lower().startswith("none")
+    if first and previous is not None:
+        errs.append("this says it is the first retro, but a previous one was given")
+    elif not first and previous is None:
+        errs.append("give the previous retro with --previous; without it the carried rows and the count can't be checked")
+    elif previous is not None:
+        old, bad = parse(previous)
+        older = count(old, bad) if not bad else {}
+        if bad:
+            return errs + [f"previous retro: {e}" for e in bad]
+        before = older
+        gap = (date - old["date"]).days
+        if gap <= 0:
+            errs.append("the previous retro is not earlier than this one")
+        if gap > 7 and not any(r["Source"] == "Missed duties" for r in this):
+            errs.append(f"{gap} days since the previous retro, but no missed-duty row for the gap")
+        carried = {r["ID"]: r for r in old["tables"][LAST] if r["Held?"].startswith("unproven:")}
+        carried |= {r["ID"]: r for r in old["tables"][THIS]}
+    if first or previous is not None:
+        ids = [r["ID"] for r in last]
+        if sorted(ids) != sorted(carried):
+            errs.append(f"'{LAST}' has {', '.join(ids) or 'no rows'}; the previous retro left {', '.join(carried) or 'no rows'}")
+        for row in last:
+            if row["ID"] in carried and any(row[c] != carried[row["ID"]][c] for c in COLUMNS[:-1] if c != "Guard"):
+                errs.append(f"{LAST}, row {row['ID']}: reworded since the previous retro; copy it unchanged (only the guard may be updated)")
+        want = {"Since": before["Since"], "Held": before["Held"] + tally["held"],
+                "Didn't hold": before["Didn't hold"] + tally["didn't hold"], "Unproven": tally["unproven"]}
+        if now and now != want:
+            errs.append("the running count should be: " + ", ".join(f"{k} {v}" for k, v in want.items()))
+    return errs
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("retro", type=Path)
+    ap.add_argument("--previous", type=Path, help="the retro before this one; needed for every retro but the first")
+    a = ap.parse_args(argv)
+    try:
+        text = a.retro.read_text(encoding="utf-8")
+        previous = a.previous.read_text(encoding="utf-8") if a.previous else None
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"check_retro: cannot read the file: {e}", file=sys.stderr)
+        return 2
+    errs = check(text, previous)
+    for e in errs:
+        print(f"FAIL {e}")
+    if errs:
+        print(f"{len(errs)} problem(s): the retro is not finished")
+        return 1
+    c = count(parse(text)[0], [])
+    risky = sum(r["Guard"].startswith("PROCESS_ONLY") for r in parse(text)[0]["tables"][THIS])
+    checked = c["Held"] + c["Didn't hold"]
+    print(f"PASS the form is complete (not proof that it is true). Held {c['Held']} of {checked} checked since {c['Since']}, {c['Unproven']} unproven. Process only, at risk, this week: {risky}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

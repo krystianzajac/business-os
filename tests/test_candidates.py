@@ -37,6 +37,7 @@ class Fixture(unittest.TestCase):
         shutil.copy2(ROOT / "packages.json", self.tmp / "packages.json")
         for p in CANDIDATES:
             shutil.copytree(ROOT / p["path"], self.tmp / p["path"])
+        shutil.copytree(ROOT / "core", self.tmp / "core")
         self.contract = self.tmp / "contract.md"
 
     def tearDown(self):
@@ -208,6 +209,22 @@ class QualityPackageCheck(unittest.TestCase):
         r = self.node()
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("unexpected EXTRA.md", r.stderr)
+
+
+class CoreModules(Fixture):
+    def test_a_changed_or_missing_core_module_fails(self):
+        f = self.tmp / "core/WEEKLY_RETRO.md"
+        f.write_bytes(f.read_bytes() + b" ")
+        self.assertFails("core module core/WEEKLY_RETRO.md does not match its pinned SHA-256", "--all")
+        f.unlink()
+        self.assertFails("core module core/WEEKLY_RETRO.md is missing", "--all")
+
+    def test_a_pin_the_playbook_does_not_state_fails(self):
+        f = self.tmp / "packages.json"
+        inv = json.loads(f.read_text(encoding="utf-8"))
+        next(p for p in inv["packages"] if p["id"] == "finance")["core_modules"][0]["sha256"] = "0" * 64
+        f.write_text(json.dumps(inv), encoding="utf-8")
+        self.assertFails("FAIL finance: MASTER_PLAYBOOK.md does not state the pin of core module core/WEEKLY_RETRO.md", "finance")
 
 
 if __name__ == "__main__":

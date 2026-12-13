@@ -29,6 +29,8 @@ GRAPHS: intake -> identity + entitlement -> severity and scope -> evidence/hypot
 
 Priority: P0 credible immediate harm or critical security/service incident; P1 major impact, material exposure or imminent rights/SLA breach; P2 normal impaired outcome; P3 information/adoption. Priority is not risk or approval. Assess breadth, criticality, vulnerable/affected persons, actual deadlines, dependency and urgency; unknown credible harm -> P0 triage. P0 bypass normal decision queue via actual tested emergency route; reserve capacity for urgent work. No invented response times; contract, law and approved coverage determine deadlines. Normal decisions batched with options, recommendation, cost, deadline, effect of inaction. Block affected node only.
 
+**Weekly self-improvement retro:** hold one every week under the shared core rule `core/WEEKLY_RETRO.md` ([read it](../../core/WEEKLY_RETRO.md); SHA-256 `1a52ebdadc8cf65556e078b57dbe3bcf3c1b867c4805b0899d7263ea28035059`), with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md). Typical failures to look for here: repeat contacts and reopened cases, updates promised to a customer but not sent, cases closed without the customer confirming, stale knowledge articles, and replies the owner had to correct.
+
 ## Balanced scorecard (definitions before targets)
 
 Use ticket/CRM/telemetry/Finance pointers and cohort/window, timezone, exclusions and completeness. Report medians and p90 by severity, product and channel; disclose low volumes and censoring; no missing values as zero. Establish baseline in shadow then agree targets with owner.

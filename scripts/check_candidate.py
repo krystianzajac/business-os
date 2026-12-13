@@ -13,6 +13,8 @@ For each candidate with a manifest:
      With --contract FILE: the file must exist and its SHA-256 must equal the pinned digest;
      a missing or different file fails; a match reports only that the digest matches the pinned
      revision. Without it, the result is "content checks only, compatibility not asserted".
+  3. Core modules: each one in the package's "core_modules" matches its pinned SHA-256, and
+     MASTER_PLAYBOOK.md states the same path and digest.
 
 Usage: python3 -I scripts/check_candidate.py [--root PATH] [--contract FILE] (--all | ID ...)
 A digest match says only that the copy is the pinned revision; it does not assert compatibility.
@@ -105,6 +107,22 @@ def check_pin_stated(base: Path, pinned: str) -> list[str]:
     return errs
 
 
+def check_core_modules(root: Path, base: Path, modules: list[dict]) -> list[str]:
+    """Each core module the package pins: the file matches, and MASTER_PLAYBOOK.md states its path and digest."""
+    errs = []
+    master = base / "MASTER_PLAYBOOK.md"
+    text = master.read_text(encoding="utf-8") if master.is_file() else ""
+    for m in modules:
+        f = root / m["path"]
+        if not safe(m["path"]) or not f.is_file() or f.is_symlink():
+            errs.append(f"core module {m['path']} is missing or not a regular file")
+        elif hashlib.sha256(f.read_bytes()).hexdigest() != m["sha256"]:
+            errs.append(f"core module {m['path']} does not match its pinned SHA-256")
+        if not any(m["path"] in line and m["sha256"] in line for line in text.splitlines()):
+            errs.append(f"MASTER_PLAYBOOK.md does not state the pin of core module {m['path']}")
+    return errs
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
@@ -138,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             errs.append("packages.json records no pinned common contract digest")
         else:
             errs += check_pin_stated(base, pinned)
+        errs += check_core_modules(root, base, p.get("core_modules", []))
         if args.contract is not None:
             if not args.contract.is_file():
                 errs.append(f"contract file {args.contract} is missing")

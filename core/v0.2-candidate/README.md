@@ -1,6 +1,6 @@
 # Common architecture v0.2 (candidate)
 
-[COMMON_ARCHITECTURE.md](COMMON_ARCHITECTURE.md) is the common architecture contract v0.2, a **candidate: not released and not certified**, and no grant of authority. The released common architecture is v0.1.2 in [`core/`](../COMMON_ARCHITECTURE.md).
+[COMMON_ARCHITECTURE.md](COMMON_ARCHITECTURE.md) is the common architecture contract v0.2, a **candidate: not released and not certified**, and no grant of authority. The released common architecture is v0.1.3 in [`core/`](../COMMON_ARCHITECTURE.md).
 
 It is published exactly as it was reviewed, so that the nine department playbook candidates, which pin it, can be checked against it:
 

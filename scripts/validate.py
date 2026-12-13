@@ -153,6 +153,7 @@ CORE_MODULES = {
     "0.1": set(),
     "0.1.1": {"core/DURABLE_MEMORY.md"},
     "0.1.2": {"core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"},
+    "0.1.3": {"core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md", "core/WEEKLY_RETRO.md"},
 }
 
 

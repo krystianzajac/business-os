@@ -1,0 +1,33 @@
+# Weekly retro: [team], [YYYY-MM-DD]
+
+- Playbook and version: [ ]
+- Held by: [ ]
+- Previous retro: [link, or "none: first retro"]
+
+## Where we looked
+
+| Source | Found | Where we looked |
+|---|---|---|
+| Owner corrections | [0] | [record] |
+| Missed duties | [0] | [record] |
+| Review stalls | [0] | [record] |
+| False pass claims | [0] | [record] |
+| Incidents | [0] | [record] |
+
+## Last week's rows
+
+| ID | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
+|---|---|---|---|---|---|---|---|---|
+| [copied] | [copied] | [copied] | [copied] | [copied] | [copied, or the guard now in place] | [copied] | [copied] | [held: number, evidence; didn't hold: number, evidence; or unproven: reason] |
+
+## This week's failures
+
+| ID | Failure | Source | Root cause | Process change | Guard | Lesson filed | Metric to watch | Held? |
+|---|---|---|---|---|---|---|---|---|
+| [YYYY-MM-DD-1] | [one sentence] | [one of the five] | [why it got through] | [what changed, with a link] | [GUARDED: what enforces it, with a link; GUARD_PENDING: what and by when; or PROCESS_ONLY: where it is written] | [upstream item, or "local until it repeats:", with a link] | [what is counted: figure now, figure expected] | check [next retro's date] |
+
+## Running count
+
+| Since | Held | Didn't hold | Unproven |
+|---|---|---|---|
+| [first retro's date] | [0] | [0] | [0] |

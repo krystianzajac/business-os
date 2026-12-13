@@ -42,6 +42,17 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Common architecture v0.1.3
+
+v0.1.3 adds [`core/WEEKLY_RETRO.md`](core/WEEKLY_RETRO.md) beside the two earlier modules, pinned and required in the same way.
+
+| Package | Effect of v0.1.3 | Migration |
+|---|---|---|
+| Coding v6.11, GTM v1.2, design kit v1.0 | Unaffected; released files unchanged | Coding and GTM add the pin and their own failure sources in their next version |
+| The nine department candidates | Pin the module in `packages.json` (`core_modules`) and, with their own failure sources, in `MASTER_PLAYBOOK.md`; their v0.2 candidate pin is unchanged | Done in this change. A later change to the module fails `scripts/check_candidate.py` until each playbook re-pins it on purpose |
+
+Rollback: set the core back to v0.1.2, remove the module and its entry, and remove each candidate's line and `core_modules` entry. Evidence level: SPECIFIED, except the pin checks and the recipe's form checker, which are TESTED LOCALLY.
+
 ## Common architecture v0.1.2
 
 v0.1.2 adds [`core/STOPS_AND_GATES.md`](core/STOPS_AND_GATES.md) beside the v0.1.1 module, pinned and required in the same way. Effect and migration are as for v0.1.1: no released package changes, and candidates keep their v0.2 pin and may add the module as a separate pin in their own reviewed change. Rollback: set the core back to v0.1.1 and remove the module and its entry.

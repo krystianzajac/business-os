@@ -1,0 +1,204 @@
+"""The weekly self-improvement retro: the core rule, the recipe's table, its checker with negative controls, the duty to
+install, and every department candidate's pin. Read-only; nothing in the repository is written.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import validate  # noqa: E402
+
+HERE = ROOT / "recipes" / "weekly-retro"
+spec = importlib.util.spec_from_file_location("check_retro", HERE / "check_retro.py")
+check_retro = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_retro)
+
+FIRST = (HERE / "examples/RETRO_2026-11-20.md").read_text(encoding="utf-8")
+SECOND = (HERE / "examples/RETRO_2026-11-27.md").read_text(encoding="utf-8")
+COLUMNS = ["ID", "Failure", "Source", "Root cause", "Process change", "Guard", "Lesson filed", "Metric to watch", "Held?"]
+CANDIDATES = ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
+              "people-culture", "project-management", "quality-management")
+
+
+class Rule(unittest.TestCase):
+    def test_the_core_rule_names_the_four_parts_and_the_five_sources(self):
+        t = " ".join((ROOT / "core/WEEKLY_RETRO.md").read_text(encoding="utf-8").split())
+        for words in ("Every agent team that runs a playbook holds a self-improvement retro every week",
+                      "owner corrections, missed duties, review stalls, false pass claims and incidents",
+                      "the process change made, with a link", "the lesson filed upstream through the feedback channel",
+                      "the metric to watch", "of whether the change held",
+                      "A failure with no process change is an unfinished retro", "running count", "shows as missed",
+                      "A retro gives no authority"):
+            self.assertIn(words, t)
+
+    def test_every_candidate_pins_the_rule_and_links_the_recipe_once(self):
+        sha = hashlib.sha256((ROOT / "core/WEEKLY_RETRO.md").read_bytes()).hexdigest()
+        packages = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]}
+        sources = set()
+        for d in CANDIDATES:
+            self.assertEqual(packages[d]["core_modules"], [{"path": "core/WEEKLY_RETRO.md", "sha256": sha}], d)
+            self.assertIn("weekly-retro", packages[d]["recipes"], d)
+            lines = [l for l in (ROOT / "playbooks" / d / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").splitlines()
+                     if l.startswith("**Weekly self-improvement retro:**")]
+            self.assertEqual(len(lines), 1, d)
+            for words in (sha, "(../../core/WEEKLY_RETRO.md)", "(../../recipes/weekly-retro/RECIPE.md)"):
+                self.assertIn(words, lines[0], d)
+            sources.add(lines[0].split("Typical failures to look for here: ")[1])
+        self.assertEqual(len(sources), len(CANDIDATES), "each playbook names its own failure sources")
+
+
+class Recipe(unittest.TestCase):
+    def setUp(self):
+        self.t = (HERE / "RECIPE.md").read_text(encoding="utf-8")
+
+    def test_it_meets_the_contract_with_every_triggered_field(self):
+        self.assertEqual(validate.check_recipe(self.t), [])
+        h = re.findall(r"^## (.+)$", self.t, re.M)
+        for field in ("Outcome", "When to use, and not", "Steps", "Human touchpoints", "Authority and limits", "Chain",
+                      "Private configuration", "Inputs and provenance", "Preflight", "Timeout and stop",
+                      "Idempotency and reconciliation", "Fallback", "Approval before the effect, or standing mandate",
+                      "Person checks", "Acceptance evidence", "Evidence level"):
+            self.assertIn(field, h)
+
+    def test_recipe_template_and_checker_agree_on_the_columns(self):
+        self.assertEqual(check_retro.COLUMNS, COLUMNS)
+        self.assertEqual(re.findall(r"^\| ([^|]+?) \| ", self.t.split("## The retro")[1].split("\n## ")[0], re.M), ["Column", *COLUMNS])
+        header = "| " + " | ".join(COLUMNS) + " |"
+        self.assertEqual((HERE / "templates/RETRO.md").read_text(encoding="utf-8").count(header), 2)
+
+    def test_links_resolve(self):
+        for f in HERE.rglob("*.md"):
+            for link in re.findall(r"\]\((?!https?://|#)([^)\s#]+)", f.read_text(encoding="utf-8")):
+                self.assertTrue((f.parent / link).exists(), (f.name, link))
+
+
+class Duty(unittest.TestCase):
+    def test_the_duty_is_a_protected_weekly_calendar_rule(self):
+        """The fields of Connect's responsibility.schema.json v0.1. Connect's own validator is run by hand, not here."""
+        r = json.loads((HERE / "templates/RESPONSIBILITY.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(r), {"id", "title", "function", "owner", "deputy", "entity", "jurisdiction", "timezone", "source",
+                                  "due_time", "rule", "lead_time", "acceptance_evidence", "automation", "protected"})
+        self.assertRegex(r["id"], r"^RR-[A-Z]{2,6}-[0-9]{3}$")
+        self.assertEqual((r["rule"]["kind"], r["rule"]["rrule"]), ("calendar", "FREQ=WEEKLY;BYDAY=FR"))
+        self.assertIs(r["protected"], True)
+        self.assertEqual(r["automation"]["status"], "NOT_AUTOMATED")
+        self.assertNotEqual(r["owner"], r["deputy"])
+
+
+class Checker(unittest.TestCase):
+    def assertRefused(self, needle, text, previous=None):
+        errs = check_retro.check(text, previous)
+        self.assertTrue(any(needle in e for e in errs), errs)
+
+    def change(self, text, old, new):
+        self.assertIn(old, text)
+        return text.replace(old, new, 1)
+
+    def test_the_worked_examples_pass(self):
+        self.assertEqual(check_retro.check(FIRST), [])
+        self.assertEqual(check_retro.check(SECOND, FIRST), [])
+
+    def test_a_failure_with_no_process_change_is_refused(self):
+        """The negative case of the brief: the shipped example, on the command line, for that reason alone."""
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_retro.py"), str(HERE / "examples/FAILS_NO_PROCESS_CHANGE.md")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("FAIL")],
+                         ["FAIL This week's failures, row 2026-11-20-1: no process change with an https link"])
+
+    def test_empty_or_stand_in_changes_are_refused(self):
+        cell = "Promises now need a reservation number: [change 41](https://example.com/ops/changes/41)"
+        for new in ("", "-", "None", "TBD", "We will be more careful", "None: [card](https://example.com/1)",
+                    "No change needed, see [card](https://example.com/1)", "[what changed, with a link]"):
+            self.assertRefused("no process change", self.change(FIRST, cell, new))
+
+    def test_every_column_is_required(self):
+        for c in COLUMNS:
+            self.assertRefused("does not have exactly the columns", FIRST.replace(f"| {c} |", "| Other |"))
+
+    def test_lesson_metric_and_source_are_required(self):
+        self.assertRefused("no lesson filed", self.change(FIRST, "[Lesson 12](https://example.com/feedback/12)", "Lesson 12"))
+        self.assertRefused("no metric to watch", self.change(FIRST, "per week: 1 now, 0 expected", "per week"))
+        self.assertRefused("the source is not one of", self.change(FIRST, "reserved | Owner corrections", "reserved | Hearsay"))
+
+    def test_counts_by_source_must_match_the_rows(self):
+        self.assertRefused("Incidents: 1 found, but 0 row(s)", self.change(FIRST, "| Incidents | 0 |", "| Incidents | 1 |"))
+        self.assertRefused("does not list each source", self.change(FIRST, "| Incidents | 0 | The incident record |\n", ""))
+
+    def test_last_weeks_rows_are_all_checked_unchanged_and_with_evidence(self):
+        row = next(l for l in SECOND.splitlines() if l.startswith("| 2026-11-20-1 |"))
+        self.assertRefused("the previous retro left", self.change(SECOND, row + "\n", ""), FIRST)
+        self.assertRefused("reworded", self.change(SECOND, "per week: 1 now, 0 expected | held", "per week: 1 now, 9 expected | held"), FIRST)
+        self.assertRefused("no https link to its evidence", self.change(SECOND, "held: 0 of 14 promises, [promise log](https://example.com/ops/promises)", "held: 0 of 14 promises"), FIRST)
+        self.assertRefused("give the previous retro", SECOND)
+
+    def test_a_change_that_did_not_hold_needs_a_new_and_different_change(self):
+        self.assertRefused("no row this week names it", self.change(SECOND, "again after 2026-11-20-2:", "again:"), FIRST)
+        old = "Review requests now tag the reviewer on duty: [change 42](https://example.com/ops/changes/42)"
+        new = "A request not accepted in four working hours now moves to the deputy: [change 47](https://example.com/ops/changes/47)"
+        self.assertRefused("repeats the same change", self.change(SECOND, new, old), FIRST)
+
+    def test_the_running_count_must_follow_from_the_rows(self):
+        self.assertRefused("should be: Since 2026-11-20, Held 1, Didn't hold 1, Unproven 0",
+                           self.change(SECOND, "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 2 | 0 | 0 |"), FIRST)
+
+    def test_unproven_rows_are_carried_until_they_have_a_result(self):
+        waiting = self.change(SECOND, "held: 0 of 14 promises, [promise log](https://example.com/ops/promises)", "unproven: no promises were sent this week")
+        waiting = self.change(waiting, "| 2026-11-20 | 1 | 1 | 0 |", "| 2026-11-20 | 0 | 1 | 1 |")
+        self.assertEqual(check_retro.check(waiting, FIRST), [])
+        quiet = ("# Weekly retro: Fernhill operations team, 2026-12-04\n\n- Playbook and version: Operations v1.0\n- Held by: agent:a\n"
+                 "- Previous retro: 2026-11-27\n\n" + re.search(r"## Where we looked.*?(?=## Last)", FIRST, re.S).group(0).replace("| 1 |", "| 0 |"))
+        table = "| " + " | ".join(COLUMNS) + " |\n" + "|---" * 9 + "|\n"
+        rows = [l.replace("check 2026-12-04", "held: 0 found, [log](https://example.com/l)") for l in waiting.splitlines() if l.startswith("| 2026-11-27-")]
+        tail = "\n## This week's failures\n\n" + table + "\n## Running count\n\n| Since | Held | Didn't hold | Unproven |\n|---|---|---|---|\n| 2026-11-20 | 2 | 1 | 0 |\n"
+        self.assertRefused("the previous retro left 2026-11-20-1", quiet + "## Last week's rows\n\n" + table + "\n".join(rows) + "\n" + tail, waiting)
+
+    def test_a_skipped_week_needs_a_missed_duty_row(self):
+        late = SECOND.replace("2026-11-27", "2026-12-04").replace("check 2026-12-04", "check 2026-12-11")
+        self.assertRefused("no missed-duty row for the gap", late, FIRST)
+
+    def test_every_change_says_how_it_is_guarded(self):
+        guard = "GUARDED: the order form refuses a promise without the number, [form rule](https://example.com/ops/rules/7)"
+        for new in ("", "GUARDED", "DONE: the form", "NO_PROCESS_CHANGE_NEEDED: one-off"):
+            self.assertRefused("the guard is not", self.change(FIRST, guard, new))
+        self.assertRefused("GUARDED has no https link", self.change(FIRST, guard, "GUARDED: the order form"))
+        self.assertRefused("GUARD_PENDING has no date", self.change(FIRST, guard, "GUARD_PENDING: the order form, soon"))
+        self.assertRefused("no root cause", self.change(FIRST, "The promise template never asked about stock", ""))
+        recipe = (HERE / "RECIPE.md").read_text(encoding="utf-8")
+        for g in check_retro.GUARDS:
+            self.assertIn(f"`{g}`", recipe)
+
+    def test_a_process_only_lesson_that_came_back_is_refused(self):
+        guard = "GUARDED: the review queue reassigns it, [queue rule](https://example.com/ops/rules/9)"
+        self.assertRefused("PROCESS_ONLY is not enough", self.change(SECOND, guard, "PROCESS_ONLY: a firmer line in the brief"), FIRST)
+        self.assertRefused("the lesson goes upstream", self.change(SECOND, "[Lesson 13, added to]", "local until it repeats: [note]"), FIRST)
+
+    def test_a_pending_guard_is_unproven_until_it_is_in_place(self):
+        guard = "GUARDED: the order form refuses a promise without the number, [form rule](https://example.com/ops/rules/7)"
+        pending = "GUARD_PENDING: the order form, by 2026-11-25"
+        self.assertRefused("unproven until the guard is in place", self.change(SECOND, guard, pending), self.change(FIRST, guard, pending))
+        self.assertEqual(check_retro.check(SECOND, self.change(FIRST, guard, pending)), [], "the guard may be updated when carried")
+
+    def test_a_lesson_may_stay_local_the_first_time_with_a_link(self):
+        self.assertEqual(check_retro.check(self.change(FIRST, "[Lesson 12]", "local until it repeats: [note 12]")), [])
+        self.assertRefused("no lesson filed", self.change(FIRST, "[Lesson 12](https://example.com/feedback/12)", "local until it repeats"))
+
+    def test_a_result_needs_a_number(self):
+        self.assertRefused("no number read from the metric", self.change(SECOND, "held: 0 of 14 promises,", "held: looks fine,"), FIRST)
+
+    def test_the_blank_template_is_refused(self):
+        self.assertTrue(check_retro.check((HERE / "templates/RETRO.md").read_text(encoding="utf-8")))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -45,7 +45,7 @@
 3. A reviewer who did not write it checks it as the customer will see it. An authorised person sends it. Record the version, expiry date and follow-up date.
 4. Keep the forms approved: an owner, a version, a review date. A change to standard wording goes back to its approver.
 5. **Information pack.** Two to four pages: what it is, who it suits and who it does not, proof, price basis, next step. Sending it unasked is outreach: the contact rules come first.
-6. **Presentation and demonstration.** One outline: problem, proof, product, limits, next step. Short clips show the real product, with its version and date. List each clip and demonstration unit with its owner, product version and place; withdraw what no longer matches the product.
+6. **Presentation and demonstration.** One outline: problem, proof, product, limits, next step. Short clips show the real product, with its version and date. List every demonstration asset (clips, units, software and anything else you show) with its owner, product version and place; withdraw what no longer matches the product.
 
 **Record:** proposal version, claim IDs, quote, sender, expiry and outcome.
 

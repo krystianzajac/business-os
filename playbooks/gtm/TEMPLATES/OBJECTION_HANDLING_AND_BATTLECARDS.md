@@ -89,11 +89,11 @@ Open decisions and next actions:
 ## How an agent runs it
 
 1. **Confirm inputs.** Approved competitor analysis and positioning versions, claims register extract dated today.
-2. **If prerequisites are missing.** If any of these is missing (the competitor analysis, positioning or objection data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the competitor analysis, positioning or objection data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Mine objections.** From CRM loss reasons, call summaries, tickets and win/loss interviews: count objections by persona and stage. Use account IDs; quote buyers only as anonymised, marked verbatim.
 4. **Draft responses** using the acknowledge, ask, answer, confirm structure. For the answer, use only claims whose status and surfaces allow sales use. Where no claim exists, answer with a question, a demonstration of the real product or an honest limit. Create PROPOSED register entries for proof that sellers need but do not have.
 5. **Draft battlecards** from the competitor analysis. Re-verify every competitor fact against its dated public source; anything older than its re-check date is removed or marked unknown.
-6. **Ethics and claims pass.** No disparagement, no claims about a competitor's intent or finances, comparisons like-for-like and dated, qualifiers adjacent.
+6. **Ethics and claims pass.** No disparagement, no claims about a competitor's intent or finances, comparisons like-for-like and dated, qualifiers inside the claim's sentence.
 7. **Independent challenge.** Devil's Advocate role-plays the sceptical buyer against each response: does it dodge, mislead or overstate?
 8. **What the agent may do alone (T0).** Analysis, drafting, non-sensitive internal updates with no downstream effect, PROPOSED claims entries, flagging expiring claims on cards. An update that touches sensitive data, or that can trigger a message or any other external action, takes the highest applicable tier instead (sensitive processing is T3; see [AUTHORITY.md](../OPERATIONS/AUTHORITY.md)).
 9. **What it may not do alone.** Approve claims; publish or send cards outside the sales team; use a card in an external message without the message's own approval (T2); quote a price or discount outside the approved list (T3).
@@ -111,7 +111,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Objection wording in quotation marks is verbatim with a source ID; anything else is written as a paraphrase, without quotation marks.
 - [ ] Every response follows acknowledge, ask, answer, confirm.
 - [ ] Every factual statement maps to a claim ID with its status shown; any response using a claim not yet approved for sales use is labelled "draft: claims not yet approved".
-- [ ] Qualifiers are in the response, next to the claim.
+- [ ] Each claim in a response is the register's whole sentence, with its qualifier inside.
 - [ ] Each battlecard lists the competitor's genuine strengths and when to concede.
 - [ ] Each competitor fact has a source date inside its re-check window.
 - [ ] "Never say" includes all BLOCKED claims relevant to the cards.
@@ -137,12 +137,12 @@ Objections are paraphrases unless marked verbatim with a source ID.
 
 | ID | Objection | Persona | Stage | Frequency | Behind it | Response | Proof | Walk away |
 |---|---|---|---|---|---|---|---|---|
-| OB-01 | Engineers will not use it | Owner | Trial | 11 of 38 losses, Nov 2025 to Oct 2026 (E2) | Fear of wasted money; past failed rollout | Acknowledge: "That is a fair worry; the engineers have to want it." Ask: "Who would decide whether it works on site?" Answer: show that engineers can record job sheets, photos and signatures with no signal, and they sync when back online (phone storage needed); suggest the senior engineer tries it on two real jobs, including no-signal locations. Confirm: "Would that test settle it?" | FH-C-003 (APPROVED) | They want to track engineers outside working hours |
+| OB-01 | Engineers will not use it | Owner | Trial | 11 of 38 losses, Nov 2025 to Oct 2026 (E2) | Fear of wasted money; past failed rollout | Acknowledge: "That is a fair worry; the engineers have to want it." Ask: "Who would decide whether it works on site?" Answer: "Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage." Show it, and suggest the senior engineer tries it on two real jobs, including no-signal locations. Confirm: "Would that test settle it?" | FH-C-003 (APPROVED) | They want to track engineers outside working hours |
 | OB-02 | Paper works fine for us | Owner | Qualify | 13 of 22 interviews, Sep to Oct 2026 (E3) | Real comfort; no visible pain | Acknowledge: "That makes sense if it is working for you." Ask: "What happens when a sheet goes missing, or when the office needs to know who is where?" Answer only if a pain appears. Confirm: "Is that worth solving now, or later?" | None needed: no factual statement | No pain appears: suggest they come back when they hire office help |
-| OB-03 | Another monthly bill | Owner | Decision | 6 of 38 losses (E2) | Cash flow | Acknowledge: "Cash flow matters." Ask: "What would it need to replace to be worth it?" Answer: "From £39 per user per month, plus VAT. Monthly plan, cancel any time, no setup fee; the notice period is in our terms." Confirm: "Does that fit how you budget?" | FH-C-001, FH-C-010 (APPROVED) | They need it free |
-| OB-04 | *"We tried software before and setup took months."* [verbatim, I-09] | Office manager | Discovery | 4 wins against Platform A, Nov 2025 to Oct 2026 (E2) | Past pain | Acknowledge: "That sounds painful." Ask what made it slow. Answer: "Import your customer list from a spreadsheet (formats listed). Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups)." Confirm: "Would a spreadsheet import cover your data?" | FH-C-004 (APPROVED), FH-C-002 (APPROVED_WITH_LIMITS; expires 31 Mar 2027) | They need custom workflows built |
-| OB-05 | Will it keep us gas safety compliant? | Owner | Any | 9 of 60 call summaries, Oct 2026 (E14) | Regulatory worry | Acknowledge: "It is the right thing to check." Ask: "Which records do you need to keep?" Answer: "Fernhill stores your job records, photos and service dates. Compliance stays with you and your registered engineers." Do not imply more. Confirm: "Does that answer it?" | FH-C-018 (APPROVED) | They need a certified compliance product |
-| OB-06 | Does it work with our accounts package? | Bookkeeper | Decision | 8 of 22 interviews, Sep to Oct 2026 (E3) | Fear of re-keying | Acknowledge: "Nobody wants to type invoices twice." Ask which package. Answer: "Turn a finished job into an invoice in supported accounting software", then check their package against the linked supported list. Confirm whether it is on the list. | FH-C-005 (APPROVED) | Package not supported: say so |
+| OB-03 | Another monthly bill | Owner | Decision | 6 of 38 losses (E2) | Cash flow | Acknowledge: "Cash flow matters." Ask: "What would it need to replace to be worth it?" Answer: "Prices start at £39 per user per month, plus VAT. The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms." Confirm: "Does that fit how you budget?" | FH-C-001, FH-C-010 (APPROVED) | They need it free |
+| OB-04 | *"We tried software before and setup took months."* [verbatim, I-09] | Office manager | Discovery | 4 wins against Platform A, Nov 2025 to Oct 2026 (E2) | Past pain | Acknowledge: "That sounds painful." Ask what made it slow. Answer: "You can import your customer list from a spreadsheet in one of the listed formats. Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups)." Confirm: "Would a spreadsheet import cover your data?" | FH-C-004 (APPROVED), FH-C-002 (APPROVED_WITH_LIMITS; expires 31 Mar 2027) | They need custom workflows built |
+| OB-05 | Will it keep us gas safety compliant? | Owner | Any | 9 of 60 call summaries, Oct 2026 (E14) | Regulatory worry | Acknowledge: "It is the right thing to check." Ask: "Which records do you need to keep?" Answer: "Fernhill stores your job records, photos and service dates; compliance stays with you and your registered engineers." Do not imply more. Confirm: "Does that answer it?" | FH-C-018 (APPROVED) | They need a certified compliance product |
+| OB-06 | Does it work with our accounts package? | Bookkeeper | Decision | 8 of 22 interviews, Sep to Oct 2026 (E3) | Fear of re-keying | Acknowledge: "Nobody wants to type invoices twice." Ask which package. Answer: "You can turn a finished job into an invoice in supported accounting software." Then check their package against the linked supported list. Confirm whether it is on the list. | FH-C-005 (APPROVED) | Package not supported: say so |
 
 ### 2. Battlecard: Platform A
 
@@ -154,7 +154,7 @@ Objections are paraphrases unless marked verbatim with a source ID.
 | When we lose | Over 25 staff, multiple depots, routing needs (7 of 38 losses, E2) |
 | Their strengths | Route optimisation, asset history, contract management, dedicated account managers (E11) |
 | Questions | "How many depots do you dispatch from?" "How soon do you need engineers using it?" "Do you want an annual contract or monthly?" |
-| What to say | "Monthly plan, where some larger platforms require an annual contract." (FH-C-011, APPROVED_WITH_LIMITS: sales comparison sheet only, no competitor named in writing) |
+| What to say | "Our plan is monthly, where some larger platforms require an annual contract." (FH-C-011, APPROVED_WITH_LIMITS: sales comparison sheet only, no competitor named in writing) |
 | Landmines | Do not say Platform A is "hard", "outdated" or "expensive". Do not quote its prices from memory. Do not cite review patterns as fact to buyers. |
 | Proof assets allowed | Sales comparison sheet (FH-C-011) and price and terms sheet (FH-C-001, FH-C-010), in sales conversations only |
 | Concede | Multi-depot firms over 25 staff: say Platform A or similar may suit them better |
@@ -169,7 +169,7 @@ Objections are paraphrases unless marked verbatim with a source ID.
 | When we lose | No trigger; engineer adoption fear unresolved (E2) |
 | Their strengths | Free, familiar, works with no signal, nothing to learn (E3) |
 | Questions | "What changed recently that made you look?" "Where do job sheets go after the job?" |
-| What to say | "Record job sheets, photos and signatures with no signal; they sync when you are back online" (FH-C-003; phone storage needed). "Import your customer list from a spreadsheet" (FH-C-004; formats listed) |
+| What to say | "Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage." (FH-C-003) "You can import your customer list from a spreadsheet in one of the listed formats." (FH-C-004) |
 | Landmines | Never mock paper; many owners are proud of their system |
 | Proof assets allowed | Short mobile app demo and import guide, in sales conversations and the help centre |
 | Concede | Firms of 1 to 3 with no admin help: point to self-serve, no sales time |
@@ -182,14 +182,14 @@ Last verified 3 Nov 2026 (E11); next check 2 Jan 2027. Strengths: broad suite, a
 
 | ID | Wording | Qualifier | Surfaces | Status | Expiry |
 |---|---|---|---|---|---|
-| FH-C-001 | From £39 per user per month | Plus VAT, adjacent | All | APPROVED | On price change |
-| FH-C-002 | Most new customers schedule their first job within two days of signing up | "Median, 2026 sign-ups" | Web, sales, email | APPROVED_WITH_LIMITS | 31 Mar 2027 |
-| FH-C-003 | Record job sheets, photos and signatures with no signal; they sync when you are back online | Phone storage needed | All | APPROVED | On app release |
-| FH-C-004 | Import your customer list from a spreadsheet | Formats listed | All | APPROVED | On release |
-| FH-C-005 | Turn a finished job into an invoice in supported accounting software | Link to supported list | All | APPROVED | On integration change |
-| FH-C-010 | Monthly plan, cancel any time, no setup fee | Notice period in terms | All | APPROVED | On terms change |
-| FH-C-011 | Monthly plan, where some larger platforms require an annual contract | No competitor named in ads | Sales comparison sheet | APPROVED_WITH_LIMITS | Re-verify every 60 days |
-| FH-C-018 | Fernhill stores your job records, photos and service dates | "Compliance stays with you and your registered engineers", adjacent | Sales, help centre | APPROVED | On release |
+| FH-C-001 | Prices start at £39 per user per month, plus VAT. | "plus VAT" | All | APPROVED | On price change |
+| FH-C-002 | Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups). | "median, 2026 sign-ups" | Web, sales, email | APPROVED_WITH_LIMITS | 31 Mar 2027 |
+| FH-C-003 | Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage. | "it needs some free storage" | All | APPROVED | On app release |
+| FH-C-004 | You can import your customer list from a spreadsheet in one of the listed formats. | "in one of the listed formats" | All | APPROVED | On release |
+| FH-C-005 | You can turn a finished job into an invoice in supported accounting software. | "supported accounting software"; link to the list | All | APPROVED | On integration change |
+| FH-C-010 | The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms. | "the notice period is in our terms" | All | APPROVED | On terms change |
+| FH-C-011 | Our plan is monthly, where some larger platforms require an annual contract. | "some larger platforms"; no competitor named in ads | Sales comparison sheet | APPROVED_WITH_LIMITS | Re-verify every 60 days |
+| FH-C-018 | Fernhill stores your job records, photos and service dates; compliance stays with you and your registered engineers. | "compliance stays with you and your registered engineers" | Sales, help centre | APPROVED | On release |
 
 ### 6. Never say
 

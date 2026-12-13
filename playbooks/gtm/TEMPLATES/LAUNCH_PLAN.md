@@ -102,7 +102,7 @@ Adoption, activation, conversion, revenue where relevant, support contacts, coun
 ## How an agent runs it
 
 1. **Confirm the brief.** Owner, what ships, launch size, and whether any part is T3 (new price, plan, market, budget). T3 items need their own human decision before the launch plan can rely on them.
-2. **If prerequisites are missing.** If any of these is missing (the positioning, campaign brief, content calendar or written product facts), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the positioning, campaign brief, content calendar or written product facts), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Confirm product facts** with the product owner in writing: release date, scope, limits. Use real screenshots on dummy data; never mock up screens that do not exist.
 4. **Draft message and claims**, creating PROPOSED claims for anything new, with evidence from QA or data.
 5. **Build the readiness gates and channel plan**, linking each channel to its route (newsletter, organic social, paid campaign, website) and its approval.
@@ -162,9 +162,9 @@ Timing: after the spring campaign ends 31 March and after the outbound pilot's r
 
 | Element | Content | Claim | Status |
 |---|---|---|---|
-| Headline | Quote on site, start the job sooner | FH-C-015 | PROPOSED: QA passed 22 April; approver product owner |
-| Proof | "Create a quote on your phone, get it signed, and turn it into a job." | FH-C-015 | As above |
-| Offline | "Quotes can be created with no signal and sync later." | FH-C-003 extended | PROPOSED: requires QA evidence for quotes specifically |
+| Headline | "You can create a quote on your phone, get it signed and turn it into a job." | FH-C-015 | PROPOSED: QA passed 22 April; approver product owner |
+| Proof | A short video of the real product doing exactly that | FH-C-015 | As above |
+| Offline | "You can create quotes with no signal; they sync when the phone is back online." | FH-C-003 extended | PROPOSED: requires QA evidence for quotes specifically |
 | Not claimed | "Win more jobs", "close quotes faster" | None | No evidence; not used |
 
 ### 3. Readiness gates (status at minus 1 week)

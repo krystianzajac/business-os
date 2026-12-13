@@ -36,7 +36,7 @@ Read the template itself, plus the released GTM rules it cites, not the whole pl
 
 ## Conventions every template shares
 
-- **Open decisions and next actions.** Every output ends with this list: each missing prerequisite, data request, pending approval and open question, with an owner, what it unblocks, and a status (OPEN, PENDING approval, DONE). This is also where "approval pending" is recorded.
+- **Open decisions and next actions.** Every output has this list just before its last part, the completed checklist: each missing prerequisite, data request, pending approval and open question, with an owner, what it unblocks, and a status (OPEN, PENDING approval, DONE). This is also where "approval pending" is recorded.
 - **Unknown.** A field marked Unknown, with how and from whom the answer will be obtained, passes draft quality; an invented value never does.
 - **No claims register yet.** Draft a starter register with every claim PROPOSED, label copy that uses them "draft: claims not yet approved", and make naming the claims approver the first open decision (see [Positioning and messaging](POSITIONING_AND_MESSAGING.md)).
 - **Sources carry dates.** Every source is described as exactly what it is, with its date. A source with no date of its own (an owner statement, a forwarded note, a paraphrase given on request) is recorded as "undated, received <date>", using the date it reached you; never leave the date blank and never invent one.

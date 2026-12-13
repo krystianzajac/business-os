@@ -83,7 +83,7 @@ Monthly: what was published against plan, results against measures, items retire
 ## How an agent runs it
 
 1. **Confirm brief.** Goals, period, owner, capacity, and the channels this business has approved.
-2. **If prerequisites are missing.** If any of these is missing (the personas, journey map, brand book or campaign briefs), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the personas, journey map, brand book or campaign briefs), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Collect customer questions.** From support tickets, call summaries, interview language and the search brief, list the questions best-fit personas actually ask. Aggregate; no personal data in the calendar.
 4. **Draft themes and the calendar**, each item tied to a persona, stage and question. Mark claim IDs needed; if a needed claim does not exist or is PROPOSED, the item cannot be scheduled until it is approved, or the claim is removed.
 5. **Check frequency and capacity.** Total marketing emails per person per week across all programmes, social posting rates, and support capacity during campaigns.
@@ -152,7 +152,7 @@ Help and how-to 50%, product updates 15%, campaign support 20%, opinion 10%, cus
 
 ### 4. Repurposing
 
-CC-01 becomes CC-02 (newsletter), two social posts and a 60-second video with captions. Every derivative that mentions import keeps "spreadsheet formats listed" (FH-C-004 qualifier) linked.
+CC-01 becomes CC-02 (newsletter), two social posts and a 60-second video with captions. Every derivative that mentions import uses the whole sentence of FH-C-004, with the list of formats linked.
 
 ### 5. Controls
 

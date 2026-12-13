@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -198,6 +199,78 @@ class Page(unittest.TestCase):
         for needed in ("core/STOPS_AND_GATES.md", "check_handoff.py", "It grants no authority.", "PASS_WITH_CONDITIONS",
                        "cannot see a claim that the author did not list", "does not prove who", "the actor ID from the authority record", "the latest checks of this version"):
             self.assertIn(needed, text)
+
+
+class WorkedExamples(unittest.TestCase):
+    """The templates' invented claims and copy follow the rule that the check enforces."""
+
+    run_it = Handoff.run_it
+
+    def rows(self, name):
+        text = (FOLDER / "TEMPLATES" / name).read_text(encoding="utf-8").split("\n## Worked example")[1]
+        return [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("|")]
+
+    def register(self):
+        claims = []
+        for row in self.rows("POSITIONING_AND_MESSAGING.md"):
+            if len(row) == 9 and row[0].startswith("FH-C-") and row[6].startswith("APPROVED"):
+                quoted = re.findall(r'"([^"]+)"', row[4])
+                self.assertTrue(quoted or row[4] == "None", row[0])
+                claims.append({"id": row[0], "status": "APPROVED", "wording": row[1], "qualifier": quoted[0] if quoted else "",
+                               "expires": "2099-01-01", "surfaces": []})
+        self.assertEqual(len(claims), 10)
+        return {"revision": "r12", "claims": claims}
+
+    def assert_passes(self, copy_text, ids, register):
+        wording = {c["id"]: c["wording"] for c in register["claims"]}
+        sha = hashlib.sha256(copy_text.encode()).hexdigest()
+        handoff = {**json.loads(json.dumps(HANDOFF).replace(SHA, sha)), "claims": [{"id": i, "sentence": wording[i]} for i in ids]}
+        code, out = self.run_it("challenge", handoff=handoff, register=register, draft=copy_text)
+        self.assertEqual(code, 0, out)
+
+    def copy_with_claims(self):
+        """Each piece of example copy that names its claims: (where, copy, claim IDs). Internal notes are left out."""
+        tables = (("OUTBOUND_SEQUENCES.md", 6, 3, 4), ("CAMPAIGN_BRIEF.md", 6, 1, 2), ("DISCOVERY_AND_DEMO.md", 6, 3, 4),
+                  ("OBJECTION_HANDLING_AND_BATTLECARDS.md", 9, 6, 7), ("OBJECTION_HANDLING_AND_BATTLECARDS.md", 2, 1, 1),
+                  ("POSITIONING_AND_MESSAGING.md", 5, 1, 3), ("POSITIONING_AND_MESSAGING.md", 4, 0, 1), ("POSITIONING_AND_MESSAGING.md", 6, 3, 4))
+        for name, width, text, claim in tables:
+            for row in self.rows(name):
+                ids = re.findall(r"FH-C-\d+", row[claim]) if len(row) == width else []
+                decision = name.startswith("POSITIONING") and row[0].isdigit()
+                if not ids or decision or (width == 2 and row[0] != "What to say"):
+                    continue
+                quoted = re.findall(r'"([^"]+)"', row[text])
+                yield name, row[text] if name.startswith("POSITIONING") else "\n".join(quoted), ids
+        page = (FOLDER / "TEMPLATES" / "POSITIONING_AND_MESSAGING.md").read_text(encoding="utf-8").split("\n## Worked example")[1]
+        for line in re.findall(r"^- \*\*(?:One line|Short|Long):\*\* (.+)$", page, re.M):
+            yield "pitch", line, re.findall(r"FH-C-\d+", line)
+        value = page.split("### 3. Value proposition")[1].split("###")[0]
+        yield "value proposition", re.sub(r"(?m)^- \*\*[^*]+\*\* ", "", value), re.findall(r"FH-C-\d+", value)
+        answer = {r[0]: r[1] for r in self.rows("SEO_AND_AI_SEARCH_BRIEF.md") if len(r) == 2}
+        yield "search answer", answer["Direct answer"].strip('"'), re.findall(r"FH-C-\d+", answer["Claims"])
+
+    def test_all_example_copy_that_uses_an_approved_claim_passes(self):
+        register, seen = self.register(), []
+        approved = {c["id"] for c in register["claims"]}
+        for name, text, ids in self.copy_with_claims():
+            if set(ids) <= approved:
+                with self.subTest(name, ids=ids):
+                    self.assert_passes(text, ids, register)
+                seen.append(name)
+        self.assertEqual(len(seen), 31, seen)
+
+    def test_the_battlecards_carry_the_same_wording(self):
+        wording = {c["id"]: c["wording"] for c in self.register()["claims"]}
+        rows = [r for r in self.rows("OBJECTION_HANDLING_AND_BATTLECARDS.md") if len(r) == 6 and r[0].startswith("FH-C-")]
+        self.assertEqual(len(rows), 8)
+        for row in rows:
+            self.assertEqual(row[1], wording[row[0]])
+
+    def test_open_decisions_come_just_before_the_checklist(self):
+        pages = [p for p in (FOLDER / "TEMPLATES").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
+        self.assertEqual(len(pages), 17)
+        for page in pages:
+            self.assertIn('"Open decisions and next actions", just before the completed checklist', page.read_text(encoding="utf-8"), page.name)
 
 
 if __name__ == "__main__":

@@ -125,7 +125,7 @@ Results against each measure, with confidence; cost and CAC; counter-metrics; wh
 ## How an agent runs it
 
 1. **Collect sources.** Load the approved goal, ICP, persona, positioning, journey map, brand book and claims register. Pull baselines and definitions from RevOps.
-2. **If prerequisites are missing.** If any of these is missing (the approved goal, ICP, persona, positioning, journey map, brand book or baselines), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the approved goal, ICP, persona, positioning, journey map, brand book or baselines), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Request from humans.** Budget ceiling and who holds it, any offer the business is willing to make, capacity of sales, onboarding and support for the campaign period, customer stories with permission, and any dates to avoid.
 4. **Draft the brief.** Fill every section. Mark the insight and any figure as evidence or assumption. Use only claims with APPROVED or APPROVED_WITH_LIMITS status; list any needed claim as PROPOSED with its evidence for the approver.
 5. **Size the eligible audience.** Count contacts per channel after marketing consent and central suppression, and after the CX contact policy exclusions (open complaints, disputes, frequency caps). Report counts, not lists.
@@ -149,7 +149,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Audience names an ICP segment, persona and journey stage, with exclusions.
 - [ ] Eligible reach per channel is counted after consent, suppression and contact policy rules.
 - [ ] Insight is marked evidence or assumption with a source.
-- [ ] Every claim has a register ID with its status shown, and qualifiers sit next to the claim; anything using a claim not yet approved is labelled "draft: claims not yet approved".
+- [ ] Every claim has a register ID with its status shown, and is the register's whole sentence with its qualifier inside; anything using a claim not yet approved is labelled "draft: claims not yet approved".
 - [ ] Each expired, blocked or corrected claim has a sweep of everything already in use, with an owner and a date.
 - [ ] Each step falls on a day when its named owner works, and each review date falls after the last step it reviews.
 - [ ] Offer terms, end date, fulfilment cost and capacity limit are stated.
@@ -203,10 +203,10 @@ Proposition: "Send us a photo of your diary. We'll put your next eight weeks of 
 | Message element | Wording | Claims register ID | Status | Qualifier | Expiry |
 |---|---|---|---|---|---|
 | Headline | "Get the diary off the dashboard." | n/a (no claim) | n/a | none | n/a |
-| Speed to start | "Most new customers schedule their first job within two days of signing up." | FH-C-002 | APPROVED_WITH_LIMITS | "Median, 2026 sign-ups" adjacent | **31 Mar 2027, the campaign's last day: re-verify before launch** |
-| Price and terms | "From £39 per user per month. Monthly plan, cancel any time, no setup fee." | FH-C-001, FH-C-010 | APPROVED | VAT treatment shown; notice period in linked terms | On price or terms change |
-| Import | "Import your customer list from a spreadsheet." | FH-C-004 | APPROVED | Formats listed | On release |
-| Free import offer | Offer wording above | New entry FH-C-013 | PROPOSED, needs founder decision | Limits and end date adjacent | 31 Mar 2027 |
+| Speed to start | "Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups)." | FH-C-002 | APPROVED_WITH_LIMITS | "median, 2026 sign-ups" | **31 Mar 2027, the campaign's last day: re-verify before launch** |
+| Price and terms | "Prices start at £39 per user per month, plus VAT. The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms." | FH-C-001, FH-C-010 | APPROVED | "plus VAT"; "the notice period is in our terms" | On price or terms change |
+| Import | "You can import your customer list from a spreadsheet in one of the listed formats." | FH-C-004 | APPROVED | "in one of the listed formats" | On release |
+| Free import offer | Offer wording above | New entry FH-C-013 | PROPOSED, needs founder decision | Limits and end date inside the sentence | 31 Mar 2027 |
 | Speed of payment | "Get paid faster." | FH-C-006 | PROPOSED, self-reported only | n/a | **Not usable; removed from creative** |
 | Testimonial | Owner quote from I-07 | FH-C-008 | PROPOSED until written permission arrives (requested 5 Nov 2026) | Name only with consent | **Creative variant held until approved** |
 
@@ -222,7 +222,7 @@ Proposition: "Send us a photo of your diary. We'll put your next eight weeks of 
 
 ### 8. Creative requirements
 
-Brand book v1.0. Paid social: 3 variants, square and vertical, real photo of a diary on a van dashboard (staff photo, no synthetic images), captions on all video. Search: 2 responsive ads. Landing page: price with VAT adjacent, import terms and limits in plain words next to the offer, real screenshots on dummy data, one action ("Start trial and book your import"). Alt text on every image. Ink on Hi-vis or White on Fern only.
+Brand book v1.0. Paid social: 3 variants, square and vertical, real photo of a diary on a van dashboard (staff photo, no synthetic images), captions on all video. Search: 2 responsive ads. Landing page: price in the words of FH-C-001, import terms and limits in plain words next to the offer, real screenshots on dummy data, one action ("Start trial and book your import"). Alt text on every image. Ink on Hi-vis or White on Fern only.
 
 ### 9. Budget and approvals
 

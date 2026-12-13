@@ -8,13 +8,15 @@ Evidence level for every row: **SPECIFIED** (document comparison), except where 
 
 | Package | Pins core v0.1? | Bundled core identical to canonical? | Overall |
 |---|---|---|---|
-| Universal GTM v1.2 | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
+| Universal GTM v1.3.0 (and v1.2) | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
 | Coding v6.10 | No | Not bundled | Not migrated; compatible vocabulary in places, gaps listed below |
 | Design kit v1.0 | Carries a copy | Yes (checked in CI) | Aligned |
 
 Canonical core SHA-256: `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`. The copies at `design-kit/COMMON_ARCHITECTURE.md` and `playbooks/gtm/COMMON/COMMON_ARCHITECTURE.md` are byte-identical, and GTM's `COMMON/COMPATIBILITY.md` pins the same hash.
 
 ## Universal GTM v1.2
+
+GTM v1.3.0 adds practitioner templates only; its common contract pin, bundled copy and adapter are unchanged, so every finding below holds for v1.3.0.
 
 | Core section | GTM v1.2 | Finding |
 |---|---|---|
@@ -42,13 +44,17 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Coding v6.12.0
+
+v6.12.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v6.12.0 is still not migrated to the common contract. It adds the heavy-job queue, scratch subfolders, scouting and three conventions inside the playbook. It follows `core/DURABLE_MEMORY.md` as v6.11 did; it does not pin `core/STOPS_AND_GATES.md`. Migration from v6.11: use the same `heavy_run.py` in every project of the account (a v6.11 runner takes no ticket). Rollback: reinstall v6.11. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
+
 ## Common architecture v0.1.3
 
 v0.1.3 adds [`core/WEEKLY_RETRO.md`](core/WEEKLY_RETRO.md) beside the two earlier modules, pinned and required in the same way.
 
 | Package | Effect of v0.1.3 | Migration |
 |---|---|---|
-| Coding v6.11, GTM v1.2, design kit v1.0 | Unaffected; released files unchanged | The section for the next version waits in `playbooks/coding-candidate-6.12` and `playbooks/gtm-candidate-1.3`, and moves into the playbook at release |
+| Coding v6.12.0, GTM v1.3.0, design kit v1.0 | Unaffected; released files unchanged and exempt from the section | The Coding section waits in `candidates/coding-6.13` and moves into the playbook at release; GTM 1.4 adds its own |
 | The nine department candidates | Pin the module in `packages.json` (`core_modules`) and, in a section with their own failure signals and metric, in `MASTER_PLAYBOOK.md`; their v0.2 candidate pin is unchanged | Done in this change. A later change to the module fails `scripts/check_candidate.py` until each playbook re-pins it on purpose |
 
 Rollback: set the core back to v0.1.2, remove the module and its entry, and remove each playbook's section, its `core_modules` entry and the section check. Evidence level: SPECIFIED, except the pin checks and the recipe's form checker, which are TESTED LOCALLY.

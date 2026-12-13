@@ -48,7 +48,7 @@ class Rule(unittest.TestCase):
         for d in CANDIDATES:
             self.assertEqual(packages[d]["core_modules"], [{"path": "core/WEEKLY_RETRO.md", "sha256": sha}], d)
             self.assertIn("weekly-retro", packages[d]["recipes"], d)
-            found = validate.retro_sections(ROOT / "playbooks" / d)
+            found = validate.retro_sections(ROOT / "candidates" / d)
             self.assertEqual([f.name for f, _ in found], ["MASTER_PLAYBOOK.md"], d)
             sources.add(re.search(r"^- \*\*Failure signals:\*\* (.+)$", found[0][1], re.M).group(1))
         self.assertEqual(len(sources), len(CANDIDATES), "each playbook names its own failure sources")

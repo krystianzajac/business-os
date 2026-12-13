@@ -306,9 +306,10 @@ def check_playbook_retros(root: Path) -> list[str]:
     digest = sha256_file(rule) if rule.is_file() else ""
     books = [p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("type") == "playbook"]
     folders = {p["path"] for p in books}
-    if (root / "playbooks").is_dir():
-        errs += [f"playbooks/{d.name} is not listed as a playbook in packages.json" for d in sorted((root / "playbooks").iterdir())
-                 if d.is_dir() and f"playbooks/{d.name}" not in folders]
+    for parent in ("playbooks", "candidates"):
+        if (root / parent).is_dir():
+            errs += [f"{parent}/{d.name} is not listed as a playbook in packages.json" for d in sorted((root / parent).iterdir())
+                     if d.is_dir() and f"{parent}/{d.name}" not in folders]
     have = {p["id"]: retro_sections(root / p["path"]) for p in books}
     seen: dict[str, str] = {}
     for p in books:

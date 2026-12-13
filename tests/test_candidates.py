@@ -22,6 +22,7 @@ import check_candidate  # noqa: E402
 CANDIDATES = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
               if p.get("status") == "candidate" and p.get("type") == "playbook"]
 NO_CONTRACT = "content checks only, compatibility not asserted"
+NOTHING = "no-manifest-fixture"
 
 
 def run(root: Path, *args: str) -> tuple[int, str]:
@@ -34,10 +35,16 @@ def run(root: Path, *args: str) -> tuple[int, str]:
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="candidates-"))
-        shutil.copy2(ROOT / "packages.json", self.tmp / "packages.json")
+        registry = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
+        # A candidate with no manifest and no checks of its own, independent of which real candidates exist.
+        registry["packages"].append({"id": NOTHING, "type": "playbook", "version": "0.0-candidate", "status": "candidate",
+                                     "path": f"candidates/{NOTHING}", "entry": "README.md", "requires": []})
+        (self.tmp / "packages.json").write_text(json.dumps(registry), encoding="utf-8")
         for p in CANDIDATES:
             shutil.copytree(ROOT / p["path"], self.tmp / p["path"])
         shutil.copytree(ROOT / "core", self.tmp / "core")
+        (self.tmp / "candidates" / NOTHING).mkdir(parents=True)
+        (self.tmp / "candidates" / NOTHING / "README.md").write_text("# Fixture candidate\n", encoding="utf-8")
         self.contract = self.tmp / "contract.md"
 
     def tearDown(self):
@@ -107,13 +114,13 @@ class ContentAndContract(Fixture):
         self.assertNotIn("compatibility asserted", out)
         self.assertNotIn("PASS", out)
         # Strict mode with a package that has nothing to verify is not success, even beside a match.
-        rc, out = run(self.tmp, "--contract", str(self.contract), "finance", "gtm-1.3-candidate")
+        rc, out = run(self.tmp, "--contract", str(self.contract), "finance", NOTHING)
         self.assertEqual(rc, 3, out)
         self.assertIn("RESULT NOT VERIFIED", out)
 
     def test_strict_mode_with_nothing_to_verify_is_not_success(self):
         self.contract.write_text("# Any contract\n", encoding="utf-8")
-        rc, out = run(self.tmp, "--contract", str(self.contract), "gtm-1.3-candidate")
+        rc, out = run(self.tmp, "--contract", str(self.contract), NOTHING)
         self.assertEqual(rc, 3, out)
         self.assertIn("RESULT NOT VERIFIED", out)
         # With --all, the other packages' digests do not match this file: a failure, which also is not success.
@@ -124,12 +131,20 @@ class ContentAndContract(Fixture):
             self.assertNotIn("RESULT DIGEST OK", r)
 
     def test_without_a_contract_a_package_with_nothing_to_verify_is_named(self):
-        rc, out = run(self.tmp, "gtm-1.3-candidate")
+        rc, out = run(self.tmp, NOTHING)
         self.assertEqual(rc, 0, out)
-        self.assertIn("NOTHING TO VERIFY gtm-1.3-candidate", out)
+        self.assertIn(f"NOTHING TO VERIFY {NOTHING}", out)
+
+    def test_a_registered_candidate_with_no_folder_fails(self):
+        p = next(p for p in CANDIDATES if "manifest" not in p)
+        shutil.rmtree(self.tmp / p["path"])
+        rc, out = run(self.tmp, "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn(f"FAIL {p['id']}: folder {p['path']} is missing", out)
+        self.assertNotIn(f"NOTHING TO VERIFY {p['id']}", out)
 
     def test_a_pin_stated_differently_in_the_package_is_refused(self):
-        p = self.tmp / "playbooks/finance/COMMON_PIN.md"
+        p = self.tmp / "candidates/finance/COMMON_PIN.md"
         p.write_text(p.read_text(encoding="utf-8").replace("c3586548", "00000000"), encoding="utf-8")
         self.assertFails("COMMON_PIN.md does not state the pinned contract digest", "finance")
 
@@ -141,14 +156,14 @@ class ContentAndContract(Fixture):
             extra.unlink()
 
     def test_a_missing_or_changed_file_is_refused(self):
-        base = self.tmp / "playbooks/customer-experience"
+        base = self.tmp / "candidates/customer-experience"
         (base / "ROUTES.md").write_text("changed\n", encoding="utf-8")
         self.assertFails("ROUTES.md does not match its manifest hash", "customer-experience")
         (base / "CORE_RULES.md").unlink()
         self.assertFails("listed file CORE_RULES.md is missing", "customer-experience")
 
     def test_a_symlink_is_refused(self):
-        base = self.tmp / "playbooks/operations"
+        base = self.tmp / "candidates/operations"
         (base / "link.md").symlink_to(base / "CORE_RULES.md")
         self.assertFails("symlink link.md is not allowed", "operations")
 
@@ -159,7 +174,7 @@ class QualityPackageCheck(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="quality-"))
         self.pkg = self.tmp / "quality-management"
-        shutil.copytree(ROOT / "playbooks/quality-management", self.pkg)
+        shutil.copytree(ROOT / "candidates/quality-management", self.pkg)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

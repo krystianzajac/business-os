@@ -22,10 +22,12 @@ A written rule lapses when nothing notices. Export the team's board once a day a
 | List | Fields |
 |---|---|
 | `queue` | `task`, `owner`, `period` |
-| `waiting` | `ask`, `on`, `chase_by`, `chased`, `stop`, `acted`, `answer` |
+| `waiting` | `ask`, `on`, `chase_by`, `chased`, `stop`, `stopped`, `acted`, `answer` |
 | `duties` | `rule`, `mechanism`, `every_days`, `last_trace` |
 | `conflicts` | `question`, `interim`, `asked`, `settled`, `answer` |
 | `live` | `asset`, `surface`, `version`, `link`, `owner`, `changed`, `recorded`, `criticism`, `decision` |
+
+`stop` says that the row is a stop, and `stopped` that it has been done. `acted` is anything else done about the ask, a restart included, and it always needs an answer. A chase counts once its date has come.
 
 `decision` is `take down` or `leave while fixing`. The owner decides the usual chase-by period; until then, set a date on each ask.
 

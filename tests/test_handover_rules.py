@@ -154,7 +154,9 @@ class HandoverRules(unittest.TestCase):
             self.assertTrue(private < decide < work, "private notes, then the hold, then the rest")
             self.assertIn("earlier urgent drafts", step)
             self.assertEqual(holds(step), [["nobody"], *[[*p, "--decider", "exception-reviewer"] for p in ((owners[0],), (owners[1],), owners, ("unsure",), ("nobody",))]])
-            self.assertIn("--released-by exception-reviewer", next(r[3] for r in steps if r[3].startswith("**The hold.**")))
+            hold = next(r[3] for r in steps if r[3].startswith("**The hold.**"))
+            self.assertIn("--released-by exception-reviewer", hold)
+            self.assertIn("The tool refuses a release to a person the matter concerns", hold)
             self.assertIn("On a held item, the person the exception reviewer names does this", next(r[3] for r in steps if "approves one set" in r[3]))
 
     @unittest.skipUnless(TOOL.exists() and "--decider" in TOOL.read_text(encoding="utf-8"), "the tool comes with another change")
@@ -194,7 +196,10 @@ class HandoverRules(unittest.TestCase):
                             self.assertEqual(run(name, content, "--kind", kind, "--to", duty, *notes)[0], set(), "held, also from the owner it is not about")
                         self.assertEqual(run(name, content, "--kind", kind, "--to", "exception-reviewer", *notes)[0], {"exception-reviewer"})
                     release = ("--kind", "work", "--to", owners[0], *notes, "--released-by", "exception-reviewer")
-                    self.assertEqual(run("D-3", "# A draft", *release)[0], {person[owners[0]]}, "after a written release")
+                    concerned = {person[x] for x in about if x != "unsure"}  # unsure names nobody
+                    for duty in dict.fromkeys(next(o for o in owners if person[o] == p) for p in people):
+                        got, err = run("D-3", "# A draft", *release[:3], duty, *release[4:])
+                        self.assertEqual(got, {person[duty]} - concerned, "after a written release, never the person concerned: " + err)
                     self.assertEqual(run("D-5", "# Another draft", *release)[0], set(), "a release is for one draft")
 
     @unittest.skipUnless(TOOL.exists() and "--decider" in TOOL.read_text(encoding="utf-8"), "the tool comes with another change")

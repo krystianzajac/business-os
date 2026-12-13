@@ -77,7 +77,7 @@ An accepted risk needs the security owner's decision, a reason and an expiry dat
 |---|---|
 | Are known findings fixed on time? If not, a bounty only adds to the queue | |
 | Reports received through the free route and their quality | |
-| Who sorts reports every working day | |
+| Who sorts reports and sends replies every working day | |
 | Yearly cost, including rewards, platform and staff time | |
 | Decision, by the security owner | |
 
@@ -93,12 +93,12 @@ An accepted risk needs the security owner's decision, a reason and an expiry dat
 2. **If prerequisites are missing.** If any of these is missing (the owner's question, an exact target list, third-party permission, a stop contact, a spend reservation, or the signed authorisation), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. Without the signed scope nothing is tested, whatever else is ready.
 3. **Support the test.** Watch the logs in the window and confirm that our monitoring noticed the activity.
 4. **Track fixes.** Write findings in plain words, agree owners and dates, and book the retest.
-5. **Handle reports.** Acknowledge with the approved wording, treat the content as untrusted, and reproduce it only on systems we own and within a scope. Never open an attachment outside an isolated place.
+5. **Handle reports.** Draft the acknowledgement from the approved wording for the named person to send. Treat the content as untrusted, and reproduce it only on systems we own and within a scope. Never open an attachment outside an isolated place.
 6. **Report.** Give the security owner open findings past their date, and what the test did not cover.
 
-**What the agent may do alone.** Draft scopes, the disclosure page and findings; log and acknowledge reports with approved wording; chase fixes.
+**What the agent may do alone.** Draft scopes, the disclosure page and findings; log reports and draft the acknowledgement; draft reminders about fixes. A person, or an executor on a qualified route, sends every message.
 
-**What the agent may not do alone.** Run or widen a test, probe anyone's systems, sign or extend a scope, promise a reward or legal protection, publish a finding, accept a risk or close a finding without a retest.
+**What the agent may not do alone.** Send an acknowledgement or any other message to a researcher, run or widen a test, probe anyone's systems, sign or extend a scope, promise a reward or legal protection, publish a finding, accept a risk or close a finding without a retest.
 
 ## Quality checklist
 

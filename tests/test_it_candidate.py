@@ -39,6 +39,21 @@ class Structure(unittest.TestCase):
             used |= linked
         self.assertEqual({p.name for p in templates()}, used)
 
+    def test_each_new_template_is_linked_from_exactly_its_own_routes(self):
+        expected = {
+            "OFFICE_AND_ENDPOINT_BASELINE.md": ["IT05"],
+            "SECURITY_TEST_AND_DISCLOSURE.md": ["IT05"],
+            "TOOL_LIFECYCLE_RECORD.md": ["IT09", "IT11"],
+            "SERVICE_DESK_AND_AWARENESS.md": ["IT11"],
+            "SYSTEM_ASSURANCE_AND_IT_PLAN.md": ["IT12"],
+        }
+        actual = {name: [] for name in expected}
+        for route, text in sorted(routes().items()):
+            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            for name in {Path(x).name for x in LINK.findall(line)} & set(expected):
+                actual[name].append(route)
+        self.assertEqual(actual, expected)
+
     def test_every_template_is_in_both_readme_tables(self):
         text = (BASE / "templates/README.md").read_text(encoding="utf-8")
         tasks, index = text.split("## Index")

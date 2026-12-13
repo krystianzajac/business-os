@@ -127,12 +127,12 @@ Owner decisions; People publishes them in the policy pack and records acceptance
 1. **Look first.** Check the register for a tool that already does the job.
 2. **Compare.** Fill section 1 from supplier documents and a trial the owner has approved, using synthetic data.
 3. **If prerequisites are missing.** If any of these is missing (the requester's need, the supplier's terms, the questionnaire result, a spend reservation, or a tool owner), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. Unknown terms are treated as not permitting our use, and no account is created on an assumption.
-4. **Route for approval.** Send section 2 to each decider in one request.
+4. **Route for approval.** Draft one request to each decider with section 2; the tool owner sends it.
 5. **Publish the guide.** After approval, draft section 3, have one real user follow it, and correct it.
 6. **Check and review.** Run sections 5 and 6 on their dates; propose the seat cuts and retirements.
 7. **Retire.** Prepare section 7; the steps that delete or cancel run only with the tool owner's exact approval.
 
-**What the agent may do alone.** Search the register, compare, score with evidence, draft guides and reviews, read usage and flag unused seats or missed notice dates.
+**What the agent may do alone.** Search the register, compare, score with evidence, draft guides and reviews, read usage and flag unused seats or missed notice dates. A person, or an executor on a qualified route, sends every message.
 
 **What the agent may not do alone.** Accept terms, sign up, start a trial, buy, cancel, delete data, remove a person's access, or approve a tool, a data class or an exception.
 

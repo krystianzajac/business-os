@@ -90,13 +90,13 @@ Include: the device refresh plan, support end dates, licences to renew or drop, 
 ## How an agent runs it
 
 1. **Pick.** List the systems due, in tier order.
-2. **Ask.** Send each evidence owner only their questions, with last quarter's answers.
+2. **Ask.** Draft each evidence owner's questions for the IT owner to send: only their own, with last quarter's answers.
 3. **If prerequisites are missing.** If any of these is missing (a system owner, read access to a log or setting, Legal's list of duties, Engineering's test evidence, or the budget timetable), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. An Unknown answer is counted as a gap.
 4. **Check.** Open the evidence; a description of a control is not evidence of it.
 5. **Summarise.** Draft section 3 for the security owner.
-6. **Plan.** Yearly, turn gaps into section 4 with costs and sources, and send it to Finance for the budget calendar.
+6. **Plan.** Yearly, turn gaps into section 4 with costs and sources, and hand it to the owner, who passes it to Finance for the budget calendar.
 
-**What the agent may do alone.** Send questions, read evidence within scope, draft summaries and the plan, and chase dates.
+**What the agent may do alone.** Draft questions and reminders, read evidence within scope, and draft summaries and the plan. A person, or an executor on a qualified route, sends every message.
 
 **What the agent may not do alone.** Decide whether a law or standard applies, accept a risk, set a service target, approve spend, change a system, or run a load or security test without an exact written scope.
 
@@ -108,7 +108,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 - [ ] Every system due was reviewed or is listed as overdue.
 - [ ] Every "yes" has evidence that was opened, with its date.
-- [ ] Every "does not apply" has a reason.
+- [ ] Every "does not apply" has a reason and the evidence it rests on; until the evidence is in, the answer is "unknown".
 - [ ] Duties under law or a standard name who decided they apply.
 - [ ] Every plan line answers a named gap or need and has a cost source.
 - [ ] Open decisions are listed, each with an owner.
@@ -132,7 +132,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | S3 | Yes: alert on mass export, tested 19 November | None |
 | S4 | Yes: single sign-on only, read back 26 November | None |
 | S9 | Unknown: no load test on record | Owner to set targets; CTO, 15 January 2027 |
-| S11 | Does not apply to our systems: the payment provider's page takes the card details; which PCI DSS self-assessment we owe is being confirmed | Finance and operations manager asks the provider, 11 December |
+| S11 | Unknown: we believe the payment provider's page takes all card details, but the provider has not confirmed it, or which PCI DSS self-assessment we owe. Counts as a gap until then | Finance and operations manager asks the provider, 11 December |
 | D1 to D5 | Does not apply: no devices | None |
 
 **One-year plan, two lines.**
@@ -147,7 +147,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|
 | 1 | Set response time and availability targets | CEO and CTO | Load test, S9 | OPEN |
-| 2 | Confirm the PCI DSS self-assessment | Finance and operations manager | S11 | OPEN |
+| 2 | Get the provider to confirm in writing who handles card details, and which PCI DSS self-assessment applies | Finance and operations manager | S11 | OPEN |
 
 ## Common mistakes
 

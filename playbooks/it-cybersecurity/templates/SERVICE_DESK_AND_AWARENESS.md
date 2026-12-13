@@ -86,14 +86,14 @@ Cover at least these each year: phishing and payment fraud; passwords and multi-
 
 1. **Sort.** Classify each request. A possible incident leaves the queue for IT07 immediately.
 2. **Check who is asking** through the identity provider before anything touching access or data.
-3. **Answer.** Use the how-to page; if there is none, solve it and draft one.
+3. **Draft the answer** from the how-to page; if there is none, draft the solution and a new page. The person on the desk sends it.
 4. **If prerequisites are missing.** If any of these is missing (a chosen intake, cover hours, a how-to page, the training record, or a person to take what the agent may not do), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. An unverified requester gets general help only.
 5. **Review.** Each month draft section 3 from the log. Each quarter draft sections 4 and 5 from section 3 and the incident themes.
-6. **Follow up.** Remind people whose training is outstanding; report to their manager only as the People policy allows.
+6. **Follow up.** List people whose training is outstanding and draft the reminders; report to their manager only as the People policy allows.
 
-**What the agent may do alone.** Answer how-to questions from approved pages, classify, chase, draft pages and courses, and report group figures.
+**What the agent may do alone.** Classify requests, draft answers from approved pages, draft reminders, pages and courses, and prepare group figures. A person, or an executor on a qualified route, sends every message.
 
-**What the agent may not do alone.** Reset a credential, change access, start a remote session without the user's consent, run a phishing simulation (M2 needs its agreed scope), or report an individual's result outside the People policy.
+**What the agent may not do alone.** Send an answer, reset a credential, change access, start a remote session without the user's consent, run a phishing simulation (M2 needs its agreed scope), or report an individual's result outside the People policy.
 
 ## Quality checklist
 

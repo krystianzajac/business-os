@@ -79,6 +79,7 @@ Do not use it:
 | W | Purpose and criticality tier | Why the business uses it; tier one where loss stops revenue, safety or legal duties. Reviews and restore tests run in tier order |
 | X | Retention, licence and continuity terms | Pointers only: retention schedule entry; licence or dependency obligations (Legal's IP and licence register ID); provider exit and continuity answers (questionnaire section 5) |
 | Y | Next review due | Set by tier; past due is an exception |
+| Z | Insurance (devices) | Policy or schedule reference in Finance's insurance register, or "not insured" with who decided and when; "unknown" is a gap |
 
 ### 3. Exceptions
 
@@ -92,6 +93,7 @@ Typical exceptions: no owner, shadow IT, unsupported software, no multi-factor a
 | Check | Result |
 |---|---|
 | Every finance subscription line maps to a row | |
+| Every insured device is on the insurer's schedule, and every device on the schedule has a row | |
 | Every identity provider app maps to a row | |
 | Every agent identity in the issuer log maps to exactly one runtime row | |
 | Every runtime row has an identity of its own (no human or shared account) | |

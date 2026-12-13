@@ -53,7 +53,7 @@ State is in place, partly, not in place, unknown or does not apply (with reason)
 | E4 | Nothing important is kept only on a laptop; work folders sync to the approved store | Which folders; which roles need endpoint backup | Sync status; one file restored per quarter | | |
 | E5 | Spare and returned devices are in locked storage, counted | Location; key holders | Count against the register | | |
 | E6 | One approved browser set and one malware protection product, reviewed yearly, including protection while browsing | Products; exceptions | Device management report; review date | | |
-| E7 | Warranty, service contract and insurance status recorded for each device | Which devices are insured | Register columns N and X; insurance register reference | | |
+| E7 | Warranty, service contract and insurance status recorded for each device | Which devices are insured | Register column N (warranty or service contract end) and column Z (insurance), each matched to the insurance register | | |
 | E8 | Yearly refresh plan with a budget (section 5) | Replacement age; budget | Plan approved; devices past the date | | |
 | E9 | Electrical equipment is safety-checked where the law or insurer requires it | Interval per country, from Operations (health and safety) | Last check record | | |
 | E10 | Hardware is bought from suppliers chosen by a written comparison: price, warranty, delivery, support, security updates | Shortlist; when to compare again | Comparison record; Operations supplier record | | |
@@ -123,10 +123,10 @@ No passwords or keys; reference the secret store entry.
 2. **Compare.** Fill section 2 against the approved standards. Where no standard is approved, write the decision needed and a suggested default; do not adopt it.
 3. **If prerequisites are missing.** If any of these is missing (an approved standard, a console read scope, the asset register, a Legal view on call recording, or a separate verifier), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer or verifier is available, record your own check notes and list independent review as a next action with an owner; self-review never closes an adoption gate. An assumption never stands in for an approval or evidence: a missing approval blocks use, not drafting. An Unknown state is treated as not in place.
 4. **Draft.** Prepare the refresh plan, admin requests and change requests for their owners.
-5. **Verify.** A separate identity repeats the N3 guest test, the E3 admin count and one E4 file restore.
+5. **Verify.** A person repeats the N3 guest test and one E4 file restore; a separate identity reads the results and the E3 admin count back.
 6. **Report.** Post the rows that are not in place to the board, highest risk first.
 
-**What the agent may do alone.** Read settings within scope, keep the registers current, draft the catalogue, build document, diagrams, refresh plan and requests, and remind owners.
+**What the agent may do alone.** Read settings within scope, draft register updates, the catalogue, build document, diagrams, refresh plan, requests and reminders. A person, or an executor on a qualified route, sends every message.
 
 **What the agent may not do alone.** Change a network, firewall, number or device; grant admin rights; buy or dispose of equipment; switch on call recording; scan a network (IT05 needs an exact written scope); set a standard.
 

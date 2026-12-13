@@ -102,11 +102,12 @@ function runPolicyModel(){
   assert(people(8,12,0.8)===2&&people(8,12,0)===null,"M56 R10 peak workload floor, invalid input is unknown");
   assert(!promiseLevel({needed:2,availableOnLeaveDay:1,dependenciesAgreed:true,contractingApproval:true}),"M57 R10 no promise without cover on a leave day");
   assert(promiseLevel({needed:2,availableOnLeaveDay:2,dependenciesAgreed:true,contractingApproval:true})&&!promiseLevel({needed:null,availableOnLeaveDay:9,dependenciesAgreed:true,contractingApproval:true}),"M58 R10 promise needs known workload and approval");
-  const notice=n=>["legal","gtm","finance","fixedPriceExcluded","leaveRouteShown"].every(k=>n[k]===true);
-  const n0={legal:true,gtm:true,finance:true,fixedPriceExcluded:true,leaveRouteShown:true};
-  assert(notice(n0)&&Object.keys(n0).every(k=>!notice({...n0,[k]:undefined})),"M59 R11 change notice held while any approval or check is missing");
-  const reviewerOk=r=>!!r.reviewer&&r.reviewer!==r.handler&&r.reviewerType==="person";
-  assert(reviewerOk({reviewer:"a",handler:"b",reviewerType:"person"})&&!reviewerOk({reviewer:"a",handler:"a",reviewerType:"person"})&&!reviewerOk({reviewer:"x",handler:"b",reviewerType:"agent"}),"M60 R10 final quality score by a person who did not handle the case");
+  const NOTICE={terms:["legal","cx","recipientsDefined","leaveRouteShown"],renewal:["legal","cx","gtm","finance","recipientsDefined","leaveRouteShown"],price:["legal","cx","gtm","finance","recipientsDefined","leaveRouteShown","fixedPriceClauseExcluded"]};
+  const notice=n=>!!NOTICE[n.kind]&&NOTICE[n.kind].every(k=>n[k]===true);
+  const full=kind=>({kind,...Object.fromEntries(NOTICE[kind].map(k=>[k,true]))});
+  assert(Object.keys(NOTICE).every(kind=>notice(full(kind))&&NOTICE[kind].every(k=>!notice({...full(kind),[k]:undefined})&&!notice({...full(kind),[k]:false})))&&!notice({...full("price"),kind:undefined}),"M59 R11 each kind of notice held while any of its approvals or checks is missing");
+  const reviewerOk=r=>!!r.reviewer&&!!r.handler&&r.reviewer!==r.handler&&r.reviewerType==="person";
+  assert(reviewerOk({reviewer:"a",handler:"b",reviewerType:"person"})&&!reviewerOk({reviewer:"a",handler:"a",reviewerType:"person"})&&!reviewerOk({reviewer:"x",handler:"b",reviewerType:"agent"})&&!reviewerOk({reviewer:"a",reviewerType:"person"}),"M60 R10 final quality score by a person who did not handle the case");
   return passed;
 }
 function verifyPackage(){

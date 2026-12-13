@@ -54,7 +54,7 @@ Workload check: `people_needed=ROUNDUP(cases_per_hour*minutes_per_case/60/target
 | Complaint, harm or vulnerability noticed and routed | | |
 | Closed only with a real outcome | | |
 
-A named reviewer, who did not handle the case, scores it. Draw the sample at random from each channel, adviser type (person or agent) and priority; add every P0, P1 and complaint. Score is yes = 2, partly = 1, no = 0: `=SUM(points)/(2*COUNT(points))`. A wrong answer, data slip or missed harm is raised the same day whatever the score. Two reviewers score the same five cases each quarter to keep judgement consistent.
+A named reviewer, who did not handle the case, scores it. Draw the sample at random from each channel, adviser type (person or agent) and priority; add every P0, P1 and complaint. Score is yes = 2, partly = 1, no = 0: `=IF(COUNT(points)=0,"NO DATA",SUM(points)/(2*COUNT(points)))`; leave "not applicable" empty, and show points earned and points available. A wrong answer, data slip or missed harm is raised the same day whatever the score. Two reviewers score the same five cases each quarter to keep judgement consistent.
 
 ### 4. Weekly triage meeting (30 minutes)
 
@@ -79,7 +79,7 @@ Once a month Product and Engineering join for 30 minutes more: top problems by c
 | Cost per solved case | | | | |
 | Top five causes, with share and trend | | | | |
 
-Cost per solved case: `=support_cost/verified_solved_cases`. Read it beside quality and reopenings, never alone. End with three lines: what we learned, what we ask for, what we will do.
+Cost per solved case: `=IF(verified_solved_cases=0,"NO DATA",support_cost/verified_solved_cases)`. Always show the cost and the number of solved cases beside it. Read it beside quality and reopenings, never alone. End with three lines: what we learned, what we ask for, what we will do.
 
 ### 6. Quarterly improvement session
 
@@ -94,7 +94,7 @@ Top causes; contacts that should not have been needed; quality findings; channel
 
 1. Confirm the data rules, then draw data and random samples.
 2. **If prerequisites are missing.** Show NO DATA for the measure and list the gap in section 7. Without privacy approval, use counts only.
-3. Draft scores for the reviewer, who decides. An agent never gives the final score on an agent's own work.
+3. Draft scores for the reviewer. The final score always comes from a named person who did not handle the case, whether a person or an agent handled it. If the handler is not recorded, the case is not scored until it is known.
 4. Prepare the meeting lists, the report and the quarterly pack.
 5. Chase actions between meetings.
 
@@ -121,7 +121,7 @@ Top causes; contacts that should not have been needed; quality findings; channel
 
 *Fictional example. Fernhill Software Ltd and all figures are invented for illustration.*
 
-Sales asks for a one-hour reply promise for larger customers. At peak, 8 cases arrive per hour and take 12 minutes each: 8 x 12 / 60 = 1.6; at 80% occupancy, 1.6 / 0.8 = 2 people. Fernhill has two advisers, so one day of leave breaks the promise. The CX lead keeps one hour as an internal target. In the month's sample of 20 cases, the score is 88%. One reply gave outdated export steps: the article is corrected the same day and the three customers who received it are told.
+Sales asks for a one-hour reply promise for larger customers. At peak, 8 cases arrive per hour and take 12 minutes each: 8 x 12 / 60 = 1.6; at 80% occupancy, 1.6 / 0.8 = 2 people. Fernhill has two advisers, so one day of leave breaks the promise. The CX lead keeps one hour as an internal target. In the month's sample of 20 cases, 132 answers applied, so 264 points were available. The cases earned 232: 232 / 264 = 88%. One reply gave outdated export steps: the article is corrected the same day and the three customers who received it are told.
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|

@@ -47,12 +47,16 @@ Customer or order ID, document and version, time, method, language, proof refere
 
 | Field | Entry |
 |---|---|
+| Kind: terms, price or renewal (one form for each) | |
 | What changes, why, from when | |
-| Customers affected, count and groups; contracts with fixed prices excluded | |
+| Who must receive this kind of notice, defined by Legal or the contract owner; count and groups | |
+| Price change only: contracts whose price clause is fixed, and until when. They still get other notices, such as a renewal reminder | |
 | Notice period and channel required (Legal) | |
 | Customer's choices, including leaving, and how | |
 | New acceptance needed? (Legal) | |
-| Wording approved by (Legal, GTM, CX) | |
+| Legal approved: lawful wording, notice period, channel | |
+| CX approved: clear wording, support ready | |
+| Price and renewal: GTM approved the price or offer; Finance approved the amount and billing date | |
 | Sent, bounced, second attempt; support briefed, with macros | |
 | Billing changed only after the date and the checks | |
 | Opt-outs and objections handled; results after one cycle | |
@@ -120,14 +124,16 @@ The owner sets the criteria for approval. The same criteria apply to everyone; r
 ### Adoption gates (before publishing, sending or deciding)
 
 - [ ] Legal approved the wording, notice period and acceptance method.
-- [ ] GTM approved the price change and Finance the billing date.
+- [ ] CX approved the clarity of the wording and support is ready.
+- [ ] Price or renewal: GTM approved the price or offer, and Finance the amount and billing date.
+- [ ] Legal or the contract owner defined who must receive this kind of notice.
 - [ ] A test order stored the accepted version.
 
 ## Worked example
 
 *Fictional example. Fernhill Software Ltd and all details are invented for illustration.*
 
-Fernhill plans a price change for monthly plans. The agent finds 900 customers, of whom 85 are on invoice terms. Six of those have a fixed price until spring, so they come off the list: 894 notices. Legal sets the notice period and asks for a clear link to cancel. The test order shows that checkout stores the date but not the version of the terms. The change waits until that is fixed.
+Fernhill plans a price change for monthly plans. The agent finds 900 customers, of whom 85 are on invoice terms. Six of those have a fixed price until spring, so they come off the list for this price change: 894 notices. They still get their normal renewal reminder in spring. Legal sets the notice period and asks for a clear link to cancel. The test order shows that checkout stores the date but not the version of the terms. The change waits until that is fixed.
 
 | # | Decision or action | Owner | What it unblocks | Status |
 |---|---|---|---|---|

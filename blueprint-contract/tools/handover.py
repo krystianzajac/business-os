@@ -201,7 +201,8 @@ def prepare(draft: dict, config: dict, a, earlier: list) -> tuple[dict, int]:
         only = last["decider"]
         if a.released_by:
             if who(config, a.released_by) != only or only not in had:
-                stop("only the --decider of the last --hold can release a draft, and only one that this person already has")
+                stop("only the --decider of the last --hold can release a draft, and only one that this person already has. "
+                     "If none is named yet, use --hold nobody --decider DUTY, then prepare the draft for that person")
             about, only = set(), None
         else:
             about |= {p for r in earlier for p in r["about"]}

@@ -298,6 +298,19 @@ class Handover(unittest.TestCase):
         self.assertEqual((got["to"], got["deputy"]), ([P + "safety-owner", P + "business-owner"], None))
         self.refused(WARNING, "--to", "incident-commander", "--deputy", "safety-owner", "--about", "nobody", config=config)
 
+    def test_an_agent_gets_its_review_after_a_private_note_about_it(self):
+        """The ordinary case: the note is about the agent only, the owner is not concerned, and the agent must correct its draft."""
+        flags = ("--about", "nobody", "--private-notes", "1")
+        self.run_tool(PRIVATE, "--to", "business-owner", "--about", "agent:operator")
+        self.hold("nobody")
+        _, got = self.run_tool(REVIEW, "--to", "product-owner", "agent:operator", *flags, id="D-5", decide=False)
+        self.assertEqual((got["to"], got["held_from"]), ([P + "product-owner"], ["agent:operator"]))
+        release = ("--to", "agent:operator", *flags, "--released-by", "business-owner")
+        self.assertIn("--hold nobody --decider", self.run_tool(REVIEW, *release, id="D-5", decide=False)[0].stderr)
+        self.hold("nobody", "--decider", "business-owner")
+        self.run_tool(REVIEW, "--to", "business-owner", *flags, id="D-5", decide=False)
+        self.assertEqual(self.run_tool(REVIEW, *release, id="D-5", decide=False)[1]["to"], ["agent:operator"])
+
     def test_a_case_that_comes_to_light_after_the_work_went_out(self):
         self.run_tool(WORK, "--to", "product-owner", *self.FLAGS, kind="work", id="D-1")
         self.hold("product-owner", "--decider", "business-owner")

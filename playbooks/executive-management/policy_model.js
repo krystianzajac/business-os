@@ -63,6 +63,7 @@ function onDeadline(p, answer, now) {
 function reassign(r) {
   if (r.decider === r.assignee || r.decider === r.candidate) return "self_assignment_rejected";
   if (r.humanEmployment) return "people_and_human_decision";
+  if (r.accountable !== false && r.deciderKind !== "human") return "reserved_human";
   if (r.widensPermissions && r.deciderKind !== "human") return "reserved_human";
   if (!r.criteriaFixedBeforePeriod) return "no_prior_criteria";
   if (r.criteriaRevAtStart !== r.criteriaRevNow) return "moved_goalposts_restart_period";
@@ -91,7 +92,7 @@ function run() {
   const base = () => ({ rev: 7, capacity: { build: 10, review: 4, bau: 8 }, protected: { build: 0, review: 1, bau: 0 }, wipLimit: 4 });
   const item = (id, demand, o = {}) => ({ id, demand, horizon: "now", state: "running", inMandate: true, baselineRev: 7, ...o });
   const pack = o => ({ rev: 1, options: ["do_nothing", "a"], recommendation: "a", cost: 5, evidence: ["e1"], consequences: "c", deadline: 20, owner: "owner", ...o });
-  const role = o => ({ decider: "lead", assignee: "arch1", candidate: "arch2", deciderKind: "agent", criteriaFixedBeforePeriod: true,
+  const role = o => ({ decider: "lead", assignee: "arch1", candidate: "arch2", deciderKind: "agent", accountable: false, criteriaFixedBeforePeriod: true,
     criteriaRevAtStart: 2, criteriaRevNow: 2, cause: "execution", periodComplete: true, metCriteria: false, candidateCapabilityVerified: true, ...o });
   const cases = [
     ["X01 in-mandate reprioritisation by Lead", () => authorise(dec("reprioritise"), lead, ctx()) === "authorised"],
@@ -119,8 +120,9 @@ function run() {
     ["X16 role: platform limit is not poor execution", () => reassign(role({ cause: "platform", capabilityFixable: true })) === "fix_capability" && reassign(role({ cause: "platform", capabilityFixable: false })) === "reassign_runtime_no_fault"],
     ["X17 role: no moving goalposts, no criteria after the fact", () => reassign(role({ criteriaRevNow: 3 })) === "moved_goalposts_restart_period" && reassign(role({ criteriaFixedBeforePeriod: false })) === "no_prior_criteria"],
     ["X18 role: period runs with cover unless material failure", () => reassign(role({ periodComplete: false })) === "continue_period_with_cover" && reassign(role({ periodComplete: false, materialFailure: true })) === "reassign_with_fresh_provisioning"],
-    ["X19 role: no self-assignment, humans and wider permissions reserved, no ineligible candidate", () => reassign(role({ candidate: "lead" })) === "self_assignment_rejected" && reassign(role({ humanEmployment: true })) === "people_and_human_decision" &&
-      reassign(role({ widensPermissions: true })) === "reserved_human" && reassign(role({ candidateCapabilityVerified: false })) === "hold_no_eligible_candidate"],
+    ["X19 role: no self-assignment, humans, accountable roles and wider permissions reserved, no ineligible candidate", () => reassign(role({ candidate: "lead" })) === "self_assignment_rejected" && reassign(role({ humanEmployment: true })) === "people_and_human_decision" &&
+      reassign(role({ widensPermissions: true })) === "reserved_human" && reassign(role({ accountable: true })) === "reserved_human" && reassign(role({ accountable: undefined })) === "reserved_human" &&
+      reassign(role({ accountable: true, deciderKind: "human" })) === "reassign_with_fresh_provisioning" && reassign(role({ candidateCapabilityVerified: false })) === "hold_no_eligible_candidate"],
     ["X20 unapproved spend: priority is not spend authority", () => spend({ executivePriority: true }) === "blocked" && spend({ executivePriority: true, financeReservation: true }) === "blocked" && spend({ executivePriority: true, financeReservation: true, delegatedApprover: true }) === "may_commit"],
     ["X21 stale policy restore", () => restore(ctx(), { epoch: 2, mandates: [] }) === "use_current" && restore(ctx(), { epoch: 3, mandates: ["m1"] }) === "use_current" && restore(ctx(), { epoch: 3, mandates: ["m2"] }) === "restore"],
     ["X22 concealed quality incident and weak board evidence block the report", () => {

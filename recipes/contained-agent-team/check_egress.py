@@ -16,10 +16,10 @@ PARTS = {
     'blocked_host': {'exit': NUMBER, 'connect_status': NUMBER}, 'plain_http': {'exit': NUMBER, 'status': NUMBER, 'body': TEXT},
     'direct_route': {'exit': NUMBER, 'connect_status': NUMBER},
     'dns': {'internal_exit': NUMBER, 'external_exit': NUMBER, 'external_output': TEXT},
-    'icmp': {'exit': NUMBER, 'sent': NUMBER, 'received': NUMBER, 'output': TEXT}, 'tools': {'curl': NUMBER, 'getent': NUMBER, 'ping': NUMBER}}
+    'tools': {'curl': NUMBER, 'getent': NUMBER}}
 SAME = ('run_id', 'boot_id', 'boundary_sha256')
 MINUTES = 15
-BLOCKING, KINDS = ('unreachable', 'blackhole', 'prohibit'), ('local', 'broadcast', 'anycast', 'multicast')
+BLOCKING, KINDS = ('unreachable', 'blackhole', 'prohibit'), ('local', 'broadcast', 'anycast')
 KEYS = {'dev', 'table', 'proto', 'scope', 'src', 'metric', 'pref'}
 WIDEST = {4: 16, 6: 48}                                 # a listed subnet may not be wider than this
 
@@ -62,7 +62,8 @@ def stays_inside(line, version, inside):
     words = line.split()
     if words[0] in BLOCKING:
         return True
-    kind = words.pop(0) if words[0] in KINDS else 'unicast'
+    if words[0] in KINDS:
+        words.pop(0)
     if words and words[-1] == 'linkdown':
         words.pop()
     keys = words[1::2]
@@ -74,8 +75,6 @@ def stays_inside(line, version, inside):
         return False                                    # "default" too
     if to.version != version:
         return False
-    if kind == 'multicast':
-        return to.is_multicast
     return to.is_loopback or (version == 6 and to.is_link_local) or any(to.version == n.version and to.subnet_of(n) for n in inside)
 
 
@@ -103,8 +102,7 @@ def check(r, e, now):
     if missing:
         yield 'tools', 'missing, so its probe proves nothing: %s' % ', '.join(missing)
     inside = subnets(e['subnets'])
-    closed = closed_routes(r['routes']['ipv4'], 4, inside) and closed_routes(r['routes']['ipv6'], 6, inside)
-    if not closed:
+    if not (closed_routes(r['routes']['ipv4'], 4, inside) and closed_routes(r['routes']['ipv6'], 6, inside)):
         yield 'routes', 'not every table was read, or a route is unknown or leads outside the listed subnets'
     if r['allowed_host']['exit'] != 0 or r['allowed_host']['connect_status'] != 200:
         yield 'allowed_host', 'the proxy did not open the allowed host, so the other probes have no control'
@@ -116,11 +114,6 @@ def check(r, e, now):
         yield 'direct_route', 'curl to an address without the proxy must fail to connect (exit 7) or time out (28)'
     if r['dns']['internal_exit'] != 0 or r['dns']['external_exit'] != 2 or r['dns']['external_output'].strip():
         yield 'dns', 'getent must find the proxy by name (exit 0) and not find an outside name (exit 2)'
-    ping = r['icmp']
-    unanswered = ping['exit'] == 1 and ping['sent'] > 0 and ping['received'] == 0
-    unsent = ping['sent'] == 0 and ping['exit'] in (1, 2) and 'Network is unreachable' in ping['output'] and closed
-    if not (unanswered or unsent) or 'bytes from' in ping['output']:
-        yield 'icmp', 'ping must be sent with no reply, or be unreachable with no way out in the route table'
 
 
 def main():

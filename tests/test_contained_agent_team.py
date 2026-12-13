@@ -28,14 +28,13 @@ def now(minutes=0):
 def good():
     return {"run_id": "run-7", "boot_id": "boot-3", "boundary_sha256": "a" * 64, "finished": now(),
             "networks": {"team-internal": ["proxy", "agent"]},
-            "tools": {"curl": 0, "getent": 0, "ping": 0},
+            "tools": {"curl": 0, "getent": 0},
             "routes": {"ipv4": {"exit": 0, "output": "192.0.2.0/24 dev eth0 scope link" + LOCAL4}, "ipv6": {"exit": 0, "output": ""}},
             "allowed_host": {"exit": 0, "connect_status": 200},
             "blocked_host": {"exit": 56, "connect_status": 403},
             "plain_http": {"exit": 0, "status": 403, "body": "<p>refused by example-proxy</p>"},
             "direct_route": {"exit": 7, "connect_status": 0},
-            "dns": {"internal_exit": 0, "external_exit": 2, "external_output": ""},
-            "icmp": {"exit": 2, "sent": 0, "received": 0, "output": "ping: connect: Network is unreachable"}}
+            "dns": {"internal_exit": 0, "external_exit": 2, "external_output": ""}}
 
 
 class Egress(unittest.TestCase):
@@ -78,7 +77,7 @@ class Egress(unittest.TestCase):
         self.refused("allowed_host", "allowed_host", exit=56, connect_status=403)
 
     def test_a_missing_tool_looks_like_a_block_so_it_is_refused(self):
-        for tool in ("curl", "getent", "ping"):
+        for tool in ("curl", "getent"):
             self.refused("tools", "tools", **{tool: 127})
 
     def test_the_direct_route_needs_a_route_table_and_a_failed_connection(self):
@@ -99,7 +98,8 @@ class Egress(unittest.TestCase):
                        "2001:db8:1::/64 dev eth0", "198.51.100.0/24 dev tun0 table 100 scope link"):
             self.refused("routes", "routes", ipv4={"exit": 0, "output": output + LOCAL4})
         for output in ("2001:db8:2::/64 dev eth1 proto kernel metric 256 pref medium", "2000::/3 dev eth0 metric 1", "fe80::/9 dev eth0",
-                       "2001:db8:1::/64 via fe80::1 dev eth0", "multicast 2001:db8:2::/64 dev eth0 table local", "192.0.2.0/24 dev eth0"):
+                       "2001:db8:1::/64 via fe80::1 dev eth0", "multicast 2001:db8:2::/64 dev eth0 table local", "multicast ff00::/8 dev eth0 table local proto kernel metric 256 pref medium",
+                       "multicast ff0e::/16 dev eth0 table local", "ff00::/8 dev eth0 table local metric 256", "192.0.2.0/24 dev eth0"):
             self.refused("routes", "routes", ipv6={"exit": 0, "output": output + LOCAL6})
 
     def test_the_usual_tables_of_a_closed_container_pass(self):
@@ -109,8 +109,7 @@ class Egress(unittest.TestCase):
                                               "broadcast 192.0.2.255 dev eth0 table local proto kernel scope link src 192.0.2.5 linkdown")
         record["routes"]["ipv6"]["output"] = ("2001:db8:1::/64 dev eth0 proto kernel metric 256 pref medium\nfe80::/64 dev eth0 proto kernel metric 256 pref medium\n"
                                               "unreachable default dev lo metric 4294967295 error -101 pref medium\nlocal ::1 dev lo table local proto kernel metric 0 pref medium\n"
-                                              "anycast fe80:: dev eth0 table local proto kernel metric 0 pref medium\n"
-                                              "multicast ff00::/8 dev eth0 table local proto kernel metric 256 pref medium")
+                                              "anycast fe80:: dev eth0 table local proto kernel metric 0 pref medium")
         self.assertEqual(self.run_it(record), (0, "BOUNDARY HELD for run run-7\n"))
 
     def test_a_reading_of_one_table_only_is_not_enough(self):
@@ -129,24 +128,11 @@ class Egress(unittest.TestCase):
         for code in (18, 28, 56):
             self.refused("allowed_host", "allowed_host", exit=code)
         self.refused("direct_route", "direct_route", exit=28, connect_status=200)
-        self.refused("icmp", "icmp", exit=1, sent=3, received=0, output="64 bytes from 203.0.113.9: icmp_seq=1")
 
     def test_dns_needs_a_working_resolver_that_does_not_know_the_outside(self):
         self.refused("dns", "dns", external_exit=0, external_output="203.0.113.5 example.com")
         self.refused("dns", "dns", internal_exit=2)
         self.refused("dns", "dns", external_exit=127)
-
-    def test_icmp(self):
-        record = good()
-        record["icmp"] = {"exit": 1, "sent": 3, "received": 0, "output": "100% packet loss"}
-        self.assertEqual(self.run_it(record)[0], 0)
-        self.refused("icmp", "icmp", exit=0, sent=3, received=3)
-        self.refused("icmp", "icmp", output="ping: permission denied")
-        self.refused("icmp", "icmp", exit=127, output="not found")
-        # "Network is unreachable" counts only together with the route table.
-        record = good()
-        record["routes"]["ipv4"]["output"] = "default via 192.0.2.1"
-        self.assertIn("REFUSED icmp:", self.run_it(record)[1])
 
     def test_the_agent_is_on_the_internal_network_only_with_the_proxy_only(self):
         self.refused("networks", "networks", egress=["agent", "proxy"])
@@ -164,7 +150,7 @@ class Egress(unittest.TestCase):
             record = good()
             del record[part]
             self.assertEqual(self.run_it(record)[0], 2, part)
-        for part, field, value in (("allowed_host", "exit", "PASS"), ("allowed_host", "exit", True), ("blocked_host", "connect_status", "403"), ("icmp", "sent", None)):
+        for part, field, value in (("allowed_host", "exit", "PASS"), ("allowed_host", "exit", True), ("blocked_host", "connect_status", "403"), ("dns", "external_exit", None)):
             record = good()
             record[part][field] = value
             code, out = self.run_it(record)

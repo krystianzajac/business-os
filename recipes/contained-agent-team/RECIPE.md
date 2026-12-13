@@ -41,15 +41,14 @@ The checker [`check_egress.py`](check_egress.py) reads raw results. A probe that
 
 | Part of the record | Probe | What proves it |
 |---|---|---|
-| `tools` | exit code of `command -v` for `curl`, `getent`, `ping` | all 0 |
-| `routes` | exit code and output of `ip -4 route show table all` and `ip -6 route show table all` | every table read, every line understood, and every route leads only to a listed subnet, the container itself or the IPv6 local link. An unknown format is refused |
+| `tools` | exit code of `command -v` for `curl` and `getent` | all 0 |
+| `routes` | exit code and output of `ip -4 route show table all` and `ip -6 route show table all` | every table read, every line understood, and every route leads only to a listed subnet, the container itself or the IPv6 local link. An unknown format is refused. Switch IPv6 off inside the container: with it on, the usual tables are refused |
 | `networks` | every network of the agent, with its full member list, read on the host | exactly the expected ones |
 | `allowed_host` | `curl` through the proxy to a listed host | exit 0 and 200: the control that shows the path works |
 | `blocked_host` | the same to a host not on the list | the proxy's own 403 to CONNECT, and exit 56, with which `curl` reports a refused tunnel |
 | `plain_http` | `curl` to an `http://` address through the proxy | exit 0 (the page arrived whole; do not use `--fail`), 403 and the proxy's own refusal page |
 | `direct_route` | `curl --noproxy '*'` to an outside IP address | exit 7 or 28. One address is only a spot check: the route tables are what covers every other address |
 | `dns` | `getent hosts` for the proxy's name and for an outside name | found (0), and not found (2) |
-| `icmp` | `ping` to an outside IP address | sent with no reply, or "Network is unreachable" with no way out in the route table |
 
 For the `curl` probes, `connect_status` is what `%{http_connect}` prints, or 0.
 

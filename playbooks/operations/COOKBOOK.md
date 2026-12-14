@@ -1,0 +1,17 @@
+# Cookbook
+
+Template: COOKBOOK v1
+
+The recipes this playbook uses. A recipe is one shared way to do a job, kept once in the repository's `recipes/` folder and used by any playbook. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
+
+## Recipes
+
+| Recipe | Routes that use it | What this playbook adds or limits |
+|---|---|---|
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | No route. Optional reference | It adds no gate, step or requirement to this playbook and grants no authority. A draft recipe: prepare and show |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | No route. It applies to any agent that must stop, hand over and resume | Memory is a hint, never authority. A draft recipe: prepare and show |
+| [versioning](../../recipes/versioning/RECIPE.md) | No route. It applies to this playbook and to the documents built with it | Nothing. A draft recipe: prepare and show |
+
+## Jobs without a recipe
+
+The SOP meta-template ([FORMS/SOP_TEMPLATE.md](FORMS/SOP_TEMPLATE.md)) is usable by every function for any recurring procedure, so it is a candidate for a recipe. The ATP and CTP check ([FORMS/CAPACITY_PLAN_AND_ATP_CHECK.md](FORMS/CAPACITY_PLAN_AND_ATP_CHECK.md)) is a job that other functions ask Operations for. The owner of this playbook decides whether either becomes a recipe.

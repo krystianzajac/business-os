@@ -32,7 +32,7 @@ Do not use it:
 | Roles and who may act | Role cards in AGENTS/, authority record, private profile |
 | Safety, legal or manufacturer requirements | Qualified owner's method statement, risk assessment, instructions |
 | Systems touched and their side effects | Capability register in DEPLOYMENT.md; board automations |
-| Templates the steps fill | This pack's `templates/` |
+| Templates the steps fill | This pack's `FORMS/` |
 
 ## Template
 

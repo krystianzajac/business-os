@@ -142,15 +142,15 @@
     {
       "id": "operations",
       "name": "Operations playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "playbooks/operations",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "422ad9145850319f1ed5fc87516ed1d89e4ffcc9b97606324334e33099948d9b",
-      "file_count": 46,
+      "manifest_sha256": "0b625a80cfc12868212f58e439d90a25bac4d707c0df19ced43cf0869638b4bf",
+      "file_count": 50,
       "status": "release prepared",
       "published": false,
-      "tag": "operations-v1.0.0",
-      "archive_root": "Operations playbook v1.0.0",
+      "tag": "operations-v1.1.0",
+      "archive_root": "Operations playbook v1.1.0",
       "offline_tests": []
     },
     {

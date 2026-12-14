@@ -543,13 +543,13 @@
     {
       "id": "operations",
       "type": "playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "422ad9145850319f1ed5fc87516ed1d89e4ffcc9b97606324334e33099948d9b",
+      "manifest_sha256": "0b625a80cfc12868212f58e439d90a25bac4d707c0df19ced43cf0869638b4bf",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

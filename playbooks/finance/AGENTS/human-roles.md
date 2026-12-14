@@ -42,3 +42,7 @@ At least two eligible humans for bank maker and checker, and a separate reconcil
 If any condition fails, the affected lines are held and the owner is told; if a run-level condition (6, 7 or 10) fails, the whole run is held.
 
 Release stays human under every route; no agent initiates, approves or releases a payment. Where a second eligible signatory exists, the full route applies and the owner never checks a payment they approved.
+
+## People and routes
+
+The people who must be named before the first live draft, and the routes for urgent warnings and for cases about the business's own people, are in "People and routes" in [README.md](README.md). Agents never act in these roles.

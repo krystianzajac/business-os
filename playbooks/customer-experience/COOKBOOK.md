@@ -1,0 +1,20 @@
+# Cookbook
+
+Template: COOKBOOK v2
+
+The recipes this playbook uses. A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits. It is kept once in the repository's `recipes/` folder. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
+
+## Recipes
+
+| Recipe | Routes that use it | What this playbook adds or limits |
+|---|---|---|
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | R5 | Every onboarding invite an agent sends or saves. Draft only: prepare and show |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | None. An optional reference that no route needs | It adds no gate, step or requirement to this playbook and grants no authority. A draft recipe: prepare and show |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | None. Used when an agent must stop, hand over and carry on, with the recovery steps in [DEPLOYMENT.md](DEPLOYMENT.md) | Memory is a hint, never authority. A draft recipe: prepare and show |
+| [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | R8 | Nothing. A draft recipe: prepare and show |
+| [shared-enquiry-triage](../../recipes/shared-enquiry-triage/RECIPE.md) | R1 | Nothing. A draft recipe: prepare and show |
+| [versioning](../../recipes/versioning/RECIPE.md) | None. It applies to this playbook and to the documents built with it | Nothing. A draft recipe: prepare and show |
+
+## Jobs without a recipe
+
+None identified. The owner of this playbook decides whether a job here, such as complaint handling (R6) or the customer survey programme, becomes a recipe.

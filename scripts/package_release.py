@@ -17,7 +17,7 @@ which this script re-checks inside the finished ZIP.
 
 Beside the package, at the top of the archive folder, the build adds the
 licence material and the source identification, none of them in the manifest:
-LICENSE (CC BY-SA 4.0), LICENSING.md, LICENSES/Apache-2.0.txt when the package
+LICENSE (CC BY-SA 4.0), LICENSING.md, DISCLAIMER.md, LICENSES/Apache-2.0.txt when the package
 holds software, and SOURCE.txt (package, version, tag, public repository,
 exact commit, which files are under which licence, and an attribution line).
 It also adds, under recipes/<id>/, an unchanged copy of each shared recipe the package declares in packages.json,
@@ -324,6 +324,7 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
         **shared,
         "LICENSE": (root / "LICENSE").read_bytes(),
         "LICENSING.md": (root / "LICENSING.md").read_bytes(),
+        "DISCLAIMER.md": (root / "DISCLAIMER.md").read_bytes(),
         "SOURCE.txt": ("\n".join(lines) + "\n").encode("utf-8"),
     }
     if software:
@@ -429,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     for stale in (target, checksum):
         stale.unlink(missing_ok=True)
     try:
-        errs = check_source(root, args.commit, [pkg["path"], "recipes", "LICENSE", "LICENSING.md", "LICENSES", "releases.json", "packages.json"])
+        errs = check_source(root, args.commit, [pkg["path"], "recipes", "LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES", "releases.json", "packages.json"])
     except SourceUnknown as exc:
         print(f"FAIL {exc}")
         return 2

@@ -17,7 +17,7 @@ class SurveyNames(unittest.TestCase):
                 self.assertIsNone(OLD.search(f.read_text(encoding="utf-8")))
 
     def test_the_survey_template_defines_its_own_measure(self):
-        text = (BASE / "templates/CUSTOMER_SURVEY_PROGRAMME.md").read_text(encoding="utf-8")
+        text = (BASE / "FORMS/CUSTOMER_SURVEY_PROGRAMME.md").read_text(encoding="utf-8")
         self.assertIn("% happy (9 to 10) minus % unhappy (0 to 6)", text)
         self.assertIn("The question and the score are our own wording", text)
 

@@ -103,6 +103,12 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'HEAD~1' }}
         run: python3 -I -B scripts/check_updates.py --base "$BASE"
 
+      # Playbooks: same documents, headings and fixed text, on the current template version (templates/playbook/README.md).
+      - name: Playbooks against their templates
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'HEAD~1' }}
+        run: python3 -I -B scripts/check_playbook_templates.py --base "$BASE"
+
       - name: Release packages build and re-verify
         run: |
           ids="$(python3 -I -c 'import json; print(" ".join([p["id"] for p in json.load(open("releases.json"))["packages"]] + [p["id"] for p in json.load(open("packages.json"))["packages"] if p["type"] == "playbook" and p["status"] == "candidate" and p.get("manifest")]))')"

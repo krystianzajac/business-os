@@ -21,7 +21,7 @@ Standard library only, read-only, no credentials. Rules:
      REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
      every package, if it names any version anywhere, it carries the line
      "Reviewed: <package id> <version>" naming this package and version, so cited dependencies are allowed.
-     Blank forms under a templates/ folder (for example a management review agenda) are not records.
+     Blank forms under a templates/ or FORMS/ folder (for example a management review agenda) are not records.
 
 Usage: python3 -I scripts/check_versions.py [--root PATH]
 Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
@@ -59,9 +59,9 @@ def named(version: str) -> re.Pattern:
 
 
 def is_record(f: Path, base: Path) -> bool:
-    """A review or evidence record. A blank form under a templates folder is not a record of this package."""
+    """A review or evidence record. A blank form under a templates or FORMS folder is not a record of this package."""
     up = f.name.upper()
-    in_templates = any(part.lower() == "templates" for part in f.relative_to(base).parts[:-1])
+    in_templates = any(part.lower() in ("templates", "forms") for part in f.relative_to(base).parts[:-1])
     return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up) and not in_templates
 
 

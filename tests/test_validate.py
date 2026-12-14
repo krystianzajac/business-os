@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
+COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES", "blueprints"]
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -620,7 +620,7 @@ class PackageControls(Fixture):
                 self.assertNotIn(" ", zip_name)
                 first = hashlib.sha256(zpath.read_bytes()).hexdigest()
                 with zipfile.ZipFile(zpath) as zf:
-                    added = ["LICENSE", "LICENSING.md", "SOURCE.txt"] + ([apache] if software else [])
+                    added = ["LICENSE", "LICENSING.md", "DISCLAIMER.md", "SOURCE.txt"] + ([apache] if software else [])
                     recipes = {"gtm": GTM_RECIPES, "coding": CODING_RECIPES}.get(pkg, set())
                     packed = {n.split("/")[2] for n in zf.namelist() if n.startswith(root_name + "/recipes/")}
                     self.assertEqual(packed, recipes, "exactly the named recipes")
@@ -628,7 +628,7 @@ class PackageControls(Fixture):
                     in_recipes = sum(1 for r in recipes for f in (self.tmp / "recipes" / r).rglob("*") if f.is_file())
                     self.assertEqual(len(zf.namelist()), count + len(added) + in_recipes)
                     self.assertTrue(all(n.startswith(root_name + "/") for n in zf.namelist()))
-                    for rel in ("LICENSE", "LICENSING.md", apache):
+                    for rel in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", apache):
                         if rel in added:
                             self.assertEqual(zf.read(f"{root_name}/{rel}"), (ROOT / rel).read_bytes(), rel)
                     self.assertEqual(f"{root_name}/{apache}" in zf.namelist(), software)
@@ -852,7 +852,7 @@ class VerifyZipControls(Fixture):
         self.assertEqual(package_release.verify_zip(self.good, self.pkg, self.added), [])
 
     def test_missing_or_changed_release_file_is_detected(self):
-        for rel in ("LICENSE", "LICENSING.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):
+        for rel in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):
             with self.subTest(rel=rel):
                 name = f"Universal_GTM_Playbook_v2.0.0/{rel}"
                 errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename == name else (i, d))
@@ -895,7 +895,7 @@ class SourceControls(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="pb-source-"))
-        for name in ("releases.json", "packages.json", "design-kit", "LICENSE", "LICENSING.md", "LICENSES"):
+        for name in ("releases.json", "packages.json", "design-kit", "LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES"):
             src = ROOT / name
             shutil.copytree(src, self.tmp / name) if src.is_dir() else shutil.copy2(src, self.tmp / name)
         (self.tmp / "README.md").write_text("x\n")

@@ -1,5 +1,33 @@
 # Changelog
 
+## v3.0.0 | 14 December 2026
+### If you are on 2.0.0
+Several routes now have more checks before they act, so a team on 2.0.0 that changes nothing no longer meets them for the routes it uses. You may stay on 2.0.0 until you are ready. When you move, take the whole version, not single pages.
+
+**What every team must now do, for the routes it uses**
+
+- **Outbound** (TEMPLATES/OUTBOUND_SEQUENCES.md, ROUTES/outbound.md): test the sending domain with a real message before the first send; the owner confirms every limit in the table before anything is sent; name a person for each reply type; one sender and one sequence per company; a prospect meets a criterion only with the source's exact words. Run `outbound_send` and `prospects` before `outbound_test`.
+- **Email and newsletters** (ROUTES/newsletter-lifecycle.md): compare each marketing send with the sign-up promise, and hold promotional sends while the promise is unknown; test merged fields; check display; change one element in a split test.
+- **Paid campaigns** (ROUTES/paid-campaign.md, OPERATIONS/MEASUREMENT.md): without a recorded approval an agent only reads an ad account, and a new campaign starts paused (`money_screen`); no paid launch without the owner's cost ceiling and freeze limit; run `ad_brake` before any increase and every week; one result per campaign each week (`paid_weekly`); give each search group one intent and one theme.
+- **Tracking** (OPERATIONS/MEASUREMENT.md): an event that fired is not a result. It counts only when it arrived and matches a real record. Run `tracking`.
+- **Published pages** (ROUTES/website-search.md): look at the public address signed out, as a later step, and run `published`.
+- **Sales** (TEMPLATES/SALES_PLAYBOOK.md): once a week, run the deal watch with limits the owner has confirmed (`deal_watch`).
+- **Weekly checks** take the system's own count of deals, campaigns and events. An empty or short list is refused.
+- **Autonomy** (OPERATIONS/AUTHORITY.md): freedom goes down by itself when too many checked cases needed a person's correction.
+
+**Only if you use that part**
+
+- **Strategy session:** TEMPLATES/GTM_STRATEGY_QUESTIONS.md and TEMPLATES/GTM_PLAN_ONE_PAGE.md, and the skill `gtm-strategy-session` that opens them. Nothing in them approves a spend, claim, price or message.
+- **Paid search plan:** section 12a of TEMPLATES/CAMPAIGN_BRIEF.md.
+- **Recipe** (a draft): ask-for-public-reviews, new.
+
+### What changed
+Adds working limits for outbound, deals, paid accounts and tracking, each number labelled with its source or "our starting point, not measured"; an advertising brake; money screens; a check of published pages; checks for email, paid search, content and the customer journey; and a guided strategy session ending in a one-page plan. The new checks are in VALIDATION/check_preflight.py, listed in OPERATIONS/ROUTE_ADDITIONS.md.
+
+One shared recipe is new in the list: ask-for-public-reviews, a draft that nobody has checked. choose-and-prove-first-workflow is new in the repository, and this playbook does not list it.
+
+No role, risk tier or common contract pin changed. The methods have not been used on live work, and v3.0.0 has not been field-tested.
+
 ## v2.0.0 | 13 December 2026
 ### If you are on 1.3.0
 The first number goes up because a team that changes nothing no longer meets the rules. You may stay on 1.3.0 until you are ready. When you move, take the whole version, not single pages.

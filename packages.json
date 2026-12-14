@@ -49,7 +49,7 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/gtm",
@@ -672,12 +672,12 @@
       ]
     },
     {
-      "id": "gtm-2.1-candidate",
+      "id": "gtm-3.1-candidate",
       "type": "playbook",
-      "version": "2.1.0-rc.1",
+      "version": "3.1.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
-      "path": "candidates/gtm-2.1",
+      "path": "candidates/gtm-3.1",
       "entry": "README.md",
       "requires": [
         "gtm"

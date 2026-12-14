@@ -35,15 +35,15 @@
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "4fca75afedb20d89034f775b85c0221b0b0cee736b5f78363dd040a1e0bb2889",
+      "manifest_sha256": "987a1f32e6cfac4e362862b3c46402df9e41e08c2776b49e323f50a288b0fce8",
       "file_count": 87,
       "status": "release prepared",
       "published": false,
-      "tag": "gtm-v2.0.0",
-      "archive_root": "Universal_GTM_Playbook_v2.0.0",
+      "tag": "gtm-v3.0.0",
+      "archive_root": "Universal_GTM_Playbook_v3.0.0",
       "offline_tests": [
         ["VALIDATION/reference_checks.py"],
         ["VALIDATION/control_plane_checks.py"]

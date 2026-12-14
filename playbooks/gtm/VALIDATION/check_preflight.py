@@ -116,11 +116,15 @@ def outbound_send(p):
         yield 'test the sending domain again: there is no test since the last change'
     if not p['limits_confirmed_by'].strip():
         yield 'the owner has not confirmed the limits'
-    named_controls = [r['control'] for r in p['limits']]
+    supported = (*CAPS, 'days between touches', *STOPS)
+    label = lambda text: ' '.join(text.lower().split())
+    named_controls = [label(r['control']) for r in p['limits']]
+    for control in sorted({c for c in named_controls if c not in supported}):
+        yield '%r is not one of the supported controls' % control
     for control in sorted({c for c in named_controls if named_controls.count(c) > 1}):
         yield '%s is listed more than once: one row for each control' % control
-    rows = {r['control']: (number(r['limit']), number(r['now'])) for r in p['limits'] if named_controls.count(r['control']) == 1}
-    for control in (*CAPS, 'days between touches', *STOPS):
+    rows = {label(r['control']): (number(r['limit']), number(r['now'])) for r in p['limits'] if named_controls.count(label(r['control'])) == 1}
+    for control in supported:
         limit, now = rows.get(control, (None, None))
         if control == 'spam report percent' and limit is not None and limit >= Fraction(3, 10):
             yield 'spam report percent: the limit must stay below 0.3'
@@ -296,6 +300,7 @@ def published(p):
 def prospects(p):
     flat = lambda text: ' '.join(text.split())
     inside = lambda part, whole: re.search(r'(?<!\w)' + re.escape(flat(part)) + r'(?!\w)', flat(whole)) is not None
+    sentences = lambda text: {flat(s).rstrip('.!?').strip() for s in re.split(r'(?<=[.!?])\s+|\n\s*\n', text) if flat(s)}
     if not p['criteria']:
         yield 'no criterion is listed: an empty list proves nothing'
     for c in p['criteria']:
@@ -304,8 +309,8 @@ def prospects(p):
             yield '%s: %r is not met: quote at least two words' % (c['prospect'], c['criterion'])
         elif c['met'] and not (inside(c['quote'], c['saved_text']) and c['source'].strip() and read and read <= datetime.date.today()):
             yield '%s: %r is not met: no exact words from a named, dated source' % (c['prospect'], c['criterion'])
-        elif c['met'] and not (flat(c['sentence']) and inside(c['quote'], c['sentence']) and inside(c['sentence'], c['saved_text'])):
-            yield '%s: %r is not met: give the whole sentence that holds the quote, so a reviewer reads it in context' % (c['prospect'], c['criterion'])
+        elif c['met'] and not (flat(c['sentence']) and inside(c['quote'], c['sentence']) and flat(c['sentence']).rstrip('.!?').strip() in sentences(c['saved_text'])):
+            yield '%s: %r is not met: give the whole sentence of the source that holds the quote, from its first word to its end, so a reviewer reads it in context' % (c['prospect'], c['criterion'])
 
 
 def replace_copy(p):

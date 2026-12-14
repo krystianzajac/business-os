@@ -195,6 +195,16 @@ class Preflight(unittest.TestCase):
         self.refused("give the whole sentence", "prospects", criteria=[{**row, "sentence": "Other words entirely."}])
         self.refused("give the whole sentence", "prospects", criteria=[{**row, "sentence": "Not in the text, our 12 field crews."}])
 
+    def test_a_quote_needs_the_whole_sentence_of_the_source(self):
+        row = PLANS["prospects"]["criteria"][0]
+        negated = {"criterion": "operates field crews", "quote": "operate field crews", "sentence": "operate field crews", "saved_text": "We do not operate field crews."}
+        self.refused("give the whole sentence of the source", "prospects", criteria=[{**row, **negated}])
+        self.refused("give the whole sentence of the source", "prospects", criteria=[{**row, **negated, "sentence": "do not operate field crews"}])
+        self.passes("prospects", criteria=[{**row, **negated, "quote": "not operate", "sentence": "We do not operate field crews."}])
+        two = {"saved_text": "First we hire. We run our 12 field crews!\n\nThen we grow."}
+        self.passes("prospects", criteria=[{**row, **two, "sentence": "We run our 12 field crews!"}])
+        self.refused("give the whole sentence of the source", "prospects", criteria=[{**row, **two, "sentence": "First we hire. We run our 12 field crews!"}])
+
     def test_a_repeated_or_unnamed_row_does_not_count_as_a_second_one(self):
         for kind, rows, count, key in (("deal_watch", "deals", "deals_expected", "deal"), ("tracking", "events", "events_expected", "event"), ("paid_weekly", "campaigns", "campaigns_expected", "campaign")):
             row = PLANS[kind][rows][0]
@@ -207,6 +217,12 @@ class Preflight(unittest.TestCase):
         self.refused("complaints is listed more than once", "outbound_send", limits=[{**stop, "now": "1"}, *LIMITS])
         self.refused("complaints is listed more than once", "outbound_send", limits=[*LIMITS, {**stop, "now": "1"}])
         self.refused("complaints is listed more than once", "outbound_send", limits=[*LIMITS, dict(stop)])
+        for label in ("complaints ", "Complaints", " COMPLAINTS", "complaints\u00a0"):
+            self.refused("complaints is listed more than once", "outbound_send", limits=[*LIMITS, {**stop, "control": label}])
+            self.refused("reached its limit", "outbound_send", limits=[*[r for r in LIMITS if r["control"] != "complaints"], {**stop, "control": label, "now": "1"}])
+        self.refused("is not one of the supported controls", "outbound_send", limits=[*LIMITS, {**stop, "control": "complaint count"}])
+        self.refused("is not one of the supported controls", "outbound_send", limits=[*LIMITS, {"control": "", "limit": "1", "now": "0"}])
+        self.passes("outbound_send", limits=[{**r, "control": r["control"].title() + " "} for r in LIMITS])
 
     def test_absolute_words_are_tested_against_every_plan_and_setting(self):
         row = PLANS["claim"]["absolute_words_checked"][0]

@@ -69,11 +69,21 @@ class Requests(unittest.TestCase):
 
     def test_the_wait_has_a_longest_length(self):
         self.refused("the records say 'ask'", self.row(WAIT, waiting_since="2026-12-11"))      # 30 days: asked, though the problem is open
-        self.assertEqual(self.row(WAIT, waiting_since="2026-12-12")[0], 0)
+        self.assertEqual(self.row(WAIT, waiting_since="2026-12-12", look_again="2027-01-11")[0], 0)
         for since in ("", "2027-01-11"):
             self.assertEqual(self.row(WAIT, waiting_since=since)[0], 2)
         for change in ({"longest_wait_days": 0}, {"longest_wait_days": "30"}, {"waiting_rule_confirmed_by": " "}):
             self.refused("the owner sets the longest wait", self.run_it({**DATA, **change}))
+
+    def test_the_next_check_falls_no_later_than_the_end_of_the_wait(self):
+        for later in ("2099-01-01", "2027-02-04"):                      # the wait began 2027-01-04 and ends 30 days on
+            self.refused("look again on or before the day the wait ends", self.row(WAIT, look_again=later))
+        self.assertEqual(self.row(WAIT, look_again="2027-02-03")[0], 0)
+
+    def test_the_person_check_says_how_to_check_a_small_list(self):
+        t = (FOLDER / "RECIPE.md").read_text(encoding="utf-8")
+        for words in ("fewer than five customers, check every row", "our suggestion, not a measured size", "where it has neither, say so"):
+            self.assertIn(words, t)
 
     def test_the_computer_date_is_used_unless_one_is_given(self):
         old = {**DATA, "customers": [{**DATA["customers"][WAIT], "waiting_since": "2020-01-01", "look_again": "2099-01-01"}], "finished_total": 1}

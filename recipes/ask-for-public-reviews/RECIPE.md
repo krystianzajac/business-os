@@ -89,7 +89,7 @@ Each list and message needs approval. There is no standing mandate.
 
 ## Person checks
 
-A person compares five rows with the records, including one "wait" and one "never".
+A person compares rows with the records. Five is our suggestion, not a measured size. If the list has fewer than five customers, check every row. Otherwise take five, including one "wait" and one "never" where the list has them; where it has neither, say so and take one row of each decision it does have. A "wait" row's look-again date must fall on or before the day its wait ends.
 
 ## Learning
 

@@ -56,6 +56,8 @@ def check(data, today):
                 yield "%s: write the date to look again, or the delay never ends" % r["customer"]
             elif datetime.date.fromisoformat(r["look_again"]) <= today:
                 yield "%s: the date to look again has come" % r["customer"]
+            elif best == "wait" and datetime.date.fromisoformat(r["look_again"]) > datetime.date.fromisoformat(r["waiting_since"]) + datetime.timedelta(days=longest):
+                yield "%s: look again on or before the day the wait ends" % r["customer"]
     for word in sorted({w.lower() for w in LEADING.findall(message["text"])}):
         yield "the message says '%s': ask for an honest review, and nothing else" % word
     if len(re.findall(r"https?://", message["text"])) != 1:

@@ -4,9 +4,9 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-Codex, an AI reviewer from another vendor, reviewed the text of 1.0.0 while it was being prepared (13 December 2026, on the release commit named in [VALIDATION.md](VALIDATION.md)). It asked for changes to some wording and they were made. The reviewer was independent of the author as a tool, not as a qualified person. The author's own review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+The text of 1.0.0 was reviewed while it was being prepared, on the release commit named in [VALIDATION.md](VALIDATION.md). Changes to some wording were asked for and were made. That review was not by a qualified expert. The earlier candidate's review is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
-On 14 December 2026 second readers, who were not the author, compared the 1.0.0 text with this version, sentence by sentence and cell by cell, and read the changed files by hand. They found nothing lost outright. They found some things weakened and some template wording that clashed with this playbook's rules; those findings are in the table. No independent reviewer has reviewed this version as a whole, and no qualified expert has checked the content.
+The restructuring was compared with the 1.0.0 text sentence by sentence and cell by cell, and the changed files were read by hand. Nothing was lost outright. Some things were weakened and some template wording clashed with this playbook's rules; those findings are in the table. No independent reviewer has reviewed this version as a whole, and no qualified expert has checked the content.
 
 ## Findings
 

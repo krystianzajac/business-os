@@ -16,11 +16,11 @@ Recorded local execution 2026-11-28: `node reference_checks.js` -> 56 synthetic 
 
 Added 13 December 2026 for the Customer delivery route: cases CD1 to CD11, so `node reference_checks.js` now passes 67 cases. Synthetic only. A16 and A17 not run.
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were reviewed. Changes to some wording were asked for and are made.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

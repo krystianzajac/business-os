@@ -13,7 +13,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 ## What is not proven
 
 - No agent has passed an acceptance test, and no live integration has been tested. The policy model is checked only by synthetic cases (67 pass). Scheduling, enforcement, live boundaries, holds, contact slots and reservations are untested. See [VALIDATION.md](VALIDATION.md).
-- No qualified expert has checked the content, and no independent reviewer has reviewed 1.1.0 as a whole; second readers compared it with the 1.0.0 text (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
+- No qualified expert has checked the content, and no independent reviewer has reviewed 1.1.0 as a whole; it was compared with the 1.0.0 text (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
 - The Common Architecture v0.2 it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

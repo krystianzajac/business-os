@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Check candidate playbooks: their own manifest, and optionally the common contract they pin.
+"""Check candidate playbooks, and any playbook that pins a common contract: their own manifest, and optionally that contract.
 
 Standard library only, read-only, no credentials. Candidates are listed in packages.json with
-status "candidate"; none is released.
+status "candidate"; none is released. A released playbook that pins a common contract
+(common_contract in packages.json) stays covered, so a release does not drop the check.
 
 For each candidate with a manifest:
   1. Content: the manifest's file list equals the package's files exactly (no missing, extra or
@@ -109,18 +110,22 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     ap.add_argument("--contract", type=Path, help="a copy of the pinned common contract; checked strictly")
-    ap.add_argument("--all", action="store_true", help="every candidate in packages.json")
+    ap.add_argument("--all", action="store_true", help="every candidate, and every playbook that pins a contract, in packages.json")
     ap.add_argument("ids", nargs="*")
     args = ap.parse_args(argv)
     if bool(args.all) == bool(args.ids):
         ap.error("give --all or one or more package ids")
     root = args.root.resolve()
-    pkgs = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("status") == "candidate" and p.get("type") == "playbook"}
+    pkgs = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
     ids = sorted(pkgs) if args.all else args.ids
     unknown = [i for i in ids if i not in pkgs]
     if unknown:
-        print(f"ERROR: not a candidate playbook in packages.json: {', '.join(unknown)}")
+        print(f"ERROR: not a candidate or contract-pinning playbook in packages.json: {', '.join(unknown)}")
         return 2
+    if not ids:
+        # A check that finds nothing to check must never report success.
+        print("RESULT FAIL (no playbook to check in packages.json)")
+        return 1
     failed = nothing = checked = False
     for i in ids:
         p = pkgs[i]

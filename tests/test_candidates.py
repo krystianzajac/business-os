@@ -7,6 +7,8 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_candidate  # noqa: E402
 
 CANDIDATES = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
-              if p.get("status") == "candidate" and p.get("type") == "playbook"]
+              if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))]
 NO_CONTRACT = "content checks only, compatibility not asserted"
 NOTHING = "no-manifest-fixture"
 
@@ -65,9 +67,42 @@ class Registry(unittest.TestCase):
             self.assertIs(c["required"], True)
             self.assertIs(c["available_to_installers"], False)
 
+    def test_finding_no_playbook_at_all_is_a_failure(self):
+        tmp = Path(tempfile.mkdtemp(prefix="none-"))
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "packages.json").write_text('{"packages": []}', encoding="utf-8")
+        for extra in ((), ("--contract", str(ROOT / "core/v0.2-candidate/COMMON_ARCHITECTURE.md"))):
+            rc, out = run(tmp, *extra, "--all")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("no playbook to check", out)
+
+    def test_the_ci_contract_step_covers_all_nine_and_fails_when_it_finds_none(self):
+        # Runs the step's own commands from the workflow, as GitHub does (bash -e).
+        text = (ROOT / ".github/workflows/validate.yml").read_text(encoding="utf-8")
+        step = re.search(r"published v0\.2 contract \(strict\)\n        run: \|\n((?:          .*\n)+)", text).group(1)
+        script = "".join(l[10:] for l in step.splitlines(True))
+        tmp = Path(tempfile.mkdtemp(prefix="ci-"))
+        self.addCleanup(shutil.rmtree, tmp)
+        shutil.copytree(ROOT / "scripts", tmp / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("core", "playbooks", "candidates"):
+            os.symlink(ROOT / name, tmp / name)
+        shutil.copy2(ROOT / "packages.json", tmp / "packages.json")
+        go = lambda: subprocess.run(["bash", "-e", "-c", script], cwd=tmp, capture_output=True, text=True)
+        r = go()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("DIGEST OK "), 9 + 1, r.stdout)
+        (tmp / "packages.json").write_text('{"packages": []}', encoding="utf-8")
+        self.assertNotEqual(go().returncode, 0)
+
+    def test_a_playbook_that_pins_a_contract_stays_covered_after_release(self):
+        for p in (p for p in CANDIDATES if p["status"] != "candidate"):
+            rc, out = run(ROOT, "--contract", str(ROOT / "core/v0.2-candidate/COMMON_ARCHITECTURE.md"), p["id"])
+            self.assertEqual(rc, 0, out)
+            self.assertIn(f"DIGEST OK {p['id']}", out)
+
     def test_no_candidate_is_in_releases_json(self):
         released = {p["id"] for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
-        self.assertFalse(released & {p["id"] for p in CANDIDATES})
+        self.assertFalse(released & {p["id"] for p in CANDIDATES if p["status"] == "candidate"})
 
 
 class ContentAndContract(Fixture):
@@ -146,7 +181,7 @@ class ContentAndContract(Fixture):
         self.assertNotIn(f"NOTHING TO VERIFY {p['id']}", out)
 
     def test_a_pin_stated_differently_in_the_package_is_refused(self):
-        p = self.tmp / "candidates/finance/COMMON_PIN.md"
+        p = self.tmp / "playbooks/finance/COMMON_PIN.md"
         p.write_text(p.read_text(encoding="utf-8").replace("c3586548", "00000000"), encoding="utf-8")
         self.assertFails("COMMON_PIN.md does not state the pinned contract digest", "finance")
 
@@ -158,14 +193,14 @@ class ContentAndContract(Fixture):
             extra.unlink()
 
     def test_a_missing_or_changed_file_is_refused(self):
-        base = self.tmp / "candidates/customer-experience"
+        base = self.tmp / "playbooks/customer-experience"
         (base / "ROUTES.md").write_text("changed\n", encoding="utf-8")
         self.assertFails("ROUTES.md does not match its manifest hash", "customer-experience")
         (base / "CORE_RULES.md").unlink()
         self.assertFails("listed file CORE_RULES.md is missing", "customer-experience")
 
     def test_a_symlink_is_refused(self):
-        base = self.tmp / "candidates/operations"
+        base = self.tmp / "playbooks/operations"
         (base / "link.md").symlink_to(base / "CORE_RULES.md")
         self.assertFails("symlink link.md is not allowed", "operations")
 
@@ -186,7 +221,7 @@ class ManifestPinAndParsing(Fixture):
 
     def test_a_consistently_rewritten_manifest_is_refused_by_its_pin(self):
         # Change a file and re-hash its manifest line: the content check alone would pass.
-        base = self.tmp / "candidates/finance"; f = base / "CHANGELOG.md"
+        base = self.tmp / "playbooks/finance"; f = base / "CHANGELOG.md"
         f.write_text(f.read_text(encoding="utf-8") + "\nTampered.\n", encoding="utf-8")
         m = base / "MANIFEST.sha256"
         m.write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest() if l.endswith('  CHANGELOG.md') else l.split('  ')[0]}  {l.split('  ', 1)[1]}\n" for l in m.read_text(encoding="utf-8").splitlines()), encoding="utf-8")
@@ -197,7 +232,7 @@ class ManifestPinAndParsing(Fixture):
         self.assertFails("packages.json records no pinned manifest digest", "finance")
 
     def test_a_malformed_manifest_fails_cleanly(self):
-        m = self.tmp / "candidates/customer-experience/MANIFEST.sha256"
+        m = self.tmp / "playbooks/customer-experience/MANIFEST.sha256"
         for body in ("[]", "null", "\"x\"", "{not json", "\xff"):
             m.write_bytes(body.encode("latin-1"))
             self.set_reg("customer-experience", manifest_sha256=hashlib.sha256(m.read_bytes()).hexdigest())
@@ -211,7 +246,7 @@ class ManifestPinAndParsing(Fixture):
         for name in ("COMMON_PIN.md", "START_HERE.md"):
             with self.subTest(name=name):
                 self.tearDown(); self.setUp()
-                f = self.tmp / "candidates/finance" / name
+                f = self.tmp / "playbooks/finance" / name
                 f.write_text(f.read_text(encoding="utf-8").replace(pinned, "ab" + pinned + "cd"), encoding="utf-8")
                 self.assertFails(f"{name} does not state the pinned contract digest", "finance")
 
@@ -222,7 +257,7 @@ class QualityPackageCheck(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="quality-"))
         self.pkg = self.tmp / "quality-management"
-        shutil.copytree(ROOT / "candidates/quality-management", self.pkg)
+        shutil.copytree(ROOT / "playbooks/quality-management", self.pkg)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

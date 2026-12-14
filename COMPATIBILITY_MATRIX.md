@@ -64,6 +64,10 @@ v0.1.1 adds one module, [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), pinn
 
 Rollback for this repository: set the core back to v0.1 in `releases.json` and remove the module and its entry. The validator requires exactly the modules its version names, so a v0.1.1 inventory without the module entry fails. Evidence level: SPECIFIED, except the pin check, which is TESTED LOCALLY.
 
+## Department playbooks v1.0.0
+
+The nine department playbooks pin the common architecture v0.2 **candidate**, revision 2026-11-30, by SHA-256, not v0.1. CI checks that each pin matches the copy in `core/v0.2-candidate/` (TESTED LOCALLY). That is a digest match, not a compatibility claim: they have not been compared with v0.1 line by line, and v0.1 lacks the cross-functional rules (XFI-01 to XFI-07) that they apply. They are not migrated to v0.1. There is no earlier release to migrate from or roll back to. Evidence level for everything else: SPECIFIED.
+
 ## Not in scope of this matrix
 
 Live transport, authentication between playbooks, shared budget enforcement and any runtime are not implemented anywhere in this repository. Compatibility here means the texts agree, not that two running teams interoperate.

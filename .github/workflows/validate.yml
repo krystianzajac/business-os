@@ -64,24 +64,24 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/reference_checks.py"
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/control_plane_checks.py"
 
-      # Candidates: not released, not certified. Each manifest is checked against the complete file list; the pinned
-      # common contract is not published, so the result is "content checks only, compatibility not asserted".
-      - name: Candidate playbooks, manifests and file lists
+      # Candidates, and the department playbooks, which pin a common contract that is still a candidate. Each manifest is
+      # checked against the complete file list. Without the contract file, the result is "content checks only, compatibility not asserted".
+      - name: Candidate and department playbooks, manifests and file lists
         run: python3 -I -B scripts/check_candidate.py --all
 
       # The common architecture v0.2 candidate is published byte for byte in core/v0.2-candidate/. Strict mode on every
-      # candidate that pins it: a missing or different contract fails. (--all would also select candidates with nothing to
+      # playbook that pins it: a missing or different contract fails. (--all would also select candidates with nothing to
       # verify, which strict mode never reports as success.)
-      - name: Candidate playbooks against the published v0.2 contract (strict)
+      - name: Department playbooks against the published v0.2 contract (strict)
         run: |
-          ids="$(python3 -I -c 'import json; print(" ".join(p["id"] for p in json.load(open("packages.json"))["packages"] if p.get("status") == "candidate" and p.get("type") == "playbook" and p.get("common_contract")))')"
+          ids="$(python3 -I -c 'import json; print(" ".join(p["id"] for p in json.load(open("packages.json"))["packages"] if p.get("type") == "playbook" and p.get("common_contract")))')"
           test -n "$ids"
           python3 -I -B scripts/check_candidate.py --contract core/v0.2-candidate/COMMON_ARCHITECTURE.md $ids
 
-      - name: Candidate playbooks, own offline checks (empty environment)
+      - name: Department playbooks, own offline checks (empty environment)
         working-directory: ${{ runner.temp }}
         env:
-          PB: ${{ github.workspace }}/candidates
+          PB: ${{ github.workspace }}/playbooks
         run: |
           NODE="$(command -v node)"
           run() { env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" "$@"; }

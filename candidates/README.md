@@ -1,10 +1,9 @@
 # Candidates
 
-Everything in this folder is a candidate: published for review, **not released and not certified**, and no grant of authority. Released packages live elsewhere (`playbooks/coding`, `playbooks/gtm`, `design-kit`) and are pinned in [`releases.json`](../releases.json). Candidates are not.
+Everything in this folder is a candidate: published for review, **not released and not certified**, and no grant of authority. Released packages live elsewhere (`playbooks/`, `design-kit`) and are pinned in [`releases.json`](../releases.json). Candidates are not.
 
 | Folder | What it is |
 |---|---|
-| `customer-experience`, `executive-management`, `finance`, `it-cybersecurity`, `legal-compliance`, `operations`, `people-culture`, `project-management`, `quality-management` | The nine department playbooks, v1.0 candidates |
 | `coding-6.13` | What Coding v6.12.0 left out, proposed for a later release |
 | `gtm-1.4` | Draft methods and the gap list, proposed for GTM v1.4 |
 

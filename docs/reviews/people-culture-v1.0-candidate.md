@@ -31,4 +31,4 @@ Author-led, 28 November 2026. No separately invoked model, practitioner or vendo
 | R15 test reviewer, high | Model booleans called proof | Accept: subset labels, mutation spot checks, no live claim | VALIDATION |
 | R16 legal, high | Playbook read as legal compliance | Accept: no compliance claim, jurisdiction by adviser at deployment | START_HERE, VALIDATION |
 
-Recheck after fixes: CORE_RULES, ROUTES R03, CONTROL_AND_INTERFACES and policy_model.js agree that role changes are human-decided on fixed criteria, that platform limits and execution are separated, and that concentration needs a named independent reviewer. 25/25 cases rerun after the L14 strengthening. Anonymisation: the programme example is generalised with no names, identities or dates; other examples are labelled fictional.
+Recheck after fixes: CORE_RULES, ROUTES R03, CONTROL_AND_INTERFACES and policy_model.js agree that role changes are human-decided on fixed criteria, that platform limits and execution are separated, and that concentration needs a named independent reviewer. 25/25 cases rerun after the L14 strengthening. Examples are fictional.

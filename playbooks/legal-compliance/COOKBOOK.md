@@ -1,8 +1,8 @@
 # Cookbook
 
-Template: COOKBOOK v1
+Template: COOKBOOK v2
 
-The recipes this playbook uses. A recipe is one shared way to do a job, kept once in the repository's `recipes/` folder and used by any playbook. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
+The recipes this playbook uses. A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits. It is kept once in the repository's `recipes/` folder. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
 
 ## Recipes
 

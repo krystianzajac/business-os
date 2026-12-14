@@ -428,7 +428,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "6d9f9823f8e4577239fed6d114e5289d1acdae7167d0e11882c426380229e612",
+      "manifest_sha256": "c1279809eed60b97c812479387804fb00f3be068a0f7962b02667dc9e164f958",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

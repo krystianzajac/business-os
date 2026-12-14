@@ -95,4 +95,4 @@ On invented data, each of these must come out as written:
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked, and from very little use.
+SPECIFIED. Not yet tested in use. What would show it works: the acceptance cases above on invented data, then one real week of invites for one organiser, with the read-back of every invite checked by a person.

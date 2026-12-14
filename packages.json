@@ -491,13 +491,13 @@
     {
       "id": "it-cybersecurity",
       "type": "playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "e2c8a8072cad1f55090a292af313ed5b4cdedfec3143147c47aa982c864f3042",
+      "manifest_sha256": "a8ea15983e03ed998e8f0f75958fdd0a56282e1bb51d9ceab6a23227cf9de6e3",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",

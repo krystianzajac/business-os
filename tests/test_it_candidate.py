@@ -14,12 +14,12 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 def routes() -> dict[str, str]:
     text = (BASE / "ROUTES.md").read_text(encoding="utf-8").split("## Optional modules")[0]
-    parts = re.split(r"^## (IT\d\d) ", text, flags=re.M)
+    parts = re.split(r"^#{2,3} (IT\d\d) ", text, flags=re.M)
     return dict(zip(parts[1::2], parts[2::2]))
 
 
 def templates() -> list[Path]:
-    return sorted(p for p in (BASE / "templates").glob("*.md") if p.name != "README.md")
+    return sorted(p for p in (BASE / "FORMS").glob("*.md") if p.name != "README.md")
 
 
 class Structure(unittest.TestCase):
@@ -33,7 +33,7 @@ class Structure(unittest.TestCase):
     def test_every_route_names_a_template_and_every_template_has_a_route(self):
         used = set()
         for name, text in routes().items():
-            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            line = next((x for x in text.splitlines() if x.startswith("Forms: ")), "")
             linked = {Path(x).name for x in LINK.findall(line)}
             self.assertTrue(linked, f"{name} names no template")
             used |= linked
@@ -49,13 +49,13 @@ class Structure(unittest.TestCase):
         }
         actual = {name: [] for name in expected}
         for route, text in sorted(routes().items()):
-            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            line = next((x for x in text.splitlines() if x.startswith("Forms: ")), "")
             for name in {Path(x).name for x in LINK.findall(line)} & set(expected):
                 actual[name].append(route)
         self.assertEqual(actual, expected)
 
     def test_every_template_is_in_both_readme_tables(self):
-        text = (BASE / "templates/README.md").read_text(encoding="utf-8")
+        text = (BASE / "FORMS/README.md").read_text(encoding="utf-8")
         tasks, index = text.split("## Index")
         for p in templates():
             self.assertIn(f"]({p.name})", tasks, p.name)
@@ -77,7 +77,7 @@ class Structure(unittest.TestCase):
             "SYSTEM_ASSURANCE_AND_IT_PLAN.md": [f"S{i}" for i in range(1, 13)] + [f"D{i}" for i in range(1, 6)],
         }
         for name, ids in expected.items():
-            body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
+            body = (BASE / "FORMS" / name).read_text(encoding="utf-8").split("## Worked example")[0]
             self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
 
     def test_relative_links_resolve(self):

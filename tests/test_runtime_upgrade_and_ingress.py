@@ -641,11 +641,11 @@ class AgentExperienceReport(unittest.TestCase):
     def test_linked_from_the_lessons_recipe_and_the_incident_runbook(self):
         recipe = (MEMORY / "RECIPE.md").read_text(encoding="utf-8")
         lesson = (MEMORY / "templates" / "LESSON_ENTRY.md").read_text(encoding="utf-8")
-        runbook = (ROOT / "playbooks" / "it-cybersecurity" / "templates" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
+        runbook = (ROOT / "playbooks" / "it-cybersecurity" / "FORMS" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
         self.assertIn("(templates/AGENT_EXPERIENCE_REPORT.md)", recipe)
         self.assertIn("AGENT_EXPERIENCE_REPORT.md", lesson)
         self.assertIn("(../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md)", runbook)
-        self.assertTrue((ROOT / "playbooks" / "it-cybersecurity" / "templates" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
+        self.assertTrue((ROOT / "playbooks" / "it-cybersecurity" / "FORMS" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
 
 
 class Registry(unittest.TestCase):

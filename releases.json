@@ -114,15 +114,15 @@
     {
       "id": "it-cybersecurity",
       "name": "IT and cybersecurity playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "playbooks/it-cybersecurity",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "e2c8a8072cad1f55090a292af313ed5b4cdedfec3143147c47aa982c864f3042",
-      "file_count": 37,
+      "manifest_sha256": "a8ea15983e03ed998e8f0f75958fdd0a56282e1bb51d9ceab6a23227cf9de6e3",
+      "file_count": 40,
       "status": "release prepared",
       "published": false,
-      "tag": "it-cybersecurity-v1.0.0",
-      "archive_root": "IT and cybersecurity playbook v1.0.0",
+      "tag": "it-cybersecurity-v1.1.0",
+      "archive_root": "IT and cybersecurity playbook v1.1.0",
       "offline_tests": []
     },
     {

@@ -170,15 +170,15 @@
     {
       "id": "project-management",
       "name": "Project management playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "playbooks/project-management",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "5e238113bea9057f3fbae85b6079b8530cc8100274433beac1ce37d966e4ef2b",
-      "file_count": 34,
+      "manifest_sha256": "6a5be5fab44ff902e6a288f5c7576f5217b96c8085ff4d477858e0939e61723e",
+      "file_count": 38,
       "status": "release prepared",
       "published": false,
-      "tag": "project-management-v1.0.0",
-      "archive_root": "Project management playbook v1.0.0",
+      "tag": "project-management-v1.1.0",
+      "archive_root": "Project management playbook v1.1.0",
       "offline_tests": []
     },
     {

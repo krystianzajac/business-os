@@ -1,0 +1,17 @@
+# Cookbook
+
+Template: COOKBOOK v1
+
+The recipes this playbook uses. A recipe is one shared way to do a job, kept once in the repository's `recipes/` folder and used by any playbook. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
+
+## Recipes
+
+| Recipe | Routes that use it | What this playbook adds or limits |
+|---|---|---|
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | PM01 | An optional reference. It adds no gate, step or requirement to this playbook and grants no authority. A draft recipe: prepare and show |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | PM10 | Memory is a hint, never authority. A draft recipe: prepare and show |
+| [versioning](../../recipes/versioning/RECIPE.md) | No route. It applies to this playbook and to the documents built with it | Nothing. A draft recipe: prepare and show |
+
+## Jobs without a recipe
+
+None identified. Backlog grooming (PM02) is a method for every function (common v0.2 §10, capture first), so it is a candidate for a recipe. The owner of this playbook decides whether it becomes one.

@@ -593,13 +593,13 @@
     {
       "id": "project-management",
       "type": "playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "5e238113bea9057f3fbae85b6079b8530cc8100274433beac1ce37d966e4ef2b",
+      "manifest_sha256": "6a5be5fab44ff902e6a288f5c7576f5217b96c8085ff4d477858e0939e61723e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

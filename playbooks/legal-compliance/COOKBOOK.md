@@ -1,0 +1,18 @@
+# Cookbook
+
+Template: COOKBOOK v1
+
+The recipes this playbook uses. A recipe is one shared way to do a job, kept once in the repository's `recipes/` folder and used by any playbook. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
+
+## Recipes
+
+| Recipe | Routes that use it | What this playbook adds or limits |
+|---|---|---|
+| [trade-secret-capture](../../recipes/trade-secret-capture/RECIPE.md) | L05 | A draft recipe: prepare and show. It adds no authority. The invention and know-how record in [FORMS/](FORMS/README.md) and the business owner's decision in L05 still apply |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | No route. An optional reference | It adds no gate, step or requirement to this playbook and grants no authority. A draft recipe: prepare and show |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | No route. Used when an agent stops, hands over and resumes | Memory is a hint, never authority. A draft recipe: prepare and show |
+| [versioning](../../recipes/versioning/RECIPE.md) | No route. It applies to this playbook and to the documents built with it | Nothing. A draft recipe: prepare and show |
+
+## Jobs without a recipe
+
+None identified yet. Two jobs here are used by other functions and could become recipes: the contract request, which every function raises with the contract request form (L01), and the vendor terms check for automated use (L04), which the supplier onboarding of IT also relies on. The owner of this playbook decides whether either becomes a recipe.

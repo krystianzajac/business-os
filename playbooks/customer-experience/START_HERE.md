@@ -16,7 +16,7 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 ## Not met at 1.1.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.0 carries them over from 1.0.0 unchanged. The conditions are not met, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.0 carries them over from 1.0.0 unchanged. The conditions are not met, and the limits still apply. The text is released with these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|

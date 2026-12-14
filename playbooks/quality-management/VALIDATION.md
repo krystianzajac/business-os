@@ -6,7 +6,7 @@ Template: VALIDATION v1
 
 Date: 27 November 2026. Owner: functional author. No deployed agent, physical inspection or production system tested. Evidence vocabulary and test types are separate. Review frozen package in draft PR; central independent review outstanding.
 
-At the November 2026 review: no release or deployment permitted. The owner decided on 13 December 2026 to release the text as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met.
+At the November 2026 review: no release or deployment permitted. The text is released as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met.
 
 ## What was tested
 

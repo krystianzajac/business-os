@@ -14,13 +14,13 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 ## Not met at 1.1.0
 
-This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.0 carries them over from 1.0.0 unchanged. The conditions are not met, except for a check marked as done in its row, and the limits still apply. On 13 December 2026 the founder of AI Business OS decided to release the text anyway. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.0 carries them over from 1.0.0 unchanged. The conditions are not met, except for a check marked as done in its row, and the limits still apply. The text is released with these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
 | "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | [COMMON_PIN.md](COMMON_PIN.md) |
 | "Do not install or deploy from this draft." | this page |
-| "At the November 2026 review: no release or deployment permitted. The owner decided on 13 December 2026 to release the text as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met." | [VALIDATION.md](VALIDATION.md) |
+| "At the November 2026 review: no release or deployment permitted. The text is released as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met." | [VALIDATION.md](VALIDATION.md) |
 | "Adopt the Quality module only after central approval and reconciliation of the common baseline." | this page |
 | "Do not enable business writes before approved common pin and authenticated local policy." | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | "No live deployment on this dependency." | [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) |

@@ -62,13 +62,13 @@ Before launch, and again after every change to the site, form or tag: send one m
 
 ## Weekly check of paid accounts
 
-Each campaign gets one result. The first row that fits wins. The cost ceiling and stop rules come before this table: above them, pause and report.
+Each campaign gets one result. The first row that fits wins. The cost ceiling and stop rules come first: above them, the result is **Pause** and you report it.
 
 | Result | When | What may happen |
 |---|---|---|
 | **Fix** | Tracking is not proven, or the landing page does not work | Repair it. Judge nothing until it is proven again |
 | **Hold** | The advertising brake froze spending, or there is too little data: fewer than 20 matched results or 7 days | Change nothing |
-| **Investigate** | Cost per result moved by more than 30% and nobody knows why | Find the cause. Change nothing yet |
+| **Investigate** | Cost per result rose or fell by more than 30% and nobody knows why | Find the cause. Change nothing yet |
 | **Test** | Everything else | Propose one change, with its own approval |
 
 The three numbers are our starting point, not measured; the owner confirms them. **No result here raises spending.** Only the advertising brake lets an increase be proposed. Run `paid_weekly` in [ROUTE_ADDITIONS.md](ROUTE_ADDITIONS.md).

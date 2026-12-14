@@ -90,7 +90,7 @@ Each message: who we are (real sender, real company), why we are writing to this
 
 ### 5. Volume, frequency and stop rules
 
-**Before the first send, test the sending domain.** Send one real message to a mailbox you control at each large provider your prospects use. In the received message, all three sender checks pass (SPF, DKIM and DMARC), the visible sender's domain matches, the opt-out works and a reply reaches a person. Test again after any change to the domain, the sending tool or the sender.
+**Before the first send, test the sending domain.** Send one real message to a mailbox you control at each large provider your prospects use. In the received message, all three sender checks pass (SPF, DKIM and DMARC), the visible sender's domain matches, the opt-out works and a reply reaches a person. Asking for all three checks is our choice; the providers ask small senders for less. Test again after any change to the domain, the sending tool or the sender.
 
 Each suggested number is only a start. The owner confirms or changes it, and without that nothing is sent.
 
@@ -101,9 +101,9 @@ Each suggested number is only a start. The owner confirms or changes it, and wit
 | Touches per prospect in total | | 3 | Our starting point, not measured |
 | Days between touches | | 5 or more | Our starting point, not measured |
 | Bounce stop | | 3% of a mailbox's sends in a day | Our starting point, not measured. The large providers give no number |
-| Spam report stop | | 0.1% | [Google](https://support.google.com/a/answer/81126): stay below 0.10% and never reach 0.30%. [Yahoo](https://senders.yahooinc.com/best-practices/): below 0.3%. Read on 13 December 2026 |
+| Spam report stop | | 0.1%, and never 0.3% or more | [Google](https://support.google.com/a/answer/81126): stay below 0.10% and never reach 0.30%. [Yahoo](https://senders.yahooinc.com/best-practices/): below 0.3%. Read on 13 December 2026 |
 | Complaint stop | | The first one | Our starting point, not measured |
-| Opt-out handling time | | Same day | Google and Yahoo ask for two days; we stay under that |
+| Opt-out handling time | | Same day | Our choice. [Google](https://support.google.com/a/answer/14229414) asks for 48 hours and Yahoo for 2 days |
 | One company | One sender and one sequence at a time | Fixed | A company that hears from two of your people at once sees a machine |
 
 ### 6. Reply handling

@@ -5,7 +5,6 @@ Run: python3 -I -m unittest discover -s tests -p 'test_review_request_recipe.py'
 from __future__ import annotations
 
 import copy
-import datetime
 import json
 import subprocess
 import sys
@@ -20,11 +19,11 @@ ASK, WAIT, HOLD, OPTED_OUT, STAFF, DONE = range(6)
 
 
 class Requests(unittest.TestCase):
-    def run_it(self, data):
+    def run_it(self, data, today="2027-01-10"):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "file.json"
             path.write_text(json.dumps(data), encoding="utf-8")
-            r = subprocess.run([sys.executable, "-I", "-B", str(FOLDER / "check_review_requests.py"), str(path)], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, "-I", "-B", str(FOLDER / "check_review_requests.py"), str(path), *(["--today", today] if today else [])], capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
     def row(self, place, **fields):
@@ -43,7 +42,8 @@ class Requests(unittest.TestCase):
 
     def test_everyone_is_listed_once(self):
         self.refused("everyone is listed", self.run_it({**DATA, "customers": DATA["customers"][:5]}))
-        self.refused("listed twice", self.run_it({**DATA, "finished_total": 7, "customers": DATA["customers"] + DATA["customers"][:1]}))
+        self.refused("listed twice", self.run_it({**DATA, "finished_total": 7, "customers": DATA["customers"] + [{**DATA["customers"][0], "order": "1007"}]}))      # a second order is no second request
+        self.refused("an empty list proves nothing", self.run_it({**DATA, "finished_total": 0, "customers": []}))
 
     def test_nobody_is_left_out_or_chosen_without_a_reason_in_the_records(self):
         for decision in ("never", "wait", "hold", "done"):
@@ -65,7 +65,19 @@ class Requests(unittest.TestCase):
         self.refused("the records say 'ask'", self.row(WAIT, open_problem="no"))      # closed: asked like everyone else
         for place in (WAIT, HOLD):
             self.refused("the delay never ends", self.row(place, look_again=""))
-            self.refused("the date to look again has come", self.row(place, look_again=datetime.date.today().isoformat()))
+            self.refused("the date to look again has come", self.row(place, look_again="2027-01-10"))
+
+    def test_the_wait_has_a_longest_length(self):
+        self.refused("the records say 'ask'", self.row(WAIT, waiting_since="2026-12-11"))      # 30 days: asked, though the problem is open
+        self.assertEqual(self.row(WAIT, waiting_since="2026-12-12")[0], 0)
+        for since in ("", "2027-01-11"):
+            self.assertEqual(self.row(WAIT, waiting_since=since)[0], 2)
+        for change in ({"longest_wait_days": 0}, {"longest_wait_days": "30"}, {"waiting_rule_confirmed_by": " "}):
+            self.refused("the owner sets the longest wait", self.run_it({**DATA, **change}))
+
+    def test_the_computer_date_is_used_unless_one_is_given(self):
+        old = {**DATA, "customers": [{**DATA["customers"][WAIT], "waiting_since": "2020-01-01", "look_again": "2099-01-01"}], "finished_total": 1}
+        self.refused("the records say 'ask'", self.run_it(old, today=None))
 
     def test_nobody_is_asked_twice(self):
         self.refused("the records say 'done'", self.row(DONE, decision="ask"))

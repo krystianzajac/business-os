@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Checks one list of review requests: check_review_requests.py FILE.json. No network, and it sends nothing.
+"""Checks one list of review requests: check_review_requests.py FILE.json [--today DATE]. No network, and it sends nothing.
+
+It uses this computer's date; --today is only for trying the example.
 
 Exit 0: nothing found. 1: refused, one line for each reason. 2: the file could not be used. A pass is never permission.
 """
@@ -8,11 +10,11 @@ import json
 import re
 import sys
 
-ROW = ("customer", "order", "staff_or_family", "contact_allowed", "opted_out", "open_problem", "asked_before", "decision", "look_again")
+ROW = ("customer", "order", "staff_or_family", "contact_allowed", "opted_out", "open_problem", "asked_before", "decision", "waiting_since", "look_again")
 LEADING = re.compile(r"\b(?:stars?|happy|unhappy|satisfied|love|loved|enjoyed|positive|great|discount|voucher|gift|free|reward|prize|refund|credit|coupon)\b|%", re.I)
 
 
-def right(row):
+def right(row, today, longest):
     """The first rule that fits wins."""
     if row["opted_out"] == "yes" or row["contact_allowed"] == "no" or row["staff_or_family"] == "yes":
         return "never"
@@ -20,25 +22,36 @@ def right(row):
         return "done"
     if "unknown" in (row["staff_or_family"], row["contact_allowed"], row["opted_out"], row["open_problem"], row["asked_before"]):
         return "hold"
-    return "wait" if row["open_problem"] == "yes" else "ask"
+    if row["open_problem"] == "yes":
+        since = datetime.date.fromisoformat(row["waiting_since"])
+        if since > today:
+            raise ValueError("%s: waiting_since is in the future" % row["customer"])
+        return "wait" if (today - since).days < longest else "ask"
+    return "ask"
 
 
 def check(data, today):
-    rows, message = data["customers"], data["message"]
+    rows, message, longest = data["customers"], data["message"], data["longest_wait_days"]
+    if type(longest) is not int or longest < 1 or not data["waiting_rule_confirmed_by"].strip():
+        yield "the owner sets the longest wait, and a qualified person confirms the waiting rule"
+        return
+    if not rows:
+        yield "nobody is listed: an empty list proves nothing"
     if type(data["finished_total"]) is not int or data["finished_total"] != len(rows):
-        yield "the sales record has %s finished orders and the list has %d: everyone is listed" % (data["finished_total"], len(rows))
-    keys = [(r["customer"], r["order"]) for r in rows]
-    for key in sorted({k for k in keys if keys.count(k) > 1}):
-        yield "%s, order %s is listed twice" % key
+        yield "the sales record has %s customers and the list has %d: everyone is listed" % (data["finished_total"], len(rows))
+    names = [r["customer"] for r in rows]
+    for name in sorted({n for n in names if names.count(n) > 1}):
+        yield "%s is listed twice, and is asked once" % name
     for r in rows:
         if set(r) != set(ROW):
             raise ValueError("each customer has exactly: %s" % ", ".join(ROW))
         for field in ROW[2:7]:
             if r[field] not in ("yes", "no", "unknown"):
                 raise ValueError("%s: %s is yes, no or unknown" % (r["customer"], field))
-        if r["decision"] != right(r):
-            yield "%s: the decision is '%s', and the records say '%s'" % (r["customer"], r["decision"], right(r))
-        if right(r) in ("hold", "wait"):
+        best = right(r, today, longest)
+        if r["decision"] != best:
+            yield "%s: the decision is '%s', and the records say '%s'" % (r["customer"], r["decision"], best)
+        if best in ("hold", "wait"):
             if not r["look_again"]:
                 yield "%s: write the date to look again, or the delay never ends" % r["customer"]
             elif datetime.date.fromisoformat(r["look_again"]) <= today:
@@ -53,9 +66,13 @@ def check(data, today):
 
 def main(argv):
     try:
+        today = datetime.date.today()
+        if "--today" in argv:
+            at = argv.index("--today")
+            today, argv = datetime.date.fromisoformat(argv[at + 1]), argv[:at] + argv[at + 2:]
         with open(argv[0], encoding="utf-8") as f:
             data = json.load(f)
-        found = list(check(data, datetime.date.today()))
+        found = list(check(data, today))
         counts = {d: sum(r["decision"] == d for r in data["customers"]) for d in ("ask", "wait", "hold", "done", "never")}
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
         print("check_review_requests: not usable: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)

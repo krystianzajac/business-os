@@ -16,7 +16,7 @@
 
 ## Outcome
 
-Every customer whose order or job is finished gets the same neutral request once, or has a written reason why not. Nobody is chosen or left out because of how happy they seem.
+Every customer whose order or job is finished gets the same neutral request, once for the whole period however many orders they had, or has a written reason why not. Nobody is chosen or left out because of how happy they seem.
 
 ## When to use, and not
 
@@ -27,25 +27,25 @@ For a business that wants honest public reviews. Not to answer reviews: use [pub
 Read on 13 December 2026; read them again before the first use. This is not legal advice.
 
 - **UK.** Encouraging only satisfied customers to leave reviews, arbitrarily stopping and starting invitations, and making help with a dispute depend on not leaving a negative review are named as misleading. Asking for a review in exchange for money, a discount, a voucher or a free product without making that clear in the review is banned ([CMA guidance CMA208, 4 April 2025](https://www.gov.uk/government/publications/fake-reviews-cma208), paragraphs 2.10, 3.3, 4.4 and 4.5).
-- **US.** Do not ask only customers you think will be positive, and do not ask people who have not used the product ([FTC guide for marketers](https://www.ftc.gov/business-guidance/resources/soliciting-paying-online-reviews-guide-marketers)). A reward may never depend on what the review says ([16 CFR 465.4](https://www.law.cornell.edu/cfr/text/16/465.4)). Staff and relatives need a clear disclosure (the same guide).
+- **US.** Do not ask only customers you think will be positive, and do not ask people who have not used the product ([FTC guide for marketers](https://www.ftc.gov/business-guidance/resources/soliciting-paying-online-reviews-guide-marketers)). A reward may never depend on whether the review is positive or negative ([16 CFR 465.4](https://www.law.cornell.edu/cfr/text/16/465.4)). Staff, family and friends need a clear disclosure (the same guide).
 - **The review site** has its own rules, and some are stricter. Read them too.
 
-This recipe is stricter than both: no reward at all, and no staff or family.
+This recipe is stricter than both: no reward at all, and no staff, family or friends.
 
 ## Steps
 
-1. [agent] List **every** customer whose order or job finished in the period, from the sales record. Write down the record's own total.
+1. [agent] List **every** customer with a finished order or job in the period, from the sales record: one row each, with their latest order. Write down the record's own number of customers.
 2. [agent] For each, read three records: may we contact them for this, did they opt out, is a problem open? Write yes, no or unknown. Never guess, and never record a mood, score or likely rating.
 3. [agent] Give one decision; the first that fits wins:
-   - **never:** opted out, contact is not allowed, or the person is staff or family.
-   - **done:** already asked about this order.
+   - **never:** opted out, contact is not allowed, or the person is staff, family or a friend.
+   - **done:** already asked within the period.
    - **hold:** any of the three is unknown. Write the date to look again and who will find out.
-   - **wait:** a problem is open. Write the date to look again. The delay ends when the problem is closed, **whatever the outcome**; then the customer is asked like everyone else.
+   - **wait:** a problem is open. Write the day it began and the date to look again. The delay ends when the problem is closed, **whatever the outcome**, or when the owner's longest wait is over, even if the problem is still open. Then the customer is asked like everyone else. Suggested longest wait: 30 days, our starting point, not measured. The pages below do not mention such a wait, so a qualified person confirms this rule before first use.
    - **ask:** everyone else.
 4. [agent] Draft one message for all: who we are, which order, one link to the same place, and how to say no. It asks for an honest review. It does not mention stars, happiness or a reward, and it does not send unhappy customers to another address.
 5. [agent] Run `python3 check_review_requests.py FILE.json`. It needs no network.
 6. [person] Approve the message and the list. A request to review is treated as marketing unless a qualified person has written otherwise.
-7. [person] Send it, after checking opt-outs again. One request for each order. A reminder is a new approval.
+7. [person] Send it, after checking opt-outs again. One request for each customer in the period. A reminder is a new approval.
 
 ## Human touchpoints
 
@@ -77,7 +77,7 @@ A look-again date that has passed is reported each time. Stop on a complaint abo
 
 ## Idempotency and reconciliation
 
-Customer and order together are the key, so nobody is asked twice. Compare sent messages with the approved list.
+The customer is the key, so nobody is asked twice. Compare sent messages with the approved list.
 
 ## Fallback
 
@@ -97,7 +97,7 @@ Report how many finished, were asked, wait, are held and were never asked. Do no
 
 ## Acceptance evidence
 
-The [example](examples/REQUESTS.json) passes, and each broken copy in the tests is refused. The script cannot see a customer who is missing from both the list and the total.
+The [example](examples/REQUESTS.json) passes with `--today 2027-01-10`, and each broken copy in the tests is refused. The script cannot see a customer who is missing from both the list and the total.
 
 ## Evidence level
 

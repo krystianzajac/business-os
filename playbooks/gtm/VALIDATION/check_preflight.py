@@ -21,11 +21,11 @@ FIELDS = {
     'outbound_send': {'spf': bool, 'dkim': bool, 'dmarc': bool, 'sender_matches': bool, 'opt_out_works': bool, 'reply_reaches_person': bool, 'tested_on': str,
                       'last_change': str, 'limits_confirmed_by': str, 'limits': [{'control': str, 'limit': str, 'now': str}],
                       'replies': [{'type': str, 'person': str}], 'companies': [{'company': str, 'sender': str, 'sequence': str}]},
-    'deal_watch': {'limits_confirmed_by': str, 'times_usual': int, 'contact_days': int, 'close_moves': int, 'contacts': int,
+    'deal_watch': {'limits_confirmed_by': str, 'times_usual': int, 'contact_days': int, 'close_moves': int, 'contacts': int, 'deals_expected': int,
                    'deals': [{'deal': str, 'stage_days': str, 'usual_days': str, 'last_contact': str, 'next_step': str, 'moved': str, 'people': str, 'reported': list}]},
-    'tracking': {'last_change': str, 'events': [{'event': str, 'arrived': int, 'matched': int, 'reported': int, 'test_sent_on': str, 'test_found': bool, 'test_removed': bool}]},
-    'paid_weekly': {'limits_confirmed_by': str, 'fewest_results': int, 'fewest_days': int, 'big_move_percent': int,
-                    'campaigns': [{'campaign': str, 'tracking_proven': bool, 'page_works': bool, 'frozen': bool, 'results': int, 'days': int, 'moved_percent': int,
+    'tracking': {'last_change': str, 'events_expected': int, 'events': [{'event': str, 'arrived': int, 'matched': int, 'reported': int, 'test_sent_on': str, 'test_found': bool, 'test_removed': bool}]},
+    'paid_weekly': {'limits_confirmed_by': str, 'fewest_results': int, 'fewest_days': int, 'big_move_percent': int, 'campaigns_expected': int,
+                    'campaigns': [{'campaign': str, 'over_ceiling': bool, 'tracking_proven': bool, 'page_works': bool, 'frozen': bool, 'results': int, 'days': int, 'moved_percent': int,
                                    'cause_known': bool, 'result': str, 'changes': int, 'raises_spend': bool}]},
     'claim': {'text': str, 'absolute_words_checked': [{'word': str, 'plans': list, 'settings': list, 'holds': bool}]},
     'outbound_test': {'explanations': [{'explains': str, 'stop_test': str, 'smallest_activity': int, 'counts': str, 'review': str}], 'commitment': str},
@@ -83,6 +83,15 @@ def claim(p):
             yield '%r does not hold everywhere: limit the claim or rewrite it' % word
 
 
+def person(name):
+    return bool(name.strip()) and not re.search(r'\b(?:agent|assistant|AI|bot)\b', name, re.I)
+
+
+def complete(rows, expected, what):
+    if not rows or len(rows) != expected:
+        yield 'the list holds %d %s and the system %d: an empty or short list proves nothing' % (len(rows), what, expected)
+
+
 def number(text):
     return Fraction(text) if re.fullmatch(r'\d{1,6}(\.\d{1,4})?', text) else None
 
@@ -105,17 +114,21 @@ def outbound_send(p):
     rows = {r['control']: (number(r['limit']), number(r['now'])) for r in p['limits']}
     for control in (*CAPS, 'days between touches', *STOPS):
         limit, now = rows.get(control, (None, None))
+        if control == 'spam report percent' and limit is not None and limit >= Fraction(3, 10):
+            yield 'spam report percent: the limit must stay below 0.3'
         if limit is None or now is None:
             yield '%s: the limit or the present figure is missing' % control
         elif control in STOPS and now >= limit:
             yield '%s reached its limit: stop, and a person decides on the restart' % control
         elif control in CAPS and now > limit or control == 'days between touches' and now < limit:
             yield '%s is outside its limit' % control
-    people = {r['type']: r['person'].strip() for r in p['replies']}
+    people = {r['type']: person(r['person']) for r in p['replies']}
     for kind in REPLIES:
         if not people.get(kind):
             yield 'nobody is named to answer this reply: %s' % kind
     seen = {}
+    if not p['companies']:
+        yield 'no company is listed, so there is nothing to send'
     for c in p['companies']:
         who = (c['sender'].strip().lower(), c['sequence'].strip().lower())
         if not all(who) or seen.setdefault(c['company'].strip().lower(), who) != who:
@@ -126,6 +139,7 @@ def deal_watch(p):
     if not p['limits_confirmed_by'].strip():
         yield 'the owner has not confirmed the limits'
     today = datetime.date.today()
+    yield from complete(p['deals'], p['deals_expected'], 'deals')
     for d in p['deals']:
         days_in, usual, moved, people = (number(d[f]) for f in ('stage_days', 'usual_days', 'moved', 'people'))
         contact, step = date(d['last_contact']), date(d['next_step'])
@@ -144,6 +158,7 @@ def deal_watch(p):
 
 
 def tracking(p):
+    yield from complete(p['events'], p['events_expected'], 'events')
     for e in p['events']:
         if e['reported'] != e['matched'] or e['matched'] > e['arrived']:
             yield '%s: report only what matches the business\'s own record' % e['event']
@@ -156,8 +171,11 @@ def tracking(p):
 def paid_weekly(p):
     if not p['limits_confirmed_by'].strip():
         yield 'the owner has not confirmed the limits'
+    yield from complete(p['campaigns'], p['campaigns_expected'], 'campaigns')
     for c in p['campaigns']:
-        if not c['tracking_proven'] or not c['page_works']:
+        if c['over_ceiling']:
+            right = 'pause'
+        elif not c['tracking_proven'] or not c['page_works']:
             right = 'fix'
         elif c['frozen'] or c['results'] < p['fewest_results'] or c['days'] < p['fewest_days']:
             right = 'hold'
@@ -267,8 +285,13 @@ def published(p):
 
 def prospects(p):
     flat = lambda text: ' '.join(text.split())
+    if not p['criteria']:
+        yield 'no criterion is listed: an empty list proves nothing'
     for c in p['criteria']:
-        if c['met'] and not (flat(c['quote']) and flat(c['quote']) in flat(c['saved_text']) and c['source'].strip() and date(c['read_on'])):
+        read = date(c['read_on'])
+        if c['met'] and len(flat(c['quote']).split()) < 2:
+            yield '%s: %r is not met: quote at least two words' % (c['prospect'], c['criterion'])
+        elif c['met'] and not ( flat(c['quote']) in flat(c['saved_text']) and c['source'].strip() and read and read <= datetime.date.today()):
             yield '%s: %r is not met: no exact words from a named, dated source' % (c['prospect'], c['criterion'])
 
 

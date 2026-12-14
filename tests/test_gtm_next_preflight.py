@@ -26,16 +26,16 @@ LIMITS = [{"control": c, "limit": l, "now": n} for c, l, n in (
     ("bounce percent", "3", "2.9"), ("spam report percent", "0.1", "0.09"), ("complaints", "1", "0"))]
 DEAL = {"deal": "Example Ltd", "stage_days": "18", "usual_days": "9", "last_contact": ago(14), "next_step": TODAY.isoformat(), "moved": "1", "people": "2", "reported": []}
 EVENT = {"event": "booking", "arrived": 12, "matched": 9, "reported": 9, "test_sent_on": ago(3), "test_found": True, "test_removed": True}
-CAMPAIGN = {"campaign": "spring", "tracking_proven": True, "page_works": True, "frozen": False, "results": 20, "days": 7, "moved_percent": 30,
+CAMPAIGN = {"campaign": "spring", "over_ceiling": False, "tracking_proven": True, "page_works": True, "frozen": False, "results": 20, "days": 7, "moved_percent": 30,
             "cause_known": False, "result": "test", "changes": 1, "raises_spend": False}
 PLANS = {
     "outbound_send": {"spf": True, "dkim": True, "dmarc": True, "sender_matches": True, "opt_out_works": True, "reply_reaches_person": True, "tested_on": ago(1),
                       "last_change": ago(1), "limits_confirmed_by": "owner", "limits": LIMITS,
                       "replies": [{"type": t, "person": "Dana"} for t in ("interested", "not now", "wrong person", "complaint", "data rights")],
                       "companies": [{"company": "Example Ltd", "sender": "Dana", "sequence": "A"}, {"company": "Sample Ltd", "sender": "Sam", "sequence": "B"}]},
-    "deal_watch": {"limits_confirmed_by": "owner", "times_usual": 2, "contact_days": 14, "close_moves": 2, "contacts": 2, "deals": [DEAL]},
-    "tracking": {"last_change": ago(3), "events": [EVENT]},
-    "paid_weekly": {"limits_confirmed_by": "owner", "fewest_results": 20, "fewest_days": 7, "big_move_percent": 30, "campaigns": [CAMPAIGN]},
+    "deal_watch": {"limits_confirmed_by": "owner", "times_usual": 2, "contact_days": 14, "close_moves": 2, "contacts": 2, "deals_expected": 1, "deals": [DEAL]},
+    "tracking": {"last_change": ago(3), "events_expected": 1, "events": [EVENT]},
+    "paid_weekly": {"limits_confirmed_by": "owner", "fewest_results": 20, "fewest_days": 7, "big_move_percent": 30, "campaigns_expected": 1, "campaigns": [CAMPAIGN]},
     "claim": {"text": "Every user sees the report.", "absolute_words_checked": [{"word": "every", "plans": ["all"], "settings": ["all"], "holds": True}]},
     "outbound_test": {"explanations": [REACH, VALUE], "commitment": "order"},
     "paid": {"spend": 100, "condition": "10 paying customers", "condition_met": True, "freeze_limit_days": "7"},
@@ -139,6 +139,26 @@ class Preflight(unittest.TestCase):
         self.refused("never raises spending", "paid_weekly", **one(raises_spend=True))
         self.refused("has not confirmed", "paid_weekly", limits_confirmed_by="")
 
+    def test_an_empty_or_short_list_never_passes(self):
+        for kind, rows, count in (("deal_watch", "deals", "deals_expected"), ("tracking", "events", "events_expected"), ("paid_weekly", "campaigns", "campaigns_expected")):
+            self.refused("an empty or short list proves nothing", kind, **{rows: []})
+            self.refused("an empty or short list proves nothing", kind, **{rows: [], count: 0})
+            self.refused("an empty or short list proves nothing", kind, **{count: 2})
+        self.refused("nothing to send", "outbound_send", companies=[])
+        self.refused("an empty list proves nothing", "prospects", criteria=[])
+
+    def test_an_agent_answers_no_reply_and_the_spam_limit_has_a_top(self):
+        replies = PLANS["outbound_send"]["replies"]
+        for name in ("the agent", "AI assistant", "support bot"):
+            self.refused("answer this reply: complaint", "outbound_send", replies=[{**r, "person": name} if r["type"] == "complaint" else r for r in replies])
+        for limit in ("0.3", "0.5"):
+            self.refused("must stay below 0.3", "outbound_send", limits=[{**r, "limit": limit} if r["control"] == "spam report percent" else r for r in LIMITS])
+
+    def test_a_campaign_over_its_ceiling_is_paused_first(self):
+        over = {**CAMPAIGN, "over_ceiling": True, "tracking_proven": False, "changes": 0}
+        self.refused("the result is pause, not fix", "paid_weekly", campaigns=[{**over, "result": "fix"}])
+        self.passes("paid_weekly", campaigns=[{**over, "result": "pause"}])
+
     def test_an_agent_without_approval_only_reads_a_money_screen(self):
         for action in ("create", "edit", "activate"):
             self.refused("do not open this screen", "money_screen", action=action, approval=" ")
@@ -163,7 +183,7 @@ class Preflight(unittest.TestCase):
 
     def test_no_exact_words_means_the_criterion_is_not_met(self):
         row = PLANS["prospects"]["criteria"][0]
-        for field, value in (("quote", ""), ("quote", " "), ("quote", "about 12 field crews"), ("saved_text", ""), ("source", ""), ("read_on", "last week")):
+        for field, value in (("quote", ""), ("quote", " "), ("quote", "about 12 field crews"), ("quote", "crews"), ("read_on", "2999-01-01"), ("saved_text", ""), ("source", ""), ("read_on", "last week")):
             self.refused("'has field crews' is not met", "prospects", criteria=[{**row, field: value}])
         self.passes("prospects", criteria=[{**row, "met": False, "quote": "", "source": "", "saved_text": ""}])
 

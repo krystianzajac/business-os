@@ -32,6 +32,16 @@ COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "re
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
+# Written out by name on purpose: the twelve that GTM declares, then what they link to or name, then the contract.
+GTM_RECIPES = {
+    "brief-and-scope", "choose-follow-up-route", "cold-email-send-watch-and-resume", "durable-memory-and-resume",
+    "edit-cms-draft-safely", "kpi-dashboard-and-review", "public-review-monitoring-and-reply",
+    "register-recurring-responsibility", "render-brand-graphics-from-html", "shared-enquiry-triage",
+    "verify-contact-and-pipeline-history", "versioning",
+    "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "recipe-contract",
+}
+
+
 def run(fn, argv):
     buf = io.StringIO()
     with redirect_stdout(buf):
@@ -606,7 +616,12 @@ class PackageControls(Fixture):
                 first = hashlib.sha256(zpath.read_bytes()).hexdigest()
                 with zipfile.ZipFile(zpath) as zf:
                     added = ["LICENSE", "LICENSING.md", "SOURCE.txt"] + ([apache] if software else [])
-                    self.assertEqual(len(zf.namelist()), count + len(added))
+                    recipes = GTM_RECIPES if pkg == "gtm" else set()
+                    packed = {n.split("/")[2] for n in zf.namelist() if n.startswith(root_name + "/recipes/")}
+                    self.assertEqual(packed, recipes, "exactly the named recipes")
+                    self.assertEqual(bool(recipes), pkg == "gtm", "Coding and Design kit are rebuilt without recipes")
+                    in_recipes = sum(1 for r in recipes for f in (self.tmp / "recipes" / r).rglob("*") if f.is_file())
+                    self.assertEqual(len(zf.namelist()), count + len(added) + in_recipes)
                     self.assertTrue(all(n.startswith(root_name + "/") for n in zf.namelist()))
                     for rel in ("LICENSE", "LICENSING.md", apache):
                         if rel in added:
@@ -808,7 +823,11 @@ class VerifyZipControls(Fixture):
         self.good = self.out / "Universal-GTM-Playbook-v2.0.0.zip"
         self.pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         repo = json.loads((self.tmp / "releases.json").read_text())["repository"]
-        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT)
+        reg = next(p for p in json.loads((self.tmp / "packages.json").read_text())["packages"] if p["id"] == "gtm")
+        ids, errs = package_release.recipe_set(self.tmp, reg["recipes"])  # the build's own order, for SOURCE.txt only
+        self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
+        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids)
+        self.expected = 85 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"
@@ -839,12 +858,12 @@ class VerifyZipControls(Fixture):
     def test_extra_entry_is_detected(self):
         errs = self.rebuild(extra=[("Universal_GTM_Playbook_v2.0.0/EXTRA.md", b"x")])
         self.assertTrue(any("unlisted entries" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 89" in e for e in errs), errs)
+        self.assertTrue(any(f"entries, expected {self.expected}" in e for e in errs), errs)
 
     def test_missing_entry_is_detected(self):
         errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename.endswith("/START_HERE.md") else (i, d))
         self.assertTrue(any("lacks START_HERE.md" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 89" in e for e in errs), errs)
+        self.assertTrue(any(f"entries, expected {self.expected}" in e for e in errs), errs)
 
     def test_entry_outside_root_is_detected(self):
         errs = self.rebuild(extra=[("../escape.md", b"x")])

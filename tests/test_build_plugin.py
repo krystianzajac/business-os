@@ -26,7 +26,7 @@ class Builder(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.repo = Path(os.path.realpath(temp.name)) / "repo"
         shutil.copytree(ROOT / "scripts", self.repo / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
-        for n in ("LICENSE", "LICENSING.md", "LICENSES/Apache-2.0.txt"):
+        for n in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt"):
             self.put(n, "Licence text: %s\n" % n)
         self.put("recipes/plan-work/RECIPE.md", RECIPE % ("plan", "plan-work", "draft-only", " Then `hand-over`."))
         self.put("recipes/plan-work/templates/CARD.md", "# Card\n")
@@ -106,7 +106,7 @@ class Builder(unittest.TestCase):
         want = self.tree("playbooks/demo")
         for r in ("plan-work", "hand-over", "recipe-contract"):     # declared, named by it, and the contract
             want.update({"recipes/%s/%s" % (r, n): d for n, d in self.tree("recipes/" + r).items()})
-        want.update({n: (self.repo / n).read_bytes() for n in ("LICENSE", "LICENSING.md", "LICENSES/Apache-2.0.txt")})
+        want.update({n: (self.repo / n).read_bytes() for n in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt")})
         self.assertEqual(have, want)                            # so recipes/unused is not there, and neither is SOURCE.txt
         self.assertTrue(os.access(self.repo / "plugins/demo-7/playbook/tool.py", os.X_OK))
         first = self.tree()

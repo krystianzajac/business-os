@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Checks one plan before its route starts: check_preflight.py KIND PLAN.json
 
-KIND is claim, outbound_test, paid, replace_copy, public_action, comments or video; ../ROUTE_ADDITIONS.md lists the fields.
+KIND is claim, outbound_test, paid, replace_copy, public_action, comments or video; ../OPERATIONS/ROUTE_ADDITIONS.md lists the fields.
 Exit 0: nothing found. 1: refused, one line for each reason. 2: an input is not usable, which is never a pass.
-It only reads, it approves nothing, and every check in GTM 1.3 still applies.
+It only reads, it approves nothing, and every other check in this playbook still applies.
 """
 import datetime
 import json

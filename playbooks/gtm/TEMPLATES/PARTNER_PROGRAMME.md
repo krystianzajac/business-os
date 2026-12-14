@@ -94,7 +94,7 @@ Partner-sourced trials, conversions and MRR, cost per customer, payback, retenti
 ## How an agent runs it
 
 1. **Confirm brief and owner.** The partnerships lead owns the programme; launching a programme with rewards, commissions or customer offers is a T3 decision for the founder, as are contracts.
-2. **If prerequisites are missing.** If any of these is missing (the ICP, pricing, Finance unit economics model or customer evidence), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the ICP, pricing, Finance unit economics model or customer evidence), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Research partner types** from customer evidence (who they trust, how they found us) and public sources. Record sources and dates.
 4. **Rank partners** against the thesis: customer overlap with the ICP, trust, capacity, risk.
 5. **Draft programme design and commercial check** using the Finance model's CAC and payback for the relevant segment; ask Finance to confirm.
@@ -112,6 +112,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Each partner type is backed by customer evidence.
 - [ ] Total cost per partner-sourced customer is compared with the Finance model's CAC and payback.
 - [ ] Attribution rule is written and hard to game.

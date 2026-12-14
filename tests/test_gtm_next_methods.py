@@ -1,6 +1,6 @@
-"""The draft methods for GTM 1.4: complete in form, and every gap they say they close is on the gap list, once.
+"""The GTM methods are complete in form. It proves form, not that a method works.
 
-It proves form and bookkeeping, not that a method works. Run: python3 -I -m unittest discover -s tests -v
+Run: python3 -I -m unittest discover -s tests -v
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "candidates" / "gtm-1.4"
+FOLDER = ROOT / "playbooks" / "gtm" / "OPERATIONS"
 PAGES = ("SALES_METHODS.md", "MARKETING_METHODS.md")
 
 
@@ -17,15 +17,34 @@ def read(name: str) -> str:
     return (FOLDER / name).read_text(encoding="utf-8")
 
 
+# A public page teaches a general rule and never points to a record that its reader cannot open.
+PRIVATE = re.compile(
+    r"\b(?:(?:ADR|RM|RR|FF|FO|XFI)-(?:[A-Z]+-)?|CC-[A-Z]+)\d+|\bK-\d+\b|programme[ ]evidence|field[ ](?:observation|feedback)"
+    r"|adopter[ ]feedback|gap[ ]analys|private[ ](?:source|record id|analys)", re.I)
+
+
 class Methods(unittest.TestCase):
+    def test_no_page_points_to_a_record_that_readers_cannot_open(self):
+        for text in ("ADR" + "-0000", "RM" + "-XX-0000", "K" + "-0000", "programme" + " evidence", "field" + " observation", "gap" + " analysis"):
+            self.assertRegex(text, PRIVATE)
+        for folder in (ROOT / "playbooks/gtm", ROOT / "candidates/gtm-2.1"):
+            for page in sorted(p for p in folder.rglob("*") if p.is_file()):
+                for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+                    self.assertNotRegex(line, PRIVATE, f"{page.relative_to(ROOT)}:{number}")
+
     def sections(self):
         for page in PAGES:
             for part in re.split(r"^## ", read(page), flags=re.M)[1:]:
                 title, body = part.split("\n", 1)
                 yield page, title, body
 
-    def closes(self, body):
-        return re.search(r"^\*Closes (.+?)\. ", body, re.M).group(1).split(", ")
+    def test_the_lead_names_a_model_and_no_role_file_inherits_one(self):
+        section = read("BOOTSTRAP_AND_RUNTIME.md").split("## Model routing\n")[1].split("\n## ")[0]
+        self.assertIn("always name one", section)
+        agents = FOLDER.parent / "AGENTS"
+        self.assertIn('"Model routing"', (agents / "lead.md").read_text(encoding="utf-8"))
+        for page in agents.glob("*.md"):
+            self.assertNotRegex(page.read_text(encoding="utf-8"), r"(?im)^\s*model\s*:", page.name)
 
     def test_each_method_has_steps_a_record_and_a_check(self):
         for page, title, body in self.sections():
@@ -35,23 +54,39 @@ class Methods(unittest.TestCase):
             for field in ("Record", "Check"):
                 self.assertRegex(body, r"(?m)^\*\*%s:\*\* \S" % field, title)
 
-    def test_the_gap_list_and_the_methods_agree(self):
-        gaps = read("GAPS-NEXT.md")
-        where = gaps.split("## Where the methods are")[1].split("\n## ")[0]
-        listed = re.findall(r"^\| \[(\w+\.md)\]\(\1\), (.+?) \| (.+?) \|$", where, re.M)
-        self.assertEqual(listed, [(page, title, ", ".join(self.closes(body))) for page, title, body in self.sections()])
-        ids = [i for _, _, body in self.sections() for i in self.closes(body)]
-        self.assertEqual(len(ids), len(set(ids)), "a gap is closed in two places")
-        rows = {i for line in gaps.split("\n## Sales\n")[1].splitlines() if line.startswith("| ")
-                for i in line.split("|")[1].strip().split(", ")}
-        self.assertEqual(set(ids) - rows, set(), "a method closes a gap that is not on the list")
-
     def test_the_pages_grant_nothing_and_hold_owner_decisions(self):
         for page in PAGES:
             text = read(page)
             self.assertIn("It grants no authority.", text)
             self.assertIn("stays on hold until it is filled; an agent never fills it", text)
             self.assertIn("*owner decides*", text.split("\n## ", 1)[1])
+
+    def test_the_methods_leave_standing_approval_to_the_authority_page(self):
+        authority = (FOLDER / "AUTHORITY.md").read_text(encoding="utf-8")
+        for heading in ("Approval registry", "Approval types and boundaries"):
+            self.assertIn("## %s\n" % heading, authority)
+            for page in PAGES:
+                self.assertIn('"%s"' % heading, read(page))
+
+    def test_every_template_asks_for_all_sections_and_a_filled_in_checklist(self):
+        pages = [p for p in (FOLDER.parent / "TEMPLATES").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
+        self.assertEqual(len(pages), 17)
+        for page in pages:
+            first = page.read_text(encoding="utf-8").split("### Draft quality (a first draft must pass these)\n\n")[1].split("\n")[0]
+            self.assertIn("Every section of the template is present", first, page.name)
+            self.assertIn("The output ends with this checklist, filled in", first, page.name)
+
+    def test_outbound_has_no_copy_before_approval_even_when_the_owner_asks(self):
+        text = (FOLDER.parent / "TEMPLATES" / "OUTBOUND_SEQUENCES.md").read_text(encoding="utf-8")
+        self.assertIn("prepare the decision request with options and no message copy", text)
+        self.assertIn("An owner's request for sample copy does not replace that approval.", text)
+        self.assertNotIn("reply 'no'", text)
+
+    def test_the_weekly_retro_waits_for_approval_and_is_no_second_review(self):
+        text = (FOLDER.parent / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").split("\n## Weekly self-improvement retro\n")[1].split("\n## ")[0]
+        for words in ("This duty starts when they are approved", "not a second one", "hold that review as it is written", "**Failure signals:**", "**Metric:**"):
+            self.assertIn(words, text)
+        self.assertNotRegex(text, r"\]\(|[0-9a-f]{64}")
 
 
 if __name__ == "__main__":

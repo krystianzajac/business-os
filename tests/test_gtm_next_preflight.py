@@ -1,4 +1,4 @@
-"""The GTM 1.4 preflight: each case is a plan with one thing left out, and must be refused.
+"""The GTM 2.0 preflight: each case is a plan with one thing left out, and must be refused.
 
 Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_preflight.py'
 """
@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "candidates" / "gtm-1.4"
-SCRIPT = FOLDER / "scripts" / "check_preflight.py"
+FOLDER = ROOT / "playbooks" / "gtm"
+SCRIPT = FOLDER / "VALIDATION" / "check_preflight.py"
 REACH = {"explains": "not reached", "stop_test": "No reply from 100 verified buyers", "smallest_activity": 100, "counts": "verified contacts", "review": "2030-04-01"}
 VALUE = {"explains": "not valued", "stop_test": "No order after 10 conversations", "smallest_activity": 10, "counts": "conversations", "review": "2030-04-01"}
 PLANS = {
@@ -132,9 +132,13 @@ class Preflight(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def test_the_page_covers_the_items_and_states_the_limits(self):
-        text = (FOLDER / "ROUTE_ADDITIONS.md").read_text(encoding="utf-8")
-        for n in (2, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 26, 27):
-            self.assertIn("FF-GTM-%02d" % n, text)
+        text = (FOLDER / "OPERATIONS" / "ROUTE_ADDITIONS.md").read_text(encoding="utf-8")
+        routes = {"outbound_test": "outbound", "public_action": "organic-social", "comments": "organic-social", "paid": "paid-campaign",
+                  "replace_copy": "website-search", "video": "creative-video"}
+        for kind, route in routes.items():
+            self.assertIn("`%s`: " % kind, text)
+            self.assertIn("`%s`" % kind, (FOLDER / "ROUTES" / (route + ".md")).read_text(encoding="utf-8"))
+        self.assertIn("`claim`: ", text)
         for needed in ("It grants no authority.", "check_preflight.py", "never replaces the budget caps", "*owner decides*"):
             self.assertIn(needed, text)
 

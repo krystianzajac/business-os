@@ -88,4 +88,4 @@ On invented data: the person wrote last, 14 months ago, stage open: fresh messag
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked, and from very little use. That a reply to the latest message is what makes a draft visible is not proven; other causes were not ruled out.
+SPECIFIED. Not yet tested in use. One assumption is unproven: that a reply to the latest message is what makes a draft visible; other causes have not been ruled out. What would show it works: on a sample, the person sees each draft where the recipe says it will be, and the read-back count matches the list.

@@ -103,7 +103,7 @@ Open decisions and next actions:
 ## How an agent runs it
 
 1. **Confirm scope.** Authorised task, owner, ICP version, list of alternatives to cover (always include doing nothing and DIY).
-2. **If prerequisites are missing.** If any of these is missing (the approved ICP, CRM loss data or sales input), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the approved ICP, CRM loss data or sales input), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Collect internal evidence.** Pull loss reasons, alternatives named on sign-up and in calls, and win/loss notes from the CRM. Aggregate; do not copy personal data.
 4. **Research public sources.** Read competitors' public sites, price pages, documentation and public reviews. Record URL and access date for every fact; keep a dated snapshot or note in the private workspace.
 5. **Request human input.** Ask sales for the three most recent deals lost to each alternative and what was said. Ask the owner whether a win/loss interview programme can be run, with consent wording.
@@ -121,6 +121,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Doing nothing and DIY are included and assessed honestly.
 - [ ] Every fact about a competitor has a public or lawful source and a date.
 - [ ] Unknowns are marked unknown, not guessed.
@@ -222,7 +223,7 @@ Platform A is unlikely to move down to small firms soon (assumption A9). If Plat
 
 | ID | Wording | Status | Limits |
 |---|---|---|---|
-| FH-C-011 | Monthly plan, where some larger platforms require an annual contract | APPROVED_WITH_LIMITS | Sales comparison sheet only; no named competitor in ads; re-verify price pages every 60 days, next by 2 Jan 2027 |
+| FH-C-011 | Our plan is monthly, where some larger platforms require an annual contract. | APPROVED_WITH_LIMITS | Sales comparison sheet only; no named competitor in ads; re-verify price pages every 60 days, next by 2 Jan 2027 |
 
 Not for use: FH-C-012 ("Easier than Platform B") is BLOCKED, being subjective with no comparable evidence; it is on the battlecards' never-say list.
 

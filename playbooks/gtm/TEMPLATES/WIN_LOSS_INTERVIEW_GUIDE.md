@@ -106,7 +106,7 @@ Findings go to the owners of the ICP, positioning, battlecards, sales playbook, 
 ## How an agent runs it
 
 1. **Confirm the brief and owner**, and that interviews with real people are authorised for this period.
-2. **If prerequisites are missing.** If any of these is missing (the sales playbook or CRM deal data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. This fallback covers drafting the guide, selection rule and coding frame only: contacting anyone still needs the authorisation in step 1. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the sales playbook or CRM deal data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. This fallback covers drafting the guide, selection rule and coding frame only: contacting anyone still needs the authorisation in step 1. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Select interviewees.** Pull closed deals and non-converted trials, apply the selection rule (for example every second closed deal in date order, both outcomes), then exclude anyone suppressed, with an open complaint or support case, or who asked not to be contacted. Eligibility is checked again immediately before any invitation is sent.
 4. **Draft the invitation and guide.** The invitation is a new external message (T2, exact approval). If the business offers an incentive, the owner approves it (an offer is a T3 matter if new) and it must not be conditional on positive answers.
 5. **Send through an approved route** with the real sender's identity. One reminder at most. Research invitations are not marketing; no offers in them, and no follow-up sales contact from them.
@@ -124,6 +124,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Selection rule includes wins, losses, no-decisions and early churn, and is not just friendly contacts.
 - [ ] Questions are open and non-leading.
 - [ ] Records use interview IDs, with identifying details held only in the restricted store.

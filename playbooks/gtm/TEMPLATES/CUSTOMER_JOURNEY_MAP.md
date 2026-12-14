@@ -100,7 +100,7 @@ Use these stages and rename only if the business model needs it. Support runs al
 ## How an agent runs it
 
 1. **Gather sources.** Pull approved personas and ICP. Request access to anonymised interview notes, support case themes from CX, funnel and retention aggregates from RevOps, and billing aggregates from Finance. Use only approved, consented data; no raw personal data enters the map.
-2. **If prerequisites are missing.** If any of these is missing (the approved personas, ICP, interview notes or funnel data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the approved personas, ICP, interview notes or funnel data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Ask humans for what data cannot show.** Request three to five recent customer conversations per key stage (won, onboarded, churned), the current onboarding sequence, the cancellation flow, and who currently sends what to customers.
 4. **Walk the journey.** In a sandbox or test account, sign up, onboard, raise a support request and cancel. Record date, version and every message received.
 5. **Draft the map.** Fill each stage block. Mark every cell [E] or [A]. Where emotions are [A], add a research question to the backlog.
@@ -117,6 +117,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] One persona and scenario per map; buying group noted.
 - [ ] All 13 stages addressed, or exclusions justified.
 - [ ] Every cell is marked [E] with a dated source or [A].

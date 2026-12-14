@@ -79,4 +79,4 @@ The measurement report, the files at their stated sizes, the review of the rende
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked: one small team used it for several kinds of graphic; sharpness was judged by eye.
+SPECIFIED. Not yet tested in use. Sharpness is a judgement by eye. What would show it works: the acceptance check above on each kind of graphic, and a named reviewer's judgement of sharpness.

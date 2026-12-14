@@ -685,18 +685,6 @@
         "durable-memory-and-resume",
         "versioning"
       ]
-    },
-    {
-      "id": "gtm-3.1-candidate",
-      "type": "playbook",
-      "version": "3.1.0-rc.1",
-      "status": "candidate",
-      "repo": "playbooks",
-      "path": "candidates/gtm-3.1",
-      "entry": "README.md",
-      "requires": [
-        "gtm"
-      ]
     }
   ],
   "profiles": {

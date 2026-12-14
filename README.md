@@ -49,7 +49,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine department playbooks v1.1.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate, listed below. Earlier: Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 on 14 December 2026.
+Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine department playbooks v1.1.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and no candidate at present. Earlier: Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 on 14 December 2026.
 
 | Function | Status | Start here |
 |---|---|---|
@@ -68,13 +68,9 @@ Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine d
 
 The nine department playbooks v1.1.0 are text: not certified, and no grant of authority. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content. Each first page lists, under "Not met at 1.1.0", the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
 
-### Candidate
+### Candidates
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The GTM v3.1.0-rc.1 candidate is a gap list, with no policy model and no manifest.
-
-| Function | In one line | Start here |
-|---|---|---|
-| GTM v3.1.0-rc.1 | What GTM v3.0.0 left out: the gap list and open owner decisions | [candidates/gtm-3.1](candidates/gtm-3.1/README.md) |
+None at present ([candidates/](candidates/README.md)). The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
 
 ## Blueprints (candidate)
 

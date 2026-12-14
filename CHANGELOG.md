@@ -16,7 +16,7 @@ None of these rules has been tried in a real project for this release. Stricter 
 |---|---|---|---|
 | Universal GTM playbook | 3.0.0 | `gtm-v3.0.0` | 87 |
 
-Adds working limits for outbound, deals, paid accounts and tracking, an advertising brake, money screens, checks for email, paid search, content and the customer journey, and a guided strategy session that ends in a one-page plan. Several routes now have more checks before they act: the change log opens with what a team on 2.0.0 must do. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-3.1`](candidates/gtm-3.1/README.md). The release link and the published asset hash are added when the maintainer publishes the release.
+Adds working limits for outbound, deals, paid accounts and tracking, an advertising brake, money screens, checks for email, paid search, content and the customer journey, and a guided strategy session that ends in a one-page plan. Several routes now have more checks before they act: the change log opens with what a team on 2.0.0 must do. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it still lacks is in [`docs/ecosystem/gtm-next-gaps.md`](docs/ecosystem/gtm-next-gaps.md). The release link and the published asset hash are added when the maintainer publishes the release.
 
 ## GTM playbook v2.0.0 (released 14 December 2026)
 

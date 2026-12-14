@@ -1,6 +1,8 @@
-# GTM v3.1.0-rc.1: what v3.0.0 still lacks
+# GTM: what v3.0.0 still lacks
 
-**A work list, not a release.** It changes nothing in the released playbook and grants no authority.
+GTM playbook work list, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+**A work list, not a release or a candidate package.** It changes nothing in the released playbook and grants no authority.
 
 **Rule for the next version.** Extend an existing route or template before adding one. Where the owner must decide, add a field with a safe default of "hold", never a policy.
 

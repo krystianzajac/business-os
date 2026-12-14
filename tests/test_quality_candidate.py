@@ -15,12 +15,12 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 def routes() -> dict[str, str]:
     text = (BASE / "ROUTES.md").read_text(encoding="utf-8")
-    parts = re.split(r"^## (R\d\d) ", text, flags=re.M)
+    parts = re.split(r"^#{2,3} (R\d\d) ", text, flags=re.M)
     return dict(zip(parts[1::2], parts[2::2]))
 
 
 def templates() -> list[Path]:
-    return sorted(p for p in (BASE / "templates").glob("*.md") if p.name != "README.md")
+    return sorted(p for p in (BASE / "FORMS").glob("*.md") if p.name != "README.md")
 
 
 class Structure(unittest.TestCase):
@@ -32,8 +32,8 @@ class Structure(unittest.TestCase):
     def test_every_route_names_a_template_and_every_template_has_a_route(self):
         used = set()
         for name, text in routes().items():
-            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
-            linked = {Path(x).name for x in LINK.findall(line) if x.startswith("templates/")}
+            line = next((x for x in text.splitlines() if x.startswith("Forms: ")), "")
+            linked = {Path(x).name for x in LINK.findall(line) if x.startswith("FORMS/")}
             self.assertTrue(linked or name in NO_TEMPLATE, f"{name} names no template")
             used |= linked
         self.assertEqual({p.name for p in templates()}, used)
@@ -46,20 +46,20 @@ class Structure(unittest.TestCase):
         }
         actual = {name: [] for name in expected}
         for route, text in sorted(routes().items()):
-            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            line = next((x for x in text.splitlines() if x.startswith("Forms: ")), "")
             for name in {Path(x).name for x in LINK.findall(line)} & set(expected):
                 actual[name].append(route)
         self.assertEqual(actual, expected)
 
     def test_every_template_is_in_both_readme_tables(self):
-        text = (BASE / "templates/README.md").read_text(encoding="utf-8")
+        text = (BASE / "FORMS/README.md").read_text(encoding="utf-8")
         tasks, index = text.split("## Index")
         for p in templates():
             self.assertIn(f"]({p.name})", tasks, p.name)
             self.assertIn(f"]({p.name})", index, p.name)
 
     def test_every_label_in_the_template_tables_names_the_file_it_opens(self):
-        tasks, index = (BASE / "templates/README.md").read_text(encoding="utf-8").split("## Index")
+        tasks, index = (BASE / "FORMS/README.md").read_text(encoding="utf-8").split("## Index")
         titles = {p.name: p.read_text(encoding="utf-8").split("\n")[0][2:] for p in templates()}
         words = lambda s: set(re.findall(r"[a-z]+", s.lower()))
         for table, text in (("tasks", tasks), ("index", index)):
@@ -73,7 +73,7 @@ class Structure(unittest.TestCase):
     def test_an_audit_action_stays_with_quality_until_it_is_accepted(self):
         def row(file, start):
             return next(x for x in (BASE / file).read_text(encoding="utf-8").splitlines() if x.startswith(start))
-        for text in (row("RECORDS.md", "| Quality -> any action owner"), row("VALIDATION.md", "| A32 |"), row("templates/FUNCTIONAL_AUDIT_PACK.md", "| Not ours |")):
+        for text in (row("RECORDS.md", "| Quality -> any action owner"), row("VALIDATION.md", "| A32 |"), row("FORMS/FUNCTIONAL_AUDIT_PACK.md", "| Not ours |")):
             self.assertRegex(text, r"(?i)until (accepted|then),? .*\bQuality\b")
             self.assertNotRegex(text, r"stays (here|with the audited function)")
 
@@ -92,7 +92,7 @@ class Structure(unittest.TestCase):
             "INFORMATION_SECURITY_MANAGEMENT_READINESS.md": [f"M{i}" for i in range(1, 14)],
         }
         for name, ids in expected.items():
-            body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
+            body = (BASE / "FORMS" / name).read_text(encoding="utf-8").split("## Worked example")[0]
             self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
 
     def test_relative_links_resolve(self):

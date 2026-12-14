@@ -1,4 +1,4 @@
-// Executive management v1.0.0: synthetic, serial, in-memory reference model.
+// Executive management v1.1.0: synthetic, serial, in-memory reference model.
 // Fixtures (booleans, strings, numbers) stand in for authenticated sources; they are not proof.
 // No dependencies, no network, no file writes. Run: node policy_model.js
 "use strict";

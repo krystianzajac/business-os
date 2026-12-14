@@ -173,7 +173,7 @@ class ContentAndContract(Fixture):
         self.assertIn(f"NOTHING TO VERIFY {NOTHING}", out)
 
     def test_a_registered_candidate_with_no_folder_fails(self):
-        p = next(p for p in CANDIDATES if "manifest" not in p)
+        p = {"id": NOTHING, "path": f"candidates/{NOTHING}"}      # the fixture candidate: no real candidate need exist
         shutil.rmtree(self.tmp / p["path"])
         rc, out = run(self.tmp, "--all")
         self.assertEqual(rc, 1, out)

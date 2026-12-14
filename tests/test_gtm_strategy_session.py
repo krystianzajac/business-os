@@ -39,6 +39,13 @@ class StrategySession(unittest.TestCase):
         self.assertIn("owner decides", t)
         self.assertTrue(t.rstrip().splitlines()[-1].startswith("- [ ]"), "ends with its checklist")
 
+    def test_row_four_holds_approved_claims_only(self):
+        t = (T / "GTM_PLAN_ONE_PAGE.md").read_text(encoding="utf-8")
+        row = [l for l in t.splitlines() if l.startswith("| 4 |")][0]
+        self.assertIn("Approved wording only", row)
+        self.assertIn("is not written here", row)
+        self.assertNotIn("or `UNPROVEN`", row)
+
     def test_the_campaign_brief_has_a_paid_search_plan(self):
         t = (T / "CAMPAIGN_BRIEF.md").read_text(encoding="utf-8")
         for words in ("Intent tiers", "Ad groups", "Negative keywords", "Landing page per group", "Budget ceiling"):

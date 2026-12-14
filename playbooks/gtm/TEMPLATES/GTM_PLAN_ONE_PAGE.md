@@ -15,7 +15,7 @@ Use it when there is no agreed plan, or the last one no longer holds. For one ca
 | 1 | Who we serve, and who we turn away | The best customer in one line; two or three reasons to say no | [ICP](IDEAL_CUSTOMER_PROFILE.md) sections 1 and 6 |
 | 2 | What they use instead | Each alternative, nothing included | [Positioning](POSITIONING_AND_MESSAGING.md) canvas |
 | 3 | Why they pick us | The reason in their words, with its source | Positioning, value proposition |
-| 4 | What we can truthfully say | Each statement, its proof and its claim ID, or `UNPROVEN` | Claims register |
+| 4 | What we can truthfully say | Approved wording only, each with its claim ID. A proposed statement waits in the claims register, marked `UNPROVEN`, until it has evidence and approval; it is not written here | Claims register |
 | 5 | What we sell, at what price | The offer; the price, marked **owner decides** until the owner fills it | [Pricing](PRICING_AND_PACKAGING.md) |
 | 6 | The two or three ways they hear of us | Each channel, with the evidence that customers use it | Channel row below |
 | 7 | Money and hours | Total money, hours a week, the hard cap, who approves | Campaign brief sections 7 and 9 |

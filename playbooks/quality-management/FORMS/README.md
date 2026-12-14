@@ -27,7 +27,7 @@ Every template has the same eight sections: purpose; when to use (and when not);
 
 **ISO 9001 references.** Several templates map their fields to ISO 9001 clause numbers (2015 structure) so a business that uses the standard can see where each record fits. The map is a convenience, not a claim of conformity. Certification is a separate external process carried out by an accredited certification body; nothing in this package certifies, or prepares a certificate for, any business. Check clause numbers against the edition you hold, and do not copy the standard's text into your records.
 
-**Procedures.** Write recurring Quality procedures (for example hold and release, goods-in inspection) in the Operations [SOP meta-template](../../operations/templates/SOP_TEMPLATE.md) and control them through the [controlled document register](CONTROLLED_DOCUMENT_REGISTER.md). Copying the SOP format carries no Operations authority.
+**Procedures.** Write recurring Quality procedures (for example hold and release, goods-in inspection) in the Operations [SOP meta-template](../../operations/FORMS/SOP_TEMPLATE.md) and control them through the [controlled document register](CONTROLLED_DOCUMENT_REGISTER.md). Copying the SOP format carries no Operations authority.
 
 ## Index
 
@@ -50,7 +50,7 @@ Suggested order for a new business: hold and release record and NCR form first (
 
 ## Interfaces
 
-- **Operations** executes physical quarantine, returns, re-kitting and dispatch, and runs the hold recheck at the last reversible step ([order-to-delivery](../../operations/templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) step 9; [SOP-OPS-003 example](../../operations/templates/SOP_TEMPLATE.md) for Setup Days). Quality owns hold scope, revision and lift.
+- **Operations** executes physical quarantine, returns, re-kitting and dispatch, and runs the hold recheck at the last reversible step ([order-to-delivery](../../operations/FORMS/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) step 9; [SOP-OPS-003 example](../../operations/FORMS/SOP_TEMPLATE.md) for Setup Days). Quality owns hold scope, revision and lift.
 - **Customer experience** owns customer contact and essential notices using Quality-approved wording (XFI-06).
 - **Finance** owns exposure reservations and cost of poor quality figures; **Legal** determines reporting obligations; **Engineering** keeps its own release gates.
 

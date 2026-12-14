@@ -1,6 +1,6 @@
 # Weekly status report
 
-Executes the Monitor/unblock route in `../ROUTES.md` and feeds Executive's Monday portfolio review (`../../executive-management/templates/OPERATING_RHYTHM.md`). Reads [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md), [RAID_LOG.md](RAID_LOG.md), [DEPENDENCY_MAP.md](DEPENDENCY_MAP.md) and the counts from [CAPACITY_AND_WIP_BOARD_RULES.md](CAPACITY_AND_WIP_BOARD_RULES.md). Decisions it needs go to [PROJECT_DECISION_LOG.md](PROJECT_DECISION_LOG.md) or Executive's queue.
+Executes the Monitor/unblock route in `../ROUTES.md` and feeds Executive's Monday portfolio review (`../../executive-management/FORMS/OPERATING_RHYTHM.md`). Reads [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md), [RAID_LOG.md](RAID_LOG.md), [DEPENDENCY_MAP.md](DEPENDENCY_MAP.md) and the counts from [CAPACITY_AND_WIP_BOARD_RULES.md](CAPACITY_AND_WIP_BOARD_RULES.md). Decisions it needs go to [PROJECT_DECISION_LOG.md](PROJECT_DECISION_LOG.md) or Executive's queue.
 
 ## Purpose
 

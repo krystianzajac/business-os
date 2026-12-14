@@ -1,6 +1,6 @@
 # Capacity and WIP board rules
 
-Executes the Plan/reserve and Portfolio routes in `../ROUTES.md`. Implements the WIP rule (WIP is counted as owned work packages in an open state; Executive sets the limit, PM enforces it when work starts), common XFI-01 and XFI-04, and the `capacity`, `graph_node` and `task_states` records in `../RECORDS.json`. The limit itself comes from Executive (`../../executive-management/templates/OPERATING_RHYTHM.md`). Used by [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md) and [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md).
+Executes the Plan/reserve and Portfolio routes in `../ROUTES.md`. Implements the WIP rule (WIP is counted as owned work packages in an open state; Executive sets the limit, PM enforces it when work starts), common XFI-01 and XFI-04, and the `capacity`, `graph_node` and `task_states` records in `../RECORDS.json`. The limit itself comes from Executive (`../../executive-management/FORMS/OPERATING_RHYTHM.md`). Used by [PLAN_AND_MILESTONE_TRACKER.md](PLAN_AND_MILESTONE_TRACKER.md) and [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md).
 
 ## Purpose
 

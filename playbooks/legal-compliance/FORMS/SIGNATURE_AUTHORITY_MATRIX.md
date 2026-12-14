@@ -1,6 +1,6 @@
 # Signature authority matrix
 
-Executes route L02 (signature and execution). Fed by [CONTRACT_REQUEST_INTAKE.md](CONTRACT_REQUEST_INTAKE.md) and [CONTRACT_REVIEW_CHECKLIST.md](CONTRACT_REVIEW_CHECKLIST.md); executed contracts feed [OBLIGATIONS_AND_RENEWALS_REGISTER.md](OBLIGATIONS_AND_RENEWALS_REGISTER.md). Aligned with the Finance delegated authority matrix (`../../finance/templates/SPEND_REQUEST_AND_SUPPLIER_SETUP.md`).
+Executes route L02 (signature and execution). Fed by [CONTRACT_REQUEST_INTAKE.md](CONTRACT_REQUEST_INTAKE.md) and [CONTRACT_REVIEW_CHECKLIST.md](CONTRACT_REVIEW_CHECKLIST.md); executed contracts feed [OBLIGATIONS_AND_RENEWALS_REGISTER.md](OBLIGATIONS_AND_RENEWALS_REGISTER.md). Aligned with the Finance delegated authority matrix (`../../finance/FORMS/SPEND_REQUEST_AND_SUPPLIER_SETUP.md`).
 
 **Legal status.** This matrix supports qualified legal advice and never replaces it. Who may bind a company, and how documents must be executed (for example deeds, or documents needing two officers or a witness), depends on the jurisdiction, the company's constitution and the document type, and the rules change. Check the company's articles and filings at Companies House and the relevant law on legislation.gov.uk with the qualified owner; never treat a rule summarised here as current fact.
 

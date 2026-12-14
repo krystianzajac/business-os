@@ -1,6 +1,6 @@
 # Project decision log
 
-Serves every route in `../ROUTES.md`. Fills the `decision` record in `../RECORDS.json` for project-level decisions only. Links to, and never duplicates, Executive's decision memo and log (`../../executive-management/templates/DECISION_MEMO_AND_LOG.md`), which is the company's one decision queue and register. Used by [CHANGE_REQUEST.md](CHANGE_REQUEST.md), [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md) and [CLOSURE_AND_HANDOVER.md](CLOSURE_AND_HANDOVER.md).
+Serves every route in `../ROUTES.md`. Fills the `decision` record in `../RECORDS.json` for project-level decisions only. Links to, and never duplicates, Executive's decision memo and log (`../../executive-management/FORMS/DECISION_MEMO_AND_LOG.md`), which is the company's one decision queue and register. Used by [CHANGE_REQUEST.md](CHANGE_REQUEST.md), [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md) and [CLOSURE_AND_HANDOVER.md](CLOSURE_AND_HANDOVER.md).
 
 ## Purpose
 

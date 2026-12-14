@@ -1,6 +1,6 @@
 # Controlled document register and document header
 
-Executes the document control part of route R01 (controlled documents, process ownership and training). The procedure body of any SOP uses the Operations [SOP meta-template](../../operations/templates/SOP_TEMPLATE.md); this template adds the control layer around it: the register, the controlled header, the change request and the withdrawal of obsolete copies. Training needs raised by a change go to the [training and competence matrix](TRAINING_AND_COMPETENCE_MATRIX.md).
+Executes the document control part of route R01 (controlled documents, process ownership and training). The procedure body of any SOP uses the Operations [SOP meta-template](../../operations/FORMS/SOP_TEMPLATE.md); this template adds the control layer around it: the register, the controlled header, the change request and the withdrawal of obsolete copies. Training needs raised by a change go to the [training and competence matrix](TRAINING_AND_COMPETENCE_MATRIX.md).
 
 ## Purpose
 

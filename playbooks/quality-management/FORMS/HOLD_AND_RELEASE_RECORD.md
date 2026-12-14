@@ -1,6 +1,6 @@
 # Hold and release record
 
-Implements XFI-02 for route R05 (stop-ship and disposition), with R04 (release eligibility) and R07 (field failure and recall) in `../ROUTES.md`. Opened from an [NCR](NCR_FORM.md); enforced by Ops at the dispatch boundary in [order-to-delivery](../../operations/templates/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) step 9. The predicate cases S31a to S31p in `../policy-model.js` test its logic. Supports ISO 9001 clauses 8.5.2, 8.6 and 8.7, as a map only, not a claim of conformity.
+Implements XFI-02 for route R05 (stop-ship and disposition), with R04 (release eligibility) and R07 (field failure and recall) in `../ROUTES.md`. Opened from an [NCR](NCR_FORM.md); enforced by Ops at the dispatch boundary in [order-to-delivery](../../operations/FORMS/ORDER_TO_DELIVERY_AND_EXCEPTION_LOG.md) step 9. The predicate cases S31a to S31p in `../policy-model.js` test its logic. Supports ISO 9001 clauses 8.5.2, 8.6 and 8.7, as a map only, not a claim of conformity.
 
 ## Purpose
 

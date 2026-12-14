@@ -14,7 +14,7 @@ Every route starts in DISABLED/SHADOW, as in the master playbook (Risk, authorit
 |---|---|---|---|---|---|
 | R01 | Workforce planning and role design | Role owner, Executive for headcount | DISABLED/SHADOW | none | [Role card](FORMS/ROLE_CARD.md), [skills and succession matrix](FORMS/SKILLS_AND_SUCCESSION_MATRIX.md), [management overhead log](FORMS/MANAGEMENT_OVERHEAD_LOG.md) |
 | R02 | Recruitment support (human candidates) | Hiring manager | DISABLED/SHADOW | none | [Hiring scorecard and structured interview kit](FORMS/HIRING_SCORECARD_AND_INTERVIEW_KIT.md), [role card](FORMS/ROLE_CARD.md) |
-| R03 | Agent performance management and role mobility | Role owner | DISABLED/SHADOW | [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | [Agent qualification record](FORMS/AGENT_QUALIFICATION_RECORD.md), [management overhead log](FORMS/MANAGEMENT_OVERHEAD_LOG.md), [role card](FORMS/ROLE_CARD.md), [agent role assignment record](../executive-management/templates/ROLE_ASSIGNMENT_RECORD.md) |
+| R03 | Agent performance management and role mobility | Role owner | DISABLED/SHADOW | [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | [Agent qualification record](FORMS/AGENT_QUALIFICATION_RECORD.md), [management overhead log](FORMS/MANAGEMENT_OVERHEAD_LOG.md), [role card](FORMS/ROLE_CARD.md), [agent role assignment record](../executive-management/FORMS/ROLE_ASSIGNMENT_RECORD.md) |
 | R04 | Onboarding and offboarding (humans and agents) | Manager or role owner | DISABLED/SHADOW | [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | [Onboarding plan](FORMS/ONBOARDING_PLAN.md), [offboarding checklist with access read-back](FORMS/OFFBOARDING_CHECKLIST.md) |
 | R05 | Learning, development and AI literacy | People owner | DISABLED/SHADOW | none | [Training and product knowledge plan](FORMS/TRAINING_AND_KNOWLEDGE_PLAN.md), [onboarding plan](FORMS/ONBOARDING_PLAN.md), [skills and succession matrix](FORMS/SKILLS_AND_SUCCESSION_MATRIX.md) |
 | R06 | Feedback and performance support (humans) | Manager | DISABLED/SHADOW | none | [One-to-one and performance review](FORMS/ONE_TO_ONE_AND_PERFORMANCE_REVIEW.md) |
@@ -66,7 +66,7 @@ The whole path: fix the criteria and the period in advance; evaluate from record
 
 **Next owner.** The role owner decides on the frozen pack, with the people owner. IT revokes or provisions.
 
-Forms: [Agent qualification record](FORMS/AGENT_QUALIFICATION_RECORD.md) (wraps `recipes/qualify-agent-for-role/`); [management overhead log](FORMS/MANAGEMENT_OVERHEAD_LOG.md); [role card](FORMS/ROLE_CARD.md); the decision is recorded on Executive's [agent role assignment record](../executive-management/templates/ROLE_ASSIGNMENT_RECORD.md).
+Forms: [Agent qualification record](FORMS/AGENT_QUALIFICATION_RECORD.md) (wraps `recipes/qualify-agent-for-role/`); [management overhead log](FORMS/MANAGEMENT_OVERHEAD_LOG.md); [role card](FORMS/ROLE_CARD.md); the decision is recorded on Executive's [agent role assignment record](../executive-management/FORMS/ROLE_ASSIGNMENT_RECORD.md).
 
 ### R04 Onboarding and offboarding (humans and agents)
 

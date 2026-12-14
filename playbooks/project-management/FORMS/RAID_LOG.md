@@ -21,7 +21,7 @@ Use it:
 Do not use it:
 
 - for a function's own risks that do not touch the project. Those live in that function's register;
-- to accept a risk. Risk acceptance belongs to the risk owner within appetite, and to Executive above it (`../../executive-management/templates/CORPORATE_RISK_REGISTER.md`);
+- to accept a risk. Risk acceptance belongs to the risk owner within appetite, and to Executive above it (`../../executive-management/FORMS/CORPORATE_RISK_REGISTER.md`);
 - to record quality holds, legal matters or security incidents in full. Point to the owning record; Quality owns holds (XFI-02).
 
 ## Inputs and evidence

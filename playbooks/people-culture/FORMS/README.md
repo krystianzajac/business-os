@@ -52,7 +52,7 @@ Suggested order at installation: role card (start the role register from existin
 
 ## Interfaces with other functions
 
-- **Executive.** Executive decides workforce strategy, headcount and agent role assignment within mandate; People recommends. The decision itself is recorded on Executive's [agent role assignment record](../../executive-management/templates/ROLE_ASSIGNMENT_RECORD.md), which cites the People qualification record. Accountable roles are founder decisions.
+- **Executive.** Executive decides workforce strategy, headcount and agent role assignment within mandate; People recommends. The decision itself is recorded on Executive's [agent role assignment record](../../executive-management/FORMS/ROLE_ASSIGNMENT_RECORD.md), which cites the People qualification record. Accountable roles are founder decisions.
 - **IT.** IT provisions and revokes identities and access. People supplies the approved role change and reads back the state. People never holds directory write access for grants.
 - **Finance.** Payroll inputs, pay budget and contractor spend go through Finance routes and reservations. No template here changes pay.
 - **Legal.** Contracts of employment, contractor agreements, right to work and data protection questions go to Legal or the adviser.

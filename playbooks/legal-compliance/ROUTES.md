@@ -61,7 +61,7 @@ Forms: [IP and licence register](FORMS/IP_AND_LICENCE_REGISTER.md) (ownership re
 ### L06 Corporate records, filings and board materials
 Trigger: statutory calendar, board cycle, change of officers, shareholders or registered details. Maintain statutory registers, resolutions and minutes in the existing system; Legal owns statutory minutes and resolutions, Executive owns decision content. Assemble board packs from authoritative sources with as-of dates; draft minutes for the chair or company secretary to approve. Filing calendar per entity and jurisdiction, verified by the qualified owner; prepare filings, the authorised human files and the receipt is stored. Acceptance: approved minutes and resolutions, filing receipt, register updated.
 
-Forms: none specific; statutory filing dates go in the [obligations and renewals register](FORMS/OBLIGATIONS_AND_RENEWALS_REGISTER.md); board materials use the Executive [board and investor update](../executive-management/templates/BOARD_AND_INVESTOR_UPDATE.md) template.
+Forms: none specific; statutory filing dates go in the [obligations and renewals register](FORMS/OBLIGATIONS_AND_RENEWALS_REGISTER.md); board materials use the Executive [board and investor update](../executive-management/FORMS/BOARD_AND_INVESTOR_UPDATE.md) template.
 
 ### L07 Regulatory monitoring and policy register
 Trigger: configured source feeds, quarterly review, new product, market or entity. Monitor only sources the qualified owner has listed as authoritative for each regime. A detected change becomes a matter with impact notes, labelled unverified; the qualified owner confirms applicability and effective date. Every register entry carries source, as-of and next review; past review date marks it STALE and blocks reliance for new decisions. Internal policies have owner, version, effective date, jurisdiction, review trigger (for example a law change, incident, new entity or reorganisation) and supersession; only the approved current version is relied on. The business never states it complies with a regime on the strength of this register.
@@ -93,4 +93,4 @@ Forms: none in this package; People owns the process and its records.
 ### L12 Due diligence (optional module M1)
 Trigger: financing, acquisition, major customer or supplier onboarding. Build the request list, map responses to registers, flag gaps and red flags for the qualified owner. Data room access is named, scoped and expiring with Finance and IT; disclosure of restricted material is a human decision per scope. Findings are labelled by verification status. Acceptance: issue list with owners, qualified sign-off on the legal findings.
 
-Forms: due diligence uses the Finance [investor data room index](../finance/templates/INVESTOR_DATA_ROOM_INDEX.md) with this package's registers as sources.
+Forms: due diligence uses the Finance [investor data room index](../finance/FORMS/INVESTOR_DATA_ROOM_INDEX.md) with this package's registers as sources.

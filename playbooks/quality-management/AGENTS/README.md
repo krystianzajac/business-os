@@ -59,7 +59,7 @@ The other human roles this playbook depends on are the accountable Quality human
 - **Internal auditor:** independent of the area audited, and signs the audit conclusion. Cannot audit their own work.
 - **Runtime and data steward (IT):** owns identity, access, evidence integrity, backup, recovery and the protected hold store.
 
-Independent escalation in this playbook (question 4 in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md)) is for a conflict between the Quality owner and the delivery line. It is a different role from the independent person above, who takes matters about the business's own people out of the agent team.
+Independent escalation in this playbook (question 4 in [BOOTSTRAP/FIRST_HOUR.md](../BOOTSTRAP/FIRST_HOUR.md)) is for a conflict between the Quality owner and the delivery line. It is a different role from the independent person above, who takes matters about the business's own people out of the agent team.
 
 Least human cover: a named qualified Quality human, a named deputy, independent escalation and an auditor independent of each area. If any is missing, affected routes stay SHADOW and material releases are BLOCKED.
 

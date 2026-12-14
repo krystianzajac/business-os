@@ -51,9 +51,9 @@ Suggested order at installation: capacity and WIP board rules (they govern the e
 
 ## Interfaces with Executive management
 
-- The WIP limit, tolerances and portfolio priority come from Executive's strategic baseline and operating rhythm (`../../executive-management/templates/OPERATING_RHYTHM.md`). PM enforces them; it never changes them.
-- Decisions beyond PM mandate go to Executive's one decision queue (`../../executive-management/templates/DECISION_MEMO_AND_LOG.md`). The project decision log points to those entries; it never copies or restates them.
-- Project outcomes link to company key results (`../../executive-management/templates/QUARTERLY_OKRS.md`) by ID, counted once.
+- The WIP limit, tolerances and portfolio priority come from Executive's strategic baseline and operating rhythm (`../../executive-management/FORMS/OPERATING_RHYTHM.md`). PM enforces them; it never changes them.
+- Decisions beyond PM mandate go to Executive's one decision queue (`../../executive-management/FORMS/DECISION_MEMO_AND_LOG.md`). The project decision log points to those entries; it never copies or restates them.
+- Project outcomes link to company key results (`../../executive-management/FORMS/QUARTERLY_OKRS.md`) by ID, counted once.
 - The weekly status report is an input to Executive's Monday review, not a separate meeting.
 
 ## The worked example company (fictional)

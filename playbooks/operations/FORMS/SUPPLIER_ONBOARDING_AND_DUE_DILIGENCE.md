@@ -1,6 +1,6 @@
 # Supplier onboarding and due diligence checklist
 
-Executes route O02 (supplier qualification), with O03 (PO lifecycle) as the first user of the result. Hands bank and payment set-up to Finance's [spend request and supplier set-up](../../finance/templates/SPEND_REQUEST_AND_SUPPLIER_SETUP.md) part B; feeds the [supplier scorecard](SUPPLIER_SCORECARD.md) and the [business continuity plan](BUSINESS_CONTINUITY_PLAN.md).
+Executes route O02 (supplier qualification), with O03 (PO lifecycle) as the first user of the result. Hands bank and payment set-up to Finance's [spend request and supplier set-up](../../finance/FORMS/SPEND_REQUEST_AND_SUPPLIER_SETUP.md) part B; feeds the [supplier scorecard](SUPPLIER_SCORECARD.md) and the [business continuity plan](BUSINESS_CONTINUITY_PLAN.md).
 
 ## Purpose
 

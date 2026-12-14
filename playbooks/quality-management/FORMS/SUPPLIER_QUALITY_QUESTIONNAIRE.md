@@ -1,6 +1,6 @@
 # Supplier quality questionnaire
 
-Executes route R03 (supplier quality and incoming inspection) in `../ROUTES.md`. It is the Quality evidence behind check 6 of the Operations [supplier onboarding and due diligence](../../operations/templates/SUPPLIER_ONBOARDING_AND_DUE_DILIGENCE.md) and the quality rows of the Operations [supplier scorecard](../../operations/templates/SUPPLIER_SCORECARD.md). Critical characteristics come from the [risk register and FMEA](RISK_REGISTER_AND_FMEA.md); failures go to an [NCR](NCR_FORM.md) and, where systemic, a [CAPA](CAPA_AND_ROOT_CAUSE.md).
+Executes route R03 (supplier quality and incoming inspection) in `../ROUTES.md`. It is the Quality evidence behind check 6 of the Operations [supplier onboarding and due diligence](../../operations/FORMS/SUPPLIER_ONBOARDING_AND_DUE_DILIGENCE.md) and the quality rows of the Operations [supplier scorecard](../../operations/FORMS/SUPPLIER_SCORECARD.md). Critical characteristics come from the [risk register and FMEA](RISK_REGISTER_AND_FMEA.md); failures go to an [NCR](NCR_FORM.md) and, where systemic, a [CAPA](CAPA_AND_ROOT_CAUSE.md).
 
 ## Purpose
 

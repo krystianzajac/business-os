@@ -1,6 +1,6 @@
 # Agent qualification record
 
-Executes route R03 (agent performance management and role mobility), steps qualify and evaluate. Wraps the shared recipe `recipes/qualify-agent-for-role/RECIPE.md`; this template is the record that recipe produces, with the People controls added. It does not restate the recipe's steps. The decision it supports is recorded by Executive on the [agent role assignment record](../../executive-management/templates/ROLE_ASSIGNMENT_RECORD.md) (People recommends, IT provisions, Executive decides within mandate, accountable roles are founder decisions).
+Executes route R03 (agent performance management and role mobility), steps qualify and evaluate. Wraps the shared recipe `recipes/qualify-agent-for-role/RECIPE.md`; this template is the record that recipe produces, with the People controls added. It does not restate the recipe's steps. The decision it supports is recorded by Executive on the [agent role assignment record](../../executive-management/FORMS/ROLE_ASSIGNMENT_RECORD.md) (People recommends, IT provisions, Executive decides within mandate, accountable roles are founder decisions).
 
 ## Purpose
 

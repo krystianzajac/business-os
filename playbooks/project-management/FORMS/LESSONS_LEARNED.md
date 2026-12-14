@@ -1,6 +1,6 @@
 # Lessons learned record
 
-Executes the learning step of the Close/benefits and Incident/recover routes in `../ROUTES.md` and the Learning section of `../MASTER_PLAYBOOK.md`. Takes evidence from [CLOSURE_AND_HANDOVER.md](CLOSURE_AND_HANDOVER.md), [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md) history, [RAID_LOG.md](RAID_LOG.md) and [CHANGE_REQUEST.md](CHANGE_REQUEST.md). Material or cross-function lessons go to Executive's quarterly retrospective (route E10, `../../executive-management/templates/QUARTERLY_BUSINESS_REVIEW.md`).
+Executes the learning step of the Close/benefits and Incident/recover routes in `../ROUTES.md` and the Learning section of `../MASTER_PLAYBOOK.md`. Takes evidence from [CLOSURE_AND_HANDOVER.md](CLOSURE_AND_HANDOVER.md), [WEEKLY_STATUS_REPORT.md](WEEKLY_STATUS_REPORT.md) history, [RAID_LOG.md](RAID_LOG.md) and [CHANGE_REQUEST.md](CHANGE_REQUEST.md). Material or cross-function lessons go to Executive's quarterly retrospective (route E10, `../../executive-management/FORMS/QUARTERLY_BUSINESS_REVIEW.md`).
 
 ## Purpose
 

@@ -1,6 +1,6 @@
 # Banking, treasury and insurance register
 
-Executes routes R05 (banking and treasury review) and R04 (who can reach money). Access findings are removed through IT ([quarterly access review](../../it-cybersecurity/templates/QUARTERLY_ACCESS_REVIEW.md)); insurance claims and notices go through Legal ([legal and compliance](../../legal-compliance/ROUTES.md) L10).
+Executes routes R05 (banking and treasury review) and R04 (who can reach money). Access findings are removed through IT ([quarterly access review](../../it-cybersecurity/FORMS/QUARTERLY_ACCESS_REVIEW.md)); insurance claims and notices go through Legal ([legal and compliance](../../legal-compliance/ROUTES.md) L10).
 
 ## Purpose
 

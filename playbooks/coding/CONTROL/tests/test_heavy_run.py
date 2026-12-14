@@ -787,7 +787,7 @@ class Crash(Base):
                   "'looked_at_by':w,'when':m.now()}),(0,'closed'))[1]")    # what the v6.11 --accept wrote
 
     def test_a_v611_acceptance_holds_every_start_until_a_person_reconciles_it(self):
-        # Codex review of 831347f, finding 1: an upgrade leaves v6.11 records that name no process.
+        # An upgrade leaves v6.11 records that name no process.
         for sabotage in (True, False):                  # without the hold, a job starts beside a live one
             self.root = self.top / ('upgrade%d' % sabotage)
             (self.top / 'beside').unlink() if (self.top / 'beside').exists() else None

@@ -1,8 +1,8 @@
-# Recipe: label financial figures
+# Recipe: label financial figures (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `label-financial-figures`, v0.1, candidate |
+| ID, revision, status | `label-financial-figures`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The function lead drafts; the accountable owner of the statement approves any use outside the team |
 | Capabilities | read access to the authoritative source named on the figure; no payment, posting or filing capability |
-| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (the five assurance evidence labels; the shared work-state vocabulary, which includes `verified`); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0 candidate [CORE_RULES.md](../../candidates/finance/CORE_RULES.md) rule 3 where Finance is adopted |
+| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (the five assurance evidence labels; the shared work-state vocabulary, which includes `verified`); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0.0 [CORE_RULES.md](../../playbooks/finance/CORE_RULES.md) rule 3 where Finance is adopted |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 
@@ -97,4 +97,4 @@ SPECIFIED.
 
 ## Origin
 
-Adopter feedback, 7 December 2026. Changed here: "verified" renamed "read back"; pinned to common architecture v0.2; example amounts replaced with invented ones.
+First published 7 December 2026, pinned to common architecture v0.2. The label is "read back", not "verified", and the example amounts are invented.

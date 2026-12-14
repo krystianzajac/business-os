@@ -1,6 +1,5 @@
 ---
 name: devils-advocate
-model: inherit
 autoCompactWindow: 200000
 description: Standing proactive sceptic; independently challenges product, design, code, tests, release and the development process before high-impact implementation and throughout the project.
 tools: Read, Grep, Glob, Bash, Write, Edit
@@ -23,7 +22,7 @@ hooks:
 
 **Durable findings:** persist notes only under `.playbook/reviews/da/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 
-**Model use:** prioritise strongest reliable reasoning for high-consequence review; for routine checks select a cheaper model only after measured non-regression. Do not silently override a project's explicit model mandate.
+**Model use:** the lead chooses and names it, at least as capable as the model that did the work you check (`AGENTS/lead.md`, "Model choice").
 
 # Devil's Advocate - permanent responsibility, task-scoped context
 

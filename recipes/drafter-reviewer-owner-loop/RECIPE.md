@@ -1,8 +1,8 @@
-# Recipe: drafter, independent reviewer, then owner
+# Recipe: drafter, independent reviewer, then owner (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `drafter-reviewer-owner-loop`, v0.1, candidate |
+| ID, revision, status | `drafter-reviewer-owner-loop`, v0.1.0-rc.1, candidate |
 | Classification | write, external, reliance, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |
@@ -20,7 +20,7 @@ Work that will leave the team is challenged by someone who did not write it, fix
 
 ## When to use, and not
 
-From adopter feedback. For code at a frozen commit use [independent-parallel-verification](../independent-parallel-verification/RECIPE.md) instead. Use for public copy, proposals, plans that spend or commit, and anything prepared for an owner's decision. Not for internal notes, or for a typing error that an automatic check already covers.
+For code at a frozen commit use [independent-parallel-verification](../independent-parallel-verification/RECIPE.md) instead. Use for public copy, proposals, plans that spend or commit, and anything prepared for an owner's decision. Not for internal notes, or for a typing error that an automatic check already covers.
 
 ## Steps
 

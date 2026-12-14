@@ -4,6 +4,8 @@ The feed adopters check. Newest entry first, one entry per change, each with its
 
 Only the newest entry for a Blueprint says whether it is **Ready to run** or **Not ready**. Run nothing a "Not ready" entry covers. Every Blueprint here is a candidate: not released, not certified. How a business's own Claude Code uses this file: [ADOPTER-AGENT.md](ADOPTER-AGENT.md).
 
+**Version** follows [`core/VERSIONING.md`](../core/VERSIONING.md): MAJOR.MINOR.PATCH in full, `-rc.N` for a candidate. Entries before this rule say "Version: 13" for Finance on Hermes: those builds 1 to 13 were pre-release and read as 0.13.0. Its next release will be 1.0.0. Past entries are never edited.
+
 **Tree** is the exact content to take: the Git tree ID of the Blueprint folder. A commit holds it when `git rev-parse <commit>:<Blueprint>` prints that ID.
 
 ## UPD-0003

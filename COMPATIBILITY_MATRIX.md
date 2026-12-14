@@ -44,9 +44,9 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
-## Coding v6.13.0
+## Coding v7.0.0
 
-Release prepared, not yet published. v6.13.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v6.13.0 is still not migrated to the common contract. It is stricter than v6.12.0: secret checks from day one, review rules R1 to R6 and a two-round limit, a guard refusal is a stop, and a free-memory floor for heavy jobs; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v6.12.0: clear what `heavy_run.py` says is left, then replace it in every project of the account at the same time. Rollback: the same order, then reinstall v6.12.0. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
+Release prepared, not yet published. v7.0.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v7.0.0 is still not migrated to the common contract. It is stricter than v6.12.0: secret checks from day one, review rules R1 to R6 and a two-round limit, a guard refusal is a stop, a free-memory floor for heavy jobs, and a model named by the lead for every agent; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v6.12.0: remove `model: inherit` from copied role files; clear what `heavy_run.py` says is left, then replace it in every project of the account at the same time. Rollback: clear what is left, remove `memory_share` from `limits.json` if it is set, then put the v6.12.0 script back in every project. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
 
 ## Coding v6.12.0
 
@@ -67,6 +67,10 @@ v0.1.1 adds one module, [`core/DURABLE_MEMORY.md`](core/DURABLE_MEMORY.md), pinn
 | Candidates | Keep their v0.2 candidate pin; unaffected unless they adopt the module | Optional, in their own reviewed change: add the module as a separate pin beside the unchanged v0.2 pin, read it at start, map their memory text to its five points, keep stricter local rules. Rollback removes only the module pin |
 
 Rollback for this repository: set the core back to v0.1 in `releases.json` and remove the module and its entry. The validator requires exactly the modules its version names, so a v0.1.1 inventory without the module entry fails. Evidence level: SPECIFIED, except the pin check, which is TESTED LOCALLY.
+
+## Department playbooks v1.0.0
+
+The nine department playbooks pin the common architecture v0.2 **candidate**, revision 2026-11-30, by SHA-256, not v0.1. CI checks that each pin matches the copy in `core/v0.2-candidate/` (TESTED LOCALLY). That is a digest match, not a compatibility claim: they have not been compared with v0.1 line by line, and v0.1 lacks the cross-functional rules (XFI-01 to XFI-07) that they apply. They are not migrated to v0.1. There is no earlier release to migrate from or roll back to. Evidence level for everything else: SPECIFIED.
 
 ## Not in scope of this matrix
 

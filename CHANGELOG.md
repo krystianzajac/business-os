@@ -2,13 +2,37 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Coding playbook v6.13.0 (prepared, not yet published)
+## Coding playbook v7.0.0 (prepared, not yet published)
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
-| Coding playbook | 6.13.0 | `coding-v6.13.0` | 115 |
+| Coding playbook | 7.0.0 | `coding-v7.0.0` | 114 |
 
-None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete. Also new: rules for shared hosts, machine-wide guards, testing, releases and alerts, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6130).
+None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete; the lead chooses and names the model for every agent, so `model: inherit` is gone from the role files; and rules for agents' start-up, testing, releases, alerts, databases, on call, shared hosts, drills and debt. Also new: machine-wide guards, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v700).
+
+## Department playbooks v1.0.0 (prepared, not yet published)
+
+First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. The founder decided on 13 December 2026 to release with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Customer experience playbook | 1.0.0 | `customer-experience-v1.0.0` | 42 |
+| Executive management playbook | 1.0.0 | `executive-management-v1.0.0` | 34 |
+| Finance and fundraising playbook | 1.0.0 | `finance-v1.0.0` | 46 |
+| IT and cybersecurity playbook | 1.0.0 | `it-cybersecurity-v1.0.0` | 37 |
+| Legal and compliance playbook | 1.0.0 | `legal-compliance-v1.0.0` | 35 |
+| Operations playbook | 1.0.0 | `operations-v1.0.0` | 46 |
+| People and culture playbook | 1.0.0 | `people-culture-v1.0.0` | 35 |
+| Project management playbook | 1.0.0 | `project-management-v1.0.0` | 34 |
+| Quality management playbook | 1.0.0 | `quality-management-v1.0.0` | 37 |
+
+Files include the manifest. What changed in each is in its own CHANGELOG.md. `scripts/check_candidate.py` now also checks released playbooks that pin a common contract, so that check does not stop at release.
+
+## Unreleased - department packages can be released by id (proposed)
+
+`scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. A build from a release tag also refuses text that says "not yet published" or "release prepared", and links from the start page or notice to files that are not in the tagged commit. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
+
+Correction: README.md said that a ruleset let only administrators create, move or delete release tags. That was not true: no ruleset existed until 13 December 2026. One now stops a `*-v*` tag from being moved or deleted, but anyone with write access can still create one. The release steps therefore check the exact commit before the tag is pushed.
 
 ## 13 December 2026 - Coding playbook v6.12.0
 
@@ -16,7 +40,7 @@ None of these rules has been tried in a real project for this release. Stricter 
 |---|---|---|---|
 | Coding playbook | 6.12.0 | [`coding-v6.12.0`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) | 106 |
 
-Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Released 13 December 2026 as `Coding-Playbook-v6.12.0.zip`, SHA-256 `2be855b5d5da376d658ce5789a786685c47dc15bc59472105382bdf90561e31b`. What v6.12.0 left out became v6.13.0, above. Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Released 13 December 2026 as `Coding-Playbook-v6.12.0.zip`, SHA-256 `2be855b5d5da376d658ce5789a786685c47dc15bc59472105382bdf90561e31b`. What v6.12.0 left out became v7.0.0, above. Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
 
 ## 13 December 2026 - GTM playbook v1.3.0
 
@@ -25,6 +49,12 @@ Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a he
 | Universal GTM playbook | 1.3.0 | [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | 77 |
 
 Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Released 13 December 2026; [`releases.json`](releases.json) records the published ZIP's name and SHA-256.
+
+## Unreleased - one versioning scheme (proposed)
+
+[`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full for everything shipped, `X.Y.Z-rc.N` for candidates, tags `<id>-vX.Y.Z` (existing tags stay; `coding-v6.11` reads as 6.11.0). Candidates renamed (the nine department playbooks 1.0.0-rc.1, GTM 1.3.0-rc.1, Coding 6.12.0-rc.1, every recipe X.Y.0-rc.1, the recipe and Blueprint contracts 0.1.0-rc.1); Finance on Hermes builds 1 to 13 recorded as pre-release 0.13.0. New recipe [`versioning`](recipes/versioning/RECIPE.md) for a business's own documents. `scripts/check_versions.py` runs in CI. No released pin or tag changes.
+
+`packages.json` gains an entry for the design kit 1.0, which was released on 5 December 2026 but never registered there. It has a new type, `design-kit`, and is in no profile. This repository's own scripts accept the type. A tool of your own that reads `packages.json` will now see it. The version check now refuses a release that is missing from either `releases.json` or `packages.json`.
 
 ## Unreleased - common architecture v0.1.2 (proposed)
 

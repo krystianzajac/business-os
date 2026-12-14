@@ -176,9 +176,21 @@ class Command(Base):
 
     def test_the_time_limit_covers_everything_and_is_said(self):
         self.worktree('old')
-        r = self.run_it({'copies': {'roots': [str(self.root)], 'projects': [str(self.main)]}, 'time_limit_seconds': 0.000001})
-        self.assertEqual(r.returncode, 1, r.stderr)
-        self.assertIn('NOT_CHECKED: the time limit', r.stdout)
+        self.drill('2030-01-31 | x | PASS')
+        (self.top / 'i.json').write_text(json.dumps({
+            'copies': {'roots': [str(self.root)], 'projects': [str(self.main)]},
+            'drills': [{'name': 'restore', 'log': str(self.top / 'drill.log'), 'period_days': 30}], 'time_limit_seconds': 0.05}))
+        self.addCleanup(signal.signal, signal.SIGALRM, signal.getsignal(signal.SIGALRM))
+
+        def stuck(*_):                                  # only the limit can end this: a short look may finish before the alarm
+            time.sleep(20)
+            raise AssertionError('the time limit did not end the look')
+        for part in ('run_of', 'newest_and_size'):
+            said = []
+            with self.subTest(part), mock.patch.object(hp, part, stuck), mock.patch.object(hp, 'print', said.append, create=True), \
+                    mock.patch.object(sys, 'argv', ['probe', '--inventory', str(self.top / 'i.json')]):
+                self.assertEqual(hp.main(), 1)
+                self.assertIn('NOT_CHECKED: the time limit', said[0])
 
     def test_an_alarm_after_the_look_has_ended_does_not_crash_it(self):
         (self.top / 'i.json').write_text('{"drills": []}')

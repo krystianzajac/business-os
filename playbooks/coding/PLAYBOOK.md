@@ -1,4 +1,4 @@
-# Claude Code playbook v6.13.0
+# Claude Code playbook v7.0.0
 
 **Status:** Company-neutral default methodology, 21 November 2026. It is not a blanket installation of production controls or any third-party specification toolkit.
 
@@ -83,7 +83,7 @@ See `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md` and `SECURITY/UK_DATA_PROTECTION.
 
 ### Reviews that find the gaps
 
-- **R1. At least three mutations.** A T1 or T2 review breaks the change on purpose in at least three ways and records which test went red for each. A mutation nothing caught is a finding. If the change has fewer than three behaviours to break, the review says so.
+- **R1. At least three mutations for T1.** A T1 review breaks the change on purpose in at least three ways and records which test went red for each. For T2, the negative control in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 6, is enough. A mutation nothing caught is a finding. If the change has fewer than three behaviours to break, the review says so.
 - **R2. Name the layer that enforces.** For a change that looks like a permission change, the review names where access is really enforced (server route, row rule, database function) before it judges whether access widens. A check in the browser protects nothing.
 - **R3. A short recheck for a pure merge.** When a reviewed change only had its base merged in, the reviewer may recheck the output of `git show --remerge-diff <merge commit>` and CI on the new head, instead of the whole change. It applies only if every resolution is mechanical, such as two import lines kept. Anything that touches logic, or a T1 file, gets the normal recheck.
 - **R4. Critical journeys.** The revenue paths (sign-up, checkout, payment, renewal, refund) and the paths that let people in are listed, each with the automated test that covers it. Before risky work on one, the DA writes three ways it could fail and how each would be noticed.
@@ -132,7 +132,7 @@ Default optimisation order:
 
 1. Short core rules; read route and task evidence on demand. Persist file-based facts. Reuse DA/verifier across *rounds of a task*, retire at task completion. Trial per-agent `autoCompactWindow: 200000` on versions that support it, confirm effective environment overrides and rehydrate ledger after compaction.
 2. Stop duplicate idle summaries, keep event-driven notifications. Keep a lead fresh enough to avoid a huge accumulated coordination transcript, without discarding the canonical board state. Review long-running contexts against accepted outputs.
-3. Tune model by actual accepted-task quality and usage. **No universal Opus pin.** Sonnet is an eligible default for bounded coding/UX/routine coordination; use Opus selectively for hard design/security or when measured results warrant it. If an owner mandates all Opus for a project, retain that authority and measure the cost rather than changing it silently.
+3. Tune model by actual accepted-task quality and usage. The lead chooses and names the model for every agent it starts: [`AGENTS/lead.md`](AGENTS/lead.md), "Model choice". **No universal Opus pin.** Sonnet is an eligible default for bounded coding/UX/routine coordination; use Opus selectively for hard design/security or when measured results warrant it. If an owner mandates all Opus for a project, retain that authority and measure the cost rather than changing it silently.
 4. Remove redundant *overlapping* reviews, not reviews that find real defects. T1 retains separate DA and verifier; T2 one combined independent review unless a new issue demands escalation.
 5. Unblock tests without uncontrolled spending: costed parallel CI browser shards, isolated separate test runners without production secrets, cached deterministic dependencies (one install per lockfile, shared or copy-on-write), heavy jobs one at a time per account, in arrival order, through `heavy_run.py` (synthetic load included: CPU burners, stress loops and parallel copies of a suite; one script per queue hold, the generator started by the script that holds the ticket and trapped on exit, so no generator outlives its ticket), targeted local suites before expensive full lanes. Never skip dependency-change coverage or falsely transfer a failing result.
 6. Measure **independently accepted tasks per day**, time from ready to deployed, quota-limit stops, total context per accepted change, rework escapes, CI wait, paid CI/job-minutes per accepted change, actual bill/forecast and autonomous human interventions. Compare like-for-like windows; note limits, model choices and scope changes.
@@ -249,7 +249,7 @@ See `CHANGELOG.md` for the public, non-confidential version history and `VALIDAT
 
 The starter policy, the self-editable sample workflow and the path for an agent to persist findings have known weak spots. The v6.5 controls and tests address them, but are not *production enforcement* until installed and challenged in an actual project.
 
-**Keep working habits small:** read `OPERATIONS/AGENT_TEAM_CONVENTIONS.md` when setting up a new team; use one `TEMPLATES/MEMORY_INDEX.md` with the current `TEMPLATES/RESUME_POINT.md` after compaction; keep a single existing backlog and owner decision interface. The lead consults a compact capabilities table at each session start and before any owner ask. Agent model selection remains based on measured task quality/throughput, not a permanent forced expensive model for every minor task.
+**Keep working habits small:** read `OPERATIONS/AGENT_TEAM_CONVENTIONS.md` when setting up a new team; use one `TEMPLATES/MEMORY_INDEX.md` with the current `TEMPLATES/RESUME_POINT.md` after compaction; keep a single existing backlog and owner decision interface. The lead consults a compact capabilities table at each session start and before any owner ask. Agent model selection follows "Model choice" in `AGENTS/lead.md`.
 
 For light bootstrap use `BOOTSTRAP/FIRST_HOUR.md`; defer production signing, scanners other than the secret guard and the CI secret scan, backups and elevated-release authorisation until the affected launch/release phase, without postponing safe development.
 

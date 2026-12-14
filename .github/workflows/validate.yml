@@ -41,6 +41,12 @@ jobs:
       - name: Manifests, pinned hashes, core copies and pattern scan
         run: python3 -I -B scripts/validate.py
 
+      - name: Every package and candidate declares a valid version (core/VERSIONING.md)
+        run: python3 -I -B scripts/check_versions.py
+
+      - name: Each plugin is what this commit builds or, once published, what its release tag holds
+        run: python3 -I -B scripts/build_plugin.py --check
+
       - name: Validator negative controls (includes the eval suite's tests)
         run: python3 -I -B -m unittest discover -s tests -v
 
@@ -61,24 +67,24 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/reference_checks.py"
           env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B "$PB/VALIDATION/control_plane_checks.py"
 
-      # Candidates: not released, not certified. Each manifest is checked against the complete file list; the pinned
-      # common contract is not published, so the result is "content checks only, compatibility not asserted".
-      - name: Candidate playbooks, manifests and file lists
+      # Candidates, and the department playbooks, which pin a common contract that is still a candidate. Each manifest is
+      # checked against the complete file list. Without the contract file, the result is "content checks only, compatibility not asserted".
+      - name: Candidate and department playbooks, manifests and file lists
         run: python3 -I -B scripts/check_candidate.py --all
 
       # The common architecture v0.2 candidate is published byte for byte in core/v0.2-candidate/. Strict mode on every
-      # candidate that pins it: a missing or different contract fails. (--all would also select candidates with nothing to
+      # playbook that pins it: a missing or different contract fails. (--all would also select candidates with nothing to
       # verify, which strict mode never reports as success.)
-      - name: Candidate playbooks against the published v0.2 contract (strict)
+      - name: Department playbooks against the published v0.2 contract (strict)
         run: |
-          ids="$(python3 -I -c 'import json; print(" ".join(p["id"] for p in json.load(open("packages.json"))["packages"] if p.get("status") == "candidate" and p.get("type") == "playbook" and p.get("common_contract")))')"
+          ids="$(python3 -I -c 'import json; print(" ".join(p["id"] for p in json.load(open("packages.json"))["packages"] if p.get("type") == "playbook" and p.get("common_contract")))')"
           test -n "$ids"
           python3 -I -B scripts/check_candidate.py --contract core/v0.2-candidate/COMMON_ARCHITECTURE.md $ids
 
-      - name: Candidate playbooks, own offline checks (empty environment)
+      - name: Department playbooks, own offline checks (empty environment)
         working-directory: ${{ runner.temp }}
         env:
-          PB: ${{ github.workspace }}/candidates
+          PB: ${{ github.workspace }}/playbooks
         run: |
           NODE="$(command -v node)"
           run() { env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" "$@"; }
@@ -99,7 +105,8 @@ jobs:
 
       - name: Release packages build and re-verify
         run: |
-          for p in coding gtm design-kit; do python3 -I -B scripts/package_release.py "$p" --out "$RUNNER_TEMP/dist"; done
+          ids="$(python3 -I -c 'import json; print(" ".join([p["id"] for p in json.load(open("releases.json"))["packages"]] + [p["id"] for p in json.load(open("packages.json"))["packages"] if p["type"] == "playbook" and p["status"] == "candidate" and p.get("manifest")]))')"
+          for p in $ids; do python3 -I -B scripts/package_release.py "$p" --dry-run --out "$RUNNER_TEMP/dist"; done
 
       - name: Tree unchanged by validation
         run: |

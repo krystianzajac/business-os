@@ -1,8 +1,8 @@
-# Recipe: run an agent team in its own container, with one checked way out
+# Recipe: run an agent team in its own container, with one checked way out (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `contained-agent-team`, v0.1, candidate |
+| ID, revision, status | `contained-agent-team`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The operator of the host runs it; the owner of the team's mandate approves the list of allowed hosts and every addition to it |
 | Capabilities | build and run containers on a host the team does not control; read network, route and proxy state; write to a record store outside the containers |
-| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0 candidate [ROUTES.md](../../candidates/it-cybersecurity/ROUTES.md) |
+| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0.0 [ROUTES.md](../../playbooks/it-cybersecurity/ROUTES.md) |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 
@@ -85,4 +85,4 @@ In your own setting, before the first real sign-in: put the blocked host on the 
 
 ## Evidence level
 
-SPECIFIED. The checker has offline tests on synthetic records. The design comes from adopter feedback: reported, unchecked. A restart of the host itself: NOT CHECKED. Prove it on your own host before you rely on it.
+SPECIFIED. The checker has offline tests on synthetic records. The design itself is reported, unchecked. A restart of the host itself: NOT CHECKED. Prove it on your own host before you rely on it.

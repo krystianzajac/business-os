@@ -1,8 +1,8 @@
-# Recipe: durable memory and resume for any function
+# Recipe: durable memory and resume for any function (v0.3.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `durable-memory-and-resume`, v0.3, candidate |
+| ID, revision, status | `durable-memory-and-resume`, v0.3.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |

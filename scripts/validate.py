@@ -223,7 +223,7 @@ def check_recipe(text: str, merging: bool = False) -> list[str]:
     """recipes/recipe-contract/CONTRACT.md section 1. Proves that the fields are there, not that they are true."""
     head, _, body = text.partition("\n## ")
     m = re.fullmatch(PLAIN + (r"\n" + re.escape(MERGE_RULE) + r"\n" if merging else ""), head)
-    revision = m and re.fullmatch(r"`([a-z0-9-]+)`, (v\d+\.\d+), candidate\b(?!.*, v\d).*", m.group(1))
+    revision = m and re.fullmatch(r"`([a-z0-9-]+)`, (v\d+\.\d+\.\d+-rc\.\d+), candidate\b(?!.*, v\d).*", m.group(1))
     if not revision:
         return ["the header is not exactly: title, the nine rows in order, the first step" + (", the merge rule" if merging else "")]
     if "exception" in head.lower():
@@ -241,7 +241,7 @@ def check_recipe(text: str, merging: bool = False) -> list[str]:
         errs.append(f"Status {status!r} is neither draft-only nor checked")
     if status == "draft-only":
         return errs
-    m = re.fullmatch(r"((?:agent|human):[a-z0-9-]+), for (v\d+\.\d+), (\d{4}-\d{2}-\d{2})", checked)
+    m = re.fullmatch(r"((?:agent|human):[a-z0-9-]+), for (v\d+\.\d+\.\d+-rc\.\d+), (\d{4}-\d{2}-\d{2})", checked)
     try:
         dated = bool(m) and datetime.date.fromisoformat(m.group(3)) <= datetime.datetime.now(datetime.timezone.utc).date()
     except ValueError:
@@ -250,7 +250,7 @@ def check_recipe(text: str, merging: bool = False) -> list[str]:
     why = [w for bad, w in (
         (names != ["none"] and not set(names) <= TRIGGERS, "Classification is missing, disputed or not a list of triggers"),
         (not re.fullmatch(r"(?:agent|human):[a-z0-9-]+", by), "Classified by is missing"),
-        (not m, "Checked by is missing, or is not 'who, for vX.Y, date'"),
+        (not m, "Checked by is missing, or is not 'who, for vX.Y.Z-rc.N, date'"),
         (bool(m) and not dated, "the date of the check is not a date up to today (UTC)"),
         (bool(m) and m.group(1).split(":")[1] == by.split(":")[-1], "Checked by is the same as Classified by"),
         (bool(m) and m.group(2) != revision.group(2), "Checked by is for another revision"),
@@ -287,8 +287,8 @@ def check_versions(root: Path) -> list[str]:
         f = root / p["path"] / "RECIPE.md"
         if p.get("type") == "recipe" and not (p.get("entry") == "RECIPE.md" and f.is_file() and re.fullmatch(r"recipes/(?!recipe-contract$)[a-z0-9-]+", p["path"])):
             errs.append(f"package {p['id']}: its entry is not a validated recipes/<name>/RECIPE.md")
-        m = re.search(r"^\| ID, revision, status \| `[^`]*`, v(\d+\.\d+),", f.read_text(encoding="utf-8"), re.M) if f.is_file() else None
-        if f.is_file() and (not m or p["version"] != f"{m.group(1)}-candidate"):
+        m = re.search(r"^\| ID, revision, status \| `[^`]*`, v(\d+\.\d+\.\d+-rc\.\d+),", f.read_text(encoding="utf-8"), re.M) if f.is_file() else None
+        if f.is_file() and (not m or p["version"] != m.group(1)):
             errs.append(f"package {p['id']}: version {p['version']!r} in packages.json is not its recipe's")
     return errs
 

@@ -14,7 +14,9 @@ At boot/resume: reconcile git/worktrees, board, live workers/process IDs, test j
 
 **Scouting:** start the Scout for each task that needs a scout brief; store the scout brief with the task card; have it rebuilt when it goes stale (`OPERATIONS/SCOUTING.md`).
 
-**Model selection:** lead uses the strongest model justified by actual coordination and decision quality; downgrade only after measured non-regression.
+**Model choice.** The lead chooses a model for every agent it starts, and names it when it starts the agent. Use a smaller model for bounded work that is easy to check, and a stronger one for hard judgement, design, security or anything costly to get wrong. An agent never gets the lead's model only because the lead runs on it. Use the most expensive model only for a stated reason, recorded with the task. The Devil's Advocate and the verifier run on a model at least as capable as the one that did the work they check. Use only models the business has approved for the data, follow any model or spending limit the owner has set, and change a choice on measured quality and cost. In Claude Code, an agent started without a named model normally runs on the lead's model, so always name one. If the platform cannot set a model for each agent, tell the owner. Managed settings can override the choice, so check which model an agent actually ran on before you rely on its review.
+
+**The lead's own model:** lead uses the strongest model justified by actual coordination and decision quality; downgrade only after measured non-regression.
 
 **Limits:** main Claude conversation alone is not a 24/7 supervisor. Reconnect to an actual persistent watchdog if installed; otherwise report the gap. Security boundaries are enforced externally, not by your self-reported good intentions.
 
@@ -34,11 +36,14 @@ Batch new incident/DA/customer/CI lessons in the existing board and run one boun
 
 ### A lead that keeps moving
 
-Run these six lines at every routine check; a "no" is fixed in that check, or becomes a card with an owner.
+One duty at every routine check; a "no" is fixed in that check, or becomes a card with an owner:
 
 - [ ] **Never idle on one blocker.** The lead keeps a written queue of work that nothing blocks. If it waits on a person, it has started the next item from that queue since the last check, within its session and spending limits. A queue that is really empty is said, not assumed.
-- [ ] **Feedback is work.** Each accepted feedback item links its change or the reason it was declined. First ask: is it in scope, useful to more than one team, and does it keep every safeguard? Only the owner's own new ideas wait for the owner's review.
-- [ ] **A review is asked for, not mentioned.** Each open change that waits for a reviewer has a live request of the kind that reviewer acts on, for its current revision. A status note is not a request; a new revision needs a new one.
-- [ ] **A claim cites its row.** "Passed" names the evidence file and the step in it. A step that did not run is written NOT CHECKED, never PASS, and a reviewer rejects a pass with no row to point at.
-- [ ] **A question to many goes to each.** Post it where each one already looks, usually its own thread, not only in a new shared place. For each recipient, record that it arrived: a reply, a read mark or an acknowledgement. No sign by the next check means not delivered, and it is sent another way.
-- [ ] **Stop a silent agent.** An agent past the agreed time with nothing new in its transcript is stopped, what it started is ended, and the task is restarted or its pushed revision goes to review.
+
+Advice, not a duty: five more points worth checking at the same time. Rules stated elsewhere in the playbook still apply as written.
+
+- **Feedback is work.** Each accepted feedback item links its change or the reason it was declined. First ask: is it in scope, useful to more than one team, and does it keep every safeguard? Only the owner's own new ideas wait for the owner's review.
+- **A review is asked for, not mentioned.** Each open change that waits for a reviewer has a live request of the kind that reviewer acts on, for its current revision. A status note is not a request; a new revision needs a new one.
+- **A claim cites its row.** "Passed" names the evidence file and the step in it. A step that did not run is written NOT CHECKED, never PASS, and a reviewer rejects a pass with no row to point at.
+- **A question to many goes to each.** Post it where each one already looks, usually its own thread, not only in a new shared place. For each recipient, record that it arrived: a reply, a read mark or an acknowledgement. No sign by the next check means not delivered, and it is sent another way.
+- **Stop a silent agent.** An agent past the agreed time with nothing new in its transcript is stopped, what it started is ended, and the task is restarted or its pushed revision goes to review.

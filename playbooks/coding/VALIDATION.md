@@ -1,10 +1,14 @@
 # Validation and adversarial review
 
-## v6.13.0 - secrets, reviews, shared hosts (prepared 13 December 2026)
+## v7.0.0 - secrets, reviews, shared hosts (prepared 13 December 2026)
 
-`heavy_run.py` runs the v6.12.0 suite with three lines adapted (the list of limits, where the run's folder is, and which disks the floor covers), plus `test_heavy_run_memory.py` and `test_heavy_run_temp.py`. `check_asks.py`, `check_startup.py` and `housekeeping_probe.py` have their own tests. The repository's `tests/test_coding_613.py`, `tests/test_coding_guard_rule.py` and `tests/test_coding_github.py` check the wording, and run the alert filter, the time-limit example, both guards with no home folder and the disk watch on a sparse file.
+`heavy_run.py` runs the v6.12.0 suite with three lines adapted (the list of limits, where the run's folder is, and which disks the floor covers) and a few comments reworded, plus `test_heavy_run_memory.py` and `test_heavy_run_temp.py`. `check_asks.py` and `housekeeping_probe.py` have their own tests. The repository's `tests/test_coding_release.py`, `tests/test_coding_guard_rule.py` and `tests/test_coding_github.py` check the wording, and run the alert filter, the time-limit example, both guards with no home folder and the disk watch on a sparse file.
 
 **Not tested:** the rules in a real project. No live secret guard, CI secret scan, machine-wide hook, container VM clean-up, load test, failover, on-call page or hosted agent was run for this release. The text says what each adopting project must prove for itself.
+
+**Shell commands.** `test_pretool_guard.py` holds three lists of text samples: commands that must stop, each in 18 surroundings; harmless lookalikes that must pass; and text that could be run, which still stops. No sample is ever run. A script, a variable or another program can still get past the guard.
+
+**Connectors.** `test_pretool_guard.py` feeds the guard made-up calls: a tool that is not listed, a changed name, a statement that changes data through a listed query tool, input that cannot be read, and a missing or broken list. Each is refused. No real connector was called, and the list checks names, not what a tool does: `CONTROL/README.md`, step 4, has the limits.
 
 ## v6.12.0 - heavy-job queue, scratch subfolders, scouting (9 December 2026)
 
@@ -30,12 +34,12 @@ v6.8 inconsistencies were corrected. Dedicated regression tests cover version re
 
 ## v6.7 - operational assurance and UK GDPR review (22 November 2026)
 
-The scope is the five identified gaps: audit logs, system logs, application error reporting, backups and UK GDPR. Twelve new negative/positive tests exercise the reference evidence linter. The inherited v6.6 controls, decisions and test files remain intact, except the version heading and their necessary integration links.
+The scope is audit logs, system logs, application error reporting, backups and UK GDPR. Twelve new negative/positive tests exercise the reference evidence linter. The inherited v6.6 controls, decisions and test files remain intact, except the version heading and their necessary integration links.
 
 **Testing:** the test modules are run individually; a monolithic run that times out must not be claimed as passed. A green evidence-record linter is **self-attestation only**, not live protected CI, audit custody, a working restore, incident receipt or UK GDPR certification. No separate external expert adversarial review is claimed.
 
 
-## v6.6 - scoped field follow-up verification (21 November 2026)
+## v6.6 - scoped follow-up verification (21 November 2026)
 
 No earlier decision is reopened. Newly included regression tests cover the four named and adjacent classifier paths (including case variants and an end-to-end lower-tier rejection); ordering and presence of checkout token cleanup before the first untrusted PR-object read; concrete owner-controlled decision evidence; and mandatory customer-data opt-in references plus exclusion of regulated classes. Original v6.5 tests remain in place.
 
@@ -86,7 +90,7 @@ The real goal is sustained, low-interruption, accepted software delivery across 
 |---|---|---|
 | **Personal/hobby setup is not company governance.** Private base repos, owner accounts, code licences and customer data cannot automatically cross entity boundaries. | Bootstrap requires a named owning entity and approved reuse; templates contain neutral placeholders. Base libraries are optional after legal/technical tests, not dependencies. | Actual IP licences, repository team permissions and company-owned cloud accounts. |
 | **Project instructions were missing.** Agent-role definitions are not equivalent to root project instructions. | Two concise, distinct `TEMPLATES/CLAUDE.md` and `TEMPLATES/AGENTS.md`; exact single-test/full-test commands, no duplicate playbook. | Actual installed agent instruction precedence and commands in each project. |
-| **Existing scaffold and shared-package guidance can disagree.** A generator may pin a tag while interdependent Flutter packages require a common release SHA; default bundle identity can be a placeholder; a backup platform may be inert. | Mandatory clean consumer build, exact pinning decision, generated identifier audit and separate restore proof. No automatic trust in scaffold output. | Corrections to the relevant upstream repositories and tests against current released tags. |
+| **Existing scaffold and shared-package guidance can disagree.** A generator may pin a tag while interdependent Flutter packages require a common release SHA; default bundle identity can be a placeholder; a backup platform may be inert. | Mandatory clean consumer build, exact pinning decision, generated identifier audit and separate restore proof. No automatic trust in scaffold output. | Tests of every upstream repository in use against its current released tag. |
 | **Unattended mobile builds were assumed, not proved.** Xcode availability isn't proof of headless signing/upload; a personal Keychain is an unsafe release boundary. | One-time owner onboarding plus concrete signed CI/TestFlight/internal-track acceptance, separate signing identity, restart/revocation drills. | Apple/Google accounts, current toolchain, signing materials, actual distribution receipts and provider review. |
 | **24/7 Claude session isn't a 24/7 service.** tmux/worktrees/LaunchAgent and YOLO flags do not create process recovery or security isolation. | Agent-host checklist demands durable watchdog, separate permissions, duplicate-writer prevention, restart trial and explicit `NOT ENFORCED` if absent. | Supervisor installation, secret-denial tests and host recovery behaviour. |
 | **v6.2 handled CI money but may make 'more quality checks' an unchecked financial expansion.** | Security scan cadence is costed, using lightweight PR checks and scheduled deterministic/feed scans. No quality gate is disabled to meet budget; outages block the affected release. | Billing collector, real provider caps, scanner licences, thresholds and emergency reserve. |

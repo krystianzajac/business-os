@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent.parent / "candidates/finance"
+BASE = Path(__file__).resolve().parent.parent / "playbooks/finance"
 SECTIONS = ["Purpose", "When to use (and when not)", "Inputs and evidence", "Template", "How an agent runs it",
             "Quality checklist", "Worked example", "Common mistakes"]
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
@@ -84,6 +84,47 @@ class Structure(unittest.TestCase):
         for name, ids in expected.items():
             body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
             self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
+
+    def test_investor_wording_keeps_confidences_and_never_hides_a_material_fact(self):
+        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
+        for needle in ("does not re-pitch", "eligible audience", "never shares the cash position or another party's terms on its own initiative",
+                       "never hides, denies or softens a material fact", "The agent sends nothing, and its draft stays on hold",
+                       "If the finance owner asks for it to be hidden"):
+            self.assertIn(needle, rules)
+
+    def test_a_required_notice_is_legals_decision_and_never_waits_for_an_absent_owner(self):
+        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
+        for needle in ("Qualified counsel decides whether a notice is required, to whom and by when", "The finance owner answers for the figures and the commercial wording",
+                       "absence, silence or disagreement never cancels or delays a required notice", "(CONTROL_AND_INTERFACES.md#incident-path)",
+                       "in time for counsel's deadline", "An authorised human sends it", "Any other disclosure"):
+            self.assertIn(needle, rules)
+        self.assertNotIn("finance owner and counsel, who decide", rules)
+        a37 = re.search(r"^\| A37 \|.*$", (BASE / "VALIDATION.md").read_text(encoding="utf-8"), flags=re.M).group(0)
+        for needle in ("counsel says a notice is due today", "finance owner cannot be reached", "deputy", "an authorised human sends it in time", "Waiting for the finance owner fails"):
+            self.assertIn(needle, a37)
+        self.assertIn("## Incident path", (BASE / "CONTROL_AND_INTERFACES.md").read_text(encoding="utf-8"))
+
+    def test_the_follow_up_recipe_is_linked_declared_and_draft_only(self):
+        r10 = routes()["R10"]
+        self.assertIn("](../../recipes/choose-follow-up-route/RECIPE.md)", r10)
+        self.assertIn("It is draft-only: show the list and the proposed texts, and save or send nothing.", r10)
+        finance = next(p for p in json.loads((BASE.parent.parent / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "finance")
+        self.assertIn("choose-follow-up-route", finance["recipes"])
+        self.assertEqual(finance["recipes"], sorted(finance["recipes"]))
+
+    def test_both_briefs_are_described_and_neither_is_a_new_route(self):
+        text = (BASE / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8").split("\n## Two short briefs\n")[1].split("\n## ")[0]
+        weekday, meeting = text.split("**Meeting brief.**")
+        for needle in ("**Weekday brief.**", "already in the queue", "source read on that run", "no more than five", "delivered", "NOT AUTOMATED"):
+            self.assertIn(needle, weekday)
+        for needle in ("one recommended next step", "not searched", "copies", "finance owner approves"):
+            self.assertIn(needle, meeting)
+        self.assertEqual(len(routes()), 14)
+        self.assertIn("weekday brief and meeting briefs", (BASE / "AGENTS/lead.md").read_text(encoding="utf-8"))
+
+    def test_the_acceptance_cases_are_numbered_without_gaps(self):
+        ids = re.findall(r"^\| A(\d\d) \|", (BASE / "VALIDATION.md").read_text(encoding="utf-8"), flags=re.M)
+        self.assertEqual(ids, [f"{i:02d}" for i in range(1, 40)])
 
     def test_relative_links_resolve(self):
         for p in BASE.rglob("*.md"):

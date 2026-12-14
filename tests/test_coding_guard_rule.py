@@ -1,4 +1,4 @@
-"""The Coding playbook's guard-refusal rule (v6.13.0) keeps a refusal a stop: a suspected false positive does not lift it,
+"""The Coding playbook's guard-refusal rule (v7.0.0) keeps a refusal a stop: a suspected false positive does not lift it,
 and a named retry is allowed only for a form-only refusal, with the resulting action checked by the same controls first.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -51,7 +51,7 @@ class NamedRetryOnlyForFormOnlyRefusal(unittest.TestCase):
         self.assertIn("If they cannot see what will run, or any refusal of the action's substance remains, the action stays stopped.", self.rule)
 
     def test_no_unqualified_compliance_wording(self) -> None:
-        # Round 1 said that following a named form "is compliance" without the check; that wording must not return.
+        # Following a named form is never called compliance without the check.
         self.assertNotIn("is compliance", self.rule)
         self.assertNotIn("The one allowed retry", self.rule)
 

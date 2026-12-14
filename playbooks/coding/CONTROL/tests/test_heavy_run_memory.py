@@ -1,4 +1,4 @@
-"""The heavy-job runner's free-memory floor (v6.13.0). Every job here is a harmless shell loop in a temporary store."""
+"""The heavy-job runner's free-memory floor (v7.0.0). Every job here is a harmless shell loop in a temporary store."""
 import importlib.util
 import unittest
 from pathlib import Path

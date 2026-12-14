@@ -52,15 +52,13 @@ These are *conditioned by product scope* and cannot be replaced by ticking a box
 
 ## Every agent starts from the playbook
 
-It covers every agent the team runs, reviewers and other vendors' agents too. Put these four lines in each agent's start-up instructions, with your own version and role page, and change no other word:
+It covers every agent the team runs, reviewers and other vendors' agents too. Each agent's start-up instructions cover these four points, in the team's own words:
 
-```text
-Start from START_HERE.md and AGENTS/lead.md in the Coding playbook v6.13.0.
-While work for you is open, never idle: wake at a short interval, within your spending limit.
-Where the work splits and your tool allows it, lead helpers; you stay answerable for the result.
-Take part in the team's retro every week, or at the rhythm the owner has set.
-```
+1. **Start from the playbook:** `START_HERE.md` and the agent's role page, in the version that the project adopted.
+2. **Never idle while work for you is open:** wake at a short interval, within the spending limit. A long poll is only for an empty queue.
+3. **Lead helpers** where the work splits and the tool allows it. The agent stays answerable for the result.
+4. **Take part in the team's retro** every week, or at the rhythm the owner has set.
 
-- [ ] Every agent's start-up instructions are on one list, and `CONTROL/scripts/check_startup.py` passes on all of them. It refuses a file with any of the four lines missing or reworded. Run it when an agent is added and whenever its instructions change.
+- [ ] Every agent's start-up instructions are on one list, and a person has checked the four points when the agent was added.
 
-Add no agent to the rota until it passes. A long poll is only for an empty queue. A reviewer may have helpers gather evidence; it reads the change and gives the verdict itself. Where a tool cannot do one of the four, the line stays and the next line says what does it instead, such as an outside timer that wakes the agent. The check reads instructions; whether the agent follows them shows in its work and at the retro.
+Where a tool cannot do one of the four, the instructions say what does it instead, such as an outside timer that wakes the agent. A reviewer may have helpers gather evidence; it reads the change and gives the verdict itself. Instructions do not prove behaviour: whether the agent follows them shows in its work and at the retro.

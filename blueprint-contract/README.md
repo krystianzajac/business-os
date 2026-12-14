@@ -1,4 +1,4 @@
-# Blueprints: the contract (v0alpha1)
+# Blueprints: the contract v0.1.0-rc.2 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -21,11 +21,11 @@ One of each, composed in this order. No other inheritance.
 | Layer | Kind | Who owns it | Public? | Holds |
 |---|---|---|---|---|
 | 1 | `Base` | Business OS | Yes | The worker image, pinned by SHA-256 digest, and the runtime adapters it provides, at exact versions |
-| 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, memory read and write scopes and retention, recurring obligations with a time zone |
+| 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, what the agent is told at the start, the AI model it was tested with, memory read and write scopes and retention, recurring obligations with a time zone |
 | 3 | `CompanyOverlay` | The business | **No** | Legal entity, jurisdiction, accountable people by reference, systems, a narrower allow list, credential references, budgets |
-| 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `shadow`, `read-only` or `live` |
+| 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `test`, `shadow`, `read-only` or `live` |
 
-The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention), any difference, longer or shorter, is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
+The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention, AI model), any difference is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
 
 ## What never goes in
 
@@ -39,6 +39,7 @@ Also never: transcripts, live memories, customer data, production databases, clo
 |---|---|
 | `schema/` | JSON Schemas (draft 2020-12): `common`, `base`, `blueprint`, `company-overlay`, `instance-binding` |
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
+| `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
 | `departments/` | [Draft Blueprints per department](departments/README.md), one file per agent, with a team sheet |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
@@ -53,11 +54,86 @@ A capability is `system.action`. Every action has a known effect, and any other 
 | draft | `draft` (kept inside the instance for a person to act on) |
 | write | `write`, `create`, `update`, `delete`, `send`, `publish`, `pay`, `transfer`, `sign` |
 
+| Mode | What it may do | Needs a mandate |
+|---|---|---|
+| `test` | Read and write the test connector only. Invented data, no credential | No |
+| `shadow` | Read and draft, with no effect outside. Memory writes go to a separate shadow scope | No |
+| `read-only` | Read and draft against real data, with no effect outside | Yes |
+| `live` | Also write, where every layer allows it | Yes |
+
 The effective `externalWrite` is true only if the Blueprint, the overlay (when it sets it) and the mode all allow it; `shadow` and `read-only` never do. Write capabilities are removed from the effective allow list whenever the effective flag is false, in every mode, so the two never disagree.
 
 Memory in `shadow` mode never touches live scopes: the effective `memory.write` is empty and the Blueprint's write scopes appear under `memory.shadowWrite`, meaning a separate shadow scope belonging to that instance only.
 
 `read-only` and `live` need a `mandateRef` (`mandate://...`). The tool checks that one is present and well formed. A mandate reference proves presence only: whether the mandate exists, what it covers, whether it is still valid and who approved it are verified at provisioning.
+
+### Test mode
+
+A write has to be tested before any real system is connected. `test` mode allows that, against the reserved system `test-connector`:
+
+**A real Blueprint runs here unchanged.** Give `render` the Blueprint, its overlay and a binding with `mode: test` and no `secretRefs`. It makes the swap itself:
+
+| In the real set | In the rendered test file |
+|---|---|
+| `ledger.read`, `documents.draft` | `test-connector.ledger.read`, `test-connector.documents.draft`, so the list for each system stays visible |
+| Every system and endpoint | One: `test-connector`, at `test://<company>/connector` |
+| Every credential | None |
+
+The binding still pins the real Blueprint's digest, so what was tested is what will run. The test connector must refuse any name not on the list, and answer for each system with invented data. The overlay's company name and references to people stay in the file, so use an invented overlay when the result will be shared.
+
+**A Blueprint made only for the test connector** also works, as in `examples/test-mode/`:
+
+- It allows `test-connector` capabilities alone, and runs only in `test` mode.
+- Its overlay names one system: `test-connector`, of that kind, with a `test://` endpoint. It holds no credential.
+
+In both cases:
+
+- No live memory scope is read or written. Memory writes go to the instance's shadow scope.
+
+`externalWrite` can be true in `test` mode, so a program that reads the rendered file must also look at the mode. The tool checks names, not the connector itself: whether the endpoint really is the test connector, and is cut off from real systems, is verified at provisioning.
+
+## Start text and AI model
+
+A list of permissions does not tell an agent what its job is. Two optional Blueprint fields do, and both reach the rendered file:
+
+```json
+"model": {"provider": "example-provider", "id": "example-model-1.2"},
+"startText": [
+  "You are the operator. You prepare; people decide and act.",
+  "Read in the playbook: CORE_RULES.md, then AGENTS/lead.md, then only the route your task needs.",
+  "Save one draft per task in documents. Finish with its ID.",
+  "The reviewer cannot open your drafts. A person puts the exact draft and its fingerprint in the reviewer's task."
+]
+```
+
+- **`startText`** is up to 40 lines, kept in order. Say what the job is, what to read first, where the result goes and how the next agent opens it. It grants no access, and the permissions win if the two disagree.
+- **`model`** is the model the Blueprint's tests were run with, by exact ID. A moving name such as `latest` is refused. A business may name another model in its overlay, but that is a conflict until it records a resolution for `model`, because the tests do not cover it. Where the Blueprint names none, the overlay may.
+- **Neither is required.** `validate` prints a `NOTE` for each one missing, and still passes.
+
+The tool checks the form only. Whether the files named exist, the text is right or the runtime really uses that model is checked at provisioning.
+
+## Who gets a draft
+
+An agent can only save a draft, and a draft wakes nobody. Two things must never go wrong: an urgent warning reaching an outsider or nobody at all, and a finding reaching the person it is about.
+
+**A named person, the carrier, reads every draft and passes it on,** except what the reviewer saved in the protected place described below. This covers urgent warnings, reviews and main drafts. The contract has no program for this step. The carrier has a named deputy.
+
+- **The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind of draft, and the people come from `accountable` in the overlay.
+- **Order:** urgent warnings first and at once, then the review and the main draft. A warning waits for nothing.
+- **A warning** has its source, what it says, what is not known and what to do now. It is never held, also when its item was stopped. The carrier reads it first and passes on only the safety facts. If it names somebody or hints at a matter about the business's own people, the carrier passes on only the danger and the first step. If its usual contact does not confirm it, it goes to that contact's deputy, and it stays open until somebody confirms.
+- **The business keeps a record** of what was passed on, to whom, when, and who confirmed it.
+
+### Not for cases about the business's own people
+
+A matter may be about what somebody in the business did, failed to do or hid, or could gain from. The agents do not handle it, and the business does, under its own policy. Being named in a record, a late task or an ordinary mistake is not enough to stop.
+
+- **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. Its final answer for that item gives only the item's ID and "Stopped: a matter for the independent person."
+- **Only the reviewer saves what it has,** in a protected place that only the independent person opens, every working day. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
+- **The carrier passes on that ID and sentence** to the independent person and nothing else, and holds the item until the business says how it goes on.
+- **Danger to a person:** the agent still saves a short urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops.
+- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." If there is also a danger to a person, the rule on danger above still applies. The business needs its own route for this.
+
+**Known limits.** No program here enforces any of this: nothing checks that an agent stopped, or that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits. The carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 
 ## What resolves where
 
@@ -82,6 +158,7 @@ From the repository root:
 ```sh
 python3 -I blueprint-contract/tools/blueprint.py validate blueprint-contract/examples
 python3 -I blueprint-contract/tools/blueprint.py render --check blueprint-contract/examples > effective.json
+python3 -I blueprint-contract/tools/blueprint.py validate blueprint-contract/examples/base.json blueprint-contract/examples/test-mode
 python3 -I -m unittest discover -s tests
 ```
 
@@ -107,3 +184,18 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Secret detection is a pattern check. Passing it is not proof that a document holds no secret.
 - No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model.
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
+
+## Changes
+
+### 0.1.0-rc.2, not released
+
+- Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it. A real Blueprint runs in it unchanged: `render` swaps its systems and drops its credentials.
+- Says who gets an agent's draft: a named person passes on every one, and the draft never decides. It changes no document and no rendered byte.
+- Adds two optional Blueprint fields, `startText` and `model`, an optional overlay `model`, and a resolution for `model`.
+- **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
+- The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding and the new fields, so the two cannot be confused.
+- **To go back,** remove any `test` binding, any Blueprint made only for the test connector with its overlay, and the new fields, then use rc.1. Nothing else changes.
+
+### 0.1.0-rc.1, not released
+
+- First candidate.

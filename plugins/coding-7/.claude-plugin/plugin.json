@@ -1,0 +1,12 @@
+{
+  "name": "coding-7",
+  "version": "7.0.0",
+  "description": "How a team of people and AI agents plans, builds, reviews and releases software. Opens the playbook's own pages when they are needed.",
+  "author": {
+    "name": "AI Business OS",
+    "url": "https://github.com/krystianzajac/business-os"
+  },
+  "homepage": "https://github.com/krystianzajac/business-os",
+  "repository": "https://github.com/krystianzajac/business-os",
+  "license": "CC-BY-SA-4.0 AND Apache-2.0"
+}

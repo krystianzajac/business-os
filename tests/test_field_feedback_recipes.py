@@ -49,8 +49,8 @@ class Contract(unittest.TestCase):
         packages = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]}
         index = (ROOT / "recipes" / "README.md").read_text(encoding="utf-8")
         for name in NEW + ("register-recurring-responsibility", "durable-memory-and-resume", "brief-and-scope"):
-            version = re.search(r"`%s`, v([\d.]+), candidate" % name, text(name)).group(1)
-            self.assertEqual(packages[name]["version"], version + "-candidate")
+            version = re.search(r"`%s`, v([\d.]+-rc\.\d+), candidate" % name, text(name)).group(1)
+            self.assertEqual(packages[name]["version"], version)
             self.assertEqual(index.count("(%s/RECIPE.md)" % name), 1)
 
     def test_every_relative_link_resolves(self):

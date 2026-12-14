@@ -1,8 +1,8 @@
-# Recipe: change a CMS draft through its API without losing a person's edits
+# Recipe: change a CMS draft through its API without losing a person's edits (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `edit-cms-draft-safely`, v0.1, candidate |
+| ID, revision, status | `edit-cms-draft-safely`, v0.1.0-rc.1, candidate |
 | Classification | write, external, irreversible, repeat, sources |
 | Classified by | missing |
 | Checked by | missing |
@@ -20,7 +20,7 @@ The draft has the change that was asked for and nothing else: no lost edits, no 
 
 ## When to use, and not
 
-From adopter feedback. For block-based content systems where a person may have the same draft open. Use when an agent changes a draft page or post through the API. Not for a live page, and never to publish.
+For block-based content systems where a person may have the same draft open. Use when an agent changes a draft page or post through the API. Not for a live page, and never to publish.
 
 ## Steps
 

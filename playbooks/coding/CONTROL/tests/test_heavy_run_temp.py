@@ -1,4 +1,4 @@
-"""v6.13.0: a job's temporary folder is in the system temporary area, outside the home folder.
+"""v7.0.0: a job's temporary folder is in the system temporary area, outside the home folder.
 
 test_heavy_run.py runs with the folder in the store, as in v6.12. Here the two are apart, as they are in real use, so
 everything that finds a run's folder again (a crash, a leftover, --accept, the ceiling) is tested across both places.

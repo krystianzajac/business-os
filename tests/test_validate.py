@@ -67,13 +67,13 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v6.13.0", "gtm v1.3.0", "design-kit v1.0", "core v0.1.2"):
+        for pkg in ("coding v7.0.0", "gtm v1.3.0", "design-kit v1.0", "core v0.1.2"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
         p = self.tmp / "playbooks/coding/CORE_RULES.md"
         p.write_bytes(p.read_bytes() + b" ")
-        self.assertRejected("coding v6.13.0: CORE_RULES.md does not match its manifest hash")
+        self.assertRejected("coding v7.0.0: CORE_RULES.md does not match its manifest hash")
 
     def test_missing_file_is_rejected(self):
         (self.tmp / "playbooks/gtm/CORE_RULES.md").unlink()
@@ -95,7 +95,7 @@ class ValidateControls(Fixture):
             for line in man.read_text().splitlines()
         ]
         man.write_text("\n".join(lines) + "\n")
-        self.assertRejected("coding v6.13.0: manifest MANIFEST.sha256 does not match its pinned SHA-256")
+        self.assertRejected("coding v7.0.0: manifest MANIFEST.sha256 does not match its pinned SHA-256")
 
     def test_unsafe_manifest_path_is_rejected(self):
         man = self.tmp / "design-kit/MANIFEST.sha256"
@@ -122,19 +122,19 @@ class ValidateControls(Fixture):
         inv_path.write_text(json.dumps(inv))
 
     def test_version_field_alone_disagreeing_with_archive_root_is_rejected(self):
-        self._edit_inventory("coding", version="6.14.0")
-        self.assertRejected("coding v6.14.0: archive_root 'Coding Playbook v6.13.0' does not end with v6.14.0")
+        self._edit_inventory("coding", version="7.1.0")
+        self.assertRejected("coding v7.1.0: archive_root 'Coding Playbook v7.0.0' does not end with v7.1.0")
 
     def test_version_bump_without_content_is_rejected(self):
         # Both inventory fields moved together, content unchanged: the pinned
-        # version file still names v6.13.0, so the bump is refused.
-        self._edit_inventory("coding", version="6.14.0", archive_root="Coding Playbook v6.14.0")
-        self.assertRejected("coding v6.14.0: first line of START_HERE.md does not name v6.14.0")
+        # version file still names v7.0.0, so the bump is refused.
+        self._edit_inventory("coding", version="7.1.0", archive_root="Coding Playbook v7.1.0")
+        self.assertRejected("coding v7.1.0: first line of START_HERE.md does not name v7.1.0")
 
     def test_version_prefix_does_not_match_longer_version(self):
-        # v6.1 must not be satisfied by a first line that says v6.13.0.
-        self._edit_inventory("coding", version="6.1", archive_root="Coding Playbook v6.1")
-        self.assertRejected("coding v6.1: first line of START_HERE.md does not name v6.1")
+        # v7.0 must not be satisfied by a first line that says v7.0.0.
+        self._edit_inventory("coding", version="7.0", archive_root="Coding Playbook v7.0")
+        self.assertRejected("coding v7.0: first line of START_HERE.md does not name v7.0")
 
     def test_version_file_cannot_be_repointed_from_inventory(self):
         # CONTROL/tests/test_v68_release_notes.py is pinned and its first line
@@ -276,20 +276,20 @@ class ScanControls(Fixture):
 
 
 class RecipeControls(unittest.TestCase):
-    GOOD = {"Classification": "external, repeat", "Classified by": "agent:author", "Checked by": "agent:other, for v0.3, 2026-11-30", "Record": "https://example.com/review", "Status": "checked"}
+    GOOD = {"Classification": "external, repeat", "Classified by": "agent:author", "Checked by": "agent:other, for v0.3.0-rc.1, 2026-11-30", "Record": "https://example.com/review", "Status": "checked"}
 
     def text(self, first=True, **change):
         rows = {**self.GOOD, **{k.replace("_", " "): v for k, v in change.items()}}
-        return "# R\n\n| Field | Value |\n|---|---|\n| ID, revision, status | `r`, v0.3, candidate |\n" + "".join(f"| {k} | {v} |\n" for k, v in rows.items() if v is not None) + "| Owner, approver | a; b |\n| Capabilities | `x.y` |\n| Policy pins | core |\n" + (f"\n{validate.FIRST_STEP}\n" if first else "") + "\n## Outcome\n\nx\n"
+        return "# R\n\n| Field | Value |\n|---|---|\n| ID, revision, status | `r`, v0.3.0-rc.1, candidate |\n" + "".join(f"| {k} | {v} |\n" for k, v in rows.items() if v is not None) + "| Owner, approver | a; b |\n| Capabilities | `x.y` |\n| Policy pins | core |\n" + (f"\n{validate.FIRST_STEP}\n" if first else "") + "\n## Outcome\n\nx\n"
 
     def test_checked_and_draft_only_both_have_an_honest_form(self):
         self.assertEqual(validate.check_recipe(self.text()), [])
-        self.assertEqual(validate.check_recipe(self.text(Classification="none", Checked_by="human:owner, for v0.3, 2026-11-30")), [])
-        self.assertEqual(validate.check_recipe(self.text(Classification="`money`", Checked_by="human:owner, for v0.3, 2026-11-30")), [])
+        self.assertEqual(validate.check_recipe(self.text(Classification="none", Checked_by="human:owner, for v0.3.0-rc.1, 2026-11-30")), [])
+        self.assertEqual(validate.check_recipe(self.text(Classification="`money`", Checked_by="human:owner, for v0.3.0-rc.1, 2026-11-30")), [])
         self.assertEqual(validate.check_recipe(self.text(**{k.replace(" ", "_"): "missing" for k in self.GOOD if k != "Status"}, Status="draft-only")), [])
 
     def test_each_gap_forces_draft_only(self):
-        for change in ({"Classification": "missing"}, {"Classification": "disputed (agent:x, why, 2026-11-30)"}, {"Classification": "external, disputed"}, {"Classification": "harmless"}, {"Classification": "none, external"}, {"Classified_by": "missing"}, {"Classified_by": "me"}, {"Checked_by": "missing"}, {"Checked_by": "agent:other"}, {"Checked_by": "agent:author, for v0.3, 2026-11-30"}, {"Checked_by": "agent:other, for v0.2, 2026-11-30"}, {"Checked_by": "agent:other, for v0.3, soon"}, {"Checked_by": "agent:other, for v0.3, 2099-01-01"}, {"Checked_by": "agent:other, for v0.3, 2026-99-99"}, {"Record": "missing"}, {"Record": "see the thread"}, {"Record": "https://"}):
+        for change in ({"Classification": "missing"}, {"Classification": "disputed (agent:x, why, 2026-11-30)"}, {"Classification": "external, disputed"}, {"Classification": "harmless"}, {"Classification": "none, external"}, {"Classified_by": "missing"}, {"Classified_by": "me"}, {"Checked_by": "missing"}, {"Checked_by": "agent:other"}, {"Checked_by": "agent:author, for v0.3.0-rc.1, 2026-11-30"}, {"Checked_by": "agent:other, for v0.2, 2026-11-30"}, {"Checked_by": "agent:other, for v0.3.0-rc.1, soon"}, {"Checked_by": "agent:other, for v0.3.0-rc.1, 2099-01-01"}, {"Checked_by": "agent:other, for v0.3.0-rc.1, 2026-99-99"}, {"Record": "missing"}, {"Record": "see the thread"}, {"Record": "https://"}):
             errs = validate.check_recipe(self.text(**change)); self.assertTrue(any("must be draft-only" in e for e in errs), change)
             self.assertEqual(validate.check_recipe(self.text(**{**change, "Status": "draft-only"})), [], change)
         for c in validate.PERSON_CHECKS:
@@ -314,9 +314,9 @@ class RecipeControls(unittest.TestCase):
 
     def test_check_date_is_no_later_than_today_utc(self):
         for n in (-400, -1, 0):
-            self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(n)}")), [], n)
+            self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(n)}")), [], n)
         for n in (1, 2, 400):
-            self.assertTrue(any("date" in e for e in validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(n)}"))), n)
+            self.assertTrue(any("date" in e for e in validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(n)}"))), n)
 
     def test_check_date_uses_utc_and_not_local_time(self):
         import os, time
@@ -324,16 +324,16 @@ class RecipeControls(unittest.TestCase):
         try:
             for zone in ("Etc/GMT+12", "Etc/GMT-14", "UTC"):
                 os.environ["TZ"] = zone; time.tzset()
-                self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(0)}")), [], zone)
-                self.assertNotEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3, {self.day(1)}")), [], zone)
+                self.assertEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(0)}")), [], zone)
+                self.assertNotEqual(validate.check_recipe(self.text(Checked_by=f"agent:other, for v0.3.0-rc.1, {self.day(1)}")), [], zone)
         finally:
             os.environ.pop("TZ", None) if keep is None else os.environ.__setitem__("TZ", keep); time.tzset()
 
     def test_exactly_one_well_formed_revision_row(self):
-        row = "| ID, revision, status | `r`, v0.3, candidate |\n"
+        row = "| ID, revision, status | `r`, v0.3.0-rc.1, candidate |\n"
         for status in ("checked", "draft-only"):
             t = self.text(Status=status)
-            for new in (row + row, row + row.replace("v0.3", "v0.2"), row + row.replace("ID, revision", "id,  revision"), "", row.replace("v0.3", "v3"), row.replace("v0.3", "0.3"), row.replace("v0.3", "v0.3, v0.4"), row.replace("`r`", ""), row.replace(", candidate", ""), row.replace("candidate", "released")):
+            for new in (row + row, row + row.replace("v0.3", "v0.2"), row + row.replace("ID, revision", "id,  revision"), "", row.replace("v0.3", "v3"), row.replace("v0.3", "0.3"), row.replace("v0.3", "v0.3, v0.4"), row.replace("`r`", ""), row.replace(", candidate", ""), row.replace("candidate", "released"), row.replace("v0.3.0-rc.1", "v0.3"), row.replace("-rc.1", "")):
                 self.assertNotEqual(validate.check_recipe(t.replace(row, new)), [], (status, new))
             self.assertEqual(validate.check_recipe(t.replace("candidate |", "candidate (draft, not approved); more |")), [])
 
@@ -358,7 +358,7 @@ class RecipeControls(unittest.TestCase):
         for status in ("draft-only", "checked"):
             good = self.text(Status=status); self.assertEqual(validate.check_recipe(good), [])
             lines = good.split("\n## ")[0].split("\n")
-            extras = [f.format(n, "checked") for n in self.NAMES for f in self.ROW_FORMS] + [f.format(n, "`r`, v0.2, candidate") for n in self.REVISIONS for f in self.ROW_FORMS] + list(self.LINES)
+            extras = [f.format(n, "checked") for n in self.NAMES for f in self.ROW_FORMS] + [f.format(n, "`r`, v0.2.0-rc.1, candidate") for n in self.REVISIONS for f in self.ROW_FORMS] + list(self.LINES)
             for at in (1, 3, 5, len(lines) - 5, len(lines) - 3, len(lines) - 1):  # after the title, in the table, at its end, around the first step
                 for extra in extras:
                     t = "\n".join(lines[:at] + [extra] + lines[at:]) + "\n## " + good.split("\n## ", 1)[1]
@@ -412,7 +412,7 @@ class RecipeControls(unittest.TestCase):
                 self.assertNotEqual(validate.check_recipe(self.text(Status=status) + f"\n{t}\n"), [], t)
 
     def test_one_name_is_one_identity(self):
-        self.assertTrue(any("same" in e for e in validate.check_recipe(self.text(Classified_by="agent:p", Checked_by="human:p, for v0.3, 2026-11-30"))))
+        self.assertTrue(any("same" in e for e in validate.check_recipe(self.text(Classified_by="agent:p", Checked_by="human:p, for v0.3.0-rc.1, 2026-11-30"))))
 
     def test_record_is_not_the_recipe_itself(self):
         for link in ("https://example.com/x/recipes/r/RECIPE.md", "https://example.com/blob/main/recipes/r/RECIPE.md#x", "https://example.com/recipes/r/"):
@@ -496,7 +496,7 @@ class RecipeCheckIsOn(Fixture):
         f = self.tmp / "packages.json"; good = f.read_text(encoding="utf-8")
         self.assertEqual(self.validate()[0], 0)
         for p in (p for p in json.loads(good)["packages"] if (self.tmp / p["path"] / "RECIPE.md").is_file()):
-            for version in ("9.9-candidate", p["version"].replace("-candidate", ""), ""):
+            for version in ("9.9.9-rc.1", p["version"].split("-rc.")[0], p["version"].rsplit(".0-rc.", 1)[0] + "-candidate", ""):
                 d = json.loads(good); next(x for x in d["packages"] if x["id"] == p["id"])["version"] = version
                 f.write_text(json.dumps(d), encoding="utf-8"); self.assertRejected(f"package {p['id']}")
 
@@ -579,6 +579,12 @@ class RecipeCheckIsOn(Fixture):
 
 
 class PackageControls(Fixture):
+    def setUp(self):
+        super().setUp()
+        # The copy is not a git checkout; SourceControls proves the source check on a real one.
+        patcher = mock.patch.object(package_release, "check_source", return_value=[])
+        patcher.start(); self.addCleanup(patcher.stop)
+
     def package(self, pkg, *extra):
         out = self.tmp / "out"
         if not any(a.startswith("--commit") for a in extra):
@@ -588,7 +594,7 @@ class PackageControls(Fixture):
     def test_each_package_builds_and_is_deterministic(self):
         apache = "LICENSES/Apache-2.0.txt"
         for pkg, root_name, zip_name, count, tag, software in (
-            ("coding", "Coding Playbook v6.13.0", "Coding-Playbook-v6.13.0.zip", 115, "coding-v6.13.0", True),
+            ("coding", "Coding Playbook v7.0.0", "Coding-Playbook-v7.0.0.zip", 114, "coding-v7.0.0", True),
             ("gtm", "Universal_GTM_Playbook_v1.3.0", "Universal-GTM-Playbook-v1.3.0.zip", 77, "gtm-v1.3.0", True),
             ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):
@@ -600,7 +606,9 @@ class PackageControls(Fixture):
                 first = hashlib.sha256(zpath.read_bytes()).hexdigest()
                 with zipfile.ZipFile(zpath) as zf:
                     added = ["LICENSE", "LICENSING.md", "SOURCE.txt"] + ([apache] if software else [])
-                    self.assertEqual(len(zf.namelist()), count + len(added))
+                    recipes = [n for n in zf.namelist() if n.startswith(root_name + "/recipes/")]
+                    self.assertEqual(bool(recipes), pkg == "coding")       # test_department_packages.py checks what they hold
+                    self.assertEqual(len(zf.namelist()) - len(recipes), count + len(added))
                     self.assertTrue(all(n.startswith(root_name + "/") for n in zf.namelist()))
                     for rel in ("LICENSE", "LICENSING.md", apache):
                         if rel in added:
@@ -704,8 +712,66 @@ class PackageControls(Fixture):
         (code, out), _ = self.package("design-kit")
         self.assertEqual(code, 0, out)
 
+    def test_old_and_new_tag_forms_both_match_the_pin(self):
+        # core/VERSIONING.md: design-kit-v1.0 and design-kit-v1.0.0 name the same release; a different version still fails.
+        for v in ("1.0", "1.0.0"):
+            (code, out), _ = self.package("design-kit", "--expect-version", v)
+            self.assertEqual(code, 0, (v, out))
+        for v in ("1.0.1", "1.00", "1.0.0-rc.1"):
+            (code, out), _ = self.package("design-kit", "--expect-version", v)
+            self.assertEqual(code, 1, (v, out))
+
+    def test_a_failed_build_leaves_no_zip_or_checksum_behind(self):
+        # B32: a ZIP that fails its own re-check, and a .sha256 from an earlier run, are both removed.
+        (code, out), outdir = self.package("gtm")
+        self.assertEqual(code, 0, out)
+        z = outdir / "Universal-GTM-Playbook-v1.3.0.zip"; s = outdir / "Universal-GTM-Playbook-v1.3.0.zip.sha256"
+        self.assertTrue(z.exists() and s.exists())
+        with mock.patch.object(package_release, "verify_zip", return_value=["simulated failure"]):
+            (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(z.exists(), out); self.assertFalse(s.exists(), out)
+        # An earlier failure (here a tampered tree) also leaves no stale output of the same asset.
+        self.assertEqual(self.package("gtm")[0][0], 0)
+        p = self.tmp / "playbooks/gtm/START_HERE.md"; p.write_bytes(p.read_bytes() + b" ")
+        (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(z.exists(), out); self.assertFalse(s.exists(), out)
+
+    def test_a_record_for_another_version_never_reaches_the_zip(self):
+        # Codex review 2026-12-09, item 7: build the real package with a stale record listed in its manifest
+        # (pin and count updated, as a maintainer would) and inspect the outcome, not the source.
+        cases = (("REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
+                 ("EVIDENCE.md", "# Acceptance evidence for v0.9.0\n"),
+                 ("notes/WHOLE_SYSTEM_REVIEW.md", "# Review of v1.3.0\n\nReviewed: coding 1.3.0\n\nBased on v1.1.\n"))
+        for rel, body in cases:
+            with self.subTest(rel=rel):
+                base = self.tmp / "playbooks/gtm"; f = base / rel; f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(body, encoding="utf-8")
+                man = base / "SHA256SUMS.txt"; keep_man = man.read_text(encoding="utf-8")
+                rows = sorted(keep_man.splitlines() + [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {rel}"], key=lambda l: l.split("  ", 1)[1])
+                man.write_text("\n".join(rows) + "\n", encoding="utf-8")
+                inv = self.tmp / "releases.json"; keep_inv = inv.read_text(encoding="utf-8"); data = json.loads(keep_inv)
+                pkg = next(p for p in data["packages"] if p["id"] == "gtm")
+                pkg["manifest_sha256"] = hashlib.sha256(man.read_bytes()).hexdigest(); pkg["file_count"] += 1
+                inv.write_text(json.dumps(data), encoding="utf-8")
+                self.assertEqual(validate.check_package(self.tmp, pkg), [])  # the package itself is consistent
+                (code, out), outdir = self.package("gtm")
+                self.assertEqual(code, 1, out)
+                self.assertIn(rel, out)
+                self.assertFalse((outdir / "Universal-GTM-Playbook-v1.3.0.zip").exists(), out)
+                f.unlink(); man.write_text(keep_man, encoding="utf-8"); inv.write_text(keep_inv, encoding="utf-8")
+        (code, out), _ = self.package("gtm")
+        self.assertEqual(code, 0, out)
+
+    def test_the_docstring_does_not_promise_identical_bytes_across_zlib_builds(self):
+        # B31: the bytes are the same for the same commit, Python and zlib; the manifest proves content.
+        doc = package_release.__doc__
+        self.assertIn("zlib", doc)
+        self.assertNotIn("always yields the same bytes", doc)
+
     def test_unknown_package_is_rejected(self):
-        (code, out), _ = self.package("finance")
+        (code, out), _ = self.package("no-such-package")
         self.assertEqual(code, 2, out)
 
     def test_tampered_tree_is_not_packaged(self):
@@ -736,6 +802,8 @@ class VerifyZipControls(Fixture):
 
     def setUp(self):
         super().setUp()
+        patcher = mock.patch.object(package_release, "check_source", return_value=[])
+        patcher.start(); self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
         code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
         self.assertEqual(code, 0, out)
@@ -792,6 +860,59 @@ class VerifyZipControls(Fixture):
 
         errs = self.rebuild(edit=edit)
         self.assertTrue(any("packed manifest does not match" in e for e in errs), errs)
+
+
+class SourceControls(unittest.TestCase):
+    """B30: the archive is built only from a clean checkout whose HEAD is the --commit it names."""
+
+    ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.tmp), *args], check=True, capture_output=True, text=True, env={**os.environ, **self.ENV}).stdout.strip()
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="pb-source-"))
+        for name in ("releases.json", "packages.json", "design-kit", "LICENSE", "LICENSING.md", "LICENSES"):
+            src = ROOT / name
+            shutil.copytree(src, self.tmp / name) if src.is_dir() else shutil.copy2(src, self.tmp / name)
+        (self.tmp / "README.md").write_text("x\n")
+        self.git("init", "-q"); self.git("add", "-A"); self.git("commit", "-q", "-m", "c")
+        self.head = self.git("rev-parse", "HEAD")
+        self.patch = mock.patch.dict(os.environ, self.ENV); self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop(); shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def build(self, commit=None):
+        return run(package_release.main, ["design-kit", "--root", str(self.tmp), "--out", str(Path(tempfile.mkdtemp(dir=self.tmp.parent))), "--commit", commit or self.head])
+
+    def test_a_clean_checkout_at_the_commit_builds(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        (self.tmp / "README.md").write_text("changed outside the package\n")
+        self.assertEqual(self.build()[0], 0)
+
+    def test_another_commit_is_refused(self):
+        code, out = self.build("f" * 40)
+        self.assertEqual(code, 1, out)
+        self.assertIn("is not the checked-out HEAD", out)
+
+    def test_changes_in_the_package_or_licence_files_are_refused(self):
+        for rel, mode in (("design-kit/README.md", "edit"), ("design-kit/EXTRA.md", "new"), ("LICENSE", "edit"), ("LICENSES/Apache-2.0.txt", "edit"), ("releases.json", "edit"), ("packages.json", "edit")):
+            with self.subTest(rel=rel):
+                p = self.tmp / rel; keep = p.read_bytes() if p.exists() else None
+                p.write_bytes((keep or b"") + b"\n")
+                code, out = self.build()
+                self.assertEqual(code, 1, out)
+                self.assertIn("uncommitted or untracked changes", out)
+                p.write_bytes(keep) if keep is not None else p.unlink()
+
+    def test_no_git_checkout_is_refused(self):
+        shutil.rmtree(self.tmp / ".git")
+        code, out = self.build()
+        self.assertEqual(code, 2, out)
+        self.assertIn("cannot confirm the source", out)
 
 
 def validate_inventory(root):

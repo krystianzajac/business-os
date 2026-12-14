@@ -1,8 +1,8 @@
-# Recipe: make sharp, word-exact graphics from HTML and check them as rendered
+# Recipe: make sharp, word-exact graphics from HTML and check them as rendered (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `render-brand-graphics-from-html`, v0.1, candidate |
+| ID, revision, status | `render-brand-graphics-from-html`, v0.1.0-rc.1, candidate |
 | Classification | write, external, repeat, sources |
 | Classified by | missing |
 | Checked by | missing |
@@ -20,7 +20,7 @@ Share images, banners, diagrams, report figures and carousel pages made from rea
 
 ## When to use, and not
 
-From adopter feedback. Any headless browser will do. Use where every word must be exact. Not for photographs. Where a generated picture or video must show readable text, leave that surface blank, make the text here and place it on top.
+Any headless browser will do. Use where every word must be exact. Not for photographs. Where a generated picture or video must show readable text, leave that surface blank, make the text here and place it on top.
 
 ## Steps
 

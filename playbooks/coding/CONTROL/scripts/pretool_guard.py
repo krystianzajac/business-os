@@ -6,9 +6,20 @@ This is NOT credential isolation, a shell parser or tamper-proof control.
 Tools, paths and shell indirection can bypass string matching; agents sharing
 an OS identity could also change the hook. Use isolated user/container and
 independently protected CI for actual security boundaries.
+
+Shell commands are read as text, never run. Still missed, among others: a
+script or another program that does the same (find -delete, python, an alias,
+also one set with git -c alias.x=...);
+a path, a flag or a command held in a variable; `..` and other relative paths;
+a command inside "$(...)" or encoded text; remote branches deleted or mirrored;
+and a new form of a command in text that cannot be parsed.
+
+Connector (MCP) tools: `--connectors FILE` names the project's list of allowed
+tools. Without a readable list, every connector call that arrives is denied.
 """
 import json
 import re
+import shlex
 import sys
 
 # Narrow signals with a low false-positive rate; NOT comprehensive.
@@ -25,6 +36,113 @@ DANGEROUS_COMMANDS = (
     re.compile(r"\b(?:op\s+(?:read|item|get)|security\s+find-(?:generic|internet)-password)\b", re.I),
 )
 
+# Options that take the next word as their value, so that the subcommand after them is found.
+VALUED = {
+    "git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source"},
+    "op": {"--account", "--config", "--encoding", "--format", "--session"},
+    "security": {"-p"},
+}
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
+RG_RUNS = ("--pre", "--hostname-bin")               # options of rg that run a program
+MAY_RUN_TEXT = re.compile(r"[|<>`]|\$\(")           # a pipe, a file or a substitution can turn quoted text into a command
+
+
+def simple_commands(text):
+    """The words of each simple command. Raises ValueError when the quotes do not close."""
+    lexer = shlex.shlex(text.replace("\\\n", ""), posix=True, punctuation_chars=";&|()<>`\n")
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t\r", True, ""
+    found = [[]]
+    for word in lexer:
+        if word and not word.strip(";&|()<>`\n"):
+            found.append([])
+        else:
+            found[-1].append(word)
+    return [words for words in found if words]
+
+
+def stops(program, args):
+    if program == "rm":
+        flags = args[:args.index("--")] if "--" in args else args
+        risky = any(re.fullmatch(r"-[a-z]*[rf][a-z]*", a, re.I) or len(a) > 2 and ("--recursive".startswith(a) or "--force".startswith(a)) for a in flags)
+        return risky and any(a.startswith(("/", "~")) for a in args)
+    if program not in VALUED:
+        return False
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in VALUED[program] else 1
+    sub, rest = "".join(args[i:i + 1]), args[i + 1:]
+    if program == "op":
+        return sub in ("read", "item", "get")
+    if program == "security":
+        return sub in ("find-generic-password", "find-internet-password")
+    return (sub == "reset" and any(a in ("--hard", "--har", "--ha") for a in rest)
+            or sub == "push" and any(a.startswith(("--force", "+")) or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a) for a in rest))
+
+
+def dangerous_command(text):
+    """The patterns above, plus the same commands in other forms. Only a search or a commit message may name one."""
+    try:
+        commands = simple_commands(text)
+    except ValueError:
+        commands = []
+    if not MAY_RUN_TEXT.search(text):
+        rest = [w for w in commands if w[0] != "grep" and w[:2] != ["git", "commit"]
+                and (w[0] != "rg" or any(a.startswith(RG_RUNS) for a in w))]
+        if len(rest) < len(commands):
+            commands, text = rest, " ; ".join(" ".join(w) for w in rest)
+    if any(pattern.search(text) for pattern in DANGEROUS_COMMANDS):
+        return True
+    for words in commands:
+        names = [w.rsplit("/", 1)[-1].lower() for w in words]
+        if any(stops(name, words[i + 1:]) for i, name in enumerate(names)):     # anywhere: after sudo, env, A=1, then, xargs
+            return True
+        runs_text = SHELLS & set(names) or any(w.startswith(RG_RUNS) for w in words)
+        if runs_text and any(dangerous_command(re.sub(r"^--[a-z-]+=", "", w)) for w in words if " " in w):
+            return True
+    return False
+
+
+CONNECTOR_TOOL = re.compile(r"mcp__[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+")   # a full name: no wildcard
+# Read as written: removing comments first would also remove what follows a quoted '--'. A comment may stand where a space may.
+GAP = r"(?:\s|/\*(?:[^*]|\*(?!/))*\*/|--[^\n]*\n)"
+COLUMN = r"""(?:[\w.$]|"[^"]*"|`[^`]*`|\[[^\]]*\]|\([^()]*\))+"""
+SQL_CHANGE = re.compile((
+    r"\b(?:insert_+into|delete_+from|merge_+into|truncate_+table|update\b[^;]{1,300}?\bset_*COLUMN_*=|"
+    r"(?:create|alter|drop)_+(?:or_+replace_+)?(?:table|schema|database|view|index|function|role|user|policy|trigger|extension)\b|"
+    r"(?:grant|revoke)_+(?:all|select|insert|update|delete|truncate|references|trigger|usage|execute|create|connect)\b[^;]{0,300}?\bon\b)"
+).replace("_", GAP).replace("COLUMN", COLUMN), re.I)
+
+
+def allowed_connectors(path):
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    names = data.get("allowed") if isinstance(data, dict) else None
+    if not isinstance(names, list) or not all(isinstance(n, str) and CONNECTOR_TOOL.fullmatch(n) for n in names):
+        raise ValueError("'allowed' must be a list of full connector tool names")
+    return names
+
+
+def texts(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list)):
+        for item in value.values() if isinstance(value, dict) else value:
+            yield from texts(item)
+
+
+def decide_connector(tool, arg, path):
+    if path is None:
+        return f"refusing connector tool {tool}: no list of allowed connector tools is set"
+    try:
+        names = allowed_connectors(path)
+    except (OSError, ValueError) as exc:
+        return f"refusing connector tool {tool}: cannot use the list of allowed connector tools ({exc})"
+    if tool not in names:
+        return f"refusing connector tool {tool}: it is not on this project's list of allowed connector tools"
+    if any(SQL_CHANGE.search(text) for text in texts(arg)):
+        return f"refusing an obvious database change through connector tool {tool}"
+    return None
+
 
 def contains_private_path(value):
     # Public template examples are intentionally readable during normal setup.
@@ -32,7 +150,7 @@ def contains_private_path(value):
     return bool(PRIVATE_PATH.search(value))
 
 
-def decide(event):
+def decide(event, connectors=None):
     # Malformed known-tool events must not silently fall through as "allowed".
     if not isinstance(event, dict):
         raise ValueError("hook event must be a JSON object")
@@ -40,6 +158,8 @@ def decide(event):
     arg = event.get("tool_input")
     if not isinstance(tool, str) or not tool or not isinstance(arg, dict):
         raise ValueError("tool_name and object tool_input are required")
+    if tool.startswith("mcp__"):
+        return decide_connector(tool, arg, connectors)
     if tool in ("Read", "Write", "Edit", "MultiEdit"):
         value = arg.get("file_path")
         if not isinstance(value, str) or not value:
@@ -58,15 +178,18 @@ def decide(event):
             raise ValueError("Bash event missing command")
         if contains_private_path(cmd):
             return "refusing obvious credential access in shell command"
-        if any(pattern.search(cmd) for pattern in DANGEROUS_COMMANDS):
+        if dangerous_command(cmd):
             return "refusing obvious destructive/privileged shell action"
     return None
 
 
 def main():
     try:
+        args = sys.argv[1:]
+        if args and (len(args) != 2 or args[0] != "--connectors"):
+            raise ValueError("the only option is --connectors FILE")
         event = json.load(sys.stdin)
-        reason = decide(event)
+        reason = decide(event, args[1] if args else None)
     except Exception as exc:
         print(f"pretool_guard could not parse event: {exc}", file=sys.stderr)
         return 2

@@ -3,15 +3,15 @@
 | Field | Value |
 |---|---|
 | Status | Draft. Both files pass the contract's validator. Nothing is deployed. Both agents have been rehearsed with invented data (field test 1); no test below counts as passed. |
-| Playbook | [Quality management](../../../candidates/quality-management/START_HERE.md), a candidate, at the revision named in each Blueprint |
+| Playbook | [Quality management](../../../playbooks/quality-management/START_HERE.md). Each Blueprint names the candidate revision it was reviewed against, not release 1.0.0. |
 | Files | [quality-operator](quality-operator.blueprint.json), [quality-reviewer](quality-reviewer.blueprint.json) |
 
 ## Two agents, and people who act
 
 | Who | Does | Never does |
 |---|---|---|
-| **Operator** (agent) | Combines the playbook's [Lead](../../../candidates/quality-management/AGENTS/lead.md) and [QMS steward](../../../candidates/quality-management/AGENTS/qms-steward.md): watches signals and expiries, drafts records, hold requests, audit plans and packs | Places, narrows or lifts a hold; decides what happens to a product; grades a finding; approves or closes anything |
-| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../candidates/quality-management/AGENTS/devils-advocate.md) and [verifier](../../../candidates/quality-management/AGENTS/verifier-auditor.md): challenges a plan, or checks a result from original records | Prepares, fixes, approves or acts; does both jobs on the same item |
+| **Operator** (agent) | Combines the playbook's [Lead](../../../playbooks/quality-management/AGENTS/lead.md) and [QMS steward](../../../playbooks/quality-management/AGENTS/qms-steward.md): watches signals and expiries, drafts records, hold requests, audit plans and packs | Places, narrows or lifts a hold; decides what happens to a product; grades a finding; approves or closes anything |
+| **Reviewer** (agent) | Combines the [Devil's Advocate](../../../playbooks/quality-management/AGENTS/devils-advocate.md) and [verifier](../../../playbooks/quality-management/AGENTS/verifier-auditor.md): challenges a plan, or checks a result from original records | Prepares, fixes, approves or acts; does both jobs on the same item |
 | **Quality owner and deputy** (qualified people) | Place and lift holds, decide what happens to a product, accept leftover risk, close corrective actions | Approve their own work |
 | **Operations** (people) | Move, separate, ship or stop stock | Release something that is on hold |
 | **Auditor** (an independent person) | Runs the audit and sets every grade | Audits their own work |

@@ -1,8 +1,8 @@
-# Recipe: choose the route for a follow-up, and leave drafts where the person can see them
+# Recipe: choose the route for a follow-up, and leave drafts where the person can see them (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `choose-follow-up-route`, v0.1, candidate |
+| ID, revision, status | `choose-follow-up-route`, v0.1.0-rc.1, candidate |
 | Classification | write, external, sensitive, irreversible, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |
@@ -20,7 +20,7 @@ Each party gets exactly one route, with dated evidence: do not chase, the person
 
 ## When to use, and not
 
-From adopter feedback. For investors, customers, suppliers or anyone else a person has been in touch with. Use before drafting any batch of follow-ups, and for a single one if the last contact is not clearly recent. Not to decide who belongs in the pipeline, and not for cold outreach.
+For investors, customers, suppliers or anyone else a person has been in touch with. Use before drafting any batch of follow-ups, and for a single one if the last contact is not clearly recent. Not to decide who belongs in the pipeline, and not for cold outreach.
 
 ## Steps
 
@@ -88,4 +88,4 @@ On invented data: the person wrote last, 14 months ago, stage open: fresh messag
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked: each half comes from one correction in live use. That a reply to the latest message is what makes a draft visible worked once; other causes were not ruled out.
+SPECIFIED. Reported, unchecked, and from very little use. That a reply to the latest message is what makes a draft visible is not proven; other causes were not ruled out.

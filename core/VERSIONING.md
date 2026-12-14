@@ -16,7 +16,7 @@ Raising a part resets the parts to its right to 0. When in doubt between two lev
 
 ## Candidates
 
-A candidate is written **X.Y.Z-rc.N**: the version it is proposed to become, then `-rc.` and a number that rises with each candidate of that version (`1.0.0-rc.1`, `1.0.0-rc.2`). A candidate never takes the released number until the founder releases it. Work published before release with an older numbering is recorded as pre-release history, never renumbered in place.
+A candidate is written **X.Y.Z-rc.N**: the version it is proposed to become, then `-rc.` and a number that rises with each candidate of that version (`1.0.0-rc.1`, `1.0.0-rc.2`). A candidate never takes the released number until it is released under the approval rule in GOVERNANCE.md, "Change control". Work published before release with an older numbering is recorded as pre-release history, never renumbered in place.
 
 ## Where the version appears
 

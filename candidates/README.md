@@ -15,7 +15,7 @@ Each folder carries its own `NOTICE.md` (credit line, source and licences) and t
 
 To try the package before any release, run `python3 -I scripts/package_release.py <id> --commit <full commit> --dry-run`. It builds the ZIP and its checksum from a candidate that has a manifest. The ZIP says it is not released; do not publish it.
 
-Each candidate is versioned `X.Y.Z-rc.N` ([`core/VERSIONING.md`](../core/VERSIONING.md)): the version it is proposed to become, never the released number until the founder releases it.
+Each candidate is versioned `X.Y.Z-rc.N` ([`core/VERSIONING.md`](../core/VERSIONING.md)): the version it is proposed to become, never the released number until it is released under the approval rule in GOVERNANCE.md, "Change control".
 
 1. Its content is complete and checked in CI, and anything it depends on is published.
 2. A pull request moves it into its released folder (for an addition, into the released playbook), bumps the version, replaces the candidate wording in `START_HERE.md` and `NOTICE.md` with text that will be true once the release is published (name the tag, and never write "not yet published" or "release prepared"), and adds the change log entry, the manifest (listing `NOTICE.md`), the `releases.json` and `packages.json` pins and the compatibility matrix row. It also updates links to the old folder and the path of its own checks in the `validate` workflow. `scripts/package_release.py` must build its ZIP and re-check the manifest inside it, with no line that starts "NOTE a tag build would refuse this".

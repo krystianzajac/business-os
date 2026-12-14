@@ -276,6 +276,18 @@
       ]
     },
     {
+      "id": "book-a-meeting",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/book-a-meeting",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "brief-and-scope",
       "type": "recipe",
       "version": "0.2.0-rc.1",
@@ -416,7 +428,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "eed327316c76c8950b05c43fc8439276045d0d010b089b13b83381550dc2e72c",
+      "manifest_sha256": "3208c8938cb78f5d1e20bdac12c36a97f41896e5ce2b210905ebb8f7421ffcf2",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -426,6 +438,7 @@
         "available_to_installers": false
       },
       "recipes": [
+        "book-a-meeting",
         "brief-and-scope",
         "durable-memory-and-resume",
         "public-review-monitoring-and-reply",
@@ -442,7 +455,7 @@
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "01a2c5d399b48c23d246e8385fca0c06809fe8add38bd4781e7437a669c5efd9",
+      "manifest_sha256": "1951918ae0fd83b68e921931472e962cc696b71a3cb31af63a8a95785c1f0558",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -453,6 +466,7 @@
       },
       "recipes": [
         "ai-opportunity-review",
+        "book-a-meeting",
         "brief-and-scope",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",

@@ -8,6 +8,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 
 | Recipe | Routes that use it | What this playbook adds or limits |
 |---|---|---|
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | R5 | Every onboarding invite an agent sends or saves. Draft only: prepare and show |
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | None. An optional reference that no route needs | It adds no gate, step or requirement to this playbook and grants no authority. A draft recipe: prepare and show |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | None. Used when an agent must stop, hand over and carry on, with the recovery steps in [DEPLOYMENT.md](DEPLOYMENT.md) | Memory is a hint, never authority. A draft recipe: prepare and show |
 | [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | R8 | Nothing. A draft recipe: prepare and show |

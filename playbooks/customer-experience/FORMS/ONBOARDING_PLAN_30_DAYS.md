@@ -92,6 +92,8 @@ All onboarding contacts are service messages: purpose-specific, no upsell. They 
 
 **What the agent may do alone.** Draft and maintain the plan, track milestones, schedule and send approved onboarding service messages under standing R5 authority within the contact policy, raise risk to the case owner, book follow-ups in the board.
 
+Before it sends or saves any invite it follows the draft recipe [book-a-meeting](../../../recipes/book-a-meeting/RECIPE.md): a place or video link in every invite, the right people and time zones, and a read-back.
+
 **What the agent may not do alone.** Accept a handover with missing promises; make new promises about features, dates or results; offer discounts, extended trials or credits (remedy decisions are in [REMEDY_DECISION_TABLE.md](REMEDY_DECISION_TABLE.md)); send commercial or expansion messages; change installation or integration work owned by another work-package owner; read usage data beyond the approved purpose; close a plan without customer confirmation or a documented exception. The case owner approves the plan for full-depth accounts; the CX owner approves the onboarding contact templates.
 
 ## Quality checklist

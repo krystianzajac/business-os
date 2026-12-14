@@ -79,6 +79,7 @@ A recipe is a step-by-step procedure, usually for one department, that other pla
 
 | Recipe | Use it when | Version and status | In the ZIP | Use it for |
 |---|---|---|---|---|
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | An agent books, moves or sends a calendar invite | v0.1.0-rc.1, candidate | `recipes/book-a-meeting/RECIPE.md` | Draft only: prepare and show |
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft only: prepare and show |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft only: prepare and show |
 | [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | Customers review or mention the business in public | v0.1.0-rc.1, candidate | `recipes/public-review-monitoring-and-reply/RECIPE.md` | Draft only: prepare and show |

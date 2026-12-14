@@ -82,6 +82,7 @@ A recipe is a step-by-step procedure, usually for one department, that other pla
 | Recipe | Use it when | Version and status | In the ZIP | Use it for |
 |---|---|---|---|---|
 | [ai-opportunity-review](../../recipes/ai-opportunity-review/RECIPE.md) | You look for places where AI could help a function, or someone proposes a new AI tool | v0.1.0-rc.1, candidate | `recipes/ai-opportunity-review/RECIPE.md` | Draft only: prepare and show |
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | An agent books, moves or sends a calendar invite | v0.1.0-rc.1, candidate | `recipes/book-a-meeting/RECIPE.md` | Draft only: prepare and show |
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft only: prepare and show |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft only: prepare and show |
 | [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | You set up how a function measures itself, and at each review | v0.1.0-rc.1, candidate | `recipes/kpi-dashboard-and-review/RECIPE.md` | Draft only: prepare and show |

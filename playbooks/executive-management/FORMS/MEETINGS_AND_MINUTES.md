@@ -12,6 +12,8 @@ Use it for every meeting with a decision, for board minutes, and for a sharehold
 
 Do not use it for one-to-ones or personal matters (People), or to replace a short message.
 
+Before it sends or saves any invite it follows the draft recipe [book-a-meeting](../../../recipes/book-a-meeting/RECIPE.md): a place or video link in every invite, the right people and time zones, and a read-back.
+
 ## Inputs and evidence
 
 | Input | Source |

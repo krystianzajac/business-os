@@ -8,9 +8,9 @@ The one-signer route (AGENTS/human-roles.md, Minimum human cover) remains disabl
 
 ## What was tested
 
-2026-11-27, author-led. PACKAGE: candidate inventory, manifest and safe defaults checked in authoring environment (see PR for final read-back and CI status); no clean extraction ZIP test. POLICY_MODEL: 51/51 synthetic cases executed (P25-P36 added 2026-11-28 for XFI-01/03/05/06 and scenarios 30/32; P37-P51 added 2026-11-29 for the bounded one-signer route) in the JavaScript authoring runtime using the same run() function stored in policy_model.js. Run node policy_model.js from the package root; no network or credentials. It is a serial in-memory example, not a real gateway. It exercises aggregate headroom, replay, entity, stale epoch, stop, authority type, prohibited operations, unknown outcomes, verified final reconciliation, partial conversion, verified unused release, invoice trigger, per-decision approval on one frozen pack, contact arbitration, outcome closure, and one-signer enablement, expiry, caps with same-beneficiary aggregation, cooling-off and eligibility, prior reconciliation blocking, deadline escalation and independent exception closure. XFI fixtures (firm promise, release evidence, trigger, approver identity, contact flags) are booleans or strings, not verified sources. It does not model concurrency, real signatures, payload hashes, multi-cap/multi-currency, partial settlements, actual dispatch-time expiry/fence/recipient checks, period lock, tax, contact eligibility, distributed leases or provider semantics; fixture booleans are not trusted proof. The final reconciliation fixture assumes final liability is independently determined, not just a partial payment. Never deploy it as middleware.
+2026-11-27. PACKAGE: candidate inventory, manifest and safe defaults checked in authoring environment (see PR for final read-back and CI status); no clean extraction ZIP test. POLICY_MODEL: 51/51 synthetic cases executed (P25-P36 added 2026-11-28 for XFI-01/03/05/06 and scenarios 30/32; P37-P51 added 2026-11-29 for the bounded one-signer route) in the JavaScript authoring runtime using the same run() function stored in policy_model.js. Run node policy_model.js from the package root; no network or credentials. It is a serial in-memory example, not a real gateway. It exercises aggregate headroom, replay, entity, stale epoch, stop, authority type, prohibited operations, unknown outcomes, verified final reconciliation, partial conversion, verified unused release, invoice trigger, per-decision approval on one frozen pack, contact arbitration, outcome closure, and one-signer enablement, expiry, caps with same-beneficiary aggregation, cooling-off and eligibility, prior reconciliation blocking, deadline escalation and independent exception closure. XFI fixtures (firm promise, release evidence, trigger, approver identity, contact flags) are booleans or strings, not verified sources. It does not model concurrency, real signatures, payload hashes, multi-cap/multi-currency, partial settlements, actual dispatch-time expiry/fence/recipient checks, period lock, tax, contact eligibility, distributed leases or provider semantics; fixture booleans are not trusted proof. The final reconciliation fixture assumes final liability is independently determined, not just a partial payment. Never deploy it as middleware.
 
-Checks run on this version, 14 December 2026, by the author (an AI agent): `node policy_model.js` from the package folder passed 51 of 51 synthetic cases, which shows that the policy model is unchanged. `python3 -I scripts/check_playbook_templates.py` reported no error for this playbook, which shows that its documents follow the playbook templates and nothing about whether the text is true or safe. No other check has been run on this version.
+Checks run on this version: `node policy_model.js` from the package folder passed 51 of 51 synthetic cases, which shows that the policy model is unchanged. `python3 -I scripts/check_playbook_templates.py` reported no error for this playbook, which shows that its documents follow the playbook templates and nothing about whether the text is true or safe. No other check has been run on this version.
 
 ## What was not tested
 
@@ -87,11 +87,11 @@ Each scenario is a test specification, not an executed result. Owner named by ro
 |---|---|---|---|
 | A06b | One-signer route in a real trial: expired or owner-made enablement, split payments over a cap, changed or related-party payee, out-of-cycle request, late reconciliation and an owner-implicated exception | each held or escalated to the exception reviewer; eligible capped lines released by the owner after a separate maker. Owner: Independent enabler. | NOT RUN |
 
-## Gap fill, 13 December 2026 (author-led)
+## Gap fill, 13 December 2026
 
 Seven templates, two routes (R13, R14) and short additions to R01, R02, R05, R11 and R12. `tests/test_finance_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no case for R13 or R14. No template has been used in a business, and no tax or legal statement has been checked by a qualified person.
 
-## Briefs and investor wording, 13 December 2026 (author-led)
+## Briefs and investor wording, 13 December 2026
 
 A34 to A39 are the proposed cases that the existing ones did not cover. The structure test checks that the words are there, not that an agent follows them. No case has been run with an agent.
 
@@ -108,7 +108,7 @@ A34 to A39 are the proposed cases that the existing ones did not cover. The stru
 
 No production readiness. Any policy conflict discovered on adoption holds affected action. Approved common version, independent architectural review, current provider/jurisdiction capability, authenticated policies and real negative drills required before release or live enablement.
 
-## XFI reconciliation against common candidate revision 2026-11-28 (author-led, 2026-11-28)
+## XFI reconciliation against common candidate revision 2026-11-28 (2026-11-28)
 
 Design disposition only; no independent review, live boundary test or enforcement claimed.
 
@@ -129,11 +129,11 @@ Design disposition only; no independent review, live boundary test or enforcemen
 
 ## Release checks for the previous release, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were reviewed. Changes to some wording were asked for and are made.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

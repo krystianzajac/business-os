@@ -156,15 +156,15 @@
     {
       "id": "people-culture",
       "name": "People and culture playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "playbooks/people-culture",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "c9ee2496d64090514235ab776f0a5b1bab09749338ab243ac5cf79f467991b58",
-      "file_count": 35,
+      "manifest_sha256": "2fd54c0825bc7ddbda712f1d8c25a9fada9e924e5eb8f0db12d4a0e2bd311cd1",
+      "file_count": 38,
       "status": "release prepared",
       "published": false,
-      "tag": "people-culture-v1.0.0",
-      "archive_root": "People and culture playbook v1.0.0",
+      "tag": "people-culture-v1.1.0",
+      "archive_root": "People and culture playbook v1.1.0",
       "offline_tests": []
     },
     {

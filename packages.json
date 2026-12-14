@@ -567,13 +567,13 @@
     {
       "id": "people-culture",
       "type": "playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "c9ee2496d64090514235ab776f0a5b1bab09749338ab243ac5cf79f467991b58",
+      "manifest_sha256": "2fd54c0825bc7ddbda712f1d8c25a9fada9e924e5eb8f0db12d4a0e2bd311cd1",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

@@ -20,7 +20,7 @@ This playbook set the conditions and limits below for its own release, adoption 
 |---|---|
 | "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | [COMMON_PIN.md](COMMON_PIN.md) |
 | "Do not install or deploy from this draft." | this page |
-| "At the November 2026 review: no release or deployment permitted. The text is released as 1.0.0 with the unmet conditions listed; live use is still not permitted until they are met." | [VALIDATION.md](VALIDATION.md) |
+| "No release or deployment is permitted until the conditions listed are met; the text is released as 1.0.0 with them unmet, and live use is not permitted until they are met." | [VALIDATION.md](VALIDATION.md) |
 | "Adopt the Quality module only after central approval and reconciliation of the common baseline." | this page |
 | "Do not enable business writes before approved common pin and authenticated local policy." | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | "No live deployment on this dependency." | [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) |

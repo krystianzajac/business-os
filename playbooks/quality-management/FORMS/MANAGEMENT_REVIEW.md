@@ -1,6 +1,6 @@
 # Management review agenda and minutes
 
-Executes the management review half of route R09 (audit and management review), using the measures in MASTER_PLAYBOOK "Measures and management review". Inputs come from the [internal audit checklist](INTERNAL_AUDIT_CHECKLIST.md), the [NCR form](NCR_FORM.md), the [CAPA and root cause worksheet](CAPA_AND_ROOT_CAUSE.md), the [risk register and FMEA](RISK_REGISTER_AND_FMEA.md) and the [supplier quality questionnaire](SUPPLIER_QUALITY_QUESTIONNAIRE.md); decisions that change documents go through the [controlled document register](CONTROLLED_DOCUMENT_REGISTER.md).
+Executes the management review half of route R09 (audit and management review), using the measures in MASTER_PLAYBOOK "Measures" and "Measurement and management review". Inputs come from the [internal audit checklist](INTERNAL_AUDIT_CHECKLIST.md), the [NCR form](NCR_FORM.md), the [CAPA and root cause worksheet](CAPA_AND_ROOT_CAUSE.md), the [risk register and FMEA](RISK_REGISTER_AND_FMEA.md) and the [supplier quality questionnaire](SUPPLIER_QUALITY_QUESTIONNAIRE.md); decisions that change documents go through the [controlled document register](CONTROLLED_DOCUMENT_REGISTER.md).
 
 ## Purpose
 

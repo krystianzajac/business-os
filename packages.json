@@ -617,13 +617,13 @@
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "dc0893e8467c9edc92c3d4d13074a854c9e99f422d7bc611fb2f1570d62ee7e0",
+      "manifest_sha256": "ff473ca4a4406adf1222d67a815f9b0d2b07674de3e9bbc1d543213514bde265",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

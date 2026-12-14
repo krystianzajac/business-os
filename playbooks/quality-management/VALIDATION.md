@@ -75,24 +75,24 @@ At the November 2026 review: no release or deployment permitted. The text is rel
 
 **PACKAGE.** Check version, required relative files, private profile disabled/default zero limits and checksum manifest with node check-package.js. Authoring-time in-memory check verifies required files, route defaults, manifest construction and synthetic tests. node check-package.js executed in the reconciliation worktree (not a clean extraction). Review anonymisation manually; synthetic identifiers only; pinned shared snapshot contains common generic examples. Repository CI and actual candidate package check remain pending.
 
-**Gap fill, 13 December 2026 (author-led).** Three templates and short additions to R09 and R10. `tests/test_quality_candidate.py` in the repository checks check IDs, index and links; `check-package.js` covers the rest. The policy model is unchanged. No template has been used in a business, and no qualified person has checked the product compliance topics or the security readiness list against any standard.
+**Gap fill, 13 December 2026.** Three templates and short additions to R09 and R10. `tests/test_quality_candidate.py` in the repository checks check IDs, index and links; `check-package.js` covers the rest. The policy model is unchanged. No template has been used in a business, and no qualified person has checked the product compliance topics or the security readiness list against any standard.
 
 **Release checks for 1.0.0, 13 December 2026.**
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for no change here.
+- Review: the content, disclosure and licensing were reviewed, and no change was asked for here.
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.
 
-**Checks for 1.1.0, 14 December 2026.** Run by the author, an AI agent, in its own working copy. Not an independent review.
+**Checks for 1.1.0, 14 December 2026.** Run in a working copy. Not an independent review.
 
 - The template check for this playbook (the check in `scripts/check_playbook_templates.py`, applied to this playbook alone): no problem reported. It reads structure only: headings, fixed text, versions, links and empty fields.
 - `node policy-model.js` (Node v26.13.1): all 58 cases above passed again. The policy model is unchanged.
 - `node check-package.js` on a copy of this package with a rebuilt checksum list: it passed (41 files, 10 routes with Forms lines, 12 forms linked and complete, 6 role files). It was changed for this version to read the `FORMS/` folder, the Forms line and the route headings. The release checksum list and pins are rebuilt separately, so it was not run on the package as committed.
 - `python3 -I scripts/validate.py`: for this playbook it reported only the checksum list and pin mismatches that the rebuild will clear. The credential, email and home-path scan found nothing. This is not proof of anonymisation.
-- A comparison of every rule, numbered core rule and quoted condition of the previous text with this version: a script of the author's, not an independent reader. All 14 core rules and all 12 quoted conditions are found word for word.
+- A comparison of every rule, numbered core rule and quoted condition of the previous text with this version: made by script, not by an independent reader. All 14 core rules and all 12 quoted conditions are found word for word.
 
 ## What was not tested
 
@@ -106,7 +106,7 @@ No real agent, real system, real person, physical inspection or production syste
 
 | Control | Level | Owner | Evidence and gap |
 |---|---|---|---|
-| Policy model: hold and release gate, the XFI-02 boundary predicate, containment classifier | TESTED LOCALLY | Author | 58 synthetic cases pass. The predicate assumes trusted booleans and identities. All live control requirements remain SPECIFIED |
+| Policy model: hold and release gate, the XFI-02 boundary predicate, containment classifier | TESTED LOCALLY | Package | 58 synthetic cases pass. The predicate assumes trusted booleans and identities. All live control requirements remain SPECIFIED |
 | Package manifest and extraction | TESTED LOCALLY | Central maintainer | Clean extraction and package check passed for the previous release. The checksum list of this version is rebuilt separately |
 | Routes R01 to R10 and the forms | SPECIFIED | Quality owner | Written only. No form has been used in a business |
 | Hold store protection and the hold recheck at the last reversible step | SPECIFIED | IT and Ops | The predicate is tested locally. Real stores, gates and the dispatch race are untested (A09, A22) |

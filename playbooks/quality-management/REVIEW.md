@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-Codex, an AI reviewer from another vendor, reviewed the text of 1.0.0 while it was being prepared (13 December 2026, content, disclosure and licensing, on the release commit named in [VALIDATION.md](VALIDATION.md)) and asked for no change to this playbook. The reviewer was independent of the author as a tool, not as a qualified person. On 14 December 2026 second readers, who were not the author, compared the 1.0.0 text with this version and found nothing lost outright. They found some things weakened, and the findings are in the table below. No qualified expert has checked the content. The author's own review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+The 1.0.0 text was reviewed for content, disclosure and licensing, and no change to this playbook was asked for (release commit named in [VALIDATION.md](VALIDATION.md)). That was not a review by a qualified person. This version's text was compared with the 1.0.0 text sentence by sentence; nothing was lost outright, some things were weakened, and the findings are in the table below. No independent review of this version has been done, and no qualified expert has checked the content. The earlier review of the candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 

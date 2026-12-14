@@ -4,7 +4,7 @@ Template: CHANGELOG v1
 
 ## Changes
 
-Version 1.1.0, 14 December 2026. The playbook now follows the common playbook templates (`templates/playbook/`), so that every playbook has the same standing documents in the same order. No rule, gate, route, condition, authority or check was removed or weakened. Where the first wording of 1.1.0 had weakened a phrase, the 1.0.0 wording is restored (below). The text moved under the template headings. The nine conditions of the first page ("Not met", now "Not met at 1.1.0") are unchanged word for word, and every one must still be met before live use. Not tried in a business. No independent review of this version has been done; second readers compared it with 1.0.0 on 14 December 2026 (see REVIEW.md).
+Version v1.1.0, 14 December 2026. The playbook now follows the common playbook templates (`templates/playbook/`), so that every playbook has the same standing documents in the same order. No rule, gate, route, condition, authority or check was removed or weakened. Where the first wording of 1.1.0 had weakened a phrase, the 1.0.0 wording is restored (below). The text moved under the template headings. The nine conditions of the first page ("Not met", now "Not met at 1.1.0") are unchanged word for word, and every one must still be met before live use. Not tried in a business. No independent review of this version has been done; second readers compared it with 1.0.0 on 14 December 2026 (see REVIEW.md).
 
 Disclosure. The first page and the 1.0.0 change-log entry no longer recount who decided the 13 December release; they state the status only: released with conditions not met, each listed word for word, and every one must be met before live use. No condition was removed.
 

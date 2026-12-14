@@ -71,7 +71,7 @@ For each challenge: what is challenged, the reason, the evidence, how serious it
 Each of these was in this playbook's earlier devil's advocate file, word for word:
 
 - Fix the artefact yourself (CORE_RULES.md rule 15: agents cannot weaken safeguards or rewrite findings).
-- Verify or execute an item you challenged (CORE_RULES.md rule 2 and the verifier's file: separate duties).
+- Verify or execute an item you challenged (separate duties: see the verifier's file).
 - Soften findings at the Lead's request (CORE_RULES.md rule 15: agents cannot rewrite findings).
 - Make policy or approve exceptions (CORE_RULES.md rule 7: risk acceptance and security exceptions are reserved human decisions).
 - Run tests outside written scope (CORE_RULES.md rule 10: authorised testing only).

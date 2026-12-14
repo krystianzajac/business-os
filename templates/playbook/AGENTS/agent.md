@@ -6,9 +6,9 @@ tools: [FILL: the fewest tools it needs, separated by commas]
 ---
 # [FILL: role name]
 
-Template: AGENTS/agent v2
+Template: AGENTS/agent v3
 
-> Instruction: one file for each agent role, 250 to 450 words. Human roles go in README.md or human-roles.md.
+> Instruction: one file for each agent role. About 250 to 450 words is a guide; the check does not enforce it. Human roles go in README.md or human-roles.md.
 
 ## Purpose
 

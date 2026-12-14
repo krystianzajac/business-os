@@ -213,7 +213,7 @@ class Templates(unittest.TestCase):
         self.setUp()
         self.add(name, "\n## Limits\n\nOnly spending.\n")
         self.add("AGENTS/spend-advocate.md", "# Spend advocate\n")
-        self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v2'")
+        self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v3'")
         self.setUp()
         self.edit("MASTER_PLAYBOOK.md", "| Challenges anything the team does, where", "| Challenges spending, where")
         self.fails("MASTER_PLAYBOOK.md: '## Roles' needs, in this order,")
@@ -226,11 +226,13 @@ class Templates(unittest.TestCase):
                          (", a late task or an ordinary mistake is not enough", " is not enough"),
                          ("Only the independent person opens that place", "The owner opens that place"),
                          ("and nothing else, and holds the item", "and holds the item"),
-                         ("outside the agent team.\n- **Danger", "with the agents.\n- **Danger"),
+                         ("outside the agent team.\n- **A case record", "with the agents.\n- **A case record"),
+                         ("a statutory or legal deadline, a security or cyber exposure, a legal hold, or a payroll cut-off", "a deadline"),
+                         ("It never judges the matter, decides it or contacts anyone about it.", "It decides the matter."),
                          ("naming nobody and hinting at nobody", "naming the person"),
                          ("The independent person gets a copy of that warning", "Nobody else gets that warning"),
                          ("the agent saves nothing about the matter and says only", "the agent says"),
-                         ("the rule on danger above still applies", "it waits"),
+                         ("the rule on urgent warnings above still applies", "it waits"),
                          ("Known limits: the carrier learns", "The carrier learns")):
             with self.subTest(old):
                 self.setUp()
@@ -252,6 +254,8 @@ class Templates(unittest.TestCase):
     def test_versions_that_are_allowed(self):
         self.add("CHANGELOG.md", "\nChecked with Coding v6.10.\n")
         self.add("COMMON/COMMON_ARCHITECTURE.md", "Coding v6.10\n")
+        self.add("COMPATIBILITY.md", "\nReviewed against Coding v6.10 and GTM v1.2.\n")
+        self.add("UPSTREAM.md", "\nProposal 5 read Coding v6.10.\n")
         self.add("ROUTES.md", "\nFinance playbook v1.0. The Coding playbook owns release. SOP-OPS-002 v1.1. Finance 1.5 days.\n")
         self.passes()
 

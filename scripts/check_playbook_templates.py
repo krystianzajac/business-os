@@ -8,7 +8,7 @@ Standard library and git only, read-only, no credentials. Rules:
   4. A template's plain text is fixed: the same lines, in the same order. Text of its own goes only where the template has
      a [FILL: ...] field on a line alone, in more rows of a table or list, or under a heading of its own.
      Every devil's advocate file has the same definition and no heading of its own.
-  5. No page except CHANGELOG.md and a pinned COMMON_ARCHITECTURE.md names another playbook together with a version number.
+  5. No page except CHANGELOG.md, COMPATIBILITY.md, UPSTREAM.md and a pinned COMMON_ARCHITECTURE.md names another playbook together with a version number.
   6. In START_HERE.md every name of a file in the package is a link. There, in ROUTES.md and in COOKBOOK.md every relative link works.
      A recipe or form named in the route index or the cookbook is a link, or the document says that there is none.
      Fill-in records are in FORMS/, not in templates/.
@@ -39,7 +39,7 @@ LINKED = {"ROUTES.md": (("Recipes", "Forms"), "none", r"none\.?"), "COOKBOOK.md"
 RULER = re.compile(r"\|[ :|-]*-[ :|-]*")
 HEADER = re.compile(r"\A---\n.*?^---\n", re.M | re.S)
 RUNTIME = re.compile(r"^(?:hooks|autoCompactWindow):.*\n(?:[ \t]+.*\n)*", re.M)  # an agent header may also hold these settings
-NO_VERSION_RULE = ("CHANGELOG.md", "COMMON_ARCHITECTURE.md")  # history, and a pinned copy of the shared contract
+NO_VERSION_RULE = ("CHANGELOG.md", "COMMON_ARCHITECTURE.md", "COMPATIBILITY.md", "UPSTREAM.md")  # history, a pinned copy of the shared contract, and the record of which versions were read
 STATES = re.compile(r"^Template: (\S+) v([1-9]\d*)$", re.M)
 FIELD = re.compile(r"\[FILL(?::[^\]]*)?\]")
 # How people write each playbook's name. A package id that is not here is known by the id itself.

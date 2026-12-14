@@ -28,7 +28,7 @@ Find the request, open that one template, and start. "Needs first" lists what th
 
 **No template for the task?** [Sales methods](../OPERATIONS/SALES_METHODS.md) covers quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events and loyalty. [Marketing methods](../OPERATIONS/MARKETING_METHODS.md) covers press, reputation and crisis, communities, case studies, creators, brand accounts, print, concepts and reporting.
 
-**The Finance unit economics model** is not in this package. The template is [UNIT_ECONOMICS_AND_PRICING.md](https://github.com/krystianzajac/business-os/blob/main/candidates/finance/templates/UNIT_ECONOMICS_AND_PRICING.md) in the source repository. Without it, ask the Finance owner for the figures that [Pricing and packaging](PRICING_AND_PACKAGING.md) lists, and record what is missing as Unknown.
+**The Finance unit economics model** is not in this package. The template is [UNIT_ECONOMICS_AND_PRICING.md](https://github.com/krystianzajac/business-os/blob/main/playbooks/finance/templates/UNIT_ECONOMICS_AND_PRICING.md) in the source repository. Without it, ask the Finance owner for the figures that [Pricing and packaging](PRICING_AND_PACKAGING.md) lists, and record what is missing as Unknown.
 
 ## Minimum reading for a drafting task
 

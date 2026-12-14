@@ -100,4 +100,4 @@ Take one batch: its approval predates the first send; sent counts match the tool
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked: one small team used most of the sending and watching steps for several weeks. No genuine reply or opt-out arrived, so those branches were never exercised. Resuming was used for a few people; whether the next message went out on time was not checked.
+SPECIFIED. Not yet tested in use. The branches for a genuine reply, an opt-out and a hard bounce are unexercised, and nobody has checked that a resumed batch sends its next message on time. What would show it works: the acceptance check above on one real batch that includes a genuine reply or an opt-out, and, after a resume, the next message going out on its date.

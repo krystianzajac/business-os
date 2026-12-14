@@ -16,7 +16,7 @@ AI agents write the code and the documents. Claude (Anthropic) is the engineerin
 
 ## Start here (new contributors)
 
-1. Read [GOVERNANCE.md](GOVERNANCE.md), [LICENSING.md](LICENSING.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+1. Read [GOVERNANCE.md](GOVERNANCE.md), [LICENSING.md](LICENSING.md), [DISCLAIMER.md](DISCLAIMER.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 2. Pick one playbook: [Coding](playbooks/coding/START_HERE.md) or [GTM](playbooks/gtm/START_HERE.md).
 3. Check your copy: `python3 -I scripts/validate.py` (Python 3.9 or later, no dependencies).
 4. Known limits of this first public copy: [KNOWN_LIMITS.md](KNOWN_LIMITS.md).

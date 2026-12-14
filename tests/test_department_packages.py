@@ -137,7 +137,7 @@ class DryRun(Copy):
                     names = {n[len(top) + 1:] for n in zf.namelist()}
                 have = {f.relative_to(self.root / p["path"]).as_posix() for f in (self.root / p["path"]).rglob("*") if f.is_file()}
                 recipes = {n for n in names if n.startswith("recipes/")}
-                self.assertEqual(names - have - recipes, {"LICENSE", "LICENSING.md", "SOURCE.txt", "LICENSES/Apache-2.0.txt"})
+                self.assertEqual(names - have - recipes, {"LICENSE", "LICENSING.md", "DISCLAIMER.md", "SOURCE.txt", "LICENSES/Apache-2.0.txt"})
                 self.assertEqual(have - names, set())
                 self.assertIn("CHANGELOG.md", names)
                 self.assertIn("Candidate: not released, no release tag", source)

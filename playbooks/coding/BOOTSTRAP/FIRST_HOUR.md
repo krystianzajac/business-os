@@ -48,7 +48,7 @@ Use this on **new projects**. For an existing healthy project, audit only gaps, 
 - [ ] For mobile only: Flutter toolchain, Xcode/Android SDK, headless signing and store delivery tested on host
 - [ ] For 24/7 operation only: external scheduler, liveness monitoring, resumable work and single-writer restart tested
 
-These are *conditioned by product scope* and cannot be replaced by ticking a box. Attach evidence to the existing board and use `TEMPLATES/PROJECT_SETUP_RECORD.json` for the machine-readable self-attestation, not as privileged authority.
+These are *conditioned by product scope* and cannot be replaced by ticking a box. Attach evidence to the existing board and use `FORMS/PROJECT_SETUP_RECORD.json` for the machine-readable self-attestation, not as privileged authority.
 
 ## Every agent starts from the playbook
 

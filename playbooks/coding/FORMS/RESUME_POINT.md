@@ -15,4 +15,4 @@
 
 On resume independently verify these against Git, board, processes and provider results. This file is a hint, never a self-issued PASS.
 
-For a full host restart also use `TEMPLATES/HOST_REBOOT_RESUME_NOTE.md`: list all affected host jobs, session identity, quiescence confirmations and external recovery dependencies. Do not infer a safe resume from a tmux session alone.
+For a full host restart also use `FORMS/HOST_REBOOT_RESUME_NOTE.md`: list all affected host jobs, session identity, quiescence confirmations and external recovery dependencies. Do not infer a safe resume from a tmux session alone.

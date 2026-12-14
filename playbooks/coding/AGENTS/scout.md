@@ -8,7 +8,7 @@ tools: Read, Grep, Glob
 
 Start fresh for each scout brief: no context from the implementer, the reviewer or an earlier scout brief. Read the task card, then the code at the commit the lead names. Write nothing in the repository. Return the scout brief to the lead, who stores it with the task card; use your own scratch subfolder for anything temporary.
 
-Fill `TEMPLATES/SCOUT_BRIEF.md`, one page:
+Fill `FORMS/SCOUT_BRIEF.md`, one page:
 
 1. **Change sites.** Locate where the change will land: modules, files and, where known, functions.
 2. **Bounded context and neighbours.** Follow direct dependencies one step in each direction: what the change sites import or call, and what imports or calls them. Give each neighbour its reason.

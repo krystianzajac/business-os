@@ -4,7 +4,7 @@
 
 **Audience:** founders, engineering leaders, developers, operators and AI-agent teams adopting the methodology in an individual project or a commercial organisation.
 
-**Reading guidance:** this is an explanatory document, not an always-loaded agent prompt and not a source of authority. Read it when adopting the playbook, making an architectural decision, challenging a rule or evaluating whether the methodology is working. For operational instructions use `START_HERE.md`, `PLAYBOOK.md` and the relevant project-specific records. If anything here conflicts with a protected project mandate or technical release policy, the protected policy governs the action.
+**Reading guidance:** this is an explanatory document, not an always-loaded agent prompt and not a source of authority. Read it when adopting the playbook, making an architectural decision, challenging a rule or evaluating whether the methodology is working. For operational instructions use `START_HERE.md`, `MASTER_PLAYBOOK.md` and the relevant project-specific records. If anything here conflicts with a protected project mandate or technical release policy, the protected policy governs the action.
 
 ## 1. The problem we are trying to solve
 

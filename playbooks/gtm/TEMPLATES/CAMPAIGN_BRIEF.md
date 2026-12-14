@@ -121,6 +121,16 @@ Campaign ID and UTM taxonomy, conversion events, CRM source field, attribution w
 | Spend exposure | | |
 | Brand and accessibility | | |
 
+### 12a. Paid search plan (only if paid search is a channel)
+
+| Part | Write |
+|---|---|
+| Intent tiers | Group searches by what the person is ready to do: learn, compare, buy, fix. Start with buy; add the others only with their own cap |
+| Ad groups | One tight theme per group, with its phrases and an ad that repeats them |
+| Negative keywords | Searches to exclude, such as free, jobs, or a product you do not sell |
+| Landing page per group | The page that answers that search; ad and page say the same thing |
+| Budget ceiling | Daily and total, and the most you will pay per result. Reaching it pauses the group |
+
 ### 13. Post-campaign review
 
 Results against each measure, with confidence; cost and CAC; counter-metrics; what was learned; decision (scale, iterate, stop, inconclusive); follow-up tasks with owners and deadlines; claims and assets to retire.

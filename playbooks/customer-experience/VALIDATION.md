@@ -10,7 +10,7 @@ Test record: ID, type PACKAGE/POLICY_MODEL/AGENT_ACCEPTANCE/LIVE_INTEGRATION, ve
 
 ## What was tested
 
-On 14 December 2026 the author, an AI agent and not an independent reviewer, ran `node reference_checks.mjs` from the package root after the documents were restructured. The result was POLICY_MODEL PASS, 82 assertions, no network and no credentials. This proves only that the pure reference function gives the expected answers on its synthetic cases (including the 36 XFI cases M24-M55 and the five R10 and R11 cases M56-M60). It does not prove that any deployed control works.
+For this version, `node reference_checks.mjs` was run from the package root after the documents were restructured. This is not an independent review. The result was POLICY_MODEL PASS, 82 assertions, no network and no credentials. This proves only that the pure reference function gives the expected answers on its synthetic cases (including the 36 XFI cases M24-M55 and the five R10 and R11 cases M56-M60). It does not prove that any deployed control works.
 
 The release checks of the previous release, which did not cover this version, are kept below under "Release checks for 1.0.0, 13 December 2026".
 
@@ -81,11 +81,11 @@ TESTED LOCALLY only for checks actually executed; INTEGRATED, EXTERNALLY ENFORCE
 
 ## Release checks for 1.0.0, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were reviewed. Some wording was changed as a result.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

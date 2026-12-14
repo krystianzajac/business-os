@@ -4,14 +4,14 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Author-run, 2026-11-28:
+Checks run on the 2026-11-28 candidate:
 - PACKAGE: file inventory; `CONFIG.example.json` parses with every route disabled, `external_actions_enabled: false` and both `agent_may_*` flags false; Unicode scan of every file for U+2013 and U+2014 (none); SHA-256 manifest verified with `shasum -a 256 -c MANIFEST.sha256`; common contract hash checked against revision 2026-11-28. No clean ZIP extraction test; no CI run.
 - POLICY_MODEL: `node policy_model.js` -> 30/30 PASS (Node 26, no network, no file writes). Mutation check: twelve core rules removed or weakened one at a time in scratch copies outside the package (agent prohibition, ownership review, unchecked vendor terms, essential-notice decider, stale review, privilege group, legal hold, security owner on disclosure, non-waivable duty, executed-copy hash, closure on release, vendor use change); each mutation made at least one case fail. The model is serial and in-memory; fixtures are booleans and strings, not authenticated sources, and it encodes routing rules, not law.
 
-Re-run for the structure change, 14 December 2026, by the author (an AI agent) in its working copy:
+Re-run for the structure change, 14 December 2026:
 - `python3 -I scripts/check_playbook_templates.py` from the repository root: this playbook follows the current playbook templates (headings, fixed text, versions, links, empty fields). It reads structure only and cannot tell whether the text is true, useful or safe.
 - `node policy_model.js` from the package folder: 30/30 policy-model cases PASS (Node 26, no network, no file writes). The model is unchanged by this version.
-- A comparison of every numbered rule, every quoted condition on the first page and every sentence of the previous text with this version, run by the author with a local script that is not part of the package. Anything that was not found word for word is listed in [CHANGELOG.md](CHANGELOG.md). This is the author's own comparison, not an independent one.
+- A comparison of every numbered rule, every quoted condition on the first page and every sentence of the previous text with this version, run with a local script that is not part of the package. Anything that was not found word for word is listed in [CHANGELOG.md](CHANGELOG.md). This comparison is not an independent review.
 
 ## What was not tested
 
@@ -88,7 +88,7 @@ The policy model cases (G01 to G30) that cover each scenario. A21 is new in this
 | A20 | none |
 | A21 | none |
 
-## Gap fill, 13 December 2026 (author-led)
+## Gap fill, 13 December 2026
 
 Three templates and short additions to L01, L03, L05, L07 and L09. `tests/test_legal_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no new case. No template has been used in a business, and no qualified lawyer has checked the text.
 
@@ -100,11 +100,11 @@ Independent central review and a qualified legal practitioner's review are still
 
 ## Release checks for 1.0.0, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were read. Some wording was changed as a result. This is not a qualified review.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

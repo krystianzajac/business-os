@@ -1,8 +1,8 @@
 # Core rules
 
-Template: CORE_RULES v1
+Template: CORE_RULES v2
 
-> Instruction: numbered rules that always apply, one idea each, under the headings below. Other files cite rules by number, so a rule keeps its number when it moves, and a new rule takes the next free one. Put detail in MASTER_PLAYBOOK.md or the route.
+> Instruction: rules that always apply, one idea each, under the headings below. Start each rule with its own number in bold, as a bullet: `- **8.** text`. Do not use an automatic numbered list, because the page then renumbers the rules. Other files cite rules by number, and the check fails a number that is not here, so a rule keeps its number when it moves, and a new rule takes the next free one. Put detail in MASTER_PLAYBOOK.md or the route.
 
 ## Outcome and ownership
 

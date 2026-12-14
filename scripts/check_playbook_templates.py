@@ -12,8 +12,11 @@ Standard library and git only, read-only, no credentials. Rules:
   6. In START_HERE.md every name of a file in the package is a link. There, in ROUTES.md and in COOKBOOK.md every relative link works.
      A recipe or form named in the route index or the cookbook is a link, or the document says that there is none.
      Fill-in records are in FORMS/, not in templates/.
-  7. Playbooks in not-refreshed.json are reported, not failed. One that passes must leave the list.
-  8. Against --base REV: no name is added to that list, no template is removed, and a template that changed has a higher version.
+  7. Every core rule starts with its own number in bold, as a bullet ('- **8.** text'), so that no list renumbers it. Every rule number
+     that another page cites ('rule 8', 'rules 3 and 5') is a rule of CORE_RULES.md. Every link to a section (#anchor) of a page of the
+     package reaches a heading that is there. The devil's advocate file has no heading below level three.
+  8. Playbooks in not-refreshed.json are reported, not failed. One that passes must leave the list.
+  9. Against --base REV: no name is added to that list, no template is removed, and a template that changed has a higher version.
 
 Usage: python3 -I scripts/check_playbook_templates.py [--root PATH] [--base REV]
 Exit status: 0 pass, 1 a rule failed, 2 the templates or git could not be read.
@@ -137,6 +140,8 @@ def compare(template: str, text: str) -> list[str]:
     elif found != heads:
         errs.append("has its template sections twice or in another order")
     own = [h for h, _ in have if h not in heads]
+    if f"{name}.md" == DEVIL and re.search(r"(?m)^#{4,} ", re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", text, flags=re.M | re.S)):
+        errs.append("has a heading below level three; this file has only the template's sections")
     if f"{name}.md" == DEVIL and own:  # this role is the same everywhere, so nothing may narrow it
         errs.append(f"adds the section '{own[0]}'; this file has only the template's sections")
     body = dict(reversed(have))
@@ -186,6 +191,64 @@ def check_links(base: Path, files: list[str], doc: str = "START_HERE.md") -> lis
     return errs
 
 
+CITED = re.compile(r"(?i)\brules?\s+((?:\d+(?:\s*(?:,|and|or|to|&|through)\s*)?)+)")
+
+
+def check_rules(base: Path, files: list[str]) -> list[str]:
+    """Each core rule has its number in bold at the start of a bullet; every number that a page cites is one of them."""
+    if "CORE_RULES.md" not in files:
+        return []
+    text = (base / "CORE_RULES.md").read_text(encoding="utf-8")
+    errs = [f"CORE_RULES.md: '{l[:30]}' is an auto-numbered list item; write '- **{l.split('.')[0]}.** text'"
+            for l in text.splitlines() if re.match(r"\d+\. ", l)]
+    ids = re.findall(r"(?m)^- \*\*(\d+)\.\*\* ", text)
+    errs += [f"CORE_RULES.md: rule {n} is there twice" for n in sorted({i for i in ids if ids.count(i) > 1}, key=int)]
+    known = set(ids)
+    if not known:
+        errs.append("CORE_RULES.md: no rule starts with its number in bold, as '- **1.** text'")
+    for name in files:
+        if name.endswith(".md") and name.rsplit("/", 1)[-1] != "CHANGELOG.md":
+            page = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / name).read_text(encoding="utf-8"), flags=re.M | re.S)
+            for m in CITED.finditer(page):
+                errs += [f"{name}: cites rule {n}, which CORE_RULES.md does not have" for n in re.findall(r"\d+", m.group(1)) if n not in known]
+    return errs
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading."""
+    text = re.sub(r"[`*_~]", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors(text: str) -> set[str]:
+    found: dict[str, int] = {}
+    out = set()
+    for h in re.findall(r"(?m)^#{1,6}[ \t]+(.+?)[ \t#]*$", re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", text, flags=re.M | re.S)):
+        base = slug(h)
+        n = found.get(base, 0)
+        found[base] = n + 1
+        out.add(base if n == 0 else f"{base}-{n}")
+    return out
+
+
+def check_anchors(base: Path, files: list[str]) -> list[str]:
+    """A link to a section of a page of this package reaches a heading that is there."""
+    errs = []
+    for name in files:
+        if not name.endswith(".md"):
+            continue
+        text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / name).read_text(encoding="utf-8"), flags=re.M | re.S)
+        for target in re.findall(r"\]\(\s*<?([^)\s>]+)", text) + re.findall(r"(?m)^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?\s*$", text):
+            path, _, frag = target.partition("#")
+            if not frag or re.match(r"[a-z][a-z0-9+.-]*:", target):
+                continue
+            dest = (Path(name).parent / unquote(path)).as_posix() if path else name
+            dest = Path(__import__("os").path.normpath(dest)).as_posix()
+            if dest.endswith(".md") and (base / dest).is_file() and unquote(frag).lower() not in anchors((base / dest).read_text(encoding="utf-8")):
+                errs.append(f"{name}: links to {target}, but {dest} has no such section")
+    return errs
+
+
 def check_cells(doc: str, text: str) -> list[str]:
     """In the tables of LINKED, a recipe or form is a link, several with commas between them, or the stated absence."""
     columns, absent, stated = LINKED[doc]
@@ -224,6 +287,7 @@ def check_playbook(base: Path, pid: str, templates: dict[str, str], ids: list[st
             errs += [f"{doc}: {e}" for e in check_links(base, files, doc)]
         if doc in files and doc in LINKED:
             errs += [f"{doc}: {e}" for e in check_cells(doc, (base / doc).read_text(encoding="utf-8"))]
+    errs += check_rules(base, files) + check_anchors(base, files)
     if any(f.lower().startswith("templates/") for f in files):
         errs.append("has a templates/ folder; fill-in records live in FORMS/")
     return errs

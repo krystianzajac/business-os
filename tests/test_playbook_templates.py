@@ -39,7 +39,11 @@ class Templates(unittest.TestCase):
         for name, text in c.read_templates(ROOT).items():
             out = cls.made / "candidates/finance" / ("AGENTS/lead.md" if name == c.AGENT else name)
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(fill(text), encoding="utf-8")
+            filled = fill(text)
+            if name == "CORE_RULES.md":  # one rule for each section, each with its own number in bold
+                parts = filled.split("\nfilled in\n")
+                filled = parts[0] + "".join(f"\n- **{n}.** filled in\n{part}" for n, part in enumerate(parts[1:], 1))
+            out.write_text(filled, encoding="utf-8")
         made = cls()
         made.tmp = cls.made
         made.packages({"candidates/finance": "finance"})
@@ -227,9 +231,12 @@ class Templates(unittest.TestCase):
                          ("Only the independent person opens that place", "The owner opens that place"),
                          ("and nothing else, and holds the item", "and holds the item"),
                          ("outside the agent team.\n- **A case record", "with the agents.\n- **A case record"),
-                         ("a statutory or legal deadline, a security or cyber exposure, a legal hold, or a payroll cut-off", "a deadline"),
+                         ("suspected fraud or theft, a statutory or legal deadline, a security or cyber exposure, a legal hold, a payroll cut-off, and any duty this playbook names as immediate", "a deadline"),
+                         ("it goes instead to the confidential fallback named for that duty in the table above, never to the person concerned.", "it waits."),
+                         ("it still goes out at once, with the minimum detail, to the eligible recipient: an urgent warning is never held back because it cannot be made anonymous.", "it is not sent."),
+                         ("| Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |\n", "|\n"),
                          ("It never judges the matter, decides it or contacts anyone about it.", "It decides the matter."),
-                         ("naming nobody and hinting at nobody", "naming the person"),
+                         ("with the danger or the deadline and the first step only, for:", "with the person's name, for:"),
                          ("The independent person gets a copy of that warning", "Nobody else gets that warning"),
                          ("the agent saves nothing about the matter and says only", "the agent says"),
                          ("the rule on urgent warnings above still applies", "it waits"),
@@ -257,6 +264,42 @@ class Templates(unittest.TestCase):
         self.add("COMPATIBILITY.md", "\nReviewed against Coding v6.10 and GTM v1.2.\n")
         self.add("UPSTREAM.md", "\nProposal 5 read Coding v6.10.\n")
         self.add("ROUTES.md", "\nFinance playbook v1.0. The Coding playbook owns release. SOP-OPS-002 v1.1. Finance 1.5 days.\n")
+        self.passes()
+
+    def test_a_rule_without_its_number_in_bold_fails(self):
+        self.edit("CORE_RULES.md", "- **3.** filled in", "3. filled in")
+        self.fails("CORE_RULES.md: '3. filled in' is an auto-numbered list item")
+
+    def test_a_rule_number_used_twice_fails(self):
+        self.edit("CORE_RULES.md", "- **3.** filled in", "- **2.** filled in")
+        self.fails("CORE_RULES.md: rule 2 is there twice")
+
+    def test_a_cited_rule_that_does_not_exist_fails(self):
+        self.add("ROUTES.md", "\nSee rule 99 and rules 1 and 2.\n")
+        self.fails("ROUTES.md: cites rule 99, which CORE_RULES.md does not have")
+        self.setUp()
+        self.add("DEPLOYMENT.md", "\nStop under rules 1, 2 and 40.\n")
+        self.fails("DEPLOYMENT.md: cites rule 40, which CORE_RULES.md does not have")
+        self.setUp()
+        self.add("ROUTES.md", "\nSee rule 99.\n")
+        self.add("CHANGELOG.md", "\nRule 99 was removed in an old release.\n")
+        self.fails("ROUTES.md: cites rule 99")  # the history may name rules that are gone
+        self.setUp()
+        self.add("ROUTES.md", "\nSee rules 1 and 2.\n")
+        self.passes()
+
+    def test_a_heading_below_level_three_in_the_devils_advocate_fails(self):
+        self.add("AGENTS/devils-advocate.md", "\n#### Limits\n\nOnly spending.\n")
+        self.fails("AGENTS/devils-advocate.md: has a heading below level three")
+
+    def test_a_link_to_a_section_that_is_not_there_fails(self):
+        self.add("ROUTES.md", "\nSee [the rules](CORE_RULES.md#no-such-section).\n")
+        self.fails("ROUTES.md: links to CORE_RULES.md#no-such-section, but CORE_RULES.md has no such section")
+        self.setUp()
+        self.add("ROUTES.md", "\nSee [the rules](CORE_RULES.md#outcome-and-ownership) and [here](#no-such-part).\n")
+        self.fails("ROUTES.md: links to #no-such-part, but ROUTES.md has no such section")
+        self.setUp()
+        self.add("ROUTES.md", "\nSee [the rules](CORE_RULES.md#outcome-and-ownership) and [web](https://example.invalid/a#b).\n")
         self.passes()
 
     def test_a_bare_file_name_in_start_here_fails(self):

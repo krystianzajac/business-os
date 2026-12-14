@@ -120,7 +120,7 @@ function verifyPackage(){
   manifest[m[2]]=m[1];
  }
  // The release build adds these beside the package; they are not in its manifest.
- const added=['LICENSE','LICENSING.md','LICENSES/Apache-2.0.txt','SOURCE.txt'];
+ const added=['LICENSE','LICENSING.md','DISCLAIMER.md','LICENSES/Apache-2.0.txt','SOURCE.txt'];
  // Walk the whole package tree; every entry must be a regular file or directory (no symlinks, devices or sockets).
  const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{
   const p=path.join(dir,n),r=rel?rel+'/'+n:n,st=fs.lstatSync(p);

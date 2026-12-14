@@ -1,6 +1,6 @@
 # People and culture playbook v1.1.0
 
-Template: START_HERE v1
+Template: START_HERE v2
 
 People and culture playbook v1.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
@@ -11,6 +11,8 @@ Version 1.1.0 changes how the documents are arranged and makes a few controls st
 **Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/people-culture-v1.1.0).
 
 In this playbook "people" means everyone who does the work: human staff and AI agents. The two are treated differently where law, rights and dignity require it. Agents are not employees. Humans are not optimisation targets.
+
+**Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
@@ -83,7 +85,7 @@ Read the route and the form in hand, not the whole package. Always read in full,
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits.. The release ZIP holds an unchanged copy of each one below, in `recipes/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being in this release approves none of them.
+A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits. The download includes each recipe this playbook uses, exactly as published, in `recipes/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being in this release approves none of them.
 
 | Recipe | Use it when | Version and status | In the ZIP | Use it for |
 |---|---|---|---|---|

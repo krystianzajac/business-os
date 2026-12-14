@@ -17,7 +17,7 @@ for(const row of entries){
 const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{const p=path.join(dir,n),r=rel?rel+"/"+n:n,st=fs.lstatSync(p);
   if(st.isDirectory())return walk(p,r);if(!st.isFile())throw Error("non-regular file "+r);return [r];});
 // The release build adds these beside the package; they are not in its manifest.
-const added=["LICENSE","LICENSING.md","LICENSES/Apache-2.0.txt","SOURCE.txt"];
+const added=["LICENSE","LICENSING.md","DISCLAIMER.md","LICENSES/Apache-2.0.txt","SOURCE.txt"];
 const all=walk(root,"");
 // It also adds shared recipes, exactly those in RECIPES.sha256, which the manifest covers. In a release copy (SOURCE.txt
 // or a recipes folder present) every listed recipe must be here with its SHA-256, and no other recipe file may be.

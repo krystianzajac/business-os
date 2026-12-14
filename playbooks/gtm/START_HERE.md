@@ -32,6 +32,7 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 
 | Recipe | Use it when | Version and status | In the ZIP | Draft? |
 |---|---|---|---|---|
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | An agent creates, moves or sends a calendar invite | v0.1.0-rc.1, candidate | `recipes/book-a-meeting/RECIPE.md` | Draft, not checked |
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft, not checked |
 | [ask-for-public-reviews](../../recipes/ask-for-public-reviews/RECIPE.md) | You want public reviews from your customers | v0.1.0-rc.1, candidate | `recipes/ask-for-public-reviews/RECIPE.md` | Draft, not checked |
 | [choose-follow-up-route](../../recipes/choose-follow-up-route/RECIPE.md) | You draft follow-ups to people you have been in touch with | v0.1.0-rc.1, candidate | `recipes/choose-follow-up-route/RECIPE.md` | Draft, not checked |

@@ -32,9 +32,9 @@ COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "re
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
-# Written out by name on purpose: the thirteen that GTM declares, then what they link to or name, then the contract.
+# Written out by name on purpose: the fourteen that GTM declares, then what they link to or name, then the contract.
 GTM_RECIPES = {
-    "brief-and-scope", "ask-for-public-reviews", "choose-follow-up-route", "cold-email-send-watch-and-resume", "durable-memory-and-resume",
+    "brief-and-scope", "ask-for-public-reviews", "book-a-meeting", "choose-follow-up-route", "cold-email-send-watch-and-resume", "durable-memory-and-resume",
     "edit-cms-draft-safely", "kpi-dashboard-and-review", "public-review-monitoring-and-reply",
     "register-recurring-responsibility", "render-brand-graphics-from-html", "shared-enquiry-triage",
     "verify-contact-and-pipeline-history", "versioning",

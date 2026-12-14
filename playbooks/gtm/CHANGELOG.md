@@ -19,12 +19,12 @@ Several routes now have more checks before they act, so a team on 2.0.0 that cha
 
 - **Strategy session:** TEMPLATES/GTM_STRATEGY_QUESTIONS.md and TEMPLATES/GTM_PLAN_ONE_PAGE.md, and the skill `gtm-strategy-session` that opens them. Nothing in them approves a spend, claim, price or message.
 - **Paid search plan:** section 12a of TEMPLATES/CAMPAIGN_BRIEF.md.
-- **Recipe** (a draft): ask-for-public-reviews, new.
+- **Recipes** (drafts): ask-for-public-reviews and book-a-meeting, both new in the list. book-a-meeting is linked from the meetings route and the discovery and demo template.
 
 ### What changed
 Adds working limits for outbound, deals, paid accounts and tracking, each number labelled with its source or "our starting point, not measured"; an advertising brake; money screens; a check of published pages; checks for email, paid search, content and the customer journey; and a guided strategy session ending in a one-page plan. The new checks are in VALIDATION/check_preflight.py, listed in OPERATIONS/ROUTE_ADDITIONS.md.
 
-One shared recipe is new in the list: ask-for-public-reviews, a draft that nobody has checked. choose-and-prove-first-workflow is new in the repository, and this playbook does not list it.
+Two shared recipes are new in the list: ask-for-public-reviews and book-a-meeting, both drafts that nobody has checked. choose-and-prove-first-workflow is new in the repository, and this playbook does not list it.
 
 No role, risk tier or common contract pin changed. The methods have not been used on live work, and v3.0.0 has not been field-tested.
 

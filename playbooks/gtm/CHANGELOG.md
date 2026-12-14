@@ -7,12 +7,14 @@ Several routes now have more checks before they act, so a team on 2.0.0 that cha
 **What every team must now do, for the routes it uses**
 
 - **Outbound** (TEMPLATES/OUTBOUND_SEQUENCES.md, ROUTES/outbound.md): test the sending domain with a real message before the first send; the owner confirms every limit in the table before anything is sent; name a person for each reply type; one sender and one sequence per company; a prospect meets a criterion only with the source's exact words. Run `outbound_send` and `prospects` before `outbound_test`.
-- **Email and newsletters** (ROUTES/newsletter-lifecycle.md): compare each marketing send with the sign-up promise, and hold promotional sends while the promise is unknown; test merged fields; check display; change one element in a split test.
-- **Paid campaigns** (ROUTES/paid-campaign.md, OPERATIONS/MEASUREMENT.md): without a recorded approval an agent only reads an ad account, and a new campaign starts paused (`money_screen`); no paid launch without the owner's cost ceiling and freeze limit; run `ad_brake` before any increase and every week; one result per campaign each week (`paid_weekly`); give each search group one intent and one theme.
+- **Email and newsletters** (ROUTES/newsletter-lifecycle.md): compare each marketing send with the sign-up promise, and hold promotional sends while the promise is unknown; test merged fields; check display; change one element in a split test. The owner sets a period of inactivity; until then only report the number, and after it pause marketing to anyone with no click, reply, order or visit, as far as tracking is permitted.
+- **Paid campaigns** (ROUTES/paid-campaign.md, OPERATIONS/MEASUREMENT.md): without a recorded approval an agent only reads an ad account, and a new campaign starts paused (`money_screen`); no paid launch without the owner's cost ceiling and freeze limit; run `ad_brake` before any increase and every week; one result per campaign each week (`paid_weekly`); give each search group one intent and one theme; swap only approved ad variants, and when none is left, pause and ask, never write a new one.
 - **Tracking** (OPERATIONS/MEASUREMENT.md): an event that fired is not a result. It counts only when it arrived and matches a real record. Run `tracking`.
-- **Published pages** (ROUTES/website-search.md): look at the public address signed out, as a later step, and run `published`.
+- **Published pages** (ROUTES/website-search.md, ROUTES/organic-social.md): look at the public address signed out, as a later step, and run `published`. Say no to every extra the publish screen offers (email to subscribers, sharing elsewhere): each needs its own approval.
 - **Sales** (TEMPLATES/SALES_PLAYBOOK.md): once a week, run the deal watch with limits the owner has confirmed (`deal_watch`).
-- **Weekly checks** take the system's own count of deals, campaigns and events. An empty or short list is refused.
+- **Content** (TEMPLATES/CONTENT_CALENDAR.md): every item has a promotion plan, or "none" with a reason, and a status "to refresh" is added.
+- **Customer journey** (TEMPLATES/CUSTOMER_JOURNEY_MAP.md): every stage after purchase gives the steps to a fix (return, refund, complaint or a person), counted in a test, and the map says which customers checked the draft, or "none yet".
+- **Weekly checks** take the system's own count of deals, campaigns and events, and each row needs its own identifier. An empty, short or repeated list is refused.
 - **Autonomy** (OPERATIONS/AUTHORITY.md): freedom goes down by itself when too many checked cases needed a person's correction.
 
 **Only if you use that part**

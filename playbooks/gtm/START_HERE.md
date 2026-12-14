@@ -49,7 +49,7 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 
 The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification` and `label-financial-figures` (named by a recipe above) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, OPERATIONS/REVIEW_AND_APPROVALS.md is the rule, also where a recipe names another way.
 
-**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v2.0.0).
+**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v3.0.0).
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
 

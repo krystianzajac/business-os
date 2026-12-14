@@ -58,7 +58,7 @@
       "version": "3.0.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "4f4378c2c75377a72adc145d76df7fcad8b4746c0f82f3a6d17b714dd28af40e",
+      "manifest_sha256": "59b23ccb8d5a490bfd5b15b97d57582d8181c9e923c221e1532b409fd35717c9",
       "file_count": 87,
       "status": "release prepared",
       "published": false,

@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-No independent review of this version has been done. Codex, an AI reviewer from another vendor, reviewed the content, disclosure and licensing of the 1.0.0 text while it was being prepared (13 December 2026, on the release commit named in [VALIDATION.md](VALIDATION.md)). It asked for changes to some wording and they were made. The reviewer was independent of the author as a tool, not as a qualified person. No qualified expert has checked the content. This version changes the structure of the documents and not their rules. On 14 December 2026 second readers, who were not the author, compared the 1.0.0 text with this version and found nothing lost outright. Their findings are in the table below. The author's own review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+No independent review of this version has been done. No qualified expert has checked the content. The content, disclosure and licensing of the 1.0.0 text were reviewed while it was being prepared, on the release commit named in [VALIDATION.md](VALIDATION.md); changes to some wording were asked for and made. That was a tool-based review, not a check by a qualified person. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with this version sentence by sentence, and nothing was lost outright. The findings and what was done about each are in the table below. The review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 

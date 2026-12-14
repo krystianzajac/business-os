@@ -4,22 +4,22 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Author-led, 28 November 2026:
+28 November 2026:
 
 - PACKAGE: file inventory, `CONFIG.example.json` parses with every route and module disabled, U+2013 and U+2014 scan returned none, manifest generated and checked with `shasum -a 256 -c MANIFEST.sha256`. No clean ZIP extraction test; no repository CI run locally.
 - POLICY_MODEL: `node policy_model.js` (Node v26.13.1): 43/43 synthetic cases passed. A one-off mutation check removed 12 individual guards (fallback, impersonation, shared identity, revocation, replay, untrusted instruction, break-glass, non-IT authority, replay after restore, host quiescence, isolation profile, human-account allowlist); every mutation made at least one case fail. The mutation script isn't shipped.
 
-## Gap fill, 13 December 2026 (author-led)
+## Gap fill, 13 December 2026
 
 Five templates, two routes (IT11, IT12) and additions to IT01, IT05 and IT09. `tests/test_it_candidate.py` in the repository checks that every route has a disabled configuration entry and a template, every template has the standard sections and is listed, check IDs are unique, and links resolve. The policy model was not changed and has no case for IT11 or IT12. No template has been used in a business.
 
 ## Release checks for 1.0.0, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were reviewed. Changes to some wording were asked for and are made.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 
@@ -27,11 +27,11 @@ These checks do not replace an independent review or a qualified expert. The lin
 
 ## Checks for this version
 
-AI agents ran these checks on 14 December 2026, on the working tree of this version before its commit. They prove structure and that no old rule was lost. They do not show that the text is true or safe.
+These checks were run on the working tree of this version before its commit. They prove structure and that no old rule was lost. They do not show that the text is true or safe.
 
 - `python3 -I scripts/check_playbook_templates.py`, restricted to this playbook: no difference from the templates.
 - `node policy_model.js` in this folder: 43/43 synthetic cases passed, the same result as before. The policy model was not changed.
-- A comparison of the old text with the new, word for word: all 16 core rules and all 14 quoted conditions of the first page are found unchanged. The sentences that are not found word for word were read one by one by the author, and the changes are listed in CHANGELOG.md.
+- A comparison of the old text with the new, word for word: all 16 core rules and all 14 quoted conditions of the first page are found unchanged. The sentences that are not found word for word were read one by one, and the changes are listed in CHANGELOG.md.
 - `python3 -I scripts/validate.py`: every check of this package passes except the manifest hashes, the file count and the version pin, which the maintainers rebuild after this change. NOT RUN until then.
 
 ## What was not tested
@@ -96,4 +96,4 @@ Run in a sandbox with disposable canaries and identities authorised for the dril
 
 ## Definition of done disposition
 
-1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review author-led PASS; independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see the [author's review](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/it-cybersecurity-v1.0-candidate.md). No production, compliance or certification claim.
+1 Scope PASS (Master). 2 Architecture PASS for design compatibility with revision 2026-11-28 including XFI-02; adoption BLOCKED pending central decision. 3 Operating model PASS design; real triggers BLOCKED. 4 Routes PASS design; enforcement BLOCKED. 5 Package PASS. 6 Validation PASS for PACKAGE and POLICY_MODEL subset; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED. 7 Adversarial review PASS (not independent); independent review BLOCKED. 8 GitHub: branch only, PR status per maintainer. 9 to 12: setup fields in CONFIG, writing standard applied, lessons recorded, non-goals stated. 13 Credential isolation SPECIFIED and model-tested; live BLOCKED. 14 BFP: B cases; multi-turn agent tests BLOCKED. 15 RSP: see the [author's review](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/it-cybersecurity-v1.0-candidate.md). No production, compliance or certification claim.

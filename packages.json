@@ -99,7 +99,7 @@
     {
       "id": "blueprint-contract",
       "type": "contract",
-      "version": "0.1.0-rc.2",
+      "version": "0.1.0-rc.4",
       "status": "draft",
       "repo": "playbooks",
       "path": "blueprint-contract",

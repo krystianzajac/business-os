@@ -56,7 +56,7 @@ P23-P36 added 28 November 2026 for XFI-01 to XFI-07 and common scenarios 30-33 (
 
 Package validation on clean checkout: sha256sum -c MANIFEST.sha256 or shasum -a 256 -c MANIFEST.sha256; node reference_checks.js. Check manifest inventory equals package files except manifest, no symlinks; inspect synthetic defaults and candidate-only diff. Root CI validates existing released packages but not necessarily this candidate; maintainer to verify CI and candidate checks separately. No release or live readiness implied.
 
-Run again for version 1.1.0 on 14 December 2026 by the author, an AI agent, from the package folder: `node reference_checks.js` ran all 41 synthetic checks above and every one passed. This shows only that the single-process model still gives the same results. The playbook template check (`python3 -I scripts/check_playbook_templates.py`) was run for this playbook only and reported no error for it. The restructuring was also checked by `validate.py` and the repository's full test suite, run on 14 December 2026. None of these checks is an independent check by a qualified person.
+Run again for version 1.1.0 from the package folder: `node reference_checks.js` ran all 41 synthetic checks above and every one passed. This shows only that the single-process model still gives the same results. The playbook template check (`python3 -I scripts/check_playbook_templates.py`) was run for this playbook only and reported no error for it. The restructuring was also checked by `validate.py` and the repository's full test suite. None of these checks is an independent check by a qualified person.
 
 ## What was not tested
 
@@ -109,11 +109,11 @@ All following AGENT_ACCEPTANCE and LIVE_INTEGRATION cases are NOT RUN; evidence 
 
 ## Release checks for 1.0.0, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: an AI reviewer from another vendor reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

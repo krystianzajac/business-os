@@ -8,6 +8,6 @@ Thank you for helping. Contributions come as pull requests from a branch; the ma
 4. **Writing:** British English, sentence case, plain language; no en or em dashes in new prose. Keep exact quoted and licence texts unchanged.
 5. **Never include** credentials, personal data, customer or business records, or material you have no right to share. Synthetic examples only (example.com, example names).
 6. **Rights:** by contributing you confirm you may license your contribution under this repository's licence (CC BY-SA 4.0 for documentation, Apache 2.0 for code, see LICENSING.md), and that third-party material keeps its notices.
-7. **Authority:** nothing in this repository grants anyone authority to merge, release, deploy, pay or disclose. Protected files (governance, licences, release pins, validators and their tests) change only with the maintainer's explicit approval.
+7. **Authority:** nothing in this repository grants anyone authority to merge, release, deploy, pay or disclose. The maintainer's explicit approval is needed for changes to governance, licences, permissions or authority, and for any change that weakens a safeguard. Release pins, manifests, validators, tests and workflows change when the lead engineer and an independent AI reviewer both approve; the maintainer is told afterwards and can reverse any such change.
 
 Security problems: see SECURITY.md, never a public issue.

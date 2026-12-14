@@ -62,7 +62,8 @@ def project_of(folder):
     mode = os.lstat(git).st_mode
     if stat.S_ISREG(mode):
         found = re.match(r'gitdir: (.+)/\.git/worktrees/[^/\n]+\s*\Z', read(git) or '')
-        return os.path.realpath(found.group(1)) if found else ''
+        # A relative pointer is relative to the worktree that holds it, never to where the probe runs.
+        return os.path.realpath(os.path.join(folder, found.group(1))) if found else ''
     if stat.S_ISDIR(mode):
         found = re.search(r'^\[remote "origin"\]\n(?:[ \t].*\n)*?[ \t]+url = (.+)$', read(os.path.join(git, 'config')) or '', re.M)
         return found.group(1).strip() if found else ''

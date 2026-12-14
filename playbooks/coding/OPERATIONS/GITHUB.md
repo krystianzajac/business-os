@@ -333,7 +333,7 @@ A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but no
 1. Check that the runner's machine and its runner service are running, and start whatever is not.
 2. Check that the runner shows as Idle in the repository or organisation runner settings.
 3. Check free disk space wherever the runner works, and clear the runner's work folder if a job was cut off.
-4. Clear runs that queued while the runner was offline: they can block new runs for the same branch, and a plain cancel may not clear them; the REST endpoint `POST /repos/{owner}/{repo}/actions/runs/{run_id}/force-cancel` does. [S19]
+4. Deal with runs that queued while the runner was offline, one by one. They can block new runs in the same concurrency group, because a group holds one running and one pending run. [S20] Look at each run's current state first: cancel only a run that is shown to be superseded by a newer run and stale (convention 16 of `AGENT_TEAM_CONVENTIONS.md`). Never cancel a required run, or a production deployment that has started (see the deploy paragraph above). Where releases must run in order (`queue: max`), check that the expected earlier release has finished before you cancel or re-run anything after it. A plain cancel may not clear a stuck run; for one you have decided to cancel, the REST endpoint `POST /repos/{owner}/{repo}/actions/runs/{run_id}/force-cancel` does. [S19]
 5. Push one trivial change, or re-run one cheap workflow, and see it finish before agents resume.
 
 ## 3. GitHub-hosted agents or local agents

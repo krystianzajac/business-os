@@ -12,7 +12,7 @@ None of these rules has been tried in a real project for this release. Stricter 
 
 ## Department playbooks v1.0.0 (prepared, not yet published)
 
-First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. The founder decided on 13 December 2026 to release with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
+First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. Released with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
 
 | Package | Version | Tag | Files |
 |---|---|---|---|

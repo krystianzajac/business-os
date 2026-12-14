@@ -57,6 +57,39 @@ class Copies(Base):
         self.worktree('old')
         self.assertEqual(self.copies(), ['copy untouched: old: 48 h, 0.0 GB'])
 
+    def pointed(self, name, project, relative, hours=72):
+        """A worktree whose .git file names the project by an absolute path or by one relative to the worktree itself."""
+        folder = self.root / name
+        folder.mkdir()
+        where = os.path.relpath(project, folder) if relative else str(project)
+        (folder / '.git').write_text('gitdir: %s/.git/worktrees/%s\n' % (where, name))
+        (folder / 'file').write_text('x' * 100)
+        self.age(folder, hours)
+
+    def look_from_elsewhere(self):
+        elsewhere = self.top / 'elsewhere'
+        elsewhere.mkdir()
+        before = os.getcwd()
+        os.chdir(elsewhere)
+        try:
+            return self.copies()
+        finally:
+            os.chdir(before)
+
+    def test_an_old_worktree_with_an_absolute_pointer_is_flagged_from_any_directory(self):
+        self.pointed('abs', self.main, relative=False)
+        self.assertEqual(self.look_from_elsewhere(), ['copy untouched: abs: 72 h, 0.0 GB'])
+
+    def test_an_old_worktree_with_a_relative_pointer_is_flagged_from_any_directory(self):
+        self.pointed('rel', self.main, relative=True)
+        self.assertEqual(self.look_from_elsewhere(), ['copy untouched: rel: 72 h, 0.0 GB'])
+
+    def test_a_relative_pointer_to_another_project_is_not_flagged(self):
+        other = self.top / 'main-two'
+        (other / '.git' / 'worktrees').mkdir(parents=True)
+        self.pointed('theirs', other, relative=True)
+        self.assertEqual(self.look_from_elsewhere(), [])
+
     def test_a_fresh_one_an_allowed_one_and_another_projects_are_not(self):
         self.worktree('fresh', hours=1)
         kept = self.worktree('kept')

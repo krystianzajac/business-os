@@ -24,7 +24,7 @@ Use when a new agent joins or one borrows a human's credentials. This is a point
 
 ## Sequence
 
-Detail lives in the Business Connect repository: `recipes/agent-github-app-auth/RECIPE.md` and `recipes/onboard-codex-agent/RECIPE.md`. They name one vendor and one platform; the sequence below is vendor-neutral.
+Vendor-specific detail is kept in the Business Connect repository and is not included here: [`agent-github-app-auth`](https://github.com/krystianzajac/business-os-connect/blob/main/recipes/agent-github-app-auth/RECIPE.md) and [`onboard-codex-agent`](https://github.com/krystianzajac/business-os-connect/blob/main/recipes/onboard-codex-agent/RECIPE.md). They name one vendor and one platform; the steps and rules on this page apply to any vendor. If you use the IT playbook, record step 5 in its template `AGENT_CREDENTIAL_ISSUANCE_RECORD.md`: section 5 lists tests CI-01 to CI-10 with their expected results.
 
 1. Separate OS user, standard (non-admin). Owner step. See `onboard-codex-agent`, Isolation.
 2. Own platform identity, one per agent (for GitHub, a separate App). Owner registers it. See `agent-github-app-auth`, Owner steps.

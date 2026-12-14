@@ -1,6 +1,6 @@
 # Agent Experience Report: [incident or lesson ID]
 
-The acting agent's account of an incident: what it could perceive at the decision point and why the real state was not distinguishable from the apparent one. It sits beside the technical post-mortem, never inside it, and each can be reviewed on its own. Optional; linked from the incident record or the lesson. From adopter feedback.
+The acting agent's account of an incident: what it could perceive at the decision point and why the real state was not distinguishable from the apparent one. It sits beside the technical post-mortem, never inside it, and each can be reviewed on its own. Optional; linked from the incident record or the lesson.
 
 **Evidence discipline.** Record observable inputs and outputs only: what was in context, what tools returned, what was said. Never hidden reasoning or a reconstructed chain of thought. Mark every line **[verified]** (checked independently, with its source), **[agent report]** (the agent's first-person account) or **[inference]** (concluded later, by whom). A report is not verified fact by default: only lines marked [verified] are. Use the smallest excerpt that explains the failure.
 

@@ -769,7 +769,7 @@ class PackageControls(Fixture):
         self.assertNotIn("always yields the same bytes", doc)
 
     def test_unknown_package_is_rejected(self):
-        (code, out), _ = self.package("finance")
+        (code, out), _ = self.package("no-such-package")
         self.assertEqual(code, 2, out)
 
     def test_tampered_tree_is_not_packaged(self):

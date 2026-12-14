@@ -20,9 +20,13 @@ licence material and the source identification, none of them in the manifest:
 LICENSE (CC BY-SA 4.0), LICENSING.md, LICENSES/Apache-2.0.txt when the package
 holds software, and SOURCE.txt (package, version, tag, public repository,
 exact commit, which files are under which licence, and an attribution line).
+It also adds, under recipes/<id>/, an unchanged copy of each shared recipe the package declares in packages.json,
+of every recipe those link to or name, and of the recipe contract. SOURCE.txt lists each with its version, its own
+status and the SHA-256 of every file. A declared recipe that is missing stops the build. The releases
+published before this rule (WITHOUT_RECIPES) are rebuilt as they were, without recipes.
 The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions) and must be the
 checked-out HEAD, with no uncommitted or untracked change in the package folder, the
-licence files, releases.json or packages.json: so the package and the licence material added beside it
+licence files, recipes/, releases.json or packages.json: so the package and what is added beside it
 are exactly that commit's, although only the package is in its manifest.
 
 On any failure after the build starts, neither <asset>.zip nor <asset>.zip.sha256 is left.
@@ -65,6 +69,11 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 # Phrases, not the bare word: "prepared" is ordinary English, and a payment can be "prepared for release".
 STALE = re.compile(r"not\s+yet\s+published|release\s+prepared", re.I)
 URL_PART = r"[^\s/)>\]\"'`#?]"
+CONTRACT_FOLDER = "recipe-contract"
+# Published before recipes went into the ZIPs; a rebuild must match. Do not add a release here: the published flag changes after a release, its contents must not.
+WITHOUT_RECIPES = frozenset({"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})
+RECIPE_STATUS = re.compile(r"^\| ID, revision, status \| `([^`]+)`, v([^,|]+), ([^|]+?) \|$", re.M)
+RECIPE_CHECK = re.compile(r"^\| Checked by \| ([^|]+?) \|$.*?^\| Status \| ([^|]+?) \|$", re.M | re.S)
 LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(\S+)", re.M)
 
 
@@ -102,6 +111,68 @@ def asset_name(pkg: dict) -> str:
 def software_files(root: Path, pkg: dict) -> list[str]:
     base = root / pkg["path"]
     return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file() and p.suffix in SOFTWARE_SUFFIXES)
+
+
+def recipe_set(root: Path, declared: list[str]) -> tuple[list[str], list[str]]:
+    """The declared recipes, every recipe they link to or name in backticks, and the recipe contract. Second: errors."""
+    folder, errs, found, todo = root / "recipes", [], set(), list(declared)
+    known = {p.name for p in folder.iterdir() if p.is_dir()} if folder.is_dir() else set()
+    while todo:
+        rid = todo.pop()
+        if rid in found:
+            continue
+        if rid not in known or rid == CONTRACT_FOLDER or not (folder / rid / "RECIPE.md").is_file():
+            errs.append(f"recipe {rid!r} is declared or needed, but recipes/{rid}/RECIPE.md is missing")
+            continue
+        found.add(rid)
+        text = "\n".join(f.read_text(encoding="utf-8") for f in sorted((folder / rid).rglob("*.md")))
+        named = set(re.findall(r"`([a-z0-9-]+)`", text)) & known
+        linked = set(re.findall(r"\]\((?:\.\./)+(?:recipes/)?([a-z0-9-]+)/", text)) & known
+        todo += sorted((named | linked) - {CONTRACT_FOLDER})
+    if found and not (folder / CONTRACT_FOLDER / "CONTRACT.md").is_file():
+        errs.append(f"recipes/{CONTRACT_FOLDER}/CONTRACT.md is missing")
+    return sorted(found) + ([CONTRACT_FOLDER] if found else []), sorted(errs)
+
+
+def package_recipes(root: Path, pkg: dict, reg: dict) -> tuple[list[str], list[str]]:
+    """The recipes of this release: none for one from before recipes were included, whatever packages.json says now."""
+    return ([], []) if f"{pkg['id']}-v{pkg['version']}" in WITHOUT_RECIPES else recipe_set(root, reg.get("recipes", []))
+
+
+def recipe_files(root: Path, ids: list[str]) -> dict[str, bytes]:
+    """Every file of these recipe folders, by its path in the archive, which is also its path in the repository."""
+    out = {}
+    for rid in ids:
+        for f in sorted((root / "recipes" / rid).rglob("*")):
+            if f.is_symlink():
+                raise OSError(f"{f.relative_to(root).as_posix()} is a link, not a file")
+            if f.is_file():
+                out[f.relative_to(root).as_posix()] = f.read_bytes()
+    return out
+
+
+def recipe_lines(root: Path, ids: list[str], files: dict[str, bytes]) -> list[str]:
+    """What SOURCE.txt says about the recipes."""
+    versions = {p["id"]: p["version"] for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"]}
+    lines = ["", "Shared recipes, copied unchanged from the commit above",
+             "Each keeps its own version and status. Being in this release approves none of them.",
+             "The repository may hold newer versions.",
+             "In a playbook file, a link to ../../recipes/ means the recipes folder here.",
+             "Links from a recipe to a playbook, a test or core/ open in the repository, not here."]
+    for rid in ids:
+        if rid == CONTRACT_FOLDER:
+            lines.append(f"- {rid}, v{versions[rid]}, candidate: the rules every recipe follows")
+        else:
+            text = (root / "recipes" / rid / "RECIPE.md").read_text(encoding="utf-8")
+            found, check = RECIPE_STATUS.search(text), RECIPE_CHECK.search(text)
+            if not check:
+                raise ValueError(f"recipe {rid}: it does not say who checked it, or its status")
+            if not found or found.group(1) != rid or found.group(2) != versions.get(rid):
+                raise ValueError(f"recipe {rid}: its version or status line does not agree with packages.json")
+            checker = "not independently checked" if check.group(1) == "missing" else f"checked by {check.group(1)}"
+            lines.append(f"- {rid}, v{found.group(2)}, {found.group(3)}; {check.group(2)}, {checker}")
+        lines += [f"    {hashlib.sha256(data).hexdigest()}  {rel}" for rel, data in files.items() if rel.startswith(f"recipes/{rid}/")]
+    return lines
 
 
 def check_notice(root: Path, pkg: dict) -> list[str]:
@@ -158,6 +229,11 @@ def in_commit(root: Path, ref: str, path: str) -> bool:
     return subprocess.run(["git", "-C", str(root), "cat-file", "-e", spec], capture_output=True).returncode == 0
 
 
+def git_object(root: Path, ref: str) -> str:
+    """The object this ref names, or an empty string."""
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", ref], capture_output=True, text=True).stdout.strip()
+
+
 def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged: bool) -> list[str]:
     """A package built from a release tag says nothing that was true only before the release, in any file but its change
     log, and each repository link in START_HERE.md and NOTICE.md resolves at the tagged commit. Links to main are
@@ -179,11 +255,9 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged:
     tag_link = re.compile(rf"https://github\.com/{slug}/releases/tag/({URL_PART}+)")
 
     def own_tag_fits() -> bool:
-        def look(ref: str) -> str:
-            return subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", ref], capture_output=True, text=True).stdout.strip()
-        if not look(f"refs/tags/{own}"):  # absent, which is different from a tag that points at something other than a commit
+        if not git_object(root, f"refs/tags/{own}"):  # absent, which is different from a tag that points at something other than a commit
             return not tagged
-        return look(f"refs/tags/{own}^{{commit}}") == commit
+        return git_object(root, f"refs/tags/{own}^{{commit}}") == commit
 
     def resolves(ref: str, path: str) -> bool:
         if ref == own:
@@ -208,9 +282,11 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged:
     return errs
 
 
-def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None) -> dict[str, bytes]:
+def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None,
+                  recipes: list[str] | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
-    software = software_files(root, pkg)
+    shared = recipe_files(root, recipes or [])
+    software = software_files(root, pkg) + [f for f in shared if Path(f).suffix in SOFTWARE_SUFFIXES]
     tag = f"{pkg['id']}-v{pkg['version']}"
     title = f"{pkg['name']} v{pkg['version']}"
     lines = [
@@ -223,7 +299,9 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
     ]
     if contract:
         lines += [f"Requires, not included here: {contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}",
-                  "Links that leave this folder (../../) open in the repository, at the commit above."]
+                  "Links that leave this folder (../../) open in the repository, at the commit above" + (", except links to ../../recipes/, see below." if shared else ".")]
+    if shared:
+        lines += recipe_lines(root, recipes or [], shared)
     lines += ["", "Licences"]
     if software:
         lines += ["- Apache License 2.0 (LICENSES/Apache-2.0.txt): the software, scripts and tests, which are these files:"]
@@ -239,9 +317,11 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
         + ("CC BY-SA 4.0 and Apache-2.0" if software else "CC BY-SA 4.0") + ". Say what you changed.",
         "",
         "Checking",
-        f"{pkg['manifest']} lists every file of the package. The licence files and this file are added by the release build and are not in it.",
+        f"{pkg['manifest']} lists every file of the package. The licence files and this file are added by the release build and are not in it."
+        + (" Nor are the shared recipes: their checksums are above." if shared else ""),
     ]
     added = {
+        **shared,
         "LICENSE": (root / "LICENSE").read_bytes(),
         "LICENSING.md": (root / "LICENSING.md").read_bytes(),
         "SOURCE.txt": ("\n".join(lines) + "\n").encode("utf-8"),
@@ -349,7 +429,7 @@ def main(argv: list[str] | None = None) -> int:
     for stale in (target, checksum):
         stale.unlink(missing_ok=True)
     try:
-        errs = check_source(root, args.commit, [pkg["path"], "LICENSE", "LICENSING.md", "LICENSES", "releases.json", "packages.json"])
+        errs = check_source(root, args.commit, [pkg["path"], "recipes", "LICENSE", "LICENSING.md", "LICENSES", "releases.json", "packages.json"])
     except SourceUnknown as exc:
         print(f"FAIL {exc}")
         return 2
@@ -372,10 +452,15 @@ def main(argv: list[str] | None = None) -> int:
         for e in errs:
             print(f"FAIL {e}")
         return 1
+    recipes, errs = package_recipes(root, pkg, reg)
+    if errs:
+        for e in errs:
+            print(f"FAIL {e}")
+        return 1
     try:
-        added = release_files(root, pkg, repository, args.commit, reg.get("common_contract"))
-    except OSError as exc:
-        print(f"FAIL cannot read the licence material: {exc}")
+        added = release_files(root, pkg, repository, args.commit, reg.get("common_contract"), recipes)
+    except (OSError, ValueError) as exc:
+        print(f"FAIL cannot read the licence material or a recipe: {exc}")
         return 1
     clash = sorted(rel for rel in added if (root / pkg["path"] / rel).exists())
     if clash:

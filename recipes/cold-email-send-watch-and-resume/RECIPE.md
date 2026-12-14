@@ -20,7 +20,7 @@ Eligible business recipients get a small, honest, well-spaced programme. Every s
 
 ## When to use, and not
 
-From adopter feedback. Every number in this recipe is an example to replace with your own. Use for cold or semi-cold business email from a few mailboxes through a sending tool. Not for newsletters people asked for or transactional mail. Not to decide whether a contact, offer or price is lawful: that is the compliance owner's decision, made before this starts.
+Every number in this recipe is an example to replace with your own. Use for cold or semi-cold business email from a few mailboxes through a sending tool. Not for newsletters people asked for or transactional mail. Not to decide whether a contact, offer or price is lawful: that is the compliance owner's decision, made before this starts.
 
 ## Steps
 

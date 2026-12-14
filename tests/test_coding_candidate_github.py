@@ -1,8 +1,7 @@
 """Checks the Coding v6.13.0 candidate's "Using GitHub" page (candidates/coding-6.13/GITHUB.md).
 
 The section and its parts exist, there are exactly ten rules each with one YAML snippet, every snippet is valid YAML,
-every job in a snippet has a timeout, every action is pinned to a full commit SHA, and the field-lessons part has
-two adopters' answers plus a marked TODO for more. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
+every job in a snippet has a timeout and every action is pinned to a full commit SHA. YAML is parsed with PyYAML when it is installed, otherwise with Ruby's standard YAML library; with
 neither, the tests fail rather than skip.
 
 Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
@@ -77,22 +76,12 @@ class Page(unittest.TestCase):
     def test_every_required_part_exists(self):
         for heading in ("1. An Actions budget", "2. Ten rules that stop waste", "3. GitHub-hosted agents or local agents",
                         "4. Optional: the Foreman model on GitHub", "5. Adopter checklist",
-                        "6. Field lessons from adopters", "Sources"):
+                        "Sources"):
             self.assertIn(heading, self.sections, heading)
 
-    def test_field_lessons_has_two_filled_adopters_and_a_marked_todo_for_more(self):
-        body = self.sections["6. Field lessons from adopters"]
-        filled, _, pending = body.partition("### Further adopters")
-        self.assertIn("### Adopter A", filled)
-        self.assertIn("### Adopter B", filled)
-        self.assertNotIn("TODO", filled)
-        self.assertIn("**TODO: answers from further adopters will be added here", pending)
-        for rule in ("Rule 1", "Rule 3", "Rule 5", "Rule 9"):
-            self.assertIn(rule, filled)
-
-    def test_the_field_lessons_rules_are_in_the_rules(self):
+    def test_the_main_points_are_in_the_rules(self):
         rule_text = {n: body for n, body in rules(self.text)}
-        self.assertIn("nearly a third of all runs", rule_text[3])
+        self.assertIn("only repeat checks that the pull request has just passed", rule_text[3])
         self.assertIn("turn off the up-to-date rule", rule_text[5])
         self.assertIn("more than twice without a new hypothesis", rule_text[10])
         self.assertIn("The comparison must fail closed.", rule_text[2])
@@ -100,8 +89,7 @@ class Page(unittest.TestCase):
         self.assertIn("a newer pending run replaces an older pending one", rule_text[1])
         self.assertIn("**The trap: never key `push` runs on the branch ref.**", rule_text[1])
         self.assertIn("**Watchdogs must know superseded from failed.**", rule_text[1])
-        self.assertIn("about 10% fewer runs", rule_text[1])
-        self.assertNotIn("a third of all minutes", self.text)
+        self.assertIn("Measure before you claim a saving", rule_text[1])
         self.assertIn("records a relationship, not current permission", rule_text[10])
         self.assertIn("Adopters must check both settings rather than assume them.", self.text)
         self.assertIn("A costed estimate before CI is switched on", self.sections["1. An Actions budget"])

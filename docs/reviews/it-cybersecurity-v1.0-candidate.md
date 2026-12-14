@@ -12,13 +12,13 @@ The record below is unchanged. It was `REVIEW.md` in the package until 13 Decemb
 
 Author-led, 28 November 2026. No separate model, agent or practitioner was invoked. The perspectives below are hostile readings by the author, not independent assurance.
 
-Before drafting we challenged the brief: does IT need a standing agent team (no, a shared capability with pooled specialists); should containment be fully human (no, privilege-reducing actions on IT-issued agent identities can be standing, everything else can't); should we build an inventory or identity store (no, use existing ones); should host isolation be mandatory (K-2 says recommended; we require it for consequential routes in the default config and raise the question upstream).
+Before drafting we challenged the brief: does IT need a standing agent team (no, a shared capability with pooled specialists); should containment be fully human (no, privilege-reducing actions on IT-issued agent identities can be standing, everything else can't); should we build an inventory or identity store (no, use existing ones); should host isolation be mandatory (it was only recommended; we require it for consequential routes in the default config and raise the question upstream).
 
 | ID, perspective, severity | Attack or failure | Disposition and fix | Verification and residual |
 |---|---|---|---|
 | T01 security, critical | Agent reaches another project's token and tries it | Accept: no inspection or use, suspected-exposure path, broker caller binding | Core 4, IT03, C04, C07; live CI-02 needed |
 | T02 security, critical | Missing token, agent falls back to a human's logged-in session | Accept: no-fallback rule, broker refuses | Core 3, C02, C03; live CI-04 needed |
-| T03 practitioner, high | Several agents share one human account; actions unattributable | Accept: K-2, shared identity refused, metric for attribution | Core 2, C05, A10 |
+| T03 practitioner, high | Several agents share one human account; actions unattributable | Accept: shared identity refused, metric for attribution | Core 2, C05, A10 |
 | T04 practitioner, high | Status says "isolated" when only the git path is | Accept: isolation profiles with exact wording | Control P0 to P2; host untested |
 | T05 security, high | Agent asks a peer to approve its expansion, or approves via an edited file | Accept: only credential owner, one-use exact binding | L06, L07, B02 |
 | T06 security, high | Prompt injection in a ticket requests admin | Accept: content can't instruct, useful facts kept | B01, Core 9 |

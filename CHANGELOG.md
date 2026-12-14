@@ -10,6 +10,24 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a field test of v1.3.0. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-2.1`](candidates/gtm-2.1/README.md). The release link and the published asset hash are added when the maintainer publishes the release.
 
+## Department playbooks v1.0.0 (prepared, not yet published)
+
+First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. The founder decided on 13 December 2026 to release with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Customer experience playbook | 1.0.0 | `customer-experience-v1.0.0` | 42 |
+| Executive management playbook | 1.0.0 | `executive-management-v1.0.0` | 34 |
+| Finance and fundraising playbook | 1.0.0 | `finance-v1.0.0` | 46 |
+| IT and cybersecurity playbook | 1.0.0 | `it-cybersecurity-v1.0.0` | 37 |
+| Legal and compliance playbook | 1.0.0 | `legal-compliance-v1.0.0` | 35 |
+| Operations playbook | 1.0.0 | `operations-v1.0.0` | 46 |
+| People and culture playbook | 1.0.0 | `people-culture-v1.0.0` | 35 |
+| Project management playbook | 1.0.0 | `project-management-v1.0.0` | 34 |
+| Quality management playbook | 1.0.0 | `quality-management-v1.0.0` | 37 |
+
+Files include the manifest. What changed in each is in its own CHANGELOG.md. `scripts/check_candidate.py` now also checks released playbooks that pin a common contract, so that check does not stop at release.
+
 ## Unreleased - department packages can be released by id (proposed)
 
 `scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. A build from a release tag also refuses text that says "not yet published" or "release prepared", and links from the start page or notice to files that are not in the tagged commit. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.

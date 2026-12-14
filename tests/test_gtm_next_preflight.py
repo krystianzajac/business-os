@@ -205,6 +205,11 @@ class Preflight(unittest.TestCase):
         self.passes("prospects", criteria=[{**row, **two, "sentence": "We run our 12 field crews!"}])
         self.refused("give the whole sentence of the source", "prospects", criteria=[{**row, **two, "sentence": "First we hire. We run our 12 field crews!"}])
 
+    def test_the_template_says_a_person_reads_each_sentence(self):
+        text = (FOLDER / "TEMPLATES" / "OUTBOUND_SEQUENCES.md").read_text(encoding="utf-8")
+        self.assertIn("cannot tell whether the sentence says the opposite", text)
+        self.assertIn("a person reads each sentence before a prospect counts as met", text)
+
     def test_a_repeated_or_unnamed_row_does_not_count_as_a_second_one(self):
         for kind, rows, count, key in (("deal_watch", "deals", "deals_expected", "deal"), ("tracking", "events", "events_expected", "event"), ("paid_weekly", "campaigns", "campaigns_expected", "campaign")):
             row = PLANS[kind][rows][0]

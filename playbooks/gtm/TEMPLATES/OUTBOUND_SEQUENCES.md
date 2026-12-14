@@ -67,7 +67,7 @@ This section is a control design, not legal advice. The deployment's jurisdictio
 | Suppression (checked at queueing and at send) | | | |
 | Existing relationship (active customer, open deal, open support case: exclude) | | | |
 
-**No exact words, criterion not met.** A prospect meets a criterion only with the source's own words, its address and the date it was read. A register entry counts as words. A summary, a score from a tool or "probably" does not, and unknown never helps a prospect to qualify. The check `prospects` in [ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md) compares each quotation with the saved text.
+**No exact words, criterion not met.** A prospect meets a criterion only with the source's own words, its address and the date it was read. A register entry counts as words. A summary, a score from a tool or "probably" does not, and unknown never helps a prospect to qualify. The check `prospects` in [ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md) compares each quotation with the saved text. The check cannot tell whether the sentence says the opposite, for example with a "not": a person reads each sentence before a prospect counts as met.
 
 ### 3. Data and personalisation rules
 

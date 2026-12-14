@@ -1,10 +1,12 @@
 # [FILL: playbook name] v[FILL: version]
 
-Template: START_HERE v1
+Template: START_HERE v2
 
 > Instruction: keep the title as the first line, because the release check reads the version from it. Then say in two or three sentences: what this playbook is for, whether it is a candidate or a release, its licence, and that it grants no authority.
 
 [FILL: what it is for, status, licence, no authority]
+
+**Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 

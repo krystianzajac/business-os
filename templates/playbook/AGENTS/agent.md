@@ -1,12 +1,12 @@
 ---
 name: [FILL: function-role, in lower case with hyphens]
 description: [FILL: one sentence saying what it does and what it cannot do]
-model: [FILL: inherit, or the model this role runs on]
+model: the lead names the model when it starts this agent
 tools: [FILL: the fewest tools it needs, separated by commas]
 ---
 # [FILL: role name]
 
-Template: AGENTS/agent v1
+Template: AGENTS/agent v2
 
 > Instruction: one file for each agent role, 250 to 450 words. Human roles go in README.md or human-roles.md.
 

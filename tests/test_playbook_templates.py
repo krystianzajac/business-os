@@ -169,6 +169,34 @@ class Templates(unittest.TestCase):
         self.edit("AGENTS/lead.md", "tools: filled in\n", "")
         self.fails("AGENTS/lead.md: the part above the first section needs, in this order, 'tools:")
 
+    def test_an_agent_cannot_inherit_the_model(self):
+        for name in ("AGENTS/lead.md", "AGENTS/devils-advocate.md"):
+            with self.subTest(name):
+                self.setUp()
+                text = (self.book / name).read_text(encoding="utf-8")
+                line = re.search(r"(?m)^model: .*$", text)[0]
+                self.assertNotIn("inherit", line)
+                (self.book / name).write_text(text.replace(line, "model: inherit"), encoding="utf-8")
+                self.fails(f"{name}: has 'model: inherit'")
+
+    def test_long_stray_text_is_rejected_in_under_a_second(self):
+        """A long run of lines that match nothing must not make the match slow."""
+        import time
+        for name, old in (("BOOTSTRAP/FIRST_HOUR.md", "## First-hour checklist\n"), ("MASTER_PLAYBOOK.md", "| Devil's advocate |"),
+                          ("ROUTES.md", "## Routes\n")):
+            with self.subTest(name):
+                self.setUp()
+                stray = "".join(f"stray line {n} with some words, and more | and a pipe\n" for n in range(3000))
+                self.edit(name, old, stray + old)
+                started = time.monotonic()
+                code, out = self.check()
+                self.assertLess(time.monotonic() - started, 1.0)
+                self.assertEqual(code, 1, out)
+        rules = ["- [ ] [FILL: a]"] * 20
+        started = time.monotonic()
+        self.assertTrue(c.differs(rules + ["Fixed line"], ["- [ ] x " + "y " * 50] * 5000))
+        self.assertLess(time.monotonic() - started, 1.0)
+
     def test_the_devils_advocate_cannot_be_narrowed(self):
         name = "AGENTS/devils-advocate.md"
         for old, new in (
@@ -185,7 +213,7 @@ class Templates(unittest.TestCase):
         self.setUp()
         self.add(name, "\n## Limits\n\nOnly spending.\n")
         self.add("AGENTS/spend-advocate.md", "# Spend advocate\n")
-        self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v1'")
+        self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v2'")
         self.setUp()
         self.edit("MASTER_PLAYBOOK.md", "| Challenges anything the team does, where", "| Challenges spending, where")
         self.fails("MASTER_PLAYBOOK.md: '## Roles' needs, in this order,")

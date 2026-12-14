@@ -73,28 +73,46 @@ def sections(text: str) -> list[tuple[str, list[str]]]:
     return out
 
 
-def pattern(rule: str) -> str:
-    """The lines that may stand where the template has this one."""
-    if FIELD.fullmatch(rule):
-        return r"(?:[^\n]+\n)+"
-    if not FIELD.search(rule):
-        return re.escape(rule) + r"\n"
+def line_pattern(rule: str, repeat: bool = False) -> re.Pattern:
+    """One template line with a [FILL] field inside it, as a pattern for one line. In a row or list item that may be repeated,
+    the numbers of the template line stand for any number."""
     cell = r"(?:\\.|[^|\\\n])*[^|\s](?:\\.|[^|\\\n])*" if rule.startswith("|") else r"[^\n]*\S[^\n]*"
-    line = cell.join(re.escape(p) for p in FIELD.split(rule)) + r"\n"
-    if not re.match(r"\||- \[ \]|\d+\.", rule):
-        return line
-    return f"{line}(?:{re.sub(r'[0-9]+', '[0-9]+', cell.join(re.escape(p) for p in FIELD.split(rule)))}" + r"\n)*"
+    parts = FIELD.split(rule)
+    if repeat:
+        return re.compile(cell.join(re.sub(r"[0-9]+", "[0-9]+", re.escape(p)) for p in parts))
+    return re.compile(cell.join(re.escape(p) for p in parts))
 
 
 def differs(rules: list[str], lines: list[str]) -> str:
-    """What is wrong with the lines of one section, or '' if nothing is."""
-    text = "".join(l + "\n" for l in lines)
-    if re.fullmatch("".join(map(pattern, rules)), text):
-        return ""
-    for n in range(1, len(rules) + 1):
-        if not re.match("".join(map(pattern, rules[:n])), text):
-            return f"needs, in this order, '{rules[n - 1][:70]}'"
-    return "has text outside its fields"
+    """What is wrong with the lines of one section, or '' if nothing is.
+
+    Matching goes along the lines once for each rule and keeps the set of places reached, so the time is linear in the
+    lines and the rules, whatever the text holds."""
+    count = len(lines)
+    reached: list[set[int]] = [{0}]
+    for rule in rules:
+        here: set[int] = set()
+        if FIELD.fullmatch(rule):  # a field alone takes one line or more
+            if reached[-1]:
+                here = set(range(min(reached[-1]) + 1, count + 1))
+        elif not FIELD.search(rule):
+            here = {j + 1 for j in reached[-1] if j < count and lines[j] == rule}
+        else:
+            first = line_pattern(rule)
+            again = line_pattern(rule, True) if re.match(r"\||- \[ \]|\d+\.", rule) else None
+            ended = 0  # everything up to here was reached by an earlier line of the same run
+            for j in sorted(reached[-1]):
+                if j < count and j + 1 > ended and first.fullmatch(lines[j]):
+                    here.add(j + 1)
+                    ended = k = j + 1
+                    while again and k < count and again.fullmatch(lines[k]):
+                        k += 1
+                        here.add(k)
+                        ended = k
+        reached.append(here)
+        if not here:
+            return f"needs, in this order, '{rule[:70]}'"
+    return "" if count in reached[-1] else "has text outside its fields"
 
 
 def compare(template: str, text: str) -> list[str]:
@@ -106,6 +124,8 @@ def compare(template: str, text: str) -> list[str]:
     if stated[0][1] != version:
         return [f"follows template v{stated[0][1]}, and the current one is v{version}"]
     errs = []
+    if name.startswith("AGENTS/") and re.search(r"(?im)^model:.*\binherit", text):
+        errs.append("has 'model: inherit'; the lead names the model when it starts the agent")
     if FIELD.search(text) or "[FILL" in text or re.search(r"^\s*> Instruction:", text, re.M):
         errs.append("still has a template field or instruction")
     want, have = sections(template), sections(HEADER.sub(lambda m: RUNTIME.sub("", m[0]), text) if name.startswith("AGENTS/") else text)

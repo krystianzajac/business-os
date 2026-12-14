@@ -288,6 +288,24 @@ class Templates(unittest.TestCase):
         self.add("ROUTES.md", "\nSee rules 1 and 2.\n")
         self.passes()
 
+    def test_a_bullet_without_a_number_in_the_rules_fails(self):
+        self.edit("CORE_RULES.md", "- **3.** filled in", "- filled in")
+        self.fails("CORE_RULES.md: '- filled in' is a bullet without a bold number")
+        self.setUp()
+        self.edit("CORE_RULES.md", "- **3.** filled in", "* filled in")
+        self.fails("CORE_RULES.md: '* filled in' is a bullet without a bold number")
+
+    def test_an_indented_heading_below_level_three_fails(self):
+        self.add("AGENTS/devils-advocate.md", "\n  #### Limits\n\nOnly spending.\n")
+        self.fails("AGENTS/devils-advocate.md: has a heading below level three")
+
+    def test_a_reference_link_with_a_title_to_a_missing_section_fails(self):
+        self.add("ROUTES.md", "\nSee [rules].\n\n[rules]: CORE_RULES.md#missing \"Rules\"\n")
+        self.fails("ROUTES.md: links to CORE_RULES.md#missing, but CORE_RULES.md has no such section")
+        self.setUp()
+        self.add("ROUTES.md", "\nSee [rules].\n\n[rules]: <CORE_RULES.md#outcome-and-ownership> 'Rules'\n")
+        self.passes()
+
     def test_a_heading_below_level_three_in_the_devils_advocate_fails(self):
         self.add("AGENTS/devils-advocate.md", "\n#### Limits\n\nOnly spending.\n")
         self.fails("AGENTS/devils-advocate.md: has a heading below level three")

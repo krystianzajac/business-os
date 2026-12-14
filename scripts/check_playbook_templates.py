@@ -14,7 +14,8 @@ Standard library and git only, read-only, no credentials. Rules:
      Fill-in records are in FORMS/, not in templates/.
   7. Every core rule starts with its own number in bold, as a bullet ('- **8.** text'), so that no list renumbers it. Every rule number
      that another page cites ('rule 8', 'rules 3 and 5') is a rule of CORE_RULES.md. Every link to a section (#anchor) of a page of the
-     package reaches a heading that is there. The devil's advocate file has no heading below level three.
+     package reaches a heading that is there. The devil's advocate file has no heading below level three, indented or not.
+     Every bullet of CORE_RULES.md is a rule with its bold number.
   8. Playbooks in not-refreshed.json are reported, not failed. One that passes must leave the list.
   9. Against --base REV: no name is added to that list, no template is removed, and a template that changed has a higher version.
 
@@ -140,7 +141,7 @@ def compare(template: str, text: str) -> list[str]:
     elif found != heads:
         errs.append("has its template sections twice or in another order")
     own = [h for h, _ in have if h not in heads]
-    if f"{name}.md" == DEVIL and re.search(r"(?m)^#{4,} ", re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", text, flags=re.M | re.S)):
+    if f"{name}.md" == DEVIL and re.search(r"(?m)^ {0,3}#{4,} ", re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", text, flags=re.M | re.S)):
         errs.append("has a heading below level three; this file has only the template's sections")
     if f"{name}.md" == DEVIL and own:  # this role is the same everywhere, so nothing may narrow it
         errs.append(f"adds the section '{own[0]}'; this file has only the template's sections")
@@ -201,6 +202,8 @@ def check_rules(base: Path, files: list[str]) -> list[str]:
     text = (base / "CORE_RULES.md").read_text(encoding="utf-8")
     errs = [f"CORE_RULES.md: '{l[:30]}' is an auto-numbered list item; write '- **{l.split('.')[0]}.** text'"
             for l in text.splitlines() if re.match(r"\d+\. ", l)]
+    errs += [f"CORE_RULES.md: '{l.strip()[:30]}' is a bullet without a bold number; write '- **N.** text'"
+             for l in text.splitlines() if re.match(r" {0,3}[-*+] ", l) and not re.match(r"- \*\*\d+\.\*\* ", l)]
     ids = re.findall(r"(?m)^- \*\*(\d+)\.\*\* ", text)
     errs += [f"CORE_RULES.md: rule {n} is there twice" for n in sorted({i for i in ids if ids.count(i) > 1}, key=int)]
     known = set(ids)
@@ -238,7 +241,7 @@ def check_anchors(base: Path, files: list[str]) -> list[str]:
         if not name.endswith(".md"):
             continue
         text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", "", (base / name).read_text(encoding="utf-8"), flags=re.M | re.S)
-        for target in re.findall(r"\]\(\s*<?([^)\s>]+)", text) + re.findall(r"(?m)^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?\s*$", text):
+        for target in re.findall(r"\]\(\s*<?([^)\s>]+)", text) + [a or b for a, b in re.findall(r"(?m)^ {0,3}\[[^\]]+\]:\s*(?:<([^>\n]*)>|(\S+))", text)]:
             path, _, frag = target.partition("#")
             if not frag or re.match(r"[a-z][a-z0-9+.-]*:", target):
                 continue

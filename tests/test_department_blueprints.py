@@ -105,7 +105,7 @@ class Departments(unittest.TestCase):
     def test_the_sheet_covers_every_route_of_the_playbook_once(self):
         for f in folders():
             playbook = (playbook_folder(f.name) / "ROUTES.md").read_text(encoding="utf-8")
-            expected = re.findall(r"^## ([A-Z]{1,3}\d{1,2}) ", playbook, flags=re.M)
+            expected = re.findall(r"^#{2,3} ([A-Z]{1,3}\d{1,2}) ", playbook, flags=re.M)
             sheet = [r[0] for r in rows(section((f / "README.md").read_text(encoding="utf-8"), "Routes"))]
             self.assertTrue(expected)
             self.assertEqual(sheet, expected, f.name)

@@ -187,9 +187,9 @@ class ContentAndContract(Fixture):
 
     def test_an_extra_unlisted_file_is_refused_in_every_manifest_format(self):
         for p in (p for p in CANDIDATES if "manifest" in p):
-            extra = self.tmp / p["path"] / "templates" / "EXTRA.md"
+            extra = self.tmp / p["path"] / "AGENTS" / "EXTRA.md"
             extra.write_text("extra\n", encoding="utf-8")
-            self.assertFails("unlisted file templates/EXTRA.md", p["id"])
+            self.assertFails("unlisted file AGENTS/EXTRA.md", p["id"])
             extra.unlink()
 
     def test_a_missing_or_changed_file_is_refused(self):

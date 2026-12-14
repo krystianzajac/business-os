@@ -96,6 +96,9 @@ class Copy(unittest.TestCase):
         if changelog:
             log = base / "CHANGELOG.md"
             log.write_text(log.read_text(encoding="utf-8").replace("\n", f"\n\n## v{version}\n\nFirst release.\n", 1), encoding="utf-8")
+        else:  # a change log that already names the version (a refreshed playbook) must not hide the missing entry
+            log = base / "CHANGELOG.md"
+            log.write_text(log.read_text(encoding="utf-8").replace(version, "0.0.0"), encoding="utf-8")
         pin, count = write_manifest(base, p["manifest"])
         path = f"playbooks/{pid}"
 
@@ -438,7 +441,7 @@ class OwnChecksInTheZip(Copy):
 
     def test_package_checks_still_refuse_any_other_extra_file(self):
         for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
-            for extra in ("EXTRA.md", "templates/LICENSE", "recipes/EXTRA.md", "recipes/versioning/EXTRA.md", "recipes/versioning/RECIPE.md"):
+            for extra in ("EXTRA.md", "AGENTS/LICENSE", "recipes/EXTRA.md", "recipes/versioning/EXTRA.md", "recipes/versioning/RECIPE.md"):
                 with self.subTest(id=pid, extra=extra):
                     base = self.unpack(pid)
                     (base / extra).write_text("x\n", encoding="utf-8")

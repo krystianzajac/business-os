@@ -46,7 +46,7 @@ PLANS = {
     "published": {"address": "https://example.com/news", "published_at": "2026-03-02T09:00:00+00:00", "checked_at": "2026-03-02T11:00:00+00:00",
                   "signed_out": True, "right_version_seen": True, "extras_left_on": []},
     "prospects": {"criteria": [{"prospect": "Example Ltd", "criterion": "has field crews", "met": True, "quote": "our 12 field crews", "source": "https://example.com/about",
-                                "read_on": "2026-03-02", "saved_text": "We run\n our 12  field crews across the county."}]},
+                                "read_on": "2026-03-02", "saved_text": "We run\n our 12  field crews across the county.", "sentence": "We run our 12 field crews across the county."}]},
     "replace_copy": {"stage": "close", "preview_approved_by": "owner", "waived_in_writing_by": "", "approved_copy": "page-v3.html", "saved_copy": "page-v2.html", "live_matches_approved_copy": True},
     "public_action": {"action": "comment", "expected_account": "Example Ltd", "account_on_screen": "Example Ltd", "seconds_before": 5},
     "comments": {"comments": [{"theme": "pricing", "at": "2030-03-15T09:00"}, {"theme": "pricing", "at": "2030-03-15T12:00"}, {"theme": "hiring", "at": "2030-03-15T09:10"}]},
@@ -185,7 +185,28 @@ class Preflight(unittest.TestCase):
         row = PLANS["prospects"]["criteria"][0]
         for field, value in (("quote", ""), ("quote", " "), ("quote", "about 12 field crews"), ("quote", "crews"), ("read_on", "2999-01-01"), ("saved_text", ""), ("source", ""), ("read_on", "last week")):
             self.refused("'has field crews' is not met", "prospects", criteria=[{**row, field: value}])
-        self.passes("prospects", criteria=[{**row, "met": False, "quote": "", "source": "", "saved_text": ""}])
+        self.passes("prospects", criteria=[{**row, "met": False, "quote": "", "source": "", "saved_text": "", "sentence": ""}])
+
+    def test_a_quote_matches_whole_words_and_shows_its_sentence(self):
+        row = PLANS["prospects"]["criteria"][0]
+        hit = {"criterion": "uses licensed installers", "quote": "licensed installers", "saved_text": "We use unlicensed installers.", "sentence": "We use unlicensed installers."}
+        self.refused("no exact words from a named, dated source", "prospects", criteria=[{**row, **hit}])
+        self.refused("give the whole sentence", "prospects", criteria=[{**row, "sentence": ""}])
+        self.refused("give the whole sentence", "prospects", criteria=[{**row, "sentence": "Other words entirely."}])
+        self.refused("give the whole sentence", "prospects", criteria=[{**row, "sentence": "Not in the text, our 12 field crews."}])
+
+    def test_a_repeated_or_unnamed_row_does_not_count_as_a_second_one(self):
+        for kind, rows, count, key in (("deal_watch", "deals", "deals_expected", "deal"), ("tracking", "events", "events_expected", "event"), ("paid_weekly", "campaigns", "campaigns_expected", "campaign")):
+            row = PLANS[kind][rows][0]
+            self.refused("share an identifier", kind, **{rows: [row, dict(row)], count: 2})
+            self.refused("share an identifier", kind, **{rows: [row, {**row, key: " " + row[key].upper()}], count: 2})
+            self.refused("needs its own identifier", kind, **{rows: [{**row, key: ""}]})
+
+    def test_a_control_named_twice_is_refused(self):
+        stop = [r for r in LIMITS if r["control"] == "complaints"][0]
+        self.refused("complaints is listed more than once", "outbound_send", limits=[{**stop, "now": "1"}, *LIMITS])
+        self.refused("complaints is listed more than once", "outbound_send", limits=[*LIMITS, {**stop, "now": "1"}])
+        self.refused("complaints is listed more than once", "outbound_send", limits=[*LIMITS, dict(stop)])
 
     def test_absolute_words_are_tested_against_every_plan_and_setting(self):
         row = PLANS["claim"]["absolute_words_checked"][0]
@@ -236,10 +257,15 @@ class Preflight(unittest.TestCase):
 
     def test_a_freeze_that_reaches_its_limit_goes_to_the_owner(self):
         ago = lambda n: (TODAY - datetime.timedelta(days=n)).isoformat()
-        for began in (ago(8), ago(7), ago(-2), "last week"):
+        for began in (ago(8), ago(7)):
             self.frozen("tell the owner and propose to pause", good_until="", frozen_since=began)
             self.frozen("pause the running advertising now, as the owner approved in advance", good_until="", frozen_since=began, automatic_pause_approved_by="owner")
         self.frozen("cannot be checked: tell the owner", freeze_limit_days="", frozen_since=ago(1))
+        for began in (ago(-2), "last week"):                    # a future or unreadable start date never triggers the automatic pause
+            for approved in ("", "owner"):
+                self.frozen("cannot be checked: tell the owner, and keep every increase frozen", good_until="", frozen_since=began, automatic_pause_approved_by=approved)
+                code, out = self.run_it("ad_brake", {**PLANS["ad_brake"], "good_until": "", "frozen_since": began, "automatic_pause_approved_by": approved})
+                self.assertNotIn("pause the running advertising now", out)
         code, out = self.run_it("ad_brake", {**PLANS["ad_brake"], "good_until": "", "frozen_since": ago(5)})
         self.assertEqual(code, 1)
         self.assertNotIn("pause", out)

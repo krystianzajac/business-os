@@ -35,7 +35,7 @@ FIELDS = {
                  'net_sales': int, 'ad_spend': int, 'previous_net_sales': int, 'previous_ad_spend': int},
     'money_screen': {'action': str, 'approval': str, 'created_paused': bool, 'read_back_matches': bool, 'create_approval': str},
     'published': {'address': str, 'published_at': str, 'checked_at': str, 'signed_out': bool, 'right_version_seen': bool, 'extras_left_on': list},
-    'prospects': {'criteria': [{'prospect': str, 'criterion': str, 'met': bool, 'quote': str, 'source': str, 'read_on': str, 'saved_text': str}]},
+    'prospects': {'criteria': [{'prospect': str, 'criterion': str, 'met': bool, 'quote': str, 'source': str, 'read_on': str, 'saved_text': str, 'sentence': str}]},
     'replace_copy': {'stage': str, 'preview_approved_by': str, 'waived_in_writing_by': str, 'approved_copy': str, 'saved_copy': str, 'live_matches_approved_copy': bool},
     'public_action': {'action': str, 'expected_account': str, 'account_on_screen': str, 'seconds_before': int},
     'comments': {'comments': [{'theme': str, 'at': str}]},
@@ -87,9 +87,14 @@ def person(name):
     return bool(name.strip()) and not re.search(r'\b(?:agent|assistant|AI|bot)\b', name, re.I)
 
 
-def complete(rows, expected, what):
+def complete(rows, expected, what, key):
     if not rows or len(rows) != expected:
         yield 'the list holds %d %s and the system %d: an empty or short list proves nothing' % (len(rows), what, expected)
+    ids = [r[key].strip().lower() for r in rows]
+    if not all(ids):
+        yield 'every row of %s needs its own identifier from the system' % what
+    elif len(set(ids)) != len(ids):
+        yield 'two rows of %s share an identifier: a repeated row leaves another unchecked' % what
 
 
 def number(text):
@@ -111,7 +116,10 @@ def outbound_send(p):
         yield 'test the sending domain again: there is no test since the last change'
     if not p['limits_confirmed_by'].strip():
         yield 'the owner has not confirmed the limits'
-    rows = {r['control']: (number(r['limit']), number(r['now'])) for r in p['limits']}
+    named_controls = [r['control'] for r in p['limits']]
+    for control in sorted({c for c in named_controls if named_controls.count(c) > 1}):
+        yield '%s is listed more than once: one row for each control' % control
+    rows = {r['control']: (number(r['limit']), number(r['now'])) for r in p['limits'] if named_controls.count(r['control']) == 1}
     for control in (*CAPS, 'days between touches', *STOPS):
         limit, now = rows.get(control, (None, None))
         if control == 'spam report percent' and limit is not None and limit >= Fraction(3, 10):
@@ -139,7 +147,7 @@ def deal_watch(p):
     if not p['limits_confirmed_by'].strip():
         yield 'the owner has not confirmed the limits'
     today = datetime.date.today()
-    yield from complete(p['deals'], p['deals_expected'], 'deals')
+    yield from complete(p['deals'], p['deals_expected'], 'deals', 'deal')
     for d in p['deals']:
         days_in, usual, moved, people = (number(d[f]) for f in ('stage_days', 'usual_days', 'moved', 'people'))
         contact, step = date(d['last_contact']), date(d['next_step'])
@@ -158,7 +166,7 @@ def deal_watch(p):
 
 
 def tracking(p):
-    yield from complete(p['events'], p['events_expected'], 'events')
+    yield from complete(p['events'], p['events_expected'], 'events', 'event')
     for e in p['events']:
         if e['reported'] != e['matched'] or e['matched'] > e['arrived']:
             yield '%s: report only what matches the business\'s own record' % e['event']
@@ -171,7 +179,7 @@ def tracking(p):
 def paid_weekly(p):
     if not p['limits_confirmed_by'].strip():
         yield 'the owner has not confirmed the limits'
-    yield from complete(p['campaigns'], p['campaigns_expected'], 'campaigns')
+    yield from complete(p['campaigns'], p['campaigns_expected'], 'campaigns', 'campaign')
     for c in p['campaigns']:
         if c['over_ceiling']:
             right = 'pause'
@@ -236,8 +244,10 @@ def ad_brake(p):
         began = date(p['frozen_since'])
         if not p['frozen_since']:
             yield 'record today as the first day of the freeze'
-        elif limit is None or began is None or not 0 <= (datetime.date.today() - began).days < limit:
-            yield 'the freeze limit is reached or cannot be checked: ' + (
+        elif limit is None or began is None or began > datetime.date.today():
+            yield 'the freeze limit cannot be checked: tell the owner, and keep every increase frozen. An advance approval to pause does not cover a missing or future start date'
+        elif (datetime.date.today() - began).days >= limit:
+            yield 'the freeze limit is reached: ' + (
                 'pause the running advertising now, as the owner approved in advance, and tell the owner' if p['automatic_pause_approved_by'].strip()
                 else 'tell the owner and propose to pause the running advertising')
         return
@@ -285,14 +295,17 @@ def published(p):
 
 def prospects(p):
     flat = lambda text: ' '.join(text.split())
+    inside = lambda part, whole: re.search(r'(?<!\w)' + re.escape(flat(part)) + r'(?!\w)', flat(whole)) is not None
     if not p['criteria']:
         yield 'no criterion is listed: an empty list proves nothing'
     for c in p['criteria']:
         read = date(c['read_on'])
         if c['met'] and len(flat(c['quote']).split()) < 2:
             yield '%s: %r is not met: quote at least two words' % (c['prospect'], c['criterion'])
-        elif c['met'] and not ( flat(c['quote']) in flat(c['saved_text']) and c['source'].strip() and read and read <= datetime.date.today()):
+        elif c['met'] and not (inside(c['quote'], c['saved_text']) and c['source'].strip() and read and read <= datetime.date.today()):
             yield '%s: %r is not met: no exact words from a named, dated source' % (c['prospect'], c['criterion'])
+        elif c['met'] and not (flat(c['sentence']) and inside(c['quote'], c['sentence']) and inside(c['sentence'], c['saved_text'])):
+            yield '%s: %r is not met: give the whole sentence that holds the quote, so a reviewer reads it in context' % (c['prospect'], c['criterion'])
 
 
 def replace_copy(p):

@@ -1,6 +1,6 @@
 # Agent role files
 
-Template: AGENTS/README v2
+Template: AGENTS/README v3
 
 ## Agents
 
@@ -26,6 +26,7 @@ Each adopter names a person for every row before the first live draft:
 | Quality owner | Acts for their own area |
 | IT owner (identities, the runtime and the stop) | Acts for their own area |
 | People owner | Acts for their own area |
+| Urgent duties and their fallback. Danger to a person, a security or cyber exposure and a material incident go to the incident commander; suspected fraud or theft go to the Finance owner, or direct to the human executive owner if the Finance owner is, or may be, concerned; a statutory or legal deadline and a legal hold go to the Legal owner; a payroll cut-off goes to the People owner; a deadline about to expire on a reserved decision, a blocking finding that is ignored and suspected concealment go direct from the devil's advocate to the human executive owner, bypassing the Lead; an unreachable owner goes to the deputy within the card's scope and expiry. If the usual recipient is, or may be, the person concerned, the warning goes instead to the human executive owner, or to the deputy if the owner is concerned, or to the independent person if both are | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 
 The routes:
@@ -41,7 +42,7 @@ The routes:
 - **What the carrier does:** passes on that ID and sentence to the independent person and nothing else, and holds the item until the business says how it goes on.
 - **Who handles it:** the business, under its own policy, outside the agent team.
 - **A case record the playbook assigns:** where a route of this playbook tells an agent to keep a case record, the agent may keep that record and nothing more. It never judges the matter, decides it or contacts anyone about it.
-- **Urgent warnings still go out:** stopping never holds back an urgent duty. The agent still saves the normal urgent warning, with the danger or the deadline and the first step only, naming nobody and hinting at nobody, for: danger to a person, a statutory or legal deadline, a security or cyber exposure, a legal hold, or a payroll cut-off. If it cannot do that, it only stops. The independent person gets a copy of that warning, unless the agent said only "Stopped."
+- **Urgent warnings still go out:** stopping never holds back an urgent duty. The agent still saves the normal urgent warning, with the danger or the deadline and the first step only, for: danger to a person, suspected fraud or theft, a statutory or legal deadline, a security or cyber exposure, a legal hold, a payroll cut-off, and any duty this playbook names as immediate. It goes to the recipient this playbook names for that duty. If that recipient is, or may be, the person concerned, it goes instead to the confidential fallback named for that duty in the table above, never to the person concerned. If the warning cannot be written without naming or hinting at someone, it still goes out at once, with the minimum detail, to the eligible recipient: an urgent warning is never held back because it cannot be made anonymous. If the agent cannot save it at all, it only stops. The independent person gets a copy of that warning, unless the agent said only "Stopped."
 - **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." If an urgent warning is also due, the rule on urgent warnings above still applies. The business needs its own route for this.
 
 Known limits: the carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.

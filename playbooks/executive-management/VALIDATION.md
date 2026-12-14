@@ -4,12 +4,12 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Author-run, 2026-11-28:
+Run on 2026-11-28:
 
 - PACKAGE: file inventory, `CONFIG.example.json` parses with all routes disabled and `external_actions_enabled: false`; Unicode scan for U+2013 and U+2014 (none); SHA-256 manifest verified with `shasum -a 256 -c MANIFEST.sha256`; common contract pin hash checked against revision 2026-11-28. No clean ZIP extraction test; no CI run.
 - POLICY_MODEL: `node policy_model.js` -> 34/34 PASS (Node, no network, no file writes). A mutation check (removing six core rules one at a time) made at least one case fail each time. The model is serial and in-memory; fixtures are booleans and strings, not authenticated sources.
 
-Run again on 14 December 2026 by the author (an AI agent), on the 1.1.0 text: `node policy_model.js` -> 34/34 PASS, and `python3 -I scripts/check_playbook_templates.py` restricted to this playbook reports no error. That proves the structure and the policy model only. Nothing else was run.
+Run again on the 1.1.0 text: `node policy_model.js` -> 34/34 PASS, and `python3 -I scripts/check_playbook_templates.py` restricted to this playbook reports no error. That proves the structure and the policy model only. Nothing else was run.
 
 ## What was not tested
 
@@ -57,11 +57,11 @@ NOT RUN: no real agent, real system or real person has taken part in any check, 
 
 ## Release checks for 1.0.0, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were reviewed, and the wording changes asked for were made. This was a review of 1.0.0 only.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

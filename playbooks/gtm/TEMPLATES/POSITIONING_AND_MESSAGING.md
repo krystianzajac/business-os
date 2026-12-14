@@ -70,7 +70,7 @@ This sentence is for internal alignment. It is not copy.
 
 ### 4. Message house
 
-| Level | Content | Persona emphasis | Claim IDs | Qualifier (from the register, beside the claim) |
+| Level | Content | Persona emphasis | Claim IDs | Qualifier (from the register, inside the claim's sentence) |
 |---|---|---|---|---|
 | Umbrella message | | | | |
 | Pillar 1 | | | | |
@@ -105,7 +105,7 @@ Include the team's own jargon, not only competitors' terms. If nobody has told y
 
 ### 8. Claims register (extract for this positioning)
 
-| Claim ID | Exact wording | Basis (outcome, indicator or fact) | Evidence, date, source owner | Qualifiers and limits | Audience and surfaces | Status | Approver | Expiry |
+| Claim ID | Exact wording (a whole sentence, with its qualifier inside) | Basis (outcome, indicator or fact) | Evidence, date, source owner | Qualifiers and limits | Audience and surfaces | Status | Approver | Expiry |
 |---|---|---|---|---|---|---|---|---|
 
 The canonical register lives in the private workspace. This table is a working extract; if they differ, the register wins. If no register exists yet, this table is the starter register: every entry PROPOSED, approver "Unknown: first open decision".
@@ -129,13 +129,13 @@ If no claims approver is named, item 1 is "Name the claims approver". Missing pr
 ## How an agent runs it
 
 1. **Confirm brief and inputs.** Check the authorised task, accountable owner, and versions of the ICP, personas and competitor analysis being used. Note any missing input as a risk.
-2. **If prerequisites are missing.** If any of these is missing (the ICP, personas, competitor analysis, confirmed product (or service) facts, a claims register or a named claims approver), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions" at the end of the output, with the action, an owner and what it unblocks. Without a claims register, follow "Drafting before a claims register exists" under Inputs and evidence. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the ICP, personas, competitor analysis, confirmed product (or service) facts, a claims register or a named claims approver), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. Without a claims register, follow "Drafting before a claims register exists" under Inputs and evidence. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Gather product facts.** Ask the product owner to confirm the feature list, known limits and what is not yet released. Never describe roadmap items as available, and never invent features or product screens.
 4. **Mine customer language.** Pull verbatim phrases from the evidence log for pains, value and objections. Use them to choose words, not as public quotes.
 5. **Draft the canvas** in order, marking evidence and assumptions.
 6. **Build the claims list.** For every proof point, create or reuse a claims register entry with status PROPOSED, evidence reference, sample size and date, and define every evidence and assumption ID in section 9. Ask data owners for anything missing. If evidence does not exist, the proof point stays PROPOSED or is dropped. If no register exists, section 8 becomes the starter register (see "Drafting before a claims register exists").
 7. **Draft the message house, pitches and objection handling.** Final versions use only claims that are APPROVED or APPROVED_WITH_LIMITS for the intended surfaces. Until then, draft them with PROPOSED claims and label each section "draft: claims not yet approved"; they are not for external use. Never use a BLOCKED claim.
-8. **Independent challenge.** Devil's Advocate review: would a sceptical customer believe this, is any comparison misleading, do qualifiers sit next to the claims they qualify, is anything over-promised?
+8. **Independent challenge.** Devil's Advocate review: would a sceptical customer believe this, is any comparison misleading, do qualifiers sit inside the sentence they qualify, is anything over-promised?
 9. **Message testing.** Propose tests with legitimate evidence (interviews, a landing page experiment, sales call trials). Tests that reach the public are external work and follow the approval route for that channel.
 10. **What the agent may do alone.** Research, drafting, register entries in PROPOSED status, internal analysis (tier T0).
 11. **Who approves.** The accountable owner adopts positioning and category (a strategy decision, T3). Claims are approved in the claims register by the named approver; regulated, financial, safety or legal claims need qualified review first. Any new external copy built from this file is T2 and needs exact approval. New price, terms or guarantees go to a human decision, never to the agent.
@@ -147,12 +147,13 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Draft quality (a first draft must pass these)
 
+- [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Alternatives include doing nothing and DIY, not only named products.
 - [ ] Every unique attribute is stated as a verifiable fact, not an adjective, and marked evidence or assumption.
 - [ ] Every proof point has a claim ID; every claim ID has evidence (or Unknown, with how it will be obtained), date, source owner and status.
-- [ ] The value proposition, message house, pitches and objection responses use each claim's register wording (or a variant recorded in its register entry), and every claim they use has an ID shown beside it.
+- [ ] The value proposition, message house, pitches and objection responses use each claim's register wording, word for word (another wording needs its own entry), and every claim they use has an ID shown beside it.
 - [ ] Any pitch, message house text or objection response that uses a PROPOSED claim is labelled "draft: claims not yet approved"; no BLOCKED claim appears outside the claims register and words to avoid.
-- [ ] Qualifiers, including dates and limits from the claims register, are written next to the claim they qualify, not in a footnote.
+- [ ] Qualifiers, including dates and limits from the claims register, are written inside the claim's sentence, not beside it or in a footnote.
 - [ ] Each claim's basis column says whether it rests on a confirmed outcome, an observed indicator (usage, survey, trial signal) or a fact, and the wording matches.
 - [ ] Anything not yet released is labelled as planned, with no date unless approved.
 - [ ] Illustrative images are labelled as such.
@@ -194,34 +195,34 @@ For UK heating and plumbing firms of 4 to 15 people whose owner can no longer ru
 
 ### 3. Value proposition
 
-- **Headline:** Run the whole week from one screen.
-- **Supporting line:** See every job and every engineer on one shared schedule, record job sheets, photos and signatures with no signal (phone storage needed), and turn a finished job into an invoice in supported accounting software.
+- **Headline:** You can run the whole week from one screen.
+- **Supporting line:** You can see every job and every engineer on one shared schedule. Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage. You can turn a finished job into an invoice in supported accounting software.
 - **Benefits:** see every job today (pillar 1); job sheets done on site (pillar 2); invoice from the finished job (pillar 3).
-- **Proof:** FH-C-019, FH-C-003, FH-C-005.
+- **Proof:** FH-C-020, FH-C-019, FH-C-003, FH-C-005.
 
 ### 4. Message house
 
 | Level | Content | Persona emphasis | Claims | Qualifier |
 |---|---|---|---|---|
-| Umbrella | Run the whole week from one screen. Most new customers schedule their first job within two days of signing up | Owner | FH-C-019, FH-C-002 | "Median, 2026 sign-ups" beside FH-C-002 |
-| Pillar 1: see the day | See every job and every engineer on one shared schedule | Office manager | FH-C-019 | None |
-| Pillar 2: done on site | Record job sheets, photos and signatures with no signal; they sync when you are back online | Engineer, senior engineer | FH-C-003 | Phone storage needed |
-| Pillar 3: invoice from the job | Turn a finished job into an invoice in supported accounting software | Owner, bookkeeper | FH-C-005 | Link to the supported list |
-| Foundation | Monthly plan, cancel any time, no setup fee. From £39 per user per month | All | FH-C-010, FH-C-001 | Notice period in terms; plus VAT |
+| Umbrella | You can run the whole week from one screen. Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups). | Owner | FH-C-020, FH-C-002 | "median, 2026 sign-ups", in FH-C-002 |
+| Pillar 1: see the day | You can see every job and every engineer on one shared schedule. | Office manager | FH-C-019 | None |
+| Pillar 2: done on site | Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage. | Engineer, senior engineer | FH-C-003 | "it needs some free storage" |
+| Pillar 3: invoice from the job | You can turn a finished job into an invoice in supported accounting software. | Owner, bookkeeper | FH-C-005 | "supported accounting software", linked to the list |
+| Foundation | The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms. Prices start at £39 per user per month, plus VAT. | All | FH-C-010, FH-C-001 | "the notice period is in our terms"; "plus VAT" |
 
 Proof points, pillar 3:
 
 | Proof point | Claim ID | Status | Qualifier |
 |---|---|---|---|
-| Turn a finished job into an invoice in supported accounting software | FH-C-005 | APPROVED | Name supported packages; "supported" links to the list |
+| You can turn a finished job into an invoice in supported accounting software. | FH-C-005 | APPROVED | "supported accounting software", linked to the list |
 
 Not used: FH-C-006 (customers get paid faster) is PROPOSED on self-reported evidence only; open decision 1 asks whether billing data can measure it.
 
 ### 5. Elevator pitches
 
-- **One line:** Job management for small trades firms: see every job and every engineer on one shared schedule. (FH-C-019)
-- **Short:** Fernhill is job management for small trades firms. See every job and every engineer on one shared schedule, and turn a finished job into an invoice in supported accounting software. From £39 per user per month, plus VAT. (FH-C-019, FH-C-005, FH-C-001)
-- **Long:** If you run the week from a diary, a whiteboard and a lot of phone calls, Fernhill lets you see every job and every engineer on one shared schedule. Import your customer list from a spreadsheet (formats listed on our site), add your engineers, and start booking. Engineers record job sheets, photos and signatures with no signal, and they sync when you are back online (phone storage needed). Turn a finished job into an invoice in supported accounting software. Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups). Monthly plan, cancel any time, no setup fee; the notice period is in our terms. (FH-C-019, FH-C-004, FH-C-003, FH-C-005, FH-C-002, FH-C-010)
+- **One line:** Job management for small trades firms. You can see every job and every engineer on one shared schedule. (FH-C-019)
+- **Short:** Fernhill is job management for small trades firms. You can see every job and every engineer on one shared schedule. You can turn a finished job into an invoice in supported accounting software. Prices start at £39 per user per month, plus VAT. (FH-C-019, FH-C-005, FH-C-001)
+- **Long:** Fernhill is for firms that run the week from a diary, a whiteboard and a lot of phone calls. You can see every job and every engineer on one shared schedule. You can import your customer list from a spreadsheet in one of the listed formats. Then add your engineers and start booking. Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage. You can turn a finished job into an invoice in supported accounting software. Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups). The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms. (FH-C-019, FH-C-004, FH-C-003, FH-C-005, FH-C-002, FH-C-010)
 
 ### 6. Objection handling
 
@@ -229,18 +230,18 @@ Objections are paraphrases unless marked verbatim with a source ID; personas are
 
 | Objection | Persona | Behind it | Response | Proof | Walk away when |
 |---|---|---|---|---|---|
-| Engineers will not use it | Owner | Fear of wasted money and a revolt | Show it: record job sheets, photos and signatures with no signal; they sync when you are back online (phone storage needed). Suggest the senior engineer tries it on two real jobs | FH-C-003 | They want to track engineers outside working hours |
-| *"We tried software before and setup took months."* [verbatim, I-09] | Office manager | Past pain | Import your customer list from a spreadsheet (formats listed); most new customers schedule their first job within two days of signing up (median, 2026 sign-ups) | FH-C-004, FH-C-002 | They need custom workflows built for them |
-| Another monthly bill | Owner | Cash flow | From £39 per user per month, plus VAT; monthly plan, cancel any time, no setup fee (notice period in terms) | FH-C-001, FH-C-010 | They need it free |
-| Will it keep us gas safety compliant? | Owner | Regulatory worry | Fernhill stores your job records, photos and service dates; compliance stays with you and your registered engineers | FH-C-018 | They need a certified compliance product |
+| Engineers will not use it | Owner | Fear of wasted money and a revolt | Show it. Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage. Suggest the senior engineer tries it on two real jobs | FH-C-003 | They want to track engineers outside working hours |
+| *"We tried software before and setup took months."* [verbatim, I-09] | Office manager | Past pain | You can import your customer list from a spreadsheet in one of the listed formats. Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups). | FH-C-004, FH-C-002 | They need custom workflows built for them |
+| Another monthly bill | Owner | Cash flow | Prices start at £39 per user per month, plus VAT. The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms. | FH-C-001, FH-C-010 | They need it free |
+| Will it keep us gas safety compliant? | Owner | Regulatory worry | Fernhill stores your job records, photos and service dates; compliance stays with you and your registered engineers. | FH-C-018 | They need a certified compliance product |
 
 ### 7. Words to use and avoid
 
 | Use | Avoid | Why |
 |---|---|---|
 | Jobs, engineers, schedule, job sheet | Work orders, technicians, dispatch optimisation | Customers' own words (E3) |
-| First job within two days, with "median, 2026 sign-ups" beside it (FH-C-002) | Seamless, effortless, revolutionary | Vague, unprovable |
-| Works with no signal, with "phone storage needed" beside it (FH-C-003) | AI-powered | Not a claim we can or need to support |
+| First job within two days, always as the whole sentence of FH-C-002 | Seamless, effortless, revolutionary | Vague, unprovable |
+| Works with no signal, always as the whole sentence of FH-C-003 | AI-powered | Not a claim we can or need to support |
 | Your records (FH-C-018) | Guaranteed compliant, keeps you compliant | Regulated; blocked claim (FH-C-009) |
 | Schedule, job | The board, JM, slot engine | Our own team jargon; customers do not use it (E15) |
 
@@ -248,19 +249,20 @@ Objections are paraphrases unless marked verbatim with a source ID; personas are
 
 | ID | Wording | Basis | Evidence, date, source owner | Qualifiers and limits | Surfaces | Status | Approver | Expiry |
 |---|---|---|---|---|---|---|---|---|
-| FH-C-001 | From £39 per user per month | Fact | Price list v2026.2, 1 Sep 2026; Finance lead | Plus VAT, adjacent | All | APPROVED | Founder | On price change |
-| FH-C-002 | Most new customers schedule their first job within two days of signing up | Indicator (activation), not an outcome | Median 2 days, 380 sign-ups Jan to Sep 2026, analytics export 10 Oct 2026; Head of Growth | "Median, 2026 sign-ups" adjacent | Web, sales, email | APPROVED_WITH_LIMITS | Founder | 31 Mar 2027 |
-| FH-C-003 | Record job sheets, photos and signatures with no signal; they sync when you are back online | Fact | QA test log, 28 Oct 2026; Product owner | Phone storage needed | All | APPROVED | Product owner | On app release |
-| FH-C-004 | Import your customer list from a spreadsheet | Fact | Feature documentation v4, 2 Nov 2026; Product owner | Formats listed | All | APPROVED | Product owner | On release |
-| FH-C-005 | Turn a finished job into an invoice in supported accounting software | Fact | Integration documentation, 2 Nov 2026; Product owner | Link to supported list | All | APPROVED | Product owner | On integration change |
+| FH-C-001 | Prices start at £39 per user per month, plus VAT. | Fact | Price list v2026.2, 1 Sep 2026; Finance lead | "plus VAT" | All | APPROVED | Founder | On price change |
+| FH-C-002 | Most new customers schedule their first job within two days of signing up (median, 2026 sign-ups). | Indicator (activation), not an outcome | Median 2 days, 380 sign-ups Jan to Sep 2026, analytics export 10 Oct 2026; Head of Growth | "median, 2026 sign-ups" | Web, sales, email | APPROVED_WITH_LIMITS | Founder | 31 Mar 2027 |
+| FH-C-003 | Engineers can record job sheets, photos and signatures with no signal; they sync when the phone is back online, and it needs some free storage. | Fact | QA test log, 28 Oct 2026; Product owner | "it needs some free storage" | All | APPROVED | Product owner | On app release |
+| FH-C-004 | You can import your customer list from a spreadsheet in one of the listed formats. | Fact | Feature documentation v4, 2 Nov 2026; Product owner | "in one of the listed formats" | All | APPROVED | Product owner | On release |
+| FH-C-005 | You can turn a finished job into an invoice in supported accounting software. | Fact | Integration documentation, 2 Nov 2026; Product owner | "supported accounting software"; link to the list | All | APPROVED | Product owner | On integration change |
 | FH-C-006 | Customers get paid faster | Indicator (self-reported), no outcome data | 14 of 22 interviewees said so, Sep to Oct 2026 (E3); no measured data; Head of Growth | None possible yet | None | PROPOSED | Founder | Not set until approved |
 | FH-C-007 | Save 5 hours a week | None | No evidence; wording from a sales deck draft, 1 Nov 2026; Head of Growth | Not applicable | None | BLOCKED | Founder | Not applicable |
 | FH-C-008 | Customer quote from I-07 | Testimonial | Interview I-07, Sep to Oct 2026 (E3); written permission requested 5 Nov 2026; Head of Growth | Name only with consent | None until permission | PROPOSED | Founder | Not set until approved |
 | FH-C-009 | Keeps you gas safety compliant | None (regulated) | Product owner confirmation, 2 Nov 2026 (E10): the product stores records only; Product owner | Not applicable | None | BLOCKED | Founder after qualified review | Not applicable |
-| FH-C-010 | Monthly plan, cancel any time, no setup fee | Fact | Terms v3, 1 Sep 2026; Finance lead | Notice period stated in terms | All | APPROVED | Founder | On terms change |
-| FH-C-011 | Monthly plan, where some larger platforms require an annual contract | Fact (comparison) | Competitor price pages checked 3 Nov 2026 (E11); Head of Growth | No competitor named in ads | Sales comparison sheet | APPROVED_WITH_LIMITS | Founder | Re-verify every 60 days; next by 2 Jan 2027 |
-| FH-C-018 | Fernhill stores your job records, photos and service dates | Fact | Product owner confirmation, 2 Nov 2026 (E10); Product owner | "Compliance stays with you and your registered engineers", adjacent | Sales, help centre | APPROVED | Product owner | On release |
-| FH-C-019 | See every job and every engineer on one shared schedule (recorded variant: "Run the whole week from one screen") | Fact | Product owner confirmation, 2 Nov 2026 (E10); Product owner | None | All | APPROVED | Product owner | On release |
+| FH-C-010 | The plan is monthly with no setup fee, and you can cancel any time; the notice period is in our terms. | Fact | Terms v3, 1 Sep 2026; Finance lead | "the notice period is in our terms" | All | APPROVED | Founder | On terms change |
+| FH-C-011 | Our plan is monthly, where some larger platforms require an annual contract. | Fact (comparison) | Competitor price pages checked 3 Nov 2026 (E11); Head of Growth | "some larger platforms"; no competitor named in ads | Sales comparison sheet | APPROVED_WITH_LIMITS | Founder | Re-verify every 60 days; next by 2 Jan 2027 |
+| FH-C-018 | Fernhill stores your job records, photos and service dates; compliance stays with you and your registered engineers. | Fact | Product owner confirmation, 2 Nov 2026 (E10); Product owner | "compliance stays with you and your registered engineers" | Sales, help centre | APPROVED | Product owner | On release |
+| FH-C-019 | You can see every job and every engineer on one shared schedule. | Fact | Product owner confirmation, 2 Nov 2026 (E10); Product owner | None | All | APPROVED | Product owner | On release |
+| FH-C-020 | You can run the whole week from one screen. | Fact | Product owner confirmation, 2 Nov 2026 (E10); Product owner | None | All | APPROVED | Product owner | On release |
 
 ### 9. Evidence and assumptions (extract from the evidence register)
 
@@ -291,7 +293,7 @@ For a new adopter with no register, item 1 would be "Name the claims approver", 
 - **Category first.** Picking a fashionable category before understanding value forces you to compete on someone else's terms.
 - **Adjectives as attributes.** "Easy" and "powerful" are not unique attributes; "imports from a spreadsheet" is.
 - **Proof points without evidence.** Every number needs a source, date and sample, or it stays out.
-- **Qualifiers lost in footnotes.** "Median, 2026 sign-ups" belongs next to the claim.
+- **Qualifiers lost in footnotes.** "Median, 2026 sign-ups" belongs inside the claim's sentence.
 - **Using PROPOSED claims because they sound good.** The status exists to stop exactly that.
 - **Testimonials without permission.** Interview consent is not permission to publish.
 - **One message for everyone.** The owner and the engineer need different pillars emphasised.

@@ -4,7 +4,7 @@ Reusable procedures for human and AI teams, under the [recipe contract](recipe-c
 
 **When draft-only ends, for adopters:** when someone independent has checked the classification for your setting, and a person wherever the contract's row B applies. `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority.
 
-"Reported, unchecked" is what a recipe's author said of their own use. Nobody independent has checked it against a dated, version-matched result.
+"Reported, unchecked" is what a recipe's author says of it. Nobody independent has checked it against a dated, version-matched result.
 
 | ID | Outcome | Mode and evidence |
 |---|---|---|

@@ -1,4 +1,4 @@
-"""The GTM 1.4 board check: each case is a duty or a decision that quietly lapsed, and must be refused.
+"""The GTM 2.0 board check: each case is a duty or a decision that quietly lapsed, and must be refused.
 
 Run: python3 -I -m unittest discover -s tests -p 'test_gtm_next_board.py'
 """
@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "candidates" / "gtm-1.4"
-SCRIPT = FOLDER / "scripts" / "check_board.py"
+FOLDER = ROOT / "playbooks" / "gtm"
+SCRIPT = FOLDER / "VALIDATION" / "check_board.py"
 DAY = "2030-03-15"
 BOARD = {
     "people": ["owner", "deputy"],
@@ -128,7 +128,7 @@ class Board(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def test_the_page_links_the_shared_rules_and_states_the_limits(self):
-        text = (FOLDER / "LIVE_TEAM.md").read_text(encoding="utf-8")
+        text = (FOLDER / "OPERATIONS" / "LIVE_TEAM.md").read_text(encoding="utf-8")
         for needed in ("core/STOPS_AND_GATES.md", "register-recurring-responsibility", "check_board.py", "It grants no authority.",
                        "cannot see work that is missing from the board"):
             self.assertIn(needed, text)

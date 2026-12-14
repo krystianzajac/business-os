@@ -85,4 +85,4 @@ In your own setting, before the first real sign-in: put the blocked host on the 
 
 ## Evidence level
 
-SPECIFIED. The checker has offline tests on synthetic records. The design itself is reported, unchecked. A restart of the host itself: NOT CHECKED. Prove it on your own host before you rely on it.
+SPECIFIED. The checker has offline tests on synthetic records. The design itself has had no independent check. A restart of the host itself: NOT CHECKED. Prove it on your own host before you rely on it.

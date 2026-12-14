@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks one external work item before its next step: check_handoff.py STEP HANDOFF.json REGISTER.json DRAFT.txt
 
-STEP is the step about to start: challenge, approver, publish or send_or_spend. ../REVIEW_AND_APPROVALS.md describes both
+STEP is the step about to start: challenge, approver, publish or send_or_spend. ../OPERATIONS/REVIEW_AND_APPROVALS.md describes both
 files. Exit 0: nothing found. 1: refused, one line for each reason. 2: an input is not usable, which is never a pass.
 It only reads. It proves that the record is complete and consistent, not who wrote it or that a claim is true.
 """
@@ -112,7 +112,7 @@ def check(step, h, register, entries, draft, today):
         yield 'the draft is not the version in the hand-off'
     yield from claims(h, register, entries, draft.decode('utf-8'), today)
     if not any(r['form'].strip() and r['artifact_sha256'] == sha for r in h['renders']):
-        yield 'no render of this version was opened: the source alone is not a review'
+        yield 'no render of this version was opened: reading only the source is not a review'
     if step == 'challenge':
         return
     yield from challenged(h)

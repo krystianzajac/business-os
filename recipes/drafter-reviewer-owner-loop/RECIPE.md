@@ -82,4 +82,4 @@ Take five items: each has a version, a verdict from someone else, the old and ne
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked: one small team used it daily for several weeks; nobody measured what it caught or cost. Two agents on the same kind of model can share a blind spot.
+SPECIFIED. Not yet tested in use; what it catches and what it costs are unmeasured. Two agents on the same kind of model can share a blind spot. What would show it works: the acceptance check above on five items, with a count of what the reviewer caught that the automatic checks did not.

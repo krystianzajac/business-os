@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v7.0.0 and GTM v1.3.0 require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding v7.0.0 declares the candidate recipes that its release includes; GTM v1.3.0 declares none. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The nine department playbooks are in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v7.0.0 and GTM v2.0.0 require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding v7.0.0 declares the candidate recipes that its release includes; GTM v2.0.0 declares twelve (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The nine department playbooks are in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -49,13 +49,26 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "1.3.0",
-      "status": "released",
+      "version": "2.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
       "requires": [],
-      "recipes": [],
+      "recipes": [
+        "brief-and-scope",
+        "choose-follow-up-route",
+        "cold-email-send-watch-and-resume",
+        "durable-memory-and-resume",
+        "edit-cms-draft-safely",
+        "kpi-dashboard-and-review",
+        "public-review-monitoring-and-reply",
+        "register-recurring-responsibility",
+        "render-brand-graphics-from-html",
+        "shared-enquiry-triage",
+        "verify-contact-and-pipeline-history",
+        "versioning"
+      ],
       "interfaces": [],
       "load": {
         "always": [
@@ -634,12 +647,12 @@
       ]
     },
     {
-      "id": "gtm-1.4-candidate",
+      "id": "gtm-2.1-candidate",
       "type": "playbook",
-      "version": "1.4.0-rc.1",
+      "version": "2.1.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
-      "path": "candidates/gtm-1.4",
+      "path": "candidates/gtm-2.1",
       "entry": "README.md",
       "requires": [
         "gtm"

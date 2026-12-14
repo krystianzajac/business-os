@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks a live team's board for things that quietly lapsed: check_board.py BOARD.json YYYY-MM-DD
 
-The date is today in UTC. ../LIVE_TEAM.md describes the file. Exit 0: nothing found. 1: one line for each thing to act on.
+The date is today in UTC. ../OPERATIONS/LIVE_TEAM.md describes the file. Exit 0: nothing found. 1: one line for each thing to act on.
 2: an input is not usable, which is never a pass. It only reads, and it sees only what is on the board.
 """
 import datetime
@@ -57,7 +57,7 @@ def check(board, today):
         if due is None:
             yield name + 'has no chase-by date'
         elif due <= today and not w['answer'].strip() and chased is None:
-            yield name + 'has had no answer and its chase is due: chase once, and put it at the top of the next update'
+            yield name + 'has had no answer and its chase is due: chase once, and list it first in the next update'
         if w['chased'].strip() and chased is None:
             yield name + 'has a chase that is not a past date, so it does not count: %s' % w['chased']
     for d in board['duties']:

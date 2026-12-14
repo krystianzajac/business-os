@@ -11,6 +11,8 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Plan costed test; verify creative, platform targeting and landing page; reserve budget and account exposure; set enforceable limits; check actor and destination; launch and read back; monitor exposure, guardrails and lagged reporting; pause if limits uncertain; reconcile spend and outcomes; no unapproved budget or audience expansion.
 
+Before this route acts, run the preflight check `paid` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+
 ## Acceptance criteria
 Campaign ID, verified settings, reconciled exposure and experiment readout; stop or scale decision.
 

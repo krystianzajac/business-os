@@ -1,5 +1,41 @@
 # Changelog
 
+## v2.0.0 | 13 December 2026
+### If you are on 1.3.0
+The first number goes up because a team that changes nothing no longer meets the rules. You may stay on 1.3.0 until you are ready. When you move, take the whole version, not single pages.
+
+**Start with your claims. This is the biggest job.** Every approved claim whose qualifier stands beside it must be reworded so that the qualifier is inside the same sentence, and then approved again. Until then that claim fails the new check. Find where the old wording is in use and replace it.
+
+**What every team must now do**
+
+- **Claims** (SECURITY/CLAIMS_AND_BRAND.md, OPERATIONS/REVIEW_AND_APPROVALS.md): put the qualifier inside the claim's own sentence; read the wording in real copy before it is approved; use the whole sentence, word for word.
+- **Reviews** (OPERATIONS/REVIEW_AND_APPROVALS.md), for each T2 or T3 item that people outside will see: keep one hand-off file; export the register and run check_handoff.py before each step; name one gate per request; let the challenger open the render too; run the checks first, then the challenge, then ask the approver; treat PASS_WITH_CONDITIONS as a fail until the same reviewer has confirmed each condition on the corrected version; use one actor ID for each person or agent.
+- **Routes** (OPERATIONS/ROUTE_ADDITIONS.md): run check_preflight.py before outbound, before a paid campaign, before and after approved website copy is replaced, before a public action, before comments and before a video; test each absolute word in a claim; follow the reviewer's list on that page.
+- **A team that is already live** (OPERATIONS/LIVE_TEAM.md): export the board and run check_board.py once a day; give each ask a chase-by date, chase it once on that date and list it first in the next update; give each duty a mechanism and a trace; turn conflicting instructions from one person into one open question and follow the stricter reading meanwhile; ask at once whether criticised live work comes down; keep the list of live assets, update it the same day and compare a sample with the real pages every week; when an agent is asked in private, copy only the request itself to the board, never the confidential details; let only work with a task, an owner and a period into the queue.
+- **Models** (OPERATIONS/BOOTSTRAP_AND_RUNTIME.md, "Model routing"): the lead names a model for every agent it starts; independent review runs on one at least as capable as the model that did the work; the most expensive model needs a reason, recorded with the task; before relying on a review, check which model it actually ran on.
+- **How we work** (START_HERE.md): work by the four principles. Compare the work with the last plan the owner approved; delete or simplify before you add; give every commitment an owner and a date; ask for independent views before a decision that is hard or costly to reverse.
+
+**Only if you use that part**
+
+- **Templates:** every section, then the open decisions, then the completed checklist. The campaign and outbound templates have further checklist lines.
+- **Methods** (OPERATIONS/SALES_METHODS.md, OPERATIONS/MARKETING_METHODS.md): the steps, the record and the check of each method you use.
+- **Weekly retro** (MASTER_PLAYBOOK.md): nothing until the shared rule and recipe are approved. After that it applies to every team.
+
+### What changed
+Adds sixteen sales and marketing methods (OPERATIONS/SALES_METHODS.md, OPERATIONS/MARKETING_METHODS.md) and three pages of rules, each with an offline check: OPERATIONS/REVIEW_AND_APPROVALS.md with VALIDATION/check_handoff.py, OPERATIONS/LIVE_TEAM.md with VALIDATION/check_board.py, and OPERATIONS/ROUTE_ADDITIONS.md with VALIDATION/check_preflight.py. Five routes name the preflight check that applies to them.
+
+Changes to existing text, from a [test of v1.3.0 with an invented business](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/gtm-1.3.0-field-test-1.md): no outbound message copy before the T3 approval and channel matrix, also when an owner asks for a sample; every template checklist starts with "every section is present", and the output ends with the filled-in checklist; claim wording is read inside a real sentence before approval; the opt-out word cannot answer a question in the message; steps fall on their owner's working days and reviews after the last step; expired claims start a sweep; outbound has fields for data retention and rights requests; independent review stays mandatory in a small firm; the missing Finance template is explained. The outbound worked example follows the new rules. In the worked examples, the approved claims and the copy that uses them are whole sentences with the qualifier inside, as OPERATIONS/REVIEW_AND_APPROVALS.md asks. Every output gives its open decisions just before the completed checklist.
+
+MASTER_PLAYBOOK.md names GTM's failure signals and one metric for a weekly self-improvement retro. The duty starts only when the shared rule and recipe, proposed separately, are approved.
+
+The first page now states the four principles that apply to all work under this playbook. It also lists the shared recipes this playbook uses, with the version and status of each. The release ZIP holds a copy of each one. All of them are drafts that nobody has checked yet, so an agent prepares and shows, and stops before any effect. Six routes name the recipes that help with them. Using one is optional, and the stricter rule holds.
+
+Model choice: in Claude Code, an agent started without a named model normally runs on the lead's model, so the routing rule could fail without anyone noticing. The rule now says to name one, and AGENTS/lead.md points to it. GTM's role files never had a line that sets a model.
+
+TEMPLATES/README.md no longer carries its own list of earlier changes; this file is the change log.
+
+A choice marked *owner decides* stays on hold until the owner fills it. Five routes have a new check before they act. No role, risk tier or common contract pin changed. The methods have not been used on live work, and v2.0.0 has not been field-tested.
+
 ## v1.3.0 | 9 December 2026
 Added 17 practitioner templates in TEMPLATES/ (ideal customer profile, buyer personas, competitor analysis, positioning and messaging, brand book, customer journey map, pricing and packaging, sales playbook, discovery and demo, objection handling and battlecards, content calendar, SEO and AI search brief, campaign brief, launch plan, outbound sequences, partner programme, win/loss interview guide) and TEMPLATES/README.md, which maps each task to its template. Published as the GTM v1.3 candidate on 5 December 2026; unchanged since, apart from that README's opening and its links, and the path of the Finance candidate's unit economics template named in the pricing template. The templates implement the existing authority, risk tiers, claims and brand controls and grant no authority. Template fixes from review: links to other playbook files are relative, so they work in the standalone package; internal record and CRM updates are T0 only when non-sensitive and with no downstream effect, otherwise the highest applicable tier (OPERATIONS/AUTHORITY.md); the pricing template names the unit economics figures and their Finance owner itself, and treats the Finance candidate's template as an optional external resource. Added NOTICE.md (credit line, source, licences and the attribution request) and the credit line under the START_HERE.md title, so a copy of this folder alone keeps its credit and licence terms. No rule, route, role, control, configuration schema or common contract pin changed.
 

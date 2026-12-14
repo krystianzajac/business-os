@@ -83,4 +83,4 @@ A backup older than the write, a matching second read, a clean read-back, two sc
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked: written from one team's live use.
+SPECIFIED. Not yet tested in use. What would show it works: the acceptance check above on one real draft, with the backup, the matching second read, the clean read-back and both screenshots present.

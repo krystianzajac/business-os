@@ -16,7 +16,7 @@ The first import preserves source bytes and relative paths. Standalone releases 
 
 ## Change control
 
-Use issues for scope and Lessons Learnt; branches for implementation; PRs for review; tags/releases only after validation. Independent review is required for consequential changes to governance, risk, authority or security. Maintainer approval is required for protected policies and release publication. Routine documentation work can use proportionate review. Do not use a mutable branch as the production pin.
+Use issues for scope and Lessons Learnt; branches for implementation; PRs for review; tags/releases only after validation. Independent review is required for consequential changes to governance, risk, authority or security. **Approval rule (the one rule; other documents point here).** Maintainer approval is required for governance, licences, permissions or authority, and for any change that weakens a safeguard. Release pins, manifests, validators, tests and workflows change, and a release is tagged and published, when the lead engineer and an independent AI reviewer both approve the exact commit. When the reviewer's last review round ends in a fail, the release is on hold and the maintainer decides, whether or not the lead has repaired or disputes the finding. The lead engineer tells the maintainer after each such change and each publication, with links, and the maintainer can reverse any of them. Routine documentation work can use proportionate review. Do not use a mutable branch as the production pin.
 
 ## Privacy and security
 

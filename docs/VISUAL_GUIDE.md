@@ -12,7 +12,7 @@ flowchart TB
   H["Humans<br/>Mission and strategy"]
   A["AI-powered business<br/>Agents and specialists"]
   subgraph OS["Business OS repository"]
-    K["Common architecture<br/>Shared contract"]
+    K["Common architecture<br/>Contract, decisions"]
     P["Playbooks<br/>How functions operate"]
     C["Recipes<br/>Shared procedures"]
   end
@@ -31,7 +31,7 @@ flowchart TB
   A -.->|Native access| S
 ```
 
-Labels in full: humans set mission, vision, values, strategy and reserved decisions; the business is accountable agents and human specialists. Business Connect is how agents collaborate; the existing business systems are the CRM, ledger, task board, QMS and tools. Agents return outcomes and exceptions to humans, and send evidence and decisions to Mission Control, which manages by exception. Playbooks give agents operating rules and procedures. Agents and Business Connect exchange scoped capabilities and handoffs, and agents use qualified native access to business systems where allowed.
+Labels in full: the common architecture is the shared contract and its decisions. Humans set mission, vision, values, strategy and reserved decisions; the business is accountable agents and human specialists. Business Connect is how agents collaborate; the existing business systems are the CRM, ledger, task board, QMS and tools. Agents return outcomes and exceptions to humans, and send evidence and decisions to Mission Control, which manages by exception. Playbooks give agents operating rules and procedures. Agents and Business Connect exchange scoped capabilities and handoffs, and agents use qualified native access to business systems where allowed.
 Mission Control is not a new ledger or task board. Business Connect is optional where native controls meet the same requirements. Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
 
 ## 2. The autonomous business team
@@ -157,7 +157,7 @@ flowchart TD
   I["Ideas backlog or<br/>bounded discovery"]
   M["Material deviation<br/>Needs a decision"]
   H{"Explicit pivot<br/>authorised?"}
-  N["Keep baseline<br/>or decline"]
+  N["Keep baseline"]
   P["Version new baseline<br/>Migrate commitments"]
   B --> C
   R --> C

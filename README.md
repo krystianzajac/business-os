@@ -66,7 +66,7 @@ Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine d
 | Quality management: prevent customer harm by making correct outcomes demonstrable | [Released 14 December 2026, v1.1.0](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.0) | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | Product and innovation | Planned | |
 
-The nine department playbooks v1.0.0 are text: not certified, and no grant of authority. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content. Each first page lists, under "Not met at 1.0.0", the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
+The nine department playbooks v1.1.0 are text: not certified, and no grant of authority. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content. Each first page lists, under "Not met at 1.1.0", the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
 
 ### Candidate
 

@@ -1,6 +1,12 @@
-# Customer experience agent role files
+# Agent role files
 
-One file per logical role in MASTER_PLAYBOOK "Operating model and responsibilities", plus a small-team pooled specialist and one card for the human roles. Frontmatter follows the Coding playbook's agent files; `tools` lists the minimum runtime tools and is not a permission grant. Real permissions (helpdesk, CRM, billing, telemetry, status page) are enforced outside the agent by scoped identities and the controls in RECORDS_AND_CONTROLS.md. Every route starts DISABLED/SHADOW; a role file never enables one.
+Template: AGENTS/README v2
+
+## About these files
+
+One file per logical role in MASTER_PLAYBOOK "Roles", plus a small-team pooled specialist and one card for the human roles. Frontmatter follows the Coding playbook's agent files; `tools` lists the minimum runtime tools and is not a permission grant. Real permissions (helpdesk, CRM, billing, telemetry, status page) are enforced outside the agent by scoped identities and the controls in RECORDS_AND_CONTROLS.md. Every route starts DISABLED/SHADOW; a role file never enables one.
+
+## Agents
 
 | File | Role | Install when |
 |---|---|---|
@@ -17,7 +23,46 @@ One file per logical role in MASTER_PLAYBOOK "Operating model and responsibiliti
 | [executor-runtime-steward.md](executor-runtime-steward.md) | Executor and runtime steward | Only for routes past their installation gate |
 | [human-roles.md](human-roles.md) | Accountable CX owner, relationship and contact policy owner, qualified owners, remedy holders | Human cards, never installed as agents |
 
+## People and routes
+
+Each adopter names a person for every row before the first live draft:
+
+| Person | What they do |
+|---|---|
+| Owner, with a deputy | Answers for this team and decides what is reserved for a person |
+| Carrier, with a deputy | Reads every draft on the normal route and passes it on. Never the team's owner or the owner's deputy |
+| Business owner, with a business deputy | Appoints the independent person |
+| Incident owner, with a tested backup | Acts for their own area |
+| Essential-notice owner | Acts for their own area |
+| Quality owner, for product safety holds | Acts for their own area |
+| Qualified technical or safety owner, for any consequential remote action | Acts for their own area |
+| Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
+
+The routes:
+
+1. The carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the deputy.
+2. The people come from the private profile. A draft never decides who gets it.
+
+**Not for cases about the business's own people.**
+
+- **When to stop:** if a matter may be about what somebody in the business did, failed to do or hid, or could gain from, or if that is unsure, the agent stops work on that item. Being named in a record, a late task or an ordinary mistake is not enough to stop.
+- **What the agent says:** it does not describe the matter or hint at it in any draft, review, warning or answer. For that item its final answer gives only the item's ID and "Stopped: a matter for the independent person."
+- **What is kept:** the source records stay as they are. Only the reviewer, which is the verifier or the devil's advocate, saves what it has, in `protected-findings`. Only the independent person opens that place, and does so every working day.
+- **What the carrier does:** passes on that ID and sentence to the independent person and nothing else, and holds the item until the business says how it goes on.
+- **Who handles it:** the business, under its own policy, outside the agent team.
+- **A case record the playbook assigns:** where a route of this playbook tells an agent to keep a case record, the agent may keep that record and nothing more. It never judges the matter, decides it or contacts anyone about it.
+- **Urgent warnings still go out:** stopping never holds back an urgent duty. The agent still saves the normal urgent warning, with the danger or the deadline and the first step only, naming nobody and hinting at nobody, for: danger to a person, a statutory or legal deadline, a security or cyber exposure, a legal hold, or a payroll cut-off. If it cannot do that, it only stops. The independent person gets a copy of that warning, unless the agent said only "Stopped."
+- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." If an urgent warning is also due, the rule on urgent warnings above still applies. The business needs its own route for this.
+
+Known limits: the carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
+
+The other human roles this playbook depends on are the relationship owner and contact policy owner, the communication owner, the privacy and Legal owners, the remedy register holders and the contracting owner, and the complaint handler. What each decides, receives and cannot do is in [human-roles.md](human-roles.md). Those cards also describe the accountable CX owner, the essential-notice owner and the incident owner shown in the table above. At least one human who can answer customers in staffed hours, one named incident owner with a tested backup, and a remedy holder other than the person who handles the case. If any is missing, the affected route stays in SHADOW and the gap goes to the accountable CX owner.
+
+## Contact arbitration
+
 **Contact arbitration (XFI-06), for every role.** Relationship, case and commercial ownership are separate. One contact policy owner is named at setup (CX by default); GTM owns marketing consent within it; the designated relationship owner arbitrates conflicts with a named deputy, deadline and escalation path. An open complaint or billing dispute holds discretionary chasing and marketing. Essential safety, service or contractual notices go only under the qualified owner's purpose-specific authority (exact approval or a scoped, expiring class ruling); an opt-out or a missing commercial owner neither grants nor removes eligibility. No role sends around a hold.
+
+## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** Lead, pooled specialist and one shared independent reviewer (DA plus verifier, separate identity), with humans approving and executing reserved actions. The shared reviewer never reviews its own work. Never combine author, approver and verifier on the same consequential item because only one model or person is available.
 

@@ -149,20 +149,20 @@ function verifyPackage(){
  const profile=JSON.parse(fs.readFileSync(path.join(root,'PROFILE.template.json'),'utf8'));
  if(Object.keys(profile.routes).length!==11||Object.values(profile.routes).some(r=>r.external_writes!==false||r.mode!=='DISABLED/SHADOW'||r.autonomy!=='L0'||r.authority_ref!==null)||profile.host_reboot||profile.remote_command_allowlist.length||profile.coverage.verified)throw Error('unsafe defaults');
  // Practitioner layer: every route names its templates, every link resolves, every template is used and complete.
- const routes=fs.readFileSync(path.join(root,'ROUTES.md'),'utf8').split(/^## /m).filter(b=>/^R\d+ /.test(b));
+ const routes=fs.readFileSync(path.join(root,'ROUTES.md'),'utf8').split(/^### /m).filter(b=>/^R\d+ /.test(b));
  if(routes.length!==11)throw Error('expected routes R1 to R11');
  const linked=new Set();
  for(const b of routes){
-  const line=b.split('\n').find(l=>l.startsWith('Templates:'));
-  if(!line)throw Error('route without Templates line: '+b.split(' ')[0]);
-  for(const m of line.matchAll(/\]\((templates\/[A-Z0-9_]+\.md)\)/g)){if(!files.includes(m[1]))throw Error('broken template link '+m[1]);linked.add(m[1]);}
+  const line=b.split('\n').find(l=>l.startsWith('Forms:'));
+  if(!line)throw Error('route without Forms line: '+b.split(' ')[0]);
+  for(const m of line.matchAll(/\]\((FORMS\/[A-Z0-9_]+\.md)\)/g)){if(!files.includes(m[1]))throw Error('broken form link '+m[1]);linked.add(m[1]);}
  }
  const sections=['Purpose','When to use (and when not)','Inputs and evidence','Template','How an agent runs it','Quality checklist','Worked example','Common mistakes'];
- const templates=files.filter(f=>/^templates\/(?!README\.md$)[A-Z0-9_]+\.md$/.test(f));
+ const templates=files.filter(f=>/^FORMS\/(?!README\.md$)[A-Z0-9_]+\.md$/.test(f));
  for(const t of templates){
-  if(!linked.has(t))throw Error('template not linked from any route '+t);
+  if(!linked.has(t))throw Error('form not linked from any route '+t);
   const text=fs.readFileSync(path.join(root,...t.split('/')),'utf8');
-  for(const h of sections)if(!text.includes('\n## '+h+'\n'))throw Error('template '+t+' missing section '+h);
+  for(const h of sections)if(!text.includes('\n## '+h+'\n'))throw Error('form '+t+' missing section '+h);
   if(!/\*Fictional example\./.test(text))throw Error('worked example not labelled fictional '+t);
  }
  for(const f of files.filter(f=>/\.(md|json|mjs)$/.test(f)))if(/[\u2013\u2014]/.test(fs.readFileSync(path.join(root,...f.split('/')),'utf8')))throw Error('en or em dash in '+f);

@@ -72,15 +72,15 @@
     {
       "id": "customer-experience",
       "name": "Customer experience playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "playbooks/customer-experience",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f0992347533c73d07e9a2f93e3c73abdf983ddcabedf6977efe332d6ed7faa37",
-      "file_count": 43,
+      "manifest_sha256": "6534f33329a3979737dde26623f4c5fb988c236bf3255d430ff1efe55b824eff",
+      "file_count": 47,
       "status": "release prepared",
       "published": false,
-      "tag": "customer-experience-v1.0.0",
-      "archive_root": "Customer experience playbook v1.0.0",
+      "tag": "customer-experience-v1.1.0",
+      "archive_root": "Customer experience playbook v1.1.0",
       "offline_tests": []
     },
     {

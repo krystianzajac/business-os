@@ -410,13 +410,13 @@
     {
       "id": "customer-experience",
       "type": "playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f0992347533c73d07e9a2f93e3c73abdf983ddcabedf6977efe332d6ed7faa37",
+      "manifest_sha256": "6534f33329a3979737dde26623f4c5fb988c236bf3255d430ff1efe55b824eff",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

@@ -1,6 +1,5 @@
 ---
 name: scout
-model: inherit
 autoCompactWindow: 200000
 description: The Scout. Read-only, fresh-context scouting that writes a one-page scout brief before a T1 or T2 change that touches more than one module or is ambiguous; never writes code, never decides the tier.
 tools: Read, Grep, Glob
@@ -23,4 +22,4 @@ Do not plan the implementation beyond naming the change sites. Do not guess: an 
 
 **Read-only:** `Bash` is not a write fence (`CONTROL/REVIEWER_WRITE_FENCE.md`). Add it only with a tested read-only-source mount; otherwise the lead runs git and the helper script and passes you the output.
 
-**Model use:** the Scout's quality decides the implementer's. Use the stronger model for the Scout until measurement shows a cheaper one does as well.
+**Model use:** the Scout's quality decides the implementer's. So the lead chooses a stronger model for the Scout until measurement shows that a cheaper one does as well (`AGENTS/lead.md`, "Model choice").

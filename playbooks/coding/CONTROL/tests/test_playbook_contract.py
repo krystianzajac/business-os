@@ -11,6 +11,16 @@ ROOT = Path(__file__).resolve().parents[2]
 def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8")
 
+ARTICLE = "https://github.com/resources/insights/2026-pricing-changes-for-github-actions"
+
+
+def unapproved(text):
+    """Every github.com address with an owner and a repository that is not on the short list. The punctuation around an address is not part of it."""
+    found = [u.rstrip(".,;:!?*_'") for u in re.findall(r"https://github\.com/[^\s()<>\[\]\"`|]+", text)]
+    return [u for u in found if u != ARTICLE and re.match(
+        r"https://github\.com/(?!example/|owner/|actions/|openai/codex-plugin-cc\b|krystianzajac/business-os\b)[^/]+/[^/]+", u)]
+
+
 class PlaybookContractTests(unittest.TestCase):
     def test_root_templates_are_separate_and_short(self):
         for fname in ("TEMPLATES/AGENTS.md", "TEMPLATES/CLAUDE.md"):
@@ -96,12 +106,20 @@ class PlaybookContractTests(unittest.TestCase):
     def test_public_package_does_not_embed_unapproved_private_repo_urls(self):
         # A generic URL to an organisation's own approved repo can appear in a
         # deployed project's instructions, but no private URL is shipped here.
-        # The one exception is this playbook's own public source, named by the credit line and NOTICE.md (v6.12.0).
+        # One exception is this playbook's own public source, named by the credit line and NOTICE.md (v6.12.0).
+        # One exact address, ARTICLE, is GitHub's own pricing article, not a repository (v7.0.0).
         for p in ROOT.rglob("*.md"):
             if p.name == "test_playbook_contract.py":
                 continue
             data = p.read_text(encoding="utf-8")
-            self.assertNotRegex(data, r"https://github\.com/(?!example/|owner/|actions/|openai/codex-plugin-cc\b|krystianzajac/business-os\b)[^/\s)]+/[^/\s)]+", p.as_posix())
+            self.assertEqual(unapproved(data), [], p.as_posix())
+
+    def test_the_one_article_is_allowed_in_any_sentence_and_nothing_near_it_is(self):
+        for text in ("see %s; then", "see %s.", "[pricing](%s)", "<%s>", "(%s), and", "%s"):
+            self.assertEqual(unapproved(text % ARTICLE), [], text)
+        for other in (ARTICLE + "-2", ARTICLE + "/more", ARTICLE.replace("2026", "2027"), "https://github.com/resources/insights", "https://github.com/some-team/private-repo"):
+            for text in ("see %s; then", "[pricing](%s)"):
+                self.assertEqual(unapproved(text % other), [other], text)
 
 if __name__ == "__main__":
     unittest.main()

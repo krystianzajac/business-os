@@ -1,0 +1,62 @@
+# Portable quality and operations baseline
+
+This is a **risk-proportionate checklist**, not a demand to install a feature in every product. The owning organisation's legal, safety, security and engineering policies take precedence. Start from the product's actual data, users, threat model and operational commitments.
+
+- [ ] **Identity and authorisation:** appropriate authentication, MFA for sensitive access, clear roles, tests that unauthorised users cannot access protected actions. Test cross-tenant isolation where tenancy exists.
+- [ ] **Inputs and failures:** normalise/validate data, fail safely and return actionable errors. Critical API mutations are idempotent where practical; never silently lose writes or duplicate charges.
+- [ ] **Secrets and access:** no secrets in client code, commits or logs; runtime validation; service-level least privilege; tested expiry/revocation and no admin tokens in agent/dev runners.
+- [ ] **Privacy and records:** appropriate consent, minimisation, retention/deletion/export and jurisdiction-specific obligations. Clear ownership of customer data and subprocessors.
+- [ ] **User experience:** accessible, responsive UI, perceivable loading/success/error for state-changing actions, safe confirmation for destructive operations, localisation/RTL only as required.
+- [ ] **Financial integrity:** payment/store rules when applicable, verified signatures/idempotence/reconciliation, plus metered CI/API/hosting monitoring and provider caps.
+- [ ] **Operational assurance details:** for audit logs, system logs, application error reporting and backup/restore controls follow `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`; capture negative tests and evidence independent of the agent.
+- [ ] **UK personal data:** where relevant, follow `SECURITY/UK_DATA_PROTECTION.md` for accountable roles, lawful processing, AI vendors, rights, deletion and breach response.
+- [ ] **Observability:** health/readiness probes, structured redacted logs, actionable incident alerts, a real operator receiving them, objective release read-back.
+- [ ] **Continuity:** measured RPO/RTO, independent encrypted backups for relevant data and files, periodic restore proof, recovery key custody separate from the systems they recover.
+- [ ] **Continuous cyber security:** risk-proportionate threat model, scanner coverage inventory, automated secrets/source/dependency/IaC/container/mobile/device checks as applicable, **scheduled monitoring of deployed versions** for newly disclosed/known-exploited vulnerabilities, scan-failure alerts, assigned remediation and bounded exception expiry. Read `SECURITY/CONTINUOUS_SECURITY.md`.
+- [ ] **Engineering assurance:** pinned toolchains/dependencies, static checks, negative and regression tests, required protected CI on exact revision, rollback and compliance checks relevant to the product.
+- [ ] **Operational ownership:** company-controlled accounts, IP/licence documentation, cancellation/exit plan and evidence that the agents can run build, tests and permitted releases unattended.
+
+**Evidence, not presence:** a schema labelled RLS is not proof of isolation; a `backup` workflow is not proof of restoration; a green agent self-report is not proof of protected release; a local hook is not a security identity. Require executable negative demonstrations for important claims.
+
+## Tests that meet the real thing
+
+Use what the change needs. A small T3 change needs none of the plans below.
+
+- **T1. Real client, mocked transport.** Where a change depends on how a third-party library behaves (sign-in, storage, a device protocol), the test runs the real library over a mocked network. A hand-written fake of the library shares its author's assumptions; use one only for code you own. If the real client cannot run in a test, the review record says why.
+- **T2. Cleared as well as changed.** A conditional write is tested with the value unchanged, changed, cleared, and set from empty. Fixtures use the ID formats that each supported version really reports, not one invented format.
+- **T3. Pin the behaviour you rely on.** Where correctness depends on one library behaviour, a small test asserts exactly that against the real library, so an upgrade that changes it fails in CI.
+- **T4. State after the side effect.** A path that changes stored state and calls an outside service (mail, payment) changes the state only once the call has succeeded, or undoes it on failure. A test makes the call fail and reads the state. An endpoint that anyone can call and that spends a shared quota has its own rate limit.
+- **T5. Decide, do not repair.** Start-up and recovery code decides: keep, discard, or ask the person to sign in again. It repairs state only where the review names every state it can run in, including after a deliberate act such as signing out, with a test for each.
+- **T6. Control time.** A test waits for the event or uses a fake clock, never a fixed real delay, and its teardown waits for background writes. Prove a timing fix by slowing the operation on purpose: the old code fails, the new code passes.
+- **T7. Performance guards use a control.** Compare the hard input with an easy input of the same length in the same run and fail above a ratio, never above a wall-clock time that a busy runner can miss.
+
+## Manual and exploratory testing
+
+Use it for what automation cannot judge: a new journey, real hardware, print, sound, or whether an error message makes sense.
+
+1. **Plan, before the build is frozen.** Copy the table into the task. One row per objective, taken from the accepted criteria and the main risks. If no row needs a person or a real device, say so and stop: the plan is done.
+2. **Run on the frozen revision.** Record the exact revision, device, browser and test account. Use invented data.
+3. **Explore in short sessions.** Each has one question ("can a person get stuck after a failed payment?") and a time limit. Note what was tried, not only what broke.
+4. **Record.** Each row ends as pass, fail or not run, with a reason for not run. A failure becomes a finding through the normal route. Not run is never a pass.
+5. **Automate what repeats.** A row run by hand for the third release becomes an automated test, or its row says why not.
+
+| Objective and source criterion | Steps or session question | Revision, device and browser | Expected | Result and evidence | Who and when |
+|---|---|---|---|---|---|
+| | | | | | |
+
+Evidence stays with the task. Keep the last run and anything a finding cites; the rest goes (`OPERATIONS/DISK.md`).
+
+## Performance and scale
+
+It applies where a slow or overloaded system would hurt a user or cost money.
+
+1. **The owner sets the targets:** expected and peak load, the response time most users must see, and the availability the service promises. With no target there is nothing to pass; record "no target set" as an open question, never a pass.
+2. **Budget and regression check.** Each important page and endpoint has a budget. CI compares the candidate with the base revision in the same run and fails above the agreed ratio.
+3. **Load test before a launch and before an expected peak,** in an isolated environment with invented data: expected load, peak load, then upwards until something gives. Record what gave first and at what load. Synthetic load is a heavy job and goes through the queue. Never load-test production or another company's service without its owner's written yes.
+4. **Scale plan.** One line per limit found: what gives first, at what load, the earliest signal, the next step and its cost. Review it when load reaches half the limit.
+5. **Failover.** Where the service promises availability, stop one part in the isolated environment and measure how long recovery takes against the target. A design that should fail over is not evidence that it does.
+
+## Browsers, devices and languages
+
+- **Matrix.** The owner confirms the supported browsers, systems and screen sizes, from real use where it is known. Each row says automated, by hand or not supported. Main journeys run on every supported row before a release; a product tells people plainly when theirs is not supported.
+- **Languages,** only where the product has more than one or will. Text lives outside code. Dates, numbers, currency, plurals, names and sorting use the platform's own locale functions. Tests run one longer language and, if supported, one right-to-left language, and fail on a missing translation. A person who reads the language approves legal, safety and price text.

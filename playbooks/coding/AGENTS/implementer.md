@@ -1,6 +1,5 @@
 ---
 name: implementer
-model: inherit
 autoCompactWindow: 200000
 description: Scoped task implementation worker with one-writer worktree discipline and test-first evidence; never certifies or releases its own code.
 tools: Read, Grep, Glob, Bash, Edit, Write

@@ -18,7 +18,7 @@ hr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hr)
 # The real command line has no way to choose a folder; tests pass one in code. The volume is judged in its own tests.
 START = ("import importlib.util as u,sys;s=u.spec_from_file_location('h',%r);m=u.module_from_spec(s);s.loader.exec_module(m);"
-         "m.LIMITS['floor_share']=0.0;m.volume_is_supported=lambda p:('yes','');%s;sys.exit(m.main(sys.argv[2:],root=sys.argv[1]))")
+         "m.LIMITS['floor_share']=0.0;m.temp_area=lambda:sys.argv[1];m.volume_is_supported=lambda p:('yes','');%s;sys.exit(m.main(sys.argv[2:],root=sys.argv[1]))")
 
 
 def alive(pid):
@@ -569,7 +569,7 @@ class Limits(Base):
                 self.assertIn(word, text)
 
     def test_numbers(self):
-        self.assertEqual(hr.LIMITS, {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0})
+        self.assertEqual(hr.LIMITS, {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0, 'memory_share': 0.1})
 
     def test_a_limits_file_that_is_not_right_is_unknown(self):
         self.store()
@@ -668,7 +668,7 @@ class YesNoUnknown(Base):
             self.assertEqual(hr.space_is_low(fd, (0, 0, 0))[0], 'unknown')
 
     def test_space_is_measured_on_the_run_folder(self):
-        r = self.sh('true', patch="m.space_is_low=lambda fd,f,o=m.os:('no','') if o.fstat(fd).st_ino in [p.stat().st_ino for p in __import__('pathlib').Path(%r).glob('run-*[0-9a-f]')] else ('yes','another folder')" % str(self.root))
+        r = self.sh('true', patch="m.space_is_low=lambda fd,f,o=m.os:('no','') if o.fstat(fd).st_ino in [o.stat(sys.argv[1]).st_ino] + [p.stat().st_ino for p in __import__('pathlib').Path(%r).glob('run-*[0-9a-f]')] else ('yes','another folder')" % str(self.root))
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_size(self):
@@ -787,7 +787,7 @@ class Crash(Base):
                   "'looked_at_by':w,'when':m.now()}),(0,'closed'))[1]")    # what the v6.11 --accept wrote
 
     def test_a_v611_acceptance_holds_every_start_until_a_person_reconciles_it(self):
-        # Codex review of 831347f, finding 1: an upgrade leaves v6.11 records that name no process.
+        # An upgrade leaves v6.11 records that name no process.
         for sabotage in (True, False):                  # without the hold, a job starts beside a live one
             self.root = self.top / ('upgrade%d' % sabotage)
             (self.top / 'beside').unlink() if (self.top / 'beside').exists() else None

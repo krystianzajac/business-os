@@ -124,7 +124,7 @@ class Queue(base.Base):
         self.assertEqual(self.tickets(), [])
 
     def test_a_waiter_reclaims_a_dead_holder_whose_job_ended(self):
-        for sabotage in (True, False):                  # without the look the waiter refuses, as at f3e037b
+        for sabotage in (True, False):                  # without the look the waiter refuses
             self.root = self.top / ('r%d' % sabotage)
             (self.top / 'go').unlink() if (self.top / 'go').exists() else None
             holder, job = self.holding()
@@ -222,7 +222,7 @@ class Queue(base.Base):
         return module
 
     def test_a_turn_after_the_deadline_is_refused_on_a_controlled_clock(self):
-        # Codex round 2: a 20 ms budget, the queue locked until 60 ms; the turn came at 100 ms.
+        # A 20 ms budget, the queue locked until 60 ms; the turn came at 100 ms.
         granted, at, free = self.turn(hr, 0.02, 0.06)
         self.assertFalse(granted)
         self.assertLessEqual(at, 0.02)                  # it answered at its deadline, not a polling interval later
@@ -231,7 +231,7 @@ class Queue(base.Base):
                  "                time.sleep(0.1)\n")
         check = ("                if once or time.monotonic() <= deadline:\n", "                if True:\n")
         self.assertEqual(self.turn(self.mutant(retry), 0.02, 0.06)[:2], (False, 0.1))         # without the bounded retry: it answers at 100 ms
-        self.assertEqual(self.turn(self.mutant(retry, check), 0.02, 0.06)[:2], (True, 0.1))  # without both: the turn at 100 ms, as Codex saw
+        self.assertEqual(self.turn(self.mutant(retry, check), 0.02, 0.06)[:2], (True, 0.1))  # without both: the turn at 100 ms
         # The lock is free at once, but the look itself ends past the deadline: the turn is given back.
         granted, at, free = self.turn(hr, 0.02, 0, each_costs=0.03)
         self.assertEqual((granted, free), (False, True))
@@ -282,7 +282,7 @@ class Queue(base.Base):
         return code, round(clock[0] - 1000.0, 6), given, bool(forked)
 
     def test_the_wait_for_accepted_work_keeps_the_one_deadline_on_a_controlled_clock(self):
-        # Codex review of 831347f, finding 2. An end proven only after the deadline gives the turn back.
+        # An end proven only after the deadline gives the turn back.
         def late(clock, real, s, c, d, quiet):
             clock[0] += 0.05                            # the look took 50 ms; the budget was 20 ms
             return None

@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Coding playbook v7.0.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 7.0.0 | `coding-v7.0.0` | 114 |
+
+None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete; the lead chooses and names the model for every agent, so `model: inherit` is gone from the role files; and rules for agents' start-up, testing, releases, alerts, databases, on call, shared hosts, drills and debt. Also new: machine-wide guards, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` as release prepared; published only after the maintainer publishes the GitHub release. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v700).
+
 ## GTM playbook v2.0.0 (prepared, not yet published)
 
 | Package | Version | Tag | Files |
@@ -12,7 +20,7 @@ Adds sixteen sales and marketing methods, rules for reviews, live teams and rout
 
 ## Department playbooks v1.0.0 (prepared, not yet published)
 
-First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. The founder decided on 13 December 2026 to release with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
+First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. Released with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
@@ -40,7 +48,7 @@ Correction: README.md said that a ruleset let only administrators create, move o
 |---|---|---|---|
 | Coding playbook | 6.12.0 | [`coding-v6.12.0`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) | 106 |
 
-Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Released 13 December 2026; [`releases.json`](releases.json) records the published ZIP's name and SHA-256. What v6.12.0 left out is in [`candidates/coding-6.13`](candidates/coding-6.13/README.md). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Released 13 December 2026 as `Coding-Playbook-v6.12.0.zip`, SHA-256 `2be855b5d5da376d658ce5789a786685c47dc15bc59472105382bdf90561e31b`. What v6.12.0 left out became v7.0.0, above. Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
 
 ## 13 December 2026 - GTM playbook v1.3.0
 

@@ -19,3 +19,12 @@ Do not put `claude --dangerously-skip-permissions` under a privileged system ser
 ## Optional full-host reboot
 
 If an owner wants unattended recovery after RAM exhaustion, use `OPERATIONS/HOST_REBOOT_AND_RESUME.md`. This is a separate, default-disabled authority from restarting the lead process; prove reboot recovery before delegating host restart. A watchdog alert must not automatically grant reboot privileges.
+
+## Housekeeping probe
+
+`CONTROL/scripts/housekeeping_probe.py` is read-only, runs on the watchdog's schedule and reports two things that a rule alone does not prevent:
+
+- **Forgotten copies:** a worktree or checkout of your own projects that nobody has touched for a day and that is not on the allow list. It reports name, age and size. It never deletes; the lead finds the owner first.
+- **Overdue drills:** every recurring drill (restore, key rotation, access review) names its period and its own log, one line per run: date, what it ran on, PASS or FAIL. The probe warns when the last PASS is older than the period plus a margin, when the last run failed, and when there is no run on record. "Monthly, as a checklist item" is not a control. Where a responsibilities register already shows an overdue occurrence, use that instead of a second log.
+
+What it cannot read it prints as NOT_CHECKED. When you add a drill, date its log back once, see the warning, and put it right again.

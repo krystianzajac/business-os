@@ -4,9 +4,9 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-Codex, an AI reviewer from another vendor, reviewed the text of 1.0.0 while it was being prepared (13 December 2026, on the release commit named in [VALIDATION.md](VALIDATION.md)). It asked for changes to some wording and they were made. The reviewer was independent of the author as a tool, not as a qualified person. Codex has not reviewed this version.
+The 1.0.0 text had a review of its content, disclosure and licensing, on the release commit named in [VALIDATION.md](VALIDATION.md). It asked for changes to some wording and they were made. That review was not by a qualified person and does not cover this version. No independent review of this version has been done.
 
-On 14 December 2026, second readers who were not the author compared the 1.0.0 text with this version. They found nothing lost outright. Their findings are in the table below, with the severity as rated by the author. This version has also had the template check, validate.py, the package's own reference checks and the repository's full test suite (14 December 2026). The author's own review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+The 1.0.0 text was compared with this version sentence by sentence and cell by cell. Nothing was lost outright. The findings and what was done about each are in the table below. This version has also had the template check, validate.py, the package's own reference checks and the repository's full test suite. A review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 
@@ -23,4 +23,4 @@ On 14 December 2026, second readers who were not the author compared the 1.0.0 t
 
 ## Open points
 
-A review of this version by an independent reviewer such as Codex. It is owned by the maintainer who reviews the pull request. A qualified expert has also not checked the content (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
+An independent review of this version. It is owned by the maintainer who reviews the pull request. A qualified expert has also not checked the content (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).

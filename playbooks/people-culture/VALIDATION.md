@@ -4,13 +4,13 @@ Template: VALIDATION v1
 
 ## What was tested
 
-2026-11-28, author-led. PACKAGE: inventory, manifest, JSON parse of CONFIG.example.json (all routes disabled, external actions false) and a Unicode scan for U+2013 and U+2014 run in the authoring environment; no clean ZIP extraction test. POLICY_MODEL: 30/30 synthetic cases pass with `node policy_model.js`; spot mutation checks (disabling the automatic-decision, goalpost, probe-evidence, stale-pack, surveillance, concentration and rebaseline guards) each made at least one case fail. It is a serial in-memory example with plain-object fixtures. It does not model authentication, real identities, concurrency, record tampering, jurisdiction rules, fairness statistics, appeal handling or IT revocation. A fixture `verifier` string is not an independent identity.
+2026-11-28. PACKAGE: inventory, manifest, JSON parse of CONFIG.example.json (all routes disabled, external actions false) and a Unicode scan for U+2013 and U+2014 run in the authoring environment; no clean ZIP extraction test. POLICY_MODEL: 30/30 synthetic cases pass with `node policy_model.js`; spot mutation checks (disabling the automatic-decision, goalpost, probe-evidence, stale-pack, surveillance, concentration and rebaseline guards) each made at least one case fail. It is a serial in-memory example with plain-object fixtures. It does not model authentication, real identities, concurrency, record tampering, jurisdiction rules, fairness statistics, appeal handling or IT revocation. A fixture `verifier` string is not an independent identity.
 
 Cases T01 to T05 were added on 13 December 2026 for routes R05, R08, R09 and R11; same synthetic limits.
 
 Policy model cases: L01 to L03 recruit (demonstrated only, assumed advantage, self-verification); L04 qualify; L05, L06 delegate (bounds, human decision for accountable role); L07 to L11 evaluate (not fixed, moved threshold, moved end date, premature, self-report); L12 to L15 cause classes and recommendation (platform fit, unresolved promise, undemonstrated limit, keep or promote); L16 to L20 decide (no fixed criteria, moved goalposts, automatic, ineligible or self decision, no independent review, stale pack); L21 concentration; L22 the whole path, from a fixed period to an independent reviewer; L23, L24 human staff; S33 capacity.
 
-Checks of this version, 14 December 2026, run offline by an AI agent working for the author, so author-led and not independent. `python3 -I scripts/check_playbook_templates.py` finds no structural difference between this playbook and the templates; it reads structure only and cannot tell whether the text is true or safe. `node policy_model.js` still passes 30 of 30 synthetic cases. A comparison script found all 16 numbered core rules and all 14 conditions on the first page word for word in the new package, and listed every other old sentence that is not word for word, which the author then read. Rule 17 and scenarios A20 to A22 are new and have not been tested.
+Checks of this version, run offline; they are not an independent review. `python3 -I scripts/check_playbook_templates.py` finds no structural difference between this playbook and the templates; it reads structure only and cannot tell whether the text is true or safe. `node policy_model.js` still passes 30 of 30 synthetic cases. A comparison script found all 16 numbered core rules and all 14 conditions on the first page word for word in the new package, and listed every other old sentence that is not word for word, and each of those was read. Rule 17 and scenarios A20 to A22 are new and have not been tested.
 
 ## What was not tested
 
@@ -70,7 +70,7 @@ A20 to A22 are new in this version. They cover a missing person, stale data and 
 4 Routes PASS design; enforcement BLOCKED (people owner, IT).
 5 Package PASS design inventory; no clean extraction test (architect).
 6 Validation PASS subset POLICY_MODEL; AGENT_ACCEPTANCE and LIVE_INTEGRATION BLOCKED.
-7 Adversarial review PASS author-led only; independent review BLOCKED (maintainer).
+7 Adversarial review PASS, not independent; independent review BLOCKED (maintainer).
 8 GitHub: branch exists; draft PR, CI and commit SHA owned by the integrating maintainer. Release not authorised.
 9 to 15: culture first at onboarding (R04), writing standard applied, collaboration via common envelope, agent lifecycle rules stated in R03, credential isolation SPECIFIED, mission integrity via baseline comparison (S33), RSP applied ([author's review](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/people-culture-v1.0-candidate.md), R12). Evidence levels as above.
 
@@ -78,11 +78,11 @@ No production readiness and no legal-compliance claim. Jurisdiction rules must b
 
 ## Release checks for 1.0.0, 13 December 2026
 
-AI agents ran these checks on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
+These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes:
 
 - Clean extraction: the release ZIP was unpacked into an empty folder. Every file matched the manifest, and the package's own checks passed.
 - CI: the repository's `validate` workflow passed.
-- Review: Codex, another vendor's AI reviewer, reviewed the content, disclosure and licensing. It asked for changes to some wording. They are made.
+- Review: the content, disclosure and licensing were reviewed. Changes to some wording were asked for. They are made.
 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 

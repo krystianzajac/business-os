@@ -1,25 +1,32 @@
-# First hour: get useful work started without misrepresenting release readiness
+# First hour
 
-Use this on **new projects**. For an existing healthy project, audit only gaps, preserve working infrastructure and begin its existing backlog. Do **not** force mobile setup on a web-only project or four slow scanners before the first safe code task. The secret guard and the CI secret scan are the exception: a key can leak with the first commit or post, so both are there on day one.
+Template: BOOTSTRAP/FIRST_HOUR v1
 
-## Ten decisions, with safe defaults
+## Who uses this
 
-| # | Owner question | Default if unanswered |
+**First hour: get useful work started without misrepresenting release readiness.** Use this on **new projects**. For an existing healthy project, audit only gaps, preserve working infrastructure and begin its existing backlog. Do **not** force mobile setup on a web-only project or four slow scanners before the first safe code task. The secret guard and the CI secret scan are the exception: a key can leak with the first commit or post, so both are there on day one.
+
+## Owner questions, with safe defaults
+
+| # | Question | Safe default if unanswered |
 |---|---|---|
-| 1 | Which legal entity owns this project, its code and data? | Record `OWNER_UNCONFIRMED`; work only in an explicitly authorised existing workspace; no production/service provisioning |
-| 2 | What product outcome and initial scope are approved? | Use the existing trusted brief; otherwise investigation and draft specs only |
-| 3 | Where is the single backlog and owner decision interface? | Use established board; if none, local task list with no external notifications |
-| 4 | Is this an existing stack or new web/mobile/backend product? | Preserve existing stack; for new mobile default Flutter; new web default TypeScript/Next.js where suitable |
-| 5 | Which shared libraries or scaffolder may this entity legally use? | No cross-company private repo access until ownership/licence is verified |
-| 6 | What is the monthly spend and emergency paid-CI ceiling? | No **new** chargeable services or CI matrix expansion; use already approved capacity only |
-| 7 | Which production and release profile is authorised? | `protected_ci`; no elevated activation and no production release until protection is proved |
-| 8 | Are DNS, hosting, database and deploy operations delegated? | Read-only discovery; no writes outside already authenticated standing authority |
-| 9 | What data may reach external model providers and test environments? | Synthetic/non-sensitive only; no customer or sensitive data without authorisation |
-| 10 | Which external messages, deletions and exceptional actions may agents do? | No messages to real people; no irreversible production changes; decision card for exceptions |
+| 1 | Who is each person in "People and routes" in AGENTS/README.md, the independent person included? | Nothing goes live until every row has a name |
+| 2 | Which legal entity owns this project, its code and data? | Record `OWNER_UNCONFIRMED`; work only in an explicitly authorised existing workspace; no production/service provisioning |
+| 3 | What product outcome and initial scope are approved? | Use the existing trusted brief; otherwise investigation and draft specs only |
+| 4 | Where is the single backlog and owner decision interface? | Use established board; if none, local task list with no external notifications |
+| 5 | Is this an existing stack or new web/mobile/backend product? | Preserve existing stack; for new mobile default Flutter; new web default TypeScript/Next.js where suitable |
+| 6 | Which shared libraries or scaffolder may this entity legally use? | No cross-company private repo access until ownership/licence is verified |
+| 7 | What is the monthly spend and emergency paid-CI ceiling? | No **new** chargeable services or CI matrix expansion; use already approved capacity only |
+| 8 | Which production and release profile is authorised? | `protected_ci`; no elevated activation and no production release until protection is proved |
+| 9 | Are DNS, hosting, database and deploy operations delegated? | Read-only discovery; no writes outside already authenticated standing authority |
+| 10 | What data may reach external model providers and test environments? | Synthetic/non-sensitive only; no customer or sensitive data without authorisation |
+| 11 | Which external messages, deletions and exceptional actions may agents do? | No messages to real people; no irreversible production changes; decision card for exceptions |
+
+## Answers without a form
 
 **The owner need not complete a form to start coding.** The lead derives answers from existing protected records, labels missing facts and advances reversible, non-chargeable, already authorised tasks. Ask only for the minimum missing decision that blocks the requested action.
 
-## Day-one minimum (agents can begin safe development)
+## First-hour checklist
 
 - [ ] Inventory the project, existing product purpose, organisation and code permissions
 - [ ] Recover current task board, product brief and approved technologies; don't overwrite working controls
@@ -35,8 +42,9 @@ Use this on **new projects**. For an existing healthy project, audit only gaps, 
 - [ ] Confirm existing spend limits and avoid unapproved paid resources
 - [ ] Choose the first reversible, testable, in-mandate task and start; stage missing prerequisites separately
 
-## Before the **first production release** (not prerequisites for harmless code tasks)
+## Before any route leaves SHADOW
 
+- [ ] The first-week setup of GOALS, LOOPS and GRAPHS in MASTER_PLAYBOOK.md is complete, with evidence
 - [ ] Owner/source authority and data-handling boundaries authenticated
 - [ ] Required CI and base-controlled risk check independently negative-tested
 - [ ] SAST/SCA scans, the day-one secret scan and relevant mobile/container/IaC checks wired to actual required results
@@ -48,7 +56,9 @@ Use this on **new projects**. For an existing healthy project, audit only gaps, 
 - [ ] For mobile only: Flutter toolchain, Xcode/Android SDK, headless signing and store delivery tested on host
 - [ ] For 24/7 operation only: external scheduler, liveness monitoring, resumable work and single-writer restart tested
 
-These are *conditioned by product scope* and cannot be replaced by ticking a box. Attach evidence to the existing board and use `FORMS/PROJECT_SETUP_RECORD.json` for the machine-readable self-attestation, not as privileged authority.
+## About these conditions
+
+These are *conditioned by product scope* and cannot be replaced by ticking a box. Attach evidence to the existing board and use `FORMS/PROJECT_SETUP_RECORD.json` for the machine-readable self-attestation, not as privileged authority. They are the conditions before the first production release, and are not prerequisites for harmless code tasks.
 
 ## Every agent starts from the playbook
 

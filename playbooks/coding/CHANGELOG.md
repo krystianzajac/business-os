@@ -1,4 +1,34 @@
-# Release history - shareable edition
+# Changelog
+
+Template: CHANGELOG v1
+
+## Changes
+
+Version v8.0.0, 14 December 2026 (release prepared, not yet published). The playbook now follows the common playbook templates (`templates/playbook/`, each template at its current version), so that every playbook has the same standing documents in the same order. **No existing rule, gate, route, condition, authority or check was weakened or removed, and none was reworded.** The text moved under the template headings, word for word. The sixteen core rules keep their numbers. This is a major version because the template text adds duties that adopters must carry out (below) and renames two paths. Not tried in a project, and no independent review of this version yet (see REVIEW.md). The title of this file was "Release history - shareable edition".
+
+Moved or renamed. `PLAYBOOK.md` is now `MASTER_PLAYBOOK.md`, with its seventeen numbered sections and their numbers unchanged, after the template sections; its status, objective and design-rationale paragraphs are now under "Scope". The `TEMPLATES/` folder is now `FORMS/`. The rules of `CORE_RULES.md` are grouped under eight headings, each as a bullet with its own number in bold: 1 Outcome and ownership; 2 Authority; 11 Sources and privacy; 3, 5 and 6 Checks and separate duties; 7 and 10 Actions and unknown results; 9 and 12 Stop and escalate; 8 and 16 Keep work moving; 4, 13, 14 and 15 Rules for this function. In `WHY_THIS_PLAYBOOK_EXISTS.md`, sections 1, 3, 4 and 2 are now under "The problem", "Lessons built in", "Design choices and trade-offs" and "What success looks like", and sections 5 to 9 keep their numbers. In `BOOTSTRAP/FIRST_HOUR.md`, "Ten decisions, with safe defaults" is "Owner questions, with safe defaults", "Day-one minimum" is "First-hour checklist", and "Before the first production release" is "Before any route leaves SHADOW". In `VALIDATION.md` the old sections follow the template's sections under their own headings. In `AGENTS/devils-advocate.md` the older sections "Financial adversarial challenge", "Cybersecurity adversarial challenge" and "Challenge process learning" are bold lead-ins under "Always challenge", and the earlier prohibitions are under "Also must not do here". In the lead's role file, the lead's sections are under the template headings. Paths cited in the pages, the tests and the plugin's skill list follow the renames.
+
+Added. `ROUTES.md` (the index of the three routes), `COOKBOOK.md`, `DEPLOYMENT.md`, `CONTROL_AND_INTERFACES.md`, `KNOWN_LIMITS.md`, `REVIEW.md` and `AGENTS/README.md`, each written from the playbook's existing text. In `MASTER_PLAYBOOK.md`: the roles table, the loop table, the first-week setup of goals, loops and graphs, one fictional goal, the safe action protocol, the measures table and the weekly retro signals (the same as in `OPERATIONS/LESSONS_AND_IMPROVEMENT.md`). A "Spend fewer tokens" section in `START_HERE.md` (nothing measured: NOT CHECKED).
+
+Changed wording, listed in full. The first page's title paragraph states the status and that the playbook grants no authority. The devil's advocate file is the shared one: its old description ("Standing proactive sceptic; ...") is replaced by the shared description, and its name is now `coding-devils-advocate`. The hook of that file still names the role `devils-advocate`. The assurance levels of `VALIDATION.md` are a table. Sentences of the role files stand where the template's headings put them.
+
+### If you are on 7.0.0
+
+A project can stay on 7.0.0 until it is ready: nothing changes for it before it adopts this version. What you must do when you adopt it:
+
+- **Name a person for every row of "People and routes"** in `AGENTS/README.md` before the first live draft, the independent person included. Nothing goes live until every row has a name (first-hour question 1).
+- **Stop on cases about the business's own people.** If a matter may be about what somebody in the business did, failed to do or hid, or could gain from, or if that is unsure, the agent stops work on that item and says only "Stopped: a matter for the independent person." The business handles the matter under its own policy. An urgent warning is never held back. This is a new, stricter control (`AGENTS/README.md`, `KNOWN_LIMITS.md`).
+- **Complete the first-week setup of goals, loops and graphs** (`MASTER_PLAYBOOK.md`) with evidence. It is now the first box of "Before any route leaves SHADOW" in `BOOTSTRAP/FIRST_HOUR.md`.
+- **Carry the shared devil's advocate definition.** A serious concern may go straight to the owner without asking the lead; no reason to disagree is invented and no work is held over taste; a matter about the business's own people is stopped. The older prohibitions stay in force.
+- **Every role file has the fixed line** `model: the lead names the model when it starts this agent` (the devil's advocate's line adds "and it is at least as capable as the model that did the work it challenges"). If you copied the role files, add the line to your copies. The rule that the lead names a model for every agent is unchanged.
+- **If you copied the devil's advocate file,** its `name` is now `coding-devils-advocate`. Update your copy; the hook entry is unchanged.
+- **Follow the renames.** Use `MASTER_PLAYBOOK.md` for `PLAYBOOK.md` and `FORMS/` for `TEMPLATES/` in project instructions, scripts and copies. The first-hour questions are numbered 2 to 11 where they were 1 to 10; question 1 is new.
+
+No existing rule was weakened or removed. Everything above that is new is stricter or adds a record.
+
+### Going back to 7.0.0
+
+Restore the 7.0.0 files, and the old paths `PLAYBOOK.md` and `TEMPLATES/` with them. The new duties above then no longer apply, and nothing else changes.
 
 ## v7.0.0 - every project guards its own secrets, reviews end, a lead that keeps moving (prepared 13 December 2026)
 
@@ -103,7 +133,6 @@ The pre-tool guard decides as before on file and search tools. Required tests an
 - Adds a UK GDPR engineering/governance playbook covering controller/processor accountability, lawful bases, DPIA, DSAR, AI vendor data flows, transfers, erasure/backup restoration and timed breach decisions (`SECURITY/UK_DATA_PROTECTION.md`). UK legal details require owner/legal confirmation.
 - Adds a non-authoritative structured evidence template and fail-closed reference linter with adversarial negative tests (`CONTROL/scripts/operational_assurance_probe.py`). These check references, **not** operational truth or legal compliance.
 - No other v6.6 architecture decisions reopened.
-
 
 ## v6.6 - narrow follow-up (21 November 2026)
 

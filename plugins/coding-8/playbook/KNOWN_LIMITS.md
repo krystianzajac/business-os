@@ -1,0 +1,31 @@
+# Known limits
+
+Template: KNOWN_LIMITS v2
+
+## What this playbook does not do
+
+Not for use on cases about the business's own people. The agents stop, apart from urgent warnings, and the business handles the matter under its own policy. [AGENTS/README.md](AGENTS/README.md) says how.
+
+- It is not a universal application framework, another issue tracker, a secret manager, a replacement for cloud governance, an App Store review bypass, a guaranteed 24/7 agent-hosting service or a promise that autonomous coding is risk-free.
+- Unpacking it creates no independently protected CI pipeline, corporate licence, billing cap, durable supervisor, scanning subscription or distribution certificate. Automatic merge, protected deployment and the release approver are not supplied; a 24/7 restart supervisor and multi-provider failover are not supplied either.
+- The supplied scripts are local tripwires and validators. They are not a semantic security reviewer, a billing collector or an operating-system boundary.
+- Kimi Code is not to be used as an autonomous failover engine under its current terms, and native Claude fallback is not cross-provider failover (MASTER_PLAYBOOK.md section 9).
+
+## What is not proven
+
+- None of the rules has been tried in a real project. No live secret guard, CI secret scan, machine-wide hook, container VM clean-up, load test, failover, on-call page or hosted agent was run. The tests check the scripts and the wording ([VALIDATION.md](VALIDATION.md)).
+- Whether scouting, the short rules or the reused reviewers save anything is not measured. NOT CHECKED.
+- The assurance of every control beyond SPECIFIED or TESTED LOCALLY depends on each project's own installation.
+- This version has had no independent review (see [REVIEW.md](REVIEW.md)).
+
+## What must be in place before live use
+
+- An owner who issues the standing mandate in a protected record, and a named person for every row of "People and routes" in [AGENTS/README.md](AGENTS/README.md).
+- Protected CI with required checks, a release controller and release credentials that coding agents cannot reach, proved with a negative test ([CONTROL/RELEASE_ENFORCEMENT.md](CONTROL/RELEASE_ENFORCEMENT.md)).
+- The project's own secret guard and CI secret scan, a billing owner with provider evidence and caps, a security incident owner with scheduled monitoring of deployed versions, and an external scheduler for the watchdog.
+- For mobile work, headless signing and distribution proved on the host; for personal data, advice under UK data protection law; for on call, a named person and a back-up.
+
+## Open proposals
+
+- The shared weekly retro rule and recipe are proposed separately; the owner is the repository maintainer. Until they are approved the existing weekly review stands ([OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md)).
+- Migration to the common contract is a separate task, owned by the repository maintainer. Its open findings (C-1 to C-4) are in the repository's compatibility matrix.

@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Coding playbook v8.0.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 8.0.0 | `coding-v8.0.0` | 121 |
+
+The playbook now follows the common playbook templates: the same standing documents, in the same order, as the nine department playbooks. No existing rule was weakened or removed and the sixteen core rules keep their numbers. A major version, because adopters must carry out new duties: name a person for every row of "People and routes", stop on cases about the business's own people, complete the first-week setup of goals, loops and graphs, carry the shared devil's advocate definition and the fixed model line, and follow two renames (`PLAYBOOK.md` is `MASTER_PLAYBOOK.md`, `TEMPLATES/` is `FORMS/`). Details and the way back: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Not tried in a project; no independent review yet.
+
 ## Coding playbook v7.0.0 (released 14 December 2026)
 
 | Package | Version | Tag | Files |

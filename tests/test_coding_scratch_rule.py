@@ -126,7 +126,7 @@ class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
 
 class BriefLineInTheTaskCard(unittest.TestCase):
     def test_task_card_carries_the_brief_line(self) -> None:
-        text = (RELEASED / "TEMPLATES" / "TASK_CARD.md").read_text(encoding="utf-8")
+        text = (RELEASED / "FORMS" / "TASK_CARD.md").read_text(encoding="utf-8")
         self.assertIn('"Use `<scratch>/<your-agent-name>/` for every temporary file; never write at the scratch root."', text)
 
 

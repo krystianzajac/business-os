@@ -74,7 +74,7 @@ class EverySectionIsThere(Words):
 
     def test_every_file_the_changed_pages_name_exists(self):
         seen = 0
-        for page in PLAYBOOK.rglob("*.md"):
+        for page in (p for p in PLAYBOOK.rglob("*.md") if p.name != "CHANGELOG.md"):    # the change log keeps old names as history
             for path in re.findall(r"`((?:AGENTS|BOOTSTRAP|CONTROL|OPERATIONS|ROUTES|SECURITY|TEMPLATES)/[\w/]+\.(?:md|py|json|yml))`", page.read_text(encoding="utf-8")):
                 self.assertTrue((PLAYBOOK / path).is_file(), (page.name, path))
                 seen += 1
@@ -84,7 +84,7 @@ class EverySectionIsThere(Words):
 class SecretsFromDayOne(Words):
     def test_the_first_hour_asks_for_both_checks_before_work_starts(self):
         text = (PLAYBOOK / "BOOTSTRAP/FIRST_HOUR.md").read_text(encoding="utf-8")
-        day_one = text.split("## Day-one minimum")[1].split("\n## ")[0]
+        day_one = text.split("## First-hour checklist")[1].split("\n## ")[0]
         self.has(day_one, "own secret guard is installed in project-level settings", "own CI secret scan is a required check",
                  "refused when the scanner was missing", "belongs to another project", "**not qualified**")
         self.assertIn("both are there on day one", text)
@@ -170,11 +170,13 @@ class ModelChoice(Words):
         self.has((PLAYBOOK / "AGENTS/lead.md").read_text(encoding="utf-8"), self.RULE + "\n", "**The lead's own model:**")
 
     def test_no_role_file_sets_a_model(self):
-        roles = sorted((PLAYBOOK / "AGENTS").glob("*.md"))
+        roles = sorted(p for p in (PLAYBOOK / "AGENTS").glob("*.md") if p.name != "README.md")
         self.assertEqual(len(roles), 7)
         for f in roles:
             with self.subTest(f.name):
-                self.assertNotRegex(f.read_text(encoding="utf-8"), r"(?mi)^\s*model\s*:")
+                # the agent templates fix one model line: the lead names the model
+                lines = re.findall(r"(?mi)^\s*model\s*:.*$", f.read_text(encoding="utf-8").split("\n---\n")[0])
+                self.assertTrue(all(l.startswith("model: the lead names the model when it starts this agent") for l in lines), lines)
 
     def test_the_other_pages_point_at_that_rule(self):
         for name, pattern in (("MASTER_PLAYBOOK.md", r"(?m)^3\. Tune model by.*$"), ("MASTER_PLAYBOOK.md", r"(?m)^.*Agent model selection.*$"),

@@ -100,15 +100,15 @@
     {
       "id": "finance",
       "name": "Finance and fundraising playbook",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "playbooks/finance",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "34c8e8b7568ee709a8836ab2ae6d902d190ef118ba5470965cb5c8d20b6da130",
-      "file_count": 46,
+      "manifest_sha256": "5067081bedcf7f07886231ce517b6908ac17cb59b916ea66b84e5033c56a8505",
+      "file_count": 49,
       "status": "release prepared",
       "published": false,
-      "tag": "finance-v1.0.0",
-      "archive_root": "Finance and fundraising playbook v1.0.0",
+      "tag": "finance-v1.1.0",
+      "archive_root": "Finance and fundraising playbook v1.1.0",
       "offline_tests": []
     },
     {

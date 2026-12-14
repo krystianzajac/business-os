@@ -1,6 +1,6 @@
-# Finance templates
+# Finance forms
 
-These templates execute the routes in `../ROUTES.md`. They implement the playbook's authority, segregation and exposure controls; they never grant authority. Filled-in templates belong in the business's own private workspace, never inside the installed package. Where a template touches money, filings, external parties or disclosure, CORE_RULES.md and CONTROL_AND_INTERFACES.md apply and decide who acts.
+These forms execute the routes in `../ROUTES.md`. They implement the playbook's authority, segregation and exposure controls; they never grant authority. Filled-in forms belong in the business's own private workspace, never inside the installed package. Where a form touches money, filings, external parties or disclosure, CORE_RULES.md and CONTROL_AND_INTERFACES.md apply and decide who acts.
 
 ## Task to template
 

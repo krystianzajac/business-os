@@ -14,12 +14,12 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 def routes() -> dict[str, str]:
     text = (BASE / "ROUTES.md").read_text(encoding="utf-8")
-    parts = re.split(r"^## (R\d\d) ", text, flags=re.M)
+    parts = re.split(r"^#{2,3} (R\d\d) ", text, flags=re.M)
     return dict(zip(parts[1::2], parts[2::2]))
 
 
 def templates() -> list[Path]:
-    return sorted(p for p in (BASE / "templates").glob("*.md") if p.name != "README.md")
+    return sorted(p for p in (BASE / "FORMS").glob("*.md") if p.name != "README.md")
 
 
 class Structure(unittest.TestCase):
@@ -33,7 +33,7 @@ class Structure(unittest.TestCase):
     def test_every_route_names_a_template_and_every_template_has_a_route(self):
         used = set()
         for name, text in routes().items():
-            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            line = next((x for x in text.splitlines() if x.startswith("Forms: ")), "")
             linked = {Path(x).name for x in LINK.findall(line)}
             self.assertTrue(linked, f"{name} names no template")
             used |= linked
@@ -51,13 +51,13 @@ class Structure(unittest.TestCase):
         }
         actual = {name: [] for name in expected}
         for route, text in sorted(routes().items()):
-            line = next((x for x in text.splitlines() if x.startswith("Templates: ")), "")
+            line = next((x for x in text.splitlines() if x.startswith("Forms: ")), "")
             for name in {Path(x).name for x in LINK.findall(line)} & set(expected):
                 actual[name].append(route)
         self.assertEqual(actual, expected)
 
     def test_every_template_is_in_both_readme_tables(self):
-        text = (BASE / "templates/README.md").read_text(encoding="utf-8")
+        text = (BASE / "FORMS/README.md").read_text(encoding="utf-8")
         tasks, index = text.split("## Index")
         for p in templates():
             self.assertIn(f"]({p.name})", tasks, p.name)
@@ -82,18 +82,18 @@ class Structure(unittest.TestCase):
             "EQUITY_AND_SHAREHOLDER_RECORD.md": [f"V{i}" for i in range(1, 10)],
         }
         for name, ids in expected.items():
-            body = (BASE / "templates" / name).read_text(encoding="utf-8").split("## Worked example")[0]
+            body = (BASE / "FORMS" / name).read_text(encoding="utf-8").split("## Worked example")[0]
             self.assertEqual(re.findall(r"^\| ([A-Z]\d{1,2}) \|", body, flags=re.M), ids, name)
 
     def test_investor_wording_keeps_confidences_and_never_hides_a_material_fact(self):
-        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
+        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nForms: ")[0]
         for needle in ("does not re-pitch", "eligible audience", "never shares the cash position or another party's terms on its own initiative",
                        "never hides, denies or softens a material fact", "The agent sends nothing, and its draft stays on hold",
                        "If the finance owner asks for it to be hidden"):
             self.assertIn(needle, rules)
 
     def test_a_required_notice_is_legals_decision_and_never_waits_for_an_absent_owner(self):
-        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nTemplates: ")[0]
+        rules = routes()["R10"].split("**What investors and lenders are told.**")[1].split("\nForms: ")[0]
         for needle in ("Qualified counsel decides whether a notice is required, to whom and by when", "The finance owner answers for the figures and the commercial wording",
                        "absence, silence or disagreement never cancels or delays a required notice", "(CONTROL_AND_INTERFACES.md#incident-path)",
                        "in time for counsel's deadline", "An authorised human sends it", "Any other disclosure"):

@@ -1,0 +1,16 @@
+{
+  "name": "business-os",
+  "owner": {
+    "name": "AI Business OS",
+    "url": "https://github.com/krystianzajac/business-os"
+  },
+  "description": "Business OS playbooks, one plugin each.",
+  "plugins": [
+    {
+      "name": "coding-7",
+      "source": "./plugins/coding-7",
+      "description": "How a team of people and AI agents plans, builds, reviews and releases software. Opens the playbook's own pages when they are needed.",
+      "category": "playbook"
+    }
+  ]
+}

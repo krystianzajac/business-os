@@ -1,6 +1,6 @@
 # Hill climbing the playbooks (RM-PB-014, trial)
 
-Hill climbing means improving a playbook one small, measured change at a time, keeping a change only when the evals show it helps. The founder approved a trial, due by 19 December 2026. This page defines the loop. It grants no authority: every kept change still goes through review and the owner's release decision.
+Hill climbing means improving a playbook one small, measured change at a time, keeping a change only when the evals show it helps. It is a trial. This page defines the loop. It grants no authority: every kept change still goes through review and the owner's release decision.
 
 ## Two scenario sets
 

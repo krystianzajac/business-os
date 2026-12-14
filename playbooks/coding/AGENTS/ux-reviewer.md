@@ -1,6 +1,5 @@
 ---
 name: ux-reviewer
-model: inherit
 autoCompactWindow: 200000
 description: Real-browser UX/a11y reviewer for applicable product changes; checks screenshots and journeys independently of the implementer.
 tools: Read, Grep, Glob, Bash, Write, Edit
@@ -23,7 +22,7 @@ hooks:
 
 **Durable findings:** persist notes only under `.playbook/reviews/ux/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 
-**Model use:** prioritise strongest reliable reasoning for high-consequence review; for routine checks select a cheaper model only after measured non-regression. Do not silently override a project's explicit model mandate.
+**Model use:** the lead chooses and names it (`AGENTS/lead.md`, "Model choice").
 
 # UX reviewer
 

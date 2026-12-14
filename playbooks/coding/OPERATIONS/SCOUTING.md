@@ -10,7 +10,7 @@ We call the step **scouting**. The role is **the Scout**. Its output is **the sc
 
 The released playbook already says most of the why. This page links to it and does not restate it:
 
-- **Roles and short context.** [Core rules 3 and 8](../CORE_RULES.md): separate roles, short always-loaded rules, on-demand documents, task-lived agents, model by measured quality.
+- **Roles and short context.** [Core rules 3 and 8](../CORE_RULES.md): separate roles, short always-loaded rules, on-demand documents, task-lived agents, the lead names the model.
 - **Small context for the writer.** [`PLAYBOOK.md` section 6](../PLAYBOOK.md#6-task-lifecycle-small-and-durable), Build step 2: "Request only the smallest necessary task context."
 - **Model choice.** [`PLAYBOOK.md` section 9](../PLAYBOOK.md#9-throughput-under-subscriptions), item 3: "Sonnet is an eligible default for bounded coding/UX/routine coordination."
 - **Scoped impact analysis.** [`PLAYBOOK.md` section 3](../PLAYBOOK.md#3-routes-no-universal-execution-machinery) and [`ROUTES/EXISTING_SOFT.md`, fast scoped change](../ROUTES/EXISTING_SOFT.md#fast-scoped-change-normal-route-for-an-in-mandate-task), step 1: inspect only the affected paths, interfaces, tests and downstream consumers.
@@ -33,7 +33,7 @@ The detail lives in the on-demand files, not in the always-loaded rules. No core
 - **The handover.** A fresh implementer gets the scout brief and the task card it was built for. The scout brief replaces the open-ended search, not the task: the implementer still works against the accepted outcome, as `AGENTS/implementer.md` says.
 - **The implementer checks the scout brief.** Before code, it checks the scout brief against the code at the recorded SHA and fills the "Implementer check" line. Anything wrong (a missing caller, a wrong contract, a file that is not there) is flagged to the lead and recorded, and the implementer works from the code, not the scout brief. Repeated errors from one Scout setup are a lesson ([`OPERATIONS/LESSONS_AND_IMPROVEMENT.md`](LESSONS_AND_IMPROVEMENT.md)).
 - **A stale scout brief is rebuilt.** The scout brief records the exact SHA it was built at. Whenever the implementation base SHA differs from it, the Scout rebuilds the scout brief, checked against the actual base the implementer starts from. A scout brief is never patched by the implementer. Optional shortcut: the Scout reruns caller and test discovery on the new base and rebuilds if membership (change sites, neighbours, callers, test collaborators) or contracts changed; otherwise it records the new SHA and both discovery results. Example: the base moves, no file the brief names has changed, but a new module now calls a change site. Membership changed, so the Scout rebuilds; the new caller may also widen the blast radius and the tests to run.
-- **Model choice.** The scout brief is what lets a cheaper implementer do well, so the Scout gets the stronger model and the implementer may use Sonnet, under [section 9](../PLAYBOOK.md#9-throughput-under-subscriptions) item 3: by measured quality, never as a fixed rule.
+- **Model choice.** The scout brief is what lets a cheaper implementer do well, so a stronger model for the Scout and a smaller one for the implementer is a good start. The lead chooses both under "Model choice" in [`AGENTS/lead.md`](../AGENTS/lead.md).
 
 ## 2. The template
 

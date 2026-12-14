@@ -1,5 +1,65 @@
 # Release history - shareable edition
 
+## v7.0.0 - every project guards its own secrets, reviews end, a lead that keeps moving (prepared 13 December 2026)
+
+**None of these rules has been tried in a real project for this release.** Reviewers checked the text, and tests ran the scripts and examples. Treat each rule as unproven until your own project has shown that it works there.
+
+### If you are on 6.12
+
+A project can stay on 6.12 until it is ready: nothing changes for it before it adopts this version. If you adopt it and want to return, follow [Going back to v6.12.0](#going-back-to-v6120).
+
+**The biggest job, so start here:**
+
+- **Secrets, from day one.** Each project has its own session secret guard and its own required CI secret scan, both proven with a realistic fake and proven to refuse on failure, before work starts; v6.12.0 asked for secret scans before the first production release. A session that cannot be guarded works in restricted mode: no real credentials, and a person checks any text before it leaves the machine (`SECURITY/CONTINUOUS_SECURITY.md`, `BOOTSTRAP/FIRST_HOUR.md`).
+
+**Stricter for every project:**
+
+- **How we work** (`START_HERE.md`): work by the four principles. Compare the work with the last plan the owner approved; delete or simplify before you add; give every commitment an owner and a date; ask for independent views before a decision that is hard or costly to reverse.
+- **Reviews.** At least three deliberate breaks for each T1 change (R1), the enforcing layer named (R2), a short recheck only for a purely mechanical merge (R3), critical journeys listed with their tests (R4), one named architecture owner (R5) and a second model family for the riskiest changes, or the owner's accepted gap (R6): `PLAYBOOK.md` section 5. At most two review rounds, then simplify, prove or accept the risk: `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+- **A guard refusal is a stop, even when it looks wrong** (`PLAYBOOK.md` section 2). The only retry is the form that the guard itself names.
+- **The owner's queue.** Every ask says since when, what is recommended and what happens with no answer (`PLAYBOOK.md` section 13, `CONTROL/scripts/check_asks.py`).
+- **Every agent's start-up instructions cover four points,** in the team's own words: start from the playbook, never idle while work is open, lead helpers, take part in the retro. A person checks them when an agent is added (`BOOTSTRAP/FIRST_HOUR.md`).
+- **Every tool that can start work has the same guard**; one without a guard starts nothing (`CONTROL/README.md`).
+- **Releases.** A held promotion is pinned, a status follows a read-back, an exemption needs four answers, "ready" means run on the target, a pass names what ran, and support is told first where there is a support team (`CONTROL/RELEASE_ENFORCEMENT.md`, S1 to S9).
+- **Owner alerts use fixed wording**, with no text that an agent chose (`OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, section 6).
+- **Tests that meet the real thing.** Seven rules, T1 to T7, each where it applies: the real library over a mocked network, cleared as well as changed values, no fixed delays (`BOOTSTRAP/QUALITY_BASELINE.md`).
+- **The lead chooses the model for every agent it starts, and names it** (`AGENTS/lead.md`, "Model choice"). Until now six role files said `model: inherit`, so a whole team could run on the lead's model, often the most expensive one. **If you copied those files, remove that line from your copies too,** normally in `.claude/agents/`; upgrading the playbook does not change them. You can do this today, also if you stay on 6.12. Removing the line is only half of it: Claude Code still falls back to the lead's model unless the lead names one at each start or `CLAUDE_CODE_SUBAGENT_MODEL` is set. This comes from Claude Code's documentation (read 13 December 2026); it was not tested in a live session.
+- **The lead is never idle on one blocker.** It keeps a written queue of work that nothing blocks, and starts the next item while it waits (`AGENTS/lead.md`).
+- **Recurring drills** each have a log, and a read-only probe warns when one is overdue or a copy is forgotten (`CONTROL/WATCHDOG_SETUP.md`, `CONTROL/scripts/housekeeping_probe.py`).
+- **Debt has a share.** The owner sets the share of each cycle for bugs and technical debt (`OPERATIONS/LESSONS_AND_IMPROVEMENT.md`).
+
+**Only if you use that part:**
+
+- **Local guard, shell commands.** It now also stops a hard reset, a forced push, a forced or recursive delete outside the project and a password-tool read when the flags are split or long, when options come first, or after `sudo` and the like. It no longer stops a plain search or a commit message that only names such a command.
+- **Connectors.** The local guard now also sees calls to connector (MCP) tools and stops each one that the project has not listed. Until now it checked none of them. Take the new script, the new hook entry and the list together (`CONTROL/README.md`, step 4).
+- **`heavy_run.py`.** Replace it in every project of the account at the same time. First clear what the old runner says is left. A job's temporary folder is now in the system temporary area, not under `~/.playbook-heavy` (`OPERATIONS/DISK.md`); a v6.12.0 runner does not look there, so it would call what a v7.0.0 run left "only its record" and would not count it.
+- **Heavy jobs need free memory.** `heavy_run.py` starts nothing under 10% free memory (`memory_share`, settable), or when it cannot read the figure.
+- **Databases.** Schema changes are reviewed migrations tried on a copy first, accounts are separate, and a database with personal data records who read or changed it (`OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, section 8).
+- **On call,** only where someone has promised a response time: a named person and a back-up for every covered hour, and a page tested monthly (the same page, section 9).
+- **Shared hosts.** A job stops and removes only what it started, labels its containers, and never cleans up the whole host on a schedule (`OPERATIONS/DISK.md`).
+
+### Going back to v6.12.0
+
+In this order:
+
+1. Let running jobs end, and look at what v7.0.0 says is left. Clear it while the v7.0.0 runner is still there to name the folder.
+2. If `memory_share` is set, remove `memory_share` from `~/.playbook-heavy/limits.json` and keep every other setting. v6.12.0 does not know that key and refuses every job with exit 76 while it is there. v7.0.0 works without it, at 10%.
+3. Only then replace the script in every project of the account, at the same time.
+
+If you took the connector entry of the local guard, remove it: the v6.12.0 script lets every connector call through. Give agents read-only connector access instead.
+
+### Also added
+
+- The first page now states the four principles that apply to all work under this playbook.
+- Manual and exploratory testing, performance and scale, browsers and languages: `BOOTSTRAP/QUALITY_BASELINE.md`.
+- Container disk space and where temporary folders go: `OPERATIONS/DISK.md`. Guards on a shared machine: `CONTROL/README.md`.
+- Watchers that do not hide alerts: `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`. Containers, choosing a technology, elevated-mode mechanisms that exist, small shell traps: the page each belongs to.
+- Five more points for a lead's routine check, as advice: `AGENTS/lead.md`.
+- `OPERATIONS/GITHUB.md`: an Actions budget, ten rules against wasted minutes, and hosted or local agents. Optional.
+- A weekly self-improvement retro, with its failure signals and metric: `OPERATIONS/LESSONS_AND_IMPROVEMENT.md`. The duty starts only when the shared rule and recipe are approved; until then the existing weekly review stands.
+
+The pre-tool guard decides as before on file and search tools. Required tests and release authority are unchanged.
+
 ## v6.12.0 - heavy jobs in arrival order, one scratch subfolder per agent, scouting (9 December 2026)
 
 - `CONTROL/scripts/heavy_run.py`: heavy jobs start in arrival order. Each job takes a numbered ticket and holds a lock on it while it waits or runs; a dead waiter or holder gives up its place at once; `--accept` never ends the one-job guarantee; one deadline covers the whole wait; a waiter names the holder and calls one past its time limit OVERDUE, never signalling it; a signal while waiting ends only the wait; the one-minute load average is recorded at each end of a hold (`LOAD ROSE`, `LOAD UNKNOWN`). Every v6.11 guard is kept. `OPERATIONS/DISK.md` gains the queue and how a project opts in; synthetic load is a heavy job (`PLAYBOOK.md` section 9, item 5).
@@ -9,7 +69,7 @@
 - Scouting before implementation, as a measured trial: `OPERATIONS/SCOUTING.md`, `AGENTS/scout.md`, `TEMPLATES/SCOUT_BRIEF.md` and the read-only helper `CONTROL/scripts/list_test_collaborators.py` with its tests. One sentence each in `PLAYBOOK.md` sections 4 (a scout brief can raise a tier, never lower it) and 6 (Build step 2), and one line each in the implementer, lead, combined reviewer and independent verifier profiles and the task card. No core rule changes.
 - `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`: three conventions (a failure only under load is a bug, update the branch before CI, one poller per CI run) and convention 6 wording (a mutation is shown in place and undone by hand edit, never by a version-control reset). Task card: every load experiment goes through the heavy-job queue.
 - Adds `NOTICE.md` (credit line, source and licences) and the credit line under the title of `START_HERE.md`, so a copy of this folder alone keeps its licence terms.
-- The pre-tool guard is unchanged. No change to review independence, required tests or release authority. Source: adopter feedback and a contributor's suggestion (scouting).
+- The pre-tool guard is unchanged. No change to review independence, required tests or release authority.
 
 ## v6.11 - copies end, and heavy jobs queue (1 December 2026)
 

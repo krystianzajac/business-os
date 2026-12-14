@@ -27,3 +27,7 @@ For dedicated long-running agent hosts prone to RAM pressure, the lead **may** b
 Kill a worker, expire a development token, interrupt a run at a safe checkpoint, make a required CI check fail, exhaust a test budget and simulate lost telemetry. The lead must resume correctly from immutable task records and never approve/release on incomplete evidence. If a separate supervisor or controlled secrets boundary doesn't exist, mark it NOT ENFORCED and keep the affected unattended capability disabled.
 
 **Watchdog:** start from `CONTROL/WATCHDOG_SETUP.md`; install a durable scheduler and test that it observes live PID + stale transcript, not just nominal running status.
+
+## Containers
+
+Only where the product uses them: a pinned, supported base image; a build from the lockfile; a process that is not root; no secret in any layer; memory, CPU and disk limits; a health check; an image scan whose failure blocks the release; and the running image's digest read back after a deploy. Old images have an owner and an end.

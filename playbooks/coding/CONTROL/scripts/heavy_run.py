@@ -6,10 +6,12 @@
     heavy_run.py --release | --accept RUNID --who NAME | --reconcile RUNID --who NAME
 
 Every project of the account shares one queue: ~/.playbook-heavy, never a folder per project. Jobs start in the
-order they arrived; a later one never overtakes an earlier one. Waiting names the holder (PLAYBOOK_HEAVY_PROJECT, or
-the folder it was started in, and its process). A holder is stopped by its own runner at --max-minutes; a dead one
-gives up its place at once. A signal while waiting ends only the wait. One --wait-minutes covers the whole wait.
-It deletes one thing: its own folder, at the end of its own live run. It signals one thing: the group of
+order they arrived; a later one never overtakes an earlier one. A job starts only above the free-memory floor
+(memory_share in limits.json); a reading that cannot be taken refuses. Waiting names the holder
+(PLAYBOOK_HEAVY_PROJECT, or the folder it was started in, and its process). A holder is stopped by its own runner at
+--max-minutes; a dead one gives up its place at once. A signal while waiting ends only the wait. One --wait-minutes
+covers the whole wait.
+It deletes one thing: its own folder, in the system temporary area and never in the home folder, at the end of its own live run. It signals one thing: the group of
 the child it started and has not reaped. A run without a recorded end is closed, folder kept, only when no process
 of it is alive (its child by number and start time, and its group); a live or unknown one refuses every later start.
 --accept closes it if it has ended; if not, the next start waits for that end instead of refusing.
@@ -41,7 +43,8 @@ import sys
 import time
 
 # Provisional. limits.json in the store can set others; arguments only tighten.
-LIMITS = {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0}
+LIMITS = {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0,
+          'memory_share': 0.10}
 GB, CACHE_GB, LEFT, REFUSED, UNKNOWN = 1024 ** 3, 1.0, 74, 75, 76
 DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 DEPTH = 100
@@ -127,6 +130,33 @@ def volume_is_supported(path):
     return ('no', 'file system %s is not supported (APFS, HFS+; ext, xfs, tmpfs, btrfs)' % kind) if kind else ('unknown', 'the file system cannot be identified')
 
 
+def home():
+    return os.path.realpath(pwd.getpwuid(os.geteuid()).pw_dir)
+
+
+def system_temp():
+    """macOS gives each account a private one. On Linux /var/tmp, the one meant for large files: /tmp is often memory."""
+    return output('/usr/bin/getconf', 'DARWIN_USER_TEMP_DIR').strip() if sys.platform == 'darwin' else '/var/tmp'
+
+
+def temp_area():
+    """Where the jobs' folders go: never in the home folder, whose settings and instruction files a job would otherwise
+    have above it. Never from the environment. Private to this account, or shared so that nobody else can take a folder."""
+    given = system_temp()
+    if not os.path.isabs(given):
+        raise End(UNKNOWN, 'the system temporary area is not known; not starting')
+    area = os.path.realpath(given)
+    try:
+        info = os.stat(area)
+    except OSError as exc:
+        raise End(UNKNOWN, 'the system temporary area %s cannot be used: %s; not starting' % (area, exc.strerror))
+    if not (info.st_uid == os.geteuid() and not info.st_mode & 0o077 or info.st_uid == 0 and info.st_mode & stat.S_ISVTX):
+        raise End(REFUSED, 'the system temporary area %s is not safe from other accounts; not starting' % area)
+    if os.path.commonpath([area, home()]) == home():
+        raise End(REFUSED, 'the system temporary area %s is in the home folder; not starting' % area)
+    return area
+
+
 def space_is_low(fd, floor):
     cap, share, extra = floor
     try:
@@ -138,6 +168,28 @@ def space_is_low(fd, floor):
     if not total:
         return 'unknown', 'the size of the disk is unreadable'
     return ('yes', 'under the floor: %.1f GB free, %.1f GB needed' % (free / GB, need / GB)) if free < need else ('no', '')
+
+
+def free_memory():
+    """The share of memory the host itself calls free (macOS) or available (Linux), or None when it cannot be read."""
+    if sys.platform == 'darwin':
+        found = re.search(r'^System-wide memory free percentage: ([0-9]{1,3})%$', output('/usr/bin/memory_pressure', '-Q', seconds=10), re.M)
+        share = int(found.group(1)) / 100 if found else None
+    else:
+        try:
+            with open('/proc/meminfo') as f:
+                rows = dict(row.split(':', 1) for row in f.read().splitlines() if ':' in row)
+            share = int(rows['MemAvailable'].split()[0]) / int(rows['MemTotal'].split()[0])
+        except (OSError, KeyError, IndexError, ValueError, ZeroDivisionError):
+            share = None
+    return share if share is not None and 0 <= share <= 1 else None
+
+
+def memory_is_low(floor):
+    share = free_memory()
+    if share is None:
+        return 'unknown', 'free memory is unreadable'
+    return ('yes', 'under the memory floor: %.0f%% free, %.0f%% needed' % (share * 100, floor * 100)) if share < floor else ('no', '')
 
 
 def size(fd, limit=float('inf'), check=lambda: None, seen_in=None):
@@ -197,7 +249,7 @@ def mount_of(fd):
         return None
 
 
-# ---- the store: lock, gate, cache/, hold, limits.json, last, run-ID/ and run-ID.json --------
+# ---- the store: lock, gate, cache/, hold, limits.json, last and run-ID.json, which says where run-ID/ is --------
 class Store:
     def __init__(self, path):
         self.path = path
@@ -406,11 +458,21 @@ class Store:
                 found[name] = False
         return found
 
+    def folder_of(self, name):
+        """Where the run's folder is: where its record says, or in the store, where v6.12 made it."""
+        own = os.path.join(self.path, name)
+        try:
+            path = (self.read(name + '.json') or {}).get('folder')
+        except (End, OSError):
+            return own
+        good = isinstance(path, str) and os.path.isabs(path) and os.path.basename(path) == name
+        return path if good else own
+
     def describe(self, name):
         """(size state, bytes, words). Never a command: whoever clears it looks first."""
-        path = os.path.join(self.path, name)
+        path = self.folder_of(name)
         try:
-            fd = os.open(name, DIR, dir_fd=self.fd)
+            fd = os.open(path, DIR)
         except FileNotFoundError:
             return 'no', 0, '%s: only its record is left%s' % (path, '; it can go too' if self.left().get(name) else '')
         except OSError:
@@ -658,14 +720,16 @@ def run(store, command, floor, ceiling, minutes):
     if signal.getsignal(signal.SIGCHLD) is not signal.SIG_DFL:
         raise End(UNKNOWN, 'SIGCHLD cannot be set to its default; not starting')
     name = 'run-' + os.urandom(8).hex()
-    path = os.path.join(store.path, name)
-    record = {'closed': False, 'started': now(), 'child': None, 'load_start': load()}
-    store.write(name + '.json', record)
-    os.mkdir(name, 0o700, dir_fd=store.fd)
-    folder = os.open(name, DIR, dir_fd=store.fd)
+    area = temp_area()
+    path = os.path.join(area, name)
+    record = {'closed': False, 'started': now(), 'child': None, 'load_start': load(), 'folder': path}
+    store.write(name + '.json', record)                 # before the folder: a crash leaves nothing that no record names
+    area = os.open(area, DIR)
+    os.mkdir(name, 0o700, dir_fd=area)
+    folder = os.open(name, DIR, dir_fd=area)
     mount, mine = mount_of(folder), os.fstat(folder)
     try:
-        for state, why in (volume_is_supported(path), space_is_low(folder, floor)):
+        for state, why in (volume_is_supported(path), space_is_low(folder, floor), space_is_low(store.fd, floor), memory_is_low(store.limits()['memory_share'])):
             if why:
                 raise End(UNKNOWN if state == 'unknown' else REFUSED, why + '; not starting')
         cache = store.cache()
@@ -726,7 +790,7 @@ def run(store, command, floor, ceiling, minutes):
     try:
         if group != 'no':                               # nothing is touched beside a process that may still write
             raise OSError(0, 'its group still has a live process' if group == 'yes' else 'whether its group has ended is unknown')
-        there = os.stat(name, dir_fd=store.fd, follow_symlinks=False)
+        there = os.stat(name, dir_fd=area, follow_symlinks=False)
         if (there.st_dev, there.st_ino) != (mine.st_dev, mine.st_ino):
             raise OSError(0, 'the job moved or replaced it')
         rest = os.listdir(folder)                       # what cannot be listed is kept
@@ -739,7 +803,7 @@ def run(store, command, floor, ceiling, minutes):
             left = '; '.join(errors[:3])
             try:
                 if not left:
-                    os.rmdir(name, dir_fd=store.fd)
+                    os.rmdir(name, dir_fd=area)
                     break
             except OSError as exc:
                 left = exc.strerror
@@ -754,7 +818,7 @@ def run(store, command, floor, ceiling, minutes):
         code = code or (LEFT if group == 'no' else UNKNOWN)
         what += '%sLEFT OVER, look before you remove anything: %s. Why: %s' % (what and '. ', store.describe(name)[2], left)
     if group == 'no':                                   # else the record stays open: the next start refuses, stop is unknown
-        loads = {'load_start': record['load_start'], 'load_end': load_end, 'load_rose': rose}
+        loads = {'load_start': record['load_start'], 'load_end': load_end, 'load_rose': rose, 'folder': path}
         store.write(name + '.json', dict(loads, closed=True, ended='confirmed', when=now(), code=code, child=child or None))
         store.write('last', dict(loads, run=name, ended='confirmed', code=code, what=what or 'the job ended by itself with %d' % code))
     if not left:
@@ -776,9 +840,10 @@ def watch(store, child, folder, cache, floor, ceiling, minutes, caught):
     def check():
         if caught:
             raise End(128 + caught[0], 'stopped by a signal')
-        state, why = space_is_low(folder, floor)
-        if state != 'no':
-            raise End(REFUSED if state == 'yes' else UNKNOWN, why + '; stopped')
+        for fd in (folder, store.fd):                   # the store holds the tool cache, and may be on another disk
+            state, why = space_is_low(fd, floor)
+            if state != 'no':
+                raise End(REFUSED if state == 'yes' else UNKNOWN, why + '; stopped')
         if time.monotonic() >= end:
             raise End(REFUSED, 'over its time limit; stopped')
 
@@ -833,7 +898,7 @@ def main(argv=None, root=None):
             or ((a.hold or a.stop or a.accept or a.reconcile) and not a.who.strip()) or ((a.hold or a.stop) and not a.why.strip())):
         p.error('one command, or one of --hold, --stop (with --who and --why), --release, --accept RUNID or --reconcile RUNID (with --who)')
     try:
-        store = Store(root or os.path.join(os.path.realpath(pwd.getpwuid(os.geteuid()).pw_dir), '.playbook-heavy'))
+        store = Store(root or os.path.join(home(), '.playbook-heavy'))
         if a.hold or a.stop or a.release:
             if not store.take(store.gate, 10):
                 raise End(UNKNOWN, 'the gate is held; nothing was changed')

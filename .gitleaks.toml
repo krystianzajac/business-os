@@ -19,6 +19,6 @@ regexes = ['''\Aaccess, expiry/revoke/actual\s?\z''']
 description = "Ordinary prose about the order of contacts after an incident, not a key."
 targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['''\Aplaybooks/coding/OPERATIONS/HOST_REBOOT_AND_RESUME[.]md\z''']
+paths = ['''\Aplaybooks/coding/OPERATIONS/HOST_REBOOT_AND_RESUME[.]md\z''', '''\Aplugins/coding-7/playbook/OPERATIONS/HOST_REBOOT_AND_RESUME[.]md\z''']
 regexTarget = "match"
 regexes = ['''\Acredentials, insurer/compliance\s?\z''']

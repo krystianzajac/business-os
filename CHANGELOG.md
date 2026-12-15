@@ -28,7 +28,7 @@ Adds sixteen sales and marketing methods, rules for reviews, live teams and rout
 
 ## Department playbooks v1.1.1 (released 15 December 2026)
 
-A fix with no change of meaning: role files no longer have a `model` line in their front matter, and the same sentence is now a line in the body. Details: the CHANGELOG.md of each playbook. The v1.1.0 and v1.0.0 releases of 14 December 2026 are listed below as earlier history. `releases.json` records each release URL and ZIP checksum.
+A fix with no change of meaning: role files no longer have a `model` line in their front matter, and the same sentence is now a line in the body. Details: the CHANGELOG.md of each playbook. The v1.1.0 releases of 14 December 2026 are linked in the playbook table of README.md, and v1.0.0 is listed below as earlier history. `releases.json` records each release URL and ZIP checksum.
 
 | Package | Version | Tag | Files |
 |---|---|---|---|

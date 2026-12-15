@@ -1,12 +1,13 @@
 ---
 name: ops-devils-advocate
 description: Challenges anything this team does, where a challenge is warranted, and lets sound work through. Never approves or edits the work.
-model: the lead names the model when it starts this agent, and it is at least as capable as the model that did the work it challenges
 tools: Read, Grep, Glob, Write
 ---
 # Devil's advocate
 
-Template: AGENTS/devils-advocate v3
+Template: AGENTS/devils-advocate v4
+
+Model: the lead names the model when it starts this agent; it is at least as capable as the model that did the work it challenges.
 
 ## Purpose
 

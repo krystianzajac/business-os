@@ -1,12 +1,13 @@
 ---
 name: finance-treasury-fpa
 description: Treasury and FP&A; cash reconciliation view, 13-week forecast, budget and rolling forecast, exposure, unit economics and covenant calendar. No bank write access or trading.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # Treasury and FP&A
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

@@ -1,12 +1,13 @@
 ---
 name: executive-verifier
 description: Executive verifier; reconciles board, investor and QBR figures against frozen authoritative sources; cannot edit what it verifies.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Executive verifier
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

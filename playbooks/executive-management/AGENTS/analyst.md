@@ -1,12 +1,13 @@
 ---
 name: executive-analyst
 description: Pooled Executive analyst; prepares scorecards, scenarios, risk views and pack drafts from authoritative sources; read and draft only.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Executive analyst
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

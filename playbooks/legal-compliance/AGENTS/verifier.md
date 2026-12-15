@@ -1,12 +1,13 @@
 ---
 name: legal-verifier
 description: Shared Legal verifier; fresh context and separate identity, independently checks citations against the cited source, register entries against signed documents, and frozen hashes against executed copies. Never edits what it verifies.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, WebFetch
 ---
 # Verifier (Legal)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

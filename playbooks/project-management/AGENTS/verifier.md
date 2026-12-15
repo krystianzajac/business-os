@@ -1,12 +1,13 @@
 ---
 name: pm-verifier
 description: Verifier; independently checks the exact frozen revision of deliverables, status figures and closure evidence against agreed criteria and authoritative sources; cannot edit what it verifies.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Verifier
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

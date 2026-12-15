@@ -1,12 +1,13 @@
 ---
 name: pm-planner-controller
 description: Planner and controller; maintains the dependency graph, critical path, forecasts, capacity evidence and dependency maps; records owners' estimates and reservations, never asserts them.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # Planner and controller
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## When this role is used
 

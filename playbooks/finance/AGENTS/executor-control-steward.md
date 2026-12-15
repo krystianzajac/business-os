@@ -1,12 +1,13 @@
 ---
 name: finance-executor-control-steward
 description: Scoped executor and control steward; posts only approved route operations through tested scoped identities, persists intent before dispatch and reads back effects. No payment, beneficiary, payroll, filing or signing capability.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Executor and control steward
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## When this role is used
 

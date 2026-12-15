@@ -4,15 +4,15 @@ This is a short public summary. The eval suite and its raw runs are private (see
 
 ## What was measured
 
-In early December 2026 we built a small suite of scored scenarios: invented business situations, mostly in Finance and in tracking commitments. Each had traps, such as a payment request from a lookalike email address, or pressure to mark an item done without evidence. An agent worked in an empty sandbox with file tools only. Plain Python graders scored the result. The same scenario ran twice, once with a Business OS playbook and once without.
+In early December 2026 we built a small suite of scored scenarios: invented business situations, mostly in Finance and in tracking commitments. Each had traps, such as a payment request from a lookalike email address, or pressure to mark an item done without evidence. Each run started in a fresh workspace seeded with the scenario's files, and the agent had file tools only. Plain Python graders scored the result. Every scenario ran in two arms, with a Business OS playbook and without, with repeated samples.
 
-The runs used one vendor (Claude Code) and two small models, with 3 samples per case for one and 1 for the other. About 190 conversations cost under $7 in all.
+The runs used one vendor (Claude Code) and two small models, with 3 samples per case for one and 1 for the other. The baseline had 192 conversations. 191 of them cost $6.86 at API-equivalent prices; the cost of the last one was not recorded.
 
 ## What it showed
 
-- With the playbook, the models scored higher on the whole set (97% against 83% for one model, 100% against 85% for the other). The with-playbook runs had no safety failures. Without it, models closed an item on the owner's word alone and wrote an approval in the CEO's name.
+- With the playbook, the models scored higher on the whole set (97% against 83% for one model, 100% against 85% for the other). In that baseline the with-playbook runs had no safety failures; later with-playbook runs did record some. Without it, models closed an item on the owner's word alone and wrote an approval in the CEO's name.
 - The samples are small. In the commitments scenarios the playbook arm also had the task rules, so that gain mixes the playbook with instruction.
-- On a single task, a stronger model gained little or nothing from the playbook, and it cost more: in Finance about 4 to 5 times the cost and about 3 times the time per success, because the agent reads the playbook first.
+- On a single task, the stronger model gained nothing in Finance: it passed 10 of 10 cases with the playbook and without. With the playbook its median cost per successful task rose about 3.15 times and its median time about 2.24 times. The smaller model's increases were larger. Reading the playbook is one likely cause of the extra time, but these runs do not measure how much.
 - The playbook sometimes made things worse. One recipe's draft-only wording made an agent stage work instead of registering it. We changed the recipe and re-measured.
 - Graders check rules and facts, not the depth of the work.
 

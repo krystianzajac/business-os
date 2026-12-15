@@ -23,7 +23,7 @@ Every repository has a record and a challenge; no finding was routed or fixed fr
 
 ## Stops when
 
-No second model is available (the review stays unchallenged and nothing is acted on), or a repository cannot be read.
+No second model is available (the review stays unchallenged and nothing is acted on, except that an exposed secret, an actively exploited vulnerability or a suspected compromise goes to the human owner at once, unchallenged), or a repository cannot be read.
 
 ## Needs a person
 

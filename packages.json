@@ -695,7 +695,7 @@
       "path": "candidates/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "445e77004b3964f257cecf369ea43758dbbfe15f1728adbd18371989ea88649a",
+      "manifest_sha256": "4f15f234df185c617505182d7da2a5cddc44b584411978956d861708f9e4614e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

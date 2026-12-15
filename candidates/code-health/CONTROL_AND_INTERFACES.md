@@ -4,7 +4,7 @@ Template: CONTROL_AND_INTERFACES v1
 
 ## Control boundary
 
-The steward and its helpers use scoped identities of their own. Technically they can read the repositories of the inventory, run approved scanners, open pull requests and comment on trackers. They cannot, because the host enforces it and not a prompt: merge into a protected branch (unless the owner enabled the fix lane's merge right for the steward's identity), bypass branch protection or required checks, change repository settings or permissions, read production secrets, deploy, or reach production systems. The reviewers have read access and can only write review records. Branch protection and required checks at the host are the controls; a prompt, a Write-tool hook or a separate chat is not.
+The steward and its helpers use scoped identities of their own. Technically they can read the repositories of the inventory, run approved scanners, open pull requests and comment on trackers. They must not, and the host must be configured so that they cannot: merge into a protected branch, bypass branch protection or required checks, change repository settings or permissions, read production secrets, deploy, or reach production systems. Merging a fix-lane pull request is done by another identity (a person, the owning project or a separate merger identity), never by the steward. The reviewers have read access and can only write review records. Branch protection and required checks at the host are the controls; a prompt, a Write-tool hook or a separate chat is not. None of this is observed yet: before enabling any route past SHADOW, the adopter records, in the capability register, a denied attempt for each item above and the host settings that produced it. Until then the control is SPECIFIED only.
 
 ## Records
 
@@ -14,8 +14,8 @@ Records live in the company's existing systems (the repository host, the board, 
 
 | Function | This function gives | This function receives | Boundary |
 |---|---|---|---|
-| Coding (project agents) | Routed tasks with severity, due date and evidence | Fixes that change behaviour, closed with their own evidence | A receipt is not a fix; closure needs a read-back |
-| IT and cybersecurity | Exposed secrets and exploited findings at once; the inventory | Containment, rotation, access decisions | The steward never rotates or revokes |
+| Coding (project agents) | Routed tasks with severity, due date and evidence; for a vulnerability, the security owner's disposition and deadline | Fixes that change behaviour, closed with their own evidence | A receipt is not a fix; closure needs a read-back |
+| IT and cybersecurity | Exposed secrets and exploited findings at once; repository vulnerabilities with evidence; the inventory | The security owner's disposition and deadline for each vulnerability; containment, rotation, access decisions | The steward tracks the disposition and the project's remediation, and never rotates or revokes |
 | Quality | Findings that are also nonconformities | Audit requests for code records | Quality's records are not edited here |
 | Platform and infrastructure (later; until it exists, a named person) | Findings about images and pipelines | Changes to servers and pipelines | Not applicable until the playbook or the person exists |
 | Foreman | Missed dates and the maintenance-versus-feature queue | Priority decisions | Cannot accept a risk |

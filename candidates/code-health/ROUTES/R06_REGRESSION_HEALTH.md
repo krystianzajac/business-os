@@ -13,8 +13,8 @@ CI history of each suite for run time, failures and reruns; coverage reports; th
 ## Steps
 
 1. Per repository, record run time, flaky tests (failed then passed on rerun), the coverage trend and tests that have never failed in a long window.
-2. Quarantine a flaky test only with an owner, a reason and an expiry date; log it. Never delete, skip or loosen a test to pass a gate.
-3. Route a flaky test in a project's own code to that project (R04); repair a flaky test in the fix lane only if the behaviour under test is unchanged (R03).
+2. The owning project quarantines a flaky test, with an owner, a reason and an expiry date; log it. Never delete, skip or loosen a test to pass a gate.
+3. Route every edit to a test file or a test gate to the owning project (R04). Only a failure caused outside the test files, repairable without editing them, may go through the fix lane (R03).
 4. Add the result to the [monthly health report](../FORMS/MONTHLY_HEALTH_REPORT.md) with Unknown where CI history is not available.
 
 ## Accepted when

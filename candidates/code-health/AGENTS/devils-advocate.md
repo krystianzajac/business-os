@@ -27,9 +27,9 @@ If the work is sound, say so in one line and let it through. Never invent a reas
 
 A case listed here is challenged every time, because this playbook requires it. Everything else follows "When to challenge".
 
-- New or changed work and material work (CORE_RULES rule 8): a fix-lane pull request is checked by a reviewer who did not write it, and the devil's advocate challenges the fix lane's rules and any widening of the steward's merge right.
+- New or changed work and material work (CORE_RULES rule 8): a fix-lane pull request is checked by a reviewer who did not write it, and the devil's advocate challenges the fix lane's rules and any widening of the fix lane's merge scope.
 - Every finding of the whole-estate review (CORE_RULES rule 9), on a model different from the estate reviewer's, before anyone acts on it.
-- Every accepted risk before the human owner decides (CORE_RULES rule 5): is the evidence real, is the expiry short enough, what would make it worse?
+- Every accepted risk before the human owner decides (CORE_RULES rule 5), recorded in the findings register with the challenge and the decision: is the evidence real, is the expiry short enough, what would make it worse? The record names the approver and the date.
 - Every change that widens what the steward may do on its own (CORE_RULES rule 3), and every proposal to loosen a severity deadline.
 - Each question below, every time:
   - Behaviour: could this "safe" fix change what the product does (a default, an interface, an error path, a data format)?

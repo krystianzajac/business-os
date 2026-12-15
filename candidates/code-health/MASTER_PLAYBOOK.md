@@ -14,8 +14,10 @@ Template: MASTER_PLAYBOOK v1
 
 | Role | Owns | Cannot do |
 |---|---|---|
-| Code steward (the Lead) | The inventory, findings register, fix log, debt register and monthly report; the fix lane; follow-up of routed tasks; shared base repository health | Change product behaviour, accept a risk, merge outside the fix lane (unless the owner decides otherwise), touch production, money, customer data or a security exception, approve its own work |
+| Code steward (the Lead) | The inventory, findings register, fix log, debt register and monthly report; the fix lane; follow-up of routed tasks; shared base repository health | Change product behaviour, accept a risk, merge work it authored, touch production, money, customer data or a security exception, approve its own work |
 | Fix reviewer | An independent check of each fix-lane pull request on its frozen commit | Review work it wrote or helped to write, merge, or review its own repair |
+| Fix-lane merger (a person, the owning project or a separate merger identity) | Merging a reviewed steward-authored pull request within the owner's recorded scope | Merge without the reviewer's PASS on the frozen commit and green required checks, or merge work it authored |
+| Security owner (IT and cybersecurity) | The one accountable disposition and deadline for each repository vulnerability and exposed secret | Be replaced by the steward on severity or deadline |
 | Estate reviewer | The deep review of each repository in the whole-estate review, with findings and evidence | Act on its own findings before they are challenged |
 | Project agents (Coding playbook) | Fixes that change behaviour in their project; the routed tasks they accept, by the due date | Set their own severity, or close a routed task without read-back |
 | Foreman (engineering head) | Settles when maintenance and new features compete for the same time; receives missed dates | Accept a risk or approve production, money, customer data or security exceptions |
@@ -31,16 +33,16 @@ Local classes map to the common classes and are always written by name, never by
 | Local class | Common class | Example and who decides |
 |---|---|---|
 | READ_ONLY | INTERNAL_LOW | Inventory, scan, triage draft, report. The steward |
-| FIX_LANE | ROUTINE_BOUNDED | A patch-level dependency update or a flaky test repair, with tests unchanged and a second agent's review. The steward proposes; the merge right is *owner decides* |
+| FIX_LANE | ROUTINE_BOUNDED | A patch-level dependency update or a test failure caused outside the test files, with test files and gates unchanged and a second agent's review. The steward proposes; a different identity merges; the merge scope is *owner decides* |
 | ROUTED_CHANGE | NEW_OR_CHANGED | A finding whose fix changes behaviour, a breaking change to a shared base repository. The owning project decides how, the steward sets severity and follows up |
 | OWNER_DECISION | CONSEQUENTIAL | An accepted risk, a security exception, anything touching production, money or customer data, a missed critical date. The human owner |
 | PROHIBITED | PROHIBITED | Hiding or editing a finding, weakening a gate, using or copying a found secret, scanning systems the business does not own. Never executed |
 
 Modes: every route starts DISABLED or SHADOW. SUPERVISED means a person confirms each effect. CONTROLLED_AUTONOMOUS is only for the fix lane, only after the owner records it, and only for the bounded kinds of change the owner listed. HUMAN_EXECUTED means a person does the step.
 
-**Owner decides: what the steward may merge.** Our starting point, not measured: only fix-lane pull requests, only after the fix reviewer's PASS on the frozen commit and green required checks, up to a daily number the owner sets; the owning project merges everything else. The named field is `steward_merge_scope` in the private profile ([FORMS/PRIVATE_PROFILE.md](FORMS/PRIVATE_PROFILE.md)); if it is empty, the steward merges nothing.
+**Owner decides: who may merge fix-lane work, and what.** The steward never merges its own work. Our starting point, not measured: a person or the owning project merges, and only after the fix reviewer's PASS on the frozen commit and green required checks. The owner may instead name a separate merger identity, with a daily number, for fix-lane pull requests only; the owning project merges everything else. The named field is `fix_lane_merge_scope` in the private profile ([FORMS/PRIVATE_PROFILE.md](FORMS/PRIVATE_PROFILE.md)); if it is empty, nothing is merged by an agent.
 
-**Owner decides: severity deadlines.** Our starting point, not measured: critical 2 working days, high 10 working days, medium 30 days, low at the next planned change or within a quarter. These are placeholders to be replaced from the first baseline. Fields: `deadline_critical`, `deadline_high`, `deadline_medium`, `deadline_low`.
+**Owner decides: severity deadlines.** They apply to findings the steward routes. A repository vulnerability has one accountable disposition and deadline, set by the security owner; the steward tracks that disposition and the owning project's remediation, and uses the deadlines below only where the security owner has set none. Our starting point, not measured: critical 2 working days, high 10 working days, medium 30 days, low at the next planned change or within a quarter. These are placeholders to be replaced from the first baseline. Fields: `deadline_critical`, `deadline_high`, `deadline_medium`, `deadline_low`.
 
 **Owner decides: how long an accepted risk lasts.** Our starting point, not measured: no more than 90 days, shorter for critical and high. Field: `accepted_risk_max_days`.
 
@@ -50,7 +52,7 @@ Modes: every route starts DISABLED or SHADOW. SUPERVISED means a person confirms
 
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
-The Foreman holds the step "decide when maintenance and features compete", the project agents hold their behaviour fixes, and the steward holds every other step; the human owner holds each decision above. What proves a result is a read-back from the source: a clean rescan, a merged commit on the default branch, a task closed by the owning project with its own evidence.
+The security owner holds the disposition and deadline of every repository vulnerability, the Foreman holds the step "decide when maintenance and features compete", the project agents hold their behaviour fixes, and the steward holds every other step; the human owner holds each decision above. What proves a result is a read-back from the source: a clean rescan, a merged commit on the default branch, a task closed by the owning project with its own evidence.
 
 ### GOALS
 
@@ -65,8 +67,8 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 | Loop | Trigger | What it checks | Result and who gets it | Automated, or NOT AUTOMATED and who starts it |
 |---|---|---|---|---|
 | Estate inventory update | Weekly | Repositories, owners, languages, dependencies, shared base repositories, users of each | A diff of the inventory to the steward's weekly note; a repository with no owner goes to the human owner | NOT AUTOMATED: the code steward starts it |
-| Scan | Weekly and on every release | Vulnerabilities, outdated libraries, licences, secrets, container images | New findings triaged; a scan that did not run is reported as a missed run to the human owner | NOT AUTOMATED: the code steward starts it |
-| Fix-lane queue | Daily when work is waiting | Open fix-lane pull requests, review state, required checks | Merge-ready list to whoever holds the merge right | NOT AUTOMATED: the code steward starts it |
+| Scan | Weekly and on every release | Vulnerabilities, outdated libraries, licences, secrets, container images, on redacted output | New findings triaged; a scan that did not run is reported as a missed run to the human owner | NOT AUTOMATED: the code steward starts it |
+| Fix-lane queue | Daily when work is waiting | Open fix-lane pull requests, review state, required checks | Merge-ready list to the fix-lane merger | NOT AUTOMATED: the code steward starts it |
 | Routed-task follow-up | Daily | Routed tasks against their due dates | A reminder to the project; a missed date to the Foreman the same day | NOT AUTOMATED: the code steward starts it |
 | Accepted-risk expiry | Daily | Expiry dates in the findings register | An expiring or expired item back to triage, and to the human owner | NOT AUTOMATED: the code steward starts it |
 | Shared base repository notice | A breaking change is proposed | Users of the repository and the migration note | Notice to every dependent project before the change | NOT AUTOMATED: the code steward starts it |
@@ -78,7 +80,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 
 Each step records: owner, what must come first, how it is accepted, deadline, limits, number of attempts and next action. Steps live on the existing board.
 
-Main chain: scan or review result -> triage (fix, route or accept-with-evidence) -> then one of three paths. Fix: pull request with tests -> fix reviewer on the frozen commit -> merge by whoever holds the right -> read-back on the default branch -> finding closed. Route: task to the owning project with severity and due date -> the project's own Coding process -> follow-up -> read-back by rescan -> closed, or a missed date to the Foreman. Accept: evidence and expiry drafted -> human owner approves -> expiry date set -> back to triage at expiry. A blocked step holds only the steps that depend on it.
+Main chain: scan or review result -> triage (fix, route or accept-with-evidence) -> then one of three paths. Fix: pull request with tests -> fix reviewer on the frozen commit -> merge by a different identity -> read-back on the default branch -> for a vulnerability that affects a deployed version, verification of the deployed version -> finding closed. Route: task to the owning project with severity and due date -> the project's own Coding process -> follow-up -> read-back by rescan -> closed, or a missed date to the Foreman. Accept: evidence and expiry drafted -> devil's advocate challenges -> human owner approves, with name and date -> expiry date set -> back to triage at expiry. A blocked step holds only the steps that depend on it.
 
 ### First-week setup
 
@@ -98,7 +100,7 @@ One queue goes to the human owner: each entry has the question, the options, a r
 
 ## Safe action protocol
 
-For any effect outside the workspace (a pull request merge, a routed task in a project's tracker, a repository setting): freeze the intent (the exact commit or task text) -> confirm the mandate and its limits -> reserve what it uses (the daily merge number, a project's agreed time) -> check again just before acting (base, required checks, the review still valid, no new owner objection) -> act once -> read back from the repository host -> reconcile with the findings register and the fix log -> close. While a result is unknown, the affected finding stays open, nothing else is merged into the same repository by this playbook, and the outcome is looked up before any retry.
+For any effect outside the workspace (a pull request merge, a routed task in a project's tracker, a repository setting; the steward never carries out the merge of its own work): freeze the intent (the exact commit or task text) -> confirm the mandate and its limits -> reserve what it uses (the daily merge number, a project's agreed time) -> check again just before acting (base, required checks, the review still valid, no new owner objection) -> act once -> read back from the repository host -> reconcile with the findings register and the fix log -> close. While a result is unknown, the affected finding stays open, nothing else is merged into the same repository by this playbook, and the outcome is looked up before any retry.
 
 ## Measures
 

@@ -10,10 +10,10 @@ The owner's choices, kept in a private system and never committed with real valu
 
 | Field | Meaning | Our starting point, not measured |
 |---|---|---|
-| `owner`, `deputy`, `foreman`, `fix_reviewer`, `independent_fallback` | Named people and agents | none: must be named |
-| `steward_merge_scope` | What the steward may merge. *Owner decides* | empty: the steward merges nothing; or only fix-lane pull requests after a reviewer PASS |
-| `merge_per_day` | Daily number of fix-lane merges | owner sets |
-| `deadline_critical`, `deadline_high`, `deadline_medium`, `deadline_low` | Severity deadlines. *Owner decides* | 2 working days, 10 working days, 30 days, next planned change or a quarter |
+| `owner`, `deputy`, `foreman`, `security_owner`, `fix_reviewer`, `independent_fallback` | Named people and agents | none: must be named |
+| `fix_lane_merge_scope` | Who merges fix-lane pull requests, and what they may merge. Never the steward's identity. *Owner decides* | empty: nothing is merged by an agent; a person or the owning project merges |
+| `merge_per_day` | Daily number of fix-lane merges by the merger identity | owner sets |
+| `deadline_critical`, `deadline_high`, `deadline_medium`, `deadline_low` | Severity deadlines for routed findings; the security owner's deadline wins for a vulnerability. *Owner decides* | 2 working days, 10 working days, 30 days, next planned change or a quarter |
 | `accepted_risk_max_days` | Longest an accepted risk may last. *Owner decides* | 90 days, shorter for critical and high |
 | `estate_review_cadence`, `second_model` | R07 schedule and the challenger | off until named |
 | `fix_lane_time_share` | Share of project time the fix lane may use (the Foreman agrees) | none |
@@ -21,7 +21,7 @@ The owner's choices, kept in a private system and never committed with real valu
 
 ## Worked example (fictional company Hollowbrook)
 
-Hollowbrook (fictional) leaves `steward_merge_scope` empty for the first month, sets the four deadlines to the starting point and names a second model only after the first quarter's baseline.
+Hollowbrook (fictional) leaves `fix_lane_merge_scope` empty for the first month, sets the four deadlines to the starting point and names a second model only after the first quarter's baseline.
 
 ## Quality checklist
 

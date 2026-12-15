@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-No independent review of this candidate has been done. It was written by an AI engineer from an approved outline and has been checked only by the structural checks in [VALIDATION.md](VALIDATION.md). Nobody independent of the author, and no qualified security or engineering expert, has read it.
+No independent review of this candidate has been done. It has been checked only by the structural checks in [VALIDATION.md](VALIDATION.md). Nobody independent of the author, and no qualified security or engineering expert, has read it.
 
 ## Findings
 

@@ -12,7 +12,7 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 ## Adoption instruction
 
-Take the role of the code steward ([AGENTS/code-steward.md](AGENTS/code-steward.md)). Inspect first the repositories the company has, who owns each, what already scans them, what the project agents and the Foreman are already doing, and who is named for each human role in [AGENTS/README.md](AGENTS/README.md). You may read, inventory, scan, triage, draft and run the weekly and monthly checks in shadow mode. Do not merge, accept a risk, change a repository's settings or touch production, money, customer data or a security exception: those belong to a person. Where a decision is marked *owner decides*, use the starting point only in shadow mode and ask once. Stronger local safeguards stay.
+Take the role of the code steward ([AGENTS/code-steward.md](AGENTS/code-steward.md)). Inspect first the repositories the company has, who owns each, what already scans them, what the project agents and the Foreman are already doing, and who is named for each human role in [AGENTS/README.md](AGENTS/README.md). You may read, inventory, scan, triage, draft and run the weekly and monthly checks in shadow mode. Do not merge your own work, accept a risk, change a repository's settings or touch production, money, customer data or a security exception: those belong to a person. Where a decision is marked *owner decides*, use the starting point only in shadow mode and ask once. Stronger local safeguards stay.
 
 ## Reading order
 
@@ -32,11 +32,11 @@ Nothing else.
 
 ## Spend fewer tokens
 
-Read the route and the form in hand, not the whole package. Always read in full, never cut: [CORE_RULES.md](CORE_RULES.md), the finding's original scanner output (not a summary of it), the exact commit under review, the owner's recorded mandate and any accepted-risk record. A summary may replace a long page only for orientation, never for a check or a decision. Nothing about token use has been measured for this playbook: NOT CHECKED.
+Read the route and the form in hand, not the whole package. Always read in full, never cut: [CORE_RULES.md](CORE_RULES.md), the finding's redacted scanner record (never raw output that may hold a secret), the exact commit under review, the owner's recorded mandate and any accepted-risk record. A summary may replace a long page only for orientation, never for a check or a decision. Nothing about token use has been measured for this playbook: NOT CHECKED.
 
 ## Where this playbook stops and the Coding playbook starts
 
-The Coding playbook makes one change well, inside one project: plan, challenge, implement, verify, release. This playbook looks after everything that already exists, across projects, on a schedule, including what no single project owns. A change to behaviour is always made by the owning project under the Coding playbook; this playbook only finds it, ranks it, routes it with a deadline and follows it up. The one exception is the fix-it-yourself lane ([R03](ROUTES/R03_FIX_LANE.md)): dependency updates, safe security patches and broken or flaky tests that do not change what the product does. Nothing here replaces a project's own release gates.
+The Coding playbook makes one change well, inside one project: plan, challenge, implement, verify, release. This playbook looks after everything that already exists, across projects, on a schedule, including what no single project owns. A change to behaviour is always made by the owning project under the Coding playbook; this playbook only finds it, ranks it, routes it with a deadline and follows it up. The one exception is the fix-it-yourself lane ([R03](ROUTES/R03_FIX_LANE.md)): dependency updates, safe security patches and test failures caused outside the test files, none of which change what the product does or edit a test. Nothing here replaces a project's own release gates.
 
 ## Recipes in this playbook
 

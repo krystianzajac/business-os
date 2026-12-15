@@ -1,6 +1,6 @@
 ---
 name: code-health-fix-reviewer
-description: Independently checks each fix-lane pull request on its frozen commit for behaviour change and test integrity; never writes, merges or approves its own work.
+description: "Independently checks each fix-lane pull request on its frozen commit for behaviour change and test integrity; never writes, merges or approves its own work."
 tools: Read, Grep, Glob, Bash
 ---
 # Fix reviewer
@@ -35,7 +35,7 @@ A review record on the frozen commit: what was reproduced, tests run with real e
 
 ## Handover
 
-The review record goes to the code steward and, for a merge, to whoever holds the merge right. A changed tree needs a new review. The next owner is the steward, due the same working day.
+The review record goes to the code steward and, for a merge, to the fix-lane merger. A changed tree needs a new review. The next owner is the steward, due the same working day.
 
 ## Escalation
 

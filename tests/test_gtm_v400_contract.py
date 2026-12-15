@@ -29,42 +29,73 @@ def board_update(root):
     return errs
 
 
+DUTIES = ("danger to a person", "suspected fraud or theft", "security or cyber exposure", "exposed secret", "abnormal spend",
+          "spend above its approved limit", "pause of paid advertising", "statutory or legal deadline", "legal hold", "opt-out or complaint",
+          "data-rights request", "payroll cut-off", "any other immediate duty")
+
+
+def routes_table(root):
+    """(usual rows, fallback rows) of the people table: the first column of each."""
+    usual, fallback = [], []
+    for line in read(root, "AGENTS/README.md").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not line.startswith("|") or len(cells) != 2:
+            continue
+        if cells[1] == "Acts for their own area" and "receives these urgent warnings first" in cells[0]:
+            usual.append(cells[0].lower())
+        elif "may be, the person concerned" in cells[1]:
+            fallback.append(cells[0].lower())
+    return usual, fallback
+
+
 def urgent_routes(root):
     r, core = read(root, "AGENTS/README.md"), read(root, "CORE_RULES.md")
+    usual, fallback = routes_table(root)
     errs = []
-    for duty in ("danger to a person", "suspected fraud or theft", "security or cyber exposure", "exposed secret", "abnormal spend",
-                 "statutory or legal deadline", "legal hold", "payroll cut-off", "data-rights request"):
-        usual = [l for l in r.splitlines() if l.startswith("|") and duty in l.lower() and "receives these urgent warnings first" in l.lower()]
-        fallback = [l for l in r.splitlines() if l.startswith("|") and duty in l.lower() and "may be, the person concerned" in l]
-        if not usual:
-            errs.append(f"no usual recipient for {duty}")
-        if not fallback:
-            errs.append(f"no confidential fallback for {duty}")
+    for duty in DUTIES:
+        for kind, rows in (("usual recipient", usual), ("confidential fallback", fallback)):
+            n = sum(1 for row in rows if duty in row)
+            if n != 1:
+                errs.append(f"{duty}: {n} rows for the {kind}, and there must be exactly one")
     if "Absent and involved are different" not in r or "takes precedence over the deputy" not in r:
         errs.append("absent and involved are not separated, or the confidential route has no precedence")
     if "WARNING_UNACKNOWLEDGED" not in r:
         errs.append("no end state for an unacknowledged warning")
     rule = re.search(r"- \*\*25\.\*\*[^\n]*", core).group(0)
-    if "confidential fallback" not in rule or "precedence" not in rule or "may be, the person concerned" not in rule:
-        errs.append("rule 25 does not give the confidential route precedence")
+    for need in ("confidential fallback", "precedence", "may be, the person concerned", "deputy", "WARNING_UNACKNOWLEDGED"):
+        if need not in rule:
+            errs.append(f"rule 25 does not say '{need}'")
+    if re.search(r"then the owner|then the independent person", rule + read(root, "CHANGELOG.md").split("### What changed")[0]):
+        errs.append("a second route (deputy first, then someone else) is still described when the usual recipient is involved")
     return errs
+
+
+def write_capable(root):
+    return [p for p in sorted((root / "AGENTS").glob("*.md")) if p.name != "README.md"
+            and re.search(r"(?m)^tools:.*\b(Write|Edit|MultiEdit|NotebookEdit)\b", read(root, f"AGENTS/{p.name}").split("\n---\n", 1)[0])]
+
+
+def hook_args(text):
+    head = text.split("\n---\n", 1)[0]
+    return re.findall(r'(?m)^\s+- "([^"]*)"\s*$', head.split("hooks:", 1)[1]) if "hooks:" in head else []
 
 
 def deposit(root):
     r = read(root, "AGENTS/README.md")
     errs = []
-    if "protected_findings_guard.py" not in r or "--check-folder" not in r or ".playbook/reviews/protected-findings" not in r:
-        errs.append("the deposit has no guard or installation check")
+    for need in ("protected_findings_guard.py", "--check-install", ".playbook/reviews/protected-findings", ".playbook/protected_findings_guard.py"):
+        if need not in r:
+            errs.append(f"the deposit page does not give '{need}'")
+    cards = write_capable(root)
+    if not cards:
+        errs.append("no role card can write")
+    for card in cards:
+        want = ["-I", "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py", "--role", card.stem, "--root", "${CLAUDE_PROJECT_DIR}"]
+        if hook_args(read(root, f"AGENTS/{card.name}")) != want:
+            errs.append(f"{card.name} can write and has no guard hook with its own role")
     for role in ("devils-advocate", "verifier"):
-        head = read(root, f"AGENTS/{role}.md").split("\n---\n", 1)[0]
-        if not re.search(r"(?m)^tools:.*\bWrite\b", head) or "protected_findings_guard.py" not in head or f'"{role}"' not in head:
-            errs.append(f"{role} may not write there through the guard")
-    for role in ROLES:
-        if role in ("devils-advocate.md", "verifier.md"):
-            continue
-        head = read(root, f"AGENTS/{role}").split("\n---\n", 1)[0]
-        if "protected_findings_guard" in head:
-            errs.append(f"{role} has the deposit hook")
+        if role + ".md" not in [c.name for c in cards]:
+            errs.append(f"{role} may not write there")
     return errs
 
 
@@ -103,13 +134,16 @@ def first_hour(root):
     return errs
 
 
-def disclosure(root):
+BANNED = (r"(?i)\b(first|second|third|final|last) round\b", r"(?i)\breview (was|is|has been) requested\b",
+          r"(?i)\bfindings (were|was) fixed by\b", r"(?i)\bjudged by a person who\b", r"(?i)\bwas run by the AI\b")
+
+
+def disclosure(root, banned=BANNED):
     errs = []
     for rel in ("REVIEW.md", "PRESERVATION.md", "VALIDATION.md", "CHANGELOG.md", "KNOWN_LIMITS.md"):
-        t = read(root, rel)
-        for bad in ("Codex", "who is also the author", "For the independent reviewer", "review requested", "the AI engineer who wrote", "findings were fixed by"):
-            if bad in t:
-                errs.append(f"{rel} recounts the review: '{bad}'")
+        for pattern in banned:
+            if re.search(pattern, read(root, rel)):
+                errs.append(f"{rel} recounts how a review went: {pattern}")
     return errs
 
 
@@ -133,8 +167,24 @@ class Contract(unittest.TestCase):
         self.assertTrue(board_update(r))
 
     def test_a_duty_with_no_confidential_fallback_fails(self):
-        r = self.copy(); self.edit(r, "AGENTS/README.md", "| A payroll cut-off: the business deputy", "| A payroll run: the business deputy")
-        self.assertIn("no confidential fallback for payroll cut-off", urgent_routes(r))
+        r = self.copy(); self.edit(r, "AGENTS/README.md", "| A payroll cut-off, and any other immediate duty this playbook names that has no recipient above: the business deputy", "| A payroll run: the business deputy")
+        self.assertTrue(any("payroll cut-off" in e and "confidential fallback" in e for e in urgent_routes(r)))
+
+    def test_a_duty_with_two_fallbacks_or_two_recipients_fails(self):
+        r = self.copy(); self.edit(r, "AGENTS/README.md", "an exposed secret) | Acts", "an exposed secret, abnormal spend) | Acts")
+        self.assertTrue(any("abnormal spend: 2 rows for the usual recipient" in e for e in urgent_routes(r)))
+        r = self.copy(); self.edit(r, "AGENTS/README.md", "| Danger to a person, suspected fraud or theft, a security or cyber exposure, an exposed secret: the business deputy", "| Danger to a person, suspected fraud or theft, a security or cyber exposure, an exposed secret, abnormal spend: the business deputy")
+        self.assertTrue(any("abnormal spend: 2 rows for the confidential fallback" in e for e in urgent_routes(r)))
+
+    def test_the_catch_all_row_has_its_own_fallback(self):
+        r = self.copy(); self.edit(r, "AGENTS/README.md", "A payroll cut-off, and any other immediate duty this playbook names that has no recipient above: the business deputy", "A payroll cut-off: the business deputy")
+        self.assertTrue(any("any other immediate duty" in e and "confidential fallback" in e for e in urgent_routes(r)))
+
+    def test_a_deputy_first_route_when_the_recipient_is_involved_fails(self):
+        r = self.copy(); self.edit(r, "CORE_RULES.md", "go to the confidential fallback in AGENTS/README.md for that duty and to no one else", "go to the deputy, then the owner, then the independent person")
+        self.assertTrue(urgent_routes(r))
+        r = self.copy(); self.edit(r, "CHANGELOG.md", "the fallback is then the only route and takes precedence over the deputy", "the deputy goes first, then the owner, then the independent person")
+        self.assertTrue(urgent_routes(r))
 
     def test_the_deputy_cannot_take_precedence_over_the_confidential_route(self):
         r = self.copy(); self.edit(r, "CORE_RULES.md", "that route takes precedence over the deputy", "go to the deputy")
@@ -144,15 +194,55 @@ class Contract(unittest.TestCase):
 
     def test_no_end_state_for_an_unacknowledged_warning_fails(self):
         r = self.copy(); self.edit(r, "AGENTS/README.md", "`WARNING_UNACKNOWLEDGED`", "`DONE`")
-        self.assertIn("no end state for an unacknowledged warning", urgent_routes(r))
+        self.assertTrue(any("no end state" in e for e in urgent_routes(r)))
 
-    def test_a_role_without_the_guard_cannot_deposit_and_others_must_not_have_it(self):
+    def test_every_card_that_can_write_has_the_hook_with_its_own_role(self):
+        self.assertEqual(len(write_capable(PKG)), 14)
+        r = self.copy(); self.edit(r, "AGENTS/writer.md", '- "writer"', '- "verifier"')
+        self.assertIn("writer.md can write and has no guard hook with its own role", deposit(r))
+        r = self.copy(); p = r / "AGENTS/creative.md"; p.write_text(re.sub(r"(?s)hooks:.*?\n---\n", "---\n", p.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+        self.assertIn("creative.md can write and has no guard hook with its own role", deposit(r))
+        r = self.copy(); self.edit(r, "AGENTS/risk-compliance.md", "tools: Read, Grep, Glob", "tools: Read, Grep, Glob, Write")
+        self.assertIn("risk-compliance.md can write and has no guard hook with its own role", deposit(r))
+        r = self.copy(); self.edit(r, "AGENTS/sales.md", ".playbook/protected_findings_guard.py", "VALIDATION/protected_findings_guard.py")
+        self.assertIn("sales.md can write and has no guard hook with its own role", deposit(r))
         r = self.copy(); self.edit(r, "AGENTS/verifier.md", "tools: Read, Grep, Glob, Write", "tools: Read, Grep, Glob")
         self.assertTrue(any("verifier" in e for e in deposit(r)))
-        r = self.copy(); self.edit(r, "AGENTS/devils-advocate.md", '"devils-advocate"\n', '"verifier"\n')
-        self.assertTrue(any("devils-advocate" in e for e in deposit(r)))
-        r = self.copy(); self.edit(r, "AGENTS/writer.md", "tools:", "hooks: protected_findings_guard\ntools:")
-        self.assertTrue(any("writer" in e for e in deposit(r)))
+
+    def test_the_decision_through_every_installed_card(self):
+        """Install as BOOTSTRAP/FIRST_HOUR.md says, then run the very command of each card that can write."""
+        import json, os, subprocess, sys
+        tmp = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, tmp)
+        project = tmp.resolve()
+        (project / ".playbook").mkdir()
+        shutil.copy(PKG / "VALIDATION/protected_findings_guard.py", project / ".playbook/protected_findings_guard.py")
+        deposit_dir = project / ".playbook/reviews/protected-findings"; deposit_dir.mkdir(parents=True); os.chmod(deposit_dir, 0o700)
+        for own in ("da", "verifier"):
+            (project / ".playbook/reviews" / own).mkdir(parents=True, exist_ok=True)
+        (project / "src").mkdir()
+        cards = write_capable(PKG)
+        self.assertEqual(len(cards), 14)
+        for card in cards:
+            args = [a.replace("${CLAUDE_PROJECT_DIR}", str(project)) for a in hook_args(read(PKG, f"AGENTS/{card.name}"))]
+            def run(path):
+                return subprocess.run([sys.executable, *args], input=json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(path)}}), capture_output=True, text=True).returncode
+            with self.subTest(role=card.stem):
+                in_deposit = run(deposit_dir / "item-1.md")
+                if card.stem in ("devils-advocate", "verifier"):
+                    own = "da" if card.stem == "devils-advocate" else "verifier"
+                    self.assertEqual(in_deposit, 0)
+                    self.assertEqual(run(project / ".playbook/reviews" / own / "f.md"), 0)
+                    self.assertEqual(run(project / "src/app.md"), 2)
+                    self.assertEqual(run(deposit_dir / ".." / "x.md"), 2)
+                else:
+                    self.assertEqual(in_deposit, 2)
+                    self.assertEqual(run(project / "src/app.md"), 0)
+        # and the installation check agrees with the same installed cards
+        folder = project / "cards"; folder.mkdir()
+        for card in cards:
+            shutil.copy(card, folder / card.name)
+        ok = subprocess.run([sys.executable, str(project / ".playbook/protected_findings_guard.py"), "--check-install", "--root", str(project), "--cards", str(folder)], capture_output=True, text=True)
+        self.assertEqual((ok.returncode, ok.stderr), (0, ""))
 
     def test_a_role_that_checks_scope_only_on_resuming_fails(self):
         r = self.copy(); self.edit(r, "AGENTS/sales.md", "When you take on work, check its scope and dependencies and take the task lease; ", "On resuming, ")
@@ -175,10 +265,13 @@ class Contract(unittest.TestCase):
         r = self.copy(); self.edit(r, "BOOTSTRAP/FIRST_HOUR.md", "(../AGENTS/README.md)", "(README.md)")
         self.assertTrue(first_hour(r))
 
-    def test_an_account_of_the_review_in_a_public_page_fails(self):
-        for rel, text in (("REVIEW.md", "Codex reviewed it."), ("PRESERVATION.md", "judged by a person who is also the author"), ("VALIDATION.md", "by the AI engineer who wrote the version")):
+    def test_an_account_of_a_review_in_a_public_page_fails(self):
+        # wholly fictional sentences, made up for this test, to show that the patterns catch such a sentence
+        for rel, text in (("REVIEW.md", "The Zorbian panel sat the second round on Tuesday."), ("PRESERVATION.md", "Quality was judged by a person who sat nearby."),
+                          ("CHANGELOG.md", "Its findings were fixed by the gardener."), ("KNOWN_LIMITS.md", "A review was requested from the moon base.")):
             r = self.copy(); p = r / rel; p.write_text(p.read_text(encoding="utf-8") + "\n" + text + "\n", encoding="utf-8")
             self.assertTrue(disclosure(r), rel)
+        self.assertEqual(disclosure(PKG), [])
 
 
 if __name__ == "__main__":

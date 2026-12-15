@@ -2,6 +2,19 @@
 name: gtm-web-search
 description: Maintains the website, conversion paths and technical SEO using staging and rollback, and cannot make risky code, data access or pricing changes or manipulate search.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "web-search"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Web, SEO and AI-search
 

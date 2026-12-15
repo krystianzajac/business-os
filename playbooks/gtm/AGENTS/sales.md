@@ -2,6 +2,19 @@
 name: gtm-sales
 description: Manages lead qualification, account research, approved outreach and follow-ups, and cannot set pricing, sign contracts, make commitments or contact anyone after opt-out.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "sales"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Sales and conversion
 

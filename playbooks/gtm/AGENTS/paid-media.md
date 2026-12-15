@@ -2,6 +2,19 @@
 name: gtm-paid-media
 description: Plans costed paid campaigns and monitors pacing and guardrails, and cannot launch, change budget or change billing without authority.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "paid-media"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Paid media
 

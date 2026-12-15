@@ -3,7 +3,10 @@
 
 Two uses, both with a role and a root fixed by whoever installs it, never read from the model's own event:
   as a PreToolUse hook:  protected_findings_guard.py --role ROLE --root ROOT   (reads the tool event on stdin; exit 2 = refuse)
-  as an installation check:  protected_findings_guard.py --check-folder --root ROOT   (exit 1 = the deposit is unavailable)
+  as an installation check:  protected_findings_guard.py --check-install --root ROOT --cards DIR   (exit 1 = the route is not ready)
+     It checks the folder and, for every installed role card that can write, the hook: the guard script is installed at
+     ROOT/.playbook/protected_findings_guard.py and is the same file as this one, the command is the one in the packaged card
+     and the fixed role is the card's own. --check-folder checks the folder alone.
 The devil's advocate and the verifier may write in their own findings folder and in the deposit folder. Every other role may
 not write in the deposit folder at all. A Bash call, a shell or another tool on the same operating-system account can still
 write there: real containment is a separate account or container that only the independent person can read.
@@ -11,6 +14,7 @@ write there: real containment is a separate account or container that only the i
 import argparse
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -38,8 +42,8 @@ def folder_problems(root):
         if parent.is_symlink():
             return [f'{parent.relative_to(base)} is a symlink']
     mode = stat.S_IMODE(folder.stat().st_mode)
-    if os.name == 'posix' and mode & 0o077:
-        return [f'{PROTECTED} gives access to the group or to others (mode {mode:o}); it must be 700']
+    if os.name == 'posix' and mode != 0o700:
+        return [f'{PROTECTED} has mode {mode:o}; it must be 700, with no access for the group or for others and full access for its owner']
     return []
 
 
@@ -62,10 +66,14 @@ def decide(event, role, root):
     if role not in DEPOSITORS:
         return f'{role} may not write in {PROTECTED}' if in_deposit else None
     own = base / f'.playbook/reviews/{OWN[role]}'
+    real_deposit = deposit.resolve(strict=False)
     if in_deposit:
         problems = folder_problems(root)
         if problems:
             return f'{role}: the deposit is unavailable: ' + '; '.join(problems)
+        # the place the write really lands, after every link is followed, must still be inside the deposit
+        if target != real_deposit and real_deposit not in target.parents:
+            return f'{role}: {candidate} resolves outside {PROTECTED}'
         return None
     if own.resolve(strict=False) != own:
         return f'{role} findings directory is redirected by a symlink'
@@ -74,15 +82,71 @@ def decide(event, role, root):
     return f'{role} may write ONLY within .playbook/reviews/{OWN[role]} or {PROTECTED}; attempted {target}'
 
 
+def front_matter(text):
+    return text.split('\n---\n', 1)[0] if text.startswith('---') else ''
+
+
+def card_problems(card_path, root):
+    """What is wrong with one installed role card that can write. The command must be the one the packaged cards give."""
+    head = front_matter(Path(card_path).read_text(encoding='utf-8'))
+    name = re.search(r'(?m)^name:\s*(\S+)', head)
+    role = name.group(1).removeprefix('gtm-') if name else None
+    label = Path(card_path).name
+    if role not in ROLES:
+        return [f'{label}: the name of the role is not one of this playbook\'s roles']
+    want = ['-I', '${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py', '--role', role, '--root', '${CLAUDE_PROJECT_DIR}']
+    hook = head.split('hooks:', 1)[1] if 'hooks:' in head else ''
+    args = re.findall(r'(?m)^\s+- "([^"]*)"\s*$', hook)
+    problems = []
+    if 'PreToolUse' not in hook or not re.search(r'matcher:\s*"[^"]*Write[^"]*Edit[^"]*"', hook) or not re.search(r'command:\s*python3\s*$', hook, re.M):
+        problems.append(f'{label}: no hook before Write and Edit that runs the guard with python3')
+    if args != want:
+        problems.append(f'{label}: the guard command is {args or "missing"}, and must be {want} (the fixed role of this card is {role})')
+    return problems
+
+
+def install_problems(root, cards):
+    problems = folder_problems(root)
+    base = Path(root).expanduser().resolve(strict=True)
+    installed = base / '.playbook/protected_findings_guard.py'
+    if not installed.is_file() or installed.is_symlink():
+        problems.append('.playbook/protected_findings_guard.py is not installed as a regular file')
+    elif installed.read_bytes() != Path(__file__).read_bytes():
+        problems.append('.playbook/protected_findings_guard.py is not the packaged guard')
+    found = set()
+    for card in sorted(Path(cards).glob('*.md')):
+        head = front_matter(card.read_text(encoding='utf-8'))
+        if not re.search(r'(?m)^tools:.*\b(Write|Edit|MultiEdit|NotebookEdit)\b', head):
+            continue
+        problems += card_problems(card, root)
+        name = re.search(r'(?m)^name:\s*gtm-(\S+)', head)
+        if name:
+            found.add(name.group(1))
+    for role in DEPOSITORS:
+        if role not in found:
+            problems.append(f'no installed card with Write for {role}')
+    return problems
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--root', required=True)
     p.add_argument('--role', choices=ROLES)
     p.add_argument('--check-folder', action='store_true')
+    p.add_argument('--check-install', action='store_true')
+    p.add_argument('--cards')
     a = p.parse_args()
     try:
         if a.check_folder:
             problems = folder_problems(a.root)
+            for line in problems:
+                print(line, file=sys.stderr)
+            return 1 if problems else 0
+        if a.check_install:
+            if not a.cards:
+                print('--cards is required', file=sys.stderr)
+                return 2
+            problems = install_problems(a.root, a.cards)
             for line in problems:
                 print(line, file=sys.stderr)
             return 1 if problems else 0

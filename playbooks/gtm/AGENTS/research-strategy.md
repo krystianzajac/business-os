@@ -2,6 +2,19 @@
 name: gtm-research-strategy
 description: Validates market, competitor, customer and offer evidence and proposes tests, and cannot invent buyer contacts or testimonials.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "research-strategy"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Research and strategy
 

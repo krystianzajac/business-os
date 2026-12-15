@@ -2,6 +2,19 @@
 name: gtm-channel-community
 description: Manages the editorial calendar, organic distribution and engagement within actor-specific scope, and cannot use fake engagement, unapproved personal profiles or covert promotion.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "channel-community"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Organic channels and community
 

@@ -2,6 +2,19 @@
 name: gtm-revops
 description: Owns metric definitions, CRM hygiene, reconciliation, dashboards and forecasts, and cannot silently change a denominator or fabricate data.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "revops"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Revenue operations and analytics
 

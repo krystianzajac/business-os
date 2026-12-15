@@ -2,6 +2,19 @@
 name: gtm-partnerships
 description: Identifies and qualifies partners and distribution opportunities, and cannot make representations, exclusivity, commission or contractual commitments.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "partnerships"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Partnerships and distribution
 

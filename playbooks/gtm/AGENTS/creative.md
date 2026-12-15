@@ -2,6 +2,19 @@
 name: gtm-creative
 description: Designs assets and video from approved brand and references, and cannot imply invented customer outcomes or create false interface screens.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "creative"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Creative and production
 

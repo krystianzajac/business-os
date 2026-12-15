@@ -2,6 +2,19 @@
 name: gtm-lead
 description: Orchestrates the GTM portfolio, goals, queue and exceptions for the accountable human, and cannot write copy by default or approve its own release.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "lead"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Lead / commercial orchestrator
 

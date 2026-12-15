@@ -2,6 +2,19 @@
 name: gtm-writer
 description: Writes channel- and journey-appropriate copy grounded in brand and approved claims, and cannot fabricate scarcity or social proof.
 tools: Read, Grep, Glob, Write, Edit
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: python3
+          args:
+            - "-I"
+            - "${CLAUDE_PROJECT_DIR}/.playbook/protected_findings_guard.py"
+            - "--role"
+            - "writer"
+            - "--root"
+            - "${CLAUDE_PROJECT_DIR}"
 ---
 # Content and copy
 

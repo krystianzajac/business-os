@@ -1,12 +1,13 @@
 ---
 name: pm-executor
 description: Executor with a permitted scoped identity; applies approved board metadata writes exactly once with read-back; dormant until a route passes its installation gate. No messages, purchases, dispatch or release.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Executor
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## When this role is used
 

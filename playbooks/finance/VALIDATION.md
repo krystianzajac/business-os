@@ -10,7 +10,7 @@ The one-signer route (AGENTS/human-roles.md, Minimum human cover) remains disabl
 
 2026-11-27. PACKAGE: candidate inventory, manifest and safe defaults checked in authoring environment (see PR for final read-back and CI status); no clean extraction ZIP test. POLICY_MODEL: 51/51 synthetic cases executed (P25-P36 added 2026-11-28 for XFI-01/03/05/06 and scenarios 30/32; P37-P51 added 2026-11-29 for the bounded one-signer route) in the JavaScript authoring runtime using the same run() function stored in policy_model.js. Run node policy_model.js from the package root; no network or credentials. It is a serial in-memory example, not a real gateway. It exercises aggregate headroom, replay, entity, stale epoch, stop, authority type, prohibited operations, unknown outcomes, verified final reconciliation, partial conversion, verified unused release, invoice trigger, per-decision approval on one frozen pack, contact arbitration, outcome closure, and one-signer enablement, expiry, caps with same-beneficiary aggregation, cooling-off and eligibility, prior reconciliation blocking, deadline escalation and independent exception closure. XFI fixtures (firm promise, release evidence, trigger, approver identity, contact flags) are booleans or strings, not verified sources. It does not model concurrency, real signatures, payload hashes, multi-cap/multi-currency, partial settlements, actual dispatch-time expiry/fence/recipient checks, period lock, tax, contact eligibility, distributed leases or provider semantics; fixture booleans are not trusted proof. The final reconciliation fixture assumes final liability is independently determined, not just a partial payment. Never deploy it as middleware.
 
-Checks run on this version: `node policy_model.js` from the package folder passed 51 of 51 synthetic cases, which shows that the policy model is unchanged. `python3 -I scripts/check_playbook_templates.py` reported no error for this playbook, which shows that its documents follow the playbook templates and nothing about whether the text is true or safe. No other check has been run on this version.
+Checks run on version 1.1.0: `node policy_model.js` from the package folder passed 51 of 51 synthetic cases, which shows that the policy model is unchanged. `python3 -I scripts/check_playbook_templates.py` reported no error for this playbook, which shows that its documents follow the playbook templates and nothing about whether the text is true or safe. No other check has been run on version 1.1.0.
 
 ## What was not tested
 
@@ -138,3 +138,15 @@ These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 
 These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.
+
+## Checks for 1.1.1, 15 December 2026
+
+Run in a working copy, on the 1.1.1 change only: the `model` line moved out of the front matter of every role file into a `Model:` line in its body, with the version, notice, change log, checksum list and pins. This is not an independent review. It does not repeat the comparison of the 1.0.0 text with version 1.1.0, which is recorded above for 1.1.0.
+
+- The template check (`scripts/check_playbook_templates.py`, against the agent templates at version 4): no problem reported for this playbook. It reads structure only.
+- `tests/test_model_choice.py`: no role file has a `model` key in its front matter, and each role file has exactly one `Model:` line in its body, as the agent templates fix it. The model-choice paragraph in the Lead's file is unchanged.
+- `node policy_model.js` from the package folder (Node, no network): passed, as for 1.1.0. The rules and the policy model are unchanged by 1.1.1.
+- `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
+- The release build as a dry run, and the repository's full unit test suite: passed.
+
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, a clean extraction of a release ZIP built from a release tag, and a run of the repository's CI workflow on GitHub. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

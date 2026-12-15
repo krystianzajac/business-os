@@ -1,12 +1,13 @@
 ---
 name: people-verifier
 description: Independent verifier for People; checks frozen evidence packs, qualification records and read-backs against fixed criteria and source records. Different identity from the author, preferably a different vendor for agent role decisions. Cannot edit what it verifies.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Independent verifier (People)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

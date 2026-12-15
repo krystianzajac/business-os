@@ -6,7 +6,7 @@ Template: REVIEW v1
 
 No independent review of this version has been done, and no qualified legal practitioner has checked the content. The content, disclosure and licensing of the text of 1.0.0 were read on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes (see [VALIDATION.md](VALIDATION.md)). Some wording was changed as a result. That reading was not a check by a qualified person. A record of the review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
-This version changes the structure of the documents and not their rules. The restructuring was compared with the 1.0.0 text sentence by sentence and cell by cell; nothing was lost outright. The findings, listed below, were small weakenings and were repaired in this version. The checks run on this version were the template check, `validate.py`, the package's own reference checks, and the repository's full test suite. None of these is a review by a qualified person.
+Version 1.1.0 changes the structure of the documents and not their rules. The restructuring was compared with the 1.0.0 text sentence by sentence and cell by cell; nothing was lost outright. The findings, listed below, were small weakenings and were repaired in version 1.1.0. The checks run on version 1.1.0 were the template check, `validate.py`, the package's own reference checks, and the repository's full test suite. None of these is a review by a qualified person.
 
 ## Findings
 

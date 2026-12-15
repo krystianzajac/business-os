@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-The 1.0.0 text was reviewed for content, disclosure and licensing, and no change to this playbook was asked for (release commit named in [VALIDATION.md](VALIDATION.md)). That was not a review by a qualified person. This version's text was compared with the 1.0.0 text sentence by sentence; nothing was lost outright, some things were weakened, and the findings are in the table below. No independent review of this version has been done, and no qualified expert has checked the content. The earlier review of the candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+The 1.0.0 text was reviewed for content, disclosure and licensing, and no change to this playbook was asked for (release commit named in [VALIDATION.md](VALIDATION.md)). That was not a review by a qualified person. The text of version 1.1.0 was compared with the 1.0.0 text sentence by sentence; nothing was lost outright, some things were weakened, and the findings are in the table below. No independent review of this version has been done, and no qualified expert has checked the content. The earlier review of the candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 

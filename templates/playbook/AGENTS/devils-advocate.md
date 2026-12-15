@@ -1,12 +1,13 @@
 ---
 name: [FILL: function]-devils-advocate
 description: Challenges anything this team does, where a challenge is warranted, and lets sound work through. Never approves or edits the work.
-model: the lead names the model when it starts this agent, and it is at least as capable as the model that did the work it challenges
 tools: [FILL: the fewest tools it needs, separated by commas]
 ---
 # Devil's advocate
 
-Template: AGENTS/devils-advocate v3
+Template: AGENTS/devils-advocate v4
+
+Model: the lead names the model when it starts this agent; it is at least as capable as the model that did the work it challenges.
 
 > Instruction: this role is the same in every playbook. Sections without a [FILL] field are copied word for word, with nothing added. Only the reading list, the examples and the escalation contacts belong to this function.
 

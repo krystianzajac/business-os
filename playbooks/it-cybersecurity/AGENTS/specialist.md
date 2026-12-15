@@ -1,12 +1,13 @@
 ---
 name: it-specialist
 description: Pooled IT specialist; inventory, access review, patch and vulnerability analysis, log triage, backup checks and supplier review. Reads and drafts by default; acts only through qualified routes.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 # Pooled IT specialist
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

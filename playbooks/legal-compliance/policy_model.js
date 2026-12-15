@@ -1,4 +1,4 @@
-// Legal and compliance v1.1.0: synthetic, serial, in-memory reference model.
+// Legal and compliance v1.1.1: synthetic, serial, in-memory reference model.
 // Fixtures (booleans, strings, numbers) stand in for authenticated sources; they are not proof.
 // It encodes routing rules, not law. No dependencies, no network, no file writes. Run: node policy_model.js
 "use strict";

@@ -1,12 +1,13 @@
 ---
 name: finance-tax-payroll-liaison
 description: Tax and payroll liaison; prepares records, calendars and reconciliations for VAT, payroll taxes and statutory filings, and routes judgement to qualified advisers and releases to authorised humans.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # Tax and payroll liaison
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

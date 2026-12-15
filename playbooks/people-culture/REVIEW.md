@@ -6,7 +6,7 @@ Template: REVIEW v1
 
 The 1.0.0 text had a review of its content, disclosure and licensing, on the release commit named in [VALIDATION.md](VALIDATION.md). It asked for changes to some wording and they were made. That review was not by a qualified person and does not cover this version. No independent review of this version has been done.
 
-The 1.0.0 text was compared with this version sentence by sentence and cell by cell. Nothing was lost outright. The findings and what was done about each are in the table below. This version has also had the template check, validate.py, the package's own reference checks and the repository's full test suite. A review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+The 1.0.0 text was compared with version 1.1.0 sentence by sentence and cell by cell. Nothing was lost outright. The findings and what was done about each are in the table below. Version 1.1.0 has also had the template check, validate.py, the package's own reference checks and the repository's full test suite. A review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 

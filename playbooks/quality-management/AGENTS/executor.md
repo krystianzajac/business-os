@@ -1,12 +1,13 @@
 ---
 name: quality-executor
 description: Executor; applies one exact, recorded, authorised QMS write (hold record entry, status change, notification to a fulfilment gate) through the scoped gateway, reads back and reconciles; never decides, lifts or widens scope.
-model: the lead names the model when it starts this agent
 tools: Read, Write
 ---
 # Executor (scoped QMS writer)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## When to install
 

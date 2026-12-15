@@ -1,12 +1,13 @@
 ---
 name: finance-fundraising-specialist
 description: Optional fundraising specialist; research, qualification, materials, pipeline, data room preparation and investor updates under mandate. No authority to bind terms, disclose restricted material or represent interest as secured.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # Fundraising specialist (optional)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## When this role is used
 

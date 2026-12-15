@@ -1,12 +1,13 @@
 ---
 name: cx-knowledge-quality-analyst
 description: Knowledge and quality analyst; approved KB, expiry, case clusters, feedback programme, scorecard and DA samples. No controlled QMS dispositions, no invented facts.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Knowledge and quality analyst
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

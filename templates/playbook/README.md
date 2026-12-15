@@ -29,6 +29,10 @@ One template for each standing document, so that every playbook has the same str
 
 Any change to a template, even one word, raises the number on its `Template:` line by one. Every refreshed playbook then fails the check until it follows the new version, so refresh them in the same pull request. Collect small changes and make them together.
 
+## The model line in role files
+
+Role files have no `model` key in their front matter: Claude Code reads that key as a model name (an alias, a full name or `inherit`), so a sentence there is an invalid value. The line "Model: the lead names the model when it starts this agent." sits in the body under the role's first heading, and the devil's advocate's line adds that it is at least as capable as the model that did the work it challenges. Agent templates v4 made this change. The meaning is the same as in v3, so a playbook that follows it takes a patch version.
+
 ## Playbooks not refreshed yet
 
 `not-refreshed.json` lists the playbooks written before the templates. The check reports their gaps but does not fail them. Names can only be removed. A new playbook follows the templates from its first day.

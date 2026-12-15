@@ -6,7 +6,7 @@ Template: REVIEW v1
 
 The text of 1.0.0 was reviewed while it was being prepared, on the release commit named in [VALIDATION.md](VALIDATION.md). Changes to some wording were asked for and were made. That review was not by a qualified expert. The earlier candidate's review is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
-The restructuring was compared with the 1.0.0 text sentence by sentence and cell by cell, and the changed files were read by hand. Nothing was lost outright. Some things were weakened and some template wording clashed with this playbook's rules; those findings are in the table. No independent reviewer has reviewed this version as a whole, and no qualified expert has checked the content.
+The restructuring of version 1.1.0 was compared with the 1.0.0 text sentence by sentence and cell by cell, and the changed files were read by hand. Nothing was lost outright. Some things were weakened and some template wording clashed with this playbook's rules; those findings are in the table. No independent reviewer has reviewed this version as a whole, and no qualified expert has checked the content.
 
 ## Findings
 

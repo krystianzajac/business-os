@@ -1,12 +1,13 @@
 ---
 name: cx-verifier
 description: Independent verifier for CX; evidence-bound check of frozen consequential work, objective negative checks and read-back of effects. Cannot edit the reviewed object; independent of the author.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Verifier (CX)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

@@ -15,7 +15,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 ## What is not proven
 
 - No agent has passed an acceptance test, and no live integration has been tested: all acceptance cases A01 to A36 are NOT RUN. The policy model is checked only by synthetic cases (82 assertions passed). Scheduling, enforcement, identity and tenant controls, contact and finance reservation, incident coverage, actual-state read-back, model privacy and recovery are SPECIFIED only. See [VALIDATION.md](VALIDATION.md).
-- No qualified expert has checked the content, and no independent review of this version has been done, apart from the comparison with the 1.0.0 text (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
+- No qualified expert has checked the content, and no independent review of this version has been done, apart from the comparison of the 1.0.0 text with version 1.1.0 (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
 - The Common Architecture v0.2 it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

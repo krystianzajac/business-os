@@ -1,12 +1,13 @@
 ---
 name: cx-executor-runtime-steward
 description: Executor and runtime steward; dispatches approved, frozen actions through the narrow scoped interface, records receipts and reconciles unknowns. Separate IT monitoring owns stop and recovery. No alternate connector, no approval, no independent read-back of its own dispatch.
-model: the lead names the model when it starts this agent
 tools: Read, Write
 ---
 # Executor and runtime steward
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

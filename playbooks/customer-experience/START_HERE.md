@@ -1,22 +1,22 @@
-# Customer experience playbook v1.1.0
+# Customer experience playbook v1.1.1
 
 Template: START_HERE v2
 
-Customer experience playbook v1.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Customer experience playbook v1.1.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 This playbook owns post-sale customer outcomes, not ticket volume.
 
-**Release 1.1.0, tag `customer-experience-v1.1.0`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. The text of 1.0.0 had a review while it was being prepared (see [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md)). This restructured version has had its own checks: the template check, validate.py, this package's own reference checks and the repository's full test suite, and a comparison with the 1.0.0 text (see [REVIEW.md](REVIEW.md)). No qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/customer-experience-v1.1.0/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/customer-experience-v1.1.0/KNOWN_LIMITS.md).
+**Version 1.1.1, release tag `customer-experience-v1.1.1`. Not certified.** This version is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. The text of 1.0.0 had a review while it was being prepared (see [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md)). Version 1.1.0, the restructured version, had its own checks: the template check, validate.py, this package's own reference checks and the repository's full test suite, and a comparison of the 1.0.0 text with version 1.1.0 (see [REVIEW.md](REVIEW.md)). The 1.1.1 change, which moves the model line of each role file out of its front matter, has its own checks, listed separately in [VALIDATION.md](VALIDATION.md). No qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 
-**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/customer-experience-v1.1.0).
+**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main), on its main branch, which can be newer than this version.
 
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
-## Not met at 1.1.0
+## Not met at 1.1.1
 
-This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.0 carries them over from 1.0.0 unchanged. The conditions are not met, and the limits still apply. The text is released with these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.1 carries them over from 1.0.0 unchanged. The conditions are not met, and the limits still apply. The text of this version has these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -92,4 +92,4 @@ The ZIP also has `register-recurring-responsibility` (named by a recipe above; d
 
 **Briefs and scoping (optional reference):** where it helps, the shared recipe `brief-and-scope` ([`recipes/brief-and-scope/`](../../recipes/brief-and-scope/RECIPE.md)) turns a commissioned request into a one-page brief, and a functional spec only where the work needs one. It adds no gate, step or requirement to this playbook and grants no authority.
 
-**Versioning:** this playbook and the documents you build with it (SOPs, processes, policies, templates) follow one scheme, MAJOR.MINOR.PATCH, with drafts marked `-rc.N`; see the shared [versioning recipe](../../recipes/versioning/RECIPE.md) and [`core/VERSIONING.md`](https://github.com/krystianzajac/business-os/blob/customer-experience-v1.1.0/core/VERSIONING.md).
+**Versioning:** this playbook and the documents you build with it (SOPs, processes, policies, templates) follow one scheme, MAJOR.MINOR.PATCH, with drafts marked `-rc.N`; see the shared [versioning recipe](../../recipes/versioning/RECIPE.md) and [`core/VERSIONING.md`](https://github.com/krystianzajac/business-os/blob/main/core/VERSIONING.md).

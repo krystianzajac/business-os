@@ -1,5 +1,6 @@
 """The lead chooses a model for every agent it starts; no role file forces the lead's own model on the team.
-A role file may carry only the fixed model line of the agent templates.
+A role file carries no model key in its front matter (Claude Code reads that key as a model name); the sentence about
+who names the model is a line in the body, fixed by the agent templates.
 
 The Coding playbook gets the same rule in its own release. GTM names models in OPERATIONS/BOOTSTRAP_AND_RUNTIME.md and its
 role files have no model line."""
@@ -20,9 +21,9 @@ PARAGRAPH = (
     " a named model normally runs on the lead's model, so always name one. If the platform cannot set a model "
     "for each agent, tell the owner. Managed settings can override the choice, so check which model an agent "
     "actually ran on before you rely on its review.")
-FIXED_MODEL_LINES = {
-    "model: the lead names the model when it starts this agent",
-    "model: the lead names the model when it starts this agent, and it is at least as capable as the model that did the work it challenges",
+FIXED_BODY_LINES = {
+    "Model: the lead names the model when it starts this agent.",
+    "Model: the lead names the model when it starts this agent; it is at least as capable as the model that did the work it challenges.",
 }
 PLAYBOOKS = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["type"] == "playbook"]
 DEPARTMENTS = [p for p in PLAYBOOKS if p.get("common_contract")]
@@ -35,10 +36,15 @@ class ModelChoice(unittest.TestCase):
             for f in sorted((ROOT / p["path"]).glob("AGENTS/*.md")):
                 seen += 1
                 with self.subTest(file=f.relative_to(ROOT).as_posix()):
-                    head = re.match(r"---\n(.*?\n)---\n", f.read_text(encoding="utf-8"), re.S)
-                    lines = re.findall(r"(?m)^\s*model\s*:.*$", head.group(1) if head else "")
-                    # The agent templates fix one model line: the lead names the model. Any other model line is refused.
-                    self.assertTrue(all(l in FIXED_MODEL_LINES for l in lines), lines)
+                    text = f.read_text(encoding="utf-8")
+                    head = re.match(r"---\n(.*?\n)---\n", text, re.S)
+                    # No model key at all: a sentence there would be read as a model name.
+                    self.assertEqual(re.findall(r"(?mi)^\s*model\s*:.*$", head.group(1) if head else ""), [])
+                    if head and p.get("common_contract"):
+                        # The sentence is in the body, once, as the agent templates fix it.
+                        lines = [l for l in text[head.end():].splitlines() if l.startswith("Model: ")]
+                        self.assertEqual(len(lines), 1)
+                        self.assertIn(lines[0], FIXED_BODY_LINES)
         self.assertGreaterEqual(seen, 57)
 
     def test_every_department_lead_has_the_paragraph_word_for_word(self):

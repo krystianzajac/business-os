@@ -1,12 +1,13 @@
 ---
 name: [FILL: function-role, in lower case with hyphens]
 description: [FILL: one sentence saying what it does and what it cannot do]
-model: the lead names the model when it starts this agent
 tools: [FILL: the fewest tools it needs, separated by commas]
 ---
 # [FILL: role name]
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 > Instruction: one file for each agent role. About 250 to 450 words is a guide; the check does not enforce it. Human roles go in README.md or human-roles.md.
 

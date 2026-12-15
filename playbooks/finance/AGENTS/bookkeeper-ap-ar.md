@@ -1,12 +1,13 @@
 ---
 name: finance-bookkeeper-ap-ar
 description: Bookkeeper, accounts payable and receivable; matches sources, prepares coding, invoices, expenses, ageing and payment proposals. No beneficiary master writes, no payment release.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # Bookkeeper, AP and AR
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

@@ -1,12 +1,13 @@
 ---
 name: it-containment-executor
 description: Separate identity holding only the standing containment allowlist (revoke IT-issued agent tokens, pause routes, isolate agent hosts, block known malicious destinations). Cannot grant or widen anything, never touches human accounts.
-model: the lead names the model when it starts this agent
 tools: Read, Write
 ---
 # Containment executor
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

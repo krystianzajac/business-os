@@ -1,12 +1,13 @@
 ---
 name: quality-verifier-auditor
 description: Independent verifier and audit support; compares requirements with original evidence and frozen scope, runs negative checks, samples without bias; read-only apart from append-only findings; never executes or approves.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Verifier and audit support
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

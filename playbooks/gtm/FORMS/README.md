@@ -33,7 +33,7 @@ Find the request, open that one template, and start. "Needs first" lists what th
 
 ## Minimum reading for a drafting task
 
-Read the template itself, plus the released GTM rules it cites, not the whole playbook: CORE_RULES.md (rules 7, 9 and 16 cover approval, truth and handoffs) and the one `ROUTES/` file for the task. The worked example at the end of each template is optional reading: it shows what each section holds, shortened and without the filled-in checklist that your own output needs, so copy its patterns, not its figures. Drafting is internal work (T0), with one exception: outbound message copy waits for the T3 approval and channel matrix ([Outbound sequences](OUTBOUND_SEQUENCES.md), step 1). Read `OPERATIONS/AUTHORITY.md`, `SECURITY/` and `TEMPLATES/RECORDS.md` before anything is used, sent or published.
+Read the template itself, plus the released GTM rules it cites, not the whole playbook: CORE_RULES.md (rules 7, 9 and 16 cover approval, truth and handoffs) and the one `ROUTES/` file for the task. The worked example at the end of each template is optional reading: it shows what each section holds, shortened and without the filled-in checklist that your own output needs, so copy its patterns, not its figures. Drafting is internal work (T0), with one exception: outbound message copy waits for the T3 approval and channel matrix ([Outbound sequences](OUTBOUND_SEQUENCES.md), step 1). Read `OPERATIONS/AUTHORITY.md`, `SECURITY/` and `FORMS/RECORDS.md` before anything is used, sent or published.
 
 ## Conventions every template shares
 

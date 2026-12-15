@@ -23,7 +23,7 @@ Choose 1-3 primary outcomes for the business-model pack; channel proxies (engage
 
 Use it before any increase in advertising, and at each weekly review. It covers all advertising together; the cost ceiling in ROUTES/paid-campaign.md covers one campaign.
 
-1. **Finance supplies the costs.** For a closed period: net sales (after discounts, refunds and sales tax) and every cost that rises with a sale, which are goods or service, delivery, payment fees and the handling of returns (the refunds are already out of net sales). Finance also gives the source of each cost and the last day the figures are good for. The hand-off goes through TEMPLATES/RECORDS.md. Nobody in GTM estimates a missing cost.
+1. **Finance supplies the costs.** For a closed period: net sales (after discounts, refunds and sales tax) and every cost that rises with a sale, which are goods or service, delivery, payment fees and the handling of returns (the refunds are already out of net sales). Finance also gives the source of each cost and the last day the figures are good for. The hand-off goes through FORMS/RECORDS.md. Nobody in GTM estimates a missing cost.
 2. **Work out the margin.** Margin before advertising = (net sales - those costs) / net sales.
 3. **Take off the profit floor.** It is the share of net sales to keep after advertising: *owner decides*. Sales needed per 1 spent = 1 / (margin - floor). With a floor of 0 that is break-even, before fixed costs.
 4. **Compare twice.** The total: net sales / advertising spend. The last extra spend: extra net sales / extra spend against a comparable period of the same length. If spend did not rise, compare only the total. Before any advertising has run there is nothing to compare: the first test runs under its own caps and cost ceiling.

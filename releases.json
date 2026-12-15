@@ -55,21 +55,15 @@
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "3.0.0",
+      "version": "4.0.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "c3d0ceeeff71cfcd1f5c5eae221b137385db41c6d4f2637e618c3bb52beaef8a",
-      "file_count": 87,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-15",
-      "tag": "gtm-v3.0.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v3.0.0",
-      "asset": {
-        "name": "Universal-GTM-Playbook-v3.0.0.zip",
-        "sha256": "eea2dc02349283b800d60e4817f36e267bf29724226768bd0e122491d5ab033a"
-      },
-      "archive_root": "Universal_GTM_Playbook_v3.0.0",
+      "manifest_sha256": "7b9919b4e61262f58615e7da9cfad655ad8e2bdbe489354346911773dc333b41",
+      "file_count": 97,
+      "status": "release prepared",
+      "published": false,
+      "tag": "gtm-v4.0.0",
+      "archive_root": "Universal_GTM_Playbook_v4.0.0",
       "offline_tests": [
         [
           "VALIDATION/reference_checks.py"

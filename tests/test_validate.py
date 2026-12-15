@@ -690,7 +690,7 @@ class PackageControls(Fixture):
     def test_tag_version_mismatch_is_rejected(self):
         (code, out), _ = self.package("gtm", "--expect-version", "9.9.9")
         self.assertEqual(code, 1, out)
-        self.assertIn("does not match pinned version 3.0.0", out)
+        self.assertIn("does not match pinned version 4.0.0", out)
 
     def _unpublish(self, pkg_id):
         inv = self.tmp / "releases.json"
@@ -759,7 +759,7 @@ class PackageControls(Fixture):
     def test_a_record_for_another_version_never_reaches_the_zip(self):
         # Codex review 2026-12-09, item 7: build the real package with a stale record listed in its manifest
         # (pin and count updated, as a maintainer would) and inspect the outcome, not the source.
-        cases = (("REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
+        cases = (("notes/REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
                  ("EVIDENCE.md", "# Acceptance evidence for v0.9.0\n"),
                  ("notes/WHOLE_SYSTEM_REVIEW.md", "# Review of v1.3.0\n\nReviewed: coding 1.3.0\n\nBased on v1.1.\n"))
         for rel, body in cases:
@@ -832,7 +832,7 @@ class VerifyZipControls(Fixture):
         ids, errs = package_release.recipe_set(self.tmp, reg["recipes"])  # the build's own order, for SOURCE.txt only
         self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids)
-        self.expected = 87 + len(self.added)
+        self.expected = 97 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"

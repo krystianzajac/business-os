@@ -30,4 +30,5 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 ## Open proposals
 
 - **Weekly retro.** The shared core rule `core/WEEKLY_RETRO.md` and the shared recipe `weekly-retro` are proposed separately and are not in this release. Until they are approved, the weekly improvement review of [OPERATIONS/QUALITY_AND_LEARNING.md](OPERATIONS/QUALITY_AND_LEARNING.md) holds as written. Owner: the maintainer of the shared rules.
+- **One old link.** The shared recipe `brief-and-scope` (file `questions/OTHER_DEPARTMENTS.md`, and its copy in the Coding plugin) still links to `playbooks/gtm/TEMPLATES/RECORDS.md` and `playbooks/gtm/TEMPLATES/CAMPAIGN_BRIEF.md`, which are now in `FORMS/`. The nine department playbooks pin that recipe, so it is corrected together with those pins in the departments' next patch, not in this version. Until then those two links do not open; the files are in [FORMS/](FORMS/README.md). The repository test of links names exactly these two links as an exemption. Owner: the maintainer.
 - **Recipes.** The shared recipes listed in [COOKBOOK.md](COOKBOOK.md) are drafts that nobody has checked.

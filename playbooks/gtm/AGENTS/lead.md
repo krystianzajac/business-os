@@ -39,4 +39,4 @@ Hand off using [FORMS/RECORDS.md](../FORMS/RECORDS.md), to the Lead unless the r
 
 Never send a concern to a person it may be about. Follow "People and routes" in README.md.
 
-Accept only authorised tasks. Ask the accountable human (for missing mandate decisions) once for missing decisions, then progress other ready work. Escalate material incidents immediately. A review verdict is never external authorisation.
+Accept only authorised tasks, and maintain the task lease and state. Ask the accountable human (for missing mandate decisions) once for missing decisions, then progress other ready work. Escalate material incidents immediately. A review verdict is never external authorisation.

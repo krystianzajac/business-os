@@ -48,10 +48,10 @@ class ModelChoice(unittest.TestCase):
         self.assertGreaterEqual(seen, 57)
 
     def test_every_department_lead_has_the_paragraph_word_for_word(self):
-        self.assertEqual(len(DEPARTMENTS), 9)
+        self.assertGreaterEqual(len(DEPARTMENTS), 10)  # nine department playbooks and the code health candidate
         for p in DEPARTMENTS:
             with self.subTest(id=p["id"]):
-                name = "executive-lead.md" if p["id"] == "executive-management" else "lead.md"
+                name = {"executive-management": "executive-lead.md", "code-health": "code-steward.md"}.get(p["id"], "lead.md")
                 lines = (ROOT / p["path"] / "AGENTS" / name).read_text(encoding="utf-8").splitlines()
                 self.assertEqual(lines.count(PARAGRAPH), 1)
 

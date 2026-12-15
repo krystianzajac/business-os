@@ -60,7 +60,7 @@ class Fixture(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_every_candidate_with_a_manifest_pins_an_unavailable_contract(self):
         with_manifest = [p for p in CANDIDATES if "manifest" in p]
-        self.assertEqual(len(with_manifest), 9)
+        self.assertEqual(len([p for p in with_manifest if p["status"] != "candidate"]), 9)  # the department playbooks
         for p in with_manifest:
             c = p["common_contract"]
             self.assertRegex(c["sha256"], r"^[0-9a-f]{64}$")
@@ -90,7 +90,7 @@ class Registry(unittest.TestCase):
         go = lambda: subprocess.run(["bash", "-e", "-c", script], cwd=tmp, capture_output=True, text=True)
         r = go()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(r.stdout.count("DIGEST OK "), 9 + 1, r.stdout)
+        self.assertEqual(r.stdout.count("DIGEST OK "), 9 + 1 + len([p for p in CANDIDATES if p["status"] == "candidate" and "manifest" in p]), r.stdout)
         (tmp / "packages.json").write_text('{"packages": []}', encoding="utf-8")
         self.assertNotEqual(go().returncode, 0)
 

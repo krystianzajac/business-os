@@ -1,5 +1,11 @@
 # AI Business OS
 
+AI that works almost entirely unsupervised, 24 hours a day, safely, across the whole business and not only in code. People approve only what matters.
+
+Unattended work is only safe if something checks it. That is why this project has independent review, evidence rules, guards and watchdogs. They are optional when a person supervises the agent.
+
+Nothing here is certified. The Coding playbook is about a year of the author's own practice. The GTM playbook and the department playbooks have not been tested in a real company.
+
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
 **Status: in development, in the open.** Twelve packages released: [Coding playbook v7.0.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v7.0.0) and the nine department playbooks at v1.1.0 on 14 December 2026, [GTM playbook v3.0.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v3.0.0) on 15 December 2026 (links in the table below), and [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) on 5 December 2026. The nine department playbooks are the text only, with conditions not met that each one lists on its first page. The rest is candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.

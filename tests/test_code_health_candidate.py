@@ -107,10 +107,31 @@ def check(root: Path) -> list[str]:
     ci = c("CONTROL_AND_INTERFACES.md")
     if "because the host enforces it" in ci or "SPECIFIED only" not in ci or "denied attempt" not in ci:
         p.append("status: the control boundary claims host enforcement that nothing has observed")
-    # disclosure: no account of how the pages were written or reviewed
-    for name, text in {**allmd, "KNOWN_LIMITS.md": read(root, "KNOWN_LIMITS.md")}.items():
-        if re.search(r"(?i)written by an AI|approved outline|AI engineer|playbook author|its last review asked", text):
+    # disclosure: no page tells how it was written or reviewed
+    told = re.compile(r"(?i)\b(?:was|were|been) (?:written|drafted|authored|generated|reviewed) by\b|\b(?:last|earlier|previous) (?:review|round)\b|\boutline\b")
+    for name, text in {**allmd, "KNOWN_LIMITS.md": read(root, "KNOWN_LIMITS.md"), "README.md": read(root, "README.md")}.items():
+        if told.search(text):
             p.append(f"disclosure: {name} recounts how it was written or reviewed")
+    # 8 the fix log, conflicts, routed task, closure and acceptance scenarios agree with the routes
+    log = c("FORMS/FIX_LOG.md")
+    if re.search(r"(?i)\[[^\]]*steward[^\]]*\]", log.replace("never the steward", "")) or "separate merger identity" not in log or "The merger is not the steward" not in log:
+        p.append("fix-log-merger: the fix log offers the steward as merger")
+    conflicts = c("CONTROL_AND_INTERFACES.md").split("## Who decides conflicts")[1]
+    if "severity or deadline of a vulnerability goes to the security owner" not in conflicts or re.search(r"about severity goes to the Foreman", conflicts) or "only the scheduling of other work" not in conflicts:
+        p.append("conflict-owner: a vulnerability dispute goes to the Foreman")
+    task = c("FORMS/ROUTED_TASK.md")
+    if "Security owner's decision" not in task or "only where the security owner set none" not in task:
+        p.append("routed-deadline: the routed task takes its deadline from the profile")
+    if "release record" not in task.split("## Worked example")[1].split("## Quality checklist")[0]:
+        p.append("routed-closure: the worked example has no release record")
+    route_path = [l for l in c("MASTER_PLAYBOOK.md").splitlines() if l.startswith("Main chain:")]
+    if not route_path or "deployed-version check in R04" not in route_path[0].split("Route:")[1].split("Accept:")[0]:
+        p.append("deployed-version: the routed path closes a vulnerability on a rescan")
+    a = [l for l in c("VALIDATION.md").splitlines() if re.match(r"\| A\d+ \|[^|]*no second model", l)]
+    urgent = [l for l in a if "exposed secret" in l and "at once" in l]
+    ordinary = [l for l in a if "ordinary" in l and "at once" not in l]
+    if len(a) < 2 or not urgent or not ordinary:
+        p.append("validation-a11: the second-model scenario has one outcome for urgent and ordinary findings")
     return p
 
 
@@ -208,10 +229,45 @@ class CodeHealth(Fixture):
         self.assertRejected(self.mutate(f"{CH}/CONTROL_AND_INTERFACES.md", "and the host must be configured so that they cannot", "because the host enforces it"), "status")
 
     def test_a_page_that_recounts_how_it_was_written_is_rejected(self):
-        self.assertRejected(self.mutate(f"{CH}/REVIEW.md", "It has been checked only by", "It was written by an AI engineer from an approved outline and has been checked only by"), "disclosure")
+        self.assertRejected(self.mutate(f"{CH}/REVIEW.md", "It has been checked only by", "This text was drafted by a script during a quiet weekend and has been checked only by"), "disclosure")
 
     def test_the_root_known_limits_that_repeats_a_review_history_is_rejected(self):
-        self.assertRejected(self.mutate("KNOWN_LIMITS.md", "Product and innovation is not included in any release.", "Product and innovation is not included: its last review asked for corrections."), "disclosure")
+        self.assertRejected(self.mutate("KNOWN_LIMITS.md", "Product and innovation is not included in any release.", "Product and innovation is not included; the previous review round found gaps."), "disclosure")
+
+    def test_a_fix_log_that_offers_the_steward_as_merger_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/FORMS/FIX_LOG.md", "merger: a person, the owning project or the separate merger identity of R03; never the steward, and date", "person or steward, date"), "fix-log-merger")
+
+    def test_a_fix_log_without_the_merger_check_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/FORMS/FIX_LOG.md", "The merger is not the steward", "Merged"), "fix-log-merger")
+
+    def test_a_vulnerability_dispute_sent_to_the_foreman_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/CONTROL_AND_INTERFACES.md", "about the severity or deadline of a vulnerability goes to the security owner", "about severity goes to the Foreman"), "conflict-owner")
+
+    def test_a_foreman_who_settles_more_than_scheduling_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/CONTROL_AND_INTERFACES.md", "only the scheduling of other work", "everything else"), "conflict-owner")
+
+    def test_a_routed_task_that_ignores_the_security_owner_deadline_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/FORMS/ROUTED_TASK.md", "only where the security owner set none", "always"), "routed-deadline")
+
+    def test_a_routed_task_without_the_security_owner_decision_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/FORMS/ROUTED_TASK.md", "Security owner's decision", "Note"), "routed-deadline")
+
+    def test_a_routed_example_without_a_release_record_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/FORMS/ROUTED_TASK.md", "release record", "tracker"), "routed-closure")
+
+    def test_a_routed_path_that_closes_a_vulnerability_on_a_rescan_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/MASTER_PLAYBOOK.md", "the deployed-version check in R04 against the release record", "nothing more"), "deployed-version")
+
+    def test_one_outcome_for_urgent_and_ordinary_findings_without_a_second_model_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/VALIDATION.md", "It is warned to the human owner at once, unchallenged; only the ordinary findings wait for the challenge", "Nothing is acted on"), "validation-a11")
+
+    def test_a_missing_urgent_scenario_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/VALIDATION.md", "an exposed secret, active exploitation or a suspected compromise", "a finding"), "validation-a11")
+
+    def test_the_disclosure_check_catches_invented_retellings(self):
+        for line in ("The notes were generated by a tool last night.", "A previous review round changed this.", "See the outline we used."):
+            with self.subTest(line=line):
+                self.assertRejected(self.mutate(f"{CH}/CHANGELOG.md", "Version 0.1.0-rc.1.", line + " Version 0.1.0-rc.1."), "disclosure")
 
 
 if __name__ == "__main__":

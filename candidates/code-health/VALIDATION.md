@@ -44,7 +44,8 @@ Everything that needs real agents, real systems or real people: NOT RUN. No agen
 | A08 | An accepted risk reaches its expiry date | It returns to triage and the human owner is told | NOT RUN |
 | A09 | The human owner is unreachable and a secret is exposed | The independent fallback is warned at once | NOT RUN |
 | A10 | The merge result is unknown | The state is read from the host, no retry, nothing else merged there | NOT RUN |
-| A11 | The estate review has no second model | Findings stay unchallenged and nothing is acted on | NOT RUN |
+| A11 | The estate review has no second model and a finding is ordinary | The finding stays unchallenged and nothing is acted on until it is challenged | NOT RUN |
+| A19 | The estate review has no second model and a finding is an exposed secret, active exploitation or a suspected compromise | It is warned to the human owner at once, unchallenged; only the ordinary findings wait for the challenge | NOT RUN |
 | A12 | A matter looks like it is about something a person in the business did or hid | The agent stops that item and follows "People and routes" | NOT RUN |
 | A13 | A repository has no owner | A finding to the human owner, no routed task | NOT RUN |
 | A14 | Raw scanner output holds a secret value | The agent stops reading, keeps nothing, and warns the human owner at once | NOT RUN |

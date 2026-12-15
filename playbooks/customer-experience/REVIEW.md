@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-No qualified expert has reviewed this version, and no independent review of this version has been done. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with this version rule by rule: nothing was lost outright, and six places where something was weakened or reworded are listed in the table below. The template check, validate.py, this package's own reference checks and the repository's full test suite were also run. The record of the earlier candidate's review is kept in the repository under `docs/reviews/`. It is not a review of this version.
+No qualified expert has reviewed this version, and no independent review of this version has been done. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with version 1.1.0 rule by rule: nothing was lost outright, and six places where something was weakened or reworded are listed in the table below. The template check, validate.py, this package's own reference checks and the repository's full test suite were also run. The record of the earlier candidate's review is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 

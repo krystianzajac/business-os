@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-No independent review of this version has been done, and no qualified expert has checked the content. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with this version sentence by sentence and cell by cell, and nothing was lost outright; the findings of that comparison are in the table below. That comparison is not an independent review and not a qualified expert's check. [VALIDATION.md](VALIDATION.md) records that the independent review of the earlier candidate was blocked pending central review.
+No independent review of this version has been done, and no qualified expert has checked the content. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with version 1.1.0 sentence by sentence and cell by cell, and nothing was lost outright; the findings of that comparison are in the table below. That comparison is not an independent review and not a qualified expert's check. [VALIDATION.md](VALIDATION.md) records that the independent review of the earlier candidate was blocked pending central review.
 
 ## Findings
 

@@ -10,14 +10,14 @@ Checks run on the 2026-11-28 candidate:
 
 Re-run for the structure change, 14 December 2026:
 - `python3 -I scripts/check_playbook_templates.py` from the repository root: this playbook follows the current playbook templates (headings, fixed text, versions, links, empty fields). It reads structure only and cannot tell whether the text is true, useful or safe.
-- `node policy_model.js` from the package folder: 30/30 policy-model cases PASS (Node 26, no network, no file writes). The model is unchanged by this version.
-- A comparison of every numbered rule, every quoted condition on the first page and every sentence of the previous text with this version, run with a local script that is not part of the package. Anything that was not found word for word is listed in [CHANGELOG.md](CHANGELOG.md). This comparison is not an independent review.
+- `node policy_model.js` from the package folder: 30/30 policy-model cases PASS (Node 26, no network, no file writes). The model is unchanged by version 1.1.0.
+- A comparison of every numbered rule, every quoted condition on the first page and every sentence of the previous text with version 1.1.0, run with a local script that is not part of the package. Anything that was not found word for word is listed in [CHANGELOG.md](CHANGELOG.md). This comparison is not an independent review.
 
 ## What was not tested
 
 AGENT_ACCEPTANCE and LIVE_INTEGRATION: none executed. Not modelled: concurrency, real identity or e-signature verification, actual browser or connector denial of "I agree" controls, jurisdiction content, deadline computation rules of any real jurisdiction (business days, service rules, time zones), document hashing, register synchronisation with source systems, scheduler behaviour, privilege as a legal question, scorecard calculation.
 
-NOT RUN for this version: the manifest and a clean extraction of the release ZIP, the repository's CI workflow, and any independent review. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for versions 1.1.0 and 1.1.1: the manifest and a clean extraction of the release ZIP, the repository's CI workflow, and any independent review. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
 
 ## Assurance map
 
@@ -109,3 +109,15 @@ These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 
 These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.
+
+## Checks for 1.1.1, 15 December 2026
+
+Run in a working copy, on the 1.1.1 change only: the `model` line moved out of the front matter of every role file into a `Model:` line in its body, with the version, notice, change log, checksum list and pins. This is not an independent review. It does not repeat the comparison of the 1.0.0 text with version 1.1.0, which is recorded above for 1.1.0.
+
+- The template check (`scripts/check_playbook_templates.py`, against the agent templates at version 4): no problem reported for this playbook. It reads structure only.
+- `tests/test_model_choice.py`: no role file has a `model` key in its front matter, and each role file has exactly one `Model:` line in its body, as the agent templates fix it. The model-choice paragraph in the Lead's file is unchanged.
+- `node policy_model.js` from the package folder (Node, no network): passed, as for 1.1.0. The rules and the policy model are unchanged by 1.1.1.
+- `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
+- The release build as a dry run, and the repository's full unit test suite: passed.
+
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

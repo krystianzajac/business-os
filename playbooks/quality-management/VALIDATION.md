@@ -90,9 +90,9 @@ These checks do not replace an independent review or a qualified expert. The lin
 
 - The template check for this playbook (the check in `scripts/check_playbook_templates.py`, applied to this playbook alone): no problem reported. It reads structure only: headings, fixed text, versions, links and empty fields.
 - `node policy-model.js` (Node v26.13.1): all 58 cases above passed again. The policy model is unchanged.
-- `node check-package.js` on a copy of this package with a rebuilt checksum list: it passed (41 files, 10 routes with Forms lines, 12 forms linked and complete, 6 role files). It was changed for this version to read the `FORMS/` folder, the Forms line and the route headings. The release checksum list and pins are rebuilt separately, so it was not run on the package as committed.
+- `node check-package.js` on a copy of this package with a rebuilt checksum list: it passed (41 files, 10 routes with Forms lines, 12 forms linked and complete, 6 role files). It was changed for version 1.1.0 to read the `FORMS/` folder, the Forms line and the route headings. The release checksum list and pins are rebuilt separately, so it was not run on the package as committed.
 - `python3 -I scripts/validate.py`: for this playbook it reported only the checksum list and pin mismatches that the rebuild will clear. The credential, email and home-path scan found nothing. This is not proof of anonymisation.
-- A comparison of every rule, numbered core rule and quoted condition of the previous text with this version: made by script, not by an independent reader. All 14 core rules and all 12 quoted conditions are found word for word.
+- A comparison of every rule, numbered core rule and quoted condition of the previous text with version 1.1.0: made by script, not by an independent reader. All 14 core rules and all 12 quoted conditions are found word for word.
 
 ## What was not tested
 
@@ -157,3 +157,15 @@ No real agent, real system, real person, physical inspection or production syste
 ## Shared scenarios
 
 Shared common v0.2 scenarios 1-33 remain integration obligations where relevant; A01-A34 instantiate Quality interfaces, not a substitute for testing all shared controls. Record NOT_APPLICABLE only with rationale and accountable equivalent. Deployment requires actual capability, independent negative probes, owner authorisation and current approved architecture pin.
+
+## Checks for 1.1.1, 15 December 2026
+
+Run in a working copy, on the 1.1.1 change only: the `model` line moved out of the front matter of every role file into a `Model:` line in its body, with the version, notice, change log, checksum list and pins. This is not an independent review. It does not repeat the comparison of the 1.0.0 text with version 1.1.0, which is recorded above for 1.1.0.
+
+- The template check (`scripts/check_playbook_templates.py`, against the agent templates at version 4): no problem reported for this playbook. It reads structure only.
+- `tests/test_model_choice.py`: no role file has a `model` key in its front matter, and each role file has exactly one `Model:` line in its body, as the agent templates fix it. The model-choice paragraph in the Lead's file is unchanged.
+- `node policy-model.js` and `node check-package.js` from the package folder (Node, no network): passed, as for 1.1.0. The rules and the policy model are unchanged by 1.1.1.
+- `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
+- The release build as a dry run, and the repository's full unit test suite: passed.
+
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

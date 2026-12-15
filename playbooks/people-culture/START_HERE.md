@@ -4,11 +4,11 @@ Template: START_HERE v2
 
 People and culture playbook v1.1.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Release 1.1.1, tag `people-culture-v1.1.1`. Not certified.** This release is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. The 1.0.0 text had a review of its content, disclosure and licensing, which does not cover this restructured text (see [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md)). This version has had these checks: the template check, validate.py, the package's own reference checks, the repository's full test suite, and a sentence-by-sentence comparison of the 1.0.0 text with this version. No independent review of this version has been done. No qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/people-culture-v1.1.1/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/people-culture-v1.1.1/KNOWN_LIMITS.md).
+**Version 1.1.1, release tag `people-culture-v1.1.1`. Not certified.** This version is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. The 1.0.0 text had a review of its content, disclosure and licensing, which does not cover this restructured text (see [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md)). Version 1.1.0 had these checks: the template check, validate.py, the package's own reference checks, the repository's full test suite, and a sentence-by-sentence comparison of the 1.0.0 text with version 1.1.0. The 1.1.1 change, which moves the model line of each role file out of its front matter, has its own checks, listed separately in [VALIDATION.md](VALIDATION.md). No independent review of this version has been done. No qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 
 Version 1.1.0 changes how the documents are arranged and makes a few controls stricter, listed in [CHANGELOG.md](CHANGELOG.md). It has not been tried in a business, and no independent review of this version has been done (see [REVIEW.md](REVIEW.md)).
 
-**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/people-culture-v1.1.1).
+**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main), on its main branch, which can be newer than this version.
 
 In this playbook "people" means everyone who does the work: human staff and AI agents. The two are treated differently where law, rights and dignity require it. Agents are not employees. Humans are not optimisation targets.
 
@@ -18,7 +18,7 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 ## Not met at 1.1.1
 
-This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.1 carries them over from 1.0.0 unchanged. The conditions are not met, except for a check marked as done in its row, and the limits still apply. The text is released with these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.1 carries them over from 1.0.0 unchanged. The conditions are not met, except for a check marked as done in its row, and the limits still apply. The text of this version has these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -37,7 +37,7 @@ This playbook set the conditions and limits below for its own release, adoption 
 | "Adviser confirms jurisdiction rules before any human-facing route." | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | "No production readiness and no legal-compliance claim. Jurisdiction rules must be verified by qualified advisers at deployment." | [VALIDATION.md](VALIDATION.md) |
 
-Status: released text, no operational authorisation and no legal-compliance claim. Compatibility target: Common Architecture v0.2 candidate, revision 2026-11-30 (XFI-01 to XFI-07, scenarios 30 to 33). Released pins are unchanged. Do not install as an approved standard; reconcile against the adopted common version before release and keep existing stronger HR, legal and access controls.
+Status: text only, no operational authorisation and no legal-compliance claim. Compatibility target: Common Architecture v0.2 candidate, revision 2026-11-30 (XFI-01 to XFI-07, scenarios 30 to 33). Released pins are unchanged. Do not install as an approved standard; reconcile against the adopted common version before release and keep existing stronger HR, legal and access controls.
 
 ## How we work
 

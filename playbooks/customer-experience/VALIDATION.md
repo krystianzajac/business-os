@@ -10,15 +10,15 @@ Test record: ID, type PACKAGE/POLICY_MODEL/AGENT_ACCEPTANCE/LIVE_INTEGRATION, ve
 
 ## What was tested
 
-For this version, `node reference_checks.mjs` was run from the package root after the documents were restructured. This is not an independent review. The result was POLICY_MODEL PASS, 82 assertions, no network and no credentials. This proves only that the pure reference function gives the expected answers on its synthetic cases (including the 36 XFI cases M24-M55 and the five R10 and R11 cases M56-M60). It does not prove that any deployed control works.
+For version 1.1.0, `node reference_checks.mjs` was run from the package root after the documents were restructured. This is not an independent review. The result was POLICY_MODEL PASS, 82 assertions, no network and no credentials. This proves only that the pure reference function gives the expected answers on its synthetic cases (including the 36 XFI cases M24-M55 and the five R10 and R11 cases M56-M60). It does not prove that any deployed control works.
 
-The release checks of the previous release, which did not cover this version, are kept below under "Release checks for 1.0.0, 13 December 2026".
+The release checks of the previous release, which did not cover version 1.1.0 or 1.1.1, are kept below under "Release checks for 1.0.0, 13 December 2026".
 
 ## What was not tested
 
 AGENT_ACCEPTANCE and LIVE_INTEGRATION: all A01-A36 NOT RUN at authoring; design scenarios only. Run relevant negatives for every enabled route including actual control boundary, hidden triggers and independent stop/recovery, not just one positive demo.
 
-`node reference_checks.mjs --package` for this version: NOT RUN. The manifest is rebuilt by the maintainer after review. No real agent, real system or real person has taken part in any check. No independent review of this version and no qualified expert check of the content has happened: NOT RUN.
+`node reference_checks.mjs --package` for version 1.1.0: NOT RUN. The manifest is rebuilt by the maintainer after review. No real agent, real system or real person has taken part in any check. No independent review of this version and no qualified expert check of the content has happened: NOT RUN.
 
 ## Assurance map
 
@@ -90,3 +90,15 @@ These checks were run on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the 
 The final release commit is checked again. Those results are on pull request 110 in the source repository.
 
 These checks do not replace an independent review or a qualified expert. The lines above that ask for one still stand.
+
+## Checks for 1.1.1, 15 December 2026
+
+Run in a working copy, on the 1.1.1 change only: the `model` line moved out of the front matter of every role file into a `Model:` line in its body, with the version, notice, change log, checksum list and pins. This is not an independent review. It does not repeat the comparison of the 1.0.0 text with version 1.1.0, which is recorded above for 1.1.0.
+
+- The template check (`scripts/check_playbook_templates.py`, against the agent templates at version 4): no problem reported for this playbook. It reads structure only.
+- `tests/test_model_choice.py`: no role file has a `model` key in its front matter, and each role file has exactly one `Model:` line in its body, as the agent templates fix it. The model-choice paragraph in the Lead's file is unchanged.
+- `node reference_checks.mjs` and `node reference_checks.mjs --package` from the package folder (Node, no network): passed, as for 1.1.0. The rules and the policy model are unchanged by 1.1.1.
+- `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
+- The release build as a dry run, and the repository's full unit test suite: passed.
+
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

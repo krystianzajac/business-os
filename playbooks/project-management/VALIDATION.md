@@ -86,3 +86,15 @@ Synthetic policy model only; live boundaries, holds, contact slots and reservati
 | Scenario 31 | Tested S31 (PM blocks and records; Quality/Ops contain) | reference_checks.js |
 | Scenario 32 | Tested S32 (PM no premature closure; CX/Finance own remedy) | reference_checks.js |
 | Scenario 33 | Tested S33 (PM primary) | reference_checks.js |
+
+## Checks for 1.1.1, 15 December 2026
+
+Run in a working copy, on the 1.1.1 change only: the `model` line moved out of the front matter of every role file into a `Model:` line in its body, with the version, notice, change log, checksum list and pins. This is not an independent review. It does not repeat the comparison of the 1.0.0 text with version 1.1.0, which is recorded above for 1.1.0.
+
+- The template check (`scripts/check_playbook_templates.py`, against the agent templates at version 4): no problem reported for this playbook. It reads structure only.
+- `tests/test_model_choice.py`: no role file has a `model` key in its front matter, and each role file has exactly one `Model:` line in its body, as the agent templates fix it. The model-choice paragraph in the Lead's file is unchanged.
+- `node reference_checks.js` from the package folder (Node, no network): passed, as for 1.1.0. The rules and the policy model are unchanged by 1.1.1.
+- `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
+- The release build as a dry run, and the repository's full unit test suite: passed.
+
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

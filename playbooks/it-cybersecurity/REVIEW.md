@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-No independent review of this version has been done. No qualified expert has checked the content. The content, disclosure and licensing of the 1.0.0 text were reviewed while it was being prepared, on the release commit named in [VALIDATION.md](VALIDATION.md); changes to some wording were asked for and made. That was a tool-based review, not a check by a qualified person. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with this version sentence by sentence, and nothing was lost outright. The findings and what was done about each are in the table below. The review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+No independent review of this version has been done. No qualified expert has checked the content. The content, disclosure and licensing of the 1.0.0 text were reviewed while it was being prepared, on the release commit named in [VALIDATION.md](VALIDATION.md); changes to some wording were asked for and made. That was a tool-based review, not a check by a qualified person. This version changes the structure of the documents and not their rules. The 1.0.0 text was compared with version 1.1.0 sentence by sentence, and nothing was lost outright. The findings and what was done about each are in the table below. The review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
 
 ## Findings
 

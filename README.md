@@ -2,7 +2,7 @@
 
 The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, across the whole business and not only in code, with people approving only what matters. This is a design goal, not yet a measured result.
 
-Unattended work is only safe if something checks it. That is why this project has independent review, evidence rules, guards and watchdogs. They are optional when a person supervises the agent.
+Unattended work is only safe if something checks it. That is why every playbook keeps independent review and evidence before anything counts as done, whether or not a person is watching. The tools for running without a person, such as watchdogs, restart and reboot rules and standing agent teams, are optional when someone supervises the agents.
 
 Nothing here is certified. The Coding playbook is about a year of the author's own practice. The GTM playbook and the department playbooks have not been tested in a real company.
 

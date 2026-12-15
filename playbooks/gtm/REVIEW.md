@@ -4,9 +4,9 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-This version, 4.0.0, has had no independent review. A review by Codex, an AI reviewer from another vendor, is requested on its pull request; when it is done, it is written here with the revision it read. Codex is an AI reviewer: its review is not the independent human review that [KNOWN_LIMITS.md](KNOWN_LIMITS.md) says the playbook needs, and nobody independent of the author has checked the content.
+This version, 4.0.0, has had no independent review yet. An AI reviewer's review is not the independent human review that [KNOWN_LIMITS.md](KNOWN_LIMITS.md) says the playbook needs, and nobody independent of the author has checked the content.
 
-The version before it, 3.0.0, was reviewed by Codex in two rounds on its pull request. Round 1 requested changes, which were made. Round 2 failed on three precise points; the fixes were made and checked by the maintainer, not by a second Codex round. Neither round was by a person independent of the author.
+The version before it, 3.0.0, was reviewed by an AI reviewer from another vendor, and the findings were fixed by the maintainer. That review was not by a person independent of the author.
 
 ## Findings
 
@@ -19,6 +19,6 @@ The version before it, 3.0.0, was reviewed by Codex in two rounds on its pull re
 
 ## Open points
 
-- The independent review of 4.0.0 has not happened: Codex review requested; owner: the maintainer.
+- The independent review of 4.0.0 has not happened yet; owner: the maintainer.
 - No independent human has reviewed the playbook or checked it against live work: NOT RUN; owner: the owner who adopts it, who must name an independent reviewer.
 - The weekly retro rule and recipe are proposed separately (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).

@@ -1,12 +1,13 @@
 ---
 name: cx-lead
 description: CX Lead; owns the CX portfolio, triage, escalation, aged cases, handoffs and the single decision queue. Not universal approver, normally not implementer, never executor of reserved actions.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # CX Lead
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

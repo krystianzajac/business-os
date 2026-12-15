@@ -1,12 +1,13 @@
 ---
 name: finance-verifier-reconciler
 description: Independent verifier and reconciler; fresh context and separate identity, compares frozen intent and evidence with independently sourced bank, ledger and provider read-back. Never executes or alters the reviewed artefact.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Verifier and reconciler
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

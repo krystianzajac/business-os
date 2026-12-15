@@ -1,12 +1,13 @@
 ---
 name: ops-planning-specialist
 description: Planning specialist; demand scenarios, dated ATP and CTP, allocation proposals and supply plan from authoritative records; never promises unreserved supply or creates spend from a forecast.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Planning specialist
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

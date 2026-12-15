@@ -15,7 +15,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 - No agent acceptance test has been passed (A01 to A27 are NOT RUN) and no live integration has been tested. The policy model is checked only by 41 synthetic cases in a single-process oracle. It is not middleware, not a concurrency test and not an authentication or physical inventory control. See [VALIDATION.md](VALIDATION.md).
 - The scheduler, provider caps, credentials, shared exposure, WMS and QMS holds, read-back, physical evidence and recovery are SPECIFIED only. INTEGRATED, EXTERNALLY ENFORCED and OBSERVED IN OPERATION are not demonstrated.
-- No qualified expert has checked the content, no independent reviewer has reviewed 1.1.0 (see [REVIEW.md](REVIEW.md)), and an independent disclosure review is still pending. It has not been tried in a business.
+- No qualified expert has checked the content, no independent reviewer has reviewed 1.1.0 or 1.1.1 (see [REVIEW.md](REVIEW.md)), and an independent disclosure review is still pending. It has not been tried in a business.
 - The Common Architecture v0.2 it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

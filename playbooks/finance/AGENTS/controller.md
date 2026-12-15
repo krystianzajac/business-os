@@ -1,12 +1,13 @@
 ---
 name: finance-controller
 description: Controller; owns chart of accounts mapping, accounting policy application, close, period-lock evidence and reconciliation oversight. Cannot reconcile own postings or payments.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # Controller
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

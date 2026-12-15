@@ -178,10 +178,22 @@ class Templates(unittest.TestCase):
             with self.subTest(name):
                 self.setUp()
                 text = (self.book / name).read_text(encoding="utf-8")
-                line = re.search(r"(?m)^model: .*$", text)[0]
-                self.assertNotIn("inherit", line)
-                (self.book / name).write_text(text.replace(line, "model: inherit"), encoding="utf-8")
+                self.assertNotRegex(text.split("\n---\n", 1)[0], r"(?m)^model:")  # the template has no model key
+                (self.book / name).write_text(text.replace("\ntools:", "\nmodel: inherit\ntools:", 1), encoding="utf-8")
                 self.fails(f"{name}: has 'model: inherit'")
+
+    def test_an_agent_cannot_carry_a_model_sentence_in_its_header(self):
+        for name in ("AGENTS/lead.md", "AGENTS/devils-advocate.md"):
+            with self.subTest(name):
+                self.setUp()
+                text = (self.book / name).read_text(encoding="utf-8")
+                line = "model: the lead names the model when it starts this agent"
+                (self.book / name).write_text(text.replace("\ntools:", f"\n{line}\ntools:", 1), encoding="utf-8")
+                self.fails(f"{name}:")
+
+    def test_an_agent_without_its_model_line_fails(self):
+        self.edit("AGENTS/lead.md", "Model: the lead names the model when it starts this agent.\n", "")
+        self.fails("AGENTS/lead.md:")
 
     def test_long_stray_text_is_rejected_in_under_a_second(self):
         """A long run of lines that match nothing must not make the match slow."""
@@ -217,7 +229,7 @@ class Templates(unittest.TestCase):
         self.setUp()
         self.add(name, "\n## Limits\n\nOnly spending.\n")
         self.add("AGENTS/spend-advocate.md", "# Spend advocate\n")
-        self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v3'")
+        self.fails(f"{name}: adds the section '## Limits'", "AGENTS/spend-advocate.md: needs exactly one line 'Template: AGENTS/devils-advocate v4'")
         self.setUp()
         self.edit("MASTER_PLAYBOOK.md", "| Challenges anything the team does, where", "| Challenges spending, where")
         self.fails("MASTER_PLAYBOOK.md: '## Roles' needs, in this order,")

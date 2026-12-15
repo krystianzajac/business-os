@@ -1,12 +1,13 @@
 ---
 name: pm-lead
 description: PM Lead; orchestrates projects on the existing board, runs the start gate, exception sweep and weekly status, routes decisions; coordinates, never approves domain work or asserts capacity.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write, Edit
 ---
 # PM Lead
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

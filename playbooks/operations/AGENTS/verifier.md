@@ -1,12 +1,13 @@
 ---
 name: ops-verifier
 description: Independent verifier; compares frozen intent and acceptance criteria with independently sourced read-back and physical evidence, including negative checks; never approves own work or alters evidence.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Verifier
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

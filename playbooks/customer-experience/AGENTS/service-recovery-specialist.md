@@ -1,12 +1,13 @@
 ---
 name: cx-service-recovery-specialist
 description: Service recovery specialist; complaints, remedy proposals, warranty eligibility and customer continuity. Proposes remedies as one frozen intent; never grants them, holds no payment or stock custody, makes no liability determination.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Service recovery specialist
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

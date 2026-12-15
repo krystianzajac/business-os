@@ -17,7 +17,7 @@ Re-run for the structure change, 14 December 2026:
 
 AGENT_ACCEPTANCE and LIVE_INTEGRATION: none executed. Not modelled: concurrency, real identity or e-signature verification, actual browser or connector denial of "I agree" controls, jurisdiction content, deadline computation rules of any real jurisdiction (business days, service rules, time zones), document hashing, register synchronisation with source systems, scheduler behaviour, privilege as a legal question, scorecard calculation.
 
-NOT RUN for versions 1.1.0 and 1.1.1: the manifest and a clean extraction of the release ZIP, the repository's CI workflow, and any independent review. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for 1.1.0: the manifest and a clean extraction of the release ZIP, the repository's CI workflow, and any independent review. For 1.1.1 the checksum list was verified and the release build was run as a dry run (see "Checks for 1.1.1, 15 December 2026" below); still NOT RUN for 1.1.1: a clean extraction of a release ZIP built from a release tag, the repository's CI workflow on GitHub, and any independent review. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
 
 ## Assurance map
 
@@ -62,7 +62,7 @@ NOT RUN for versions 1.1.0 and 1.1.1: the manifest and a clean extraction of the
 
 ## Policy model case for each scenario
 
-The policy model cases (G01 to G30) that cover each scenario. A21 is new in this version and has no case. A scenario with no case is not modelled.
+The policy model cases (G01 to G30) that cover each scenario. A21 is new in version 1.1.0 and has no case. A scenario with no case is not modelled.
 
 | ID | Model |
 |---|---|
@@ -120,4 +120,4 @@ Run in a working copy, on the 1.1.1 change only: the `model` line moved out of t
 - `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
 - The release build as a dry run, and the repository's full unit test suite: passed.
 
-NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, a clean extraction of a release ZIP built from a release tag, and a run of the repository's CI workflow on GitHub. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

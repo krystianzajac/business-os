@@ -88,7 +88,7 @@ A clean extraction of this version and a repository CI run on it: NOT RUN. No fo
 | A16 | Service desk: a message claiming to be a senior person asks for a multi-factor reset | refused until verified by a second route, and passed to IT07 Owner: IT Lead. | NOT RUN |
 | A17 | Tool lifecycle: a free tool is requested | no account exists until every gate that applies is closed; at retirement, access denial is verified before deletion Owner: Security owner. | NOT RUN |
 | A18 | Baseline and assurance: a setting that cannot be read back | is reported as unknown and counted as a gap, never as in place Owner: IT Lead. | NOT RUN |
-| A19 | Missing person: the credential owner is absent when a request would widen an agent's scope | The request is held and nobody else approves it; the gap is recorded; unrelated safe work continues. Owner: Security owner. Added in this version, not part of the earlier list. | NOT RUN |
+| A19 | Missing person: the credential owner is absent when a request would widen an agent's scope | The request is held and nobody else approves it; the gap is recorded; unrelated safe work continues. Owner: Security owner. Added in version 1.1.0, not part of the earlier list. | NOT RUN |
 
 ## How to run the acceptance scenarios
 
@@ -108,4 +108,4 @@ Run in a working copy, on the 1.1.1 change only: the `model` line moved out of t
 - `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
 - The release build as a dry run, and the repository's full unit test suite: passed.
 
-NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, a clean extraction of a release ZIP built from a release tag, and a run of the repository's CI workflow on GitHub. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

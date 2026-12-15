@@ -18,7 +18,7 @@ The release checks of the previous release, which did not cover version 1.1.0 or
 
 AGENT_ACCEPTANCE and LIVE_INTEGRATION: all A01-A36 NOT RUN at authoring; design scenarios only. Run relevant negatives for every enabled route including actual control boundary, hidden triggers and independent stop/recovery, not just one positive demo.
 
-`node reference_checks.mjs --package` for version 1.1.0: NOT RUN. The manifest is rebuilt by the maintainer after review. No real agent, real system or real person has taken part in any check. No independent review of this version and no qualified expert check of the content has happened: NOT RUN.
+`node reference_checks.mjs --package` for version 1.1.0: NOT RUN when that version was written; it was run on the 1.1.1 package folder, see "Checks for 1.1.1, 15 December 2026" below. No real agent, real system or real person has taken part in any check. No independent review of this version and no qualified expert check of the content has happened: NOT RUN.
 
 ## Assurance map
 
@@ -97,8 +97,8 @@ Run in a working copy, on the 1.1.1 change only: the `model` line moved out of t
 
 - The template check (`scripts/check_playbook_templates.py`, against the agent templates at version 4): no problem reported for this playbook. It reads structure only.
 - `tests/test_model_choice.py`: no role file has a `model` key in its front matter, and each role file has exactly one `Model:` line in its body, as the agent templates fix it. The model-choice paragraph in the Lead's file is unchanged.
-- `node reference_checks.mjs` and `node reference_checks.mjs --package` from the package folder (Node, no network): passed, as for 1.1.0. The rules and the policy model are unchanged by 1.1.1.
+- `node reference_checks.mjs` and `node reference_checks.mjs --package` from the package folder (Node, no network), both run on the 1.1.1 revision with its rebuilt checksum list: passed. The first also passed on 1.1.0 (82 assertions, recorded above); the second was not run on 1.1.0, so 1.1.1 is its first run. The rules and the policy model are unchanged by 1.1.1.
 - `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
 - The release build as a dry run, and the repository's full unit test suite: passed.
 
-NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, a clean extraction of a release ZIP built from a release tag, and a run of the repository's CI workflow on GitHub. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

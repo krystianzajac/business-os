@@ -97,4 +97,4 @@ Run in a working copy, on the 1.1.1 change only: the `model` line moved out of t
 - `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
 - The release build as a dry run, and the repository's full unit test suite: passed.
 
-NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, a clean extraction of a release ZIP built from a release tag, and a run of the repository's CI workflow on GitHub. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

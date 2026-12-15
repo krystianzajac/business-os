@@ -107,7 +107,7 @@ No real agent, real system, real person, physical inspection or production syste
 | Control | Level | Owner | Evidence and gap |
 |---|---|---|---|
 | Policy model: hold and release gate, the XFI-02 boundary predicate, containment classifier | TESTED LOCALLY | Package | 58 synthetic cases pass. The predicate assumes trusted booleans and identities. All live control requirements remain SPECIFIED |
-| Package manifest and extraction | TESTED LOCALLY | Central maintainer | Clean extraction and package check passed for the previous release. The checksum list of this version is rebuilt separately |
+| Package manifest and extraction | TESTED LOCALLY | Central maintainer | Clean extraction and package check passed for the previous release. The checksum list of each later version is rebuilt separately |
 | Routes R01 to R10 and the forms | SPECIFIED | Quality owner | Written only. No form has been used in a business |
 | Hold store protection and the hold recheck at the last reversible step | SPECIFIED | IT and Ops | The predicate is tested locally. Real stores, gates and the dispatch race are untested (A09, A22) |
 | Qualified decision rights and the protected escalation path | SPECIFIED | Accountable Quality human | Written only. Coverage and acknowledgement are untested (A07) |
@@ -168,4 +168,4 @@ Run in a working copy, on the 1.1.1 change only: the `model` line moved out of t
 - `scripts/validate.py` and `scripts/check_versions.py`: no problem reported for this playbook, with the rebuilt checksum list and pins.
 - The release build as a dry run, and the repository's full unit test suite: passed.
 
-NOT RUN for 1.1.1: an independent review, a check by a qualified expert, and a clean extraction of the release ZIP built from a release tag. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.
+NOT RUN for 1.1.1: an independent review, a check by a qualified expert, a clean extraction of a release ZIP built from a release tag, and a run of the repository's CI workflow on GitHub. The conditions on the first page of [START_HERE.md](START_HERE.md) are still not met.

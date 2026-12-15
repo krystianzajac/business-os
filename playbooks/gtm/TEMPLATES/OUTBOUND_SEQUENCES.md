@@ -67,6 +67,8 @@ This section is a control design, not legal advice. The deployment's jurisdictio
 | Suppression (checked at queueing and at send) | | | |
 | Existing relationship (active customer, open deal, open support case: exclude) | | | |
 
+**No exact words, criterion not met.** A prospect meets a criterion only with the source's own words, its address and the date it was read. A register entry counts as words. A summary, a score from a tool or "probably" does not, and unknown never helps a prospect to qualify. The check `prospects` in [ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md) compares each quotation with the saved text. The check cannot tell whether the sentence says the opposite, for example with a "not": a person reads each sentence before a prospect counts as met.
+
 ### 3. Data and personalisation rules
 
 | Allowed source | Allowed fields | Not allowed |
@@ -88,27 +90,36 @@ Each message: who we are (real sender, real company), why we are writing to this
 
 ### 5. Volume, frequency and stop rules
 
-| Control | Limit |
-|---|---|
-| New prospects per day | |
-| Total maximum in this manifest | |
-| Touches per prospect in total | |
-| Minimum gap between touches | |
-| Bounce rate stop threshold | |
-| Complaint stop threshold | |
-| Opt-out handling time | |
-| Domain health checks | |
+**Before the first send, test the sending domain.** Send one real message to a mailbox you control at each large provider your prospects use. In the received message, all three sender checks pass (SPF, DKIM and DMARC), the visible sender's domain matches, the opt-out works and a reply reaches a person. Asking for all three checks is our choice; the providers ask small senders for less. Test again after any change to the domain, the sending tool or the sender.
+
+Each suggested number is only a start. The owner confirms or changes it, and without that nothing is sent.
+
+| Control | Limit | Suggested start | Where the number comes from |
+|---|---|---|---|
+| New prospects per day | | 20 | Our starting point, not measured |
+| Messages in this batch | | 200 | Our starting point, not measured |
+| Touches per prospect in total | | 3 | Our starting point, not measured |
+| Days between touches | | 5 or more | Our starting point, not measured |
+| Bounce stop | | 3% of a mailbox's sends in a day | Our starting point, not measured. The large providers give no number |
+| Spam report stop | | 0.1%, and never 0.3% or more | [Google](https://support.google.com/a/answer/81126): stay below 0.10% and never reach 0.30%. [Yahoo](https://senders.yahooinc.com/best-practices/): below 0.3%. Read on 13 December 2026 |
+| Complaint stop | | The first one | Our starting point, not measured |
+| Opt-out handling time | | Same day | Our choice. [Google](https://support.google.com/a/answer/14229414) asks for 48 hours and Yahoo for 2 days |
+| One company | One sender and one sequence at a time | Fixed | A company that hears from two of your people at once sees a machine |
 
 ### 6. Reply handling
 
-| Reply type | Action | Owner | Time limit |
+Any reply first stops every automated message to that person. The agent may do what the second column says and draft an answer; a person sends it. Unsure between two types: take the more serious one. Times are our starting point, not measured.
+
+| Reply type | What the agent does alone | Who answers (name) | Suggested time |
 |---|---|---|---|
-| Interested | | | |
-| Not now | | | |
-| Opt-out or "remove me" | | | |
-| Wrong person | | | |
-| Complaint | | | |
-| Data rights request | | | |
+| Interested | Stops, drafts | | Same working day |
+| Not now | Stops, notes the date they gave | | 2 working days |
+| Opt-out or "remove me" | Stops, suppresses on every channel | Nobody, unless they ask | Same day |
+| Wrong person | Stops; adds nobody new | | 2 working days |
+| Complaint | Stops, pauses that mailbox | | Same day |
+| Data rights request | Stops, hands it over unanswered | | Same day |
+
+Automated replies, bounces and restarts follow the recipe [cold-email-send-watch-and-resume](../../../recipes/cold-email-send-watch-and-resume/RECIPE.md). Use any drafting tool you like: these limits and approvals apply to whatever it writes. Run `outbound_send` in [ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md) before each batch.
 
 ### 7. Measures
 
@@ -201,7 +212,7 @@ No phone step in the pilot: preference-register screening process not yet tested
 | Total in manifest | 200 companies, 600 emails maximum |
 | Touches per prospect | 3, minimum 5 days apart |
 | Bounce stop | Pause at 3% in any day |
-| Complaint stop | Pause on the second complaint in the pilot |
+| Complaint stop | Pause on the first complaint |
 | Opt-out | Applied centrally within 1 working day, across email and phone |
 | Domain | Dedicated subdomain, authentication checked before start |
 

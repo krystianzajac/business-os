@@ -27,10 +27,16 @@ class Methods(unittest.TestCase):
     def test_no_page_points_to_a_record_that_readers_cannot_open(self):
         for text in ("ADR" + "-0000", "RM" + "-XX-0000", "K" + "-0000", "programme" + " evidence", "field" + " observation", "gap" + " analysis"):
             self.assertRegex(text, PRIVATE)
-        for folder in (ROOT / "playbooks/gtm", ROOT / "candidates/gtm-2.1"):
-            for page in sorted(p for p in folder.rglob("*") if p.is_file()):
-                for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
-                    self.assertNotRegex(line, PRIVATE, f"{page.relative_to(ROOT)}:{number}")
+        pages = [*sorted(p for p in (ROOT / "playbooks/gtm").rglob("*") if p.is_file()), ROOT / "docs/ecosystem/gtm-next-gaps.md"]
+        for page in pages:
+            for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertNotRegex(line, PRIVATE, f"{page.relative_to(ROOT)}:{number}")
+
+    def test_the_gap_list_is_a_work_list_and_no_candidate_package_remains(self):
+        self.assertTrue((ROOT / "docs/ecosystem/gtm-next-gaps.md").is_file())
+        self.assertFalse((ROOT / "candidates/gtm-3.1").exists())
+        self.assertNotIn("gtm-3.1", (ROOT / "packages.json").read_text(encoding="utf-8"))
+        self.assertNotIn("gtm-3.1", (ROOT / "templates/playbook/not-refreshed.json").read_text(encoding="utf-8"))
 
     def sections(self):
         for page in PAGES:

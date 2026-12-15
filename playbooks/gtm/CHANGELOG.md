@@ -1,5 +1,35 @@
 # Changelog
 
+## v3.0.0 | 14 December 2026
+### If you are on 2.0.0
+Several routes now have more checks before they act, so a team on 2.0.0 that changes nothing no longer meets them for the routes it uses. You may stay on 2.0.0 until you are ready. When you move, take the whole version, not single pages.
+
+**What every team must now do, for the routes it uses**
+
+- **Outbound** (TEMPLATES/OUTBOUND_SEQUENCES.md, ROUTES/outbound.md): test the sending domain with a real message before the first send; the owner confirms every limit in the table before anything is sent; name a person for each reply type; one sender and one sequence per company; a prospect meets a criterion only with the source's exact words, and for each criterion marked met you keep the whole source sentence in the new required `sentence` field. Run `outbound_send` and `prospects` before `outbound_test`.
+- **Email and newsletters** (ROUTES/newsletter-lifecycle.md): compare each marketing send with the sign-up promise, and hold promotional sends while the promise is unknown; test merged fields; check display; change one element in a split test. The owner sets a period of inactivity; until then only report the number, and after it pause marketing to anyone with no click, reply, order or visit, as far as tracking is permitted.
+- **Paid campaigns** (ROUTES/paid-campaign.md, OPERATIONS/MEASUREMENT.md): without a recorded approval an agent only reads an ad account, and a new campaign starts paused (`money_screen`); no paid launch without the owner's cost ceiling and freeze limit; run `ad_brake` before any increase and every week; one result per campaign each week (`paid_weekly`); give each search group one intent and one theme; swap only approved ad variants, and when none is left, pause and ask, never write a new one.
+- **Tracking** (OPERATIONS/MEASUREMENT.md): an event that fired is not a result. It counts only when it arrived and matches a real record. Run `tracking`.
+- **Published pages** (ROUTES/website-search.md, ROUTES/organic-social.md): look at the public address signed out, as a later step, and run `published`. Say no to every extra the publish screen offers (email to subscribers, sharing elsewhere): each needs its own approval.
+- **Sales** (TEMPLATES/SALES_PLAYBOOK.md): once a week, run the deal watch with limits the owner has confirmed (`deal_watch`).
+- **Content** (TEMPLATES/CONTENT_CALENDAR.md): every item has a promotion plan, or "none" with a reason, and a status "to refresh" is added.
+- **Customer journey** (TEMPLATES/CUSTOMER_JOURNEY_MAP.md): every stage after purchase gives the steps to a fix (return, refund, complaint or a person), counted in a test, and the map says which customers checked the draft, or "none yet".
+- **Weekly checks** take the system's own count of deals, campaigns and events, and each row needs its own identifier. An empty, short or repeated list is refused.
+- **Autonomy** (OPERATIONS/AUTHORITY.md): freedom goes down by itself when too many checked cases needed a person's correction.
+
+**Only if you use that part**
+
+- **Strategy session:** TEMPLATES/GTM_STRATEGY_QUESTIONS.md and TEMPLATES/GTM_PLAN_ONE_PAGE.md, and the skill `gtm-strategy-session` that opens them. Nothing in them approves a spend, claim, price or message.
+- **Paid search plan:** section 12a of TEMPLATES/CAMPAIGN_BRIEF.md.
+- **Recipes** (drafts): ask-for-public-reviews and book-a-meeting, both new in the list. book-a-meeting is linked from the meetings route and the discovery and demo template.
+
+### What changed
+Adds working limits for outbound, deals, paid accounts and tracking, each number labelled with its source or "our starting point, not measured"; an advertising brake; money screens; a check of published pages; checks for email, paid search, content and the customer journey; and a guided strategy session ending in a one-page plan. The new checks are in VALIDATION/check_preflight.py, listed in OPERATIONS/ROUTE_ADDITIONS.md.
+
+Two shared recipes are new in the list: ask-for-public-reviews and book-a-meeting, both drafts that nobody has checked. choose-and-prove-first-workflow is new in the repository, and this playbook does not list it.
+
+No role, risk tier or common contract pin changed. The methods have not been used on live work, and v3.0.0 has not been field-tested.
+
 ## v2.0.0 | 13 December 2026
 ### If you are on 1.3.0
 The first number goes up because a team that changes nothing no longer meets the rules. You may stay on 1.3.0 until you are ready. When you move, take the whole version, not single pages.

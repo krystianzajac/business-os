@@ -1,0 +1,43 @@
+{
+  "self_check": {
+    "owner": [null, null, null, null, null, null, null, null, null, null, null, null],
+    "doer": [null, null, null, null, null, null, null, null, null, null, null, null]
+  },
+  "workflow": {
+    "name": "",
+    "class": "",
+    "never_list_checked_by": "",
+    "often": false,
+    "written_rules": false,
+    "measurable": false,
+    "easy_to_undo": false
+  },
+  "starting_number": {
+    "what": "",
+    "count": 0,
+    "out_of": 1,
+    "when": "",
+    "source": "",
+    "better": ""
+  },
+  "tasks": [
+    {
+      "task": "",
+      "may_earn": "",
+      "checked_by": ""
+    }
+  ],
+  "shadow": {
+    "success": [],
+    "success_fixed": "",
+    "starts": "",
+    "running_now": 1,
+    "most_at_once": 1,
+    "old_way_retired_by": "",
+    "smallest_round": 1,
+    "highest_rate_percent": 0
+  },
+  "rounds": [],
+  "number_now": {},
+  "serious_errors_open": 0
+}

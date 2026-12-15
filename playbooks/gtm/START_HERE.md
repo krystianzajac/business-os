@@ -1,6 +1,6 @@
-# Universal GTM Playbook v2.0.0
+# Universal GTM Playbook v3.0.0
 
-GTM playbook v2.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v3.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 13 December 2026 | Sales and marketing methods release | Adoption-ready design, not operational authorisation
 
@@ -32,7 +32,9 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 
 | Recipe | Use it when | Version and status | In the ZIP | Draft? |
 |---|---|---|---|---|
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | An agent creates, moves or sends a calendar invite | v0.1.0-rc.1, candidate | `recipes/book-a-meeting/RECIPE.md` | Draft, not checked |
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft, not checked |
+| [ask-for-public-reviews](../../recipes/ask-for-public-reviews/RECIPE.md) | You want public reviews from your customers | v0.1.0-rc.1, candidate | `recipes/ask-for-public-reviews/RECIPE.md` | Draft, not checked |
 | [choose-follow-up-route](../../recipes/choose-follow-up-route/RECIPE.md) | You draft follow-ups to people you have been in touch with | v0.1.0-rc.1, candidate | `recipes/choose-follow-up-route/RECIPE.md` | Draft, not checked |
 | [cold-email-send-watch-and-resume](../../recipes/cold-email-send-watch-and-resume/RECIPE.md) | You send cold business email and handle what comes back | v0.1.0-rc.1, candidate | `recipes/cold-email-send-watch-and-resume/RECIPE.md` | Draft, not checked |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft, not checked |
@@ -47,7 +49,7 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 
 The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification` and `label-financial-figures` (named by a recipe above) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, OPERATIONS/REVIEW_AND_APPROVALS.md is the rule, also where a recipe names another way.
 
-**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v2.0.0).
+**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v3.0.0).
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
 
@@ -63,7 +65,7 @@ The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verificati
 - ROUTES/: route library, end-to-end work and completion tests.
 - SECURITY/: data, security, claims and jurisdiction controls.
 - CONFIG/: private deployment template; TEMPLATES/: reusable operational records and 17 practitioner templates (start at TEMPLATES/README.md).
-- VALIDATION/: 74 deployment acceptance scenarios and two illustrative offline reference test suites, and three checks to run on live work (check_handoff.py, check_board.py, check_preflight.py).
+- VALIDATION/: 76 deployment acceptance scenarios and two illustrative offline reference test suites, and three checks to run on live work (check_handoff.py, check_board.py, check_preflight.py).
 - CHANGELOG.md: versions.
 
 Precedence: applicable law and platform requirements, enforced organisational security controls, core rules, authenticated approved business policy within core rules, master, route/role, task, lessons. A lesson cannot grant permission. If inconsistent, stop affected action, ask Lead to resolve; continue safe work. No human approval authorises an illegal or prohibited action.

@@ -50,10 +50,10 @@ Do not use it:
 
 ### 2. Calendar
 
-| ID | Publish date | Channel | Format | Title or working title | Persona | Journey stage | Pain or question it answers | Claim IDs | Owner (drafts) | Approver | Risk tier | Status | Measure |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ID | Publish date | Channel | Format | Title or working title | Persona | Journey stage | Pain or question it answers | Claim IDs | Owner (drafts) | Approver | Risk tier | Status | Measure | Promotion (email, social, partner) | Who may share it, with permission |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-Status values: idea, briefed, drafting, in review, approved (with reference), scheduled, published (with evidence), retired.
+Status values: idea, briefed, drafting, in review, approved (with reference), scheduled, published (with evidence), to refresh, retired.
 
 ### 3. Content mix
 
@@ -67,7 +67,7 @@ Status values: idea, briefed, drafting, in review, approved (with reference), sc
 
 ### 4. Repurposing plan
 
-One core piece, the derivatives (short video, newsletter section, social posts), and the rule that every derivative keeps the qualifiers of the original claims.
+One core piece, the derivatives (short video, newsletter section, social posts), and the rule that every derivative keeps the qualifiers of the original claims. Refresh an older piece on the same question before you commission a new one.
 
 ### 5. Approval and frequency controls
 
@@ -103,6 +103,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Every item has persona, stage, question, owner, approver, risk tier and measure.
 - [ ] Every claim used has an ID and its status shown; any item that needs a claim not yet approved is labelled "draft: claims not yet approved".
+- [ ] Every item has a promotion plan, or "none" with a reason.
 - [ ] Frequency caps are respected across all programmes, not just this calendar.
 - [ ] Product content covers released features only.
 - [ ] Blackout dates and support capacity are reflected.

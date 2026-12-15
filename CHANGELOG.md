@@ -26,7 +26,23 @@ Adds working limits for outbound, deals, paid accounts and tracking, an advertis
 
 Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a test of v1.3.0 (one run with an invented business, not a live field test). Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-2.1`](candidates/gtm-2.1/README.md). The release link and asset hash are pinned in `releases.json`.
 
-## Department playbooks v1.0.0 (released 14 December 2026; superseded by v1.1.0 the same day)
+## Department playbooks v1.1.1 (released 15 December 2026)
+
+A fix with no change of meaning: role files no longer have a `model` line in their front matter, and the same sentence is now a line in the body. Details: the CHANGELOG.md of each playbook. The v1.1.0 and v1.0.0 releases of 14 December 2026 are listed below as earlier history. `releases.json` records each release URL and ZIP checksum.
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Customer experience playbook | 1.1.1 | [`customer-experience-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.1.1) | 47 |
+| Executive management playbook | 1.1.1 | [`executive-management-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.1.1) | 38 |
+| Finance and fundraising playbook | 1.1.1 | [`finance-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/finance-v1.1.1) | 49 |
+| IT and cybersecurity playbook | 1.1.1 | [`it-cybersecurity-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.1.1) | 40 |
+| Legal and compliance playbook | 1.1.1 | [`legal-compliance-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/legal-compliance-v1.1.1) | 38 |
+| Operations playbook | 1.1.1 | [`operations-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/operations-v1.1.1) | 50 |
+| People and culture playbook | 1.1.1 | [`people-culture-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/people-culture-v1.1.1) | 38 |
+| Project management playbook | 1.1.1 | [`project-management-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.1.1) | 38 |
+| Quality management playbook | 1.1.1 | [`quality-management-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.1) | 42 |
+
+## Department playbooks v1.0.0 (released 14 December 2026; superseded by v1.1.0 the same day, then by v1.1.1 on 15 December 2026)
 
 First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. Released with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
 

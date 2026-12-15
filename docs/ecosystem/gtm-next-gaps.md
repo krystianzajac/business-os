@@ -1,6 +1,8 @@
-# GTM v2.1.0-rc.1: what v2.0.0 still lacks
+# GTM: what v3.0.0 still lacks
 
-**A work list, not a release.** It changes nothing in the released playbook and grants no authority.
+GTM playbook work list, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+**A work list, not a release or a candidate package.** It changes nothing in the released playbook and grants no authority.
 
 **Rule for the next version.** Extend an existing route or template before adding one. Where the owner must decide, add a field with a safe default of "hold", never a policy.
 
@@ -14,13 +16,13 @@
 | Award and certification marks are not cleared again after a rebrand | BRAND_BOOK | Permission date per mark |
 | One duty per rule, with its reason and its check; text shared by role cards lives once | CORE_RULES, role cards | No duty is lost: each old one maps to a new rule |
 | A candidate template is pinned again only after someone who did not write it has read the change; otherwise the pin is labelled unreviewed | Candidate README, release notes | A new pin with neither a reviewer nor the label is refused |
-| v2.0.0 says that independent review stays mandatory for a small firm. It does not yet say how such a firm meets each of the other adoption steps | START_HERE | A two-person firm can name how it meets each step |
+| v3.0.0 says that independent review stays mandatory for a small firm. It does not yet say how such a firm meets each of the other adoption steps | START_HERE | A two-person firm can name how it meets each step |
 
 ## For the owner to decide
 
-v2.0.0 holds each of these: nothing in it happens until the owner has decided.
+v3.0.0 holds each of these: nothing in it happens until the owner has decided.
 
-| Decision | Held in v2.0.0 |
+| Decision | Held in v3.0.0 |
 |---|---|
 | Discount band, who approves above it, and what counts as fair value in return | SALES_METHODS, quotes and discounts |
 | Grounds for declining a prospect | SALES_METHODS, enquiry to agreement |

@@ -77,6 +77,7 @@ Use these stages and rename only if the business model needs it. Support runs al
 | Thoughts and emotions | Quotes or observed behaviour, marked [E] or [A] |
 | Friction and failure points | Where effort is high, expectations are missed or people leave |
 | Moment of truth | The single interaction that most decides whether they move on |
+| Way to a fix | How the customer reaches a return, a refund, a complaint or a person, and in how many steps, counted in a test |
 | Owning function | One accountable function (GTM, CX, Product, Finance); others listed as contributors |
 | Metrics | One primary measure with definition, current value, target; one counter-metric |
 | Improvement opportunities | Ranked ideas from the function's backlog, each with expected effect and status, owner only once marked do (common §10) |
@@ -103,7 +104,7 @@ Use these stages and rename only if the business model needs it. Support runs al
 2. **If prerequisites are missing.** If any of these is missing (the approved personas, ICP, interview notes or funnel data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Ask humans for what data cannot show.** Request three to five recent customer conversations per key stage (won, onboarded, churned), the current onboarding sequence, the cancellation flow, and who currently sends what to customers.
 4. **Walk the journey.** In a sandbox or test account, sign up, onboard, raise a support request and cancel. Record date, version and every message received.
-5. **Draft the map.** Fill each stage block. Mark every cell [E] or [A]. Where emotions are [A], add a research question to the backlog.
+5. **Draft the map.** Fill each stage block. Mark every cell [E] or [A]. Where emotions are [A], add a research question to the backlog. Then, with an approved script and consent route, show the draft to a few customers of this persona and record what they change.
 6. **Quantify.** Add stage conversion with denominators and date range from RevOps definitions. Flag any metric with unknown baseline as inconclusive rather than guessing.
 7. **Assign owners.** Propose one accountable function per stage and per moment of truth; flag any stage with two claimants or none.
 8. **What the agent may do alone (T0).** Analysis, drafting, walk-throughs in test accounts, non-sensitive internal record updates with no downstream effect, and backlog proposals. An update that touches sensitive data, or that can trigger a message or any other external action, takes the highest applicable tier instead (sensitive processing is T3; see [AUTHORITY.md](../OPERATIONS/AUTHORITY.md)).
@@ -121,6 +122,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] One persona and scenario per map; buying group noted.
 - [ ] All 13 stages addressed, or exclusions justified.
 - [ ] Every cell is marked [E] with a dated source or [A].
+- [ ] Every stage after purchase gives the steps to a fix, and the map says which customers checked the draft, or "none yet".
 - [ ] Every stage has exactly one accountable owning function.
 - [ ] Each stage metric has a definition, denominator, baseline and target; unknowns are labelled.
 - [ ] Each stage has a counter-metric (for example complaints, refunds, unsubscribes).
@@ -157,6 +159,8 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 | Advocate | Help a mate in the trade | Referral link, review sites | Pride in a tidy business [E: 5 interviews] | Never asked at the right time [A] | Asked right after a good week | GTM | Referrals per 100 active firms per quarter, 2.1 to 3.5 | Ask after first value milestone, with consent |
 | Churn | Cut costs or go back to paper | Cancel in settings, exit call offer | Guilt about wasted setup [E: 4 exit calls] | Cancel button hard to find [E: walk-through] | Respectful, easy cancellation | CX (process); Finance (final bill) | Monthly logo churn, all segments, 2.4% (counter: complaints about cancellation, target zero) | Two-click cancel with optional reason |
 | Win-back | Try again when ready | Email (only with marketing consent), seasonal reminder | Open if pain returns in busy season [A] | Account data deleted 30 days after cancelling; few export first [E: 5 exit calls] | Their old jobs are still there | GTM | Reactivation of lapsed firms within 6 months, 4% to 7% | Prompt export at cancel; consider 90-day retention (privacy owner to review) |
+
+**Steps to a fix** (staff walk-through, release 4.8). After purchase, a person is two steps away: help button, then chat or callback. Cancelling takes four. Customers who checked the draft: none yet; CX lead to arrange.
 
 **Contact rules applied.** CX lead is the relationship owner and owns the shared contact policy; head of growth owns marketing consent and suppression within it. Cap: no more than two marketing emails per firm per week across all senders; service emails are separate and promotion free. Any open complaint or billing dispute holds renewal offers, win-back and chasing until the relationship owner clears it (the renewal row's friction came from breaking this). Win-back email goes only to lapsed firms whose marketing consent is current; the rest receive nothing.
 

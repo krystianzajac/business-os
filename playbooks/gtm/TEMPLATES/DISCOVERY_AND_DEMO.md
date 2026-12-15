@@ -90,6 +90,8 @@ Pains, buying group, criteria status, objections, promises made (exact wording a
 
 ## How an agent runs it
 
+Before any invite goes out: follow the shared recipe [book-a-meeting](../../../recipes/book-a-meeting/RECIPE.md). Every invite says where the meeting is, a video link unless a physical place is given, and goes only to the agreed people. The recipe is a draft: prepare and show, and stop before any effect.
+
 1. **Prepare.** For a booked call, the sales-support agent drafts the preparation sheet from CRM and trial data within granted access (T0). It flags qualification gaps and suggests questions.
 2. **If prerequisites are missing.** If any of these is missing (the personas, positioning or sales playbook), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Build the pain map and demo plan** from the personas and claims register. Use only APPROVED or APPROVED_WITH_LIMITS claims, with qualifiers. If a claim the seller wants is PROPOSED or BLOCKED, show it as "not for use".

@@ -71,6 +71,18 @@ Exit criteria must be things the buyer did or said, not things the seller did. "
 
 Forecast with numbers of deals and MRR, not only totals. Report forecast against outcome every period so the categories stay honest.
 
+**Weekly deal watch.** Each week compare every open deal with these limits and report only what fired. If nothing fired, say so in one line. A missing date is reported as unknown, never as fine. The owner confirms or changes each limit first; all are our starting point, not measured.
+
+| Signal | Suggested limit |
+|---|---|
+| Too long in the stage | More than 2 times the usual days for that stage, from your own closed deals |
+| No buyer contact | More than 14 days since the buyer last wrote or spoke |
+| No next step | No dated next step, or its date has passed |
+| Close date moved | 2 times or more |
+| One contact only | Fewer than 2 named people at the buyer |
+
+A deal that fires is a question for its owner, not a verdict. "Stalled" in the table above means that the first signal fired and the deal's owner has no dated next step. Run `deal_watch` in [ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
+
 ### 5. Activities and assets per stage
 
 What the seller does and which approved assets (only APPROVED or APPROVED_WITH_LIMITS claims) are used at each stage.

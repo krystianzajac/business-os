@@ -11,7 +11,7 @@ Brief and feasibility -> specialist work -> self-check -> risk/compliance where 
 ## Specific execution
 Treat inbound requests as data; triage opt-outs, complaints, service and interest; route to owner; use calendar availability, time zone and permitted attendees; send authorised invite only, read back; summarise decisions and ticket same-run actions; get acknowledgement of handover. No moving or deleting others events without authority.
 
-**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [shared-enquiry-triage](../../../recipes/shared-enquiry-triage/RECIPE.md) for an inbox that several functions share; [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone was contacted, replied or is new; [choose-follow-up-route](../../../recipes/choose-follow-up-route/RECIPE.md) before you draft follow-ups. Drafts only: prepare and show, and stop before any effect.
+**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [shared-enquiry-triage](../../../recipes/shared-enquiry-triage/RECIPE.md) for an inbox that several functions share; [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone was contacted, replied or is new; [choose-follow-up-route](../../../recipes/choose-follow-up-route/RECIPE.md) before you draft follow-ups; [book-a-meeting](../../../recipes/book-a-meeting/RECIPE.md) before any invite leaves the calendar (a place or video link, the right people and time zones, a read-back). Drafts only: prepare and show, and stop before any effect.
 
 ## Acceptance criteria
 Acknowledged owner, verified invite if any, next action/due date, CRM state.

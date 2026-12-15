@@ -1,8 +1,8 @@
 # Notice
 
-GTM playbook v2.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v3.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `playbooks/gtm`. Release: tag gtm-v2.0.0; the exact commit is in SOURCE.txt in the release ZIP.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/gtm`. Release: tag gtm-v3.0.0; the exact commit is in SOURCE.txt in the release ZIP.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 

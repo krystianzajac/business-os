@@ -49,12 +49,12 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine department playbooks v1.1.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate, listed below. Earlier: Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 on 14 December 2026.
+Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine department playbooks v1.1.0 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and no candidate at present. Earlier: Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 on 14 December 2026.
 
 | Function | Status | Start here |
 |---|---|---|
 | Coding (software delivery) | [Released 14 December 2026, v7.0.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v7.0.0); v8.0.0 release prepared, not yet published; v6.12.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) | [playbooks/coding](playbooks/coding/START_HERE.md) |
-| Go-to-market (GTM) | [Released 14 December 2026, v2.0.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v2.0.0), adds sales and marketing methods; v1.3.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
+| Go-to-market (GTM) | v3.0.0 (adds working limits and a guided strategy session) prepared, not yet published; [released 14 December 2026, v2.0.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v2.0.0), adds sales and marketing methods; v1.3.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | [playbooks/gtm](playbooks/gtm/START_HERE.md) |
 | Customer experience: durable customer outcomes, not fast ticket closure | [Released 14 December 2026, v1.1.0](https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.1.0) | [playbooks/customer-experience](playbooks/customer-experience/START_HERE.md) |
 | Executive management: one strategy, one portfolio and one decision queue, with no override of other functions | [Released 14 December 2026, v1.1.0](https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.1.0) | [playbooks/executive-management](playbooks/executive-management/START_HERE.md) |
 | Finance and fundraising: a trustworthy financial picture, without a self-authorising treasury | [Released 14 December 2026, v1.1.0](https://github.com/krystianzajac/business-os/releases/tag/finance-v1.1.0) | [playbooks/finance](playbooks/finance/START_HERE.md) |
@@ -68,13 +68,9 @@ Eleven playbooks released 14 December 2026: Coding v7.0.0, GTM v2.0.0 and nine d
 
 The nine department playbooks v1.1.0 are text: not certified, and no grant of authority. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content. Each first page lists, under "Not met at 1.1.0", the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
 
-### Candidate
+### Candidates
 
-Published for review in [candidates/](candidates/README.md): **not released and not certified**, and no grant of authority. The GTM v2.1.0-rc.1 candidate is a gap list, with no policy model and no manifest.
-
-| Function | In one line | Start here |
-|---|---|---|
-| GTM v2.1.0-rc.1 | What GTM v2.0.0 left out: the gap list and open owner decisions | [candidates/gtm-2.1](candidates/gtm-2.1/README.md) |
+None at present ([candidates/](candidates/README.md)). The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
 
 ## Blueprints (candidate)
 
@@ -97,7 +93,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 |---|---|---|---|
 | Common architecture | v0.1.2 | `core/` | Imported, proposed standard; v0.1.1 adds the [durable-memory module](core/DURABLE_MEMORY.md), v0.1.2 the [stops and approval gates module](core/STOPS_AND_GATES.md) |
 | Coding playbook | v8.0.0 | `playbooks/coding/` | v8.0.0 release prepared, not yet published; v7.0.0 [released 14 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v7.0.0); v6.12.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0), without its review records and saved run results; v6.11 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.11); not migrated to the common contract |
-| GTM playbook | v2.0.0 | `playbooks/gtm/` | v2.0.0 [released 14 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v2.0.0); v1.3.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0), without its review records; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); pins common contract v0.1 |
+| GTM playbook | v3.0.0 | `playbooks/gtm/` | Release prepared, not yet published; v2.0.0 [released 14 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v2.0.0); v1.3.0 [released 13 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0), without its review records; v1.2 [released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.2); pins common contract v0.1 |
 | Nine department playbooks | v1.1.0 | `playbooks/` | Released 14 December 2026 (links in the table above); not certified, conditions not met are listed on each first page; pin the common architecture v0.2 candidate |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 

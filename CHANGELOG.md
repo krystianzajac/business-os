@@ -18,6 +18,14 @@ The playbook now follows the common playbook templates: the same standing docume
 
 None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete; the lead chooses and names the model for every agent, so `model: inherit` is gone from the role files; and rules for agents' start-up, testing, releases, alerts, databases, on call, shared hosts, drills and debt. Also new: machine-wide guards, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` with its release link and asset hash. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v700).
 
+## GTM playbook v3.0.0 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 3.0.0 | `gtm-v3.0.0` | 87 |
+
+Adds working limits for outbound, deals, paid accounts and tracking, an advertising brake, money screens, checks for email, paid search, content and the customer journey, and a guided strategy session that ends in a one-page plan. Several routes now have more checks before they act: the change log opens with what a team on 2.0.0 must do. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it still lacks is in [`docs/ecosystem/gtm-next-gaps.md`](docs/ecosystem/gtm-next-gaps.md). The release link and the published asset hash are added when the maintainer publishes the release.
+
 ## GTM playbook v2.0.0 (released 14 December 2026)
 
 | Package | Version | Tag | Files |

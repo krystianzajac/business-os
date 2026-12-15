@@ -49,14 +49,16 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "2.0.0",
-      "status": "released",
+      "version": "3.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "ask-for-public-reviews",
+        "book-a-meeting",
         "choose-follow-up-route",
         "cold-email-send-watch-and-resume",
         "durable-memory-and-resume",
@@ -404,6 +406,30 @@
       ]
     },
     {
+      "id": "ask-for-public-reviews",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/ask-for-public-reviews",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "choose-and-prove-first-workflow",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/choose-and-prove-first-workflow",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "choose-follow-up-route",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -658,18 +684,6 @@
         "brief-and-scope",
         "durable-memory-and-resume",
         "versioning"
-      ]
-    },
-    {
-      "id": "gtm-2.1-candidate",
-      "type": "playbook",
-      "version": "2.1.0-rc.1",
-      "status": "candidate",
-      "repo": "playbooks",
-      "path": "candidates/gtm-2.1",
-      "entry": "README.md",
-      "requires": [
-        "gtm"
       ]
     }
   ],

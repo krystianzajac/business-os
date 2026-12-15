@@ -20,6 +20,7 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | How do we answer objections or a named competitor? | [Objection handling and battlecards](OBJECTION_HANDLING_AND_BATTLECARDS.md) | Competitor analysis, positioning, claims register | meetings-handover; sales |
 | What should we publish, and when? | [Content calendar](CONTENT_CALENDAR.md) | Personas, journey map, brand book | organic-social; channel-community |
 | How do we get found in search and AI answers? | [SEO and AI search brief](SEO_AND_AI_SEARCH_BRIEF.md) | Personas, positioning, claims register | website-search; web-search |
+| Agree the plan with the owner | [GTM plan on one page](GTM_PLAN_ONE_PAGE.md), questions in [GTM strategy questions](GTM_STRATEGY_QUESTIONS.md) | The owner's answers to the strategy questions | lead |
 | Plan one campaign | [Campaign brief](CAMPAIGN_BRIEF.md) | Goal, ICP, persona, positioning, claims register | campaign-launch; lead |
 | Launch a product, feature or offer | [Launch plan](LAUNCH_PLAN.md) | Positioning, campaign brief, content calendar | campaign-launch; lead |
 | Contact prospects who have not asked to hear from us | [Outbound sequences](OUTBOUND_SEQUENCES.md) | T3 approval and channel matrix (without them, only the decision request) | outbound; sales |
@@ -57,6 +58,7 @@ Every template has the same sections: purpose, when to use it, inputs and eviden
 | [Competitor analysis](COMPETITOR_ANALYSIS.md) | Alternatives, their strengths, our wedge | ICP |
 | [Brand book](BRAND_BOOK.md) | Identity, voice, visual system, usage rules | Positioning |
 | [Customer journey map](CUSTOMER_JOURNEY_MAP.md) | Stages, jobs, touchpoints, friction, owners | Personas |
+| [GTM plan on one page](GTM_PLAN_ONE_PAGE.md) | The nine decisions the owner confirms before the longer documents | None: it asks the owner |
 | [Campaign brief](CAMPAIGN_BRIEF.md) | One campaign, its audience, offer, measures | All of the above |
 | [Pricing and packaging](PRICING_AND_PACKAGING.md) | Value metric, tiers, fences, price points, discount policy, change governance | ICP, competitor analysis, Finance unit economics model |
 | [Sales playbook](SALES_PLAYBOOK.md) | Qualification, stages with entry and exit criteria, forecast, handover to CX | ICP, personas, positioning, pricing |

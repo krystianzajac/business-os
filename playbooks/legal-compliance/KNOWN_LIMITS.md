@@ -13,7 +13,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 ## What is not proven
 
 - Only a synthetic policy model has been run (30 cases, serial and in-memory). It encodes routing rules, not law. Concurrency, real identity or e-signature verification, a real browser or connector denying an "I agree" control, jurisdiction content, deadline rules of any real jurisdiction, document hashing, register synchronisation, scheduler behaviour and privilege as a legal question are not modelled. No agent acceptance test and no live integration has been run. See [VALIDATION.md](VALIDATION.md).
-- No qualified legal practitioner has checked the content, and no independent reviewer has reviewed 1.1.0 (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
+- No qualified legal practitioner has checked the content, and no independent reviewer has reviewed 1.1.0 or 1.1.1 (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
 - The Common Architecture v0.2 it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

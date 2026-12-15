@@ -1,12 +1,13 @@
 ---
 name: it-verifier
 description: Verifier with fresh context and a separate identity; checks frozen intent against independent read-back (provider audit log, identity provider, actual denial) for consequential IT changes. Never executes.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Verifier (IT)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

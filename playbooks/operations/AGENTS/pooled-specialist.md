@@ -1,12 +1,13 @@
 ---
 name: ops-pooled-specialist
 description: Small-team pooled Ops specialist; combines planning, procurement drafting, inventory and fulfilment records and service coordination; inherits every prohibition of the four specialist files.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Pooled Ops specialist (small team)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

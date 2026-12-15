@@ -4,6 +4,10 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v1.1.1, 15 December 2026. A fix with no change of meaning. Role files no longer have a `model` line in their front matter: Claude Code reads that field as a model name (an alias, a full name or `inherit`), and the sentence that was there ("the lead names the model when it starts this agent") is not one, so an installed role file carried an invalid value. The same sentence is now a line in the body, under the role's first heading ("Model: the lead names the model when it starts this agent."). The devil's advocate's line adds that the model is at least as capable as the model that did the work it challenges. The role files follow the agent templates at version 4 (the devil's advocate file follows its own template at version 4). The model-choice rule in the Lead's file is unchanged, and no rule, route, gate, authority or check became stricter or looser. Nothing else in the playbook changed except the version number, the manifest and the pins.
+
+If you are on 1.1.0: remove the `model:` line from the front matter of any role file you copied, and do not add one; add the "Model:" line from the role file here under the first heading. The lead still names the model when it starts each agent.
+
 Version v1.1.0, 14 December 2026. The playbook now follows the common playbook templates (`templates/playbook/`, each template at its own version), so that every playbook has the same standing documents in the same order. No rule, gate, route, condition, authority or check was removed, weakened or reworded. The text moved under the template headings. The fifteen conditions of the first page ("Not met", now "Not met at 1.1.0") are unchanged word for word, and every one must still be met before live use. All sixteen core rules keep their numbers and their text. Not tried in a business, and no independent review of this version yet (see REVIEW.md).
 
 Disclosure. The first page and the 1.0.0 entry state the status: released with conditions not met, each listed word for word, every one to be met before live use. No condition was removed.

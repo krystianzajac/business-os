@@ -1,12 +1,13 @@
 ---
 name: cx-pooled-specialist
 description: Small-team CX specialist combining Support L1, success and knowledge roles. Drafts service recovery and incident messages for humans. Same limits as each merged role; no added authority.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Write
 ---
 # Pooled CX specialist (small team)
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

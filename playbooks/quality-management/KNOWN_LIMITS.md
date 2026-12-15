@@ -17,7 +17,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 - No agent has passed an acceptance test, and no live integration has been tested (AGENT_ACCEPTANCE and LIVE_INTEGRATION: NOT RUN). The policy model is checked by synthetic cases only, and all live control requirements remain SPECIFIED. See [VALIDATION.md](VALIDATION.md).
 - No form has been used in a business, and no qualified person has checked the product compliance topics or the security readiness list against any standard.
-- No qualified expert has checked the content, and no independent reviewer has reviewed 1.1.0 (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
+- No qualified expert has checked the content, and no independent reviewer has reviewed 1.1.0 or 1.1.1 (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
 - The Common Architecture v0.2 it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

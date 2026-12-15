@@ -4,13 +4,14 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Run by the playbook author (an AI engineer), on the candidate branch before it was committed, from the repository root. Each command exited 0. They prove structure only: that files, headings, links, versions and hashes are as the templates and registries require. They do not prove that the text is true, useful or safe.
+Run by the playbook author (an AI engineer) on this candidate, from the repository root. Each command exited 0. They prove structure only: that files, headings, links, versions and hashes are as the templates and registries require. They do not prove that the text is true, useful or safe.
 
 - `python3 -I scripts/check_playbook_templates.py --base origin/main`: PASS for this playbook (follows the current templates).
 - `python3 -I scripts/validate.py`: RESULT PASS.
 - `python3 -I scripts/check_versions.py`: RESULT PASS (version and status of the candidate).
-- `python3 -I scripts/check_candidate.py --all`, and `python3 -I scripts/check_candidate.py --contract core/v0.2-candidate/COMMON_ARCHITECTURE.md code-health`: content matches SHA256SUMS.txt and the pinned contract digest matches the pinned revision. Compatibility is not asserted.
-- `python3 -I -B -m unittest discover -s tests`: see the result recorded in the pull request that publishes this candidate.
+- `python3 -I scripts/check_candidate.py --all`: CONTENT OK; and with `--contract core/v0.2-candidate/COMMON_ARCHITECTURE.md code-health`: DIGEST OK. Compatibility is not asserted.
+- `python3 -I -B scripts/package_release.py code-health --commit <full commit> --dry-run`: DRY RUN PASS, manifest re-verified inside the ZIP. Not a release.
+- `python3 -I -B -m unittest discover -s tests`: 877 tests, OK. Three test files were adjusted so that the department-only checks no longer count a candidate, and so that the code steward carries the standing model-choice paragraph.
 
 ## What was not tested
 

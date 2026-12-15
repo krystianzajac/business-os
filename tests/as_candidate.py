@@ -26,7 +26,8 @@ def as_candidate(root: Path) -> None:
             text = f.read_text(encoding="utf-8")
             new = re.sub(rf"(?<![0-9.]){re.escape(p['version'])}(?![0-9]|\.[0-9]|-rc)", RC, text)
             if f.name == "START_HERE.md":
-                new = new.replace(f"**Release {RC}, tag", "**Candidate: not released, proposed tag", 1)
+                for old in (f"**Release {RC}, tag", f"**Version {RC}, release tag"):
+                    new = new.replace(old, "**Candidate: not released, proposed tag", 1)
             if f.name == "NOTICE.md":
                 new = new.replace("Release: tag", "Candidate: not released, proposed tag", 1)
             if f.name in ("START_HERE.md", "NOTICE.md") and "Candidate: not released" not in new:

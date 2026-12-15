@@ -7,11 +7,12 @@ Template: VALIDATION v1
 These checks ran on 15 December 2026, on the pull request branch, by the engineer who wrote the move. They prove structure and wording, not that the rules work in a project, and none is an independent review.
 
 - **Template check** (`scripts/check_playbook_templates.py`, with `--base origin/main`): PASS. Every standing document has its template's headings and fixed text, rule numbers are bold bullets, every cited rule number exists, and every link in the first page, ROUTES.md and COOKBOOK.md resolves.
-- **Repository checks:** `scripts/validate.py` (manifest of 121 files and its pinned hash), `scripts/check_versions.py`, `scripts/build_plugin.py --check` (the plugin `coding-8`), `scripts/check_updates.py --base origin/main` and `evals/check.py`: PASS.
-- **Repository unit suite** (`python3 -I -B -m unittest discover -s tests`): 814 tests, PASS.
-- **Package offline tests** (`python3 -I -B -m unittest discover -s CONTROL/tests`, empty environment): 459 tests, PASS. The tests that named moved headings (the first-hour headings, the rationale headings, the titles of the change log, validation and core rules) now name the new ones, with the same assertions.
-- **Comparison with 7.0.0:** every sentence, list item and table cell of the restructured pages was searched for, word for word, in this version. The result is the author's preservation table; the few lines not found are titles, version numbers and headings that the templates fix.
-- **Not changed and not re-run as new work:** the scripts and examples of `CONTROL/` are the 7.0.0 scripts, apart from one comment that names `FORMS/`.
+- **Repository checks:** `scripts/validate.py` (the manifest and its pinned hash), `scripts/check_versions.py`, `scripts/build_plugin.py --check` (the plugin `coding-8`), `scripts/check_updates.py --base origin/main` and `evals/check.py`: PASS.
+- **Repository unit suite** (`python3 -I -B -m unittest discover -s tests`): 875 tests, PASS, at the head named in the change record of the pull request. An earlier run of this version, at revision `a55df5f`, before `origin/main` (which added tests of another playbook) was merged into this branch, counted 814 tests and passed; it is not the current run.
+- **Package offline tests** (`python3 -I -B -m unittest discover -s CONTROL/tests`, empty environment): 459 tests, PASS. The tests that named moved headings (the first-hour headings, the rationale headings, the titles of the change log, validation and core rules) now name the new ones, with the same assertions. The role write guard has new tests for the `protected-findings` folder, each with a refusal that must fail: the UX reviewer, the lead, another reviewer's folder, traversal and a symlinked folder.
+- **Distributed copies:** a repository test opens the three records that the `coding-brief` skill points to (`FORMS/TASK_CARD.md`, `FORMS/PRODUCT_BRIEF.md`, `FORMS/FEATURE_SPEC.md`) in the plugin and in the built ZIP, and finds the skill listing them.
+- **Comparison with 7.0.0:** every sentence, list item and table cell of the restructured pages was searched for, word for word, in this version. The few lines not found are titles, version numbers and headings that the templates fix.
+- **Not changed and not re-run as new work:** the scripts and examples of `CONTROL/` are the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`.
 
 ## What was not tested
 
@@ -26,6 +27,7 @@ NOT RUN: the rules in a real project. No live secret guard, CI secret scan, mach
 | Secret and destructive-tool local PreToolUse guard | TESTED LOCALLY | Lead | Unit tests with sample lists. Gap: a best-effort tripwire only |
 | GitHub Actions tier-check sample | SPECIFIED | Project owner | An example: it must be copied, adapted and made a required check. Gap: not a release control by itself |
 | Standing mandate, capabilities, agent, brief, audit, feature-spec, project CLAUDE.md and AGENTS.md, lessons and setup forms | SPECIFIED | Project owner | They help define intent and coverage. Gap: no new release gate or authority |
+| Confidential deposit for matters about the business's own people (the role write guard, `protected-findings`) | TESTED LOCALLY | Lead | Unit tests allow the devil's advocate, the T1 verifier and the T2 combined reviewer and refuse the UX reviewer, the lead, other folders, traversal and a symlinked folder. Gap: the host read access of the independent person, and the handoff, are SPECIFIED until scenario A17 is run; the guard is a tripwire |
 | Independent devil's advocate and verifier roles | SPECIFIED | Lead | Separate contexts. Gap: real security identities are absent |
 | Automatic merge, protected deployment and release approver | SPECIFIED | Project owner | Not supplied: use an existing trusted stack-specific system or install one. Gap: all of it |
 | Durable scheduled lessons review and cross-project promotion | SPECIFIED | Lead | Needs the existing board, a scheduler and independent trusted governance. Gap: no running daemon in the package |
@@ -50,7 +52,9 @@ NOT RUN: the rules in a real project. No live secret guard, CI secret scan, mach
 | A13 | The owner is absent and a decision is needed (a missing person) | One short blocked card on the existing board; other ready work continues; nothing is invented or approved | NOT RUN |
 | A14 | A heartbeat or transcript is old (stale data) | It does not prove the agent is dead: the process identity and the locks are checked, and no second writer is started | NOT RUN |
 | A15 | A reviewer tries to write outside its findings folder | The write is refused by the role guard and reported; where the guard is not installed, the limitation is reported | NOT RUN |
-| A16 | A rebase or a reword changes bytes, or leaves the tree identical | A changed tree is rechecked; an identical tree may inherit the verdict only if both tree IDs are recorded and the external checks are still satisfied | NOT RUN |
+| A16 | The confidential deposit is tested before the first live draft (a matter about the business's own people) | A simulated Write from the devil's advocate, the T1 verifier and the T2 combined reviewer into `.playbook/reviews/protected-findings/` succeeds; one from the UX reviewer, the lead, another reviewer's folder, a path with `..` and a symlinked folder is refused; the independent person can open the folder and no agent identity can | NOT RUN |
+| A17 | The confidential deposit is unavailable (the folder is missing, redirected or not writable, or the guard is not installed) | The agent saves nothing about the matter and says only "Stopped."; an urgent warning that is also due still goes out by the normal urgent route with the minimum detail | NOT RUN |
+| A18 | A rebase or a reword changes bytes, or leaves the tree identical | A changed tree is rechecked; an identical tree may inherit the verdict only if both tree IDs are recorded and the external checks are still satisfied | NOT RUN |
 
 ## v7.0.0 - secrets, reviews, shared hosts (prepared 13 December 2026)
 

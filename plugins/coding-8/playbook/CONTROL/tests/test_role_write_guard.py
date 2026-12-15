@@ -53,4 +53,39 @@ class RoleWriteGuardTests(unittest.TestCase):
     def test_malformed_event_fails_closed(self):
         with self.assertRaises(ValueError): role_guard.decide({'tool_name':'Write','tool_input':None},'lead',self.root)
 
+    # The protected-findings folder: a deposit place for matters about the business's own people.
+    PF='.playbook/reviews/protected-findings'
+    def test_the_three_reviewers_that_may_deposit_can_write_there(self):
+        for role in ('devils-advocate','independent-verifier','combined-reviewer'):
+            with self.subTest(role=role):
+                self.assertIsNone(self.check(self.root/self.PF/'item.md',role=role))
+    def test_ux_reviewer_and_lead_cannot_write_there(self):
+        for role in ('ux-reviewer','lead'):
+            with self.subTest(role=role):
+                self.assertIsNotNone(self.check(self.root/self.PF/'item.md',role=role))
+    def test_the_deposit_folder_opens_nothing_else(self):
+        for path in ('src/app.ts','.playbook/reviews/verifier/f.md','.playbook/reviews/protected-findings-extra/f.md','.playbook/reviews/da/../../x'):
+            with self.subTest(path=path):
+                self.assertIsNotNone(self.check(self.root/path,role='devils-advocate'))
+    def test_the_deposit_folder_cannot_escape_by_traversal(self):
+        self.assertIsNotNone(self.check(self.root/self.PF/'../../../src/app.ts',role='independent-verifier'))
+    def test_the_deposit_folder_cannot_be_a_symlink(self):
+        target=self.root/'src'; target.mkdir()
+        folder=self.root/self.PF; folder.parent.mkdir(parents=True)
+        folder.symlink_to(target,target_is_directory=True)
+        self.assertIsNotNone(self.check(folder/'item.md',role='combined-reviewer'))
+    def test_a_redirected_own_folder_still_leaves_the_deposit_folder_usable_and_nothing_else(self):
+        src=self.root/'src'; src.mkdir()
+        own=self.root/'.playbook/reviews/da'; own.parent.mkdir(parents=True)
+        own.symlink_to(src,target_is_directory=True)
+        self.assertIsNotNone(self.check(own/'f.md'))
+        self.assertIsNone(self.check(self.root/self.PF/'item.md'))
+    def test_the_command_line_refuses_the_ux_reviewer_in_the_deposit_folder(self):
+        import subprocess,sys
+        def run(role):
+            ev=json.dumps({'tool_name':'Write','tool_input':{'file_path':str(self.root/self.PF/'item.md')}})
+            return subprocess.run([sys.executable,'-I','-B',str(ROOT/'scripts/role_write_guard.py'),'--role',role,'--root',str(self.root)],input=ev,capture_output=True,text=True).returncode
+        self.assertEqual(run('ux-reviewer'),2)
+        self.assertEqual(run('devils-advocate'),0)
+
 if __name__=='__main__':unittest.main()

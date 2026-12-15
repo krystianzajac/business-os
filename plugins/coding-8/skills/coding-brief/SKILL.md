@@ -6,6 +6,9 @@ description: "Use to turn a request into a brief that the requester confirms, be
 Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
 
 1. `recipes/brief-and-scope/RECIPE.md`
+2. `FORMS/TASK_CARD.md`, where the recipe's Coding question names TEMPLATES/TASK_CARD.md, the old name, for a small change
+3. `FORMS/PRODUCT_BRIEF.md`, where it names TEMPLATES/PRODUCT_BRIEF.md, for a new product
+4. `FORMS/FEATURE_SPEC.md`, where it names TEMPLATES/FEATURE_SPEC.md, for a spec
 
 **Draft-only:** `recipes/brief-and-scope/RECIPE.md`. Keep that stop: prepare and show, and stop before any effect. Only the check that the recipe contract describes ends it, and an agent never changes that status to go on.
 

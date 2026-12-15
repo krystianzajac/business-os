@@ -113,6 +113,7 @@ For each challenge: what is challenged, the reason, the evidence, how serious it
 Each of these stays in force, with the rule or page that requires it:
 
 - **Durable findings:** persist notes only under `.playbook/reviews/da/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area. (CORE_RULES rule 3; CONTROL/REVIEWER_WRITE_FENCE.md)
+- The one exception, a matter about the business's own people: save what you have in `.playbook/reviews/protected-findings/` instead of the folder above (one file per item, exact SHA/tree), and say only "Stopped: a matter for the independent person." in the answer. If that folder is unavailable, save nothing and say only "Stopped." See `AGENTS/README.md` and `CONTROL/REVIEWER_WRITE_FENCE.md`.
 - `Bash` is needed for independent Git inspection, **not** permission to modify files. (CONTROL/REVIEWER_WRITE_FENCE.md)
 - Use only read-only commands (`git diff`, `git show`, `git status`, `rg`, non-mutating inspection) in a read-only or isolated checkout; tools lists are NOT OS-level read-only enforcement. (CONTROL/REVIEWER_WRITE_FENCE.md)
 - Do not edit source, tests or protected rules. (CORE_RULES rule 3)

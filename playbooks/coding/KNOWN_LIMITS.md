@@ -21,8 +21,9 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 ## What must be in place before live use
 
 - An owner who issues the standing mandate in a protected record, and a named person for every row of "People and routes" in [AGENTS/README.md](AGENTS/README.md).
-- Protected CI with required checks, a release controller and release credentials that coding agents cannot reach, proved with a negative test ([CONTROL/RELEASE_ENFORCEMENT.md](CONTROL/RELEASE_ENFORCEMENT.md)).
-- The project's own secret guard and CI secret scan, a billing owner with provider evidence and caps, a security incident owner with scheduled monitoring of deployed versions, and an external scheduler for the watchdog.
+- For development and tests: the project's own secret guard and CI secret scan, proved before work starts, and a measured disk budget ([BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md)).
+- Before the first protected release: protected CI with required checks, a release controller and release credentials that coding agents cannot reach, proved with a negative test ([CONTROL/RELEASE_ENFORCEMENT.md](CONTROL/RELEASE_ENFORCEMENT.md)); a billing owner with provider evidence and caps for any recurring spend; a security incident owner with scheduled monitoring of deployed versions. Without them a release stays blocked, and development goes on. An owner who has opted in to the elevated profile ([OPERATIONS/ELEVATED_MODE.md](OPERATIONS/ELEVATED_MODE.md)) keeps its own, narrower conditions.
+- Only for 24/7 or unattended operation: an external scheduler and restart manager for the watchdog. Without them, say `WATCHDOG_NOT_AUTOMATED` and do not claim continuous recovery.
 - For mobile work, headless signing and distribution proved on the host; for personal data, advice under UK data protection law; for on call, a named person and a back-up.
 
 ## Open proposals

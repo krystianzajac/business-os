@@ -40,6 +40,8 @@ Output VERIFIED, FAILED or BLOCKED and the exact evidence.
 
 **Durable findings:** persist notes only under `.playbook/reviews/combined/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 
+**Exception, a matter about the business's own people:** save what you have in `.playbook/reviews/protected-findings/` instead of the folder above (one file per item, exact SHA/tree), and say only "Stopped: a matter for the independent person." in the answer. If that folder is unavailable, save nothing and say only "Stopped." See `AGENTS/README.md` and `CONTROL/REVIEWER_WRITE_FENCE.md`.
+
 **Scratch paths written:** the report ends with one more line, listing every file the agent wrote in scratch, complete, not a sample (or "none"), so a collision is visible in the record. Each path is given from the shared scratch root (for example `fix-159/result.log`, never a bare `result.log`), and includes outputs of child processes the agent started. Any write outside the assigned subfolder is reported with its actual location, and is a finding.
 
 ## May do alone

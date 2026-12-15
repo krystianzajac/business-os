@@ -1,6 +1,6 @@
 # AI Business OS
 
-AI that works almost entirely unsupervised, 24 hours a day, safely, across the whole business and not only in code. People approve only what matters.
+The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, across the whole business and not only in code, with people approving only what matters. This is a design goal, not yet a measured result.
 
 Unattended work is only safe if something checks it. That is why this project has independent review, evidence rules, guards and watchdogs. They are optional when a person supervises the agent.
 

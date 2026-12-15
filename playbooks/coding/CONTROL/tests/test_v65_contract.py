@@ -16,8 +16,8 @@ class V65ContractTests(unittest.TestCase):
         self.assertIn('No approval means',read('FORMS/ELEVATED_MODE.md'))
     def test_first_hour_is_separate_from_release_readiness(self):
         s=read('BOOTSTRAP/FIRST_HOUR.md')
-        self.assertIn('Ten decisions',s)
-        self.assertIn('Day-one minimum',s)
+        self.assertIn('Owner questions, with safe defaults',s)
+        self.assertIn('First-hour checklist',s)
         self.assertIn('first production release',s)
         self.assertIn('Flutter',s)
         self.assertIn('synthetic/non-sensitive',s.lower())

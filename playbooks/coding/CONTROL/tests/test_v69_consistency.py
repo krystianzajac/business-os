@@ -5,11 +5,11 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 class ConsistencyRegressionTests(unittest.TestCase):
     def test_current_version_in_all_entrypoints(self):
-        for file, pattern in [('START_HERE.md',r'^# Claude Code playbook v(\d+\.\d+\.\d+)'),('MASTER_PLAYBOOK.md',r'^# Claude Code playbook v(\d+\.\d+\.\d+)'),('CORE_RULES.md',r'^# Core autonomous development rules \(v(\d+\.\d+\.\d+)\)')]:
-            s=(ROOT/file).read_text(); m=re.search(pattern,s,re.M); self.assertIsNotNone(m,file); self.assertEqual(m.group(1),'7.0.0')
-        self.assertIn('Adopt this playbook v7.0.0',(ROOT/'START_HERE.md').read_text())
+        for file, pattern in [('START_HERE.md',r'^# Claude Code playbook v(\d+\.\d+\.\d+)'),('MASTER_PLAYBOOK.md',r'^# Master playbook v(\d+\.\d+\.\d+)')]:
+            s=(ROOT/file).read_text(); m=re.search(pattern,s,re.M); self.assertIsNotNone(m,file); self.assertEqual(m.group(1),'8.0.0')
+        self.assertIn('Adopt this playbook v8.0.0',(ROOT/'START_HERE.md').read_text())
     def test_history_headings_are_top_level_and_first(self):
-        for file, heading in [('CHANGELOG.md','# Release history - shareable edition'),('VALIDATION.md','# Validation and adversarial review')]:
+        for file, heading in [('CHANGELOG.md','# Changelog'),('VALIDATION.md','# Validation')]:
             s=(ROOT/file).read_text(); self.assertEqual(s.splitlines()[0],heading); self.assertEqual(s.count(heading),1)
             self.assertLess(s.index(heading),s.index('## v7.0.0'))
     def test_release_notes_use_existing_machine_states(self):

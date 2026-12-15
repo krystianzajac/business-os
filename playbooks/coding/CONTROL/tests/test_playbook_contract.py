@@ -53,7 +53,7 @@ class PlaybookContractTests(unittest.TestCase):
             self.assertIn(f, x)
             self.assertTrue((ROOT / f).is_file(), f)
         start_version = re.search(r"playbook v(\d+\.\d+\.\d+)", x, re.I)       # MAJOR.MINOR.PATCH in full since 6.12.0
-        core_version = re.search(r"rules \(v(\d+\.\d+\.\d+)\)", read("CORE_RULES.md"), re.I)
+        core_version = re.search(r"playbook v(\d+\.\d+\.\d+)", read("MASTER_PLAYBOOK.md"), re.I)   # CORE_RULES.md has the template's fixed title, so the master playbook carries the version
         self.assertIsNotNone(start_version)
         self.assertIsNotNone(core_version)
         self.assertEqual(start_version.group(1), core_version.group(1))

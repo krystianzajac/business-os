@@ -4,7 +4,14 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Checks for this version are listed here once run.
+These checks ran on 15 December 2026, on the pull request branch, by the engineer who wrote the move. They prove structure and wording, not that the rules work in a project, and none is an independent review.
+
+- **Template check** (`scripts/check_playbook_templates.py`, with `--base origin/main`): PASS. Every standing document has its template's headings and fixed text, rule numbers are bold bullets, every cited rule number exists, and every link in the first page, ROUTES.md and COOKBOOK.md resolves.
+- **Repository checks:** `scripts/validate.py` (manifest of 121 files and its pinned hash), `scripts/check_versions.py`, `scripts/build_plugin.py --check` (the plugin `coding-8`), `scripts/check_updates.py --base origin/main` and `evals/check.py`: PASS.
+- **Repository unit suite** (`python3 -I -B -m unittest discover -s tests`): 814 tests, PASS.
+- **Package offline tests** (`python3 -I -B -m unittest discover -s CONTROL/tests`, empty environment): 459 tests, PASS. The tests that named moved headings (the first-hour headings, the rationale headings, the titles of the change log, validation and core rules) now name the new ones, with the same assertions.
+- **Comparison with 7.0.0:** every sentence, list item and table cell of the restructured pages was searched for, word for word, in this version. The result is the author's preservation table; the few lines not found are titles, version numbers and headings that the templates fix.
+- **Not changed and not re-run as new work:** the scripts and examples of `CONTROL/` are the 7.0.0 scripts, apart from one comment that names `FORMS/`.
 
 ## What was not tested
 

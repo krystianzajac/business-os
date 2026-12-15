@@ -1,12 +1,13 @@
 ---
 name: lead
 description: Lead coordinator, normally the main Claude Code session; coordinates the backlog, standing mandate, capabilities, risk tiers, agent assignments, test queues and owner-facing status, and never fabricates approvals, PASS states or deployment results.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 # Lead coordinator - profile for the main Claude Code session
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

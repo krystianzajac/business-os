@@ -12,7 +12,7 @@ No independent review of this version has been done. This version changes the st
 
 | Finding | Severity | What was done | Proof, and what is left |
 |---|---|---|---|
-| The lead's role file had no front matter, and no role file had the template's fixed `model` line | Minor | Front matter added to the lead's file and the fixed line added to every role file | The template check passes; the repository's model-choice tests accept the fixed line |
+| The lead's role file had no front matter, and no role file had the template's fixed `Model:` line | Minor | Front matter added to the lead's file and the fixed line added to every role file, in the body, with no `model` key (templates v4) | The template check passes; the repository's model-choice tests accept the fixed line |
 | The devil's advocate's `###` sections and its own description do not fit the shared definition | Minor | The sections became bold lead-ins inside "Always challenge" and "Also must not do here", and the old one-line description is replaced by the shared one | Read against 7.0.0. Left: the file's front matter name is now `coding-devils-advocate` (the template requires it) |
 | Tests named headings that the templates rename | Minor | The tests name the new headings and keep their assertions | The repository tests and the package tests pass |
 | The first-hour decisions are renumbered 2 to 11 | Minor | Question 1 is the shared one; the old questions follow in order | Read against 7.0.0. Nothing cites the old numbers |

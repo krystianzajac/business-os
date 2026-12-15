@@ -2,12 +2,13 @@
 name: implementer
 autoCompactWindow: 200000
 description: Scoped task implementation worker with one-writer worktree discipline and test-first evidence; never certifies or releases its own code.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 # Implementer
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

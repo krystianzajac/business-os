@@ -20,7 +20,7 @@ A project can stay on 7.0.0 until it is ready: nothing changes for it before it 
 - **Stop on cases about the business's own people.** If a matter may be about what somebody in the business did, failed to do or hid, or could gain from, or if that is unsure, the agent stops work on that item and says only "Stopped: a matter for the independent person." The business handles the matter under its own policy. An urgent warning is never held back. This is a new, stricter control (`AGENTS/README.md`, `KNOWN_LIMITS.md`).
 - **Complete the first-week setup of goals, loops and graphs** (`MASTER_PLAYBOOK.md`) with evidence. It is now the first box of "Before any route leaves SHADOW" in `BOOTSTRAP/FIRST_HOUR.md`.
 - **Carry the shared devil's advocate definition.** A serious concern may go straight to the owner without asking the lead; no reason to disagree is invented and no work is held over taste; a matter about the business's own people is stopped. The older prohibitions stay in force.
-- **Every role file has the fixed line** `model: the lead names the model when it starts this agent` (the devil's advocate's line adds "and it is at least as capable as the model that did the work it challenges"). If you copied the role files, add the line to your copies. The rule that the lead names a model for every agent is unchanged.
+- **Role files follow templates v4.** They have no `model` key in the front matter, and the line `Model: the lead names the model when it starts this agent.` is in the body; the devil's advocate's line adds "; it is at least as capable as the model that did the work it challenges". **If you copied the role files from 7.0.0, remove any `model:` line from your copies** (normally in `.claude/agents/`), because Claude Code reads that field as a model name, and copy the `Model:` line into the body instead. The rule that the lead names a model for every agent is unchanged ("Model choice" in `AGENTS/lead.md`).
 - **If you copied the devil's advocate file,** its `name` is now `coding-devils-advocate`. Update your copy; the hook entry is unchanged.
 - **Follow the renames.** Use `MASTER_PLAYBOOK.md` for `PLAYBOOK.md` and `FORMS/` for `TEMPLATES/` in project instructions, scripts and copies. The first-hour questions are numbered 2 to 11 where they were 1 to 10; question 1 is new.
 
@@ -34,8 +34,6 @@ A project can stay on 7.0.0 until it is ready: nothing changes for it before it 
 - **If you use the `coding-brief` skill:** the brief-and-scope recipe's Coding question still names the old `TEMPLATES/` records. Read `FORMS/TASK_CARD.md`, `FORMS/PRODUCT_BRIEF.md` and `FORMS/FEATURE_SPEC.md` instead (`COOKBOOK.md`). The recipe itself is shared and is changed in a separate change.
 
 No existing rule was weakened or removed. Everything above that is new is stricter or adds a record.
-
-Pending, not in this version: the `model` line of the role files is the fixed line of the templates, and the templates' line is being revised in a separate change. This playbook will adopt the revised templates when that change is merged.
 
 ### Going back to 7.0.0
 

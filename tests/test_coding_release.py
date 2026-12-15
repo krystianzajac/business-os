@@ -174,9 +174,9 @@ class ModelChoice(Words):
         self.assertEqual(len(roles), 7)
         for f in roles:
             with self.subTest(f.name):
-                # the agent templates fix one model line: the lead names the model
-                lines = re.findall(r"(?mi)^\s*model\s*:.*$", f.read_text(encoding="utf-8").split("\n---\n")[0])
-                self.assertTrue(all(l.startswith("model: the lead names the model when it starts this agent") for l in lines), lines)
+                # templates v4: no model key in the front matter; the model line is in the body
+                self.assertEqual(re.findall(r"(?mi)^\s*model\s*:", f.read_text(encoding="utf-8").split("\n---\n")[0]), [])
+                self.assertEqual(len(re.findall(r"(?m)^Model: the lead names the model when it starts this agent[.;]", f.read_text(encoding="utf-8"))), 1)
 
     def test_the_other_pages_point_at_that_rule(self):
         for name, pattern in (("MASTER_PLAYBOOK.md", r"(?m)^3\. Tune model by.*$"), ("MASTER_PLAYBOOK.md", r"(?m)^.*Agent model selection.*$"),

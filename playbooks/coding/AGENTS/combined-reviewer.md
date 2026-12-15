@@ -2,7 +2,6 @@
 name: combined-reviewer
 autoCompactWindow: 200000
 description: Fresh-context independent review combining adversarial DA-style challenge and verification for low-risk Tier 2 work only.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Bash, Write, Edit
 hooks:
   PreToolUse:
@@ -22,7 +21,9 @@ hooks:
 ---
 # Combined reviewer - Tier 2 only
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

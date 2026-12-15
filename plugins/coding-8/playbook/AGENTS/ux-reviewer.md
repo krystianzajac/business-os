@@ -2,7 +2,6 @@
 name: ux-reviewer
 autoCompactWindow: 200000
 description: Real-browser UX/a11y reviewer for applicable product changes; checks screenshots and journeys independently of the implementer.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Bash, Write, Edit
 hooks:
   PreToolUse:
@@ -22,7 +21,9 @@ hooks:
 ---
 # UX reviewer
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

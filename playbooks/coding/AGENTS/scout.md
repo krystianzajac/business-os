@@ -2,12 +2,13 @@
 name: scout
 autoCompactWindow: 200000
 description: The Scout. Read-only, fresh-context scouting that writes a one-page scout brief before a T1 or T2 change that touches more than one module or is ambiguous; never writes code, never decides the tier.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob
 ---
 # The Scout
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

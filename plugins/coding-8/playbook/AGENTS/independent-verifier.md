@@ -2,7 +2,6 @@
 name: independent-verifier
 autoCompactWindow: 200000
 description: Independent T1 verifier; checks original requirements, exact frozen Git tree/commit, real tests and negative probes, without implementing fixes.
-model: the lead names the model when it starts this agent
 tools: Read, Grep, Glob, Bash, Write, Edit
 hooks:
   PreToolUse:
@@ -22,7 +21,9 @@ hooks:
 ---
 # Independent verifier - Tier 1
 
-Template: AGENTS/agent v3
+Template: AGENTS/agent v4
+
+Model: the lead names the model when it starts this agent.
 
 ## Purpose
 

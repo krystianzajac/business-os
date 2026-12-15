@@ -56,7 +56,7 @@ def deposit_gaps(text):
 def duty_gaps(text):
     body = text.split('### If you are on 7.0.0')[1].split('### Going back to 7.0.0')[0]
     need = ('The carrier', 'passes on only the item\'s ID', 'holds the item', 'every working day', 'A matter about the independent person',
-            'role_write_guard.py', 'protected-findings', 'safe action protocol', 'pending, not in this version')
+            'role_write_guard.py', 'protected-findings', 'safe action protocol', 'remove any `model:` line')
     return [w for w in need if w.lower() not in body.lower()]
 
 
@@ -101,6 +101,20 @@ class ReviewRound1(unittest.TestCase):
 
     def test_the_upgrade_section_lists_the_operational_duties(self):
         self.assertEqual(duty_gaps(read('CHANGELOG.md')), [])
+
+    def test_role_files_have_no_model_key_and_one_model_line_in_the_body(self):
+        for f in sorted((ROOT / 'AGENTS').glob('*.md')):
+            if f.name == 'README.md':
+                continue
+            text = f.read_text(encoding='utf-8')
+            head, body = text.split('\n---\n', 1)
+            with self.subTest(f.name):
+                self.assertNotRegex(head, r'(?m)^model\s*:')
+                self.assertEqual(len(re.findall(r'(?m)^Model: the lead names the model when it starts this agent[.;]', body)), 1)
+
+    def test_the_model_check_fails_on_a_model_key(self):
+        head = '---\nname: x\nmodel: the lead names the model\ntools: Read\n---'
+        self.assertTrue(re.search(r'(?m)^model\s*:', head))
 
     def test_the_duty_check_fails_when_the_carrier_is_left_out(self):
         text = read('CHANGELOG.md').replace('The carrier', 'Somebody').replace("passes on only the item's ID", 'forwards')

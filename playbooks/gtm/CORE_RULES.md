@@ -39,7 +39,7 @@ Template: CORE_RULES v2
 ## Stop and escalate
 
 - **14.** Stop affected capabilities on material incident, expired policy, unavailable guardrail, abnormal spend, identity mismatch or uncertain state. Preserve evidence, notify Lead and human incident owner, contain within pre-authorised limits; resume only on clearance.
-- **25.** Any person or agent may stop work they believe is unsafe. If the usual incident owner is absent or is the problem, go to their deputy, then the owner, then the independent person in AGENTS/README.md. Unrelated safe work continues.
+- **25.** Any person or agent may stop work they believe is unsafe. If the usual incident owner is absent and is not the person concerned, go to their deputy, then the owner, then the independent person in AGENTS/README.md. If the usual incident owner is, or may be, the person concerned, go to the confidential fallback in AGENTS/README.md for that duty, never to the person concerned; that route takes precedence over the deputy. Unrelated safe work continues.
 
 ## Keep work moving
 

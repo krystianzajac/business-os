@@ -34,7 +34,7 @@ Also read [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) (and check the pinn
 - FORMS/: reusable records and the practitioner forms (start at [FORMS/README.md](FORMS/README.md)).
 - CONFIG/: the private deployment profile template ([CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json)).
 - COMMON/: the pinned common architecture and the compatibility record.
-- [VALIDATION.md](VALIDATION.md) and VALIDATION/: what was tested and what was not; 76 acceptance scenarios; two reference suites; three checks to run on live work ([check_handoff.py](VALIDATION/check_handoff.py), [check_board.py](VALIDATION/check_board.py), [check_preflight.py](VALIDATION/check_preflight.py)). [REVIEW.md](REVIEW.md): who reviewed what. [KNOWN_LIMITS.md](KNOWN_LIMITS.md): what it does not do and what is not proven.
+- [VALIDATION.md](VALIDATION.md) and VALIDATION/: what was tested and what was not; 82 acceptance scenarios; two reference suites; the path guard of the confidential deposit ([protected_findings_guard.py](VALIDATION/protected_findings_guard.py)); three checks to run on live work ([check_handoff.py](VALIDATION/check_handoff.py), [check_board.py](VALIDATION/check_board.py), [check_preflight.py](VALIDATION/check_preflight.py)). [REVIEW.md](REVIEW.md): who reviewed what. [KNOWN_LIMITS.md](KNOWN_LIMITS.md): what it does not do and what is not proven.
 - [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md): the reasons. [CHANGELOG.md](CHANGELOG.md): versions. [NOTICE.md](NOTICE.md): credit and licences. [PRESERVATION.md](PRESERVATION.md): where each rule of 3.0.0 went.
 - If you are on 3.0.0, read the first section of [CHANGELOG.md](CHANGELOG.md).
 

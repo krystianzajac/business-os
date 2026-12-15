@@ -15,7 +15,7 @@ Identify and qualify partners, commercial rationale, co-marketing and integratio
 
 ## Read at start
 
-[START_HERE.md](../START_HERE.md) and [CORE_RULES.md](../CORE_RULES.md), then the private profile, the relevant task and route, decision history and lessons. On resuming, check the task lease and state, scope and dependencies before acting.
+[START_HERE.md](../START_HERE.md) and [CORE_RULES.md](../CORE_RULES.md), then the private profile, the relevant task and route, decision history and lessons. When you take on work, check its scope and dependencies and take the task lease; keep the lease and state current while you hold it, and check them again on resuming before acting.
 
 ## Outputs
 

@@ -610,7 +610,7 @@ class PackageControls(Fixture):
         apache = "LICENSES/Apache-2.0.txt"
         for pkg, root_name, zip_name, count, tag, software in (
             ("coding", "Coding Playbook v7.0.0", "Coding-Playbook-v7.0.0.zip", 114, "coding-v7.0.0", True),
-            ("gtm", "Universal_GTM_Playbook_v4.0.0", "Universal-GTM-Playbook-v4.0.0.zip", 97, "gtm-v4.0.0", True),
+            ("gtm", "Universal_GTM_Playbook_v4.0.0", "Universal-GTM-Playbook-v4.0.0.zip", 98, "gtm-v4.0.0", True),
             ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):
             with self.subTest(pkg=pkg):
@@ -832,7 +832,7 @@ class VerifyZipControls(Fixture):
         ids, errs = package_release.recipe_set(self.tmp, reg["recipes"])  # the build's own order, for SOURCE.txt only
         self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids)
-        self.expected = 97 + len(self.added)
+        self.expected = 98 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"

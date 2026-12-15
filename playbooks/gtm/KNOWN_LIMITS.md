@@ -16,7 +16,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 - **No live use.** The methods have not been used on live work, and the playbook has not been field-tested.
 - **The checks read a record.** The three offline checks and `check_preflight.py` cannot tell whether the record is true.
 - **Made-up details.** The tests that run the packaged hand-off check use made-up approval details and check exact wording and qualifiers only.
-- **The 76 acceptance scenarios** in [VALIDATION/ACCEPTANCE_TESTS.md](VALIDATION/ACCEPTANCE_TESTS.md) have not been run with real agents or real systems: NOT RUN. See [VALIDATION.md](VALIDATION.md).
+- **The 82 acceptance scenarios** in [VALIDATION/ACCEPTANCE_TESTS.md](VALIDATION/ACCEPTANCE_TESTS.md) have not been run with real agents or real systems: NOT RUN. See [VALIDATION.md](VALIDATION.md).
 - **Numbers.** Any suggested number is a starting point, not a measurement, and the owner decides it.
 
 ## What must be in place before live use

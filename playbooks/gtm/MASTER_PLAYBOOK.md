@@ -88,7 +88,7 @@ Order of work: urgent safety and incidents first; then customer follow-ups and r
 
 ## Safe action protocol
 
-This protocol is for any action that changes something outside the workspace: a send, a publish, a booking, a spend, a change in an external system. Updates to the team's own board and an urgent warning to a person are not such actions and are never held by it.
+This protocol is for any action that changes something outside the workspace: a send, a publish, a booking, a spend, a change in an external system. An urgent warning to a person is not such an action and is never held by it. An update to the team's own board is not one either when it has no material downstream effect. A board or CRM update that can change something outside is treated as an external action: moving a deal to a new stage that can send a customer message, a webhook, lead routing, an automation or a bulk update keeps the usual authority, suppression and execution checks ([OPERATIONS/AUTHORITY.md](OPERATIONS/AUTHORITY.md), acceptance scenario A46).
 
 1. **Freeze the intent.** Resolve the business, the real actor, the destination, scope, suppression, a fresh policy and the approval. If anything cannot be verified, hold. Validate the exact payload, reserve capacity and budget atomically, and store the intent with an action ID, an immutable payload hash and an idempotency key.
 2. **Confirm authority and limits, and check again just before acting.** Acquire a valid execution lease and recheck policy, approval and cancellation as close to the commit as possible. A prompt is never the lock.

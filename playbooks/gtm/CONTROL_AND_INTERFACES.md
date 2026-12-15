@@ -4,7 +4,7 @@ Template: CONTROL_AND_INTERFACES v1
 
 ## Control boundary
 
-Agents here have read and draft capability, and may update the team's own board. They cannot technically write to any external system: every live effect goes through the controlled boundary of [OPERATIONS/CONTROL_PLANE.md](OPERATIONS/CONTROL_PLANE.md). There an independent gateway holds authority, reservations, contact slots, fencing and policy state, and external providers enforce limits on continuing exposure. Role instructions are not enforcement, and a prompt, a fresh chat or a model switch is not a security boundary. No browser, shell, connector or API bypass is allowed, including actions triggered indirectly by CRM automations. If the control plane cannot be shown, the route stays draft-only or human-executed.
+Agents here have read and draft capability, and may update the team's own board where the update has no material downstream effect: an update that can change something outside (a stage that can message a customer, an automation, a webhook, lead routing or a bulk update) is an external action with the usual checks. They cannot technically write to any external system: every live effect goes through the controlled boundary of [OPERATIONS/CONTROL_PLANE.md](OPERATIONS/CONTROL_PLANE.md). There an independent gateway holds authority, reservations, contact slots, fencing and policy state, and external providers enforce limits on continuing exposure. Role instructions are not enforcement, and a prompt, a fresh chat or a model switch is not a security boundary. No browser, shell, connector or API bypass is allowed, including actions triggered indirectly by CRM automations. If the control plane cannot be shown, the route stays draft-only or human-executed.
 
 ## Records
 

@@ -11,8 +11,9 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 | 3 | Which business model fits (online shop, services, self-serve software, B2B, mixed), and which routes will you use first? | The Lead drafts the plan for the model it infers from existing records, and holds every route in SHADOW |
 | 4 | What is the highest cost you will accept for one result, and after how many days of missing figures must advertising stop (the cost ceiling and the freeze limit)? | No paid launch and no increase in spending |
 | 5 | What are your sending limits for outbound email (new prospects a day, messages in a batch, touches, days between them, and the stop points for bounces, spam reports and complaints)? | No outbound send; drafts only |
-| 6 | Which countries, channels and audiences may you contact, and what did people agree to when they signed up? | Marketing contact is held; service messages go on |
+| 6 | Which countries, channels and audiences may you contact, and what did people agree to when they signed up? | Marketing contact is held. A service message goes on only with a verified purpose, an approval and a reviewed service exception ([SECURITY/DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md)), and a route in SHADOW sends nothing |
 | 7 | Who approves a claim, an offer or a price, and where is the claims register? | No new claim, offer or price is used; only approved wording |
+| 8 | Within how many minutes must an urgent warning be acknowledged, and by whom? (The names are in the private profile.) | No route goes live until this is stated |
 
 ## First-hour checklist
 
@@ -21,6 +22,8 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 - [ ] The existing CRM, commerce, finance and analytics records are read to find the funnel, the live campaigns, open commitments and deadlines before any new work is generated
 - [ ] The current claims, suppression lists, consent records and channel rules are located, and their owners and ages written down
 - [ ] Every route is confirmed to be in SHADOW (autonomy level L0) and every external write is disabled
+- [ ] The carrier knows the duties of the route: to pass on every urgent warning first and at once, then the review and the main draft; to pass on a confidential "Stopped: a matter for the independent person." notice to the independent person and nothing else; and to hold that item until the business says how it goes on
+- [ ] The independent person has accepted the duty to open the confidential deposit every working day
 - [ ] The first safe piece of work is chosen: usually the baseline report of the funnel and the one bottleneck with a measurable goal
 
 ## Before any route leaves SHADOW
@@ -29,5 +32,6 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 - [ ] The common architecture is pinned and the compatibility record is reviewed ([COMMON/COMPATIBILITY.md](../COMMON/COMPATIBILITY.md))
 - [ ] The acceptance scenarios in [VALIDATION/ACCEPTANCE_TESTS.md](../VALIDATION/ACCEPTANCE_TESTS.md) that apply to the route have run in a sandbox with synthetic data, and the evidence is kept
 - [ ] The owner has signed the launch record naming the enabled capabilities, routes, autonomy level, limits, expiry and tested safeguards
+- [ ] The confidential deposit `.playbook/reviews/protected-findings/` exists, and `python3 -I VALIDATION/protected_findings_guard.py --check-folder --root <project>` passes; the guard is installed with a fixed role in the hook of the devil's advocate and the verifier; the independent person has opened the folder and confirmed that no agent identity can (acceptance scenarios A81 and A82 in [VALIDATION/ACCEPTANCE_TESTS.md](../VALIDATION/ACCEPTANCE_TESTS.md))
 - [ ] An immediately accessible stop control exists and its test is recorded
-- [ ] The independent devil's advocate and verifier exist for this route (a person or a separate session), and the people in [AGENTS/README.md](README.md) are named
+- [ ] The independent devil's advocate and verifier exist for this route (a person or a separate session), and the people in [AGENTS/README.md](../AGENTS/README.md) are named

@@ -55,11 +55,15 @@ class RoleWriteGuardTests(unittest.TestCase):
 
     # The protected-findings folder: a deposit place for matters about the business's own people.
     PF='.playbook/reviews/protected-findings'
+    def deposit(self):
+        folder=self.root/self.PF; folder.mkdir(parents=True,exist_ok=True); return folder
     def test_the_three_reviewers_that_may_deposit_can_write_there(self):
+        self.deposit()
         for role in ('devils-advocate','independent-verifier','combined-reviewer'):
             with self.subTest(role=role):
                 self.assertIsNone(self.check(self.root/self.PF/'item.md',role=role))
     def test_ux_reviewer_and_lead_cannot_write_there(self):
+        self.deposit()
         for role in ('ux-reviewer','lead'):
             with self.subTest(role=role):
                 self.assertIsNotNone(self.check(self.root/self.PF/'item.md',role=role))
@@ -68,6 +72,7 @@ class RoleWriteGuardTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNotNone(self.check(self.root/path,role='devils-advocate'))
     def test_the_deposit_folder_cannot_escape_by_traversal(self):
+        self.deposit()
         self.assertIsNotNone(self.check(self.root/self.PF/'../../../src/app.ts',role='independent-verifier'))
     def test_the_deposit_folder_cannot_be_a_symlink(self):
         target=self.root/'src'; target.mkdir()
@@ -78,14 +83,39 @@ class RoleWriteGuardTests(unittest.TestCase):
         src=self.root/'src'; src.mkdir()
         own=self.root/'.playbook/reviews/da'; own.parent.mkdir(parents=True)
         own.symlink_to(src,target_is_directory=True)
+        self.deposit()
         self.assertIsNotNone(self.check(own/'f.md'))
         self.assertIsNone(self.check(self.root/self.PF/'item.md'))
     def test_the_command_line_refuses_the_ux_reviewer_in_the_deposit_folder(self):
+        self.deposit()
         import subprocess,sys
         def run(role):
             ev=json.dumps({'tool_name':'Write','tool_input':{'file_path':str(self.root/self.PF/'item.md')}})
             return subprocess.run([sys.executable,'-I','-B',str(ROOT/'scripts/role_write_guard.py'),'--role',role,'--root',str(self.root)],input=ev,capture_output=True,text=True).returncode
         self.assertEqual(run('ux-reviewer'),2)
         self.assertEqual(run('devils-advocate'),0)
+
+    # The deposit folder must already exist as a real directory: an empty project has none.
+    def test_an_empty_project_has_no_deposit_folder_and_every_depositor_is_refused(self):
+        for role in ('devils-advocate','independent-verifier','combined-reviewer'):
+            with self.subTest(role=role):
+                denial=self.check(self.root/self.PF/'item.md',role=role)
+                self.assertIsNotNone(denial)
+                self.assertIn('missing',denial)
+        self.assertFalse((self.root/self.PF).exists())
+    def test_a_file_in_place_of_the_deposit_folder_is_refused(self):
+        folder=self.root/self.PF; folder.parent.mkdir(parents=True); folder.write_text('x')
+        self.assertIsNotNone(self.check(folder/'item.md',role='devils-advocate'))
+    def test_the_deposit_folder_must_not_be_a_symlink_even_to_a_real_directory(self):
+        real=self.root/'elsewhere'; real.mkdir()
+        folder=self.root/self.PF; folder.parent.mkdir(parents=True); folder.symlink_to(real,target_is_directory=True)
+        self.assertIsNotNone(self.check(folder/'item.md',role='independent-verifier'))
+    def test_the_own_findings_folder_still_needs_no_precreation(self):
+        self.assertIsNone(self.check(self.root/'.playbook/reviews/da/finding.md'))
+    def test_the_command_line_refuses_a_missing_deposit_folder(self):
+        import subprocess,sys
+        ev=json.dumps({'tool_name':'Write','tool_input':{'file_path':str(self.root/self.PF/'item.md')}})
+        r=subprocess.run([sys.executable,'-I','-B',str(ROOT/'scripts/role_write_guard.py'),'--role','devils-advocate','--root',str(self.root)],input=ev,capture_output=True,text=True)
+        self.assertEqual(r.returncode,2); self.assertIn('missing',r.stderr)
 
 if __name__=='__main__':unittest.main()

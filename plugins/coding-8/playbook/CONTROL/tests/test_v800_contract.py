@@ -49,7 +49,7 @@ def fallback_gaps(text):
 def deposit_gaps(text):
     body = section(text, 'People and routes')
     need = ('.playbook/reviews/protected-findings/', 'the UX reviewer and the lead may not', 'saves nothing about the matter and gives only "Stopped."',
-            'acceptance scenario A17', 'no agent identity')
+            'acceptance scenario A16', 'no agent identity')
     return [w for w in need if w not in body]
 
 
@@ -58,6 +58,55 @@ def duty_gaps(text):
     need = ('The carrier', 'passes on only the item\'s ID', 'holds the item', 'every working day', 'A matter about the independent person',
             'role_write_guard.py', 'protected-findings', 'safe action protocol', 'remove any `model:` line')
     return [w for w in need if w.lower() not in body.lower()]
+
+
+def retry_gaps(text):
+    body = section(text, 'People and routes')
+    need = ('A retry applies the same rule as the first send', 'never sends a warning back to a person who is, or may be, the person concerned',
+            'the time within which an urgent warning must be acknowledged', 'says only "Stopped." and puts one blocked card on the existing board',
+            '`WARNING_UNACKNOWLEDGED`')
+    return [w for w in need if w not in body]
+
+
+def scenario_rows(text):
+    return {m[1]: m[2] for m in re.finditer(r'(?m)^\| (A\d\d) \| (.*?) \|', text)}
+
+
+def scenario_gaps(validation, readme, changelog):
+    rows = scenario_rows(validation)
+    gaps = []
+    for sid, key in (('A16', 'The confidential deposit is tested'), ('A17', 'The confidential deposit is unavailable'),
+                     ('A18', 'A rebase or a reword'), ('A19', 'No eligible person acknowledges')):
+        if key not in rows.get(sid, ''):
+            gaps.append(sid + ' is not ' + key)
+    if 'acceptance scenario A16' not in readme or '(A17)' not in readme or '(A19)' not in readme:
+        gaps.append('the README cites the wrong scenarios')
+    upgrade = changelog.split('### If you are on 7.0.0')[1].split('### Going back to 7.0.0')[0]
+    if '`VALIDATION.md`, A16' not in upgrade or 'only stops (A17)' not in upgrade:
+        gaps.append('the upgrade section cites the wrong scenarios')
+    return gaps
+
+
+class ReviewRound2(unittest.TestCase):
+    def test_a_retry_never_goes_back_to_the_person_concerned_and_has_a_named_end_state(self):
+        self.assertEqual(retry_gaps(read('AGENTS/README.md')), [])
+
+    def test_the_retry_check_fails_on_the_old_text(self):
+        old = '## People and routes\n\n1. The carrier passes on urgent warnings first. If nobody confirms a warning, it goes to the deputy.\n'
+        self.assertEqual(len(retry_gaps(old)), 5)
+
+    def test_scenario_references_point_at_the_scenarios_they_name(self):
+        self.assertEqual(scenario_gaps(read('VALIDATION.md'), read('AGENTS/README.md'), read('CHANGELOG.md')), [])
+
+    def test_the_scenario_check_fails_on_the_shifted_numbers(self):
+        shifted = read('AGENTS/README.md').replace('acceptance scenario A16', 'acceptance scenario A17')
+        self.assertTrue(scenario_gaps(read('VALIDATION.md'), shifted, read('CHANGELOG.md')))
+        self.assertTrue(scenario_gaps(read('VALIDATION.md').replace('| A16 |', '| A17 |'), read('AGENTS/README.md'), read('CHANGELOG.md')))
+
+    def test_the_fence_page_says_the_folder_must_exist_and_host_access_is_a_separate_check(self):
+        text = read('CONTROL/REVIEWER_WRITE_FENCE.md')
+        for w in ('already exists as a real directory', 'is a symlink' if False else 'not a symlink', 'separate installation check'):
+            self.assertIn(w, text)
 
 
 class ReviewRound1(unittest.TestCase):

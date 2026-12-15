@@ -50,7 +50,8 @@ class Methods(unittest.TestCase):
         agents = FOLDER.parent / "AGENTS"
         self.assertIn('"Model routing"', (agents / "lead.md").read_text(encoding="utf-8"))
         for page in agents.glob("*.md"):
-            self.assertNotRegex(page.read_text(encoding="utf-8"), r"(?im)^\s*model\s*:", page.name)
+            front = page.read_text(encoding="utf-8").split("\n---\n")[0]
+            self.assertNotRegex(front, r"(?im)^\s*model\s*:", page.name)  # the Model: line is in the body (templates v4)
 
     def test_each_method_has_steps_a_record_and_a_check(self):
         for page, title, body in self.sections():

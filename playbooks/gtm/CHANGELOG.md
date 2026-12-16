@@ -6,10 +6,18 @@ Template: CHANGELOG v1
 
 #### v4.1.0-rc.1 | 16 December 2026 (being field-tested)
 ##### If you are on 4.0.1
-Nothing breaks if you change nothing. Everything here is new and compatible, so this is a minor version.
+Nothing breaks if you change nothing. To adopt it, keep the Intangible Assets Register in a private place with controlled access, name its owner, add its question to your done step, and set up the update check. A candidate is for field testing: stay on 4.0.1 unless you want to test.
 
 ##### What is different
-- The buyer lens. The recipe `buyer-lens-check` tests one idea against your main buyer. FORMS/IDEAL_CUSTOMER_PROFILE.md adds a gate (a skill that cannot read the profile says so and stops), an external-safe file kept apart from an internal-only one, a middle band where a person decides, and one profile per buyer type. FORMS/BUYER_PERSONAS.md adds a voice of the main buyer. FORMS/PRICING_AND_PACKAGING.md runs the buyer lens before the Devil's Advocate. FORMS/RECORDS.md adds a private buyer reaction record. Route GTM-12 names the recipe. Method contributed by JonGardeniaTech, an outside tester, under CC BY-SA 4.0; thank you.
+- The buyer lens: the recipe `buyer-lens-check` tests one idea against your main buyer, with matching additions to the ideal customer profile, the buyer personas, the pricing form and the records (method contributed by JonGardeniaTech, an outside tester, under CC BY-SA 4.0; thank you).
+- A capture step in the done step: before closing, the agent asks whether the work made something new and hard to copy, and if so drafts an entry for the private [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) for the owner to approve.
+- The shared recipe `stay-current`, a scheduled update check (weekly by default) that reads the public release list, checks a download's SHA-256, and proposes an upgrade to the owner; it never installs one, and the first-hour checklist has a line to set it up.
+- The retry line of the agents page follows template v4: a warning nobody confirms goes to the next eligible recipient, not to the deputy.
+- The release ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package, and START_HERE says so.
+
+##### What is risky in this upgrade
+Text only (low risk): 16 documents and forms changed, which a person reads and judges: `AGENTS/README.md`, `BOOTSTRAP/FIRST_HOUR.md`, `COMMON/COMPATIBILITY.md`, `COOKBOOK.md`, `FORMS/BUYER_PERSONAS.md`, `FORMS/IDEAL_CUSTOMER_PROFILE.md`, `FORMS/PRICING_AND_PACKAGING.md`, `FORMS/RECORDS.md`, `KNOWN_LIMITS.md`, `MASTER_PLAYBOOK.md`, `NOTICE.md`, `REVIEW.md`, `ROUTES.md`, `ROUTES/positioning-offer.md`, `START_HERE.md`, `VALIDATION.md`. The checksum lists were rebuilt.
+Scripts that changed (high risk): none.
 
 #### v4.0.1 | 16 December 2026
 ##### If you are on 4.0.0

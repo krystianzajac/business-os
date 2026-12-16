@@ -1,10 +1,10 @@
-# Universal GTM Playbook v4.0.1
+# Universal GTM Playbook v4.1.0-rc.1
 
 Template: START_HERE v2
 
-**Version 4.0.1, release tag `gtm-v4.0.1`. Released, not certified.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. No agent acceptance test or live integration has been passed ([VALIDATION.md](VALIDATION.md)), and no independent review of this version has been done yet ([REVIEW.md](REVIEW.md)).
+**Candidate 4.1.0-rc.1: being field-tested, not released, not certified.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. No agent acceptance test or live integration has been passed ([VALIDATION.md](VALIDATION.md)), and no independent review of this version has been done yet ([REVIEW.md](REVIEW.md)).
 
-**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/gtm-v4.0.1) at this release.
+**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main) on its main branch, which can be newer than this version.
 
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
@@ -91,7 +91,7 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 
 The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification` and `label-financial-figures` (named by a recipe above) and the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, [OPERATIONS/REVIEW_AND_APPROVALS.md](OPERATIONS/REVIEW_AND_APPROVALS.md) is the rule, also where a recipe names another way.
 
-**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v4.0.1).
+**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/main).
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
 

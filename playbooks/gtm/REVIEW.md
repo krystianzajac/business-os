@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-No person independent of the author has reviewed this version, 4.0.1, and its content has not been checked by one. The independent human review that [KNOWN_LIMITS.md](KNOWN_LIMITS.md) says the playbook needs has not been done.
+No person independent of the author has reviewed this version, 4.1.0-rc.1, and its content has not been checked by one. The independent human review that [KNOWN_LIMITS.md](KNOWN_LIMITS.md) says the playbook needs has not been done.
 
 ## Findings
 
@@ -14,6 +14,6 @@ No person independent of the author has reviewed this version, 4.0.1, and its co
 
 ## Open points
 
-- The independent review of 4.0.1 has not happened yet; owner: the maintainer.
+- The independent review of 4.1.0-rc.1 has not happened yet; owner: the maintainer.
 - No independent human has reviewed the playbook or checked it against live work: NOT RUN; owner: the owner who adopts it, who must name an independent reviewer.
 - The weekly retro rule and recipe are proposed separately (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).

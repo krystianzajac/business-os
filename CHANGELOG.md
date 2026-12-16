@@ -2,6 +2,18 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Release candidates: Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and nine department playbooks 1.2.0-rc.1 (being field-tested, not released)
+
+| Package | Candidate | Released version it follows |
+|---|---|---|
+| Coding playbook | 8.1.0-rc.1 | 8.0.0 |
+| Universal GTM playbook | 4.1.0-rc.1 | 4.0.1 |
+| Nine department playbooks | 1.2.0-rc.1 | 1.1.1 |
+
+New and compatible, so a minor version each. A shared template for a private Intangible Assets Register and a capture step in each playbook's done step. A shared recipe, `stay-current`, for a scheduled check that a newer version exists, which proposes an upgrade and never installs one. The retry line of the agents page (template AGENTS/README v4): a warning nobody confirms goes to the next eligible recipient. In release ZIPs the shared recipes folder is `RECIPES/`. The recipe `brief-and-scope` links to `FORMS/`, not `TEMPLATES/`. GTM also adds the buyer lens (the recipe `buyer-lens-check`, contributed by JonGardeniaTech under CC BY-SA 4.0). Each change log entry has a section "What is risky in this upgrade": the parts that are text only and the scripts that changed, with their SHA-256.
+
+Each is "release prepared" in `packages.json` and `releases.json` with its `-rc.N` version (`core/VERSIONING.md`, "Candidates"), so the release tooling builds and checks it. None is published, and no plugin is built for a candidate. The released 8.0.0, 4.0.1 and 1.1.1 stay as their tags and ZIPs.
+
 ## Coding playbook v8.0.0 (released 16 December 2026)
 
 | Package | Version | Tag | Files |

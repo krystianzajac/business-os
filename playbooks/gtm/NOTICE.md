@@ -12,4 +12,6 @@ Licences (`LICENSING.md` at the top of the repository explains the scope; the li
 
 Attribution: please keep this notice, or credit the project in the way the applicable licence allows. Keeping NOTICE.md and the title credit is the project's preferred method. Name AI Business OS, the repository and the revision you copied, and the licence, and when you share an adaptation, say what you changed.
 
+Contributor credit: the buyer lens method (the `buyer-lens-check` recipe and the matching additions to the ideal customer profile, buyer personas and pricing forms) was contributed by JonGardeniaTech, an outside tester, who agreed to its inclusion under CC BY-SA 4.0.
+
 These licences grant no permission to access a business system or to take a business action.

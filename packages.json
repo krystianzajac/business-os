@@ -57,6 +57,7 @@
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "buyer-lens-check",
         "ask-for-public-reviews",
         "book-a-meeting",
         "choose-follow-up-route",
@@ -304,6 +305,18 @@
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/brief-and-scope",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "buyer-lens-check",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/buyer-lens-check",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

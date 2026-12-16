@@ -126,6 +126,15 @@ Score each prospect from 0 to 3 on each criterion, multiply by the weight, and s
 - Open hypotheses and the experiment or interview that tests each.
 - Open decisions and next actions: each missing input, data request and pending approval, with an owner and status (OPEN, PENDING approval, DONE).
 
+## Using the profile in other work
+
+The approved profile is the one source of fit. These rules apply to every skill and agent that uses it.
+
+- **A gate, not background reading.** Sales, marketing and product work reads the approved profile before it starts. If the profile cannot be read, the skill says so and stops. It never goes on from memory or from a copy in a prompt.
+- **Two files, not one.** Keep an external-safe file (products, personas, positioning, approved client names) apart from an internal-only file (objections, competitors, company figures, roadmap). Anything written for outside readers uses the first and never quotes the second.
+- **A middle band.** Between "pursue" and "do not pursue" there is a band. Size limits can also differ by region. Where a prospect falls in the band, or near a limit, the skill says so and a person decides. It does not round up or down.
+- **One profile per buyer type.** A product that sells to a different buyer gets its own profile. A test built for the first buyer is marked "not applicable" for the second, not stretched to fit.
+
 ## How an agent runs it
 
 1. **Confirm the brief.** Check there is an authorised task, an accountable human owner and a defined question (for example "which customer segment should outbound target next quarter?"). If not, ask the Lead once and work on other ready tasks meanwhile.

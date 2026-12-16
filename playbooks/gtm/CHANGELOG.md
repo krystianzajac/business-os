@@ -4,6 +4,13 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.1.0-rc.1 | 16 December 2026 (being field-tested)
+##### If you are on 4.0.1
+Nothing breaks if you change nothing. Everything here is new and compatible, so this is a minor version.
+
+##### What is different
+- The buyer lens. The recipe `buyer-lens-check` tests one idea against your main buyer. FORMS/IDEAL_CUSTOMER_PROFILE.md adds a gate (a skill that cannot read the profile says so and stops), an external-safe file kept apart from an internal-only one, a middle band where a person decides, and one profile per buyer type. FORMS/BUYER_PERSONAS.md adds a voice of the main buyer. FORMS/PRICING_AND_PACKAGING.md runs the buyer lens before the Devil's Advocate. FORMS/RECORDS.md adds a private buyer reaction record. Route GTM-12 names the recipe. Method contributed by JonGardeniaTech, an outside tester, under CC BY-SA 4.0; thank you.
+
 #### v4.0.1 | 16 December 2026
 ##### If you are on 4.0.0
 Nothing to do. Version 4.0.1 has the same content as 4.0.0. Only the release wording changed: START_HERE.md no longer says the release is prepared. The tag `gtm-v4.0.0` exists in the repository but was never published as a release, so 4.0.1 replaces the unpublished 4.0.0 tag.

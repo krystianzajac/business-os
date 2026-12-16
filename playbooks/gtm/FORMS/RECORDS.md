@@ -25,6 +25,9 @@ Goal | hypothesis | cohort | baseline | primary metric/guardrails | sample ratio
 ## Action ledger
 Action ID / idempotency key | task | immutable payload hash | actual actor / destination | policy and approval | lease/fencing token | cap reservation | preflight results | intent timestamp | commit state | external ID | read-back | cost reconciliation | incident if ambiguous | follow-up. Store sensitive fields in restricted ledger.
 
+## Buyer reaction
+Date | what was said or shown to the buyer (price, message, offer or feature) | how they reacted, in their words only if verbatim | source record | buyer type | recorded by | confirmed by. Private. A real reaction outranks a simulated one in the [buyer lens check](../../../recipes/buyer-lens-check/RECIPE.md). Never invent one, and keep the buyer's name in the approved system, not here.
+
 ## Meeting / reply handover
 Source record | summary / qualification | decisions | owner | actions / deadlines | eligibility or consent status | acknowledgement | next follow-up. Keep personal details in approved system.
 

@@ -4,6 +4,13 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.0.1 | 16 December 2026
+##### If you are on 4.0.0
+Nothing to do. Version 4.0.1 has the same content as 4.0.0. Only the release wording changed: START_HERE.md no longer says the release is prepared. The tag `gtm-v4.0.0` exists in the repository but was never published as a release, so 4.0.1 is the first published version of this content.
+
+##### What is different
+The release status wording in START_HERE.md, and the version number in the files that carry it. No rule, route, check or form changed.
+
 #### v4.0.0 | 15 December 2026
 ##### If you are on 3.0.0
 This version moves the playbook onto the shared playbook templates (version 4 of the templates). No rule of 3.0.0 was removed or loosened: [PRESERVATION.md](PRESERVATION.md) maps every rule, safeguard and check of 3.0.0 to its place here. Some duties for adopters are new, so this is a major version under `core/VERSIONING.md`. You may stay on 3.0.0 until you are ready. When you move, take the whole version, not single pages.

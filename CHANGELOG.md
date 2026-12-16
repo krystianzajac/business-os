@@ -18,7 +18,15 @@ The playbook now follows the common playbook templates: the same standing docume
 
 None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete; the lead chooses and names the model for every agent, so `model: inherit` is gone from the role files; and rules for agents' start-up, testing, releases, alerts, databases, on call, shared hosts, drills and debt. Also new: machine-wide guards, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` with its release link and asset hash. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v700).
 
-## GTM playbook v4.0.0 (prepared, not yet published)
+## GTM playbook v4.0.1 (prepared, not yet published)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 4.0.1 | `gtm-v4.0.1` (not yet created) | 97 |
+
+Release wording corrected; content identical to 4.0.0. The tag `gtm-v4.0.0` exists but was never published as a release, so 4.0.1 replaces it. The 4.0.0 entry below describes the content.
+
+## GTM playbook v4.0.0 (tag exists, never published; replaced by 4.0.1)
 
 | Package | Version | Tag | Files |
 |---|---|---|---|

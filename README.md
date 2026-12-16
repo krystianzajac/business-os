@@ -4,13 +4,21 @@ The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, acr
 
 Unattended work is only safe if something checks it. That is why each playbook's review and evidence requirements still apply when a person supervises; how strict they are depends on the risk of the change. The tools for running without a person, such as watchdogs, restart and reboot rules and standing agent teams, are optional when someone supervises the agents.
 
-Nothing here is certified. The Coding playbook is about a year of the author's own practice. The GTM playbook and the department playbooks have not been tested in a real company.
+Public since November 2026. Early-stage project with limited external adoption and testing. Nothing here is certified. The Coding playbook is about a year of the author's own practice. The GTM playbook and the department playbooks have not been tested in a real company.
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
 **Status: in development, in the open.** Twelve packages released: [Coding playbook v7.0.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v7.0.0) on 14 December 2026 and [Coding playbook v8.0.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.0) on 16 December 2026, the nine department playbooks at v1.1.1 on 15 December 2026 (v1.1.0 on 14 December 2026), [GTM playbook v4.0.1](https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.0.1) on 16 December 2026 (the tag `gtm-v4.0.0` was never published; links in the table below), and [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) on 5 December 2026. The nine department playbooks are the text only, with conditions not met that each one lists on its first page. The rest is candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [What we provide, what you own](docs/ecosystem/WHAT_WE_PROVIDE_WHAT_YOU_OWN.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
+
+## Questions people ask
+
+**It looks over-engineered. Why?** It is built for work nobody is watching. When agents run unattended, the checks have to live in the system: independent review, evidence before anything is closed, approval for what matters, and rules for failures and restarts. With a person supervising, the parts for running unattended are optional, and how strict the rest is depends on the risk of the change. If you only need a short instruction file for one coding agent, you need much less than this.
+
+**Who wrote it?** AI agents wrote all of it. Agents from more than one vendor write, review and test each other's work; one person directs them and approves what matters. That is the way of working it describes.
+
+**What makes it different?** It covers the whole business, not only code: go-to-market, finance, operations, legal and the other departments, on one shared structure. It works with any capable agent, and it is designed for agents that work almost entirely unsupervised.
 
 ## Built for Claude Code, works with any capable agent
 

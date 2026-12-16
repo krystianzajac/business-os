@@ -37,7 +37,7 @@ GTM_RECIPES = {
     "brief-and-scope", "buyer-lens-check", "ask-for-public-reviews", "book-a-meeting", "choose-follow-up-route", "cold-email-send-watch-and-resume", "durable-memory-and-resume",
     "edit-cms-draft-safely", "kpi-dashboard-and-review", "public-review-monitoring-and-reply",
     "register-recurring-responsibility", "render-brand-graphics-from-html", "shared-enquiry-triage",
-    "verify-contact-and-pipeline-history", "versioning", "stay-current",
+    "verify-contact-and-pipeline-history", "versioning", "stay-current", "copywriting",
     "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "recipe-contract",
 }
 # Coding declares seven; the ZIP also holds the two that they link to, and the contract.

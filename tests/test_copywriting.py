@@ -46,9 +46,8 @@ def recipe(root):
         return errs + [f"{SKILL} is missing"]
     if not s.startswith("---\nname: copywriting\ndescription: "):
         errs.append("SKILL.md has no open-skill front matter")
-    first = t.index("\n## The first rule")
-    last = t.index("\n## Human touchpoints")
-    if t[first:last].strip() not in s:
+    first, last = t.find("\n## The first rule"), t.find("\n## Human touchpoints")
+    if first < 0 or last < 0 or t[first:last].strip() not in s:
         errs.append("SKILL.md and RECIPE.md carry different instructions")
     return errs
 

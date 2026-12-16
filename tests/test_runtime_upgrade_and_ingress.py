@@ -655,7 +655,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.3.0-rc.1")
         self.assertIn("`durable-memory-and-resume`, v0.3.0-rc.1, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
         self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "brief-and-scope", "durable-memory-and-resume",
-                                                                      "onboard-agent-identity", "qualify-agent-for-role", "versioning"])
+                                                                      "onboard-agent-identity", "qualify-agent-for-role", "stay-current", "versioning"])
         self.assertIn("(agent-runtime-upgrade/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
         self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "playbooks" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))
         recipe = (UPGRADE / "RECIPE.md").read_text(encoding="utf-8")

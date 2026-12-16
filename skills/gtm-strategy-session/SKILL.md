@@ -7,9 +7,9 @@ description: Guides a business owner through one short go-to-market strategy ses
 
 Open these pages, in this order, and follow them:
 
-1. `playbooks/gtm/TEMPLATES/GTM_STRATEGY_QUESTIONS.md`: the nine questions and how to ask them
+1. `playbooks/gtm/FORMS/GTM_STRATEGY_QUESTIONS.md`: the nine questions and how to ask them
 2. `recipes/brief-and-scope/RECIPE.md`: the brief steps and the confirmation
-3. `playbooks/gtm/TEMPLATES/GTM_PLAN_ONE_PAGE.md`: the page you fill
+3. `playbooks/gtm/FORMS/GTM_PLAN_ONE_PAGE.md`: the page you fill
 
 Draft only. One question per message, with your recommendation and its evidence. Show the outline first. Save nothing as the plan until the owner says yes. After the yes, save the plan and stop; the longer documents are separate tasks. Whatever the owner has not confirmed stays an `ASSUMPTION`. Never decide a price, a claim or a spending limit, and never send, post, book or buy.
 

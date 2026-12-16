@@ -223,9 +223,12 @@ class Links(unittest.TestCase):
         for f in sorted(HERE.rglob("*.md")):
             for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", f.read_text(encoding="utf-8")):
                 if not re.match(r"[a-z]+:", target):
-                    # Coding 8.0.0 renamed TEMPLATES/ to FORMS/. This recipe file is pinned by hash in the department playbooks'
-                    # own checks, so it is changed together with those pins, in a separate change; until then this one link is stale.
-                    if (f.name, target) == ("CODING.md", "../../../playbooks/coding/TEMPLATES/"):
+                    # Exempt: GTM 4.0.0 and Coding 8.0.0 renamed TEMPLATES/ to FORMS/. This recipe is pinned by hash in the nine
+                    # department playbooks, so exactly these links are corrected together with those pins in the departments'
+                    # next patch (known limit in playbooks/gtm/KNOWN_LIMITS.md). No other link is exempt.
+                    if (f.name == "OTHER_DEPARTMENTS.md" and target in (
+                            "../../../playbooks/gtm/TEMPLATES/RECORDS.md", "../../../playbooks/gtm/TEMPLATES/CAMPAIGN_BRIEF.md")) or (
+                            (f.name, target) == ("CODING.md", "../../../playbooks/coding/TEMPLATES/")):
                         continue
                     self.assertTrue((f.parent / target).resolve().exists(), f"{f.relative_to(ROOT)} -> {target}")
 

@@ -49,8 +49,8 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "3.0.0",
-      "status": "released",
+      "version": "4.0.0",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",

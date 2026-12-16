@@ -2,7 +2,7 @@
 
 ## Produces
 
-The brief as a short product requirements document: who it is for, user stories, acceptance criteria written as given, when, then, and the quality requirements that apply. A spec only by the recipe's rule. In a project that runs the Coding playbook, the output goes into its existing records and adds no new format: a small change into `TEMPLATES/TASK_CARD.md`, a new product into `TEMPLATES/PRODUCT_BRIEF.md`, a spec into `TEMPLATES/FEATURE_SPEC.md` (see [Coding playbook templates](../../../playbooks/coding/TEMPLATES/)). That playbook's rule stands: specification depth follows uncertainty, not risk tier.
+The brief as a short product requirements document: who it is for, user stories, acceptance criteria written as given, when, then, and the quality requirements that apply. A spec only by the recipe's rule. In a project that runs the Coding playbook, the output goes into its existing records and adds no new format: a small change into `FORMS/TASK_CARD.md`, a new product into `FORMS/PRODUCT_BRIEF.md`, a spec into `FORMS/FEATURE_SPEC.md` (see [Coding playbook forms](../../../playbooks/coding/FORMS/)). That playbook's rule stands: specification depth follows uncertainty, not risk tier.
 
 ## Questions
 

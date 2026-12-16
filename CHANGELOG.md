@@ -2,7 +2,7 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Release candidates: Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and nine department playbooks 1.2.0-rc.1 (being field-tested, not released)
+## Release candidates: Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and nine department playbooks 1.2.0-rc.1 (open for field testing, not released)
 
 | Package | Candidate | Released version it follows |
 |---|---|---|

@@ -18,6 +18,11 @@ DEPARTMENTS = ("gtm", "customer-experience", "executive-management", "finance", 
                "operations", "people-culture", "project-management", "quality-management")
 SECTIONS = ("The first rule: only what is true and given", "Before you write", "Write", "Cut", "Check", "By format", "Sources")
 GTM_PLACES = ("AGENTS/writer.md", "FORMS/BRAND_BOOK.md", "FORMS/CAMPAIGN_BRIEF.md")
+NOTE = (
+    "Tried offline on 16 December 2026 with Claude Sonnet: 20 invented drafts, rewritten with and without this recipe, judged by two AI judges that "
+    "did not know which version was which. They preferred the recipe's version in 17 of 20, and it invented fewer claims. "
+    "This is not independent evidence, and other vendors have not been tried yet."
+)
 LINK = "recipes/copywriting/RECIPE.md"
 
 
@@ -38,8 +43,8 @@ def recipe(root):
     for who in ("Scott Adams", "Paul Graham"):
         if who not in t:
             errs.append(f"Sources does not credit {who}")
-    if "16 December 2026" not in t or "17 of 20" not in t or "second vendor" not in t:
-        errs.append("the test record (date, 17 of 20, no second vendor yet) is missing")
+    if NOTE not in t:
+        errs.append("the test note is missing or not exactly as agreed")
     try:
         s = read(root, SKILL)
     except FileNotFoundError:

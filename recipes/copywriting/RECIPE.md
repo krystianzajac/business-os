@@ -115,4 +115,4 @@ A run is complete when the draft has one reader and one action, every sentence t
 
 ## Evidence level
 
-SPECIFIED. Tested on 16 December 2026 on Claude Sonnet, with 20 invented drafts and two blind judges: the skill won 17 of 20 and cut invented claims. Not yet tested on a second vendor, and not yet used in a real business. Nobody independent has checked the recipe.
+SPECIFIED. Tried offline on 16 December 2026 with Claude Sonnet: 20 invented drafts, rewritten with and without this recipe, judged by two AI judges that did not know which version was which. They preferred the recipe's version in 17 of 20, and it invented fewer claims. This is not independent evidence, and other vendors have not been tried yet. Nobody independent has checked the recipe.

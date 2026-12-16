@@ -260,7 +260,7 @@ def check(root):
 
 
 def candidate(pkg):
-    """A release candidate (X.Y.Z-rc.N) is being field-tested. Installers of the plugin must not be offered it as an update."""
+    """A release candidate (X.Y.Z-rc.N) is open for field testing. Installers of the plugin must not be offered it as an update."""
     return "-rc." in pkg["version"]
 
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares sixteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates being field-tested: status release prepared here and in releases.json, not published; their released versions 8.0.0, 4.0.1 and 1.1.1 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares sixteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates open for field testing: status release prepared here and in releases.json, not published; their released versions 8.0.0, 4.0.1 and 1.1.1 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -502,7 +502,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "4784ac81b2a4c9468047a950cd5af8a80f982876abcc0ef313a453bbb5ae1e7e",
+      "manifest_sha256": "18d015093fb028d5dd12907c9140c15dc48bbd8ceb783e73816989c5705eb476",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -531,7 +531,7 @@
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0f98745d1f6d6ab3213131eaf21d689e9b2fa0a1e58fb1d4bfa340ea3f98a6f0",
+      "manifest_sha256": "d852f93f4918b47cd244a90fa6bd14ec58ec815eea1e8116666397501a3a6204",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -560,7 +560,7 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "4bd232f3ae56f0ae3a94f8a9506e6f17625f0c2eab85ba2a575faf2b833a2621",
+      "manifest_sha256": "649e802a405b5d3cc5bcc7c9550a8ed0a2e5b91a4a54c3f987c34d5c64466935",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -591,7 +591,7 @@
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f4379e3e1a95c95c5a278607b38d299bd6dbcfaa3380f482214f8ebc96fafbb5",
+      "manifest_sha256": "589006e1ca63ed7fc3e8229e86050b944ad738043532c27e3c8223b801bdf983",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -620,7 +620,7 @@
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "1add6a71f7486c34e8c1dd7a5b4b722bd0d869113bb4bc9fa75318079001569d",
+      "manifest_sha256": "823c3c4159f78f47f62396543932b54c159ce74274b8de29fa0412614e91d7f6",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -647,7 +647,7 @@
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "d215e9686aa81dee8bc0660756ed6c640e9b0ee847f6cd8b147a6f29c46f3c92",
+      "manifest_sha256": "5fd3a2bf91266615bd3e45e2a2f4653186595f3f194686baff290ba5b70ea6d4",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -673,7 +673,7 @@
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "1129870e99ac51e9154ba21957bfd981ac125c1f06302a4dd2b33303ea057866",
+      "manifest_sha256": "aea226a55c6104ed2a041a6aafbf95c7ca1c0c73abe9f24532fa6a711830c31f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -701,7 +701,7 @@
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "284f5e90c305c0af9a9c62d5db9e8373ca978697904361de896a7ef99a935006",
+      "manifest_sha256": "3317463a98529504c0ad9d928c7e45722d736c0db023f77b15e883da60ef7081",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -727,7 +727,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "3faae019c5ed6b3f13a3189c555af56afee49e05eb05214a6d4a0846049aa90e",
+      "manifest_sha256": "ecc2fc2b7d1d34411e2045f185c79c8910cd38e366a6bc23f80e79598476db3c",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

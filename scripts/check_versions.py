@@ -5,7 +5,7 @@ Standard library only, read-only, no credentials. Rules:
   1. Every version in releases.json (the core and each package) and packages.json is MAJOR.MINOR.PATCH in
      ASCII digits with no leading zero, with -rc.N (N from 1) only for a candidate or draft.
   2. Status: candidate or draft carries -rc.N; "released" carries none; "release prepared" may carry one, for a
-     release candidate that is being field-tested (core/VERSIONING.md, "Candidates"). A package in
+     release candidate that is open for field testing (core/VERSIONING.md, "Candidates"). A package in
      releases.json has the same version in packages.json (6.11 equals 6.11.0), is "released" in both when
      published and "release prepared" in both when not. Each release is in both files: one that is missing
      from either fails. The core is the one exception: releases.json lists it under "core".

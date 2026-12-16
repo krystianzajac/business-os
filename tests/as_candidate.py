@@ -26,11 +26,11 @@ def as_candidate(root: Path) -> None:
             text = f.read_text(encoding="utf-8")
             new = re.sub(rf"(?<![0-9.]){re.escape(p['version'])}(?![0-9]|\.[0-9]|-rc)", RC, text)
             if f.name == "START_HERE.md":
-                for old in (f"**Release {RC}, tag", f"**Version {RC}, release tag", f"**Candidate {RC}: being field-tested, not released."):
+                for old in (f"**Release {RC}, tag", f"**Version {RC}, release tag", f"**Candidate {RC}: open for field testing, not released."):
                     new = new.replace(old, "**Candidate: not released, proposed tag", 1)
             if f.name == "NOTICE.md":
                 new = new.replace("Release: tag", "Candidate: not released, proposed tag", 1)
-                new = new.replace("This is a candidate, being field-tested: not released, not certified.", "Candidate: not released, proposed tag", 1)
+                new = new.replace("This is a candidate, open for field testing: not released, not certified.", "Candidate: not released, proposed tag", 1)
             if f.name in ("START_HERE.md", "NOTICE.md") and "Candidate: not released" not in new:
                 raise AssertionError(f"{p['id']}: {f.name} has no release line to turn back")
             if new != text:

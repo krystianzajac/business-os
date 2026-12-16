@@ -4,7 +4,7 @@ Template: CHANGELOG v1
 
 ## Changes
 
-#### v4.1.0-rc.1 | 16 December 2026 (being field-tested)
+#### v4.1.0-rc.1 | 16 December 2026 (open for field testing)
 ##### If you are on 4.0.1
 Nothing breaks if you change nothing. To adopt it, keep the Intangible Assets Register in a private place with controlled access, name its owner, add its question to your done step, and set up the update check. A candidate is for field testing: stay on 4.0.1 unless you want to test.
 

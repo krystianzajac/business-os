@@ -22,7 +22,7 @@ The business learns that a newer version of its playbook exists, and what it wou
 
 Use it once, when a playbook is first set up, and it then runs on its schedule. Do it again when the playbook is installed in a new place (see "Where the playbook is installed").
 
-Not for the upgrade itself. After the owner says yes, the agent follows the "If you are on" notes of the new version, one step at a time. Not for candidates: a version that ends in `-rc.N` is a candidate that is being field-tested. The check ignores it unless the owner has asked in writing to test candidates.
+Not for the upgrade itself. After the owner says yes, the agent follows the "If you are on" notes of the new version, one step at a time. Not for candidates: a version that ends in `-rc.N` is a candidate that is open for field testing. The check ignores it unless the owner has asked in writing to test candidates.
 
 ## Steps
 

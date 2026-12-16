@@ -15,7 +15,7 @@ class OperationalAssuranceTests(unittest.TestCase):
                 "controls":{n:{"status":"verified","proof_ref":"provider://independent-evidence/2026-11-22"}
                             for n in MOD.BASE+MOD.PRIVACY}}
     def test_template_pending(self):
-        d=json.loads((ROOT.parent/"TEMPLATES/OPERATIONAL_ASSURANCE_RECORD.json").read_text())
+        d=json.loads((ROOT.parent/"FORMS/OPERATIONAL_ASSURANCE_RECORD.json").read_text())
         self.assertRaises(ValueError, MOD.evaluate, d)
     def test_complete_is_never_enforcement(self):
         r=MOD.evaluate(self.good());self.assertEqual(r["status"],"READY_SELF_ATTESTED")

@@ -1,10 +1,46 @@
-# Universal GTM Playbook v3.0.0
+# Universal GTM Playbook v4.0.1
 
-GTM playbook v3.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Template: START_HERE v2
 
-13 December 2026 | Sales and marketing methods release | Adoption-ready design, not operational authorisation
+**Version 4.0.1, release tag `gtm-v4.0.1`. Released, not certified.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. No agent acceptance test or live integration has been passed ([VALIDATION.md](VALIDATION.md)), and no independent review of this version has been done yet ([REVIEW.md](REVIEW.md)).
 
-An autonomous commercial operating system for AI agents and their human principals. Designed for B2B, B2C, B2B2C, self-serve SaaS, services, e-commerce and mixed models. No business-specific details are embedded. This is a portable Markdown system, not executable agent infrastructure.
+**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/gtm-v4.0.1) at this release.
+
+**Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
+
+Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
+
+## Adoption instruction
+
+Take the Lead role in [AGENTS/lead.md](AGENTS/lead.md). Read this file, [CORE_RULES.md](CORE_RULES.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) first. Then inspect, read-only: the business profile (a private copy of [CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json), never sent outside), the claims register, the CRM, commerce, finance and analytics records, and the tools and permissions that really exist. Alone, you may research, plan, draft, analyse and run the checks in VALIDATION/. Bring to a person: strategy, budget, claims, prices, audiences and jurisdictions, anything that contacts someone or spends money, any change to an agent's permission, and any matter about what somebody in the business did, failed to do or hid, which goes only to the independent person in [AGENTS/README.md](AGENTS/README.md). Every route starts in SHADOW. A stronger local safeguard always stays.
+
+## Reading order
+
+1. Always: this file and [CORE_RULES.md](CORE_RULES.md).
+2. Your role file, listed in [AGENTS/README.md](AGENTS/README.md). The Lead also reads [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and, on a new installation, [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md).
+3. When the task needs it: the route in [ROUTES.md](ROUTES.md) and the recipes and forms it links. [COOKBOOK.md](COOKBOOK.md) lists every recipe used here.
+
+Also read [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) (and check the pinned [COMMON/COMMON_ARCHITECTURE.md](COMMON/COMMON_ARCHITECTURE.md) version and hash), then load the approved business profile and authority policy. Nothing else is always read.
+
+## What is in this package
+
+- [CORE_RULES.md](CORE_RULES.md): the rules that always apply. [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md): the operating contract, roles, risk, goals, loops and graphs, gates and measures.
+- [ROUTES.md](ROUTES.md): the index of the 15 routes, with each route's page in ROUTES/. [COOKBOOK.md](COOKBOOK.md): the recipes used here.
+- AGENTS/: the role files and [AGENTS/README.md](AGENTS/README.md), which lists the people the playbook needs.
+- [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md): the owner's first questions and the first-hour checklist. [DEPLOYMENT.md](DEPLOYMENT.md): first week, capability register, enablement, stop and recovery.
+- [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md): the control boundary, records and the interfaces to other functions.
+- OPERATIONS/: strategy, authority and autonomy, work engine, control plane, runtime, measurement, quality, review and approvals, live teams, route additions, and the sixteen sales and marketing methods ([SALES_METHODS.md](OPERATIONS/SALES_METHODS.md), [MARKETING_METHODS.md](OPERATIONS/MARKETING_METHODS.md)).
+- SECURITY/: data and channels, claims and brand, incidents and access.
+- FORMS/: reusable records and the practitioner forms (start at [FORMS/README.md](FORMS/README.md)).
+- CONFIG/: the private deployment profile template ([CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json)).
+- COMMON/: the pinned common architecture and the compatibility record.
+- [VALIDATION.md](VALIDATION.md) and VALIDATION/: what was tested and what was not; 82 acceptance scenarios; two reference suites; the path guard of the confidential deposit ([protected_findings_guard.py](VALIDATION/protected_findings_guard.py)); three checks to run on live work ([check_handoff.py](VALIDATION/check_handoff.py), [check_board.py](VALIDATION/check_board.py), [check_preflight.py](VALIDATION/check_preflight.py)). [REVIEW.md](REVIEW.md): who reviewed what. [KNOWN_LIMITS.md](KNOWN_LIMITS.md): what it does not do and what is not proven.
+- [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md): the reasons. [CHANGELOG.md](CHANGELOG.md): versions. [NOTICE.md](NOTICE.md): credit and licences. [PRESERVATION.md](PRESERVATION.md): where each rule of 3.0.0 went.
+- If you are on 3.0.0, read the first section of [CHANGELOG.md](CHANGELOG.md).
+
+## Spend fewer tokens
+
+Read in this order and stop when the task is clear: [CORE_RULES.md](CORE_RULES.md), your role file, then the one route and recipe the task needs. Do not load the other routes, OPERATIONS/ or FORMS/ unless the task names them. Never cut, summarise away or skip: the approval record and its scope and expiry, the claims register entry, the suppression and opt-out lists, the exact asset or payload, the read-back, and any stop or incident record. What has been measured: NOT CHECKED. No saving in tokens has been measured for this playbook.
 
 ## How we work
 
@@ -16,15 +52,17 @@ These four principles apply to all work under this playbook. They never override
 - **Kitchen Council: decide better together.** For a decision that is hard or costly to reverse, ask for independent views before anyone sees the others, and keep the disagreements. The owner decides, not the council.
 
 ## Human adoption (read first)
-1. Read WHY_THIS_PLAYBOOK_EXISTS.md, MASTER_PLAYBOOK.md, COMMON/COMMON_ARCHITECTURE.md and COMMON/COMPATIBILITY.md. Pin the common baseline before adoption; configure shared owners and interfaces or explicitly mark standalone scope.
-2. Appoint a human accountable owner, budget owner, risk/privacy owner and incident contact; one person may fill several roles, but independent review stays mandatory (a small firm: OPERATIONS/DEPLOYMENT_RUNBOOK.md, installation step 4). Appoint the Lead agent. Establish an authenticated decision channel.
-3. Copy CONFIG/BUSINESS_PROFILE.template.json into a private workspace, populate it and validate with the Lead. Never send a completed profile externally. If a field is unknown, disable affected capabilities; do not invent values.
-4. Choose business-model packs in OPERATIONS/BUSINESS_MODELS.md. Define measurable goals and strategy in OPERATIONS/STRATEGY_AND_GOALS.md. Populate the claims register, channel rules, approval registry and source-of-truth systems.
-5. Follow OPERATIONS/BOOTSTRAP_AND_RUNTIME.md, OPERATIONS/CONTROL_PLANE.md and OPERATIONS/DEPLOYMENT_RUNBOOK.md. Map capability to actual tools, configure independent controls and run VALIDATION/ACCEPTANCE_TESTS.md in a sandbox. Start in shadow mode (no external actions). No approval in the package grants a live permission.
-6. The owner signs the launch record, specifically identifying enabled capabilities, routes, autonomy level, limits, expiry and tested safeguards. Ramp up gradually under OPERATIONS/AUTHORITY.md. Retain an immediately accessible kill switch.
+
+1. Read [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md), [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md), [COMMON/COMMON_ARCHITECTURE.md](COMMON/COMMON_ARCHITECTURE.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md). Pin the common baseline before adoption; configure shared owners and interfaces or explicitly mark standalone scope.
+2. Appoint a human accountable owner, budget owner, risk/privacy owner and incident contact; one person may fill several roles, but independent review stays mandatory (a small firm: [OPERATIONS/DEPLOYMENT_RUNBOOK.md](OPERATIONS/DEPLOYMENT_RUNBOOK.md), installation step 4). Appoint the Lead agent. Establish an authenticated decision channel.
+3. Copy [CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json) into a private workspace, populate it and validate with the Lead. Never send a completed profile externally. If a field is unknown, disable affected capabilities; do not invent values.
+4. Choose business-model packs in [OPERATIONS/BUSINESS_MODELS.md](OPERATIONS/BUSINESS_MODELS.md). Define measurable goals and strategy in [OPERATIONS/STRATEGY_AND_GOALS.md](OPERATIONS/STRATEGY_AND_GOALS.md). Populate the claims register, channel rules, approval registry and source-of-truth systems.
+5. Follow [OPERATIONS/BOOTSTRAP_AND_RUNTIME.md](OPERATIONS/BOOTSTRAP_AND_RUNTIME.md), [OPERATIONS/CONTROL_PLANE.md](OPERATIONS/CONTROL_PLANE.md) and [OPERATIONS/DEPLOYMENT_RUNBOOK.md](OPERATIONS/DEPLOYMENT_RUNBOOK.md). Map capability to actual tools, configure independent controls and run [VALIDATION/ACCEPTANCE_TESTS.md](VALIDATION/ACCEPTANCE_TESTS.md) in a sandbox. Start in shadow mode (no external actions). No approval in the package grants a live permission.
+6. The owner signs the launch record, specifically identifying enabled capabilities, routes, autonomy level, limits, expiry and tested safeguards. Ramp up gradually under [OPERATIONS/AUTHORITY.md](OPERATIONS/AUTHORITY.md). Retain an immediately accessible kill switch.
 
 ## Agent startup (every new session and resume)
-Read CORE_RULES.md and COMMON/COMPATIBILITY.md (verify pinned COMMON/COMMON_ARCHITECTURE.md version/hash), then load the approved business profile and authority policy revision. Load your own role card, task record (including current comments and decision history), relevant route, relevant lessons, and only the required standards. Verify workspace identity and task lease; reconcile in-flight actions before any retry. If the task is missing, claim a ready task or signal idle to Lead; never invent authority. Lead loads goals, queues, budgets, incidents and state. Each hand-off begins with `Lessons checked:` and `Principles used:` (actual applications, not decorative citations). See MASTER_PLAYBOOK.md and OPERATIONS/WORK_ENGINE.md.
+
+Read [CORE_RULES.md](CORE_RULES.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) (verify pinned [COMMON/COMMON_ARCHITECTURE.md](COMMON/COMMON_ARCHITECTURE.md) version/hash), then load the approved business profile and authority policy revision. Load your own role card, task record (including current comments and decision history), relevant route, relevant lessons, and only the required standards. Verify workspace identity and task lease; reconcile in-flight actions before any retry. If the task is missing, claim a ready task or signal idle to Lead; never invent authority. Lead loads goals, queues, budgets, incidents and state. Each hand-off begins with `Lessons checked:` and `Principles used:` (actual applications, not decorative citations). See [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and [OPERATIONS/WORK_ENGINE.md](OPERATIONS/WORK_ENGINE.md).
 
 ## Recipes in this playbook
 
@@ -47,9 +85,9 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 | [verify-contact-and-pipeline-history](../../recipes/verify-contact-and-pipeline-history/RECIPE.md) | You are about to say that someone was contacted, replied or is new | v0.1.0-rc.1, candidate | `recipes/verify-contact-and-pipeline-history/RECIPE.md` | Draft, not checked |
 | [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` | Draft, not checked |
 
-The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification` and `label-financial-figures` (named by a recipe above) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, OPERATIONS/REVIEW_AND_APPROVALS.md is the rule, also where a recipe names another way.
+The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification` and `label-financial-figures` (named by a recipe above) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, [OPERATIONS/REVIEW_AND_APPROVALS.md](OPERATIONS/REVIEW_AND_APPROVALS.md) is the rule, also where a recipe names another way.
 
-**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v3.0.0).
+**Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/gtm-v4.0.1).
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
 
@@ -57,17 +95,8 @@ The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verificati
 
 **Versioning:** this playbook and the documents you build with it (SOPs, processes, policies, templates) follow one scheme, MAJOR.MINOR.PATCH, with drafts marked `-rc.N`; see the shared [versioning recipe](../../recipes/versioning/RECIPE.md) and [`core/VERSIONING.md`](../../core/VERSIONING.md).
 
-## Map
-- CORE_RULES.md: mandatory policy invariants; MASTER_PLAYBOOK.md: operating contract and architecture.
-- OPERATIONS/: strategy, execution, autonomy, metrics, runtime, quality and continual improvement.
-- AGENTS/: role contracts. Roles are logical, not a requirement to purchase one agent per role.
-- OPERATIONS/SALES_METHODS.md and MARKETING_METHODS.md: sixteen short methods, such as quotes and discounts, proposals, tenders, events, press and crisis. OPERATIONS/REVIEW_AND_APPROVALS.md, LIVE_TEAM.md and ROUTE_ADDITIONS.md: rules for the hand-off, the board and a plan, each with a check in VALIDATION/.
-- ROUTES/: route library, end-to-end work and completion tests.
-- SECURITY/: data, security, claims and jurisdiction controls.
-- CONFIG/: private deployment template; TEMPLATES/: reusable operational records and 17 practitioner templates (start at TEMPLATES/README.md).
-- VALIDATION/: 76 deployment acceptance scenarios and two illustrative offline reference test suites, and three checks to run on live work (check_handoff.py, check_board.py, check_preflight.py).
-- CHANGELOG.md: versions.
+## Precedence and common architecture
 
 Precedence: applicable law and platform requirements, enforced organisational security controls, core rules, authenticated approved business policy within core rules, master, route/role, task, lessons. A lesson cannot grant permission. If inconsistent, stop affected action, ask Lead to resolve; continue safe work. No human approval authorises an illegal or prohibited action.
 
-Common architecture adoption: GTM local tiers are unchanged; use semantic classes and explicit receiver classification across departments. See COMMON/COMPATIBILITY.md and TEMPLATES/CROSS_FUNCTIONAL_HANDOVER.md. Common v0.1 is a proposed design baseline, not deployed infrastructure. Existing stricter GTM gates remain binding.
+Common architecture adoption: GTM local tiers are unchanged; use semantic classes and explicit receiver classification across departments. See [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) and [FORMS/CROSS_FUNCTIONAL_HANDOVER.md](FORMS/CROSS_FUNCTIONAL_HANDOVER.md). Common v0.1 is a proposed design baseline, not deployed infrastructure. Existing stricter GTM gates remain binding.

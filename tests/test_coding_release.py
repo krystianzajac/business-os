@@ -40,7 +40,7 @@ class EverySectionIsThere(Words):
     def test_each_accepted_section_is_in_the_page_it_names(self):
         for name, headings in {
             "BOOTSTRAP/QUALITY_BASELINE.md": ("Tests that meet the real thing", "Manual and exploratory testing", "Performance and scale", "Browsers, devices and languages"),
-            "PLAYBOOK.md": ("Reviews that find the gaps",),
+            "MASTER_PLAYBOOK.md": ("Reviews that find the gaps",),
             "CONTROL/RELEASE_ENFORCEMENT.md": ("Releases that ship what was tested",),
             "CONTROL/WATCHDOG_SETUP.md": ("Housekeeping probe",),
             "CONTROL/README.md": ("Guards on a shared machine", "Every tool that can start work"),
@@ -63,7 +63,7 @@ class EverySectionIsThere(Words):
 
     def test_the_numbered_rules_are_whole(self):
         for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 7),
-                                            ("PLAYBOOK.md", "Reviews that find the gaps", "R", 6),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 6),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
@@ -74,7 +74,7 @@ class EverySectionIsThere(Words):
 
     def test_every_file_the_changed_pages_name_exists(self):
         seen = 0
-        for page in PLAYBOOK.rglob("*.md"):
+        for page in (p for p in PLAYBOOK.rglob("*.md") if p.name != "CHANGELOG.md"):    # the change log keeps old names as history
             for path in re.findall(r"`((?:AGENTS|BOOTSTRAP|CONTROL|OPERATIONS|ROUTES|SECURITY|TEMPLATES)/[\w/]+\.(?:md|py|json|yml))`", page.read_text(encoding="utf-8")):
                 self.assertTrue((PLAYBOOK / path).is_file(), (page.name, path))
                 seen += 1
@@ -84,13 +84,13 @@ class EverySectionIsThere(Words):
 class SecretsFromDayOne(Words):
     def test_the_first_hour_asks_for_both_checks_before_work_starts(self):
         text = (PLAYBOOK / "BOOTSTRAP/FIRST_HOUR.md").read_text(encoding="utf-8")
-        day_one = text.split("## Day-one minimum")[1].split("\n## ")[0]
+        day_one = text.split("## First-hour checklist")[1].split("\n## ")[0]
         self.has(day_one, "own secret guard is installed in project-level settings", "own CI secret scan is a required check",
                  "refused when the scanner was missing", "belongs to another project", "**not qualified**")
         self.assertIn("both are there on day one", text)
 
     def test_no_other_page_puts_the_secret_scan_off(self):
-        self.assertIn("scanners other than the secret guard and the CI secret scan", (PLAYBOOK / "PLAYBOOK.md").read_text(encoding="utf-8"))
+        self.assertIn("scanners other than the secret guard and the CI secret scan", (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8"))
 
     def test_the_checks_fail_closed_and_an_unguarded_session_is_restricted(self):
         self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "What both checks must do"), "**Fail closed.**", "**Never show the match.**", "**Use exact allowances only.**", "T1 change")
@@ -113,7 +113,7 @@ class Reviews(Words):
 
 class NotMoreThanNeeded(Words):
     def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_one_of_the_leads_lines_is_a_duty(self):
-        self.has(part("PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
+        self.has(part("MASTER_PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
         self.has(part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested"), "Only where there is a support team")
         text = part("AGENTS/lead.md", "A lead that keeps moving")
         duty, advice = text.split("Advice, not a duty")
@@ -132,7 +132,7 @@ class WeeklyRetro(Words):
 
 class OwnersQueue(Words):
     def test_every_ask_is_complete_and_names_a_further_approval(self):
-        text = part("PLAYBOOK.md", "Owner interface and state")
+        text = part("MASTER_PLAYBOOK.md", "Owner interface and state")
         self.has(text, "**since**", "**recommend**", "**if no answer**", '"yes (then one approval)"', "check_asks.py")
 
 
@@ -170,14 +170,16 @@ class ModelChoice(Words):
         self.has((PLAYBOOK / "AGENTS/lead.md").read_text(encoding="utf-8"), self.RULE + "\n", "**The lead's own model:**")
 
     def test_no_role_file_sets_a_model(self):
-        roles = sorted((PLAYBOOK / "AGENTS").glob("*.md"))
+        roles = sorted(p for p in (PLAYBOOK / "AGENTS").glob("*.md") if p.name != "README.md")
         self.assertEqual(len(roles), 7)
         for f in roles:
             with self.subTest(f.name):
-                self.assertNotRegex(f.read_text(encoding="utf-8"), r"(?mi)^\s*model\s*:")
+                # templates v4: no model key in the front matter; the model line is in the body
+                self.assertEqual(re.findall(r"(?mi)^\s*model\s*:", f.read_text(encoding="utf-8").split("\n---\n")[0]), [])
+                self.assertEqual(len(re.findall(r"(?m)^Model: the lead names the model when it starts this agent[.;]", f.read_text(encoding="utf-8"))), 1)
 
     def test_the_other_pages_point_at_that_rule(self):
-        for name, pattern in (("PLAYBOOK.md", r"(?m)^3\. Tune model by.*$"), ("PLAYBOOK.md", r"(?m)^.*Agent model selection.*$"),
+        for name, pattern in (("MASTER_PLAYBOOK.md", r"(?m)^3\. Tune model by.*$"), ("MASTER_PLAYBOOK.md", r"(?m)^.*Agent model selection.*$"),
                               ("CORE_RULES.md", r"(?m)^.*choose.{0,20}model.*$"), ("OPERATIONS/SCOUTING.md", r"(?m)^- \*\*Model choice\.\*\* The scout brief.*$"),
                               *((("AGENTS/%s.md" % n), r"(?m)^\*\*Model use:\*\*.*$") for n in (
                                   "combined-reviewer", "devils-advocate", "independent-verifier", "scout", "ux-reviewer"))):

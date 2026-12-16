@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Coding playbook v8.0.0 (released 16 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 8.0.0 | `coding-v8.0.0` | 122 |
+
+The playbook now follows the common playbook templates: the same standing documents, in the same order, as the nine department playbooks. No existing rule was weakened or removed and the sixteen core rules keep their numbers. A major version, because adopters must carry out new duties: name a person for every row of "People and routes", stop on cases about the business's own people, complete the first-week setup of goals, loops and graphs, carry the shared devil's advocate definition, remove any `model:` line from copied role files, replace the role write guard (it allows one more folder, for matters about the business's own people), and follow two renames (`PLAYBOOK.md` is `MASTER_PLAYBOOK.md`, `TEMPLATES/` is `FORMS/`). Details and the way back: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Not tried in a project; no independent review yet. `releases.json` records the release URL and the ZIP checksum.
+
 ## Coding playbook v7.0.0 (released 14 December 2026)
 
 | Package | Version | Tag | Files |
@@ -9,6 +17,22 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Coding playbook | 7.0.0 | `coding-v7.0.0` | 114 |
 
 None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete; the lead chooses and names the model for every agent, so `model: inherit` is gone from the role files; and rules for agents' start-up, testing, releases, alerts, databases, on call, shared hosts, drills and debt. Also new: machine-wide guards, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` with its release link and asset hash. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v700).
+
+## GTM playbook v4.0.1 (released 16 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 4.0.1 | `gtm-v4.0.1` | 98 |
+
+Release wording corrected; content identical to 4.0.0. The tag `gtm-v4.0.0` exists but was never published as a release, so 4.0.1 replaces it. The 4.0.0 entry below describes the content. `releases.json` records the release URL and the ZIP checksum.
+
+## GTM playbook v4.0.0 (tag exists, never published; replaced by 4.0.1)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 4.0.0 | `gtm-v4.0.0` (created, never published) | 98 |
+
+Moves the playbook onto the shared playbook templates, with `TEMPLATES/` renamed `FORMS/`. New for adopters: the stop rule for matters about the business's own people, the owner's first-hour questions, the model line and two core rules. See the "If you are on 3.0.0" section of `playbooks/gtm/CHANGELOG.md`. No rule of 3.0.0 was removed or loosened (`playbooks/gtm/PRESERVATION.md`). Not reviewed independently.
 
 ## GTM playbook v3.0.0 (released 15 December 2026)
 

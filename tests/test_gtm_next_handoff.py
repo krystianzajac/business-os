@@ -207,7 +207,7 @@ class WorkedExamples(unittest.TestCase):
     run_it = Handoff.run_it
 
     def rows(self, name):
-        text = (FOLDER / "TEMPLATES" / name).read_text(encoding="utf-8").split("\n## Worked example")[1]
+        text = (FOLDER / "FORMS" / name).read_text(encoding="utf-8").split("\n## Worked example")[1]
         return [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("|")]
 
     def register(self):
@@ -241,7 +241,7 @@ class WorkedExamples(unittest.TestCase):
                     continue
                 quoted = re.findall(r'"([^"]+)"', row[text])
                 yield name, row[text] if name.startswith("POSITIONING") else "\n".join(quoted), ids
-        page = (FOLDER / "TEMPLATES" / "POSITIONING_AND_MESSAGING.md").read_text(encoding="utf-8").split("\n## Worked example")[1]
+        page = (FOLDER / "FORMS" / "POSITIONING_AND_MESSAGING.md").read_text(encoding="utf-8").split("\n## Worked example")[1]
         for line in re.findall(r"^- \*\*(?:One line|Short|Long):\*\* (.+)$", page, re.M):
             yield "pitch", line, re.findall(r"FH-C-\d+", line)
         value = page.split("### 3. Value proposition")[1].split("###")[0]
@@ -267,7 +267,7 @@ class WorkedExamples(unittest.TestCase):
             self.assertEqual(row[1], wording[row[0]])
 
     def test_open_decisions_come_just_before_the_checklist(self):
-        pages = [p for p in (FOLDER / "TEMPLATES").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
+        pages = [p for p in (FOLDER / "FORMS").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
         self.assertEqual(len(pages), 17)
         for page in pages:
             self.assertIn('"Open decisions and next actions", just before the completed checklist', page.read_text(encoding="utf-8"), page.name)

@@ -1,6 +1,6 @@
 # Unattended Flutter mobile development and signed delivery
 
-For **new iOS/Android mobile apps use Flutter/Dart** unless the owner has ratified a specific exception. Native SDKs/plugins inside Flutter are normal when required; changing the app's primary framework is not. This document is a one-time setup and proof checklist, not a script to paste secrets into. For a substantive mobile product, use the optional `TEMPLATES/FLUTTER_APP_PROFILE.md` for screens, brand, app-specific data, permissions and failure scenarios; keep root agent instructions short.
+For **new iOS/Android mobile apps use Flutter/Dart** unless the owner has ratified a specific exception. Native SDKs/plugins inside Flutter are normal when required; changing the app's primary framework is not. This document is a one-time setup and proof checklist, not a script to paste secrets into. For a substantive mobile product, use the optional `FORMS/FLUTTER_APP_PROFILE.md` for screens, brand, app-specific data, permissions and failure scenarios; keep root agent instructions short.
 
 ## Machine and toolchain (agent performs non-privileged steps)
 

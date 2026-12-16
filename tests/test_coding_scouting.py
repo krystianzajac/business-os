@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RELEASED = ROOT / "playbooks" / "coding"
 PAGE = RELEASED / "OPERATIONS" / "SCOUTING.md"
-TEMPLATE = RELEASED / "TEMPLATES" / "SCOUT_BRIEF.md"
+TEMPLATE = RELEASED / "FORMS" / "SCOUT_BRIEF.md"
 SCOUT = RELEASED / "AGENTS" / "scout.md"
 
 
@@ -86,13 +86,13 @@ class PageKeepsItsItems(unittest.TestCase):
 
     def test_released_files_carry_the_lines(self) -> None:
         lines = {
-            "PLAYBOOK.md": ("**Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous",
+            "MASTER_PLAYBOOK.md": ("**Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous",
                             "A scout brief's blast radius can raise a task's tier; it never lowers the tier set by the protected tier policy."),
             "AGENTS/implementer.md": ("**Scout brief:** where the task has a scout brief, check it against the code at its SHA before coding",),
             "AGENTS/combined-reviewer.md": ("**Scout brief coverage:**",),
             "AGENTS/independent-verifier.md": ("**Scout brief coverage:**",),
             "AGENTS/lead.md": ("start the Scout for each task that needs a scout brief",),
-            "TEMPLATES/TASK_CARD.md": ("**Scout brief:** [link and SHA / not required: T3, or one module with a clear plan]",),
+            "FORMS/TASK_CARD.md": ("**Scout brief:** [link and SHA / not required: T3, or one module with a clear plan]",),
         }
         for rel, needles in lines.items():
             text = (RELEASED / rel).read_text(encoding="utf-8")
@@ -104,13 +104,13 @@ class LinksInsteadOfDuplicating(unittest.TestCase):
     """The page quotes released text it links to; if that text moves or changes, this fails."""
 
     QUOTES = {
-        "PLAYBOOK.md": ("Request only the smallest necessary task context.",
+        "MASTER_PLAYBOOK.md": ("Request only the smallest necessary task context.",
                         "Sonnet is an eligible default for bounded coding/UX/routine coordination",
                         "small authorised changes go through scoped impact analysis"),
         "ROUTES/EXISTING_SOFT.md": ("Inspect only the affected paths, current behaviour, interfaces, tests and "
                                     "relevant downstream consumers.",),
         "AGENTS/implementer.md": ("Read only the relevant original task, charter, dependencies and affected modules.",),
-        "CORE_RULES.md": ("3. **Roles:**", "8. **Throughput:** short always-loaded rules, on-demand detailed documents"),
+        "CORE_RULES.md": ("- **3.** **Roles:**", "- **8.** **Throughput:** short always-loaded rules, on-demand detailed documents"),
     }
 
     def test_quoted_text_still_released(self) -> None:
@@ -132,7 +132,7 @@ class LinksInsteadOfDuplicating(unittest.TestCase):
                     self.assertIn(frag, heads, f"{page.name}: {target}")
 
     def test_release_targets_exist(self) -> None:
-        for rel in ("PLAYBOOK.md", "TEMPLATES/TASK_CARD.md", "AGENTS/implementer.md", "AGENTS/combined-reviewer.md",
+        for rel in ("MASTER_PLAYBOOK.md", "FORMS/TASK_CARD.md", "AGENTS/implementer.md", "AGENTS/combined-reviewer.md",
                     "AGENTS/independent-verifier.md", "AGENTS/lead.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md",
                     "CONTROL/REVIEWER_WRITE_FENCE.md"):
             self.assertTrue((RELEASED / rel).is_file(), rel)

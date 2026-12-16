@@ -22,8 +22,8 @@ class OptionalHostRebootTests(unittest.TestCase):
         for x in ('one active writer','quiescence barrier','teammate','backup restore','CI','--continue','wrong','reboot in a loop'):
             self.assertIn(x,s)
     def test_templates_and_adoption_links(self):
-        for f in ('TEMPLATES/HOST_REBOOT_APPROVAL.md','TEMPLATES/HOST_REBOOT_RESUME_NOTE.md'):
+        for f in ('FORMS/HOST_REBOOT_APPROVAL.md','FORMS/HOST_REBOOT_RESUME_NOTE.md'):
             self.assertTrue((ROOT/f).is_file())
-        for f in ('START_HERE.md','BOOTSTRAP/AGENT_HOST_AND_CI.md','PLAYBOOK.md'):
+        for f in ('START_HERE.md','BOOTSTRAP/AGENT_HOST_AND_CI.md','MASTER_PLAYBOOK.md'):
             self.assertIn('OPERATIONS/HOST_REBOOT_AND_RESUME.md',read(f))
-        self.assertIn('Agent host (optional)',read('TEMPLATES/CAPABILITIES_TEMPLATE.md'))
+        self.assertIn('Agent host (optional)',read('FORMS/CAPABILITIES_TEMPLATE.md'))

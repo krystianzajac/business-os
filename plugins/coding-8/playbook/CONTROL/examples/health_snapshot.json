@@ -1,0 +1,27 @@
+{
+  "agents": [
+    {
+      "id": "task-123-implementer",
+      "status": "RUNNING",
+      "last_progress_at": "2026-11-11T11:55:00Z",
+      "test_completed_at": null,
+      "test_read_at": null
+    }
+  ],
+  "watchers": [
+    {
+      "id": "main-watcher",
+      "last_heartbeat_at": "2026-11-11T11:55:00Z"
+    }
+  ],
+  "prs": [
+    {
+      "id": "#123",
+      "state": "OPEN",
+      "opened_at": "2026-11-11T11:55:00Z"
+    }
+  ],
+  "ready_tasks": 1,
+  "all_work_complete": false,
+  "captured_at": "2026-11-11T12:00:00Z"
+}

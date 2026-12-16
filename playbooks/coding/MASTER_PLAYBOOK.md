@@ -1,10 +1,141 @@
-# Claude Code playbook v7.0.0
+# Master playbook v8.0.0
+
+Template: MASTER_PLAYBOOK v1
+
+## Scope
 
 **Status:** Company-neutral default methodology, 21 November 2026. It is not a blanket installation of production controls or any third-party specification toolkit.
 
 **Objective:** maximise *independently accepted product progress per calendar day* with sustained unattended operation, strong adversarial scrutiny, controlled recurring spend, transferable lessons and no routine owner bottleneck. The same principles apply to commercial companies, internal systems and individual products. Each project establishes its own legal owner, account boundaries, mandate and approved operating infrastructure. New requirements are not evidence of installed capability.
 
 **Design rationale:** read `WHY_THIS_PLAYBOOK_EXISTS.md` during adoption and major review, not on every task. Detailed assurance levels have one authoritative definition in `WHY_THIS_PLAYBOOK_EXISTS.md` section 5.
+
+**What it owns.** How a team of people and AI agents plans, builds, reviews, releases and learns from software work: new products, changes to existing software and configuration-as-code, under three routes (section 3). Mobile delivery, the elevated release profile, the optional host reboot and the page on using GitHub are optional parts.
+
+**What it does not do.** It is not a universal application framework, another issue tracker, a secret manager, a replacement for cloud governance, an App Store review bypass, a guaranteed 24/7 agent-hosting service or a promise that autonomous coding is risk-free (`WHY_THIS_PLAYBOOK_EXISTS.md` section 2). The issue tracker is the project's own board. Secret management, cloud governance and agent hosting belong to the organisation's own IT and cybersecurity function, and the billing cap to the billing owner.
+
+## Roles
+
+| Role | Owns | Cannot do |
+|---|---|---|
+| Project owner (a person) | The standing mandate. New product direction, material scope expansion, exceptional cost, privileged access changes, risky irreversible actions and relaxation of trusted rules (section 1) | Be replaced by a file, a comment, a model's claim or test output: none of these is owner approval (rule 2) |
+| Lead | Coordinates the backlog, mandate, capabilities, risk tiers, agent assignments, test queues and owner-facing status; freezes the commit | Normally writes no product code; fabricates approvals, PASS states or deployment results; changes code to make its own verifier PASS ([AGENTS/lead.md](AGENTS/lead.md)) |
+| Implementer | The scoped change in one worktree, with real tests, a changed-file manifest and the exit codes | Certify or release its own code; change the tier classifier, requirements, standing mandate or protected CI; merge, deploy or use production keys ([AGENTS/implementer.md](AGENTS/implementer.md)) |
+| Scout | The one-page scout brief for a T1 or T2 change across modules or an ambiguous one | Write code, write in the repository or decide the tier ([AGENTS/scout.md](AGENTS/scout.md)) |
+| Independent verifier (T1) | A VERIFIED, FAILED or BLOCKED result on the exact frozen SHA/tree, with evidence | Implement fixes, change code or tests to make a PASS, or approve production by writing VERIFIED ([AGENTS/independent-verifier.md](AGENTS/independent-verifier.md)) |
+| Combined reviewer (T2) | One fresh-context review that does the challenge and the verification of a low-risk task | Implement, edit, commit or deploy; be the implementer ([AGENTS/combined-reviewer.md](AGENTS/combined-reviewer.md)) |
+| UX reviewer | Rendered journeys, accessibility and visual regressions of the deployed or review build | Alter code while reviewing ([AGENTS/ux-reviewer.md](AGENTS/ux-reviewer.md)) |
+| Devil's advocate | Challenges anything the team does, where a challenge is warranted | Approve or edit the work, or hold up sound work |
+
+A T2 task has one combined independent reviewer that does the challenge and the verification for that task, and the standing devil's advocate keeps its patrol across slices; T1 keeps the devil's advocate and the verifier separate. The lead may be a trusted committer and freeze manager, and still does not implement product functionality that it then approves. The implementer is never the verifier of its own change, and for T1 the verifier is not the implementer or fixer of its own findings. The same task's verifier and devil's advocate may stay across repair rounds, and are retired at task completion (section 6, sections 4 and 7). Agents sharing a process or an OS account are independent thinkers, not independent security identities (section 1).
+
+## Risk, authority and modes
+
+The risk classes are the tiers **T1 (consequential)**, **T2 (routine product)** and **T3 (non-behavioural)**, each with its typical scope, review, tests and release in the table of section 4. The class is set by consequence and blast radius, not by effort or by how confident the agent feels. The protected tier policy in the target-branch/base version decides the floor, and a pull request cannot approve its own lower classification. The lead assigns the tier from impact; a scout brief can raise it and never lowers it. Unknown or mixed risk escalates to the highest applicable tier, and a change to a protective control is T1 where consequential. An owner decision is needed for anything outside the mandate (section 2).
+
+Common classes. The common architecture's crosswalk gives Coding's column as: T3 typically INTERNAL_LOW; some T2 ROUTINE_BOUNDED and some NEW_OR_CHANGED; T1 CONSEQUENTIAL; PROHIBITED forbidden by mandate and policy. This playbook does not itself emit the shared class with a handover: that gap is finding C-1 in the repository's compatibility matrix, and the migration to the common contract is a separate task. Until then, a handover carries the local tier, and the receiver classifies by its own rules.
+
+Modes. A route has no SHADOW switch of its own. Work starts under the standing mandate (section 2), and the release profile is `protected_ci` unless the owner has explicitly opted in to the elevated profile. Without proved protection a release stays blocked as `RELEASE_NOT_ENFORCED`, and development and tests continue (section 12). The limits the owner must choose (spending envelope, approved monthly cap, weekly trigger ceiling, authorised change classes, expiry) are named fields of the owner's own mandate and cost envelope ([FORMS/MANDATE_TEMPLATE.md](FORMS/MANDATE_TEMPLATE.md), [FORMS/COST_ENVELOPE.md](FORMS/COST_ENVELOPE.md)); this playbook suggests no values.
+
+## GOALS, LOOPS and GRAPHS
+
+### The sequence
+
+The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
+
+- **Approved outcomes and limits:** the project owner's standing mandate, held in an owner-controlled protected record. Proof: an authenticated record, never a file in the agent's working tree (section 2).
+- **GOALS and LOOPS:** the lead, from the existing board. Proof: a ready task with goal, source and authority, tier, intended outcome, acceptance proof, constraints and a cumulative attempt and budget limit (section 6).
+- **GRAPHS:** the implementer plans on the existing board, with a scout brief where one is needed. Proof: tasks linked to requirements and to a proposed acceptance check.
+- **Challenge:** the standing devil's advocate for T1, new foundations, material architecture and substantial specifications; the combined reviewer covers ordinary T2. Proof: a durable finding, or `NO_MATERIAL_OBJECTION`, with the exact SHA/tree (section 7).
+- **Check of the frozen plan and result:** the independent verifier for T1, the combined reviewer for T2, deterministic checks and lead inspection for T3. Proof: the exact SHA/tree and real test exit codes (section 6).
+- **Authorised executor:** protected CI and the release controller, with release credentials the coding process cannot reach; in the elevated profile, the owner-accepted narrower authority. Proof: required checks on the exact SHA (section 12).
+- **Read back from its source:** post-deploy smoke check and read-back of the shipped SHA and tree. Proof: the deployed revision, observed independently.
+- **Reconciliation with the functions it affects:** release notes tied to the deployed SHA, the owner board, and the cost and security monitors (sections 10, 11 and 12).
+- **Measure, learn and adjust:** the lead, with the bounded weekly lessons loop (section 15).
+
+### GOALS
+
+Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.
+
+The records live on the owner's existing board, and nowhere else. Lifetime budgets are persisted independently, because counters may reset after a resume (section 8). A GOAL here is an authorised product outcome, a measurable milestone or a bounded execution task whose original requirements and evidence are traceable.
+
+Fictional example: "Customers can download their invoice list as a CSV file." Owner: the project owner. Measure: the share of the agreed acceptance cases, the negative cases included, that pass on the deployed revision. Baseline: Unknown, to be measured before the first task is accepted. Target: every case. Deadline: the end of the next cycle. Limits it must not break: no change to who may see which invoice, and no new recurring cost outside the approved envelope. Budget: the cumulative attempt and spend limit on the task card. Review date: the next weekly review.
+
+### LOOPS
+
+Each LOOP records: owner, trigger, last success, next due, time and cost limit, number of attempts, who hears about a missed run, and the fallback.
+
+| Loop | Trigger | What it checks | Result and who gets it | Automated, or NOT AUTOMATED and who starts it |
+|---|---|---|---|---|
+| Task loop: build, freeze, check, repair | Each ready task | The frozen tree against the accepted outcomes, with real tests and negative cases | The verdict on the existing board; at the cumulative limit the task stops as `LIMIT_REACHED` or `BLOCKED` and other ready work goes on | NOT AUTOMATED: the lead starts it for each task |
+| Resume reconciliation | Boot, resume, or a crash | Git status, worktrees, board, live agents, background tests, PRs, CI, deployed revision, cumulative budget, and what `heavy_run.py` says is left | A reconciled state before any work resumes; the lead | NOT AUTOMATED: the lead starts it at each boot and resume |
+| Liveness and disk watch | An interval chosen by the project's own scheduler | Process identity, stale heartbeat, duplicate-writer locks, disk policy ([CONTROL/WATCHDOG_SETUP.md](CONTROL/WATCHDOG_SETUP.md)) | A status for the lead; an alert for a stall | NOT AUTOMATED: the probe does not schedule or restart itself; until an external scheduler is installed and tested, recovery is `WATCHDOG_NOT_AUTOMATED` and the lead starts it |
+| Cost check | Daily | Actual spend, run counts and the hard cap, from provider evidence, against the protected policy (`CONTROL/scripts/cost_probe.py`) | A weekly actual-versus-budget report to the owner; `ALERT` and `ERROR` are incidents | NOT AUTOMATED: the lead starts it until a collector and scheduler are installed |
+| Deployed-software security watch | A scheduled advisory feed | New vulnerabilities in deployed versions, scanner freshness and alert delivery ([SECURITY/CONTINUOUS_SECURITY.md](SECURITY/CONTINUOUS_SECURITY.md)) | An alert to the security incident owner; a missing or stale scan blocks the affected release | NOT AUTOMATED until the project installs and verifies the feed; the lead checks it at setup |
+| Drill and housekeeping check | The project's own schedule | Overdue recurring drills and forgotten copies (`CONTROL/scripts/housekeeping_probe.py`) | A warning to the lead | NOT AUTOMATED: the lead starts it |
+| Owner digest | Periodic | Goals, next ready tasks, what shipped, blockers, weekly cost actuals and the "Waiting on you" queue (section 13) | The owner, on the existing board | NOT AUTOMATED: the lead writes it |
+| Weekly lessons review | Weekly per active project | The week's lessons and the one or two experiments in progress ([OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md)) | The lead's batch, the devil's advocate's challenge, the keep or revert decision | Only where a durable scheduler or board cadence exists; otherwise NOT AUTOMATED and the lead starts it |
+
+### GRAPHS
+
+Each step records: owner, what must come first, how it is accepted, deadline, limits, number of attempts and next action. Steps live on the existing board.
+
+Ready -> scout brief, where the change touches more than one module or is ambiguous -> challenge by the devil's advocate for substantial specifications, T1 plans and novel T2 architecture -> build -> freeze -> prove -> repair and converge, within the cumulative limit -> release -> close.
+
+These are the seven steps of section 6, with their entry conditions. The existing backlog supplies the dependencies. Only a missing predecessor, writer, check or release relation is added, and independent work runs in isolated worktrees inside the temporary-space budget (section 8).
+
+### First-week setup
+
+1. **Goals.** The Lead proposes one to three GOALS from the owner's approved outcomes. The owner approves them. Done when each has an owner, a measure, and a baseline or a date to measure one.
+2. **Loops.** The Lead sets up every loop in the table above. For each automated loop, run it once on time and once as a missed run, and check that the right person hears about the miss. Mark every other loop NOT AUTOMATED and name who starts it.
+3. **Graphs.** Specialists put one GRAPH for each goal on the existing board. Done when every step has an owner and a way to accept it, and no step waits on itself.
+4. **Dry run.** Take one real item through the whole sequence in SHADOW, with the challenge, the check and the read-back. Change nothing outside the workspace.
+5. **Review.** The Lead shows the owner the goals, the loop states, the board and the dry run. The owner decides what may start.
+
+The first goal area is the owner's approved product outcome for the project, taken from the standing mandate. The first loops to set up are the resume reconciliation, the liveness and disk watch and the cost check. The item for the dry run is one real, reversible, in-mandate task from the existing board, taken through the sequence with its challenge, check and read-back, and with nothing released outside the workspace until the release prerequisites in [START_HERE.md](START_HERE.md) are proved.
+
+## Priorities and decision queue
+
+Work is chosen from the existing board: a genuinely ready task, in dependency order, within the standing mandate, scope and tier (section 6, step 1). A budget incident is a priority event for the lead and the devil's advocate (section 10), and a new critical or exploited finding on a deployed revision enters the incident workflow promptly (section 11). A blocker pauses that node, not the whole team.
+
+There is one decision queue, the "Waiting on you" view on the owner's board. Every ask carries **since**, **recommend** and **if no answer**, and its options and the effect of delay; an ask nobody answers stays parked, and nothing is approved by silence (section 13, and rule 2 in [CORE_RULES.md](CORE_RULES.md)). Urgent matters take a separate path: critical active-exploitation incidents and changes to privileged external access are escalated to the owner at once, and a decision card is shown only if the standing mandate cannot cover the case ([AGENTS/lead.md](AGENTS/lead.md), "Security operations responsibility").
+
+## Safe action protocol
+
+Every release, and every other action that changes something outside the workspace, follows these steps. The kind of action decides which checks apply: a **release** follows the profile in force, and **another action**, such as an urgent warning or an update on the owner's board, follows the authority and the route that name it. A release is never needed to send a warning.
+
+1. **Freeze the intent.** A release: the lead freezes the commit or immutable tree ID against the writer's manifest, and no background agent writes to the verified checkout (section 6, step 3). Another action: the exact message or record, its recipient and its source.
+2. **Confirm authority and limits.** A release: the standing mandate and its release profile, read from the protected record: `protected_ci`, the default, or the elevated profile where the owner has opted in under [OPERATIONS/ELEVATED_MODE.md](OPERATIONS/ELEVATED_MODE.md), with the approved spending envelope (sections 2, 10 and 12). Another action: the authorised change classes of the mandate and the route or rule that requires it. An urgent warning that this playbook requires goes out without waiting for an approval, to the recipient that [AGENTS/README.md](AGENTS/README.md) names. An editable file or an agent-printed digest is never authority.
+3. **Reserve what it uses.** The incremental cost of any new workflow, runner, shard, matrix leg or schedule is stated at the observed run frequency before it is added, and the spend that the action uses is reserved against the envelope (section 10). A release also takes the lock on its SHA and branch, so that no second release of that branch starts.
+4. **Check again just before acting.** A release under `protected_ci`: required protected CI on the exact SHA and tree, the base-controlled risk-tier check and the security scans; a skipped required test is a blocked release (sections 10 and 12). A release in the elevated profile: the same PR and CI, separate review, base-controlled risk check and rollback, which stay in force; it never becomes `RELEASE_ENFORCED`. Another action: that the recipient is the one the route names and that the content is the minimum needed.
+5. **Act once.** A release under `protected_ci`: the merge and deploy go through the repository's trusted protected pipeline, by independent release identities, with no routine Merge or Deploy click. In the elevated profile: the lead-held operational credentials, inside the accepted scope only. Another action: write or send it once, through the system that holds it.
+6. **Read back.** A release: the shipped SHA and tree, the smoke checks and the deployed state, observed independently; claiming that a deployment succeeded without a read-back is never allowed (sections 2 and 12). Another action: from the system that holds it, that the warning or the card is saved where its recipient reads it.
+7. **Reconcile and close.** A release: release notes tied to the deployed revision, monitoring, rollback where supported, retired task agents and removed copies (sections 6 and 12). Another action: the item is closed on the board, with the read-back as its evidence.
+
+While a result is unknown, the task is not `VERIFIED`: `LIMIT_REACHED`, `PAUSED`, `BLOCKED`, `FAILED` and `RELEASE_NOT_ENFORCED` are distinct states, and the unknown outcome is read back before anything is retried (rule 7 in [CORE_RULES.md](CORE_RULES.md)). **What stays held:** the spend reserved in step 3, and for a release the lock on its SHA and branch. No second attempt and no new release of that branch start until the read-back says what happened; an unknown warning stays open on the board and is read back first, and then sent again only if it was not saved.
+
+## Measures
+
+| Measure | Formula and source | What it must not hide |
+|---|---|---|
+| Independently accepted tasks per day | Tasks closed `VERIFIED` with evidence, and with an observed deployment where a release is claimed, divided by calendar days in the window. Source: the existing board. Baseline: Unknown until measured | Commits, tokens, lines of code or agent count: none of these counts as progress |
+| Time from ready to deployed | Median days from a task becoming ready to its observed deployment. Source: the board and the deploy record. Baseline: Unknown | Tasks that never finish: report the age of open tasks beside it |
+| Rework escapes | Accepted tasks later reopened, or with a defect found after release, divided by accepted tasks in the window. Source: the board and the incident record | Harm: speed bought with quality; read it beside the first measure |
+| Quota-limit stops | Count of `LIMIT_REACHED` stops in the window. Source: the board and the agents' state files | A stop hidden as a pause |
+| Total context per accepted change | Context used, divided by accepted changes in the window. Source: the provider's usage data; Unknown where it is not available | Raw cache token totals are not subscription quota usage |
+| CI wait | Time from a push to the required result. Source: the CI run records | A queue that hides cost or a skipped check |
+| Paid CI job-minutes per accepted change | Billed job-minutes across all concurrent legs, divided by accepted changes in the window. Source: the provider's billing and run counts | Parallel jobs that shorten wall time and multiply billed minutes |
+| Actual bill against forecast | The provider's actual spend for the cycle against the forecast and the approved cap. Source: provider billing evidence | Missing data is not zero spend: it is `SPEND_VISIBILITY_LOST` |
+| Autonomous human interventions | Owner interventions per accepted task in the window. Source: the board | Asks that were suppressed instead of answered |
+
+## Weekly self-improvement retro
+
+- **Failure signals:** "tests pass" claims the verifier could not reproduce; reviews waiting too long; defects that reached users; rollbacks; a broken main branch; corrections the owner had to repeat.
+- **Metric:** pass claims checked that week that the verifier could not reproduce, out of all pass claims checked that week.
+
+### Retro duty
+
+The duty, and its dependence on the shared retro rule and recipe, are written in [OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md), "Weekly self-improvement retro". It is the weekly review of section 15, not a second one.
 
 ## 1. The core operating contract
 
@@ -20,7 +151,7 @@
 
 ## 2. Authority: what can be done unattended
 
-The installed project needs an **actual standing mandate**. Suggested fields: project identity/repositories; ratified product goal and source of requirements; authorised change classes; risk tiers; environments and permitted releases; production systems under delegated control; cost/time/concurrency limits; forbidden changes; owner/issuer identity; approval revision; expiry/revocation; protected source location; and required independent release controls. See `TEMPLATES/MANDATE_TEMPLATE.md`.
+The installed project needs an **actual standing mandate**. Suggested fields: project identity/repositories; ratified product goal and source of requirements; authorised change classes; risk tiers; environments and permitted releases; production systems under delegated control; cost/time/concurrency limits; forbidden changes; owner/issuer identity; approval revision; expiry/revocation; protected source location; and required independent release controls. See `FORMS/MANDATE_TEMPLATE.md`.
 
 An editable file in the agent's working tree is NOT authenticated permission. A digest/checksum printed by the same agent is NOT authenticated permission. Use an owner-controlled protected setting/record and release credentials inaccessible to the coding process; independent CI or a trusted release controller must read the authoritative version. In a new environment without that boundary, the mandate template is only proposed policy, not an enforced release licence. A human can give an initial mandate once; do not demand confirmation for every in-scope change. Never infer production release rights merely from this ZIP.
 
@@ -65,8 +196,8 @@ See `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md` and `SECURITY/UK_DATA_PROTECTION.
 **Choose the lightest useful specification:**
 
 - **Simple bug, minor reversible change, T3:** use the existing task card: observed symptom, intended outcome, negative/regression case, changed paths and evidence. No extra file or ceremony. A narrow T1 security repair also stays lean if intent is already precise; its *verification* remains T1.
-- **Substantial or unclear feature:** clarify observable outcomes, important failure paths, non-goals and constraints in the task card or existing brief. Use `TEMPLATES/FEATURE_SPEC.md` only if requirements interact, cover several components, materially change product behaviour, or repeatedly escape implementation. Never create a feature spec solely because a risk tier is T1.
-- **New product foundation:** `TEMPLATES/PRODUCT_BRIEF.md` records the authorised intent and real-world outcomes. Derived feature specifications reference that brief rather than restating it or creating another governing authority.
+- **Substantial or unclear feature:** clarify observable outcomes, important failure paths, non-goals and constraints in the task card or existing brief. Use `FORMS/FEATURE_SPEC.md` only if requirements interact, cover several components, materially change product behaviour, or repeatedly escape implementation. Never create a feature spec solely because a risk tier is T1.
+- **New product foundation:** `FORMS/PRODUCT_BRIEF.md` records the authorised intent and real-world outcomes. Derived feature specifications reference that brief rather than restating it or creating another governing authority.
 
 **The minimum cycle:**
 
@@ -92,10 +223,10 @@ See `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md` and `SECURITY/UK_DATA_PROTECTION.
 
 ## 6. Task lifecycle: small and durable
 
-A ready work item needs only a goal, source/authority, tier, intended outcome, concise acceptance proof, constraints and cumulative attempt/budget limit. Keep traceability inline for simple work; use the on-demand feature-spec template only when ambiguity or size warrants it. Use `TEMPLATES/TASK_CARD.md`; only expand when complexity justifies it. The lead may be a trusted committer and freeze manager while still not implementing product functionality. Enforce that division with existing hook/credential boundaries where available; prose is insufficient.
+A ready work item needs only a goal, source/authority, tier, intended outcome, concise acceptance proof, constraints and cumulative attempt/budget limit. Keep traceability inline for simple work; use the on-demand feature-spec template only when ambiguity or size warrants it. Use `FORMS/TASK_CARD.md`; only expand when complexity justifies it. The lead may be a trusted committer and freeze manager while still not implementing product functionality. Enforce that division with existing hook/credential boundaries where available; prose is insufficient.
 
 1. **Ready:** choose a genuinely ready task from the existing board, check dependency order, standing mandate, scope and tier. Set specification depth from ambiguity/size, not tier; clarify desired behaviour separately from technical plan. DA challenges substantial specifications, T1 plans and novel T2 architecture *before first code*.
-2. **Build:** one writer per worktree/task; every copy has an owner and an end (`OPERATIONS/DISK.md`). Tests first or characterisation first where appropriate. Request only the smallest necessary task context. **Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous, the Scout, read-only and in a fresh context, first writes the scout brief (`TEMPLATES/SCOUT_BRIEF.md`, `AGENTS/scout.md`, `OPERATIONS/SCOUTING.md`); the implementer checks it against the code before coding. T3 skips it. Record findings in files/board, not only messages.
+2. **Build:** one writer per worktree/task; every copy has an owner and an end (`OPERATIONS/DISK.md`). Tests first or characterisation first where appropriate. Request only the smallest necessary task context. **Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous, the Scout, read-only and in a fresh context, first writes the scout brief (`FORMS/SCOUT_BRIEF.md`, `AGENTS/scout.md`, `OPERATIONS/SCOUTING.md`); the implementer checks it against the code before coding. T3 skips it. Record findings in files/board, not only messages.
 3. **Freeze:** lead checks writer's manifest against the actual changed tree and freezes commit or immutable tree ID. No background agent may write to the verified checkout. A separate verifier reads the original task and diff, with direct Git access, not a lead-curated summary.
 4. **Prove:** run minimum relevant unit/static/security tests, negative cases, true exit-code reporting and integration/browser checks appropriate to tier. Independently compare frozen behaviour against original accepted outcomes and any material requirement-to-evidence links; passing tests alone may miss an unimplemented requirement. T1 DA independently challenges the release evidence. In T2, one combined reviewer does both roles for that task; the standing DA can separately intervene as needed.
 5. **Repair/converge:** if implementation does not fulfil accepted behaviour, append bounded gap tasks to the existing board without silently changing the specification. Same task's verifier/DA may remain across iterations to avoid expensive fresh context, but must re-read durable ledger after compaction and check *new changed bytes*. Re-run affected tests; if rebase changes the tree, rerun relevant checks on rebased bytes. Do not repeat a long browser lane locally merely because an existing protected CI result already proves the exact reviewed state.
@@ -145,7 +276,7 @@ Default optimisation order:
 
 **The standing mandate must contain a spending envelope, not an open-ended permission to create recurring charges.** Before running unattended in a new project, inventory *all* services whose costs scale with activity: GitHub-hosted CI and matrix legs, paid self-hosted/cloud runners, metered AI or coding APIs, cloud instances, deployment previews, data storage and retention, backups, bandwidth/egress, email/SMS, hosted browser/device testing, observability and paid security scans. Record what is included in an existing plan, how charges begin after an allowance, the billing owner and the current vendor rates. Self-hosted hardware can avoid GitHub-hosted runner charges but not electricity, depreciation, administration, or security and availability costs. Prefer the least-cost safe execution model, not the superficially cheapest one.
 
-**Authorize once, operate continuously inside the limit.** Use an owner-authenticated, protected budget record (see `TEMPLATES/COST_ENVELOPE.md`) with: service and scope; billing cycle and currency; expected jobs/runner type/minutes per run and frequency; expected gross run cost, included allowance, forecast incremental bill; weekly trigger ceiling and approved monthly cap; alert thresholds; provider-level hard stop where supported; billing observer; and an explicitly bounded emergency/testing reserve if desired. An agent-controlled YAML or spreadsheet cannot approve its own higher limit. The lead may batch, schedule and run existing authorized tests and releases *without per-run human approval*. A new recurring service, matrix expansion or a forecast crossing the approved envelope needs an external budget decision or a genuine no-extra-cost redesign. T1 scrutiny applies to CI/protection changes regardless of monetary size.
+**Authorize once, operate continuously inside the limit.** Use an owner-authenticated, protected budget record (see `FORMS/COST_ENVELOPE.md`) with: service and scope; billing cycle and currency; expected jobs/runner type/minutes per run and frequency; expected gross run cost, included allowance, forecast incremental bill; weekly trigger ceiling and approved monthly cap; alert thresholds; provider-level hard stop where supported; billing observer; and an explicitly bounded emergency/testing reserve if desired. An agent-controlled YAML or spreadsheet cannot approve its own higher limit. The lead may batch, schedule and run existing authorized tests and releases *without per-run human approval*. A new recurring service, matrix expansion or a forecast crossing the approved envelope needs an external budget decision or a genuine no-extra-cost redesign. T1 scrutiny applies to CI/protection changes regardless of monetary size.
 
 **Make incremental cost visible at design time.** Any PR adding a workflow, runner, shard, matrix leg, trigger, retry, schedule, storage retention or provider must state the resulting execution graph and estimated extra cost per run/week/cycle at the *currently observed run frequency*, not just the cost of a single job. Count aggregate billed job-minutes across all concurrent legs; parallel jobs may shorten wall time while multiplying billable minutes. Treat a change to CI topology as a cost change even if all checks improve quality. A missing price, unknown trigger count or unavailable billing feed is `SPEND_VISIBILITY_LOST`, not a free service. The DA challenges cost escalation and unjustified duplication as well as quality.
 
@@ -177,7 +308,7 @@ Production release is a stack-specific capability, not a feature magically creat
 - The deploy process is configured for the actual stack: staging/canary if applicable, smoke checks, read-back, alert/rollback, no implicit production migration or destructive data changes. Protected CI can merge and deploy without the owner when the standing mandate explicitly allows it.
 - Secrets stay outside the coding identity. A fake canary credential test confirms no access to 1Password, Keychain, SSH agent, browser sessions or cloud admin consoles. Local hooks and `bypassPermissions` are not security boundaries; never rely on them as such.
 
-**Release notes:** every actual shipped product revision has a concise evidence-based release note tied to the independently confirmed deployed SHA/build. Keep internal deployment evidence distinct from sanitised customer-facing changes, and correct notes after partial rollouts or rollbacks. Follow `OPERATIONS/RELEASE_NOTES.md` and `TEMPLATES/PRODUCT_RELEASE_NOTES.md`; do not mistake a draft or Git tag for deployment.
+**Release notes:** every actual shipped product revision has a concise evidence-based release note tied to the independently confirmed deployed SHA/build. Keep internal deployment evidence distinct from sanitised customer-facing changes, and correct notes after partial rollouts or rollbacks. Follow `OPERATIONS/RELEASE_NOTES.md` and `FORMS/PRODUCT_RELEASE_NOTES.md`; do not mistake a draft or Git tag for deployment.
 
 No protected pipeline? Continue permitted development and tests. **An explicitly owner-approved elevated mode** may use lead-held operational deployment credentials for eligible low-sensitivity scopes while retaining PR/CI, separate review, base-controlled risk checks, real deployment read-back and rollback. It **never** gains `RELEASE_ENFORCED` status; document the accepted ceiling and migrate towards separate release identities. Without that trusted opt-in, `RELEASE_NOT_ENFORCED` remains a release blocker. See `OPERATIONS/ELEVATED_MODE.md` and `CONTROL/RELEASE_ENFORCEMENT.md`. No routine Merge/Deploy clicks are required in either configured profile.
 
@@ -233,7 +364,6 @@ A learning proposal does not grant access to credentials, changes to protected C
 - OWASP ZAP DAST: https://www.zaproxy.org/docs/
 - CISA known exploited vulnerabilities: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
-
 - Claude Code subagents and compaction: https://code.claude.com/docs/en/sub-agents
 - Claude Code hooks and permission modes: https://code.claude.com/docs/en/hooks ; https://code.claude.com/docs/en/permissions
 - Claude Code cost guidance: https://code.claude.com/docs/en/costs
@@ -249,10 +379,10 @@ See `CHANGELOG.md` for the public, non-confidential version history and `VALIDAT
 
 The starter policy, the self-editable sample workflow and the path for an agent to persist findings have known weak spots. The v6.5 controls and tests address them, but are not *production enforcement* until installed and challenged in an actual project.
 
-**Keep working habits small:** read `OPERATIONS/AGENT_TEAM_CONVENTIONS.md` when setting up a new team; use one `TEMPLATES/MEMORY_INDEX.md` with the current `TEMPLATES/RESUME_POINT.md` after compaction; keep a single existing backlog and owner decision interface. The lead consults a compact capabilities table at each session start and before any owner ask. Agent model selection follows "Model choice" in `AGENTS/lead.md`.
+**Keep working habits small:** read `OPERATIONS/AGENT_TEAM_CONVENTIONS.md` when setting up a new team; use one `FORMS/MEMORY_INDEX.md` with the current `FORMS/RESUME_POINT.md` after compaction; keep a single existing backlog and owner decision interface. The lead consults a compact capabilities table at each session start and before any owner ask. Agent model selection follows "Model choice" in `AGENTS/lead.md`.
 
 For light bootstrap use `BOOTSTRAP/FIRST_HOUR.md`; defer production signing, scanners other than the secret guard and the CI secret scan, backups and elevated-release authorisation until the affected launch/release phase, without postponing safe development.
 
 ## Optional host-level reboot recovery
 
-A trusted owner may opt a dedicated agent host into narrowly constrained restart-and-resume operations, with the recovery path proved before restart delegation. This is not default agent authority. See `OPERATIONS/HOST_REBOOT_AND_RESUME.md` and `TEMPLATES/HOST_REBOOT_APPROVAL.md`. Prefer fixing process memory exhaustion and preserving disk encryption.
+A trusted owner may opt a dedicated agent host into narrowly constrained restart-and-resume operations, with the recovery path proved before restart delegation. This is not default agent authority. See `OPERATIONS/HOST_REBOOT_AND_RESUME.md` and `FORMS/HOST_REBOOT_APPROVAL.md`. Prefer fixing process memory exhaustion and preserving disk encryption.

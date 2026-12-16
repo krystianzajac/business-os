@@ -36,7 +36,7 @@ Test isolated restoration using fresh credentials; measure actual RPO/RTO and da
 - Independent source of evidence (provider control plane / protected CI / security destination), link in existing board or assurance map, with last-verified and next-test dates.
 - Runbook for failure of observability itself, incident response, key rotation, backup restoration and emergency agent revocation.
 
-Do not allow automatic deployment to advance when the product's mandatory assurance is missing. **Reference probe:** `CONTROL/scripts/operational_assurance_probe.py` validates an evidence record, not external enforcement or whether the evidence is genuine. See `TEMPLATES/OPERATIONAL_ASSURANCE_RECORD.json`.
+Do not allow automatic deployment to advance when the product's mandatory assurance is missing. **Reference probe:** `CONTROL/scripts/operational_assurance_probe.py` validates an evidence record, not external enforcement or whether the evidence is genuine. See `FORMS/OPERATIONAL_ASSURANCE_RECORD.json`.
 
 ## 6. Owner alerts use fixed wording
 

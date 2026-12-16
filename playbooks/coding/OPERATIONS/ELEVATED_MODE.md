@@ -41,7 +41,7 @@ Never treat acceptance of these risks as a blanket security waiver. Ineligible d
 
 ## Activation and operation
 
-1. Populate `TEMPLATES/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
+1. Populate `FORMS/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
 2. Verify the defined capabilities, least-privilege credential access, exact permitted environments, CI and security gates, DNS boundaries, rollback and spend. Run denial tests: unapproved deployment, failed CI, wrong SHA, unauthorised DNS change, forged decision and separate reviewer attempting to read a signing key.
 3. Record the remaining assurance gaps as `RELEASE_NOT_ENFORCED (ELEVATED_ACCEPTED: <trusted decision reference>)`; report successful releases with exact SHA, deployed build ID, smoke result and cost impact.
 4. Create a migration task **on day one** to move deployment keys into a protected release identity; review the mode monthly. Continue work while migration is underway, within accepted scope.

@@ -82,13 +82,13 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v7.0.0", "gtm v4.0.0", "design-kit v1.0", "core v0.1.2"):
+        for pkg in ("coding v8.0.0", "gtm v4.0.0", "design-kit v1.0", "core v0.1.2"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
         p = self.tmp / "playbooks/coding/CORE_RULES.md"
         p.write_bytes(p.read_bytes() + b" ")
-        self.assertRejected("coding v7.0.0: CORE_RULES.md does not match its manifest hash")
+        self.assertRejected("coding v8.0.0: CORE_RULES.md does not match its manifest hash")
 
     def test_missing_file_is_rejected(self):
         (self.tmp / "playbooks/gtm/CORE_RULES.md").unlink()
@@ -110,7 +110,7 @@ class ValidateControls(Fixture):
             for line in man.read_text().splitlines()
         ]
         man.write_text("\n".join(lines) + "\n")
-        self.assertRejected("coding v7.0.0: manifest MANIFEST.sha256 does not match its pinned SHA-256")
+        self.assertRejected("coding v8.0.0: manifest MANIFEST.sha256 does not match its pinned SHA-256")
 
     def test_unsafe_manifest_path_is_rejected(self):
         man = self.tmp / "design-kit/MANIFEST.sha256"
@@ -137,19 +137,19 @@ class ValidateControls(Fixture):
         inv_path.write_text(json.dumps(inv))
 
     def test_version_field_alone_disagreeing_with_archive_root_is_rejected(self):
-        self._edit_inventory("coding", version="7.1.0")
-        self.assertRejected("coding v7.1.0: archive_root 'Coding Playbook v7.0.0' does not end with v7.1.0")
+        self._edit_inventory("coding", version="8.1.0")
+        self.assertRejected("coding v8.1.0: archive_root 'Coding Playbook v8.0.0' does not end with v8.1.0")
 
     def test_version_bump_without_content_is_rejected(self):
         # Both inventory fields moved together, content unchanged: the pinned
-        # version file still names v7.0.0, so the bump is refused.
-        self._edit_inventory("coding", version="7.1.0", archive_root="Coding Playbook v7.1.0")
-        self.assertRejected("coding v7.1.0: first line of START_HERE.md does not name v7.1.0")
+        # version file still names v8.0.0, so the bump is refused.
+        self._edit_inventory("coding", version="8.1.0", archive_root="Coding Playbook v8.1.0")
+        self.assertRejected("coding v8.1.0: first line of START_HERE.md does not name v8.1.0")
 
     def test_version_prefix_does_not_match_longer_version(self):
-        # v7.0 must not be satisfied by a first line that says v7.0.0.
-        self._edit_inventory("coding", version="7.0", archive_root="Coding Playbook v7.0")
-        self.assertRejected("coding v7.0: first line of START_HERE.md does not name v7.0")
+        # v8.0 must not be satisfied by a first line that says v8.0.0.
+        self._edit_inventory("coding", version="8.0", archive_root="Coding Playbook v8.0")
+        self.assertRejected("coding v8.0: first line of START_HERE.md does not name v8.0")
 
     def test_version_file_cannot_be_repointed_from_inventory(self):
         # CONTROL/tests/test_v68_release_notes.py is pinned and its first line
@@ -609,7 +609,7 @@ class PackageControls(Fixture):
     def test_each_package_builds_and_is_deterministic(self):
         apache = "LICENSES/Apache-2.0.txt"
         for pkg, root_name, zip_name, count, tag, software in (
-            ("coding", "Coding Playbook v7.0.0", "Coding-Playbook-v7.0.0.zip", 114, "coding-v7.0.0", True),
+            ("coding", "Coding Playbook v8.0.0", "Coding-Playbook-v8.0.0.zip", 122, "coding-v8.0.0", True),
             ("gtm", "Universal_GTM_Playbook_v4.0.0", "Universal-GTM-Playbook-v4.0.0.zip", 98, "gtm-v4.0.0", True),
             ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):

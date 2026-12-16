@@ -104,7 +104,7 @@ class Page(unittest.TestCase):
         self.assertIn("spend visibility lost", self.sections["1. An Actions budget"])
 
     def test_the_playbook_names_the_page(self):
-        self.assertIn("`OPERATIONS/GITHUB.md`", (PLAYBOOK / "PLAYBOOK.md").read_text(encoding="utf-8"))
+        self.assertIn("`OPERATIONS/GITHUB.md`", (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8"))
 
     def test_every_source_is_cited_and_every_citation_has_a_source(self):
         listed = set(re.findall(r"^- \[(S\d+)\] .*https://", self.sections["Sources"], re.M))

@@ -3,7 +3,7 @@
 
     list_test_collaborators.py [--root PATH] [--python-path DIR ...] [--json] FILE ...
 
-A helper for scouting: the Scout's scout brief (TEMPLATES/SCOUT_BRIEF.md). It is a lead, not proof: the Scout reads
+A helper for scouting: the Scout's scout brief (FORMS/SCOUT_BRIEF.md). It is a lead, not proof: the Scout reads
 the code, and a file it lists is a candidate neighbour until the Scout gives the reason it is in scope.
 
 Read-only: it reads files under --root and writes nothing. Standard library only; no network, no credentials.

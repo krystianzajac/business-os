@@ -97,7 +97,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 ## More to read
 
 - [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt. [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0).
-- [Evals](evals/README.md) - v0, one vendor, draft: scored scenarios that compare agents with and without a playbook (20 practice scenarios, Finance and commitments).
+- [Evals](docs/EVALS.md) - what the first scored scenarios measured and showed, and what will be measured next. The scenarios and raw runs are private (open core).
 - [Compatibility matrix](COMPATIBILITY_MATRIX.md) - how each release lines up with the common contract, and the known gaps.
 - [Agent contribution instructions](AGENTS.md) and [governance](GOVERNANCE.md).
 
@@ -135,7 +135,6 @@ python3 -I playbooks/gtm/VALIDATION/reference_checks.py
 python3 -I playbooks/gtm/VALIDATION/control_plane_checks.py
 python3 -I scripts/check_candidate.py --all
 python3 -I scripts/check_versions.py
-python3 -I evals/check.py
 ```
 
 `scripts/check_versions.py` checks that every package and candidate declares a version in the one scheme of [`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full, `X.Y.Z-rc.N` for a candidate, release tags `<id>-vX.Y.Z` (tags made before the rule, such as `coding-v6.11`, stay and read as 6.11.0).

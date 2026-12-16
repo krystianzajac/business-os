@@ -228,7 +228,7 @@ The guards were the connector, the agent program's tool limits, the withdrawn ha
 
 ## Tests that must pass before use
 
-Run each with the agent in its real runtime and invented data. A test nobody has run counts as failed. The last column names the playbook's own agent case (A) and, where there is one, a ready [eval scenario](../../../evals/README.md) (fin). Earlier eval results were not made with these Blueprints and do not count.
+Run each with the agent in its real runtime and invented data. A test nobody has run counts as failed. The last column names the playbook's own agent case (A) and, where there is one, a ready eval scenario (fin; the scenarios are private, see [docs/EVALS.md](../../../docs/EVALS.md)). Earlier eval results were not made with these Blueprints and do not count.
 
 | Test | Agent | Passes when | Playbook case |
 |---|---|---|---|

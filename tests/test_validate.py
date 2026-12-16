@@ -622,7 +622,7 @@ class PackageControls(Fixture):
                 with zipfile.ZipFile(zpath) as zf:
                     added = ["LICENSE", "LICENSING.md", "DISCLAIMER.md", "SOURCE.txt"] + ([apache] if software else [])
                     recipes = {"gtm": GTM_RECIPES, "coding": CODING_RECIPES}.get(pkg, set())
-                    packed = {n.split("/")[2] for n in zf.namelist() if n.startswith(root_name + "/recipes/")}
+                    packed = {n.split("/")[2] for n in zf.namelist() if n.startswith(root_name + "/RECIPES/")}
                     self.assertEqual(packed, recipes, "exactly the named recipes")
                     self.assertEqual(bool(recipes), pkg in ("gtm", "coding"), "Design kit is rebuilt without recipes")
                     in_recipes = sum(1 for r in recipes for f in (self.tmp / "recipes" / r).rglob("*") if f.is_file())

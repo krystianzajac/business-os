@@ -20,7 +20,7 @@ licence material and the source identification, none of them in the manifest:
 LICENSE (CC BY-SA 4.0), LICENSING.md, DISCLAIMER.md, LICENSES/Apache-2.0.txt when the package
 holds software, and SOURCE.txt (package, version, tag, public repository,
 exact commit, which files are under which licence, and an attribution line).
-It also adds, under recipes/<id>/, an unchanged copy of each shared recipe the package declares in packages.json,
+It also adds, under RECIPES/<id>/ (the repository's recipes/ folder, in capitals like the rest of the package), an unchanged copy of each shared recipe the package declares in packages.json,
 of every recipe those link to or name, and of the recipe contract. SOURCE.txt lists each with its version, its own
 status and the SHA-256 of every file. A declared recipe that is missing stops the build. The releases
 published before this rule (WITHOUT_RECIPES) are rebuilt as they were, without recipes.
@@ -70,6 +70,7 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 STALE = re.compile(r"not\s+yet\s+published|release\s+prepared", re.I)
 URL_PART = r"[^\s/)>\]\"'`#?]"
 CONTRACT_FOLDER = "recipe-contract"
+ARCHIVE_RECIPES = "RECIPES"  # the repository keeps recipes/ at its root; inside a release ZIP the folder is in capitals like the rest
 # Published before recipes went into the ZIPs; a rebuild must match. Do not add a release here: the published flag changes after a release, its contents must not.
 WITHOUT_RECIPES = frozenset({"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})
 RECIPE_STATUS = re.compile(r"^\| ID, revision, status \| `([^`]+)`, v([^,|]+), ([^|]+?) \|$", re.M)
@@ -140,14 +141,14 @@ def package_recipes(root: Path, pkg: dict, reg: dict) -> tuple[list[str], list[s
 
 
 def recipe_files(root: Path, ids: list[str]) -> dict[str, bytes]:
-    """Every file of these recipe folders, by its path in the archive, which is also its path in the repository."""
+    """Every file of these recipe folders, by its path in the archive: the repository's recipes/ folder is RECIPES/ there."""
     out = {}
     for rid in ids:
         for f in sorted((root / "recipes" / rid).rglob("*")):
             if f.is_symlink():
                 raise OSError(f"{f.relative_to(root).as_posix()} is a link, not a file")
             if f.is_file():
-                out[f.relative_to(root).as_posix()] = f.read_bytes()
+                out[f"{ARCHIVE_RECIPES}/{f.relative_to(root / 'recipes').as_posix()}"] = f.read_bytes()
     return out
 
 
@@ -157,7 +158,7 @@ def recipe_lines(root: Path, ids: list[str], files: dict[str, bytes]) -> list[st
     lines = ["", "Shared recipes, copied unchanged from the commit above",
              "Each keeps its own version and status. Being in this release approves none of them.",
              "The repository may hold newer versions.",
-             "In a playbook file, a link to ../../recipes/ means the recipes folder here.",
+             "In a playbook file, a link to ../../recipes/ means the RECIPES folder here.",
              "Links from a recipe to a playbook, a test or core/ open in the repository, not here."]
     for rid in ids:
         if rid == CONTRACT_FOLDER:
@@ -171,7 +172,7 @@ def recipe_lines(root: Path, ids: list[str], files: dict[str, bytes]) -> list[st
                 raise ValueError(f"recipe {rid}: its version or status line does not agree with packages.json")
             checker = "not independently checked" if check.group(1) == "missing" else f"checked by {check.group(1)}"
             lines.append(f"- {rid}, v{found.group(2)}, {found.group(3)}; {check.group(2)}, {checker}")
-        lines += [f"    {hashlib.sha256(data).hexdigest()}  {rel}" for rel, data in files.items() if rel.startswith(f"recipes/{rid}/")]
+        lines += [f"    {hashlib.sha256(data).hexdigest()}  {rel}" for rel, data in files.items() if rel.startswith(f"{ARCHIVE_RECIPES}/{rid}/")]
     return lines
 
 

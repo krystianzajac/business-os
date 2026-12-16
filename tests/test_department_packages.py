@@ -136,7 +136,7 @@ class DryRun(Copy):
                     source = zf.read(f"{top}/SOURCE.txt").decode("utf-8")
                     names = {n[len(top) + 1:] for n in zf.namelist()}
                 have = {f.relative_to(self.root / p["path"]).as_posix() for f in (self.root / p["path"]).rglob("*") if f.is_file()}
-                recipes = {n for n in names if n.startswith("recipes/")}
+                recipes = {n for n in names if n.startswith("RECIPES/")}
                 self.assertEqual(names - have - recipes, {"LICENSE", "LICENSING.md", "DISCLAIMER.md", "SOURCE.txt", "LICENSES/Apache-2.0.txt"})
                 self.assertEqual(have - names, set())
                 self.assertIn("CHANGELOG.md", names)
@@ -157,16 +157,16 @@ class DryRun(Copy):
                 with zipfile.ZipFile(self.built()) as zf:
                     top = zf.namelist()[0].split("/")[0] + "/"
                     files = {n[len(top):]: zf.read(n) for n in zf.namelist()}
-                packed = {n.split("/")[1] for n in files if n.startswith("recipes/")}
+                packed = {n.split("/")[1] for n in files if n.startswith("RECIPES/")}
                 own, used = set(), set()
                 for n, data in files.items():
                     if n.endswith("CHANGELOG.md") or n in ("SOURCE.txt", "RECIPES.sha256"):
                         continue
                     text = re.sub(r"(?m)^The ZIP also has .*$", "", data.decode("utf-8"))  # recipes another recipe needs, not this playbook
-                    found = recipes & (set(re.findall(r"`([a-z0-9-]+)`", text)) | set(re.findall(r"recipes/([a-z0-9-]+)", text)))
-                    if not n.startswith("recipes/"):
+                    found = recipes & (set(re.findall(r"`([a-z0-9-]+)`", text)) | set(re.findall(r"(?:recipes|RECIPES)/([a-z0-9-]+)", text)))
+                    if not n.startswith("RECIPES/"):
                         own |= found
-                    if n.startswith("recipes/recipe-contract/"):
+                    if n.startswith("RECIPES/recipe-contract/"):
                         continue  # the contract only names recipes as examples
                     used |= found
                 self.assertEqual(own - {"recipe-contract"}, set(p["recipes"]))
@@ -176,18 +176,18 @@ class DryRun(Copy):
                 source, first = files["SOURCE.txt"].decode("utf-8"), files["START_HERE.md"].decode("utf-8")
                 for rid in packed:
                     base = self.root / "recipes" / rid
-                    want = {f.relative_to(self.root).as_posix(): f.read_bytes() for f in base.rglob("*") if f.is_file()}
-                    self.assertEqual({n: d for n, d in files.items() if n.startswith(f"recipes/{rid}/")}, want)
+                    want = {"RECIPES/" + f.relative_to(self.root / "recipes").as_posix(): f.read_bytes() for f in base.rglob("*") if f.is_file()}
+                    self.assertEqual({n: d for n, d in files.items() if n.startswith(f"RECIPES/{rid}/")}, want)
                     for n, data in want.items():
                         self.assertIn(f"{hashlib.sha256(data).hexdigest()}  {n}", source)
-                    self.assertIn(f"`{rid}`" if rid not in p["recipes"] and rid != "recipe-contract" else f"`recipes/{rid}/", first)
+                    self.assertIn(f"`{rid}`" if rid not in p["recipes"] and rid != "recipe-contract" else f"`RECIPES/{rid}/", first)
                 self.assertIn("except links to ../../recipes/, see below", source)
                 for rid in packed - {"recipe-contract"}:
                     self.assertRegex(source, rf"(?m)^- {rid}, v[^;]+; draft-only, not independently checked$")
                 for rid in p["recipes"]:
-                    _, version, status = package_release.RECIPE_STATUS.search(files[f"recipes/{rid}/RECIPE.md"].decode("utf-8")).groups()
+                    _, version, status = package_release.RECIPE_STATUS.search(files[f"RECIPES/{rid}/RECIPE.md"].decode("utf-8")).groups()
                     self.assertIn(f"- {rid}, v{version}, {status}", source)
-                    self.assertRegex(first, rf"(?m)^\| \[{rid}\].*\| v{re.escape(version)}, {re.escape(status)} \| `recipes/{rid}/RECIPE\.md` \| Draft only: prepare and show \|$")
+                    self.assertRegex(first, rf"(?m)^\| \[{rid}\].*\| v{re.escape(version)}, {re.escape(status)} \| `RECIPES/{rid}/RECIPE\.md` \| Draft only: prepare and show \|$")
 
     def test_publishing_a_release_never_changes_its_recipes(self):
         self.assertEqual(package_release.WITHOUT_RECIPES, {"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})
@@ -210,7 +210,7 @@ class DryRun(Copy):
         with zipfile.ZipFile(self.built()) as zf:
             top = zf.namelist()[0].split("/")[0]
             source = zf.read(f"{top}/SOURCE.txt").decode("utf-8")
-        self.assertIn("recipes/agent-runtime-upgrade/upgrade_gate.py", source.split("\nLicences\n")[1])
+        self.assertIn("RECIPES/agent-runtime-upgrade/upgrade_gate.py", source.split("\nLicences\n")[1])
 
     def test_a_candidate_never_builds_as_a_release(self):
         for p in DEPARTMENTS:
@@ -441,7 +441,7 @@ class OwnChecksInTheZip(Copy):
 
     def test_package_checks_still_refuse_any_other_extra_file(self):
         for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
-            for extra in ("EXTRA.md", "AGENTS/LICENSE", "recipes/EXTRA.md", "recipes/versioning/EXTRA.md", "recipes/versioning/RECIPE.md"):
+            for extra in ("EXTRA.md", "AGENTS/LICENSE", "RECIPES/EXTRA.md", "RECIPES/versioning/EXTRA.md", "RECIPES/versioning/RECIPE.md"):
                 with self.subTest(id=pid, extra=extra):
                     base = self.unpack(pid)
                     (base / extra).write_text("x\n", encoding="utf-8")
@@ -452,7 +452,7 @@ class OwnChecksInTheZip(Copy):
         for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
             with self.subTest(id=pid):
                 base = self.unpack(pid)
-                recipe = base / "recipes/brief-and-scope/RECIPE.md"
+                recipe = base / "RECIPES/brief-and-scope/RECIPE.md"
                 old = hashlib.sha256(recipe.read_bytes()).hexdigest()
                 recipe.write_text(recipe.read_text(encoding="utf-8") + "changed\n", encoding="utf-8")
                 new = hashlib.sha256(recipe.read_bytes()).hexdigest()

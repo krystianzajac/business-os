@@ -92,21 +92,21 @@ Use [`OPERATIONS/AGENT_TEAM_CONVENTIONS.md`](OPERATIONS/AGENT_TEAM_CONVENTIONS.m
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `recipes/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect.
 
 | Recipe | Use it when | Version and status | In the ZIP |
 |---|---|---|---|
-| [agent-teams](../../recipes/agent-teams/RECIPE.md) | You set up or run a lead agent with a team of agents | v0.6.0-rc.1, candidate (draft, not approved) | `recipes/agent-teams/RECIPE.md` |
-| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` |
-| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` |
-| [independent-parallel-verification](../../recipes/independent-parallel-verification/RECIPE.md) | Someone who did not write a change reproduces it from a frozen commit | v0.2.0-rc.1, candidate | `recipes/independent-parallel-verification/RECIPE.md` |
-| [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | A new agent joins, or an agent uses a person's login | v0.1.0-rc.1, candidate (draft, not approved) | `recipes/onboard-agent-identity/RECIPE.md` |
-| [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | An agent first takes a role, or its performance is in question | v0.3.0-rc.2, candidate (draft, not approved) | `recipes/qualify-agent-for-role/RECIPE.md` |
-| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` |
+| [agent-teams](../../recipes/agent-teams/RECIPE.md) | You set up or run a lead agent with a team of agents | v0.6.0-rc.1, candidate (draft, not approved) | `RECIPES/agent-teams/RECIPE.md` |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `RECIPES/brief-and-scope/RECIPE.md` |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `RECIPES/durable-memory-and-resume/RECIPE.md` |
+| [independent-parallel-verification](../../recipes/independent-parallel-verification/RECIPE.md) | Someone who did not write a change reproduces it from a frozen commit | v0.2.0-rc.1, candidate | `RECIPES/independent-parallel-verification/RECIPE.md` |
+| [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | A new agent joins, or an agent uses a person's login | v0.1.0-rc.1, candidate (draft, not approved) | `RECIPES/onboard-agent-identity/RECIPE.md` |
+| [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | An agent first takes a role, or its performance is in question | v0.3.0-rc.2, candidate (draft, not approved) | `RECIPES/qualify-agent-for-role/RECIPE.md` |
+| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `RECIPES/versioning/RECIPE.md` |
 
-The ZIP also has `agent-runtime-upgrade` and `register-recurring-responsibility`, only because recipes above link to them, and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. The plugin has no skill for these three.
+The ZIP also has `agent-runtime-upgrade` and `register-recurring-responsibility`, only because recipes above link to them, and the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. The plugin has no skill for these three.
 
-**Links to recipes** are written for the repository. In the ZIP, open the recipe in the `recipes/` folder beside this file.
+**Links to recipes** are written for the repository. In the ZIP, open the recipe in the `RECIPES/` folder beside this file.
 
 ## Why the design looks this way
 

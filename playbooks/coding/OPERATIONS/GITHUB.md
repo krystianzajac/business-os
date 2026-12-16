@@ -6,7 +6,7 @@ Most teams keep their code on GitHub, so most adopters will meet two costs there
 
 ## 1. An Actions budget
 
-Set the budget before the first unattended run. It belongs in the spending envelope of PLAYBOOK.md section 10.
+Set the budget before the first unattended run. It belongs in the spending envelope of MASTER_PLAYBOOK.md section 10.
 
 1. **A costed estimate before CI is switched on**, written down: billed minutes per run x runs per day x 30 x the per-minute rate of each runner type = cost per month. Count every job of a run, not the wall-clock time, and remember that billing rounds each job up to a whole minute: the floor is runs x jobs x 1 minute, times the higher rate of macOS or Windows runners. A one-job check that runs every hour for a few seconds bills at least 168 minutes a week. Write the trigger and expected runs per week next to each workflow, and redo the estimate whenever a workflow is added or its triggers change. Without an estimate, the first sign of a problem is the bill.
 2. **One Actions budget per account that pays**, with "stop usage when the budget limit is reached" turned on. Budgets can stop metered products such as Actions at the threshold and alert at 75%, 90% and 100% of it. A budget counts only usage from the day it was created, so the first cycle can still go over. [S1]
@@ -326,7 +326,7 @@ jobs:
 
 ### Self-hosted runners: cheaper minutes, more risk
 
-A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but not electricity, hardware, administration or security work (PLAYBOOK.md section 10). GitHub advises against self-hosted runners for public repositories in nearly every case: a stranger can fork the repository, open a pull request and so run code on your machine, with effects that outlast the job. If you use them on private repositories, prefer ephemeral just-in-time runners that run one job and are removed, keep them in separate runner groups, give them no standing credentials, and do not use `pull_request_target` to run untrusted code with secrets. [S10] A shared machine also needs the heavy-job queue (`CONTROL/scripts/heavy_run.py`, `OPERATIONS/DISK.md`), or CI jobs and local agents will fill its disk together. Moving jobs to one self-hosted runner swaps hosted minutes for queue time. Choose that only when the volume justifies it, and watch the runner's downtime.
+A self-hosted runner avoids per-minute charges for GitHub-hosted runners, but not electricity, hardware, administration or security work (MASTER_PLAYBOOK.md section 10). GitHub advises against self-hosted runners for public repositories in nearly every case: a stranger can fork the repository, open a pull request and so run code on your machine, with effects that outlast the job. If you use them on private repositories, prefer ephemeral just-in-time runners that run one job and are removed, keep them in separate runner groups, give them no standing credentials, and do not use `pull_request_target` to run untrusted code with secrets. [S10] A shared machine also needs the heavy-job queue (`CONTROL/scripts/heavy_run.py`, `OPERATIONS/DISK.md`), or CI jobs and local agents will fill its disk together. Moving jobs to one self-hosted runner swaps hosted minutes for queue time. Choose that only when the volume justifies it, and watch the runner's downtime.
 
 **Reboot checklist for a self-hosted runner**, run after every restart of the host:
 

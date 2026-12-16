@@ -23,7 +23,7 @@ class BootstrapProbeTests(unittest.TestCase):
         }
 
     def test_template_is_valid_but_unready(self):
-        x = json.loads((ROOT.parent / "TEMPLATES/PROJECT_SETUP_RECORD.json").read_text())
+        x = json.loads((ROOT.parent / "FORMS/PROJECT_SETUP_RECORD.json").read_text())
         with self.assertRaises(ValueError):
             MOD.evaluate(x, "develop")
 

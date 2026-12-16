@@ -13,11 +13,11 @@ class V65ContractTests(unittest.TestCase):
         s=read('OPERATIONS/ELEVATED_MODE.md')
         for word in ('protected_ci','lead_held_keys_accepted','RELEASE_NOT_ENFORCED', 'authenticated', 'low-sensitivity', 'read back', 'rollback', 'revocation'):
             self.assertIn(word.lower(),s.lower())
-        self.assertIn('No approval means',read('TEMPLATES/ELEVATED_MODE.md'))
+        self.assertIn('No approval means',read('FORMS/ELEVATED_MODE.md'))
     def test_first_hour_is_separate_from_release_readiness(self):
         s=read('BOOTSTRAP/FIRST_HOUR.md')
-        self.assertIn('Ten decisions',s)
-        self.assertIn('Day-one minimum',s)
+        self.assertIn('Owner questions, with safe defaults',s)
+        self.assertIn('First-hour checklist',s)
         self.assertIn('first production release',s)
         self.assertIn('Flutter',s)
         self.assertIn('synthetic/non-sensitive',s.lower())
@@ -48,10 +48,10 @@ class V65ContractTests(unittest.TestCase):
         self.assertIn('never',s.lower())
         self.assertIn('WATCHDOG_NOT_AUTOMATED',s)
     def test_spec_freeze_and_scenario_tag(self):
-        for p in ('TEMPLATES/FEATURE_SPEC.md','TEMPLATES/AGENTS.md'):
+        for p in ('FORMS/FEATURE_SPEC.md','FORMS/AGENTS.md'):
             self.assertIn('[SPEC <',read(p))
-        self.assertIn('frozen before DA',read('TEMPLATES/FEATURE_SPEC.md'))
-        self.assertIn('Permanent guard',read('TEMPLATES/LESSON_ENTRY.md'))
+        self.assertIn('frozen before DA',read('FORMS/FEATURE_SPEC.md'))
+        self.assertIn('Permanent guard',read('FORMS/LESSON_ENTRY.md'))
     def test_one_status_glossary_covers_constant_probe_outputs(self):
         d=json.loads(read('CONTROL/STATUS_GLOSSARY.json'))
         allowed=set(d['probe_statuses'])
@@ -87,7 +87,7 @@ class V65ContractTests(unittest.TestCase):
                 self.assertIsNone(re.search(pattern, data), str(f))
 
     def test_source_roots_and_roles_are_preserved(self):
-        s=read('PLAYBOOK.md')
+        s=read('MASTER_PLAYBOOK.md')
         for word in ('NEW_SOFT', 'EXISTING_SOFT', 'CONFIG_AS_CODE', 'T1','T2','T3',
                      'independent verifier', "Devil's Advocate",'Flutter',
                      'risk_tier.py','cost_probe.py', 'CONTINUOUS_SECURITY',

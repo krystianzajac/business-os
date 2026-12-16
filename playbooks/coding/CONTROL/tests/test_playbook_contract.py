@@ -23,12 +23,12 @@ def unapproved(text):
 
 class PlaybookContractTests(unittest.TestCase):
     def test_root_templates_are_separate_and_short(self):
-        for fname in ("TEMPLATES/AGENTS.md", "TEMPLATES/CLAUDE.md"):
+        for fname in ("FORMS/AGENTS.md", "FORMS/CLAUDE.md"):
             data = read(fname)
             self.assertGreater(len(data), 300)
             self.assertLess(len(data.split()), 700)
-        self.assertIn("One test", read("TEMPLATES/AGENTS.md"))
-        self.assertIn("AGENTS.md", read("TEMPLATES/CLAUDE.md"))
+        self.assertIn("One test", read("FORMS/AGENTS.md"))
+        self.assertIn("AGENTS.md", read("FORMS/CLAUDE.md"))
 
     def test_provisioning_is_on_demand_and_company_scoped(self):
         x = read("BOOTSTRAP/PROJECT_LAUNCH.md")
@@ -49,11 +49,11 @@ class PlaybookContractTests(unittest.TestCase):
 
     def test_root_start_references_valid_resources(self):
         x = read("START_HERE.md")
-        for f in ("TEMPLATES/AGENTS.md", "TEMPLATES/CLAUDE.md", "BOOTSTRAP/PROJECT_LAUNCH.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md"):
+        for f in ("FORMS/AGENTS.md", "FORMS/CLAUDE.md", "BOOTSTRAP/PROJECT_LAUNCH.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md"):
             self.assertIn(f, x)
             self.assertTrue((ROOT / f).is_file(), f)
         start_version = re.search(r"playbook v(\d+\.\d+\.\d+)", x, re.I)       # MAJOR.MINOR.PATCH in full since 6.12.0
-        core_version = re.search(r"rules \(v(\d+\.\d+\.\d+)\)", read("CORE_RULES.md"), re.I)
+        core_version = re.search(r"playbook v(\d+\.\d+\.\d+)", read("MASTER_PLAYBOOK.md"), re.I)   # CORE_RULES.md has the template's fixed title, so the master playbook carries the version
         self.assertIsNotNone(start_version)
         self.assertIsNotNone(core_version)
         self.assertEqual(start_version.group(1), core_version.group(1))
@@ -76,8 +76,8 @@ class PlaybookContractTests(unittest.TestCase):
         x = read("SECURITY/CONTINUOUS_SECURITY.md")
         for q in ("Every PR", "After deployment", "daily", "weekly", "known-exploited", "T1", "NOT installed", "IoT", "protected"):
             self.assertIn(q.lower(), x.lower())
-        self.assertIn("SECURITY/CONTINUOUS_SECURITY.md", read("PLAYBOOK.md"))
-        self.assertIn("scheduled_vulnerability_monitor", read("TEMPLATES/PROJECT_SETUP_RECORD.json"))
+        self.assertIn("SECURITY/CONTINUOUS_SECURITY.md", read("MASTER_PLAYBOOK.md"))
+        self.assertIn("scheduled_vulnerability_monitor", read("FORMS/PROJECT_SETUP_RECORD.json"))
 
     def test_security_monitor_is_not_mistaken_for_a_trusted_scan(self):
         x = read("CONTROL/scripts/security_probe.py")
@@ -87,12 +87,12 @@ class PlaybookContractTests(unittest.TestCase):
         self.assertIn("osv-scanner scan source", read("SECURITY/SETUP_RECIPES.md"))
 
     def test_no_spec_kit_dependency_or_parallel_tracker(self):
-        x = read("PLAYBOOK.md") + read("START_HERE.md")
+        x = read("MASTER_PLAYBOOK.md") + read("START_HERE.md")
         self.assertNotIn("npx specify", x)
         self.assertIn("no duplicate", read("START_HERE.md").lower() + read("BOOTSTRAP/PROJECT_LAUNCH.md").lower())
 
     def test_cost_and_release_controls_remain_explicit(self):
-        x = read("PLAYBOOK.md")
+        x = read("MASTER_PLAYBOOK.md")
         for q in ("T1", "T2", "T3", "protected", "spending", "risk_tier.py", "cost_probe.py", "Devil's Advocate"):
             self.assertIn(q.lower(), x.lower())
         self.assertIn("NOT SUPPLIED", x)

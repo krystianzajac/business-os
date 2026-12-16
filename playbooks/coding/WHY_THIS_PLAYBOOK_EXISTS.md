@@ -1,12 +1,14 @@
 # Why this playbook exists
 
+Template: WHY_THIS_PLAYBOOK_EXISTS v1
+
+## The problem
+
 **The purpose, objectives and design rationale behind the autonomous software development playbook**
 
 **Audience:** founders, engineering leaders, developers, operators and AI-agent teams adopting the methodology in an individual project or a commercial organisation.
 
-**Reading guidance:** this is an explanatory document, not an always-loaded agent prompt and not a source of authority. Read it when adopting the playbook, making an architectural decision, challenging a rule or evaluating whether the methodology is working. For operational instructions use `START_HERE.md`, `PLAYBOOK.md` and the relevant project-specific records. If anything here conflicts with a protected project mandate or technical release policy, the protected policy governs the action.
-
-## 1. The problem we are trying to solve
+**Reading guidance:** this is an explanatory document, not an always-loaded agent prompt and not a source of authority. Read it when adopting the playbook, making an architectural decision, challenging a rule or evaluating whether the methodology is working. For operational instructions use `START_HERE.md`, `MASTER_PLAYBOOK.md` and the relevant project-specific records. If anything here conflicts with a protected project mandate or technical release policy, the protected policy governs the action.
 
 Modern AI coding agents can generate, refactor and test substantial amounts of software. Yet generating more code is not the same as delivering more **correct, secure, maintainable and valuable** software. A single capable agent can be fast while still misunderstanding the product, overlooking an edge case, declaring its own work satisfactory, exhausting a subscription, repeatedly running costly CI or releasing a change without adequate evidence.
 
@@ -19,34 +21,7 @@ The playbook deliberately rejects both extremes. Its aim is an **autonomous, adv
 
 Each mechanism answers a problem a team is likely to meet. Keep one distinction in mind: a failure is evidence of a problem; it is **not** automatically proof that a chosen remedy improves throughput.
 
-## 2. What success looks like
-
-Our primary objective is:
-
-> **Maximise independently accepted product outcomes over calendar time, sustainably, within a genuine authority, security and spending boundary.**
-
-"Accepted" means that the intended behaviour is demonstrated against trustworthy evidence, not that a coding agent says it finished. "Sustainably" means that the system can continue after context loss, rate limits, a failed test, a build queue or an agent restart without silently loosening its standards. "Authority" means permissions issued by the accountable person or organisation and enforced by systems the implementation agent cannot rewrite at will.
-
-A successful installation should:
-
-1. Translate approved product intent into testable work, and preserve that intent through implementation and repairs.
-2. Keep independent critical scrutiny of product assumptions, architecture and failure paths, beginning before consequential coding.
-3. Use proportionate quality gates: strongest for high-consequence work, efficient for small reversible changes.
-4. Deliver and observe authorised releases without routine human merging, building or deploying.
-5. Protect production identities, customer data, service credentials, privacy, financial limits and the release process itself.
-6. Continue looking for vulnerabilities after release, including vulnerabilities disclosed long after the relevant code was written.
-7. Operate within an approved recurring-spend envelope and make billing, usage and infrastructure cost visible.
-8. Survive context compaction, interruption, model limits, stalled tests, host reboot and supplier failures without losing its state or starting competing writers.
-9. Reuse proven components appropriately while respecting the owning organisation's licences, customer data and decisions.
-10. Learn from incidents and experiments, applying measured improvements without letting agents authorise weaker governance.
-
-We care about these outcomes more than lines of code, commits, agent count, token volume or the number of process documents created.
-
-### Non-goals
-
-The playbook is **not** a universal application framework, another issue tracker, a secret manager, a replacement for cloud governance, an App Store review bypass, a guaranteed 24/7 agent-hosting service or a promise that autonomous coding is risk-free. The downloadable package contains policy, templates and tested starter checks. It does **not** create an independently protected CI pipeline, corporate licence, billing cap, durable supervisor, scanning subscription or distribution certificate simply by being unpacked.
-
-## 3. Practical lessons behind the design
+## Lessons built in
 
 The scenarios below are generic: problems a team might meet, and the lesson each one teaches. They describe no particular team, product, event or figure.
 
@@ -110,7 +85,7 @@ A project can pass every check today and become exposed tomorrow because a new C
 
 **Lesson:** security has two time dimensions. Protect changes with appropriate automated checks *during development*, then continuously compare **deployed** software, infrastructure and services against new threat intelligence. Alerts need owners, decisions, retests and proof of a deployed fix. A scanner that has stopped running is itself an incident.
 
-## 4. Why the architecture looks the way it does
+## Design choices and trade-offs
 
 The following decisions are intentional trade-offs, not independent commandments. Reconsider them when evidence changes, but do not weaken protected controls by an agent's own vote.
 
@@ -150,6 +125,35 @@ One cross-platform language and toolkit reduces duplicated implementation, test 
 ### Why the playbook is company-neutral
 
 A methodology should travel across organisations, but intellectual property, budgets, data, identities, vendor agreements and customer obligations generally do not. A company chooses the same **outcomes** (trustworthy releases, recoverability, least privilege and cost visibility) while selecting its own services, credentials, approved base libraries and policy authorities. The package contains no internal projects, customer records, private repository URLs or real credentials, and its examples are generic scenarios.
+
+## What success looks like
+
+The measures for these outcomes are in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md), "Measures", and in section 6 below.
+
+Our primary objective is:
+
+> **Maximise independently accepted product outcomes over calendar time, sustainably, within a genuine authority, security and spending boundary.**
+
+"Accepted" means that the intended behaviour is demonstrated against trustworthy evidence, not that a coding agent says it finished. "Sustainably" means that the system can continue after context loss, rate limits, a failed test, a build queue or an agent restart without silently loosening its standards. "Authority" means permissions issued by the accountable person or organisation and enforced by systems the implementation agent cannot rewrite at will.
+
+A successful installation should:
+
+1. Translate approved product intent into testable work, and preserve that intent through implementation and repairs.
+2. Keep independent critical scrutiny of product assumptions, architecture and failure paths, beginning before consequential coding.
+3. Use proportionate quality gates: strongest for high-consequence work, efficient for small reversible changes.
+4. Deliver and observe authorised releases without routine human merging, building or deploying.
+5. Protect production identities, customer data, service credentials, privacy, financial limits and the release process itself.
+6. Continue looking for vulnerabilities after release, including vulnerabilities disclosed long after the relevant code was written.
+7. Operate within an approved recurring-spend envelope and make billing, usage and infrastructure cost visible.
+8. Survive context compaction, interruption, model limits, stalled tests, host reboot and supplier failures without losing its state or starting competing writers.
+9. Reuse proven components appropriately while respecting the owning organisation's licences, customer data and decisions.
+10. Learn from incidents and experiments, applying measured improvements without letting agents authorise weaker governance.
+
+We care about these outcomes more than lines of code, commits, agent count, token volume or the number of process documents created.
+
+### Non-goals
+
+The playbook is **not** a universal application framework, another issue tracker, a secret manager, a replacement for cloud governance, an App Store review bypass, a guaranteed 24/7 agent-hosting service or a promise that autonomous coding is risk-free. The downloadable package contains policy, templates and tested starter checks. It does **not** create an independently protected CI pipeline, corporate licence, billing cap, durable supervisor, scanning subscription or distribution certificate simply by being unpacked.
 
 ## 5. What is specified, tested and enforced
 

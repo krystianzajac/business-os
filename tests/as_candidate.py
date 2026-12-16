@@ -11,7 +11,7 @@ RC = "1.0.0-rc.1"
 
 
 def departments(registry):
-    return [p for p in registry if p["type"] == "playbook" and p.get("common_contract")]
+    return [p for p in registry if p["type"] == "playbook" and p.get("common_contract") and p["status"] != "candidate"]
 
 
 def as_candidate(root: Path) -> None:

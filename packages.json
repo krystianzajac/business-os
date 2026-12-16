@@ -685,6 +685,33 @@
         "durable-memory-and-resume",
         "versioning"
       ]
+    },
+    {
+      "id": "code-health",
+      "type": "playbook",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "candidates/code-health",
+      "entry": "START_HERE.md",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "590ff0af2009708ae56d6c8834c1f1479fb6e83d07fe2343b3b5b1bb99c391dd",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      },
+      "recipes": [
+        "durable-memory-and-resume",
+        "independent-parallel-verification",
+        "kpi-dashboard-and-review",
+        "merge-verified-candidate",
+        "register-recurring-responsibility",
+        "versioning"
+      ]
     }
   ],
   "profiles": {

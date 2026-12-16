@@ -63,7 +63,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Eleven playbooks released: Coding v8.0.0 and GTM v4.0.1 (16 December 2026), nine department playbooks v1.1.1 (15 December 2026) (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and no candidate at present. Earlier: Coding v7.0.0 (14 December 2026) and GTM v3.0.0 (15 December 2026); Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 and v1.1.0 on 14 December 2026.
+Eleven playbooks released: Coding v8.0.0 and GTM v4.0.1 (16 December 2026), nine department playbooks v1.1.1 (15 December 2026) (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate playbook, Code health and maintenance 0.1.0-rc.1, that is not released ([candidates/](candidates/README.md)). Earlier: Coding v7.0.0 (14 December 2026) and GTM v3.0.0 (15 December 2026); Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 and v1.1.0 on 14 December 2026.
 
 | Function | Status | Start here |
 |---|---|---|
@@ -84,7 +84,7 @@ The nine department playbooks v1.1.1 are text: not certified, and no grant of au
 
 ### Candidates
 
-None at present ([candidates/](candidates/README.md)). The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
+One: [Code health and maintenance](candidates/code-health/START_HERE.md), 0.1.0-rc.1: not released, not certified, no authority granted ([candidates/](candidates/README.md)). The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
 
 ## Blueprints (candidate)
 

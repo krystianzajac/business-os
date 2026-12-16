@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "playbooks" / "coding" / "PLAYBOOK.md"
+PAGE = ROOT / "playbooks" / "coding" / "MASTER_PLAYBOOK.md"
 GUARD = ROOT / "playbooks" / "coding" / "CONTROL" / "scripts" / "pretool_guard.py"
 
 
@@ -19,7 +19,7 @@ def guard_item() -> str:
     text = PAGE.read_text(encoding="utf-8").split("\n## 2. ")[1].split("\n## ")[0]
     m = re.search(r"^(\*\*A guard refusal is a stop.+)$", text, re.M)
     if m is None:
-        raise AssertionError("the guard-refusal rule is missing from PLAYBOOK.md section 2")
+        raise AssertionError("the guard-refusal rule is missing from MASTER_PLAYBOOK.md section 2")
     return m.group(1)
 
 

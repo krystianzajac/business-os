@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-T = ROOT / "playbooks/gtm/TEMPLATES"
+T = ROOT / "playbooks/gtm/FORMS"
 BUNDLED = re.compile(r",? and (?:who|what|when|whose|how|is|are|from|why)\b", re.I)
 
 

@@ -1,0 +1,28 @@
+# Cookbook
+
+Template: COOKBOOK v2
+
+The recipes this playbook uses. A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits. It is kept once in the repository's `recipes/` folder. A recipe grants no authority: the rules and routes of this playbook still decide who may do what.
+
+## Recipes
+
+| Recipe | Routes that use it | What this playbook adds or limits |
+|---|---|---|
+| [ask-for-public-reviews](../../recipes/ask-for-public-reviews/RECIPE.md) | GTM-08 | Everyone is asked alike, and unknown means hold. Nothing is offered for a review. |
+| [book-a-meeting](../../recipes/book-a-meeting/RECIPE.md) | GTM-06 | An invite carries a video link unless a physical place is given. Nobody is invited who was not agreed. |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | GTM-01 | Optional reference. It adds no gate or step to this playbook. |
+| [choose-follow-up-route](../../recipes/choose-follow-up-route/RECIPE.md) | GTM-06 | Drafts only. The reply types and their owners come from [AGENTS/README.md](AGENTS/README.md). |
+| [cold-email-send-watch-and-resume](../../recipes/cold-email-send-watch-and-resume/RECIPE.md) | GTM-09 | The limits and checks of [FORMS/OUTBOUND_SEQUENCES.md](FORMS/OUTBOUND_SEQUENCES.md) and `outbound_send` apply first. |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | every route, and the Lead | Memory is a hint, never authority. |
+| [edit-cms-draft-safely](../../recipes/edit-cms-draft-safely/RECIPE.md) | GTM-15 | Draft only. Publishing needs its own approval. |
+| [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | GTM-01 | Figures follow [OPERATIONS/MEASUREMENT.md](OPERATIONS/MEASUREMENT.md): a result counts only when it matches the business's own record. |
+| [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | GTM-08 | Replies are drafts. A public reply needs its own approval. |
+| [register-recurring-responsibility](../../recipes/register-recurring-responsibility/RECIPE.md) | the loops in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) | A loop that no scheduler starts stays NOT AUTOMATED. |
+| [render-brand-graphics-from-html](../../recipes/render-brand-graphics-from-html/RECIPE.md) | GTM-02 | Every word of a graphic is checked against the approved text. |
+| [shared-enquiry-triage](../../recipes/shared-enquiry-triage/RECIPE.md) | GTM-06 | Opt-outs, complaints and data requests go to the people named in [AGENTS/README.md](AGENTS/README.md). |
+| [verify-contact-and-pipeline-history](../../recipes/verify-contact-and-pipeline-history/RECIPE.md) | GTM-06, GTM-09 | Say that someone was contacted, replied or is new only after this check. |
+| [versioning](../../recipes/versioning/RECIPE.md) | documents the business builds with this playbook | One scheme, MAJOR.MINOR.PATCH, drafts marked -rc.N. |
+
+## Jobs without a recipe
+
+None. [OPERATIONS/SALES_METHODS.md](OPERATIONS/SALES_METHODS.md) and [OPERATIONS/MARKETING_METHODS.md](OPERATIONS/MARKETING_METHODS.md) hold sixteen short methods that another playbook could use too; the maintainer decides whether any becomes a recipe.

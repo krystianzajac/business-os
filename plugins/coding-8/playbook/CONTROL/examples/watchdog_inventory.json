@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "agents": [
+    {"name": "lead", "pid": 99999, "transcript": "/example/agent-host/transcripts/lead.jsonl", "max_idle_seconds": 2400}
+  ],
+  "watchers": [{"name": "task-monitor", "pid": 99998}],
+  "locks": [{"path": "/example/project/.playbook/lead-writer.lock", "max_age_seconds": 3600}],
+  "disk": {
+    "path": "/example/project",
+    "min_free_gb": 70,
+    "max_growth_gb_per_hour": 10,
+    "state_file": "/example/watchdog/disk-state.json",
+    "folders": [
+      {"path": "/example/temp", "max_gb": 10},
+      {"path": "/example/worktrees", "max_gb": 10}
+    ]
+  }
+}

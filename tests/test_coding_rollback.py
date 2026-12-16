@@ -90,7 +90,7 @@ class Rollback(unittest.TestCase):
         self.assertTrue((Path(folder) / "left").exists())
 
     def test_the_notes_say_it(self):
-        text = (ROOT / "playbooks/coding/CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+        text = (ROOT / "playbooks/coding/CHANGELOG.md").read_text(encoding="utf-8").split("\n## v7.0.0")[1].split("\n## ")[0]
         self.assertIn("remove `memory_share` from `~/.playbook-heavy/limits.json`", text)
         self.assertLess(text.index("remove `memory_share`"), text.index("replace the script in every project"))
 

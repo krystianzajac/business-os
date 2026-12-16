@@ -11,7 +11,7 @@ A dedicated host with a remote terminal and disposable worktrees offers useful a
 
 ## Optional host self-reboot and unattended resumption
 
-For dedicated long-running agent hosts prone to RAM pressure, the lead **may** be authorised to request a host reboot after independent owner approval and a proven resume-after-reboot drill. This is **OFF by default** and not a substitute for fixing memory use, process supervision, or a properly isolated host. See `OPERATIONS/HOST_REBOOT_AND_RESUME.md`, `TEMPLATES/HOST_REBOOT_APPROVAL.md` and `TEMPLATES/HOST_REBOOT_RESUME_NOTE.md`. Protect disk encryption, restart policy and one-writer locks; never disable FileVault silently or give an agent administrator credentials. Reboots require a host-wide quiet window and a rate limit enforced outside the lead.
+For dedicated long-running agent hosts prone to RAM pressure, the lead **may** be authorised to request a host reboot after independent owner approval and a proven resume-after-reboot drill. This is **OFF by default** and not a substitute for fixing memory use, process supervision, or a properly isolated host. See `OPERATIONS/HOST_REBOOT_AND_RESUME.md`, `FORMS/HOST_REBOOT_APPROVAL.md` and `FORMS/HOST_REBOOT_RESUME_NOTE.md`. Protect disk encryption, restart policy and one-writer locks; never disable FileVault silently or give an agent administrator credentials. Reboots require a host-wide quiet window and a rate limit enforced outside the lead.
 
 ## CI and production pipeline (must be independent where release-critical)
 

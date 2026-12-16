@@ -1,6 +1,6 @@
 # Scouting before implementation
 
-Added in v6.12.0. This page, [TEMPLATES/SCOUT_BRIEF.md](../TEMPLATES/SCOUT_BRIEF.md), [AGENTS/scout.md](../AGENTS/scout.md), `CONTROL/scripts/list_test_collaborators.py` and its tests describe one Build step. They grant no authority. It is a trial: it is kept only if the measurement below shows it helps.
+Added in v6.12.0. This page, [FORMS/SCOUT_BRIEF.md](../FORMS/SCOUT_BRIEF.md), [AGENTS/scout.md](../AGENTS/scout.md), `CONTROL/scripts/list_test_collaborators.py` and its tests describe one Build step. They grant no authority. It is a trial: it is kept only if the measurement below shows it helps.
 
 Source: a contributor suggested the method. Before a medium or large change, a separate run builds the context, and a fresh implementer gets only that brief. With a good brief, a smaller model implements well.
 
@@ -11,18 +11,18 @@ We call the step **scouting**. The role is **the Scout**. Its output is **the sc
 The released playbook already says most of the why. This page links to it and does not restate it:
 
 - **Roles and short context.** [Core rules 3 and 8](../CORE_RULES.md): separate roles, short always-loaded rules, on-demand documents, task-lived agents, the lead names the model.
-- **Small context for the writer.** [`PLAYBOOK.md` section 6](../PLAYBOOK.md#6-task-lifecycle-small-and-durable), Build step 2: "Request only the smallest necessary task context."
-- **Model choice.** [`PLAYBOOK.md` section 9](../PLAYBOOK.md#9-throughput-under-subscriptions), item 3: "Sonnet is an eligible default for bounded coding/UX/routine coordination."
-- **Scoped impact analysis.** [`PLAYBOOK.md` section 3](../PLAYBOOK.md#3-routes-no-universal-execution-machinery) and [`ROUTES/EXISTING_SOFT.md`, fast scoped change](../ROUTES/EXISTING_SOFT.md#fast-scoped-change-normal-route-for-an-in-mandate-task), step 1: inspect only the affected paths, interfaces, tests and downstream consumers.
+- **Small context for the writer.** [`MASTER_PLAYBOOK.md` section 6](../MASTER_PLAYBOOK.md#6-task-lifecycle-small-and-durable), Build step 2: "Request only the smallest necessary task context."
+- **Model choice.** [`MASTER_PLAYBOOK.md` section 9](../MASTER_PLAYBOOK.md#9-throughput-under-subscriptions), item 3: "Sonnet is an eligible default for bounded coding/UX/routine coordination."
+- **Scoped impact analysis.** [`MASTER_PLAYBOOK.md` section 3](../MASTER_PLAYBOOK.md#3-routes-no-universal-execution-machinery) and [`ROUTES/EXISTING_SOFT.md`, fast scoped change](../ROUTES/EXISTING_SOFT.md#fast-scoped-change-normal-route-for-an-in-mandate-task), step 1: inspect only the affected paths, interfaces, tests and downstream consumers.
 - **Implementer reads only what is relevant.** [`AGENTS/implementer.md`](../AGENTS/implementer.md): "Read only the relevant original task, charter, dependencies and affected modules."
 
 What is missing is *who* finds the relevant modules, *how*, and *in what form* the implementer gets them. Today the implementer does that search itself, in the same context it then codes in. Scouting moves the search to a separate read-only run, gives it a method and a one-page output, and checks that output twice: by the implementer before code and by the reviewer after.
 
 ## 1. The step, in the Build stage
 
-[`PLAYBOOK.md` section 6](../PLAYBOOK.md#6-task-lifecycle-small-and-durable), Build step 2, says:
+[`MASTER_PLAYBOOK.md` section 6](../MASTER_PLAYBOOK.md#6-task-lifecycle-small-and-durable), Build step 2, says:
 
-> **Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous, the Scout, read-only and in a fresh context, first writes the scout brief (`TEMPLATES/SCOUT_BRIEF.md`, `AGENTS/scout.md`); the implementer checks it against the code before coding. T3 skips it.
+> **Scouting:** for a T1 or T2 change that touches more than one module or is ambiguous, the Scout, read-only and in a fresh context, first writes the scout brief (`FORMS/SCOUT_BRIEF.md`, `AGENTS/scout.md`); the implementer checks it against the code before coding. T3 skips it.
 
 The detail lives in the on-demand files, not in the always-loaded rules. No core rule changes.
 
@@ -37,12 +37,12 @@ The detail lives in the on-demand files, not in the always-loaded rules. No core
 
 ## 2. The template
 
-[TEMPLATES/SCOUT_BRIEF.md](../TEMPLATES/SCOUT_BRIEF.md), one page: change sites; the bounded context and neighbours, each with the reason it is included (dependency or test collaborator); a functional description; invariants and contracts; blast radius; files in scope; files explicitly out of scope; tests to run; open questions; and the exact SHA it was built at, with when it goes stale. `TEMPLATES/TASK_CARD.md` has one optional line: "**Scout brief:** [link and SHA / not required: T3, or one module with a clear plan]".
+[FORMS/SCOUT_BRIEF.md](../FORMS/SCOUT_BRIEF.md), one page: change sites; the bounded context and neighbours, each with the reason it is included (dependency or test collaborator); a functional description; invariants and contracts; blast radius; files in scope; files explicitly out of scope; tests to run; open questions; and the exact SHA it was built at, with when it goes stale. `FORMS/TASK_CARD.md` has one optional line: "**Scout brief:** [link and SHA / not required: T3, or one module with a clear plan]".
 
 ## 3. The scout brief feeds the tier and the review
 
-- **Risk tier (blast radius).** [`PLAYBOOK.md` section 4](../PLAYBOOK.md#4-risk-tiers-and-proportionate-gates) says: "A scout brief's blast radius can raise a task's tier; it never lowers the tier set by the protected tier policy." The Scout lists every sensitive area the change sites and neighbours touch and proposes a tier. The lead decides. A neighbour in auth, money, customer data or CI makes the task T1 under the existing rule that unknown or mixed risk escalates.
-- **Reviewer's coverage check.** `AGENTS/combined-reviewer.md` and `AGENTS/independent-verifier.md` carry one line: "Where the task has a scout brief, compare the frozen diff with it: a changed file outside its scope, an out-of-scope file touched, or a listed test not run is a finding the implementer must explain." This adds to the coverage check in [section 5](../PLAYBOOK.md#5-intent-to-evidence-specification-discipline-inspired-by-spec-kit-no-installation), item 4. It does not replace it. The reviewer still reads the original task and the diff directly, as Freeze step 3 says, never only the scout brief.
+- **Risk tier (blast radius).** [`MASTER_PLAYBOOK.md` section 4](../MASTER_PLAYBOOK.md#4-risk-tiers-and-proportionate-gates) says: "A scout brief's blast radius can raise a task's tier; it never lowers the tier set by the protected tier policy." The Scout lists every sensitive area the change sites and neighbours touch and proposes a tier. The lead decides. A neighbour in auth, money, customer data or CI makes the task T1 under the existing rule that unknown or mixed risk escalates.
+- **Reviewer's coverage check.** `AGENTS/combined-reviewer.md` and `AGENTS/independent-verifier.md` carry one line: "Where the task has a scout brief, compare the frozen diff with it: a changed file outside its scope, an out-of-scope file touched, or a listed test not run is a finding the implementer must explain." This adds to the coverage check in [section 5](../MASTER_PLAYBOOK.md#5-intent-to-evidence-specification-discipline-inspired-by-spec-kit-no-installation), item 4. It does not replace it. The reviewer still reads the original task and the diff directly, as Freeze step 3 says, never only the scout brief.
 
 ## 4. Measure it, then keep or revert
 

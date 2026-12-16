@@ -126,13 +126,13 @@ class ListingIsRootOnlyAndNewerThanMarker(unittest.TestCase):
 
 class BriefLineInTheTaskCard(unittest.TestCase):
     def test_task_card_carries_the_brief_line(self) -> None:
-        text = (RELEASED / "TEMPLATES" / "TASK_CARD.md").read_text(encoding="utf-8")
+        text = (RELEASED / "FORMS" / "TASK_CARD.md").read_text(encoding="utf-8")
         self.assertIn('"Use `<scratch>/<your-agent-name>/` for every temporary file; never write at the scratch root."', text)
 
 
 class TargetsExist(unittest.TestCase):
     def test_released_files_targeted_exist(self) -> None:
-        for rel in ("TEMPLATES/TASK_CARD.md", "AGENTS/independent-verifier.md", "AGENTS/combined-reviewer.md",
+        for rel in ("FORMS/TASK_CARD.md", "AGENTS/independent-verifier.md", "AGENTS/combined-reviewer.md",
                     "AGENTS/devils-advocate.md", "AGENTS/ux-reviewer.md", "AGENTS/lead.md",
                     "CONTROL/REVIEWER_WRITE_FENCE.md"):
             self.assertTrue((RELEASED / rel).is_file(), rel)

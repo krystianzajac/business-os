@@ -8,7 +8,7 @@ Evidence level for every row: **SPECIFIED** (document comparison), except where 
 
 | Package | Pins core v0.1? | Bundled core identical to canonical? | Overall |
 |---|---|---|---|
-| Universal GTM v3.0.0 (and v2.0.0, v1.3.0, v1.2) | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
+| Universal GTM v3.0.0 (v4.0.1 released 16 December 2026; and v2.0.0, v1.3.0, v1.2) | Yes, by SHA-256 in `COMMON/COMPATIBILITY.md` and the profile template | Yes (checked in CI) | Aligned at design level; live interoperability not proven |
 | Coding v6.10 | No | Not bundled | Not migrated; compatible vocabulary in places, gaps listed below |
 | Design kit v1.0 | Carries a copy | Yes (checked in CI) | Aligned |
 
@@ -16,7 +16,7 @@ Canonical core SHA-256: `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033e
 
 ## Universal GTM v1.2
 
-GTM v1.3.0 adds practitioner templates only; its common contract pin, bundled copy and adapter are unchanged, so every finding below holds for v1.3.0. GTM v2.0.0 adds methods, three offline checks and stricter template checks, and v3.0.0 adds more checks before routes act; the contract pin, copy and adapter are unchanged again, so the findings hold for it too.
+GTM v1.3.0 adds practitioner templates only; its common contract pin, bundled copy and adapter are unchanged, so every finding below holds for v1.3.0. GTM v2.0.0 adds methods, three offline checks and stricter template checks, and v3.0.0 adds more checks before routes act (v4.0.0 only moves the playbook onto the shared templates); the contract pin, copy and adapter are unchanged again, so the findings hold for it too.
 
 | Core section | GTM v1.2 | Finding |
 |---|---|---|
@@ -44,9 +44,13 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 | §6 optional host restart | `OPERATIONS/HOST_REBOOT_AND_RESUME.md`: disabled by default, supervised outside the lead session, recovery proved first, single exact privileged command | Consistent |
 | Offline tests | `python3 -I -m unittest discover -s CONTROL/tests` from the package root | TESTED LOCALLY: the suite passes here and in CI |
 
+## Coding v8.0.0
+
+Released 16 December 2026. v8.0.0 changes no contract-facing rule: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v8.0.0 is still not migrated to the common contract. It follows the common playbook templates, so its documents have the same structure as the department playbooks. It is stricter than v7.0.0: a new stop rule for cases about the business's own people, named people for "People and routes", the first-week setup of goals, loops and graphs, the shared devil's advocate definition, a `Model:` line in the body of every role file (no `model` key in the front matter) and one more folder in the role write guard; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v7.0.0: follow "If you are on 7.0.0" there, including the renames of `PLAYBOOK.md` and `TEMPLATES/`. Rollback: restore the v7.0.0 files and the old paths. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
+
 ## Coding v7.0.0
 
-Release prepared, not yet published. v7.0.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v7.0.0 is still not migrated to the common contract. It is stricter than v6.12.0: secret checks from day one, review rules R1 to R6 and a two-round limit, a guard refusal is a stop, a free-memory floor for heavy jobs, and a model named by the lead for every agent; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v6.12.0: remove `model: inherit` from copied role files; clear what `heavy_run.py` says is left, then replace it in every project of the account at the same time. Rollback: clear what is left, remove `memory_share` from `limits.json` if it is set, then put the v6.12.0 script back in every project. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
+Released 14 December 2026. v7.0.0 changes no contract-facing text: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v7.0.0 is still not migrated to the common contract. It is stricter than v6.12.0: secret checks from day one, review rules R1 to R6 and a two-round limit, a guard refusal is a stop, a free-memory floor for heavy jobs, and a model named by the lead for every agent; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v6.12.0: remove `model: inherit` from copied role files; clear what `heavy_run.py` says is left, then replace it in every project of the account at the same time. Rollback: clear what is left, remove `memory_share` from `limits.json` if it is set, then put the v6.12.0 script back in every project. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
 
 ## Coding v6.12.0
 

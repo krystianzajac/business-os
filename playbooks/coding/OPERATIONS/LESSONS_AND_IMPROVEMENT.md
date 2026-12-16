@@ -4,7 +4,7 @@
 
 ## Record one lesson, not every observation
 
-Use the existing authoritative task/incident board for lessons. If no suitable record exists, keep one small project `LESSONS.md`. Link to source incidents and task IDs instead of duplicating their content. Use `TEMPLATES/LESSON_ENTRY.md` only for a meaningful, reusable finding.
+Use the existing authoritative task/incident board for lessons. If no suitable record exists, keep one small project `LESSONS.md`. Link to source incidents and task IDs instead of duplicating their content. Use `FORMS/LESSON_ENTRY.md` only for a meaningful, reusable finding.
 
 Capture a lesson after a production incident, a DA-discovered failure, an escaped defect, a repeated flaky test, a costly/failed CI run pattern, a stalled autonomous agent, a customer complaint, an unexpected manual intervention, a security near miss or a demonstrable productivity improvement. Do **not** force a lesson entry on every successful task or wake-up. A lesson may be `NO_PROCESS_CHANGE_NEEDED` when existing controls worked.
 

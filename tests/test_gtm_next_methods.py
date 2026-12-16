@@ -50,7 +50,8 @@ class Methods(unittest.TestCase):
         agents = FOLDER.parent / "AGENTS"
         self.assertIn('"Model routing"', (agents / "lead.md").read_text(encoding="utf-8"))
         for page in agents.glob("*.md"):
-            self.assertNotRegex(page.read_text(encoding="utf-8"), r"(?im)^\s*model\s*:", page.name)
+            front = page.read_text(encoding="utf-8").split("\n---\n")[0]
+            self.assertNotRegex(front, r"(?im)^\s*model\s*:", page.name)  # the Model: line is in the body (templates v4)
 
     def test_each_method_has_steps_a_record_and_a_check(self):
         for page, title, body in self.sections():
@@ -75,7 +76,7 @@ class Methods(unittest.TestCase):
                 self.assertIn('"%s"' % heading, read(page))
 
     def test_every_template_asks_for_all_sections_and_a_filled_in_checklist(self):
-        pages = [p for p in (FOLDER.parent / "TEMPLATES").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
+        pages = [p for p in (FOLDER.parent / "FORMS").glob("*.md") if "### Draft quality" in p.read_text(encoding="utf-8")]
         self.assertEqual(len(pages), 17)
         for page in pages:
             first = page.read_text(encoding="utf-8").split("### Draft quality (a first draft must pass these)\n\n")[1].split("\n")[0]
@@ -83,7 +84,7 @@ class Methods(unittest.TestCase):
             self.assertIn("The output ends with this checklist, filled in", first, page.name)
 
     def test_outbound_has_no_copy_before_approval_even_when_the_owner_asks(self):
-        text = (FOLDER.parent / "TEMPLATES" / "OUTBOUND_SEQUENCES.md").read_text(encoding="utf-8")
+        text = (FOLDER.parent / "FORMS" / "OUTBOUND_SEQUENCES.md").read_text(encoding="utf-8")
         self.assertIn("prepare the decision request with options and no message copy", text)
         self.assertIn("An owner's request for sample copy does not replace that approval.", text)
         self.assertNotIn("reply 'no'", text)

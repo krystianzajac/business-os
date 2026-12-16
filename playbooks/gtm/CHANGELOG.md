@@ -1,7 +1,45 @@
 # Changelog
 
-## v3.0.0 | 14 December 2026
-### If you are on 2.0.0
+Template: CHANGELOG v1
+
+## Changes
+
+#### v4.0.1 | 16 December 2026
+##### If you are on 4.0.0
+Nothing to do. Version 4.0.1 has the same content as 4.0.0. Only the release wording changed: START_HERE.md no longer says the release is prepared. The tag `gtm-v4.0.0` exists in the repository but was never published as a release, so 4.0.1 replaces the unpublished 4.0.0 tag.
+
+##### What is different
+The release status wording in START_HERE.md, and the version number in the files that carry it. No rule, route, check or form changed.
+
+#### v4.0.0 | 15 December 2026
+##### If you are on 3.0.0
+This version moves the playbook onto the shared playbook templates (version 4 of the templates). No rule of 3.0.0 was removed or loosened: [PRESERVATION.md](PRESERVATION.md) maps every rule, safeguard and check of 3.0.0 to its place here. Some duties for adopters are new, so this is a major version under `core/VERSIONING.md`. You may stay on 3.0.0 until you are ready. When you move, take the whole version, not single pages.
+
+**What every team must now do**
+
+- **Name the people the roles depend on** in your private profile, before the first live draft: the owner with a deputy, the carrier with a deputy, the business owner with a deputy, the people who receive urgent warnings and their confidential fallback, and the independent person ([AGENTS/README.md](AGENTS/README.md), "People and routes"). Nothing goes live until every row has a name.
+- **Matters about the business's own people stop the agents.** If a matter may be about what somebody in the business did, failed to do or hid, or could gain from, or if that is unsure, the agent stops work on that item and says only "Stopped: a matter for the independent person." Urgent warnings still go out. Every role file and the devil's advocate carry this rule.
+- **Answer the eight owner questions** in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before a route leaves SHADOW. Each has a safe default that holds the risky action if you do not answer. The last two are new in this version: who approves a claim, an offer or a price (question 7), and within how many minutes an urgent warning must be acknowledged, and by whom (question 8). Until question 8 is answered no route goes live.
+- **Set up the confidential route** for matters about the business's own people. The carrier passes on urgent warnings first and at once, passes the item's ID and "Stopped: a matter for the independent person." to the independent person and nothing else, and holds the item until the business says how it goes on. The independent person opens the confidential deposit `.playbook/reviews/protected-findings/` every working day, and the business names a second independent person for days when they cannot. Create the deposit folder with access for its owner only, install the path guard [VALIDATION/protected_findings_guard.py](VALIDATION/protected_findings_guard.py) at `.playbook/protected_findings_guard.py`, install the role cards (every card that can write has the guard hook with its own role), run `--check-install` with the folder of installed cards, and have the independent person confirm that they can open the folder and that no agent can.
+- **Urgent warnings have one eligible recipient each.** Each duty has one usual recipient, named in your private profile, with a deputy for when that person is absent, and exactly one confidential fallback for when the usual recipient (or the deputy) is, or may be, the person concerned; the fallback is then the only route and takes precedence over the deputy. Abnormal spend and spend above its limit go to the budget owner, or to the business owner when the budget owner is concerned. A payroll cut-off, or any other immediate duty with no recipient above, goes to the business owner, or to the business deputy when the owner is concerned. A warning nobody eligible acknowledges in the stated time ends as `WARNING_UNACKNOWLEDGED`, with one blocked card on the board ([AGENTS/README.md](AGENTS/README.md)).
+- **Two rules are new** in CORE_RULES.md, written to meet two template headings. The template says under "Keep work moving": "start decided work at once, capture a new idea and wait for the owner's decision, reserve time for daily work and incidents, and give every finished item a next owner and date". It says under "Stop and escalate": "what stops work at once, who can stop it, and how to reach them when the usual person is absent or is the problem. Unrelated safe work continues." These two lines are the template's instructions, not fixed text; the rules 24 and 25 are this playbook's own wording of them. Rule 24: start decided work at once, capture a new idea and wait for the owner's decision, reserve time for follow-ups and incidents, and give every finished item a next owner and date. Rule 25: anyone may stop work they believe is unsafe, and an urgent warning goes to the usual recipient's deputy when that person is absent, or only to the confidential fallback when the usual recipient is, or may be, the person concerned.
+- **The safe action protocol** is now written in MASTER_PLAYBOOK.md for outside actions only. An urgent warning to a person is not held by it. An update to the team's own board is not held by it when it has no material downstream effect; an update that can change something outside (a deal stage that can message a customer, an automation, a webhook, lead routing, a bulk update) keeps the usual authority, suppression and execution checks.
+- **The first-week setup** of goals, loops and graphs in MASTER_PLAYBOOK.md is part of the exit from SHADOW, with its evidence kept in your private profile.
+
+**What changed in the files**
+
+- Six acceptance scenarios, A77 to A82, are new; A01 to A76 are unchanged.
+- The reusable records moved from TEMPLATES/ to FORMS/. Update any link or reference in your private workspace. The files and their text are otherwise as in 3.0.0.
+- New standing documents: ROUTES.md (the index of the 15 routes), COOKBOOK.md, BOOTSTRAP/FIRST_HOUR.md, DEPLOYMENT.md, CONTROL_AND_INTERFACES.md, VALIDATION.md, REVIEW.md, KNOWN_LIMITS.md and AGENTS/README.md.
+- The devil's advocate and the verifier may now write, through the path guard, in their own findings folder and in the confidential deposit; their `tools` line adds `Write`. Every role card that can write has the guard hook with its own role, and the guard refuses every other role in the deposit. Every role file now says to check scope and dependencies and take the task lease when taking on work, and not only on resuming; the devil's advocate also records each challenge in the records form and its mandatory challenge covers new work whether external or internal.
+- Role files have only `name`, `description` and `tools` in their front matter, and a line `Model: the lead names the model when it starts this agent.` in the body. The Lead names the model for every agent it starts (OPERATIONS/BOOTSTRAP_AND_RUNTIME.md).
+- START_HERE.md, CORE_RULES.md, MASTER_PLAYBOOK.md and WHY_THIS_PLAYBOOK_EXISTS.md follow the template headings. The text of 3.0.0 is kept, under its own headings where the template has none.
+
+##### What changed
+The playbook follows the shared templates, so that every playbook has the same documents in the same order. Stricter: matters about the business's own people (new stop rule), rules 24 and 25, and the owner's first-hour questions. Looser: nothing. The methods, checks and limits of 3.0.0 are unchanged, including `check_preflight.py`, `check_handoff.py` and `check_board.py`. One link in the repository still points to the old folder name: the shared recipe `recipes/brief-and-scope/questions/OTHER_DEPARTMENTS.md` (and its copy in the plugin) names `playbooks/gtm/TEMPLATES/RECORDS.md` and `CAMPAIGN_BRIEF.md`. It is pinned by the nine department playbooks, so it is fixed in a later patch of the recipe and of those packages, not here (see KNOWN_LIMITS.md). The methods have not been used on live work, and v4.0.0 has not been field-tested.
+
+#### v3.0.0 | 14 December 2026
+##### If you are on 2.0.0
 Several routes now have more checks before they act, so a team on 2.0.0 that changes nothing no longer meets them for the routes it uses. You may stay on 2.0.0 until you are ready. When you move, take the whole version, not single pages.
 
 **What every team must now do, for the routes it uses**
@@ -23,15 +61,15 @@ Several routes now have more checks before they act, so a team on 2.0.0 that cha
 - **Paid search plan:** section 12a of TEMPLATES/CAMPAIGN_BRIEF.md.
 - **Recipes** (drafts): ask-for-public-reviews and book-a-meeting, both new in the list. book-a-meeting is linked from the meetings route and the discovery and demo template.
 
-### What changed
+##### What changed
 Adds working limits for outbound, deals, paid accounts and tracking, each number labelled with its source or "our starting point, not measured"; an advertising brake; money screens; a check of published pages; checks for email, paid search, content and the customer journey; and a guided strategy session ending in a one-page plan. The new checks are in VALIDATION/check_preflight.py, listed in OPERATIONS/ROUTE_ADDITIONS.md.
 
 Two shared recipes are new in the list: ask-for-public-reviews and book-a-meeting, both drafts that nobody has checked. choose-and-prove-first-workflow is new in the repository, and this playbook does not list it.
 
 No role, risk tier or common contract pin changed. The methods have not been used on live work, and v3.0.0 has not been field-tested.
 
-## v2.0.0 | 13 December 2026
-### If you are on 1.3.0
+#### v2.0.0 | 13 December 2026
+##### If you are on 1.3.0
 The first number goes up because a team that changes nothing no longer meets the rules. You may stay on 1.3.0 until you are ready. When you move, take the whole version, not single pages.
 
 **Start with your claims. This is the biggest job.** Every approved claim whose qualifier stands beside it must be reworded so that the qualifier is inside the same sentence, and then approved again. Until then that claim fails the new check. Find where the old wording is in use and replace it.
@@ -51,7 +89,7 @@ The first number goes up because a team that changes nothing no longer meets the
 - **Methods** (OPERATIONS/SALES_METHODS.md, OPERATIONS/MARKETING_METHODS.md): the steps, the record and the check of each method you use.
 - **Weekly retro** (MASTER_PLAYBOOK.md): nothing until the shared rule and recipe are approved. After that it applies to every team.
 
-### What changed
+##### What changed
 Adds sixteen sales and marketing methods (OPERATIONS/SALES_METHODS.md, OPERATIONS/MARKETING_METHODS.md) and three pages of rules, each with an offline check: OPERATIONS/REVIEW_AND_APPROVALS.md with VALIDATION/check_handoff.py, OPERATIONS/LIVE_TEAM.md with VALIDATION/check_board.py, and OPERATIONS/ROUTE_ADDITIONS.md with VALIDATION/check_preflight.py. Five routes name the preflight check that applies to them.
 
 Changes to existing text, from a [test of v1.3.0 with an invented business](https://github.com/krystianzajac/business-os/blob/main/docs/reviews/gtm-1.3.0-field-test-1.md): no outbound message copy before the T3 approval and channel matrix, also when an owner asks for a sample; every template checklist starts with "every section is present", and the output ends with the filled-in checklist; claim wording is read inside a real sentence before approval; the opt-out word cannot answer a question in the message; steps fall on their owner's working days and reviews after the last step; expired claims start a sweep; outbound has fields for data retention and rights requests; independent review stays mandatory in a small firm; the missing Finance template is explained. The outbound worked example follows the new rules. In the worked examples, the approved claims and the copy that uses them are whole sentences with the qualifier inside, as OPERATIONS/REVIEW_AND_APPROVALS.md asks. Every output gives its open decisions just before the completed checklist.
@@ -66,14 +104,14 @@ TEMPLATES/README.md no longer carries its own list of earlier changes; this file
 
 A choice marked *owner decides* stays on hold until the owner fills it. Five routes have a new check before they act. No role, risk tier or common contract pin changed. The methods have not been used on live work, and v2.0.0 has not been field-tested.
 
-## v1.3.0 | 9 December 2026
+#### v1.3.0 | 9 December 2026
 Added 17 practitioner templates in TEMPLATES/ (ideal customer profile, buyer personas, competitor analysis, positioning and messaging, brand book, customer journey map, pricing and packaging, sales playbook, discovery and demo, objection handling and battlecards, content calendar, SEO and AI search brief, campaign brief, launch plan, outbound sequences, partner programme, win/loss interview guide) and TEMPLATES/README.md, which maps each task to its template. Published as the GTM v1.3 candidate on 5 December 2026; unchanged since, apart from that README's opening and its links, and the path of the Finance candidate's unit economics template named in the pricing template. The templates implement the existing authority, risk tiers, claims and brand controls and grant no authority. Template fixes from review: links to other playbook files are relative, so they work in the standalone package; internal record and CRM updates are T0 only when non-sensitive and with no downstream effect, otherwise the highest applicable tier (OPERATIONS/AUTHORITY.md); the pricing template names the unit economics figures and their Finance owner itself, and treats the Finance candidate's template as an optional external resource. Added NOTICE.md (credit line, source, licences and the attribution request) and the credit line under the START_HERE.md title, so a copy of this folder alone keeps its credit and licence terms. No rule, route, role, control, configuration schema or common contract pin changed.
 
-## v1.2 | 27 November 2026
+#### v1.2 | 27 November 2026
 Pinned proposed common architecture v0.1 and added explicit GTM compatibility adapter, cross-functional handover and evidence templates, shared ownership and control interfaces, disabled-by-default profile extensions, and 18 integration acceptance cases. Existing GTM tiers, roles, routes and stricter controls retained. No live migration, authority grant or change to the Coding Playbook.
 
-## v1.1 | 27 November 2026
+#### v1.1 | 27 November 2026
 Revision: explicit exact/standing approval uses, full-envelope binding, independent control-plane contract, hierarchical worst-case exposure, contact coordination, trusted memory, stale-restore protection, assurance independence, metric anti-gaming and deployment runbook. Expanded synthetic reference checks and acceptance scenarios. Existing role cards and routes retained. Supersedes v1.0; live integrations remain untested.
 
-## v1.0 | 27 November 2026
+#### v1.0 | 27 November 2026
 First universal baseline. Added commercial goals, model packs, revenue economics, experiments, independent verification, risk-tiered earned autonomy, durable state, runtime adapters, operational recovery, controlled learning, privacy and jurisdiction gates, synthetic acceptance cases and disabled configuration. New deployment must supply private profile and authority. No live permissions or integration validation implied. No previous universal release.

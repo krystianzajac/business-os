@@ -41,6 +41,7 @@ Question 1 is the shared question about people. Questions 2 to 13 are specific t
 - [ ] Top contact reasons for the last 90 days pulled from helpdesk tags, as input to the macro library and KB
 - [ ] Existing contact rules found (holds, frequency caps, consent) and the owner of each recorded
 - [ ] Risk list started: no out-of-hours cover, no named incident owner, remedies granted with no register, surveys or marketing sent during complaints
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] Decision request sent to the owner with only the blocking questions
 
 ## Before any route leaves SHADOW

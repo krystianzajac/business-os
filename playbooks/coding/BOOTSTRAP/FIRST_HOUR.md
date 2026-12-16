@@ -40,6 +40,7 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 - [ ] Neither check depends on a hook, setting or file that belongs to another project.
 - [ ] If the agent tool has no hook that can block: the session is recorded as **not qualified** and works in restricted mode (`SECURITY/CONTINUOUS_SECURITY.md`)
 - [ ] Confirm existing spend limits and avoid unapproved paid resources
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] Choose the first reversible, testable, in-mandate task and start; stage missing prerequisites separately
 
 ## Before any route leaves SHADOW

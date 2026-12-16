@@ -14,6 +14,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | IT03 | The agent credential issuance record wraps it. A draft recipe, not approved: prepare and show |
 | [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | No route | Use it when an agent first takes a role, or its performance is in question. A draft recipe, not approved: prepare and show |
 | [versioning](../../recipes/versioning/RECIPE.md) | No route. It applies to this playbook and to the documents built with it | Nothing. A draft recipe: prepare and show |
+| [stay-current](../../recipes/stay-current/RECIPE.md) | No route. It applies to every installed copy of this playbook | It adds no gate and grants no authority. It reads the public release list, proposes an upgrade and never installs one itself. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

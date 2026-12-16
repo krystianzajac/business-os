@@ -11,6 +11,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | PM01 | An optional reference. It adds no gate, step or requirement to this playbook and grants no authority. A draft recipe: prepare and show |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | PM10 | Memory is a hint, never authority. A draft recipe: prepare and show |
 | [versioning](../../recipes/versioning/RECIPE.md) | No route. It applies to this playbook and to the documents built with it | Nothing. A draft recipe: prepare and show |
+| [stay-current](../../recipes/stay-current/RECIPE.md) | No route. It applies to every installed copy of this playbook | It adds no gate and grants no authority. It reads the public release list, proposes an upgrade and never installs one itself. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

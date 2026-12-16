@@ -28,7 +28,8 @@
         "independent-parallel-verification",
         "onboard-agent-identity",
         "qualify-agent-for-role",
-        "versioning"
+        "versioning",
+        "stay-current"
       ],
       "interfaces": [],
       "load": {
@@ -70,7 +71,8 @@
         "render-brand-graphics-from-html",
         "shared-enquiry-triage",
         "verify-contact-and-pipeline-history",
-        "versioning"
+        "versioning",
+        "stay-current"
       ],
       "interfaces": [],
       "load": {
@@ -323,6 +325,18 @@
       ]
     },
     {
+      "id": "stay-current",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/stay-current",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "label-financial-figures",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -490,6 +504,7 @@
         "durable-memory-and-resume",
         "public-review-monitoring-and-reply",
         "shared-enquiry-triage",
+        "stay-current",
         "versioning"
       ]
     },
@@ -517,6 +532,7 @@
         "brief-and-scope",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
+        "stay-current",
         "versioning"
       ]
     },
@@ -538,6 +554,7 @@
         "durable-memory-and-resume",
         "label-financial-figures",
         "register-recurring-responsibility",
+        "stay-current",
         "verify-contact-and-pipeline-history",
         "versioning"
       ],
@@ -566,6 +583,7 @@
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "qualify-agent-for-role",
+        "stay-current",
         "versioning"
       ],
       "common_contract": {
@@ -590,6 +608,7 @@
       "recipes": [
         "brief-and-scope",
         "durable-memory-and-resume",
+        "stay-current",
         "trade-secret-capture",
         "versioning"
       ],
@@ -622,6 +641,7 @@
       "recipes": [
         "brief-and-scope",
         "durable-memory-and-resume",
+        "stay-current",
         "versioning"
       ]
     },
@@ -648,6 +668,7 @@
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "qualify-agent-for-role",
+        "stay-current",
         "versioning"
       ]
     },
@@ -672,6 +693,7 @@
       "recipes": [
         "brief-and-scope",
         "durable-memory-and-resume",
+        "stay-current",
         "versioning"
       ]
     },
@@ -696,6 +718,7 @@
       "recipes": [
         "brief-and-scope",
         "durable-memory-and-resume",
+        "stay-current",
         "versioning"
       ]
     },

@@ -73,6 +73,14 @@ class Versions(unittest.TestCase):
         self.edit("packages.json", "core-v0.1", version="0.1.0-rc.1")
         self.refused("cannot carry a candidate version")
 
+    def test_a_prepared_release_may_be_a_release_candidate_but_a_released_one_may_not(self):
+        form = check_versions.form_errors
+        self.assertEqual(form("releases.json", "finance", "1.2.0-rc.1", "release prepared", False), [])
+        self.assertEqual(form("releases.json", "finance", "1.2.0", "release prepared", False), [])
+        self.assertTrue(form("releases.json", "finance", "1.2.0-rc.1", "released", False))
+        self.assertTrue(form("releases.json", "finance", "1.2.0-rc", "release prepared", False))
+        self.assertTrue(form("packages.json", "finance", "1.2.0", "candidate", False))
+
     def test_legacy_numbers_are_only_the_listed_ones(self):
         self.edit("releases.json", "design-kit", version="1.1")
         self.refused("releases.json design-kit")

@@ -252,6 +252,17 @@ class Builder(unittest.TestCase):
         self.release(published=True)
         self.refused("no release tag holds this version", "--check")
 
+    def test_a_release_candidate_gets_no_plugin_and_the_last_release_stays(self):
+        self.publish()
+        before = self.tree()
+        self.version = "7.1.0-rc.1"
+        self.release()
+        self.assertEqual(self.run_it("--check").returncode, 0)  # the published plugin is what it should be
+        self.refused("is a release candidate")
+        self.assertEqual(self.tree(), before)                   # so an installer is never offered it as an update
+        self.skill("demo-plan").write_text("edited\n")
+        self.differs("demo-plan/SKILL.md differs")
+
     def test_the_tag_decides_and_not_the_flag(self):
         self.publish()
         self.put("recipes/hand-over/RECIPE.md", RECIPE % ("hand over", "hand-over", "draft-only", " New."))

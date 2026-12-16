@@ -32,9 +32,15 @@
       "manifest": "MANIFEST.sha256",
       "manifest_sha256": "9853d39b191227f974100456f26f907a395132b9e140be9adfb5219e225d09ca",
       "file_count": 122,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2026-12-16",
       "tag": "coding-v8.0.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.0",
+      "asset": {
+        "name": "Coding-Playbook-v8.0.0.zip",
+        "sha256": "b226dbea4e4f23006de5b2935fa0df4f0c2668e24cc5f17bd816e663fbe52e73"
+      },
       "archive_root": "Coding Playbook v8.0.0",
       "offline_tests": [
         [
@@ -54,9 +60,15 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "83892a67e3813c984e72200dbaaec58acdf78a7b972ad0fb5ad82dfbb6fc6984",
       "file_count": 98,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2026-12-16",
       "tag": "gtm-v4.0.1",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.0.1",
+      "asset": {
+        "name": "Universal-GTM-Playbook-v4.0.1.zip",
+        "sha256": "ac58a3bf7a2782b9ea30c0dfde5c44517d979fb7d1e688a38fcbca3b01f6ebe0"
+      },
       "archive_root": "Universal_GTM_Playbook_v4.0.1",
       "offline_tests": [
         [

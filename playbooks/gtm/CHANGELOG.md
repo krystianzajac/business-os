@@ -6,7 +6,7 @@ Template: CHANGELOG v1
 
 #### v4.0.1 | 16 December 2026
 ##### If you are on 4.0.0
-Nothing to do. Version 4.0.1 has the same content as 4.0.0. Only the release wording changed: START_HERE.md no longer says the release is prepared. The tag `gtm-v4.0.0` exists in the repository but was never published as a release, so 4.0.1 is the first published version of this content.
+Nothing to do. Version 4.0.1 has the same content as 4.0.0. Only the release wording changed: START_HERE.md no longer says the release is prepared. The tag `gtm-v4.0.0` exists in the repository but was never published as a release, so 4.0.1 replaces the unpublished 4.0.0 tag.
 
 ##### What is different
 The release status wording in START_HERE.md, and the version number in the files that carry it. No rule, route, check or form changed.

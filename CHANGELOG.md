@@ -22,7 +22,7 @@ None of these rules has been tried in a real project for this release. Stricter 
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
-| Universal GTM playbook | 4.0.1 | `gtm-v4.0.1` (not yet created) | 97 |
+| Universal GTM playbook | 4.0.1 | `gtm-v4.0.1` (not yet created) | 98 |
 
 Release wording corrected; content identical to 4.0.0. The tag `gtm-v4.0.0` exists but was never published as a release, so 4.0.1 replaces it. The 4.0.0 entry below describes the content.
 
@@ -30,7 +30,7 @@ Release wording corrected; content identical to 4.0.0. The tag `gtm-v4.0.0` exis
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
-| Universal GTM playbook | 4.0.0 | `gtm-v4.0.0` (created, never published) | 97 |
+| Universal GTM playbook | 4.0.0 | `gtm-v4.0.0` (created, never published) | 98 |
 
 Moves the playbook onto the shared playbook templates, with `TEMPLATES/` renamed `FORMS/`. New for adopters: the stop rule for matters about the business's own people, the owner's first-hour questions, the model line and two core rules. See the "If you are on 3.0.0" section of `playbooks/gtm/CHANGELOG.md`. No rule of 3.0.0 was removed or loosened (`playbooks/gtm/PRESERVATION.md`). Not reviewed independently.
 

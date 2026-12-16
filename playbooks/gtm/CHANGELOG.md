@@ -12,11 +12,12 @@ Nothing breaks if you change nothing. To adopt it, keep the Intangible Assets Re
 - The buyer lens: the recipe `buyer-lens-check` tests one idea against your main buyer, with matching additions to the ideal customer profile, the buyer personas, the pricing form and the records (method contributed by JonGardeniaTech, an outside tester, under CC BY-SA 4.0; thank you).
 - A capture step in the done step: before closing, the agent asks whether the work made something new and hard to copy, and if so drafts an entry for the private [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) for the owner to approve.
 - The shared recipe `stay-current`, a scheduled update check (weekly by default) that reads the public release list, checks a download's SHA-256, and proposes an upgrade to the owner; it never installs one, and the first-hour checklist has a line to set it up.
+- The shared recipe `copywriting`, which keeps any text another person will read short, true and with one action. The writer role, the brand book and the campaign brief point to it; the brand book wins where they differ.
 - The retry line of the agents page follows template v4: a warning nobody confirms goes to the next eligible recipient, not to the deputy.
 - The release ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package, and START_HERE says so.
 
 ##### What is risky in this upgrade
-Text only (low risk): 16 documents and forms changed, which a person reads and judges: `AGENTS/README.md`, `BOOTSTRAP/FIRST_HOUR.md`, `COMMON/COMPATIBILITY.md`, `COOKBOOK.md`, `FORMS/BUYER_PERSONAS.md`, `FORMS/IDEAL_CUSTOMER_PROFILE.md`, `FORMS/PRICING_AND_PACKAGING.md`, `FORMS/RECORDS.md`, `KNOWN_LIMITS.md`, `MASTER_PLAYBOOK.md`, `NOTICE.md`, `REVIEW.md`, `ROUTES.md`, `ROUTES/positioning-offer.md`, `START_HERE.md`, `VALIDATION.md`. The checksum lists were rebuilt.
+Text only (low risk): 19 documents and forms changed, which a person reads and judges: `AGENTS/README.md`, `AGENTS/writer.md`, `BOOTSTRAP/FIRST_HOUR.md`, `COMMON/COMPATIBILITY.md`, `COOKBOOK.md`, `FORMS/BRAND_BOOK.md`, `FORMS/BUYER_PERSONAS.md`, `FORMS/CAMPAIGN_BRIEF.md`, `FORMS/IDEAL_CUSTOMER_PROFILE.md`, `FORMS/PRICING_AND_PACKAGING.md`, `FORMS/RECORDS.md`, `KNOWN_LIMITS.md`, `MASTER_PLAYBOOK.md`, `NOTICE.md`, `REVIEW.md`, `ROUTES.md`, `ROUTES/positioning-offer.md`, `START_HERE.md`, `VALIDATION.md`. The checksum lists were rebuilt. The shared recipe `copywriting` is text only: a document, with a `SKILL.md` that holds the same text, and no script.
 Scripts that changed (high risk): none.
 
 #### v4.0.1 | 16 December 2026

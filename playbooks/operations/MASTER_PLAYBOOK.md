@@ -10,6 +10,8 @@ Modules: universal demand/capacity, procurement, commitments, exception/continui
 
 Not done here, and owned elsewhere: specification, BOM revision and technical changes (Product and Engineering); the QMS, release, hold, NCR/CAPA and recall decisions (Quality); the ledger, payment and supplier bank details (Finance); legal and customs advice and signatures (Legal and the qualified local owner); customer contact, cases and remedies (CX), customer promises (the GTM or contracting owner); employment decisions (People); identity, platforms and cyber containment (IT and Security); ERP configuration (Engineering's guarded route); physical receipt, counting, installation, inspection, isolation, testing and site sign-off (competent authorised humans). Optional parts: manufacturing (O04 and O14), warehouse and serialised inventory, international trade, field installation and repairs or returns apply only where the business does that kind of work.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Roles
 
 | Role | Owns | Cannot do |

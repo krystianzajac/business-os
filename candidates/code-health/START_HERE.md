@@ -1,8 +1,8 @@
-# Code health and maintenance playbook v0.1.0-rc.1
+# Code health and maintenance playbook v0.1.0-rc.2
 
 Template: START_HERE v2
 
-Code health and maintenance playbook v0.1.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Code health and maintenance playbook v0.1.0-rc.2, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 **Candidate: not released, not certified.** This playbook keeps a company's existing code estate healthy on a schedule: the list of repositories and their owners, scans with triage, a fix-it-yourself lane that never changes behaviour, a route-it lane to the project owners, shared base repositories, a trustworthy regression suite, a periodic review of the whole estate and a technical debt register. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been run, and nobody independent has reviewed it ([VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md)). It pins the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate, so compatibility is not asserted ([COMMON_PIN.md](COMMON_PIN.md)). See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 

@@ -6,6 +6,8 @@ Template: MASTER_PLAYBOOK v1
 
 Strategy, annual and quarterly objectives, OKRs, BAU scorecards, portfolio prioritisation and WIP, capacity and budget allocation proposals, management and board reporting, decision rights, escalation, corporate risk, meetings and commitments, retrospectives, organisational design and role assignment, missing processes and AI effectiveness. Non-goals: running departments, a second board or ledger, legal or company secretarial work (Legal), employment decisions (People and humans), runtime and identity (IT), bespoke dashboards.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Governance charter (adopt first, one page)
 A business can adopt this section before anything else. Record it in the private profile, authenticated by the human owner.
 - Owner: the accountable human executive (founder, CEO or board as configured) and a named deputy with written scope and expiry.

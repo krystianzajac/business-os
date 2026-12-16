@@ -8,6 +8,8 @@ Human accountable owner sets customer outcomes, service policy, risk appetite, a
 
 Customer experience owns post-sale customer outcomes, not ticket volume. Optional: the model packs at the end of [ROUTES.md](ROUTES.md) (B2B, B2C, SaaS, IoT or physical, services) apply only to the kind of business that has them, and routes R3, R5, R10 and R11 apply only where the business does that work. Not done here, and owned elsewhere: reinventing the CRM, helpdesk, ERP, incident management, QMS or product analytics; replacing qualified emergency response; legal determinations; sales campaigns and the renewal or expansion offer (GTM); deploying software or firmware (Engineering); settlement and financial exposure (Finance); stock and dispatch (Ops); holds and controlled defect records (Quality).
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Roles
 
 | Role | Owns | Cannot do |

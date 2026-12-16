@@ -4,6 +4,8 @@
 
 A brand book is the single reference for how the business looks, sounds and behaves wherever a customer meets it. It turns positioning into usable rules: what we stand for, how we write, which colours and type we use, and who can change any of it. A good brand book lets a new hire, an agency or an AI agent produce work that is recognisably yours without asking the founder every time. It is also the brand profile the GTM playbook requires in `SECURITY/CLAIMS_AND_BRAND.md`: voice, language, accessibility, design system, logos, colours, imagery, channel examples, prohibited claims and tone, and disclosure rules.
 
+The words of anything another person will read follow the [copywriting recipe](../../../recipes/copywriting/RECIPE.md); this brand book wins where they differ.
+
 ## When to use (and when not)
 
 Use it when:

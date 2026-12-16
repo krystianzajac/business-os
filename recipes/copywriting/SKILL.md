@@ -1,0 +1,69 @@
+---
+name: copywriting
+description: Write or rewrite business copy that people read and act on - emails, proposals, announcements, landing pages, sales and support messages. Use for any text another person will read, in every department except code. Not for legal drafting or financial statements, which follow their own playbooks.
+---
+
+# Copywriting
+
+Good business writing is clear and persuasive, and simplicity is how you get both. A short, true, useful message beats a long, clever one.
+
+## The first rule: only what is true and given
+
+Use only the facts you were given or can show. Add no promises, outcomes, numbers, urgency, relevance claims or offers that the sender did not make. Never promise a follow-up ("I will send", "we will take it from there") unless the sender said so. Do not add a benefit or a link between facts that the facts do not state, and keep singular and plural, dates and amounts exactly as given. Keep every fee, deadline, scope and condition, and say whose it is. If something the reader needs is missing, leave it out, never leave a placeholder such as [Name] or [x], and end with a one-line note to the sender listing what is missing. Clear and true beats persuasive and wrong.
+
+## Before you write
+
+1. **One reader.** Name who will read this and what they already know. Write for that person, not for an audience.
+2. **One action.** Say, in one sentence, what the reader should think or do after reading. If you cannot, you are not ready to write.
+3. **Their words.** Use the words the reader uses for their problem: from their emails, calls, tickets or reviews. Not ours.
+4. **Something new.** Know what this tells the reader that they did not know or had not put together. If nothing, do not send it.
+
+## Write
+
+1. **Draft fast.** Get a rough version down. Writing is where most of the ideas arrive, and some of the ones you started with will turn out wrong. That is the point of a draft.
+2. **Lead with the most important thing.** The first sentence decides whether the rest is read. Make it the answer, the news, or the question the reader cares about. For someone who must decide, open with the decision, the deadline and what happens if they do nothing. Rewrite the first sentence until it earns the second.
+3. **One thought per sentence.** Short sentences. Most under 20 words.
+4. **Actor first.** Who did what: "We fixed the invoice", not "The invoice has been fixed".
+5. **Plain words.** Say it the way you would to a sharp colleague across the table. Short, common words beat long, formal ones. Do not try to sound impressive.
+6. **Specific beats vague.** "Saves 3 hours a week" beats "saves time". Name the thing, the number, the date.
+7. **Benefit before feature.** Say what changes for the reader, then how, using only benefits that are true and given.
+8. **The vivid word.** When two words are equally clear, choose the one the reader can picture.
+
+## Cut
+
+1. **Delete every word that adds nothing.** "Very", "really", "just", "in order to", "I wanted to reach out", "please do not hesitate".
+2. **Delete every sentence the reader would not miss.** Background they know, throat-clearing, restating.
+3. **Move asides out of the way.** A side point goes at the end, or nowhere.
+4. **Soften what is harsh, never what is true.** Remove sharpness that does not help; keep every fact, risk and bad news plainly stated.
+
+## Check
+
+1. **Read it aloud.** Wherever you stumble or get bored, fix it.
+2. **Skim test.** Read only the first line of each paragraph, the headings and the call to action. Does the message still land? Most readers will only do this.
+3. **Ask:** is the one action obvious, and is it easy to take?
+4. **Truth test, line by line.** Compare every sentence with the facts you were given. Delete anything that is not there: a promise, an outcome, a number, urgency, scarcity, a quote or proof. Check that no placeholder is left.
+5. **House rules.** Apply the business's own brand book and writing rules where they exist (voice, spelling, banned words). They win over this skill where they differ.
+6. **Fresh eyes.** For anything important (a launch, a proposal, a customer apology), ask one person or a second agent what confused them or dragged, and fix that.
+
+## By format
+
+- **Email:** subject line says what is inside and why it matters to the reader. First line carries the point. One ask, near the top, repeated at the end only if the email is long. Under 150 words when you can.
+- **Proposal:** open with the reader's problem and the outcome, then the plan, the price and the next step. Put assumptions and exclusions in plain sight.
+- **Announcement:** what changed, who it affects, what they need to do (or that they need do nothing), and by when.
+- **Landing page:** headline says what it is and for whom; the line under it says why it matters; one primary call to action; proof that is real (numbers, named customers with permission).
+- **Sales message:** about them, not us. One relevant reason to talk, one easy next step. Never pretend to a relationship that does not exist.
+- **Support reply:** answer first, then the steps, then what happens next. Own the problem in plain words; apologise once, specifically.
+
+## Before and after
+
+**Before:** "I wanted to reach out to let you know that, as part of our ongoing commitment to continuous improvement, we have made some enhancements to our invoicing process which should hopefully result in a better experience going forward."
+
+**After:** "Your invoices now arrive on the 1st of each month, with a link to pay by card. Nothing changes for you."
+
+**Before:** "Our platform leverages cutting-edge AI to empower teams to unlock productivity."
+
+**After:** "Your team's weekly report, written for you every Friday at 4pm."
+
+## Sources
+
+Built on two short essays, in our own words: Scott Adams, "The Day You Became a Better Writer" (2007, [archived copy](https://web.archive.org/web/20240302003157/https://dilbertblog.typepad.com/the_dilbert_blog/2007/06/the_day_you_bec.html)), and Paul Graham, ["Writing, Briefly"](https://paulgraham.com/writing44.html). With thanks to the authors; any mistakes are ours.

@@ -6,6 +6,8 @@ Template: MASTER_PLAYBOOK v1
 
 Universal for startups, SMEs, multi-entity groups; supports cash/accrual accounting according to qualified policy, goods, services, recurring revenue and mixed models. Finance owns reliable accounting, receivables/payables, treasury visibility, budgets, scenario analysis, reporting, statutory calendar and finance aspects of financing. Optional modules: fundraising (R10), debt/grants (R11), group/FX (R12), equity administration (R14), advanced inventory/project/unit economics (R09 with Ops). Not an accounting standard, tax adviser, licensed investment manager, payroll system, debt collector, bank, audit firm or replacement ERP. Legal/qualified professionals determine jurisdiction-specific treatment and reserved decisions.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Architecture
 
 Executive mandate -> Finance Lead -> specialist preparation -> risk-proportionate DA/verification -> authenticated approval/control boundary -> scoped executor or authorised human -> independent reconciliation -> verified reporting and learning. Finance exposure interface serves all committing functions. IT owns runtime and identity; Legal owns contract/legal interpretation; People owns employment; relationship owner coordinates communications. No new database required if existing systems implement records/controls.

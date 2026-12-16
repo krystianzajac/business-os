@@ -8,6 +8,8 @@ Quality owns quality management system assurance, the controlled specifications 
 
 Optional parts: the sector modules (R10) in [ROUTES.md](ROUTES.md) apply only where the business does that kind of work. Not done here: replacing ERP, MES, ticketing, source control, certification bodies, legal advice, laboratory systems, engineering gates or incident command.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Architecture and ownership
 
 Common v0.2 candidate -> Quality universal rules -> authenticated tightening-only business overlay -> private profile and actual enforcement. Pinned by COMMON_PIN.md. Main retains v0.1 and existing Coding and GTM pins. No live deployment on this dependency. A legal entity may use multiple tools, not multiple authoritative copies of the same record.

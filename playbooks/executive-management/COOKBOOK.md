@@ -15,6 +15,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | No route. For any agent that must stop and carry on | Memory is a hint, never authority. Draft only: prepare and show |
 | [versioning](../../recipes/versioning/RECIPE.md) | No route. It applies to this playbook and to the documents built with it | Nothing. Draft only: prepare and show |
 | [stay-current](../../recipes/stay-current/RECIPE.md) | No route. It applies to every installed copy of this playbook | It adds no gate and grants no authority. It reads the public release list, proposes an upgrade and never installs one itself. A draft recipe: prepare and show |
+| [copywriting](../../recipes/copywriting/RECIPE.md) | No route. It applies to any text another person will read | It adds no gate and grants no authority. It never sends; the person who owns the message approves the draft. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

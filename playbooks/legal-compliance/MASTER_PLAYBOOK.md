@@ -8,6 +8,8 @@ Contract intake, drafting, review, clause comparison and negotiation preparation
 
 Optional modules: M1 due diligence (L12), M2 regulated-sector register (sector licences, permits, supervisory reporting), M3 multi-entity company secretarial. Non-goals: a law firm, a source of legal advice, a compliance certification, a court or regulator interface, a replacement CLM, document management or e-signature system, a standing legal department, privilege guarantees, or any jurisdiction-specific legal content in the universal package.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Activity types (who may do what)
 
 | Type | Examples | Who |

@@ -10,6 +10,8 @@ HR operations (scheduling, records, checklists, reminders, evidence packs) are s
 
 Optional modules: R08 pay and benefits administration (where an HR or payroll provider exists), R07 employee relations casework (where the business has human staff), regulated workforce credentials (licences, certifications) as a private overlay. Not an employment law adviser, payroll system, background check provider, occupational health service, union negotiator or replacement HR system. A business with no human staff can omit R02, R06 to R08 for humans and still needs R03 for agents.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Roles
 
 | Role | Owns | Cannot do |

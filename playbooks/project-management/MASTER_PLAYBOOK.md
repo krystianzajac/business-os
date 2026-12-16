@@ -10,6 +10,8 @@ Executive goals -> PM graph -> functional execution -> independent/domain eviden
 
 Optional parts: the modules at the end of [ROUTES.md](ROUTES.md) (software, hardware, installations, client implementation, campaigns, transformation) apply only where the business does that kind of work. Not done here, and owned elsewhere: Executive owns portfolio trade-offs, Finance exposure, Legal obligations, Quality holds, Engineering releases, and the relationship owner contact.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Roles
 
 | Role | Owns | Cannot do |

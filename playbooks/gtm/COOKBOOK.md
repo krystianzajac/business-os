@@ -24,6 +24,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [verify-contact-and-pipeline-history](../../recipes/verify-contact-and-pipeline-history/RECIPE.md) | GTM-06, GTM-09 | Say that someone was contacted, replied or is new only after this check. |
 | [versioning](../../recipes/versioning/RECIPE.md) | documents the business builds with this playbook | One scheme, MAJOR.MINOR.PATCH, drafts marked -rc.N. |
 | [stay-current](../../recipes/stay-current/RECIPE.md) | No route. It applies to every installed copy of this playbook | It adds no gate and grants no authority. It reads the public release list, proposes an upgrade and never installs one itself. A draft recipe: prepare and show |
+| [copywriting](../../recipes/copywriting/RECIPE.md) | No route. It applies to any text another person will read | It adds no gate and grants no authority. It never sends; the person who owns the message approves the draft. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

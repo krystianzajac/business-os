@@ -6,6 +6,8 @@ Template: MASTER_PLAYBOOK v1
 
 This playbook covers an autonomous commercial operation: research and strategy, acquisition and demand, conversion, distribution, retention and expansion, commercial operations, and the checks around them. It suits B2B, B2C, self-serve, services, e-commerce and mixed models, and no business-specific detail is embedded. Optional: any route the business does not use, and any business-model pack ([OPERATIONS/BUSINESS_MODELS.md](OPERATIONS/BUSINESS_MODELS.md)). It does not: set the business's strategy or authority (the owner does), give legal, tax or financial advice (a qualified person does), run the books or the treasury (Finance owns the exposure view), deliver the product or service (Operations and Quality validate fulfilment and holds), serve customers after the sale beyond retention and expansion (Customer experience), or run the agent infrastructure and credentials (IT or its designated equivalent). It is an operating design with synthetic reference checks, not deployed infrastructure.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Roles
 
 | Role | Owns | Cannot do |

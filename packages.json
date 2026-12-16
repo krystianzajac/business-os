@@ -72,7 +72,8 @@
         "shared-enquiry-triage",
         "verify-contact-and-pipeline-history",
         "versioning",
-        "stay-current"
+        "stay-current",
+        "copywriting"
       ],
       "interfaces": [],
       "load": {
@@ -337,6 +338,18 @@
       ]
     },
     {
+      "id": "copywriting",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/copywriting",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "label-financial-figures",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -489,7 +502,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "79142fdf2f5f3b4f25404beb1923ff80f306aa2aa458ea68340f4c7ac5c11fbf",
+      "manifest_sha256": "4784ac81b2a4c9468047a950cd5af8a80f982876abcc0ef313a453bbb5ae1e7e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -501,6 +514,7 @@
       "recipes": [
         "book-a-meeting",
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "public-review-monitoring-and-reply",
         "shared-enquiry-triage",
@@ -517,7 +531,7 @@
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "ee6e9c6e878d685234c6f4620863425ea30a249951f0c5e4fba02c48bdcd1b3d",
+      "manifest_sha256": "0f98745d1f6d6ab3213131eaf21d689e9b2fa0a1e58fb1d4bfa340ea3f98a6f0",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -530,6 +544,7 @@
         "ai-opportunity-review",
         "book-a-meeting",
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
         "stay-current",
@@ -545,12 +560,13 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "8d2b26eff130a1c0f126c957454a950e0f0d1217c0759d141ad45ec8f9c1835a",
+      "manifest_sha256": "4bd232f3ae56f0ae3a94f8a9506e6f17625f0c2eab85ba2a575faf2b833a2621",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
         "brief-and-scope",
         "choose-follow-up-route",
+        "copywriting",
         "durable-memory-and-resume",
         "label-financial-figures",
         "register-recurring-responsibility",
@@ -575,11 +591,12 @@
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "29cc7dcbc542b1e53a4216e04012a1a4ca1aad1d41230579088bd0d1c6349bfb",
+      "manifest_sha256": "f4379e3e1a95c95c5a278607b38d299bd6dbcfaa3380f482214f8ebc96fafbb5",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "qualify-agent-for-role",
@@ -603,10 +620,11 @@
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "daad927e586dfe3abd4ce47358fe33c36dabaabf6eeac8998f1c609fb38b3c00",
+      "manifest_sha256": "1add6a71f7486c34e8c1dd7a5b4b722bd0d869113bb4bc9fa75318079001569d",
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "stay-current",
         "trade-secret-capture",
@@ -629,7 +647,7 @@
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "1fecdc962481deb814faa1d59d9dbcf37e06e96b7d595ed0741e3088fcd014f5",
+      "manifest_sha256": "d215e9686aa81dee8bc0660756ed6c640e9b0ee847f6cd8b147a6f29c46f3c92",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -640,6 +658,7 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "stay-current",
         "versioning"
@@ -654,7 +673,7 @@
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "e6eabd01fd03b08c62b53dc706a993ec000e841b73ce1cba921f2e5f3865f332",
+      "manifest_sha256": "1129870e99ac51e9154ba21957bfd981ac125c1f06302a4dd2b33303ea057866",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -665,6 +684,7 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "qualify-agent-for-role",
@@ -681,7 +701,7 @@
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "4981fae4dd66bcf8fb67ef8cd16a9379b7eebd66e45c177ef612f4c36f8cad6f",
+      "manifest_sha256": "284f5e90c305c0af9a9c62d5db9e8373ca978697904361de896a7ef99a935006",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -692,6 +712,7 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "stay-current",
         "versioning"
@@ -706,7 +727,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "3a02eeefd63a23d95ecfab17dd714fc1d8a43f63fcfcd77c4209e1d029d93c96",
+      "manifest_sha256": "3faae019c5ed6b3f13a3189c555af56afee49e05eb05214a6d4a0846049aa90e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -717,6 +738,7 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "stay-current",
         "versioning"
@@ -725,13 +747,13 @@
     {
       "id": "code-health",
       "type": "playbook",
-      "version": "0.1.0-rc.1",
+      "version": "0.1.0-rc.2",
       "status": "candidate",
       "repo": "playbooks",
       "path": "candidates/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "13dfff0c3ebea7fa886f41d1985dc780d67e7a8723edd6151cfbcf4774beea25",
+      "manifest_sha256": "e8e47e19e8620cd8eed526c2fd7085ebd7045bc3d4a52bcc075be8cf75e5d948",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

@@ -10,6 +10,8 @@ Complements Coding: Coding owns project-level delivery gates, code review and re
 
 Optional modules: M1 host reboot (off), M2 phishing simulation and awareness, M3 security operations at scale, M4 data platform and specialist data engineering. Non-goals: a security certification, a compliance attestation, a SIEM product, a replacement identity provider, legal breach determination, physical security, product security engineering (Engineering owns it) or any claim of complete prevention.
 
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Roles
 
 | Role | Owns | Cannot do |

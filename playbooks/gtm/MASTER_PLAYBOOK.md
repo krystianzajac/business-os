@@ -138,7 +138,7 @@ Event-driven: respond to approved triggers (replies, customer events, budget/hea
 
 ## Definition of success and done
 
-A published asset is a completed production task, not necessarily a successful campaign. Delivery requires verification, links/evidence, accurate records, required approvals, follow-up owner and monitoring plan. A campaign closes after outcome window, reconciliation and learning; if incomplete, mark blocked or monitoring, never Done. Lead reports progress against the original target and explains deviations. See OPERATIONS/WORK_ENGINE.md, OPERATIONS/AUTHORITY.md and OPERATIONS/MEASUREMENT.md.
+A published asset is a completed production task, not necessarily a successful campaign. Delivery requires verification, links/evidence, accurate records, required approvals, follow-up owner and monitoring plan. A campaign closes after outcome window, reconciliation and learning; if incomplete, mark blocked or monitoring, never Done. Lead reports progress against the original target and explains deviations. **Capture:** before an asset or campaign is closed, ask: did we make a new marketing asset (a campaign, copy, a case study, a deck, an ideal customer profile or personas)? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection, and Finance reviews the cost-to-rebuild figures every quarter. The register is private: its contents never go in a public repository. See OPERATIONS/WORK_ENGINE.md, OPERATIONS/AUTHORITY.md and OPERATIONS/MEASUREMENT.md.
 
 ## Control-plane requirement
 

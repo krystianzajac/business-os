@@ -41,6 +41,8 @@ The Executive sets approved outcomes and limits -> the Lead turns them into GOAL
 
 The Executive sets approved outcomes and limits. The PM Lead turns them into GOALS and into LOOPS that start on an exception, and holds the decision queue. The planner and controller, or the PM Lead in a small team, plans the GRAPH on the existing board. Functional owners estimate and execute. The devil's advocate challenges each novel or consequential plan before the owner relies on it. The verifier checks the frozen plan and the result against the criteria agreed at the start. A permitted executor or a person writes to the board. The result is read back from the board and the owning function's own record, and the PM Lead reconciles it with Finance, Quality, Legal, Engineering and the other owners it affects. The PM Lead then measures, learns and proposes changes to the GOALS. Proof of a result is the acceptance record of the domain owner for the exact revision, never a status colour or an acknowledgement.
 
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as an estimating method, a risk review or a way of planning? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
+
 ### GOALS
 
 Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.

@@ -47,6 +47,8 @@ The human executive owner sets the approved outcomes and limits (the charter, th
 
 What proves a result: the verified pack revision, the decision record with its authenticated answer, and the read-back of the downstream effect (route E07, the decision record in CONTROL_AND_INTERFACES.md and the last step of every route in ROUTES.md).
 
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a way of weighing options, a planning rhythm or a decision-pack layout? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
+
 ### GOALS
 
 Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.

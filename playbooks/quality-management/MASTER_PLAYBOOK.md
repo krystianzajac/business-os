@@ -60,6 +60,8 @@ The Executive sets approved outcomes and limits -> the Lead turns them into GOAL
 
 The Executive sets approved outcomes and limits. The Quality Lead turns them into GOALS and into LOOPS that start on an exception, and holds the decision queue. The QMS steward (the Lead in a small team) and the process owners plan the GRAPH. The standing Devil's Advocate challenges each novel or consequential plan before a qualified human relies on it. The independent verifier checks the frozen plan and the result against the original evidence. A controlled executor or a qualified person acts. The result is read back from the QMS and from each downstream gate, and the Lead reconciles it with Ops, Engineering, CX, Finance and the other functions it affects. The Lead then measures, learns and proposes changes to the GOALS. Proof of a result is the independently verified evidence and the qualified decision for the exact revision, never an acknowledgement or a status colour.
 
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as an inspection method, a sampling plan or a way of tracing a fault? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
+
 ### GOALS
 
 Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.

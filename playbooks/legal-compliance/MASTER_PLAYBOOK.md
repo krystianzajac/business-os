@@ -65,6 +65,8 @@ In this function the human legal owner approves the outcomes and limits. The Leg
 
 What proves the result: discharge evidence or a recorded human decision for an obligation (L03), an executed copy whose text matches the approved hash (L02), or a filing receipt (L06, L09). A task marked done is not proof (XFI-03).
 
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a clause set, a review checklist or a way of tracking deadlines? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry. Before anything that might be patentable or a trade secret is shown outside the business, Legal assesses it first ([FORMS/INVENTION_AND_KNOW_HOW_RECORD.md](FORMS/INVENTION_AND_KNOW_HOW_RECORD.md)). Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
+
 ### GOALS
 
 Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.

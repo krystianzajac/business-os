@@ -50,6 +50,8 @@ The Executive sets approved outcomes and limits -> the Lead turns them into GOAL
 
 In this function the human security owner sets approved outcomes and limits. The IT Lead turns them into GOALS and LOOPS, and specialists plan GRAPHS. The Devil's Advocate challenges access designs, isolation claims, containment plans and drift. The verifier checks the frozen intent against independent read-back. An authorised executor acts: the credential owner, the containment executor inside its allowlist, or a person. The result is read back from the provider audit log, the identity provider or an actual denial, and is reconciled with People, Legal, Finance, Quality, Operations and Customer experience through the interfaces in [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md). What proves a result is that independent read-back, never the preparer's word.
 
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a hardening recipe, a recovery runbook or a monitoring rule? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
+
 ### GOALS
 
 Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.

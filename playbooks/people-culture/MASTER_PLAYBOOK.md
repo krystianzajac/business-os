@@ -55,6 +55,8 @@ The Executive sets approved outcomes and limits -> the Lead turns them into GOAL
 
 The Executive sets workforce strategy, headcount, values and capacity limits. The People Lead turns them into GOALS and LOOPS, and keeps the one decision queue. The pooled People specialist, or the Lead in a small team, prepares the GRAPHS and the packs. The devil's advocate challenges material recommendations. The independent verifier, a different identity from the author, checks the frozen pack and result. A human decision-maker decides every reserved decision, and IT or another authorised executor acts on access. The result is read back from its source: IT's record of the access state, Finance's record of the payroll input, the recorded human decision. It is reconciled with IT, Finance, Legal, Executive and PM, and the Lead measures, learns and adjusts the GOALS. What proves the result is the read-back and the verification record, never a ticked checklist (XFI-03).
 
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as an onboarding sequence or a skills framework (an entry never holds personal data)? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
+
 ### GOALS
 
 Each GOAL records: approved outcome, owner, measure, baseline, target, deadline, limits it must not break, budget and review date.

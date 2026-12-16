@@ -609,7 +609,7 @@ class PackageControls(Fixture):
     def test_each_package_builds_and_is_deterministic(self):
         apache = "LICENSES/Apache-2.0.txt"
         for pkg, root_name, zip_name, count, tag, software in (
-            ("coding", "Coding Playbook v8.1.0-rc.1", "Coding-Playbook-v8.1.0-rc.1.zip", 122, "coding-v8.1.0-rc.1", True),
+            ("coding", "Coding Playbook v8.1.0-rc.1", "Coding-Playbook-v8.1.0-rc.1.zip", 132, "coding-v8.1.0-rc.1", True),
             ("gtm", "Universal_GTM_Playbook_v4.1.0-rc.1", "Universal-GTM-Playbook-v4.1.0-rc.1.zip", 98, "gtm-v4.1.0-rc.1", True),
             ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):

@@ -56,7 +56,7 @@ Before the first task the lead also reads one route file from [ROUTES/](ROUTES/)
 
 ## Spend fewer tokens
 
-Keep the always-loaded rules short and read the route and the task evidence on demand (rule 8 in [CORE_RULES.md](CORE_RULES.md); [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) section 9). Persist file-based facts so that a resumed context does not rebuild them.
+Keep the always-loaded rules short and read the route and the task evidence on demand (rule 8 in [CORE_RULES.md](CORE_RULES.md); [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) section 9). Persist file-based facts so that a resumed context does not rebuild them. The project's Claude Code entry file ([`FORMS/CLAUDE.md`](FORMS/CLAUDE.md)) imports the project's agent instructions and restates the rules for every turn, because Claude Code reloads it after compaction.
 
 Evidence that is always read in full: the original task and acceptance requirements, the real `git diff` and `git show` of the exact frozen SHA or tree, the real test exit codes, the findings ledger, and the protected CI result for the exact revision. A summary never replaces them.
 

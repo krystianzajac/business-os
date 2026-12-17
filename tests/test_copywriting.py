@@ -18,11 +18,9 @@ DEPARTMENTS = ("gtm", "customer-experience", "executive-management", "finance", 
                "operations", "people-culture", "project-management", "quality-management")
 SECTIONS = ("The first rule: only what is true and given", "Before you write", "Write", "Cut", "Check", "By format", "Sources")
 GTM_PLACES = ("AGENTS/writer.md", "FORMS/BRAND_BOOK.md", "FORMS/CAMPAIGN_BRIEF.md")
-NOTE = (
-    "Tried offline on 16 December 2026 with Claude Sonnet: 20 invented drafts, rewritten with and without this recipe, judged by two AI judges that "
-    "did not know which version was which. They preferred the recipe's version in 17 of 20, and it invented fewer claims. "
-    "This is not independent evidence, and other vendors have not been tried yet."
-)
+# The author's offline result is reported as such. The test checks that the recipe has the structure for it, not that the score is true:
+# the drafts and the judgements are not in the repository, so no test here can prove 17 of 20.
+EVIDENCE_MARKS = ("SPECIFIED.", "offline result", "not reproduced by anyone else", "not independent evidence")
 LINK = "recipes/copywriting/RECIPE.md"
 
 
@@ -43,8 +41,12 @@ def recipe(root):
     for who in ("Scott Adams", "Paul Graham"):
         if who not in t:
             errs.append(f"Sources does not credit {who}")
-    if NOTE not in t:
-        errs.append("the test note is missing or not exactly as agreed")
+    evidence = t.split("\n## Evidence level\n")[-1] if "\n## Evidence level\n" in t else ""
+    if not evidence:
+        errs.append("the recipe has no 'Evidence level' section")
+    errs += [f"the evidence section does not say {m!r}" for m in EVIDENCE_MARKS if evidence and m not in evidence]
+    if evidence and ("proves" in evidence or "proof" in evidence.replace("not independent evidence", "")):
+        errs.append("the evidence section claims proof")
     try:
         s = read(root, SKILL)
     except FileNotFoundError:
@@ -103,6 +105,22 @@ class Copywriting(unittest.TestCase):
     def test_the_real_files_pass(self):
         for check in ALL:
             self.assertEqual(check(ROOT), [], check.__name__)
+
+    def test_the_evidence_is_reported_as_an_offline_author_result_and_the_test_proves_no_score(self):
+        t = read(ROOT, RECIPE)
+        self.assertIn("The author's own offline result", t)
+        self.assertNotIn("proves", t.split("\n## Evidence level\n")[-1])
+        for mark in EVIDENCE_MARKS:
+            with self.subTest(mark=mark):
+                shutil.copy(ROOT / RECIPE, self.tmp / RECIPE)
+                self.cut(RECIPE, mark, "x")
+                self.assertTrue(any(mark in e for e in recipe(self.tmp)))
+        shutil.copy(ROOT / RECIPE, self.tmp / RECIPE)
+        self.cut(RECIPE, "17 of 20", "all")          # the score itself is not pinned by the test
+        self.assertEqual([e for e in recipe(self.tmp) if "evidence" in e.lower()], [])
+        shutil.copy(ROOT / RECIPE, self.tmp / RECIPE)
+        self.cut(RECIPE, "Nobody independent has checked the recipe.", "This proves the recipe works.")
+        self.assertIn("the evidence section claims proof", recipe(self.tmp))
 
     def test_a_missing_recipe_fails(self):
         shutil.rmtree(self.tmp / "recipes/copywriting")

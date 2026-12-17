@@ -31,6 +31,10 @@ are exactly that commit's, although only the package is in its manifest.
 
 On any failure after the build starts, neither <asset>.zip nor <asset>.zip.sha256 is left.
 
+A candidate (a version ending in -rc.N, or a candidate in packages.json) is built only with --dry-run, the candidate
+mode: its SOURCE.txt says "Candidate: not released, no release tag" and the output says DRY RUN. Without --dry-run the build
+refuses it, because that is the release build, whose archive names a release tag and whose output says RELEASE BUILD.
+
 Usage: python3 -I scripts/package_release.py PACKAGE_ID --commit SHA [--out dist] [--expect-version X | --dry-run]
 Writes <out>/<asset>.zip and <out>/<asset>.zip.sha256, where <asset> is the archive
 folder name with spaces and underscores turned into hyphens: GitHub renames
@@ -283,6 +287,11 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged:
     return errs
 
 
+def is_candidate(pkg: dict) -> bool:
+    """A candidate carries -rc.N (core/VERSIONING.md), or is a candidate in packages.json. It is built only in the candidate mode."""
+    return pkg.get("status") == "candidate" or "-rc." in str(pkg.get("version"))
+
+
 def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None,
                   recipes: list[str] | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
@@ -293,7 +302,7 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
     lines = [
         title,
         "",
-        "Candidate: not released, no release tag. Built to check the package; do not publish it." if pkg.get("status") == "candidate" else f"Release tag: {tag}",
+        "Candidate: not released, no release tag. Built to check the package; do not publish it." if is_candidate(pkg) else f"Release tag: {tag}",
         f"Source repository: {repository}",
         f"Commit: {commit}",
         f"Folder in the repository: {pkg['path']}",
@@ -418,6 +427,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.expect_version is not None and full_version(args.expect_version) != full_version(pkg["version"]):
         print(f"FAIL tag version {args.expect_version} does not match pinned version {pkg['version']}")
         return 1
+    if is_candidate(pkg) and not args.dry_run:
+        print(f"FAIL {args.package} {pkg['version']} is a candidate: the release build refuses it. Only --dry-run (the candidate mode) builds it, labelled as not released")
+        return 2
     if not args.commit or not COMMIT.fullmatch(args.commit):
         print("FAIL --commit must be the full 40-character commit the archive is built from")
         return 2
@@ -481,7 +493,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     digest = validate.sha256_file(target)
     checksum.write_text(f"{digest}  {target.name}\n", encoding="utf-8")
-    print(f"{'DRY RUN ' if args.dry_run else ''}PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP)")
+    label = "DRY RUN" if args.dry_run else "RELEASE BUILD"
+    note = (": candidate, not a release" if is_candidate(pkg) else ": a dry run, not a tag build") if args.dry_run else ""
+    print(f"{label} PASS {target.name} {digest} ({pkg['file_count']} files and {len(added)} release files, manifest re-verified inside the ZIP){note}")
     return 0
 
 

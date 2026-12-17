@@ -188,14 +188,28 @@ class OnePollerPerRun(Base):
         self.gh(run_view_entry("completed", "success"))
         self.assertEqual(0, self.poll().returncode)
 
-    def test_the_same_run_of_another_repository_is_a_different_lock(self):
+    def refused_while_held(self, held, later=(), later_run="123"):
+        """Start a poller with the options `held`, then a second with `later`: the second must be refused."""
         self.gh(run_view_entry("in_progress", jobs=(("a", "in_progress"),)))
-        first = self.start("--repo", "example/one")
+        first = self.start(*held)
         first.stdout.readline()
-        self.gh(run_view_entry("completed", "success"))
-        self.assertEqual(0, self.poll("--repo", "example/two").returncode)
+        second = self.poll(*later, run=later_run)
+        self.assertEqual(2, second.returncode, second.stdout)
+        self.assertIn("REFUSED", second.stderr)
         first.kill()
         first.communicate(timeout=30)
+
+    def test_the_implicit_repository_and_an_explicit_one_take_the_same_lock(self):
+        self.refused_while_held((), ("--repo", "example/repo"))
+        self.refused_while_held(("--repo", "example/repo"), ())
+
+    def test_every_spelling_of_the_repository_takes_the_same_lock_for_a_run_id(self):
+        """A run id is unique on its own, so the lock is keyed on it alone: no spelling of the repository gets a second poller."""
+        self.refused_while_held(("--repo", "example/one"), ("--repo", "example/two"))
+        self.refused_while_held(("--repo", "Example/Repo"), ("--repo", "example/repo"))
+
+    def test_a_run_id_with_leading_zeros_is_the_same_run(self):
+        self.refused_while_held((), later_run="0123")
 
 
 if __name__ == "__main__":

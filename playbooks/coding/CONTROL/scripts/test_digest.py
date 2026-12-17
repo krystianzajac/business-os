@@ -42,7 +42,7 @@ PYTEST_END = re.compile(r"^=+ (.*?) in [\d.]+s(?: \([^)]*\))? =+\s*$", re.M)
 JEST_TESTS = re.compile(r"^Tests:\s+(.*?)\s*$", re.M)
 GO_PKG = re.compile(r"^(ok|FAIL)\s+\S+", re.M)
 NAME_RULES = (
-    re.compile(r"^((?:FAIL|ERROR): .+)$"),             # unittest
+    re.compile(r"^((?:FAIL|ERROR|UNEXPECTED SUCCESS): .+)$"),   # unittest
     re.compile(r"^((?:FAILED|ERROR) \S+(?:::|\.py\b).*)$"),   # pytest short summary (not unittest's "FAILED (failures=1)")
     re.compile(r"^(--- FAIL: \S+.*)$"),                 # go test
     re.compile(r"^\s*(● .+)$"),                    # jest failure heading
@@ -65,8 +65,16 @@ def parse_unittest(window):
     total = int(ran[-1])
     kv = {k.strip(): int(v) for k, v in re.findall(r"([a-z ]+)=(\d+)", ends[-1][1])}
     failed, errors, skipped = kv.get("failures", 0), kv.get("errors", 0), kv.get("skipped", 0)
-    return {"framework": "unittest", "total": total, "failed": failed + errors, "skipped": skipped,
-            "passed": max(total - failed - errors - skipped, 0)}
+    # unittest exits 1 for an unexpected success: a test marked as expected to fail that passed. It is a failure, never a pass.
+    # An expected failure is not a pass either.
+    unexpected, expected = kv.get("unexpected successes", 0), kv.get("expected failures", 0)
+    out = {"framework": "unittest", "total": total, "failed": failed + errors + unexpected, "skipped": skipped,
+           "passed": max(total - failed - errors - skipped - unexpected - expected, 0)}
+    if unexpected:
+        out["unexpected_successes"] = unexpected
+    if expected:
+        out["expected_failures"] = expected
+    return out
 
 
 def parse_pytest(window):

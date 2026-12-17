@@ -3,8 +3,8 @@
 
     python3 -I ci_poll.py [--interval SEC] [--max-minutes N] [--repo OWNER/REPO] [--lock-dir DIR] RUN_ID
 
-Reads the run with `gh run view RUN_ID --json ...`. One poller per run: a lock file makes a second poller of the
-same run refuse to start. The lock is released by the system when this process ends, however it ends, so a dead
+Reads the run with `gh run view RUN_ID --json ...`. One poller per run: a lock file, named by the run id alone, makes a second poller of the
+same run refuse to start, whether --repo is given, left out or spelled another way. The lock is released by the system when this process ends, however it ends, so a dead
 poller never blocks a later one. The default interval is 120 s: parallel watchers use up the hosting API's
 request limit, so do not run several and do not go much below it.
 
@@ -88,7 +88,9 @@ def take_lock(run_id, repo, lock_dir):
     st = os.lstat(base)
     if not os.path.isdir(base) or os.path.islink(base) or st.st_uid != os.geteuid() or st.st_mode & 0o077:
         raise Fail(f"lock folder {base} is not private to this account")
-    key = re.sub(r"[^A-Za-z0-9._-]", "_", f"{repo or 'default'}-{run_id}")
+    # One identity per run: a run id is unique on its own, so it alone is the key. The repository spelled out, left out, or
+    # written in another case, and a run id with leading zeros, are all the same run and take the same lock.
+    key = f"run-{int(run_id)}"
     fd = os.open(os.path.join(base, f"ci-poll-{key}.lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)

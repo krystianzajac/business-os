@@ -131,6 +131,20 @@ class Counts(Base):
         r, d = self.digest([PY, "-I", "-B", str(suite)])
         self.assertEqual((0, 2, 0), (r.returncode, d["tests"]["passed"], d["tests"]["failed"]))
 
+    def test_an_unexpected_success_is_a_failure_not_a_pass(self):
+        """unittest exits 1 for an unexpected success. The digest must not count it as passed: it stays visible as a failure."""
+        suite = self.tmp / "us_suite.py"
+        suite.write_text("import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): pass\n"
+                         "    @unittest.expectedFailure\n    def test_fixed(self): pass\n    @unittest.expectedFailure\n    def test_still_broken(self): 1/0\n"
+                         "unittest.main()\n")
+        r, d = self.digest([PY, "-I", "-B", str(suite)])
+        self.assertEqual(1, r.returncode)
+        self.assertEqual(1, d["tests"]["failed"], d["tests"])
+        self.assertEqual(1, d["tests"]["unexpected_successes"], d["tests"])
+        self.assertEqual(1, d["tests"]["passed"], d["tests"])       # only test_ok
+        self.assertEqual(1, d["tests"]["expected_failures"], d["tests"])   # test_still_broken: neither a pass nor a failure
+        self.assertIn("tail", d)                                          # a failed run keeps its tail
+
     def test_pytest_style_summary(self):
         text = "FAILED tests/test_a.py::test_x - assert 1 == 2\\n=== 2 failed, 10 passed, 1 skipped in 0.12s ===\\n"
         r, d = self.digest(self.py(f"import sys; sys.stdout.write('{text}'); sys.exit(1)"))

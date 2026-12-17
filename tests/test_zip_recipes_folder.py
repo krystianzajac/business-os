@@ -68,6 +68,30 @@ class Zip(dp.Copy):
                     if rel.is_file():
                         self.assertIn(f"{top}/RECIPES/versioning/{rel.relative_to(self.root / 'recipes' / 'versioning').as_posix()}", names)
 
+    def test_source_txt_lists_every_bundled_file_with_its_hash_for_the_upgrade_comparison(self):
+        """recipes/stay-current step 6 compares SOURCE.txt as the second inventory: every file under RECIPES/, scripts included,
+        is in it with its SHA-256, and a script is also named as software."""
+        import hashlib
+        code, out = self.build("coding", "--dry-run")
+        self.assertEqual(code, 0, out)
+        with zipfile.ZipFile(self.built()) as zf:
+            names = zf.namelist()
+            top = names[0].split("/")[0]
+            source = zf.read(f"{top}/SOURCE.txt").decode("utf-8")
+            listed = dict((m.group(2), m.group(1)) for m in re.finditer(r"(?m)^    ([0-9a-f]{64})  (RECIPES/\S+)$", source))
+            bundled = [n[len(top) + 1:] for n in names if n.startswith(f"{top}/RECIPES/") and not n.endswith("/")]
+            self.assertGreater(len(bundled), 10)
+            self.assertEqual(sorted(listed), sorted(bundled))
+            for rel in bundled:
+                self.assertEqual(hashlib.sha256(zf.read(f"{top}/{rel}")).hexdigest(), listed[rel], rel)
+            scripts = [r for r in bundled if r.rsplit(".", 1)[-1] in ("py", "js", "mjs", "cjs", "sh", "yml", "yaml")]
+            self.assertTrue(scripts, "the coding ZIP bundles no recipe script, so this check would prove nothing")
+            for rel in scripts:
+                self.assertIn(f"    {rel}\n", source, f"{rel} is not named as software in SOURCE.txt")
+            # None of them is in the package manifest: the manifest alone would miss them.
+            manifest = zf.read(f"{top}/MANIFEST.sha256").decode("utf-8")
+            self.assertFalse([r for r in bundled if f"  {r}" in manifest])
+
 
 if __name__ == "__main__":
     unittest.main()

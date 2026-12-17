@@ -593,6 +593,12 @@ class RecipeCheckIsOn(Fixture):
         self.assertEqual(validate.check_merge_rule(self.tmp), []); p = self.tmp / "recipes/agent-teams/RECIPE.md"; p.write_text(p.read_text(encoding="utf-8") + "\nThe lead merges.\n", encoding="utf-8"); self.assertRejected("private merge authority"); self.assertRejected("passing it is not proof")
 
 
+def candidate_version(root, pkg):
+    """Whether releases.json pins this package as a candidate: the release build refuses it, only --dry-run builds it."""
+    entry = next((p for p in json.loads((root / "releases.json").read_text(encoding="utf-8"))["packages"] if p["id"] == pkg), None)
+    return bool(entry) and "-rc." in entry["version"]
+
+
 class PackageControls(Fixture):
     def setUp(self):
         super().setUp()
@@ -604,6 +610,8 @@ class PackageControls(Fixture):
         out = self.tmp / "out"
         if not any(a.startswith("--commit") for a in extra):
             extra = ("--commit", COMMIT, *extra)
+        if candidate_version(self.tmp, pkg) and "--expect-version" not in extra:
+            extra = (*extra, "--dry-run")      # a candidate is built only in the candidate mode
         return run(package_release.main, [pkg, "--root", str(self.tmp), "--out", str(out), *extra]), out
 
     def test_each_package_builds_and_is_deterministic(self):
@@ -633,7 +641,7 @@ class PackageControls(Fixture):
                             self.assertEqual(zf.read(f"{root_name}/{rel}"), (ROOT / rel).read_bytes(), rel)
                     self.assertEqual(f"{root_name}/{apache}" in zf.namelist(), software)
                     source = zf.read(f"{root_name}/SOURCE.txt").decode("utf-8")
-                    for needle in (f"Release tag: {tag}", f"Commit: {COMMIT}", "Source repository: https://github.com/", "Attribution", "CC BY-SA 4.0"):
+                    for needle in ("Candidate: not released, no release tag." if "-rc." in tag else f"Release tag: {tag}", f"Commit: {COMMIT}", "Source repository: https://github.com/", "Attribution", "CC BY-SA 4.0"):
                         self.assertIn(needle, source)
                     self.assertEqual("Apache" in source, software)
                 self.assertEqual((outdir / f"{zip_name}.sha256").read_text(), f"{first}  {zip_name}\n")
@@ -646,11 +654,11 @@ class PackageControls(Fixture):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("GITHUB_SHA", None)
             for extra in ((), ("--commit", COMMIT[:12]), ("--commit", COMMIT.upper()), ("--commit", "main")):
-                code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.tmp / "o"), *extra])
+                code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.tmp / "o"), *extra, "--dry-run"])
                 self.assertEqual(code, 2, (extra, out))
                 self.assertIn("--commit must be", out)
             os.environ["GITHUB_SHA"] = COMMIT
-            code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.tmp / "o")])
+            code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.tmp / "o"), "--dry-run"])
             self.assertEqual(code, 0, out)
 
     def test_another_commit_changes_only_source_txt(self):
@@ -823,7 +831,7 @@ class VerifyZipControls(Fixture):
         patcher = mock.patch.object(package_release, "check_source", return_value=[])
         patcher.start(); self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
-        code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
+        code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT, "--dry-run"])
         self.assertEqual(code, 0, out)
         self.good = self.out / "Universal-GTM-Playbook-v4.1.0-rc.1.zip"
         self.pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")

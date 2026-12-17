@@ -160,6 +160,30 @@ class Versions(unittest.TestCase):
         self.reset(); self.edit("packages.json", "finance", version="1.0.0", status="release prepared")
         self.refused("no releases.json entry")
 
+    # The published version stays addressable next to a candidate: a "last_published" record in the same entry.
+    def test_a_candidate_entry_keeps_a_well_formed_last_published_record(self):
+        rel = json.loads((self.tmp / "releases.json").read_text(encoding="utf-8"))["packages"]
+        entry = next(p for p in rel if p["id"] == "coding")
+        self.assertEqual(entry["published"], False)
+        self.assertEqual(entry["last_published"]["version"], "8.0.0")
+        good = dict(entry["last_published"])
+        bad = {
+            "a candidate version": {"version": "8.0.0-rc.1", "tag": "coding-v8.0.0-rc.1"},
+            "a tag of another version": {"tag": "coding-v7.0.0"},
+            "a version that is not older than the candidate": {"version": "8.1.0", "tag": "coding-v8.1.0"},
+            "an asset without a SHA-256": {"asset": {"name": good["asset"]["name"], "sha256": "abc"}},
+            "no asset": {"asset": None},
+            "no release address": {"release_url": ""},
+        }
+        for why, change in bad.items():
+            with self.subTest(why=why):
+                self.reset()
+                self.edit("releases.json", "coding", last_published={**good, **change})
+                self.refused("releases.json coding: last_published")
+        self.reset()
+        self.edit("releases.json", "design-kit", last_published=good)
+        self.refused("releases.json design-kit: last_published")
+
     # Item 1: every package type states its version in its entry, its notice and its own files.
     def test_non_playbooks_need_an_entry_line_and_a_notice(self):
         for pid, path in (("blueprint-contract", "blueprint-contract"), ("brief-and-scope", "recipes/brief-and-scope"), ("recipe-contract", "recipes/recipe-contract")):

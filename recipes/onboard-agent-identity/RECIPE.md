@@ -37,7 +37,8 @@ The steps below apply to any vendor and platform. If you use the IT playbook, re
    - Give the agent its own git configuration file and set `GIT_CONFIG_GLOBAL` to it, with `GIT_CONFIG_NOSYSTEM=1` and `GIT_TERMINAL_PROMPT=0`.
    - Set a credential helper that mints a short-lived App token from the key, and set the commit name and email to the App's own.
    - Give `gh` its own config folder (`GH_CONFIG_DIR`) and the App token, so it never reads the owner's login.
-   - Check that `gh auth status` and `git config user.email` show the App, not a person.
+   - Attributed read-back: through the project's normal authentication route, create and then delete a harmless label (or draft), then read back who did it, for example `gh api repos/OWNER/REPO/issues/N/events --jq '.[].actor.login'` for a test issue, or the label event. The actor must be the App's bot account (its name ends in `[bot]`). If it is any other account, or cannot be read, the identity is not established: hold all authenticated work.
+   - `git config user.email` is only commit metadata, not identity; do not use it as proof.
 5. Negative tests with non-secret canaries: out-of-scope access is refused, a revoked credential fails, an unconfigured session is not logged in, and a post is attributed to the agent. Never exercise real unrelated credentials.
 6. Directory entry with status UNKNOWN: record the agent, its role and its identity in the project's agent list, or skip this step if you keep none.
 7. Qualification: run `qualify-agent-for-role`.

@@ -2,6 +2,10 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Security candidate: Coding 8.0.1-rc.1 (for urgent field testing, not released)
+
+A patch to the released 8.0.0, closing five ways that a refused command could hide behind a mention-only command (`grep`, `rg`, `git commit -m`) in the pre-tool guard. Reported in business-os#135. If you are on 8.0.0: update the guard. It is "release prepared" in `packages.json` and `releases.json` with its `-rc.N` version, so the release tooling builds and checks it; none is published, and no plugin is built for a candidate. The released 8.0.0 stays as its tag and ZIP. The change log of the playbook has "What is risky in this upgrade", with the SHA-256 of the guard.
+
 ## Coding playbook v8.0.0 (released 16 December 2026)
 
 | Package | Version | Tag | Files |

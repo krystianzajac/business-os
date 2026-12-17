@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build one playbook's plugin from its folder in this repository, or check that the committed plugin is up to date.
+(A release candidate, X.Y.Z-rc.N, gets no plugin: the last release's plugin stays as its tag holds it.)
 
     python3 -I -B scripts/build_plugin.py ID        write plugins/ID-MAJOR and its entry in the catalogue
     python3 -I -B scripts/build_plugin.py --check   change nothing; exit 1 if a committed plugin is not what it should be
@@ -188,6 +189,17 @@ def tagged(root, pkg):
     return pkg["version"] in have
 
 
+def latest_release(root, playbook):
+    """The plugin that the newest release tag of a playbook (ID-vX.Y.Z, no -rc) holds, or None when it holds none."""
+    tags = re.findall(r"(?m)^%s-v(\d+\.\d+\.\d+)$" % re.escape(playbook), git(root, "tag", "--list", playbook + "-v*").decode())
+    if not tags:
+        return None
+    latest = max(tags, key=number)
+    name = "%s-%s" % (playbook, latest.split(".")[0])
+    held = git(root, "ls-tree", "-r", "--name-only", "refs/tags/%s-v%s" % (playbook, latest), "--", "plugins/" + name)
+    return name if held.strip() else None           # a release from before plugins existed holds none, and none is expected
+
+
 def published(root, name):
     """A plugin as the last release tag of its major version holds it: its files, and its catalogue entry."""
     have = versions(root, name)
@@ -237,13 +249,16 @@ def check(root):
             return ["%s is a submodule" % m for m in modules]
     for name in load(root, "plugins/skills.json"):
         pkg, about, reg = package(root, name)
+        if candidate(pkg):                                          # no plugin is built for a release candidate: the last release's stays as its tag holds it
+            continue
         files, entry = published(root, major(pkg)) if tagged(root, pkg) else plugin(root, pkg, about, reg)
         if not entry:
             raise Stop("%s is not in the catalogue of its release tag" % major(pkg))
         want.update(files)
         entries.append(entry)
     current = {e["name"] for e in entries}
-    for name in sorted({p.name for p in (root / "plugins").iterdir() if p.is_dir()} | {e["name"] for e in listed(root)}):
+    expected = {latest_release(root, name) for name in load(root, "plugins/skills.json")} - {None}     # from the tags: a folder and its entry removed together are still expected
+    for name in sorted({p.name for p in (root / "plugins").iterdir() if p.is_dir()} | {e["name"] for e in listed(root)} | expected):
         if name not in current:
             files, entry = published(root, name)
             want.update(files)
@@ -256,8 +271,15 @@ def check(root):
             for n in sorted(set(want) | set(have)) if want.get(n) != have.get(n)]
 
 
+def candidate(pkg):
+    """A release candidate (X.Y.Z-rc.N) is being field-tested. Installers of the plugin must not be offered it as an update."""
+    return "-rc." in pkg["version"]
+
+
 def build(root, name):
     pkg, about, reg = package(root, name)
+    if candidate(pkg):
+        raise Stop("%s %s is a release candidate; a plugin is built for a release, and the last release's plugin stays" % (name, pkg["version"]))
     if tagged(root, pkg):
         raise Stop("%s %s is released; a change needs a new version" % (name, pkg["version"]))
     files, entry = plugin(root, pkg, about, reg)

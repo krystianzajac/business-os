@@ -359,8 +359,7 @@ class IncompleteInputTests(unittest.TestCase):
 
 class FieldCorpusTests(unittest.TestCase):
     """Ordinary agent commands from a field replay (playbook spans, typical commands, variable uses, commit and pull request
-    heredocs). Every one that the 8.0.0 guard allowed must still be allowed, except the classes listed below on purpose. (The
-    replay also held 113 lines of real job scripts, which are not published; they passed the same check.)"""
+    heredocs). Every one that the 8.0.0 guard allowed must still be allowed, except the classes listed below on purpose."""
     REASONS = {
         "git -c alias.x=": "git -c alias. is refused: an alias can hide a push",
         "git push origin $BRANCH": "an expansion as an argument of git push may be a force flag",
@@ -479,7 +478,7 @@ class FieldCorpusTests(unittest.TestCase):
     ('git clean -n', 'typical'),
     ('git config --get remote.origin.url', 'typical'),
     ('git -C /tmp/repo status', 'typical'),
-    ('git -C rel/guardfix log --oneline -3', 'typical'),
+    ('git -C ../repo log --oneline -3', 'typical'),
     ('git -c core.pager=cat log -3', 'typical'),
     ('git cherry-pick abc1234', 'typical'),
     ('git revert HEAD', 'typical'),
@@ -548,7 +547,7 @@ class FieldCorpusTests(unittest.TestCase):
     ('ls -la playbooks/coding', 'typical'),
     ('ls -1 tests | head', 'typical'),
     ('ls docs/*.md', 'typical'),
-    ('ls /private/tmp/claude-504/s', 'typical'),
+    ('ls /tmp/scratch', 'typical'),
     ('cat README.md', 'typical'),
     ('cat package.json', 'typical'),
     ('cat docs/guide.md | head -50', 'typical'),

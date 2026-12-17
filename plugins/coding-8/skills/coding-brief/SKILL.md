@@ -3,7 +3,7 @@ name: coding-brief
 description: "Use to turn a request into a brief that the requester confirms, before planning starts. Opens the recipe for briefs and scope. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `recipes/brief-and-scope/RECIPE.md`
 2. `FORMS/TASK_CARD.md`, where the recipe's Coding question names TEMPLATES/TASK_CARD.md, the old name, for a small change

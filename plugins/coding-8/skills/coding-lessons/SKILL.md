@@ -3,7 +3,7 @@ name: coding-lessons
 description: "Use after a failure, an escaped defect or a near miss, or for the weekly lessons review. Opens the page on lessons. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `OPERATIONS/LESSONS_AND_IMPROVEMENT.md`
 

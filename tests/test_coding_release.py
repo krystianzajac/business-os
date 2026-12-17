@@ -70,7 +70,6 @@ class EverySectionIsThere(Words):
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         for page in PLAYBOOK.rglob("*.md"):
             text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", page.read_text(encoding="utf-8"))     # the recipe table states each recipe's own version
-            text = text.replace("8.0.1-rc.1", "8.0.1")                                                            # the playbook's own security candidate
             self.assertNotRegex(text, r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md", page.name)
 
     def test_every_file_the_changed_pages_name_exists(self):

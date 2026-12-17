@@ -3,7 +3,7 @@ name: coding-start
 description: "Use when a project adopts the Coding Playbook, or when a session starts work in a project that uses it. Opens the start page and the set-up steps. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook, or the user asks to adopt it; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `START_HERE.md`
 2. `CORE_RULES.md`

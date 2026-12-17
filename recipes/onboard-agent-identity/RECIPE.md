@@ -31,6 +31,7 @@ The steps below apply to any vendor and platform. If you use the IT playbook, re
    - Create a GitHub App for the agent, with a name that shows it is an agent.
    - Give it least privilege: for example read and write on contents, issues and pull requests, and read on metadata. Leave administration, workflows and secrets off.
    - Install it on the one repository the agent works in, not on the whole account.
+   - For elevated mode only: create a second App, the "decision reader" (Metadata read and Issues read, nothing else), and install it only on the owner's private decision repository; never install the working App there.
    - Generate its private key and keep it outside the repository, on the agent's host user, readable only by that user. Never put it in chat, email or version control.
 3. Least privilege: only the permissions and repositories the role needs. Administration, workflows and secrets stay off.
 4. No credential fallback: make the agent's `git` and `gh` use only the App.

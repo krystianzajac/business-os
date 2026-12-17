@@ -23,7 +23,7 @@
 
 For an eligible project, also set `release_mode: lead_held_keys_accepted`, `elevated_decision_ref` and `elevated_data_class: low_sensitivity` in the **self-attested** project setup record. For an explicitly approved ordinary customer-data exception, instead use `elevated_data_class: named_production_customer_data` with the exact named class, scoped customer/exclusion and independent access/backup/restore evidence fields described in `OPERATIONS/ELEVATED_MODE.md`. The local linter will catch missing fields but cannot authenticate the decision. The protected owner decision remains authoritative.
 
-**One-click owner record.** Give the owner one link, with the text URL-encoded, to a pre-filled issue in the owner's decision repository, where the agent's App has read-only access: `https://github.com/owner/repo/issues/new?title=Elevated%20mode%3A%20owner%20decision&body=...`. Body, before encoding:
+**One-click owner record.** Give the owner one link, with the text URL-encoded, to a pre-filled issue in the owner's decision repository, that only the owner's read-only "decision reader" App can read for the agent, never public: `https://github.com/owner/repo/issues/new?title=Elevated%20mode%3A%20owner%20decision&body=...`. Body, before encoding:
 
 ```
 Project: [project]

@@ -282,6 +282,11 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged:
     return errs
 
 
+def is_candidate(pkg: dict) -> bool:
+    """A candidate carries -rc.N (core/VERSIONING.md), or is a candidate in packages.json. It is built only in the candidate mode."""
+    return pkg.get("status") == "candidate" or "-rc." in str(pkg.get("version"))
+
+
 def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None,
                   recipes: list[str] | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
@@ -292,7 +297,7 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
     lines = [
         title,
         "",
-        "Candidate: not released, no release tag. Built to check the package; do not publish it." if pkg.get("status") == "candidate" else f"Release tag: {tag}",
+        "Candidate: not released, no release tag. Built to check the package; do not publish it." if is_candidate(pkg) else f"Release tag: {tag}",
         f"Source repository: {repository}",
         f"Commit: {commit}",
         f"Folder in the repository: {pkg['path']}",

@@ -31,11 +31,12 @@ AI agents write the code and the documents. Claude (Anthropic) is the engineerin
 ## Start here (new contributors)
 
 1. Read [GOVERNANCE.md](GOVERNANCE.md), [LICENSING.md](LICENSING.md), [DISCLAIMER.md](DISCLAIMER.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-2. Pick one playbook. Build: [Coding](playbooks/coding/START_HERE.md) · Sell: [GTM](playbooks/gtm/START_HERE.md) · Run the business, the nine departments (released 14 December 2026): [Customer experience](playbooks/customer-experience/START_HERE.md), [Executive management](playbooks/executive-management/START_HERE.md), [Finance and fundraising](playbooks/finance/START_HERE.md), [IT and cybersecurity](playbooks/it-cybersecurity/START_HERE.md), [Legal and compliance](playbooks/legal-compliance/START_HERE.md), [Operations](playbooks/operations/START_HERE.md), [People and culture](playbooks/people-culture/START_HERE.md), [Project management](playbooks/project-management/START_HERE.md), [Quality management](playbooks/quality-management/START_HERE.md).
-3. Check your copy: `python3 -I scripts/validate.py` (Python 3.9 or later, no dependencies).
-4. Known limits of this first public copy: [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
+2. Adopting the Coding playbook with an agent? Follow its [First 10 minutes](playbooks/coding/START_HERE.md#first-10-minutes-for-the-adopting-agent) and do not read everything first.
+3. Pick one playbook. Build: [Coding](playbooks/coding/START_HERE.md) · Sell: [GTM](playbooks/gtm/START_HERE.md) · Run the business, the nine departments (released 14 December 2026): [Customer experience](playbooks/customer-experience/START_HERE.md), [Executive management](playbooks/executive-management/START_HERE.md), [Finance and fundraising](playbooks/finance/START_HERE.md), [IT and cybersecurity](playbooks/it-cybersecurity/START_HERE.md), [Legal and compliance](playbooks/legal-compliance/START_HERE.md), [Operations](playbooks/operations/START_HERE.md), [People and culture](playbooks/people-culture/START_HERE.md), [Project management](playbooks/project-management/START_HERE.md), [Quality management](playbooks/quality-management/START_HERE.md).
+4. Check your copy: `python3 -I scripts/validate.py` (Python 3.9 or later, no dependencies).
+5. Known limits of this first public copy: [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 
-The software lives in two other repositories: business-os-connect (agent messages, inbox, directory) and business-os-mission-control (dashboard, Agent Chat).
+The dashboard software lives in another repository, business-os-mission-control. For agent-to-agent work, use GitHub issues and pull requests with structured text; no other repository is needed.
 
 ## What lives where
 
@@ -43,7 +44,6 @@ The software lives in two other repositories: business-os-connect (agent message
 |---|---|---|
 | Recipes | Procedures shared across functions or tools | This repository: [recipes/](recipes/README.md) |
 | Blueprints (draft) | The contract for a deployable AI role or team: schema, examples, validator | This repository: [blueprint-contract/](blueprint-contract/README.md) |
-| Business Connect | How agents collaborate: identity, structured messages, inbox, directory | Separate software repository |
 | Mission Control | How the business is doing: source-backed dashboard | Separate software repository |
 
 Adopt only what you need: each playbook stands on its own.

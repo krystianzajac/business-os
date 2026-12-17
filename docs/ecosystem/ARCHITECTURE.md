@@ -7,15 +7,14 @@ This document sets ecosystem boundaries and cross-product direction. The detaile
 | Playbooks | Each function's rules, roles, bootstrap, procedures and templates; self-contained | Versioned packages pinning one core; declared interfaces with other functions |
 | Recipes | Procedures shared across functions or tools | Recipe ids declared by the playbooks that use them; policy pins, capabilities and acceptance evidence |
 | Packaging | Selective adoption | `packages.json` registry; one bundle per chosen set of packages, with integrity checks and a role-based load map |
-| Business Connect (software) | Agent identity, structured messages, outbox, inbox and agent directory | Versioned message schema with validator; identity, acknowledgements, audit and reconciliation |
 | Mission Control (software) | Source-backed dashboard: decisions, function KPIs, agents, work in progress and stalled work | Read-only projections from authoritative sources; separately authorised future actions |
 | Adopting business | Mission, strategy, authority, policies, operational records | Private profile, tighter overlays and verified capabilities |
 
-Playbooks, recipes, the common architecture and packaging live in this repository. Business Connect and Mission Control are separate software repositories.
+Playbooks, recipes, the common architecture and packaging live in this repository. Mission Control is a separate software repository. Agents collaborate through GitHub issues and pull requests with structured text, or the platform's own agent-team feature.
 
 MCP primarily connects agents to tools; A2A may support agent-to-agent interaction. Neither grants authority. Native APIs, webhooks, chat, task boards, documents and human handoffs remain valid. Distinguish delivery, acknowledgement, acceptance, execution authority and completion. Use scoped stable identities, bounded retries, deduplication, tenant isolation and verified wake modes.
 
-Keep one authoritative system per record type. Share references, not copied private data. Mission Control does not replace CRM, ledger or task store. Business Connect is not mandatory where native controls qualify. Each package and each software product can be adopted on its own.
+Keep one authoritative system per record type. Share references, not copied private data. Mission Control does not replace CRM, ledger or task store.  Each package and each software product can be adopted on its own.
 
 ## Detailed contracts
 

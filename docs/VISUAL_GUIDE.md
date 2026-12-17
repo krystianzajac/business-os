@@ -17,7 +17,7 @@ flowchart TB
     C["Recipes<br/>Shared procedures"]
   end
   M["Mission Control<br/>How we manage"]
-  B["Business Connect<br/>Agent collaboration"]
+  B["GitHub issues and pull requests<br/>Agent collaboration"]
   S["Business systems<br/>CRM, ledger, boards"]
   H -->|Approved mandate| A
   A -->|Outcomes| H
@@ -31,8 +31,8 @@ flowchart TB
   A -.->|Native access| S
 ```
 
-Labels in full: the common architecture is the shared contract and its decisions. Humans set mission, vision, values, strategy and reserved decisions; the business is accountable agents and human specialists. Business Connect is how agents collaborate; the existing business systems are the CRM, ledger, task board, QMS and tools. Agents return outcomes and exceptions to humans, and send evidence and decisions to Mission Control, which manages by exception. Playbooks give agents operating rules and procedures. Agents and Business Connect exchange scoped capabilities and handoffs, and agents use qualified native access to business systems where allowed.
-Mission Control is not a new ledger or task board. Business Connect is optional where native controls meet the same requirements. Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
+Labels in full: the common architecture is the shared contract and its decisions. Humans set mission, vision, values, strategy and reserved decisions; the business is accountable agents and human specialists. Agents collaborate through GitHub issues and pull requests with structured text, or the platform's own agent-team feature; the existing business systems are the CRM, ledger, task board, QMS and tools. Agents return outcomes and exceptions to humans, and send evidence and decisions to Mission Control, which manages by exception. Playbooks give agents operating rules and procedures. Agents exchange scoped handoffs through those channels, and agents use qualified native access to business systems where allowed.
+Mission Control is not a new ledger or task board. Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
 
 ## 2. The autonomous business team
 

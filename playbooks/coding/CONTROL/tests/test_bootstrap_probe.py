@@ -148,6 +148,20 @@ class BootstrapProbeTests(unittest.TestCase):
         x["elevated_data_class"] = "low_sensitivity"
         self.assertIn("elevated_owner_decision", [r["control"] for r in MOD.evaluate(x, "production")["issues"]])
 
+    def test_elevated_github_issue_url_is_accepted_as_the_decision_reference(self):
+        x = self.make_record()
+        x["release_mode"] = "lead_held_keys_accepted"
+        x["elevated_decision_ref"] = "https://github.com/example/project/issues/12"
+        x["elevated_data_class"] = "low_sensitivity"
+        self.assertNotIn("elevated_owner_decision", [r["control"] for r in MOD.evaluate(x, "production")["issues"]])
+
+    def test_elevated_decision_reference_placeholder_is_refused(self):
+        x = self.make_record()
+        x["release_mode"] = "lead_held_keys_accepted"
+        x["elevated_decision_ref"] = "https://github.com/example/project/issues/TODO"
+        x["elevated_data_class"] = "low_sensitivity"
+        self.assertIn("elevated_owner_decision", [r["control"] for r in MOD.evaluate(x, "production")["issues"]])
+
     def test_elevated_unsupported_data_class_is_incomplete(self):
         x = self.make_record()
         x["release_mode"] = "lead_held_keys_accepted"

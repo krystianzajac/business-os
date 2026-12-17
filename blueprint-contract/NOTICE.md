@@ -1,6 +1,6 @@
 # Notice
 
-Blueprint contract v0.1.0-rc.2 draft, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Blueprint contract v0.1.0-rc.3 draft, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 Source: https://github.com/krystianzajac/business-os, folder `blueprint-contract`. Candidate: not released, no release tag. Name the commit you copied from.
 

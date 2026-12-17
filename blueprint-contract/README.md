@@ -1,4 +1,4 @@
-# Blueprints: the contract v0.1.0-rc.2 (API v0alpha1)
+# Blueprints: the contract v0.1.0-rc.3 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -26,6 +26,26 @@ One of each, composed in this order. No other inheritance.
 | 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `test`, `shadow`, `read-only` or `live` |
 
 The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention, AI model), any difference is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
+
+## The security floor
+
+A Blueprint may be stricter than these controls, never looser. `validate`, `render` and `manifest` refuse a looser one. The contract owns the floor: no Blueprint, overlay or binding has a field that changes it. It changes only in a pull request to this contract, never in one that adds or edits a Blueprint.
+
+| Control | The floor |
+|---|---|
+| Permissions | `default` is `deny`; a write needs `externalWrite` |
+| State | `journal` is `required`; `memory` is `approved-only` or `none`; no live state in the image |
+| Required tests | `policy-deny`, `cross-boundary-deny`, `credential-fallback-refused`, `revoked-grant`, `restore`, `duplicate-effect`, `injected-instruction` |
+| Run limits | `concurrency` at most 2 for each agent (role); `runMinutes` at most 60; `runsPerDay` stated. The floor adds no daily cap, and the schema's general ceiling of 10,000 still applies |
+| Protected findings | They live only at `<team>.protected-reviews`. A reviewer may write there; no agent reads it, and people do. No agent reads a whole team's memory (a scope with one part, such as `finance`), because that would include them |
+
+Where the run limits come from:
+
+- **`concurrency` is per agent (role).** A file with one role allows at most 2. A team file with N roles has one `limits` object and allows at most 2 x N in it, so a three-role team file allows 6. Three single-role files with 1 each pass, as does a three-role file with 3; a single-role file with 3, or a three-role file with 7, is refused. The floor does not cap the total across separate files.
+- **`runMinutes` at most 60** is a cut-off for stuck runs, set from field measurements in which normal runs finished well within a few minutes. Heavy real use is not measured yet, and the number will be revisited.
+- **`runsPerDay` must be stated.** The floor adds no daily cap of its own; the schema's general ceiling of 10,000 (`common.schema.json`) still applies to every Blueprint.
+
+The tool checks what a Blueprint declares. It does not check that a required test has been run or passed, or that the runtime enforces a limit. Each rule is decided from one Blueprint alone, so an agent that is validated or rendered without its team gets the same answer. The protection depends on the name: findings written to a scope with another name are not protected.
 
 ## What never goes in
 
@@ -186,6 +206,14 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
 
 ## Changes
+
+### 0.1.0-rc.3, not released
+
+- Adds the security floor: required tests, run limits and protected findings.
+- **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit, reads protected findings or a whole team's memory, or writes protected findings anywhere but `<team>.protected-reviews` is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
+- A release manifest records the floor it was checked against, under `validatedWith`.
+- `concurrency` is per agent (role): at most 2 in a single-role file, and 2 x the number of roles in a team file. `runMinutes` is set from field measurements. The floor adds no daily cap; the schema's 10,000 `runsPerDay` ceiling still applies.
+- **To go back,** use rc.2. A Blueprint that meets the floor is also valid there.
 
 ### 0.1.0-rc.2, not released
 

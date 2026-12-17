@@ -35,9 +35,9 @@ The steps below apply to any vendor and platform. If you use the IT playbook, re
 3. Least privilege: only the permissions and repositories the role needs. Administration, workflows and secrets stay off.
 4. No credential fallback: make the agent's `git` and `gh` use only the App.
    - Give the agent its own git configuration file and set `GIT_CONFIG_GLOBAL` to it, with `GIT_CONFIG_NOSYSTEM=1` and `GIT_TERMINAL_PROMPT=0`.
-   - Set a credential helper that mints a short-lived App token from the key, and set the commit name and email to the App's own.
+   - Set a credential helper that mints a short-lived App token from the key, and set the commit name and email to the App's own. Put the helper in the repository's own config (`git config --local`), never in the global `~/.gitconfig`: a global helper scoped to an organisation once broke the owner's other repositories on a shared computer.
    - Give `gh` its own config folder (`GH_CONFIG_DIR`) and the App token, so it never reads the owner's login.
-   - Attributed read-back: through the project's normal authentication route, create and then delete a harmless label (or draft), then read back who did it, for example `gh api repos/OWNER/REPO/issues/N/events --jq '.[].actor.login'` for a test issue, or the label event. The actor must be the App's bot account (its name ends in `[bot]`). If it is any other account, or cannot be read, the identity is not established: hold all authenticated work.
+   - Attributed read-back: use a designated test issue. Through the project's normal authentication route, create a harmless comment on it, read the comment back by the ID the create call returned, and require its `user.login` to equal the configured App bot login (the name ends in `[bot]`). Then delete the comment. If the login differs or cannot be read, the identity is not established: hold all authenticated work.
    - `git config user.email` is only commit metadata, not identity; do not use it as proof.
 5. Negative tests with non-secret canaries: out-of-scope access is refused, a revoked credential fails, an unconfigured session is not logged in, and a post is attributed to the agent. Never exercise real unrelated credentials.
 6. Directory entry with status UNKNOWN: record the agent, its role and its identity in the project's agent list, or skip this step if you keep none.

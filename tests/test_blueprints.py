@@ -796,34 +796,42 @@ class SecurityFloor(Examples):
                     self.weaken(lambda d: d["spec"]["limits"].__setitem__(key, top))
                     self.assertEqual(self.errors(), [])
 
-    def concurrency_errors(self, roles, concurrency):
-        d = self.doc(BP)
+    @property
+    def good(self):
+        return self.__dict__.setdefault("_good", self.doc(BP))
+
+    def team_file(self, roles, concurrency, name="finance-operations"):
+        """A copy of the example Blueprint with the given roles, obligations owned by the first role, and one limit changed."""
+        d = json.loads(json.dumps(self.good))
+        d["metadata"]["name"] = name
         d["spec"]["roles"] = roles
+        for o in d["spec"]["obligations"]:
+            o["ownerRole"] = roles[0]
         d["spec"]["limits"]["concurrency"] = concurrency
-        self.put(BP, d)
-        self.rebind()
-        return [e for e in self.errors() if e.startswith("floor:") and "concurrency" in e]
+        return d
+
+    def errors_for(self, *docs):
+        paths = []
+        for d in docs:
+            fn = f"{d['metadata']['name']}.blueprint.json"
+            self.put(fn, d)
+            paths.append(self.tmp / fn)
+        return blueprint.validate_files([self.tmp / BASE, *paths])[1]
 
     def test_concurrency_is_per_agent_so_a_team_file_scales_with_its_roles(self):
         self.assertEqual(blueprint.FLOOR_LIMITS["concurrency"], 2)
         three = ["lead", "analyst", "reviewer"]
-        # three single-role files, one run each
-        good = self.doc(BP)
-        paths = []
-        for n in ("one", "two", "three"):
-            d = json.loads(json.dumps(good))
-            d["metadata"]["name"] = f"finance-{n}"
-            d["spec"]["roles"] = [n]
-            d["spec"]["limits"]["concurrency"] = 1
-            self.put(f"finance-{n}.blueprint.json", d)
-            paths.append(self.tmp / f"finance-{n}.blueprint.json")
-        self.assertEqual([e for e in blueprint.validate_files([self.tmp / BASE, *paths])[1] if e.startswith("floor:")], [])
-        self.put(BP, good)
-        self.assertEqual(self.concurrency_errors(three, 3), [])
-        self.assertEqual(self.concurrency_errors(three, 6), [])
-        self.assertEqual(self.concurrency_errors(["lead"], 2), [])
-        self.assertTrue(self.concurrency_errors(["lead"], 3))
-        self.assertTrue(self.concurrency_errors(three, 7))
+        # passes: the complete error list is empty
+        singles = [self.team_file([n], 1, f"finance-{n}") for n in ("one", "two", "three")]
+        self.assertEqual(self.errors_for(*singles), [])
+        self.assertEqual(self.errors_for(self.team_file(three, 3)), [])
+        self.assertEqual(self.errors_for(self.team_file(three, 6)), [])
+        self.assertEqual(self.errors_for(self.team_file(["lead"], 2)), [])
+        # refused: only concurrency differs, and the one error is the limit
+        self.assertEqual(self.errors_for(self.team_file(["lead"], 3)),
+                         ["floor: Blueprint finance-operations: concurrency 3 is above the floor's 2 (2 for each of its 1 roles)"])
+        self.assertEqual(self.errors_for(self.team_file(three, 7)),
+                         ["floor: Blueprint finance-operations: concurrency 7 is above the floor's 6 (2 for each of its 3 roles)"])
 
     def test_reading_protected_findings_is_refused(self):
         good = self.doc(BP)
@@ -887,7 +895,11 @@ class SecurityFloor(Examples):
 
     def test_the_manifest_records_the_floor_it_was_checked_against(self):
         got = json.loads(blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp))
-        self.assertEqual(got["validatedWith"]["securityFloor"], blueprint.security_floor())
+        floor = got["validatedWith"]["securityFloor"]
+        self.assertEqual(floor, blueprint.security_floor())
+        self.assertEqual(floor["limits"]["concurrency"]["max"], 2)
+        self.assertEqual(floor["limits"]["concurrency"]["per"], "role")
+        self.assertEqual(floor["limits"]["runMinutes"], 60)
 
     def test_the_readme_states_the_floor_in_full(self):
         text = (ROOT / "blueprint-contract/README.md").read_text(encoding="utf-8").split("## The security floor", 1)[1].split("\n## ", 1)[0]

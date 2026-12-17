@@ -426,7 +426,8 @@ def load_set(files, validator=None):
 
 def security_floor() -> dict:
     """The floor as data, recorded in every release manifest."""
-    return {"tests": sorted(FLOOR_TESTS), "limits": dict(FLOOR_LIMITS), "neverRead": f"<team>.{PROTECTED}", "wholeTeamRead": False}
+    limits = {k: ({"max": v, "per": "role"} if k in PER_ROLE else v) for k, v in FLOOR_LIMITS.items()}
+    return {"tests": sorted(FLOOR_TESTS), "limits": limits, "neverRead": f"<team>.{PROTECTED}", "wholeTeamRead": False}
 
 
 def check_floor(bp) -> list:

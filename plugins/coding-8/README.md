@@ -1,6 +1,6 @@
-# Coding Playbook 8.0.0
+# Coding Playbook 8.0.1
 
-Made by `scripts/build_plugin.py` from `playbooks/coding` in https://github.com/krystianzajac/business-os, for the release tag `coding-v8.0.0`. Do not edit it here.
+Made by `scripts/build_plugin.py` from `playbooks/coding` in https://github.com/krystianzajac/business-os, for the release tag `coding-v8.0.1`. Do not edit it here.
 
 Licences: `playbook/LICENSING.md`. In a page of the playbook, a link to `../../recipes/` means `playbook/recipes/` here. Links to other files that are not in this folder open in the repository.
 
@@ -19,7 +19,7 @@ To update, replace the whole folder. Copying it grants no access and changes no 
 
 The first time a skill opens a page of the plugin, Claude Code asks you to allow reading the plugin's folder. Allow it, or the skill cannot read the playbook.
 
-To stay on this exact version, add `#coding-v8.0.0` to the marketplace name in Claude Code, or `--ref coding-v8.0.0` in Codex.
+To stay on this exact version, add `#coding-v8.0.1` to the marketplace name in Claude Code, or `--ref coding-v8.0.1` in Codex.
 
 ## What has been tested
 

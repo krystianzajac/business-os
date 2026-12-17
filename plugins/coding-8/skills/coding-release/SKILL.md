@@ -3,7 +3,7 @@ name: coding-release
 description: "Use before merging, deploying or publishing. Opens the pages on authority, release controls and release notes. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `MASTER_PLAYBOOK.md`, section "2. Authority: what can be done unattended"
 2. `MASTER_PLAYBOOK.md`, section "12. Release boundary and credentials"

@@ -46,7 +46,7 @@ Coding v6.10 does not reference the common contract, has no `COMMON/` folder and
 
 ## Coding v8.0.0
 
-Security candidate 8.0.1-rc.1 changes no contract-facing rule: it fixes the pre-tool guard script.
+Security release 8.0.1 (prepared for publication) changes no contract-facing rule: it fixes the pre-tool guard script.
 
 Released 16 December 2026. v8.0.0 changes no contract-facing rule: the findings C-1 to C-4 recorded for Coding v6.10 above still stand, and v8.0.0 is still not migrated to the common contract. It follows the common playbook templates, so its documents have the same structure as the department playbooks. It is stricter than v7.0.0: a new stop rule for cases about the business's own people, named people for "People and routes", the first-week setup of goals, loops and graphs, the shared devil's advocate definition, a `Model:` line in the body of every role file (no `model` key in the front matter) and one more folder in the role write guard; the full list is in [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Migration from v7.0.0: follow "If you are on 7.0.0" there, including the renames of `PLAYBOOK.md` and `TEMPLATES/`. Rollback: restore the v7.0.0 files and the old paths. Evidence level: SPECIFIED, except the playbook's own tests, which are TESTED LOCALLY and in CI.
 

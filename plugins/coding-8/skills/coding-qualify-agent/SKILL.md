@@ -3,7 +3,7 @@ name: coding-qualify-agent
 description: "Use to collect the evidence for a person's decision on whether an agent is ready for a role. Opens the recipe for qualifying an agent. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `recipes/qualify-agent-for-role/RECIPE.md`
 

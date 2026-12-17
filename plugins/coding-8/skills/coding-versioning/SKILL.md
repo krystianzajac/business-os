@@ -3,7 +3,7 @@ name: coding-versioning
 description: "Use to give a document, process, policy or template its version number and change log. Opens the recipe for versioning. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `recipes/versioning/RECIPE.md`
 

@@ -3,7 +3,7 @@ name: coding-plan
 description: "Use before building a feature, a fix or another code or configuration change. Opens the route for that kind of work and the pages on risk, specification and the task steps. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.0.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.0.1, in this order, and follow them:
 
 1. `ROUTES/NEW_SOFT.md`, for a new product or module
 2. `ROUTES/EXISTING_SOFT.md`, for a change to existing software

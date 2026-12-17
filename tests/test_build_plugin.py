@@ -263,6 +263,15 @@ class Builder(unittest.TestCase):
         self.skill("demo-plan").write_text("edited\n")
         self.differs("demo-plan/SKILL.md differs")
 
+    def test_the_latest_released_plugin_is_expected_from_the_tags(self):
+        self.publish()
+        self.version = "7.1.0-rc.1"                             # the candidate is skipped, so nothing else names plugins/demo-7
+        self.release()
+        self.assertEqual(self.run_it("--check").returncode, 0)
+        shutil.rmtree(self.repo / "plugins/demo-7")             # the folder and its catalogue entry go together
+        (self.repo / ".claude-plugin/marketplace.json").unlink()
+        self.differs("demo-7/README.md is missing")
+
     def test_the_tag_decides_and_not_the_flag(self):
         self.publish()
         self.put("recipes/hand-over/RECIPE.md", RECIPE % ("hand over", "hand-over", "draft-only", " New."))

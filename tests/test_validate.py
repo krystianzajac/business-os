@@ -633,7 +633,14 @@ class PackageControls(Fixture):
                             self.assertEqual(zf.read(f"{root_name}/{rel}"), (ROOT / rel).read_bytes(), rel)
                     self.assertEqual(f"{root_name}/{apache}" in zf.namelist(), software)
                     source = zf.read(f"{root_name}/SOURCE.txt").decode("utf-8")
-                    for needle in (f"Release tag: {tag}", f"Commit: {COMMIT}", "Source repository: https://github.com/", "Attribution", "CC BY-SA 4.0"):
+                    if "-rc." in tag:       # a prepared candidate is not released: no release tag, only the notice and the source commit
+                        self.assertIn("Candidate: not released, no release tag", source)
+                        self.assertNotIn("Release tag:", source)
+                        self.assertNotIn(tag, source)
+                    else:
+                        self.assertIn(f"Release tag: {tag}", source)
+                        self.assertNotIn("Candidate: not released", source)
+                    for needle in (f"Commit: {COMMIT}", "Source repository: https://github.com/", "Attribution", "CC BY-SA 4.0"):
                         self.assertIn(needle, source)
                     self.assertEqual("Apache" in source, software)
                 self.assertEqual((outdir / f"{zip_name}.sha256").read_text(), f"{first}  {zip_name}\n")

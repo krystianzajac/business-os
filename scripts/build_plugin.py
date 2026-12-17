@@ -189,6 +189,17 @@ def tagged(root, pkg):
     return pkg["version"] in have
 
 
+def latest_release(root, playbook):
+    """The plugin that the newest release tag of a playbook (ID-vX.Y.Z, no -rc) holds, or None when it holds none."""
+    tags = re.findall(r"(?m)^%s-v(\d+\.\d+\.\d+)$" % re.escape(playbook), git(root, "tag", "--list", playbook + "-v*").decode())
+    if not tags:
+        return None
+    latest = max(tags, key=number)
+    name = "%s-%s" % (playbook, latest.split(".")[0])
+    held = git(root, "ls-tree", "-r", "--name-only", "refs/tags/%s-v%s" % (playbook, latest), "--", "plugins/" + name)
+    return name if held.strip() else None           # a release from before plugins existed holds none, and none is expected
+
+
 def published(root, name):
     """A plugin as the last release tag of its major version holds it: its files, and its catalogue entry."""
     have = versions(root, name)
@@ -246,7 +257,8 @@ def check(root):
         want.update(files)
         entries.append(entry)
     current = {e["name"] for e in entries}
-    for name in sorted({p.name for p in (root / "plugins").iterdir() if p.is_dir()} | {e["name"] for e in listed(root)}):
+    expected = {latest_release(root, name) for name in load(root, "plugins/skills.json")} - {None}     # from the tags: a folder and its entry removed together are still expected
+    for name in sorted({p.name for p in (root / "plugins").iterdir() if p.is_dir()} | {e["name"] for e in listed(root)} | expected):
         if name not in current:
             files, entry = published(root, name)
             want.update(files)

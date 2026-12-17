@@ -6,6 +6,10 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 
 **First hour: get useful work started without misrepresenting release readiness.** Use this on **new projects**. For an existing healthy project, audit only gaps, preserve working infrastructure and begin its existing backlog. Do **not** force mobile setup on a web-only project or four slow scanners before the first safe code task. The secret guard and the CI secret scan are the exception: a key can leak with the first commit or post, so both are there on day one.
 
+## First check: whose identity is this agent using?
+
+Run `gh auth status` and `git config user.email`. If either shows the owner's personal GitHub account, stop using it for project work and set up the agent's own GitHub App identity ([recipe `onboard-agent-identity`](https://github.com/krystianzajac/business-os/blob/main/recipes/onboard-agent-identity/RECIPE.md)). The owner and the agent must be distinguishable: the rule is that agents never use the owner's personal tokens, and the owner's own approvals only mean something if the agent cannot give them.
+
 ## Owner questions, with safe defaults
 
 | # | Question | Safe default if unanswered |

@@ -23,4 +23,17 @@
 
 For an eligible project, also set `release_mode: lead_held_keys_accepted`, `elevated_decision_ref` and `elevated_data_class: low_sensitivity` in the **self-attested** project setup record. For an explicitly approved ordinary customer-data exception, instead use `elevated_data_class: named_production_customer_data` with the exact named class, scoped customer/exclusion and independent access/backup/restore evidence fields described in `OPERATIONS/ELEVATED_MODE.md`. The local linter will catch missing fields but cannot authenticate the decision. The protected owner decision remains authoritative.
 
+**One-click owner record.** Give the owner one link, with the text URL-encoded, to a pre-filled issue on the project repository: `https://github.com/owner/repo/issues/new?title=Elevated%20mode%3A%20owner%20decision&body=...`. Body, before encoding:
+
+```
+Project: [project]
+Decision: I accept elevated mode (lead_held_keys_accepted) for this project.
+Eligible data class: [low_sensitivity or named class]
+Effective from: [date]. Review or expiry: [date].
+Risks I accept: (1) a lead-held identity may reach production and could be misused after a compromise or prompt injection; (2) separate chats are not separate operating-system identities; (3) releases may not be inspected by a person; (4) billing data can lag and is not a spending cap; (5) the base-only risk check is weaker than separate protected credentials.
+Revoke by closing this issue or commenting REVOKE.
+```
+
+It counts only under the conditions in OPERATIONS/ELEVATED_MODE.md. Set `elevated_decision_ref` to the issue URL.
+
 No approval means no elevated mode. When any required evidence is missing, record `ELEVATED_NOT_ACTIVE`, continue permitted non-release work and create one precise owner decision card. The lead may not edit this request and thereby create its own authorisation.

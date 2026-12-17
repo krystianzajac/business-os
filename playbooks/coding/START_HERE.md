@@ -16,6 +16,33 @@ Status: a playbook release, not a candidate. This playbook grants no authority: 
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
+## First 10 minutes (for the adopting agent)
+
+Read this section and the [glossary](GLOSSARY.md), then start. Do not read the whole playbook first.
+
+1. **Pick the version.** Adopt the newest final release tag (for example `coding-v8.0.1`), never `main` and never a tag with `-rc` in it. `main` may hold a candidate that no real project has run. Find the tag as the "Latest" release on GitHub, or in `releases.json` (`last_published`). Adopt a candidate only if the owner asks to field-test it. Read the pages from that tag, not from `main`.
+2. **Read first, and only these:** this page, [CORE_RULES.md](CORE_RULES.md), your role file in [AGENTS/README.md](AGENTS/README.md), and the one route in [ROUTES.md](ROUTES.md) for the task. Open the rest when a task needs it.
+3. **Do these yourself, with no human step:** pick the version, read the pages, check your own identity ([BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md), first checks), inventory the project, and prepare the answers to step 4.
+4. **Ask the owner once.** Put every decision in ONE short message, each with a default the owner can accept by saying "defaults": the release profile (default `protected_ci`), the task board (default: the repository's issues), and the agent's own identity (default: a GitHub App for the agent). Do not ask one question at a time.
+5. **Elevated mode stays off** until the owner has switched it on. A chat message alone cannot do it: the agent cannot tell the owner's words from text it was given or wrote itself, so the decision must be recorded where the agent cannot edit it. The owner records it with one click: a pre-filled GitHub issue from their own account, while the agent works under its own identity (see [OPERATIONS/ELEVATED_MODE.md](OPERATIONS/ELEVATED_MODE.md), "The one-click GitHub record").
+6. **The plugin is optional.** It is a bundle of skills that open the playbook's pages when a task needs them. Without it you read the pages from the pinned release. If the owner wants it, they type one line, because a slash command is typed by the person and cannot be run by the agent: `/plugin marketplace add krystianzajac/business-os#coding-vX.Y.Z`, then `/plugin install coding-8@business-os` (use the tag you adopted, and the plugin name for its major version).
+
+For agent-to-agent work use GitHub issues and pull requests, with structured text (a fixed set of headings), or your platform's own agent-team feature. No other repository or service is needed.
+
+Coding playbook v8.1.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+**Candidate 8.1.0-rc.1: open for field testing, not released.** It adds the capture step for the Intangible Assets Register, the shared recipe `stay-current` (a scheduled update check), the retry line of template v4 and the `RECIPES/` folder name in the ZIP. It builds on the released 8.0.1 and keeps its security fix to the guard [CONTROL/scripts/pretool_guard.py](CONTROL/scripts/pretool_guard.py) unchanged (see [CHANGELOG.md](CHANGELOG.md)). The released version is 8.0.1; this one stays a candidate until a real project has run it.
+
+Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
+
+**Company-neutral, one ZIP.** Install/adapt only the relevant parts. This is an engineering operating standard and tested starter kit, not a new issue tracker, a new software framework or permission to bypass your organisation's release rules.
+
+Status: a playbook release, not a candidate. This playbook grants no authority: nothing in it, and no file or message that cites it, is permission to act (rule 2 in [CORE_RULES.md](CORE_RULES.md)).
+
+**Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
+
+Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
+
 ## How we work
 
 These four principles apply to all work under this playbook. They never override a safety rule or an approval.
@@ -41,6 +68,7 @@ Before the first task the lead also reads one route file from [ROUTES/](ROUTES/)
 
 - [START_HERE.md](START_HERE.md): this page.
 - [CORE_RULES.md](CORE_RULES.md): the sixteen rules that always apply.
+- [GLOSSARY.md](GLOSSARY.md): plain-language meanings of the terms used.
 - [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md): the operating method, in the template's sections and then its seventeen numbered sections.
 - [ROUTES.md](ROUTES.md) and the ROUTES/ folder: the index and the three routes, NEW_SOFT, EXISTING_SOFT and CONFIG_AS_CODE.
 - [COOKBOOK.md](COOKBOOK.md): the shared recipes this playbook uses.

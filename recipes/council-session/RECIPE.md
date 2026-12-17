@@ -9,7 +9,7 @@
 | Record | missing |
 | Status | draft-only |
 | Owner, approver | Executive Lead convenes or appoints the chair; the human decision owner approves convening and takes the decision, never the council |
-| Capabilities | `message.post` (Business Connect envelopes), `directory.read`, `workspace.write` for the session record. No provider API calls, no spend |
+| Capabilities | `message.post` (structured messages as GitHub issue or pull request comments), `directory.read`, `workspace.write` for the session record. No provider API calls, no spend |
 | Policy pins | Common architecture v0.2 (untrusted content, human reserved decisions); reviewer independence; next owner and due date, BNDP; agents never accept vendor terms; Executive management playbook (decision memo, Devil's Advocate) |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**

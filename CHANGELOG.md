@@ -2,13 +2,13 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Coding playbook v8.0.1 (security release; prepared, not yet published)
+## Coding playbook v8.0.1 (security release; released 17 December 2026)
 
 | Package | Version | Tag | Files |
 |---|---|---|---|
 | Coding playbook | 8.0.1 | `coding-v8.0.1` | 122 |
 
-A patch to the released 8.0.0, closing five ways that a refused command could hide behind a mention-only command (`grep`, `rg`, `git commit -m`) in the pre-tool guard. Reported in business-os#135. If you are on 8.0.0: update the guard. Known false positive: a multi-line call whose heredoc body contains punctuation, followed by a pipe in the same call, can be refused although harmless; send the file write and the command as separate calls. The refusal message does not name which rule fired; naming it is an open improvement, not made in this release. It is "release prepared" in `packages.json` and `releases.json` until the tag is published; `releases.json` will then record the release. No plugin is built for it. The 8.0.0 tag and ZIP stay as they are. The change log of the playbook has "What is risky in this upgrade", with the SHA-256 of the guard.
+A patch to the released 8.0.0, closing five ways that a refused command could hide behind a mention-only command (`grep`, `rg`, `git commit -m`) in the pre-tool guard. Reported in business-os#135. If you are on 8.0.0: update the guard. Known false positive: a multi-line call whose heredoc body contains punctuation, followed by a pipe in the same call, can be refused although harmless; send the file write and the command as separate calls. The refusal message does not name which rule fired; naming it is an open improvement, not made in this release. `releases.json` records the release URL and the ZIP checksum. No plugin is built for it. The 8.0.0 tag and ZIP stay as they are. The change log of the playbook has "What is risky in this upgrade", with the SHA-256 of the guard.
 
 ## Coding playbook v8.0.0 (released 16 December 2026)
 

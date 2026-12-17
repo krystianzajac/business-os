@@ -18,7 +18,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 - The assurance of every control beyond SPECIFIED or TESTED LOCALLY depends on each project's own installation.
 - This version has had no independent review (see [REVIEW.md](REVIEW.md)).
 - The guard is a best-effort tripwire. A multi-line call whose heredoc body contains punctuation, followed by a pipe in the same call, can be refused although harmless; send the file write and the command as separate calls. The refusal message does not name which rule fired; naming it is an open improvement, not made in this release.
-- The field run for 8.0.1 is small ([VALIDATION.md](VALIDATION.md)).
+- 8.0.1 has no independent review yet ([VALIDATION.md](VALIDATION.md)).
 
 ## What must be in place before live use
 

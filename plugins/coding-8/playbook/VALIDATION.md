@@ -59,7 +59,7 @@ NOT RUN: the rules in a real project. No live secret guard, CI secret scan, mach
 
 ## v8.0.1 - the guard in the field (17 December 2026)
 
-A short field run with the guard as a live PreToolUse hook in ordinary development work found one harmless false positive (documented below); no task failed. Plus a replay of a large set of ordinary agent commands. The refused command is a known false positive: send the file write and the command as separate calls. The refusal message does not name which rule fired; that is an open improvement. This is a small run by the engineer who made the fix, not an independent review.
+Known false positive: a multi-line call whose heredoc body contains punctuation, followed by a pipe in the same call, can be refused although harmless; send the file write and the command as separate calls. The refusal message does not name which rule fired; that is an open improvement. The guard's tests, including the replay of ordinary commands, are in `CONTROL/tests/test_pretool_guard.py`. No independent review of this version yet.
 
 ## v7.0.0 - secrets, reviews, shared hosts (prepared 13 December 2026)
 

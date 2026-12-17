@@ -80,7 +80,7 @@ TEST_ENDPOINT = "test://"  # reserved: the only kind of endpoint the test connec
 # The security floor (README.md, "The security floor"): owned by the contract, never by a Blueprint. The schema fixes
 # the other minimum controls: default deny, a required journal, approved-only memory and no live state in the image.
 FLOOR_TESTS = {"policy-deny", "cross-boundary-deny", "credential-fallback-refused", "revoked-grant", "restore", "duplicate-effect", "injected-instruction"}
-FLOOR_LIMITS = {"concurrency": 2, "runMinutes": 60, "runsPerDay": None}  # the highest value allowed; None: any, but it must be stated
+FLOOR_LIMITS = {"concurrency": 2, "runMinutes": 60, "runsPerDay": None}  # the highest value allowed in one Blueprint (one agent), so concurrency is per agent; runMinutes comes from one field team's measurement; None: any, but it must be stated
 PROTECTED = "protected-reviews"  # <team>.protected-reviews is written by a reviewer and read by people only
 
 

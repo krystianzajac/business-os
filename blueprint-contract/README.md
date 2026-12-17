@@ -36,10 +36,14 @@ A Blueprint may be stricter than these controls, never looser. `validate`, `rend
 | Permissions | `default` is `deny`; a write needs `externalWrite` |
 | State | `journal` is `required`; `memory` is `approved-only` or `none`; no live state in the image |
 | Required tests | `policy-deny`, `cross-boundary-deny`, `credential-fallback-refused`, `revoked-grant`, `restore`, `duplicate-effect`, `injected-instruction` |
-| Run limits | `concurrency` at most 2; `runMinutes` at most 60; `runsPerDay` stated, with no maximum beyond the schema's |
+| Run limits | `concurrency` at most 2, for each agent (each Blueprint file); `runMinutes` at most 60; `runsPerDay` stated, with no maximum beyond the schema's |
 | Protected findings | They live only at `<team>.protected-reviews`. A reviewer may write there; no agent reads it, and people do. No agent reads a whole team's memory (a scope with one part, such as `finance`), because that would include them |
 
-The two maximums are the highest that any example or draft Blueprint used when the floor was written. They are not measured needs. The floor sets none for `runsPerDay` because there is no field evidence for one yet.
+Where the run limits come from:
+
+- **`concurrency` is per agent, not per team.** Each Blueprint describes one agent, and the tool checks the limit in each Blueprint file alone. A team of three agents with one run each passes, and so does a team whose agents each allow two. The floor does not cap the total across a team.
+- **`runMinutes` at most 60** is one field team's measurement, used there as the cut-off for stuck runs. Three chat agents were watched for about 6.5 days on invented data. Normal runs had a median of 4 seconds, a 90th percentile of 27 seconds and a longest of 88 seconds; stuck runs lasted up to 14.6 hours. Heavy real use is not measured yet, and the number will be revisited.
+- **`runsPerDay` must be stated, with no maximum.** The busiest day that field team saw was 76 runs, and one number from one team is not a reason to cap others.
 
 The tool checks what a Blueprint declares. It does not check that a required test has been run or passed, or that the runtime enforces a limit. Each rule is decided from one Blueprint alone, so an agent that is validated or rendered without its team gets the same answer. The protection depends on the name: findings written to a scope with another name are not protected.
 
@@ -208,6 +212,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Adds the security floor: required tests, run limits and protected findings.
 - **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit, reads protected findings or a whole team's memory, or writes protected findings anywhere but `<team>.protected-reviews` is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
 - A release manifest records the floor it was checked against, under `validatedWith`.
+- The run limits rest on one field team's measurements (see the security floor), not on placeholders. `concurrency` is stated as per agent, which is what the tool already checked.
 - **To go back,** use rc.2. A Blueprint that meets the floor is also valid there.
 
 ### 0.1.0-rc.2, not released

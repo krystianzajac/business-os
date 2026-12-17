@@ -795,6 +795,23 @@ class SecurityFloor(Examples):
                     self.weaken(lambda d: d["spec"]["limits"].__setitem__(key, highest))
                     self.assertEqual(self.errors(), [])
 
+    def test_a_three_agent_team_with_one_run_each_passes(self):
+        """concurrency is per agent (per Blueprint file): three agents running once each is within the floor."""
+        good = self.doc(BP)
+        paths = []
+        for n in ("one", "two", "three"):
+            d = json.loads(json.dumps(good))
+            d["metadata"]["name"] = f"finance-{n}"
+            d["spec"]["limits"]["concurrency"] = 1
+            self.put(f"finance-{n}.blueprint.json", d)
+            paths.append(self.tmp / f"finance-{n}.blueprint.json")
+        self.assertEqual(blueprint.validate_files([self.tmp / BASE, *paths])[1], [])
+        self.assertEqual(blueprint.FLOOR_LIMITS["concurrency"], 2)
+        d = self.doc("finance-one.blueprint.json")
+        d["spec"]["limits"]["concurrency"] = 3
+        self.put("finance-one.blueprint.json", d)
+        self.assertTrue(any(e.startswith("floor:") and "concurrency" in e for e in blueprint.validate_files([self.tmp / BASE, *paths])[1]))
+
     def test_reading_protected_findings_is_refused(self):
         good = self.doc(BP)
         for scope in ("finance.protected-reviews", "finance.protected-reviews.open"):

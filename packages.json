@@ -46,7 +46,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "b64a3213b4f568d95ee5755230350ab1045bb6760dc5c9c87078a4283b673c6c"
+      "manifest_sha256": "6282dc3b83d0d8009a541ec8370605efd733db277c56f8395aef506b5f78ad81"
     },
     {
       "id": "gtm",
@@ -504,7 +504,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "59c1f2fc58f0d16c9796a8552a5e4960e7a2b2575bfdd7a1c3c93ee8d9093473",
+      "manifest_sha256": "b8ceb918b76692c1ab26f2e138ae9ae34520814f3341bf1c3e502ba2f785b951",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -729,7 +729,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "9655be089392d80e7a6ddb5b06a77556e98a57052bb96caa3ca7eece49886704",
+      "manifest_sha256": "b6e5168a8cb62c3a9fd4ae309515b7389156e9c57ed90058b4fe3005624393e1",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

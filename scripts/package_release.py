@@ -18,7 +18,7 @@ which this script re-checks inside the finished ZIP.
 Beside the package, at the top of the archive folder, the build adds the
 licence material and the source identification, none of them in the manifest:
 LICENSE (CC BY-SA 4.0), LICENSING.md, DISCLAIMER.md, LICENSES/Apache-2.0.txt when the package
-holds software, and SOURCE.txt (package, version, tag, public repository,
+holds software, and SOURCE.txt (package id and version on lines "Package:" and "Version:", in every build, candidate or release; the release tag, in a release build only; public repository,
 exact commit, which files are under which licence, and an attribution line).
 It also adds, under RECIPES/<id>/ (the repository's recipes/ folder, in capitals like the rest of the package), an unchanged copy of each shared recipe the package declares in packages.json,
 of every recipe those link to or name, and of the recipe contract. SOURCE.txt lists each with its version, its own
@@ -301,6 +301,9 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
     title = f"{pkg['name']} v{pkg['version']}"
     lines = [
         title,
+        "",
+        f"Package: {pkg['id']}",
+        f"Version: {pkg['version']}",
         "",
         "Candidate: not released, no release tag. Built to check the package; do not publish it." if is_candidate(pkg) else f"Release tag: {tag}",
         f"Source repository: {repository}",

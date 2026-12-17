@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 import package_release  # noqa: E402
+import test_stay_current as sc  # noqa: E402
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 SKIP = shutil.ignore_patterns(".git", "__pycache__", "dist", "node_modules")
@@ -80,6 +81,25 @@ class CandidateMode(unittest.TestCase):
                 text = self.source()
                 self.assertIn("Candidate: not released, no release tag.", text)
                 self.assertNotIn("Release tag:", text)
+
+    def test_every_archive_names_its_package_and_version_and_a_candidate_is_found_again_when_released(self):
+        """The discovery path end to end: build the candidate ZIP, read SOURCE.txt, and once 8.1.0 is published the recipe's helper proposes it."""
+        inventory = {p["id"]: p for p in json.loads((self.root / "releases.json").read_text(encoding="utf-8"))["packages"]}
+        for pid in self.candidates + ["design-kit"]:
+            with self.subTest(pid=pid):
+                shutil.rmtree(self.out, ignore_errors=True)
+                code, out = self.build(pid, *([] if pid == "design-kit" else ["--dry-run"]))
+                self.assertEqual(code, 0, out)
+                self.assertEqual(sc.source_identity(self.source()), (pid, inventory[pid]["version"]))
+        shutil.rmtree(self.out, ignore_errors=True)
+        self.assertEqual(self.build("coding", "--dry-run")[0], 0)
+        package, installed = sc.source_identity(self.source())
+        self.assertEqual((package, installed), ("coding", "8.1.0-rc.1"))
+        entry = json.loads(json.dumps(inventory[package]))
+        entry.update(version="8.1.0", published=True, status="released", asset={"name": "Coding-Playbook-v8.1.0.zip", "sha256": "3" * 64})
+        entry.pop("last_published")
+        self.assertEqual(sc.proposal(entry, installed), ("8.1.0", "Coding-Playbook-v8.1.0.zip", "3" * 64))
+        self.assertEqual(sc.proposal(entry, "8.0.0")[0], "8.1.0")      # an 8.0.0 install is still offered 8.1.0
 
     def test_a_final_version_is_still_a_release_build(self):
         """The release build, not the candidate mode, builds a published release: its archive names the tag and the output says so."""

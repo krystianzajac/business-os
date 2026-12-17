@@ -145,6 +145,22 @@ class Counts(Base):
         self.assertEqual(1, d["tests"]["expected_failures"], d["tests"])   # test_still_broken: neither a pass nor a failure
         self.assertIn("tail", d)                                          # a failed run keeps its tail
 
+    def test_a_pytest_summary_of_one_xfailed_or_one_xpassed_test_is_not_zero_tests(self):
+        for word, key in (("xfailed", "xfailed"), ("xpassed", "xpassed")):
+            with self.subTest(word=word):
+                text = f"=== 1 {word} in 0.01s ===\\n"
+                r, d = self.digest(self.py(f"import sys; sys.stdout.write('{text}'); sys.exit(0)"))
+                self.assertEqual("pytest", d["tests"]["framework"], d["tests"])
+                self.assertEqual(1, d["tests"]["total"], d["tests"])
+                self.assertEqual(1, d["tests"][key], d["tests"])
+                self.assertEqual(0, d["tests"]["passed"], "it is never a plain pass")
+                self.assertEqual(0, d["tests"]["failed"])
+
+    def test_a_pytest_summary_with_every_category_adds_up(self):
+        text = "=== 1 failed, 2 passed, 1 skipped, 1 xfailed, 1 xpassed in 0.5s ===\\n"
+        r, d = self.digest(self.py(f"import sys; sys.stdout.write('{text}'); sys.exit(1)"))
+        self.assertEqual({"framework": "pytest", "total": 6, "failed": 1, "skipped": 1, "passed": 2, "xfailed": 1, "xpassed": 1}, d["tests"])
+
     def test_pytest_style_summary(self):
         text = "FAILED tests/test_a.py::test_x - assert 1 == 2\\n=== 2 failed, 10 passed, 1 skipped in 0.12s ===\\n"
         r, d = self.digest(self.py(f"import sys; sys.stdout.write('{text}'); sys.exit(1)"))

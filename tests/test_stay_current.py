@@ -5,6 +5,7 @@ and fails on a copy with the text taken out. This proves wording is present, not
 Run: python3 -I -m unittest discover -s tests -p test_stay_current.py
 """
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -21,6 +22,8 @@ RULES = (
     ("Send no login, no key and no cookie", "the list may be read with a credential"),
     ("the entry itself when `published` is true, otherwise its `last_published` record", "the published record is not found beside a candidate"),
     ("Ignore every version that ends in `-rc.N`", "a candidate version may be proposed"),
+    ("`Package:` line of `SOURCE.txt`", "the package is identified by a release tag, which a candidate archive does not have"),
+    ("8.1.0` is newer than `8.1.0-rc.1`", "a candidate is not offered its own final version"),
     ("Check its SHA-256 against `asset.sha256`", "the download is not checked against the published hash"),
     ("delete the file, record \"hash mismatch\"", "a file with the wrong hash is kept"),
     ("read as text only `CHANGELOG.md`, the manifest (`MANIFEST.sha256` or `SHA256SUMS.txt`) and `SOURCE.txt`", "more than the change log, the manifest and SOURCE.txt is read, or not as text"),
@@ -105,13 +108,26 @@ def published_record(entry):
     return entry if entry.get("published") is True else entry.get("last_published")
 
 
+def version_key(v):
+    """Step 4 of the recipe: full semantic versions. The numbers first, and a candidate (-rc.N) is older than the same
+    numbers without it; 8.1.0-rc.2 is newer than 8.1.0-rc.1."""
+    core, _, rc = v.partition("-rc.")
+    return (tuple(int(x) for x in core.split(".")), (0, int(rc)) if rc else (1, 0))
+
+
 def proposal(entry, installed):
     """Steps 3 and 4 of the recipe: what a check on an installation at `installed` finds, as (version, asset name, sha256) or None."""
     rec = published_record(entry)
     if not rec or "-rc." in rec["version"] or not rec.get("asset", {}).get("sha256"):
         return None
-    as_numbers = lambda v: tuple(int(x) for x in v.split("-")[0].split("."))
-    return (rec["version"], rec["asset"]["name"], rec["asset"]["sha256"]) if as_numbers(rec["version"]) > as_numbers(installed) else None
+    return (rec["version"], rec["asset"]["name"], rec["asset"]["sha256"]) if version_key(rec["version"]) > version_key(installed) else None
+
+
+def source_identity(source_txt):
+    """Step 2 of the recipe: the package id and version, from the Package and Version lines of SOURCE.txt."""
+    pkg = re.search(r"(?m)^Package: ([a-z0-9-]+)$", source_txt)
+    ver = re.search(r"(?m)^Version: (\S+)$", source_txt)
+    return (pkg.group(1), ver.group(1)) if pkg and ver else None
 
 
 ALL = (recipe, pointers)
@@ -228,6 +244,19 @@ class OlderInstallation(unittest.TestCase):
                                    "asset": {"name": "Coding-Playbook-v8.0.1.zip", "sha256": "1" * 64}}
         self.assertEqual(proposal(entry, "8.0.0"), ("8.0.1", "Coding-Playbook-v8.0.1.zip", "1" * 64))
         self.assertEqual(entry["version"], "8.1.0-rc.1")
+
+    def test_a_candidate_install_is_offered_its_final_version_and_a_later_candidate_is_newer(self):
+        self.assertLess(version_key("8.1.0-rc.1"), version_key("8.1.0-rc.2"))
+        self.assertLess(version_key("8.1.0-rc.2"), version_key("8.1.0"))
+        self.assertLess(version_key("8.0.0"), version_key("8.1.0-rc.1"))
+        self.assertLess(version_key("1.9.0"), version_key("1.10.0"))
+        entry = json.loads(json.dumps(self.releases["coding"]))
+        entry.update(version="8.1.1-rc.1", published=False)
+        entry["last_published"] = {**entry["last_published"], "version": "8.1.0", "tag": "coding-v8.1.0",
+                                   "asset": {"name": "Coding-Playbook-v8.1.0.zip", "sha256": "2" * 64}}
+        self.assertEqual(proposal(entry, "8.1.0-rc.1")[0], "8.1.0")
+        self.assertEqual(proposal(entry, "8.0.0")[0], "8.1.0")
+        self.assertIsNone(proposal(entry, "8.1.0"))
 
     def test_the_published_only_filter_alone_would_lose_the_path(self):
         """The old filter (published entries only) found one package of twelve; the record keeps all twelve."""

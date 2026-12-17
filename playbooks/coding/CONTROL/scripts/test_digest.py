@@ -5,7 +5,9 @@
 
 The digest is one JSON object: the exact command, the exit code, the elapsed time, test counts when the output
 shows them (unittest, pytest, jest, go test; otherwise "unknown"), the names of failed tests, the last N lines of
-the log only when the run failed, and the path of the full log. Nothing is piped, so the code cannot be hidden.
+the log only when the run failed, and the path of the full log. Counts: a unittest unexpected success is a failure; a pytest
+xfailed or xpassed test is executed, so it is in the total and shown apart ("xfailed", "xpassed"), never as passed. Under pytest's
+strict mode an xpassed test is reported by pytest as failed and the exit code says so; otherwise it stays visible, not a failure. Nothing is piped, so the code cannot be hidden.
 
 Exit status: the command's own code; 128+n when a signal ended it; 127 not found, 126 not runnable; 124 when
 --timeout ended it; 2 for a usage error or when the log cannot be created (then nothing was run, and no digest
@@ -87,7 +89,17 @@ def parse_pytest(window):
     failed = p.get("failed", 0) + p.get("error", 0) + p.get("errors", 0)
     skipped = p.get("skipped", 0)
     passed = p.get("passed", 0)
-    return {"framework": "pytest", "total": passed + failed + skipped, "failed": failed, "skipped": skipped, "passed": passed}
+    # xfailed and xpassed were executed: they count in the total, and are shown apart, never as a plain pass. Under pytest's
+    # strict semantics (xfail_strict) an unexpected pass is reported by pytest itself as "failed" and exits 1; without it an
+    # xpassed test is not a failure and the exit code stays 0, so it is kept visible here as its own count.
+    xfailed, xpassed = p.get("xfailed", 0), p.get("xpassed", 0)
+    out = {"framework": "pytest", "total": passed + failed + skipped + xfailed + xpassed, "failed": failed, "skipped": skipped,
+           "passed": passed}
+    if xfailed:
+        out["xfailed"] = xfailed
+    if xpassed:
+        out["xpassed"] = xpassed
+    return out
 
 
 def parse_jest(window):

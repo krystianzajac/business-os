@@ -319,54 +319,60 @@ def risky_word(a):
     return (a.live or a.glob) and a.startswith(("-", "+", "$", "`"))
 
 
-def stops(program, args, unknown=False, appended=False):
+def stops(program, args, unknown=False, appended=False, known=True):
     """Whether program with these arguments is a refused command. `unknown`: the program word is an expansion that may also
     supply the subcommand, so a force or a --hard flag anywhere after it is enough. `appended`: xargs or parallel adds
-    arguments that are read from input, so a push, a reset or a recursive rm cannot be judged."""
+    arguments that are read from input, so a push, a reset or a recursive rm cannot be judged. `known`: the program word is spelled
+    out. If it is an expansion or a glob, only a literal refused subcommand or flag counts: an expansion among its arguments is just data."""
     if any(GIT_CONFIG.match(a) for a in args) and program == "git":
         return True
     if program == "rm":
         flags = args[:args.index("--")] if "--" in args else args
         risky = any(re.fullmatch(r"-[a-z]*[rf][a-z]*", a, re.I) or len(a) > 2 and ("--recursive".startswith(a) or "--force".startswith(a))
-                    or (a.bare and a.startswith(("$", "`"))) for a in flags)
+                    or (known and a.bare and a.startswith(("$", "`"))) for a in flags)
         if appended and any(re.fullmatch(r"-[a-zA-Z]*[rR][a-zA-Z]*", a) or len(a) > 2 and "--recursive".startswith(a) for a in flags):
             return True
-        return risky and any(a.startswith(("/", "~")) or (a.live and a.startswith(("$", "`"))) for a in args)
+        return risky and any(a.startswith(("/", "~")) or (known and a.live and a.startswith(("$", "`"))) for a in args)
     if program == "op":
-        return any(a in OP_SECRETS or a.live or a.glob for a in args)
+        return any(a in OP_SECRETS or known and (a.live or a.glob) for a in args)
     if program == "security":
-        return any(a in SECURITY_SECRETS or a.live or a.glob for a in args)
+        return any(a in SECURITY_SECRETS or known and (a.live or a.glob) for a in args)
     if unknown and any(a in ("--hard", "--har", "--ha", "--h") or FORCE.fullmatch(a) or a.startswith(("--force", "+")) for a in args):
         return True
     i = 0
     while i < len(args) and args[i].startswith("-"):
-        if args[i].live or args[i].glob:
+        if known and (args[i].live or args[i].glob):
             return True
         i += 2 if args[i] in VALUED[program] else 1
     sub, rest = "".join(args[i:i + 1]), args[i + 1:]
-    if i < len(args) and (args[i].live or args[i].glob):
+    if known and i < len(args) and (args[i].live or args[i].glob):
         return True                                 # the subcommand is not known
     if appended and sub in ("push", "reset"):
         return True
     if sub == "reset":
-        return any(a in ("--hard", "--har", "--ha", "--h") or a.live or a.glob for a in rest)
+        return any(a in ("--hard", "--har", "--ha", "--h") or known and (a.live or a.glob) for a in rest)
     if sub == "push":
         return any(a.startswith(("--force", "+")) or len(a) > 2 and a.startswith("--") and "--force".startswith(a)
-                   or FORCE.fullmatch(a) or risky_word(a) for a in rest)
+                   or FORCE.fullmatch(a) or known and risky_word(a) for a in rest)
     return False
 
 
 def refuses(words, aliases, depth=0):
-    """Whether a refused command stands anywhere in this one: after sudo, env, A=1, then, xargs, a function or an alias."""
-    count, appended = 0, False
+    """Whether a refused command stands anywhere in this one: after sudo, env, A=1, then, xargs, a function or an alias. A word that
+    only might be a program (an expansion, a glob, an alias) counts only in command position: first, after A=1 or a wrapper."""
+    count, appended, lead = 0, False, True
     for i, candidate in enumerate(words):
-        appended = appended or candidate.rsplit("/", 1)[-1] in ("xargs", "parallel")
-        for name in names_of(candidate, aliases):
-            count += 1
-            if count > LIMIT or stops(name, words[i + 1:], candidate.bare, appended):     # too many words that might be a program is itself refused
+        base = candidate.rsplit("/", 1)[-1]
+        appended = appended or base in ("xargs", "parallel")
+        literal = not (candidate.live or candidate.glob or candidate in aliases)
+        if literal or lead:
+            for name in names_of(candidate, aliases):
+                count += 1
+                if count > LIMIT or stops(name, words[i + 1:], candidate.bare, appended, literal):  # too many words that might be a program is itself refused
+                    return True
+            if depth < 4 and candidate in aliases and refuses(aliases[candidate] + words[i + 1:], aliases, depth + 1):
                 return True
-        if depth < 4 and candidate in aliases and refuses(aliases[candidate] + words[i + 1:], aliases, depth + 1):
-            return True
+        lead = lead and (candidate in LEADS or candidate.startswith("-") or bool(re.fullmatch(r"[A-Za-z_]\w*=.*|\d+", candidate)))
     return False
 
 
@@ -390,8 +396,17 @@ def dangerous_command(text, nested=0):
     """The patterns above, plus the same commands in other forms. Only a search or a commit message may name one."""
     variants = [text]
     if "$" in text:
-        variants += [IFS.sub(" ", text), EXPANSION.sub("", text)]      # ${IFS} for a space, and an expansion that is empty
+        variants += [IFS.sub(" ", text), EXPANSION.sub("", text), assigned(text)]   # ${IFS} for a space, an empty expansion, a variable set in the text
     return any(judged(v, nested) for v in dict.fromkeys(variants))
+
+
+ASSIGN = re.compile(r"(?:^|[;&|(\n]|\bexport\s|\blocal\s)\s*([A-Za-z_]\w*)=('[^']*'|\"[^\"$`\\\\]*\"|[^\s;&|$`'\"()<>\\\\]*)")
+
+
+def assigned(text):
+    """The text with each variable that the text itself sets to a plain value replaced by that value."""
+    values = {m.group(1): m.group(2).strip("'\"") for m in ASSIGN.finditer(text)}
+    return re.sub(r"\$\{(\w+)\}|\$(\w+)", lambda m: values.get(m.group(1) or m.group(2), m.group(0)), text) if values else text
 
 
 def judged(text, nested):

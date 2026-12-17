@@ -11,7 +11,8 @@ Shell commands are read as text, never run. The guard reads quotes, escapes, ANS
 breaks and comments the way bash does, and also with every quote ignored; it follows an expansion, a glob, a substitution, an
 alias or function defined in the same text, env/xargs/sh -c/eval and the text such a program runs. It refuses what it cannot read
 (an expansion that could supply a force flag, a subcommand or a path; a shell that takes its commands from a pipe or a process
-substitution; a control character). Still missed, among others: a script or another program that does the same (find -delete,
+substitution; a control character; incomplete text: an unclosed quote, $(, backtick, ${, <( or heredoc, or a trailing pipe or &&,
+which exits 2 with "incomplete shell text"). Still missed, among others: a script or another program that does the same (find -delete,
 python, a copied or linked git, a configured git alias set in another call); a command, flag or path held in a variable, an
 alias or a file made by an earlier call; text made at run time (printf or echo -e escapes, base64) unless it goes into a shell
 by a pipe, which is refused; relative paths for rm (`..`, `.`, `*`); remote branches deleted or mirrored (git push --delete,
@@ -231,6 +232,14 @@ def simple_commands(text, comments=False):
                     continue
                 put(d, quoted=True, live=d in "$`")
                 i += 1
+        elif c == "$" and nxt == "{":
+            stack.append(("{", None))
+            put("$", live=True, bare=True)
+            put("{")
+            i += 1
+        elif c == "}" and stack and stack[-1][0] == "{":
+            stack.pop()
+            put(c)
         elif c == "$" and nxt == "'":
             decoded, i = ansi_c(text, i + 2)
             state["started"] = True
@@ -261,6 +270,8 @@ def simple_commands(text, comments=False):
             put(c, live=c == "$", bare=c == "$")
         i += 1
     cut()
+    if stack:
+        raise ValueError("a substitution, a group or ${ does not close")
     return commands
 
 
@@ -427,6 +438,27 @@ def reads_stdin_script(words, text):
             and all(re.fullmatch(r"-[sexuvilo]*", a) for a in words[i + 1:]))
 
 
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([A-Za-z_]\w*))")
+
+
+def incomplete(text):
+    """Why the text is not a complete shell command (an open quote, substitution, group, ${, heredoc or a trailing pipe or &&), or None."""
+    try:
+        simple_commands(text, "#" in text)
+    except ValueError as exc:
+        return "unclosed quote" if "quote" in str(exc) else "unclosed substitution, group or ${"
+    lines = text.split("\n")
+    for match in HEREDOC.finditer(text):
+        end = match.group(1) or match.group(2) or match.group(3)
+        after = text[match.end():].split("\n")[1:]
+        if not any(line.strip("\t") == end or line == end for line in after):
+            return "heredoc with no terminator line"
+    last = lines[-1].rstrip() if lines[-1].strip() else next((l.rstrip() for l in reversed(lines) if l.strip()), "")
+    if "#" not in last and re.search(r"(?:\|\||&&|\||\|&|\\)$", last):
+        return "a trailing pipe, && or backslash"
+    return None
+
+
 def private_in_shell(cmd):
     """Credential locations named anywhere in a shell command, however its quotes, escapes, brace lists, globs or
     ANSI-C quotes spell them."""
@@ -530,6 +562,9 @@ def decide(event, connectors=None):
             return "refusing obvious credential access in shell command"
         if dangerous_command(cmd):
             return "refusing obvious destructive/privileged shell action"
+        why = incomplete(cmd)
+        if why:
+            return f"refusing incomplete shell text: {why}; send the complete command"
     return None
 
 

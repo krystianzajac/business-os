@@ -323,6 +323,40 @@ class BypassTests(unittest.TestCase):
         self.assertTrue(self.refused("$a " * 20000 + "push -f"))
 
 
+class IncompleteInputTests(unittest.TestCase):
+    """Text that is not a complete shell command is refused, with exit 2 and a reason; complete text passes. Hook level."""
+    INCOMPLETE = {
+        "unclosed quote": ("echo 'abc", 'echo "abc', "ls # ok\necho 'x", "echo \"a $(date)"),
+        "unclosed substitution, group or ${": ("echo $(date", "echo `date", "echo ${x", "cat <(ls", "echo $(echo $(date)", "(ls", "echo ${x:-$(date}"),
+        "heredoc with no terminator line": ("cat <<EOF\nbody", "cat <<'EOF'\nbody\nEOFX", "cat <<-E\n\tbody"),
+        "a trailing pipe, && or backslash": ("git status |", "git status &&", "git status ||", "ls |&", "git status && \n", "ls \\"),
+    }
+    COMPLETE = ("git status", "echo $(date)", "echo `date`", "ls # it's fine", "cat <<EOF\nx\nEOF", "cat <<-'E'\n\tx\n\tE", "echo $((1 << 2))",
+                "echo ${x:-a}", "ls &", "(ls)", "case a in a) ls;; esac", "ls \\\n -l", "git commit -m \"$(cat <<'EOF'\nhi\nEOF\n)\"", "echo 'a b' \"c d\"")
+
+    def test_each_incomplete_form_is_refused_with_its_reason(self):
+        for reason, samples in self.INCOMPLETE.items():
+            for sample in samples:
+                with self.subTest(command=sample):
+                    p = hook("Bash", {"command": sample})
+                    self.assertEqual(p.returncode, 2)
+                    self.assertIn("incomplete shell text: " + reason, p.stderr)
+                    self.assertIn("send the complete command", p.stderr)
+
+    def test_the_two_reviewed_cases(self):
+        for sample in ("echo 'unterminated", "echo $(date"):
+            p = hook("Bash", {"command": sample})
+            self.assertEqual((p.returncode, "incomplete shell text" in p.stderr), (2, True), sample)
+
+    def test_complete_text_and_an_event_without_a_command_behave_as_before(self):
+        for sample in self.COMPLETE:
+            with self.subTest(command=sample):
+                p = hook("Bash", {"command": sample})
+                self.assertEqual((p.returncode, p.stderr), (0, ""))
+        self.assertEqual(hook("Bash", {"command": "git status"}).returncode, 0)
+        self.assertEqual(hook("Bash", {}).returncode, 2)
+
+
 class ConnectorTests(unittest.TestCase):
     """A connector tool runs only when the project lists its full name."""
     READ, QUERY = "mcp__mail__search_messages", "mcp__plugin_data_db__run-query"

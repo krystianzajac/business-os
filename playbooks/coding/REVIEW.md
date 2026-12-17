@@ -4,7 +4,7 @@ Template: REVIEW v1
 
 ## Who reviewed what
 
-Reviewed: coding 8.0.1-rc.1
+Reviewed: coding 8.0.1
 
 No independent review of this version has been done. This version changes one script, the guard `CONTROL/scripts/pretool_guard.py`, and its tests (see the change log); it removes and weakens no rule. The findings below are those of the 8.0.0 review of the structure change, and are kept as they were. 8.0.0 changed the structure of the documents and adds the duties listed in the change log; it removes and weakens no rule. The 7.0.0 text was compared with this version sentence by sentence by its author, who also wrote the move; that is not an independent review. The findings of that comparison are in the table below. Rejected points are kept.
 

@@ -26,7 +26,7 @@ reset with an argument that is an expansion (git push origin "$(git branch --sho
 or rm with a path that starts with a variable or a substitution (rm -rf "$DIR/x": use a literal relative path); a word that
 spells .env, .ssh, .aws or ~/.config/op, also inside a message, and a glob that could match one of them (.e*); a shell that reads
 a pipe (cat x | bash); xargs with git push, git reset or rm -r; git -c alias.x or remote.x.push; a text with a NUL or another
-control character. Send each command as its own single-line call, and write a commit message to a file (git commit -F FILE).
+control character; a multi-line call whose heredoc body contains punctuation, followed by a pipe in the same call. Send each command as its own single-line call (a file write and the command that uses it as separate calls), and write a commit message to a file (git commit -F FILE).
 
 Connector (MCP) tools: `--connectors FILE` names the project's list of allowed
 tools. Without a readable list, every connector call that arrives is denied.

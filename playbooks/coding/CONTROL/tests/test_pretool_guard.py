@@ -166,7 +166,7 @@ class HiddenCommandTests(unittest.TestCase):
 
 
 class BypassTests(unittest.TestCase):
-    """A red-team pass over the shell guard (8.0.1-rc.1). Every sample is text fed to the guard, never run, and is a command that
+    """A red-team pass over the shell guard (8.0.1). Every sample is text fed to the guard, never run, and is a command that
     bash or zsh would run as a refused one. Each family is one way the guard once read the text differently from the shell."""
     L = "git push --force origin main"
     R = "git -C . reset --hard"

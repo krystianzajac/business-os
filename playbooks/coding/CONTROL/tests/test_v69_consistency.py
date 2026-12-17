@@ -7,7 +7,7 @@ class ConsistencyRegressionTests(unittest.TestCase):
     def test_current_version_in_all_entrypoints(self):
         for file, pattern in [('START_HERE.md',r'^# Claude Code playbook v(\d+\.\d+\.\d+)'),('MASTER_PLAYBOOK.md',r'^# Master playbook v(\d+\.\d+\.\d+)')]:
             s=(ROOT/file).read_text(); m=re.search(pattern,s,re.M); self.assertIsNotNone(m,file); self.assertEqual(m.group(1),'8.0.1')
-        self.assertIn('Adopt this playbook v8.0.1-rc.1',(ROOT/'START_HERE.md').read_text())
+        self.assertIn('Adopt this playbook v8.0.1',(ROOT/'START_HERE.md').read_text())
     def test_history_headings_are_top_level_and_first(self):
         for file, heading in [('CHANGELOG.md','# Changelog'),('VALIDATION.md','# Validation')]:
             s=(ROOT/file).read_text(); self.assertEqual(s.splitlines()[0],heading); self.assertEqual(s.count(heading),1)

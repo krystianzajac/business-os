@@ -15,11 +15,11 @@
       "allow": ["test-connector.read", "test-connector.write"],
       "externalWrite": true
     },
-    "limits": {"concurrency": 1, "runMinutes": 10},
+    "limits": {"concurrency": 1, "runMinutes": 10, "runsPerDay": 12},
     "budgetRef": "budget://checked-actions-test",
     "state": {"journal": "required", "memory": "approved-only", "liveStateInImage": false},
     "recovery": {"rpoMinutes": 15, "rtoMinutes": 120},
-    "tests": ["policy-deny", "restore", "duplicate-effect", "cross-boundary-deny", "revoked-grant"],
+    "tests": ["policy-deny", "restore", "duplicate-effect", "cross-boundary-deny", "revoked-grant", "credential-fallback-refused", "injected-instruction"],
     "memory": {
       "read": ["checked-actions.records"],
       "write": ["checked-actions.notes"],

@@ -3,7 +3,7 @@
   "kind": "InstanceBinding",
   "metadata": {"name": "example-ltd-checked-actions-test", "description": "INVENTED example. Test mode: writes reach the test connector and nothing else."},
   "spec": {
-    "blueprintRef": "checked-actions-test@sha256:9ba256d98f14eb179bd8723dea83c4df6bb109ad14e8b20e1482a13a40ffd5b2",
+    "blueprintRef": "checked-actions-test@sha256:b0b58c5a9660e3a11231d65a3b4218574bafb0a8dd9c88bec8c9dd5ba860c3da",
     "company": "example-ltd-test",
     "identityRef": "identity://example-ltd/checked-actions-test/instance-0001",
     "secretRefs": [],

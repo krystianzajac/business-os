@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM v3.0.0 require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM v3.0.0 declares fourteen (draft recipes, copied unchanged into its ZIP). Coding 8.0.1 is a security release: released on 17 December 2026; the released 8.0.0 stays as its tag and ZIP. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The nine department playbooks are in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares sixteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates open for field testing: status release prepared here and in releases.json, not published; their released versions 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -15,8 +15,8 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "8.0.1",
-      "status": "released",
+      "version": "8.1.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -28,7 +28,8 @@
         "independent-parallel-verification",
         "onboard-agent-identity",
         "qualify-agent-for-role",
-        "versioning"
+        "versioning",
+        "stay-current"
       ],
       "interfaces": [],
       "load": {
@@ -44,19 +45,21 @@
           "ux-reviewer": "AGENTS/ux-reviewer.md"
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
-      }
+      },
+      "manifest_sha256": "4ca67baf793bc7f61128d6eb71d9b3ad7fd9722d886de98692e5765df3d6b3b0"
     },
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "4.0.1",
-      "status": "released",
+      "version": "4.1.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "buyer-lens-check",
         "ask-for-public-reviews",
         "book-a-meeting",
         "choose-follow-up-route",
@@ -69,7 +72,9 @@
         "render-brand-graphics-from-html",
         "shared-enquiry-triage",
         "verify-contact-and-pipeline-history",
-        "versioning"
+        "versioning",
+        "stay-current",
+        "copywriting"
       ],
       "interfaces": [],
       "load": {
@@ -97,7 +102,8 @@
           "writer": "AGENTS/writer.md"
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
-      }
+      },
+      "manifest_sha256": "eeeb15caadfbd9df5a2630c25f11add3264e0558e263273dea6b26b568eb1cde"
     },
     {
       "id": "design-kit",
@@ -310,6 +316,42 @@
       ]
     },
     {
+      "id": "buyer-lens-check",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/buyer-lens-check",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "stay-current",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/stay-current",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "copywriting",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/copywriting",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "label-financial-figures",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -456,13 +498,13 @@
     {
       "id": "customer-experience",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "3c8a783cd8993c0aa3b28aff6e83cf6d8e056645a230251764f19bb8791ff727",
+      "manifest_sha256": "b8ceb918b76692c1ab26f2e138ae9ae34520814f3341bf1c3e502ba2f785b951",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -474,22 +516,24 @@
       "recipes": [
         "book-a-meeting",
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "public-review-monitoring-and-reply",
         "shared-enquiry-triage",
+        "stay-current",
         "versioning"
       ]
     },
     {
       "id": "executive-management",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "7209bfe9c5083a11361a9ea78d9724d5c8b1394c71338562b43ab50e6f9619e5",
+      "manifest_sha256": "80376073ac5e576d33517ebe09eaf1edba9ffd0672ff1319ad1c4f36a61f6216",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -502,29 +546,33 @@
         "ai-opportunity-review",
         "book-a-meeting",
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
+        "stay-current",
         "versioning"
       ]
     },
     {
       "id": "finance",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "d58e9aa4a9239295ec525eefdb457f78c503d4046c729690d131928e075749b4",
+      "manifest_sha256": "0d3c7b26b099e22684def40a7fda58aaf28ab3206e4e7471b055689ff45c4c26",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
         "brief-and-scope",
         "choose-follow-up-route",
+        "copywriting",
         "durable-memory-and-resume",
         "label-financial-figures",
         "register-recurring-responsibility",
+        "stay-current",
         "verify-contact-and-pipeline-history",
         "versioning"
       ],
@@ -539,20 +587,22 @@
     {
       "id": "it-cybersecurity",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "e07548dcadcb081e8e98a542d905aa2180baae8d250d7048e9dae59aff0557a4",
+      "manifest_sha256": "89c925748ebf16e1f71805c2249d280de5514587f1e3c1540fec1103155e3529",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "qualify-agent-for-role",
+        "stay-current",
         "versioning"
       ],
       "common_contract": {
@@ -566,17 +616,19 @@
     {
       "id": "legal-compliance",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "3dfa99f56adcf042b905806f0bef5aacfcb27ff1982b0b507a92caa0d2488780",
+      "manifest_sha256": "5228264af63edad6660fe1b87dd0aba54f12ffd6c570c83f6d11e33503317283",
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
+        "stay-current",
         "trade-secret-capture",
         "versioning"
       ],
@@ -591,13 +643,13 @@
     {
       "id": "operations",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "5694bd263bc3b746ff8b4682e2fc8969a0b8ef120571143c023bfee627360599",
+      "manifest_sha256": "2476e15ba079c9c767ef55a4035eb81d67d93b0122f2261206335d4b24831357",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -608,20 +660,22 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
+        "stay-current",
         "versioning"
       ]
     },
     {
       "id": "people-culture",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "1c82d65afca746f5d1df509895a60b8ae4883b9cf36674221b8584cf3e5dfc46",
+      "manifest_sha256": "96ee674be9c5adf09814c64cbdc945abed31d4b92d7eb6df6a8e85ce0e30eb63",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -632,22 +686,24 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "qualify-agent-for-role",
+        "stay-current",
         "versioning"
       ]
     },
     {
       "id": "project-management",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "af854360e13d2172722230473540d6c8adb5f65123f2c36fa8685f3e58b79dac",
+      "manifest_sha256": "d1495108d091fc399e009f4a9cad9baf23894e78e51d36ced10cbad00754ef6c",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -658,20 +714,22 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
+        "stay-current",
         "versioning"
       ]
     },
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.1.1",
-      "status": "released",
+      "version": "1.2.0-rc.1",
+      "status": "release prepared",
       "repo": "playbooks",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "99ca7fc0e8b68a5a58b121cca4d81b72f01eddea4bfd70e1e2686d31e59dd36d",
+      "manifest_sha256": "b6e5168a8cb62c3a9fd4ae309515b7389156e9c57ed90058b4fe3005624393e1",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -682,20 +740,22 @@
       },
       "recipes": [
         "brief-and-scope",
+        "copywriting",
         "durable-memory-and-resume",
+        "stay-current",
         "versioning"
       ]
     },
     {
       "id": "code-health",
       "type": "playbook",
-      "version": "0.1.0-rc.1",
+      "version": "0.1.0-rc.2",
       "status": "candidate",
       "repo": "playbooks",
       "path": "candidates/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "590ff0af2009708ae56d6c8834c1f1479fb6e83d07fe2343b3b5b1bb99c391dd",
+      "manifest_sha256": "e8e47e19e8620cd8eed526c2fd7085ebd7045bc3d4a52bcc075be8cf75e5d948",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

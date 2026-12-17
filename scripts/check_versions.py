@@ -5,7 +5,7 @@ Standard library only, read-only, no credentials. Rules:
   1. Every version in releases.json (the core and each package) and packages.json is MAJOR.MINOR.PATCH in
      ASCII digits with no leading zero, with -rc.N (N from 1) only for a candidate or draft.
   2. Status: candidate or draft carries -rc.N; "released" carries none; "release prepared" may carry one, for a
-     release candidate that is being field-tested (core/VERSIONING.md, "Candidates"). A package in
+     release candidate that is open for field testing (core/VERSIONING.md, "Candidates"). A package in
      releases.json has the same version in packages.json (6.11 equals 6.11.0), is "released" in both when
      published and "release prepared" in both when not. Each release is in both files: one that is missing
      from either fails. The core is the one exception: releases.json lists it under "core".
@@ -18,6 +18,10 @@ Standard library only, read-only, no credentials. Rules:
      package, any Markdown file whose first line names a version, and any JSON file whose
      top-level "version" is set, names the package's own (CHANGELOG.md, which keeps history, is exempt).
   5. A tag in releases.json is <id>-v<version>.
+  5a. An entry that is not published may keep a "last_published" record: the last published version of the package,
+     with its tag, release URL, release date and asset (name and SHA-256), so that an installation on it still
+     finds its upgrade path while the next version is a candidate (recipes/stay-current). The record is a final
+     version, older than the entry's own, with its own tag; a published entry holds none, because it is the record.
   6. No package ships a review or evidence record for a different version. A file whose name contains
      REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
      every package, if it names any version anywhere, it carries the line
@@ -104,6 +108,41 @@ def form_errors(where: str, pid: str, version: object, status: object, legacy: b
     return []
 
 
+def number(v: str) -> tuple:
+    return tuple(int(x) for x in full(v).split("-")[0].split("."))
+
+
+def last_published_errors(pid: str, entry: dict) -> list[str]:
+    """Rule 5a. Only a package that is not published may hold the record."""
+    rec = entry.get("last_published")
+    where = f"releases.json {pid}: last_published"
+    if rec is None:
+        return []
+    if entry.get("published") is True:
+        return [f"{where} on a published entry; the entry is the published record"]
+    if not isinstance(rec, dict):
+        return [f"{where} is not an object"]
+    version = rec.get("version")
+    if not isinstance(version, str) or not version.isascii() or not FULL.fullmatch(full(version)) or "-rc." in version:
+        return [f"{where} version {version!r} is not a final MAJOR.MINOR.PATCH"]
+    errs = []
+    if rec.get("tag") != f"{pid}-v{version}":
+        errs.append(f"{where} tag {rec.get('tag')!r} is not {pid}-v{version}")
+    asset = rec.get("asset")
+    if not isinstance(asset, dict) or not asset.get("name") or not re.fullmatch(r"[0-9a-f]{64}", str(asset.get("sha256"))):
+        errs.append(f"{where} needs an asset with a name and a 64-character SHA-256")
+    if not isinstance(rec.get("release_url"), str) or not rec["release_url"].startswith("https://"):
+        errs.append(f"{where} needs the https release address")
+    if not rec.get("release_date"):
+        errs.append(f"{where} needs its release date")
+    try:
+        if number(version) >= number(str(entry.get("version"))):
+            errs.append(f"{where} version {version} is not older than the entry's {entry.get('version')}")
+    except ValueError:
+        pass
+    return errs
+
+
 def package_file_errors(base: Path, shown: str, version: str) -> list[str]:
     errs = []
     want = named(version)
@@ -154,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
             errs.append(f"releases.json {pid}: status {p.get('status')!r} with published {p.get('published')!r}; expected {status!r}")
         errs += form_errors("releases.json", pid, version, status, (pid, version) in LEGACY and status == "released")
         released[pid] = {"version": version, "status": status}
+        errs += last_published_errors(pid, p)
         tag = p.get("tag")
         if tag is not None and tag != f"{pid}-v{version}":
             errs.append(f"releases.json {pid}: tag {tag!r} is not {pid}-v{version}")

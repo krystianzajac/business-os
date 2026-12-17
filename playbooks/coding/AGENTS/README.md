@@ -1,6 +1,6 @@
 # Agent role files
 
-Template: AGENTS/README v3
+Template: AGENTS/README v4
 
 ## Agents
 
@@ -37,7 +37,7 @@ Each adopter names a person for every row before the first live draft:
 
 The routes:
 
-1. The carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the deputy.
+1. The carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the next eligible recipient.
 2. The people come from the private profile. A draft never decides who gets it.
 
 **Not for cases about the business's own people.**
@@ -63,7 +63,7 @@ The least human cover is the project owner, with a deputy, and a person for ever
 
 **The confidential deposit (`protected-findings`).** In this playbook it is the folder `.playbook/reviews/protected-findings/` in the project. The devil's advocate, the T1 verifier and the T2 combined reviewer may write there, in addition to their own findings folder, through the role write guard ([CONTROL/REVIEWER_WRITE_FENCE.md](../CONTROL/REVIEWER_WRITE_FENCE.md)); the UX reviewer and the lead may not. Read access is given by the host to the independent person alone, and to no agent identity. The guard is a tripwire, not containment, and the playbook says so. Before the first live draft, test the handoff: a simulated `Write` from each of the three roles succeeds, and one from the UX reviewer, the lead, another reviewer's folder, a path with `..` and a symlinked folder is refused (acceptance scenario A16 in [VALIDATION.md](../VALIDATION.md)), and the independent person confirms that they can open the folder and that no agent can. If the deposit is unavailable (the folder is missing, redirected or not writable, or the guard is not installed), the agent saves nothing about the matter and gives only "Stopped." The urgent warning rule above still applies: the warning goes out by the normal urgent route with the minimum detail, and the independent person gets a copy of it unless the agent said only "Stopped." (A17).
 
-**A retry applies the same rule as the first send.** The line above, that a warning nobody confirms "goes to the deputy", is the template's, and in this playbook it never sends a warning back to a person who is, or may be, the person concerned: every send and every retry goes only to someone eligible under the table above, and a person who is, or may be, the person concerned is skipped for good. Each adopter states, with the names, the time within which an urgent warning must be acknowledged, in the private profile; until it is stated, no route is live. If nobody eligible has acknowledged a warning within that time, the agent says only "Stopped." and puts one blocked card on the existing board, with the danger or the deadline and the first step only. This end state is called `WARNING_UNACKNOWLEDGED`, and the card stays open until an eligible person has acknowledged the warning (A19).
+**A retry applies the same rule as the first send.** The line above, that a warning nobody confirms "goes to the next eligible recipient", is the template's, and in this playbook it never sends a warning back to a person who is, or may be, the person concerned: every send and every retry goes only to someone eligible under the table above, and a person who is, or may be, the person concerned is skipped for good. Each adopter states, with the names, the time within which an urgent warning must be acknowledged, in the private profile; until it is stated, no route is live. If nobody eligible has acknowledged a warning within that time, the agent says only "Stopped." and puts one blocked card on the existing board, with the danger or the deadline and the first step only. This end state is called `WARNING_UNACKNOWLEDGED`, and the card stays open until an eligible person has acknowledged the warning (A19).
 
 ## Small team and scaling up
 

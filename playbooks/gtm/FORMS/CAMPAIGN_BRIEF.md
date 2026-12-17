@@ -4,6 +4,8 @@
 
 A campaign brief defines one campaign before any money is spent or any message goes out: what it must achieve, for whom, with what offer and proof, through which channels, at what cost, with whose approval, and how success will be judged. It is the input to the GTM playbook's cross-channel campaign route (`ROUTES/campaign-launch.md`) and the record approvers sign. A good brief makes the campaign easy to say no to early, and easy to judge honestly afterwards.
 
+For anything another person will read, follow the [copywriting recipe](../../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## When to use (and when not)
 
 Use it for:

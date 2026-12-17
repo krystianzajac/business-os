@@ -1,8 +1,8 @@
-# Code health and maintenance playbook v0.1.0-rc.1
+# Code health and maintenance playbook v0.1.0-rc.2
 
 Template: START_HERE v2
 
-Code health and maintenance playbook v0.1.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Code health and maintenance playbook v0.1.0-rc.2, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 **Candidate: not released, not certified.** This playbook keeps a company's existing code estate healthy on a schedule: the list of repositories and their owners, scans with triage, a fix-it-yourself lane that never changes behaviour, a route-it lane to the project owners, shared base repositories, a trustworthy regression suite, a periodic review of the whole estate and a technical debt register. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been run, and nobody independent has reviewed it ([VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md)). It pins the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate, so compatibility is not asserted ([COMMON_PIN.md](COMMON_PIN.md)). See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 
@@ -40,17 +40,17 @@ The Coding playbook makes one change well, inside one project: plan, challenge, 
 
 ## Recipes in this playbook
 
-**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file.
+**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file.
 
-A recipe is a step-by-step procedure that several playbooks share. The download includes each recipe this playbook uses, exactly as published, in `recipes/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being named here approves none of them. This playbook adds no recipe of its own.
+A recipe is a step-by-step procedure that several playbooks share. The download includes each recipe this playbook uses, exactly as published, in `RECIPES/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being named here approves none of them. This playbook adds no recipe of its own.
 
 | Recipe | Use it when | Version and status | In the ZIP | Use it for |
 |---|---|---|---|---|
-| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft only: prepare and show |
-| [independent-parallel-verification](../../recipes/independent-parallel-verification/RECIPE.md) | Someone who did not write a fix reproduces it from exact commits | v0.2.0-rc.1, candidate | `recipes/independent-parallel-verification/RECIPE.md` | Draft only: prepare and show |
-| [merge-verified-candidate](../../recipes/merge-verified-candidate/RECIPE.md) | A verified fix-lane commit merges under branch protection, only with the owner's written mandate | v0.3.0-rc.1, candidate | `recipes/merge-verified-candidate/RECIPE.md` | Draft only: prepare and show |
-| [register-recurring-responsibility](../../recipes/register-recurring-responsibility/RECIPE.md) | A weekly or monthly duty needs one schedule, an owner and an honest automation status | v0.2.0-rc.1, candidate | `recipes/register-recurring-responsibility/RECIPE.md` | Draft only: prepare and show |
-| [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | The monthly health report and its measures are kept and reviewed | v0.1.0-rc.1, candidate | `recipes/kpi-dashboard-and-review/RECIPE.md` | Draft only: prepare and show |
-| [versioning](../../recipes/versioning/RECIPE.md) | You change a document the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` | Draft only: prepare and show |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `RECIPES/durable-memory-and-resume/RECIPE.md` | Draft only: prepare and show |
+| [independent-parallel-verification](../../recipes/independent-parallel-verification/RECIPE.md) | Someone who did not write a fix reproduces it from exact commits | v0.2.0-rc.1, candidate | `RECIPES/independent-parallel-verification/RECIPE.md` | Draft only: prepare and show |
+| [merge-verified-candidate](../../recipes/merge-verified-candidate/RECIPE.md) | A verified fix-lane commit merges under branch protection, only with the owner's written mandate | v0.3.0-rc.1, candidate | `RECIPES/merge-verified-candidate/RECIPE.md` | Draft only: prepare and show |
+| [register-recurring-responsibility](../../recipes/register-recurring-responsibility/RECIPE.md) | A weekly or monthly duty needs one schedule, an owner and an honest automation status | v0.2.0-rc.1, candidate | `RECIPES/register-recurring-responsibility/RECIPE.md` | Draft only: prepare and show |
+| [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | The monthly health report and its measures are kept and reviewed | v0.1.0-rc.1, candidate | `RECIPES/kpi-dashboard-and-review/RECIPE.md` | Draft only: prepare and show |
+| [versioning](../../recipes/versioning/RECIPE.md) | You change a document the business relies on more than once | v0.1.0-rc.1, candidate | `RECIPES/versioning/RECIPE.md` | Draft only: prepare and show |
 
-The ZIP also has the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows.
+The ZIP also has the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows.

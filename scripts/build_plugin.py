@@ -70,7 +70,7 @@ def site(root):
 
 
 def draft_only(files, page):
-    return page.startswith("recipes/") and re.search(r"(?m)^\| Status \| `?draft-only`? \|$", files[page][0].decode("utf-8")) is not None
+    return page.startswith("RECIPES/") and re.search(r"(?m)^\| Status \| `?draft-only`? \|$", files[page][0].decode("utf-8")) is not None
 
 
 def skill(s, title, files):
@@ -110,7 +110,7 @@ def plugin(root, pkg, about, reg):
     if not isinstance(tested, list) or not tested or not all(isinstance(line, str) and line.strip() for line in tested):
         raise Stop("plugins/skills.json: %s does not say what has been tested" % pkg["id"])
     opened = {r[0] for s in about["skills"] for r in s["read"]}
-    missing = sorted(r for r in reg.get("recipes", []) if "recipes/%s/RECIPE.md" % r not in opened)
+    missing = sorted(r for r in reg.get("recipes", []) if "RECIPES/%s/RECIPE.md" % r not in opened)
     if missing:
         raise Stop("no skill opens the recipe %s" % ", ".join(missing))
     if len({s["name"] for s in about["skills"]}) != len(about["skills"]):
@@ -127,7 +127,7 @@ def plugin(root, pkg, about, reg):
 
 Made by `scripts/build_plugin.py` from `%s` in %s, for the release tag `%s-v%s`. Do not edit it here.
 
-Licences: `playbook/LICENSING.md`. In a page of the playbook, a link to `../../recipes/` means `playbook/recipes/` here. Links to other files that are not in this folder open in the repository.
+Licences: `playbook/LICENSING.md`. In a page of the playbook, a link to `../../recipes/` means `playbook/RECIPES/` here. Links to other files that are not in this folder open in the repository.
 %s
 For an agent without plugins, copy this whole folder into your project and add this line to the file your agent reads first, usually `AGENTS.md`:
 
@@ -272,7 +272,7 @@ def check(root):
 
 
 def candidate(pkg):
-    """A release candidate (X.Y.Z-rc.N) is being field-tested. Installers of the plugin must not be offered it as an update."""
+    """A release candidate (X.Y.Z-rc.N) is open for field testing. Installers of the plugin must not be offered it as an update."""
     return "-rc." in pkg["version"]
 
 

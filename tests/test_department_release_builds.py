@@ -23,7 +23,8 @@ from test_department_packages import DEPARTMENTS, SKIP, run  # noqa: E402
 
 ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
-RELEASED = {p["id"] for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
+PINNED = {p["id"]: p for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
+RELEASED = set(PINNED)
 
 
 class EveryDepartmentBuilds(unittest.TestCase):
@@ -47,7 +48,8 @@ class EveryDepartmentBuilds(unittest.TestCase):
         for pid in ids:
             with self.subTest(pid=pid), mock.patch.dict(os.environ, ENV):
                 out = self.tmp / f"out-{pid}"
-                code, text = run(package_release.main, [pid, "--root", str(self.root), "--out", str(out), "--commit", self.commit])
+                code, text = run(package_release.main, [pid, "--root", str(self.root), "--out", str(out), "--commit", self.commit,
+                                                       *(["--dry-run"] if "-rc." in PINNED[pid]["version"] else [])])  # a candidate is built only in the candidate mode
                 self.assertEqual(code, 0, text)
                 zips = list(out.glob("*.zip"))
                 self.assertEqual(len(zips), 1, text)

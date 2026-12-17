@@ -37,6 +37,7 @@ Set up Executive management without inventing authority.
 - [ ] Decision register location agreed; open decisions and their deadlines listed
 - [ ] Current WIP counted at the agreed unit; over-limit items listed, not stopped
 - [ ] Owner minutes per week baseline started (a simple diary is enough)
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] First safe work chosen: usually the exception sweep in SHADOW and the first weekly owner note
 
 ## Before any route leaves SHADOW

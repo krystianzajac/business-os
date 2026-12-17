@@ -1,8 +1,8 @@
 # Notice
 
-Coding playbook v8.0.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v8.1.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `playbooks/coding`. Released, not certified.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/coding`. This is a candidate, open for field testing: not released, not certified.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 
@@ -11,5 +11,7 @@ Licences (`LICENSING.md` at the top of the repository explains the scope; the li
 - Third-party material keeps its own terms and notices.
 
 Attribution: please keep this notice, or credit the project in the way the applicable licence allows. Keeping NOTICE.md and the title credit is the project's preferred method. Name AI Business OS, the repository and the revision you copied, and the licence, and when you share an adaptation, say what you changed.
+
+Context ideas A, C and D contributed by Adam (GitHub: adam-the-hero), from his pull requests #114, #116 and #117. The `CLAUDE.md` form, `CONTROL/scripts/test_digest.py`, `CONTROL/scripts/ci_poll.py` and `CONTROL/scripts/output_trim_hook.py` are ported from them.
 
 These licences grant no permission to access a business system or to take a business action.

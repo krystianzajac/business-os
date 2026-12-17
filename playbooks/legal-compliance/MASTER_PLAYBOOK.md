@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -7,6 +7,8 @@ Template: MASTER_PLAYBOOK v1
 Contract intake, drafting, review, clause comparison and negotiation preparation; obligations, notices, renewals and terminations; third-party and vendor terms; licensing, IP and publication; corporate records, filings and board materials (company secretarial support); regulatory monitoring and the policy register; data protection coordination; incident reporting determinations; disputes, claims, insurance, legal holds and external counsel; employment-law coordination with People; due diligence. Jurisdiction is private configuration, verified at deployment by a qualified person.
 
 Optional modules: M1 due diligence (L12), M2 regulated-sector register (sector licences, permits, supervisory reporting), M3 multi-entity company secretarial. Non-goals: a law firm, a source of legal advice, a compliance certification, a court or regulator interface, a replacement CLM, document management or e-signature system, a standing legal department, privilege guarantees, or any jurisdiction-specific legal content in the universal package.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Activity types (who may do what)
 
@@ -64,6 +66,8 @@ The Executive sets approved outcomes and limits -> the Lead turns them into GOAL
 In this function the human legal owner approves the outcomes and limits. The Legal Lead turns them into GOALS and into LOOPS (the deadline sweep, the queue review and the others below). The pooled specialist plans the GRAPH of research, drafting and register work on the existing board. The shared Devil's Advocate challenges LC2 and LC3 items. The shared verifier checks the frozen document and hash, the citations and the register entries. An authorised signatory or the qualified owner acts; no agent does (CORE_RULES.md rule 2). The result is read back from the executed copy and the register, and reconciled with the functions named under Interfaces in [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md). The Lead measures with the scorecard below and the human legal owner adjusts the GOALS.
 
 What proves the result: discharge evidence or a recorded human decision for an obligation (L03), an executed copy whose text matches the approved hash (L02), or a filing receipt (L06, L09). A task marked done is not proof (XFI-03).
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a clause set, a review checklist or a way of tracking deadlines? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry. Before anything that might be patentable or a trade secret is shown outside the business, Legal assesses it first ([FORMS/INVENTION_AND_KNOW_HOW_RECORD.md](FORMS/INVENTION_AND_KNOW_HOW_RECORD.md)). Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

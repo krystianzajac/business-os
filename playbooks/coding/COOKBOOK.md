@@ -15,6 +15,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | All routes. Use it when: A new agent joins, or an agent uses a person's login. | Nothing added or limited here. Every recipe is a candidate and draft-only: prepare and show, and stop before any effect ([START_HERE.md](START_HERE.md)) |
 | [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | All routes. Use it when: An agent first takes a role, or its performance is in question. | Nothing added or limited here. Every recipe is a candidate and draft-only: prepare and show, and stop before any effect ([START_HERE.md](START_HERE.md)) |
 | [versioning](../../recipes/versioning/RECIPE.md) | All routes. Use it when: You change a document that the business relies on more than once. | Nothing added or limited here. Every recipe is a candidate and draft-only: prepare and show, and stop before any effect ([START_HERE.md](START_HERE.md)) |
+| [stay-current](../../recipes/stay-current/RECIPE.md) | All routes. Use it when: You set up the playbook, and want to hear when a newer version is published. | It adds no gate and grants no authority. It reads the public release list, proposes an upgrade and never installs one itself. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

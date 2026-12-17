@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -9,6 +9,8 @@ Organisation-wide digital infrastructure and security for any industry or size: 
 Complements Coding: Coding owns project-level delivery gates, code review and release; IT owns the organisation baseline those gates rely on (identities, repository protection settings, CI runner trust, secret custody). IT never duplicates a delivery gate.
 
 Optional modules: M1 host reboot (off), M2 phishing simulation and awareness, M3 security operations at scale, M4 data platform and specialist data engineering. Non-goals: a security certification, a compliance attestation, a SIEM product, a replacement identity provider, legal breach determination, physical security, product security engineering (Engineering owns it) or any claim of complete prevention.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Roles
 
@@ -49,6 +51,8 @@ Every route starts DISABLED/SHADOW. Who decides: I3 needs exact human authority,
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 In this function the human security owner sets approved outcomes and limits. The IT Lead turns them into GOALS and LOOPS, and specialists plan GRAPHS. The Devil's Advocate challenges access designs, isolation claims, containment plans and drift. The verifier checks the frozen intent against independent read-back. An authorised executor acts: the credential owner, the containment executor inside its allowlist, or a person. The result is read back from the provider audit log, the identity provider or an actual denial, and is reconciled with People, Legal, Finance, Quality, Operations and Customer experience through the interfaces in [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md). What proves a result is that independent read-back, never the preparer's word.
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a hardening recipe, a recovery runbook or a monitoring rule? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

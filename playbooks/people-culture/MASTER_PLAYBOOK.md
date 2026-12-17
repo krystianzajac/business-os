@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -9,6 +9,8 @@ Support mixed human and agent teams in any industry or size. People owns role cl
 HR operations (scheduling, records, checklists, reminders, evidence packs) are separate from employment decisions (hire, reject, dismiss, discipline, pay, performance outcome). Agents may run the first within mandate. Qualified humans make the second.
 
 Optional modules: R08 pay and benefits administration (where an HR or payroll provider exists), R07 employee relations casework (where the business has human staff), regulated workforce credentials (licences, certifications) as a private overlay. Not an employment law adviser, payroll system, background check provider, occupational health service, union negotiator or replacement HR system. A business with no human staff can omit R02, R06 to R08 for humans and still needs R03 for agents.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Roles
 
@@ -54,6 +56,8 @@ Limits the owner must choose are named fields in the owner's private profile ([C
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 The Executive sets workforce strategy, headcount, values and capacity limits. The People Lead turns them into GOALS and LOOPS, and keeps the one decision queue. The pooled People specialist, or the Lead in a small team, prepares the GRAPHS and the packs. The devil's advocate challenges material recommendations. The independent verifier, a different identity from the author, checks the frozen pack and result. A human decision-maker decides every reserved decision, and IT or another authorised executor acts on access. The result is read back from its source: IT's record of the access state, Finance's record of the payroll input, the recorded human decision. It is reconciled with IT, Finance, Legal, Executive and PM, and the Lead measures, learns and adjusts the GOALS. What proves the result is the read-back and the verification record, never a ticked checklist (XFI-03).
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as an onboarding sequence or a skills framework (an entry never holds personal data)? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

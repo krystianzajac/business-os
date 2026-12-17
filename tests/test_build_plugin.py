@@ -36,7 +36,7 @@ class Builder(unittest.TestCase):
         self.version = "7.0.0"
         self.git("init", "-q")
         self.skills = [{"name": "demo-start", "description": 'Use to start: "now".', "read": [["START_HERE.md"], ["PLAYBOOK.md", "for new work", "1. Plan"]]},
-                       {"name": "demo-plan", "description": "Use to plan.", "read": [["recipes/plan-work/RECIPE.md"]]}]
+                       {"name": "demo-plan", "description": "Use to plan.", "read": [["RECIPES/plan-work/RECIPE.md"]]}]
         self.release()
 
     def put(self, name, words, mode=0o644):
@@ -105,7 +105,7 @@ class Builder(unittest.TestCase):
         have = self.tree("plugins/demo-7/playbook")
         want = self.tree("playbooks/demo")
         for r in ("plan-work", "hand-over", "recipe-contract"):     # declared, named by it, and the contract
-            want.update({"recipes/%s/%s" % (r, n): d for n, d in self.tree("recipes/" + r).items()})
+            want.update({"RECIPES/%s/%s" % (r, n): d for n, d in self.tree("recipes/" + r).items()})
         want.update({n: (self.repo / n).read_bytes() for n in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt")})
         self.assertEqual(have, want)                            # so recipes/unused is not there, and neither is SOURCE.txt
         self.assertTrue(os.access(self.repo / "plugins/demo-7/playbook/tool.py", os.X_OK))
@@ -180,7 +180,7 @@ class Builder(unittest.TestCase):
     def test_an_unknown_recipe_page_or_section_stops_the_build(self):
         self.release(recipes=["gone"])
         self.refused("recipes/gone/RECIPE.md is missing")
-        for read in ([["GONE.md"]], [["PLAYBOOK.md", "", "9. Gone"]], [["recipes/unused/RECIPE.md"]]):
+        for read in ([["GONE.md"]], [["PLAYBOOK.md", "", "9. Gone"]], [["RECIPES/unused/RECIPE.md"]]):
             self.skills = [{"name": "demo-start", "description": "Use.", "read": read}]
             self.release(recipes=[])
             self.refused("is not in this playbook")
@@ -277,7 +277,7 @@ class Builder(unittest.TestCase):
         self.put("recipes/hand-over/RECIPE.md", RECIPE % ("hand over", "hand-over", "draft-only", " New."))
         self.refused("a change needs a new version")            # published is still false
         self.assertEqual(self.run_it("--check").returncode, 0)
-        self.put("plugins/demo-7/playbook/recipes/hand-over/RECIPE.md", "what a build would make\n")
+        self.put("plugins/demo-7/playbook/RECIPES/hand-over/RECIPE.md", "what a build would make\n")
         self.differs("hand-over/RECIPE.md differs")
 
     def test_a_major_version_never_goes_back(self):

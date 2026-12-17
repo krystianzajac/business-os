@@ -1,8 +1,8 @@
 # Notice
 
-GTM playbook v4.0.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v4.1.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `playbooks/gtm`. Release: tag gtm-v4.0.1; the exact commit is in SOURCE.txt in the release ZIP.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/gtm`. This is a candidate, open for field testing: not released, not certified.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 
@@ -11,5 +11,7 @@ Licences (`LICENSING.md` at the top of the repository explains the scope; the li
 - Third-party material keeps its own terms and notices.
 
 Attribution: please keep this notice, or credit the project in the way the applicable licence allows. Keeping NOTICE.md and the title credit is the project's preferred method. Name AI Business OS, the repository and the revision you copied, and the licence, and when you share an adaptation, say what you changed.
+
+Contributor credit: the buyer lens method (the `buyer-lens-check` recipe and the matching additions to the ideal customer profile, buyer personas and pricing forms) was contributed by JonGardeniaTech, an outside tester, who agreed to its inclusion under CC BY-SA 4.0.
 
 These licences grant no permission to access a business system or to take a business action.

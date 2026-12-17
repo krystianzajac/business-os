@@ -1,10 +1,12 @@
-# Master playbook v4.0.1
+# Master playbook v4.1.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
 ## Scope
 
 This playbook covers an autonomous commercial operation: research and strategy, acquisition and demand, conversion, distribution, retention and expansion, commercial operations, and the checks around them. It suits B2B, B2C, self-serve, services, e-commerce and mixed models, and no business-specific detail is embedded. Optional: any route the business does not use, and any business-model pack ([OPERATIONS/BUSINESS_MODELS.md](OPERATIONS/BUSINESS_MODELS.md)). It does not: set the business's strategy or authority (the owner does), give legal, tax or financial advice (a qualified person does), run the books or the treasury (Finance owns the exposure view), deliver the product or service (Operations and Quality validate fulfilment and holds), serve customers after the sale beyond retention and expansion (Customer experience), or run the agent infrastructure and credentials (IT or its designated equivalent). It is an operating design with synthetic reference checks, not deployed infrastructure.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Roles
 
@@ -138,7 +140,7 @@ Event-driven: respond to approved triggers (replies, customer events, budget/hea
 
 ## Definition of success and done
 
-A published asset is a completed production task, not necessarily a successful campaign. Delivery requires verification, links/evidence, accurate records, required approvals, follow-up owner and monitoring plan. A campaign closes after outcome window, reconciliation and learning; if incomplete, mark blocked or monitoring, never Done. Lead reports progress against the original target and explains deviations. See OPERATIONS/WORK_ENGINE.md, OPERATIONS/AUTHORITY.md and OPERATIONS/MEASUREMENT.md.
+A published asset is a completed production task, not necessarily a successful campaign. Delivery requires verification, links/evidence, accurate records, required approvals, follow-up owner and monitoring plan. A campaign closes after outcome window, reconciliation and learning; if incomplete, mark blocked or monitoring, never Done. Lead reports progress against the original target and explains deviations. **Capture:** before an asset or campaign is closed, ask: did we make a new marketing asset (a campaign, copy, a case study, a deck, an ideal customer profile or personas)? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection, and Finance reviews the cost-to-rebuild figures every quarter. The register is private: its contents never go in a public repository. See OPERATIONS/WORK_ENGINE.md, OPERATIONS/AUTHORITY.md and OPERATIONS/MEASUREMENT.md.
 
 ## Control-plane requirement
 

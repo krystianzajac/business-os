@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -9,6 +9,8 @@ Executive sets approved outcomes and constraints -> Ops Lead translates to GOALS
 Modules: universal demand/capacity, procurement, commitments, exception/continuity and acceptance, health and safety (O12), equipment and workplace (O13); optional manufacturing (O04 and O14), warehouse/serialised inventory, international trade, field installation, repairs/returns; digital/service delivery uses capacity units, milestone acceptance and licence/access constraints, not fictitious stock. Disable irrelevant routes. Product/Engineering owns specification, BOM revision, technical changes. At setup assign one accountable execution owner per work package (XFI-07): Ops owns purchasing, stock and logistics; where present, Manufacturing owns production work orders, process, yield and genealogy, and Project Delivery owns contracted installation, commissioning and handover, with O04/O08 reduced to Ops supply, fulfilment and coordination. Otherwise Ops runs O04/O08 only when explicitly assigned. Quality owns QMS and release independently. No separate functional team is mandatory; name an accountable equivalent for every applicable interface.
 
 Not done here, and owned elsewhere: specification, BOM revision and technical changes (Product and Engineering); the QMS, release, hold, NCR/CAPA and recall decisions (Quality); the ledger, payment and supplier bank details (Finance); legal and customs advice and signatures (Legal and the qualified local owner); customer contact, cases and remedies (CX), customer promises (the GTM or contracting owner); employment decisions (People); identity, platforms and cyber containment (IT and Security); ERP configuration (Engineering's guarded route); physical receipt, counting, installation, inspection, isolation, testing and site sign-off (competent authorised humans). Optional parts: manufacturing (O04 and O14), warehouse and serialised inventory, international trade, field installation and repairs or returns apply only where the business does that kind of work.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Roles
 
@@ -43,6 +45,8 @@ Every route starts in SHADOW (DISABLED/SHADOW, level L0); see [ROUTES.md](ROUTES
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 The Executive and the accountable Ops owner set approved outcomes and limits. The Ops Lead turns them into GOALS and into LOOPS that start on an exception, and holds the decision queue. The planning, procurement, inventory and fulfilment, and service and field specialists (the pooled specialist in a small team) plan the GRAPHS on the existing board. The devil's advocate challenges each material plan early. The verifier checks the frozen intent and the result against the criteria agreed at the start. The executor, or a named qualified human for physical work, acts only within valid authority. The result is read back from the authoritative record, and Finance, Quality and the relationship owner reconcile their part. The Ops Lead measures, learns and adjusts the GOALS. What proves a result: the read-back of the authoritative record (rule 10 in [CORE_RULES.md](CORE_RULES.md)) and, for physical work, evidence signed by a named human (rules 8 and 13). A booking, an acknowledgement or a task state alone proves nothing.
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a supplier check, a scheduling rule or a stock-count method? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

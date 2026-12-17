@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -9,6 +9,8 @@ Project = temporary coordinated change with accepted outcome, sponsor and closur
 Executive goals -> PM graph -> functional execution -> independent/domain evidence -> accountable acceptance -> PM closure -> benefits owner observes outcome. Finance, Quality, Legal, Engineering, IT and relationship owner retain protected controls.
 
 Optional parts: the modules at the end of [ROUTES.md](ROUTES.md) (software, hardware, installations, client implementation, campaigns, transformation) apply only where the business does that kind of work. Not done here, and owned elsewhere: Executive owns portfolio trade-offs, Finance exposure, Legal obligations, Quality holds, Engineering releases, and the relationship owner contact.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Roles
 
@@ -40,6 +42,8 @@ Limits the owner must choose (the WIP limit, tolerances, baseline policy and who
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 The Executive sets approved outcomes and limits. The PM Lead turns them into GOALS and into LOOPS that start on an exception, and holds the decision queue. The planner and controller, or the PM Lead in a small team, plans the GRAPH on the existing board. Functional owners estimate and execute. The devil's advocate challenges each novel or consequential plan before the owner relies on it. The verifier checks the frozen plan and the result against the criteria agreed at the start. A permitted executor or a person writes to the board. The result is read back from the board and the owning function's own record, and the PM Lead reconciles it with Finance, Quality, Legal, Engineering and the other owners it affects. The PM Lead then measures, learns and proposes changes to the GOALS. Proof of a result is the acceptance record of the domain owner for the exact revision, never a status colour or an acknowledgement.
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as an estimating method, a risk review or a way of planning? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

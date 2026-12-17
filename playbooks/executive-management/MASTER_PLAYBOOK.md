@@ -1,10 +1,12 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
 ## Scope
 
 Strategy, annual and quarterly objectives, OKRs, BAU scorecards, portfolio prioritisation and WIP, capacity and budget allocation proposals, management and board reporting, decision rights, escalation, corporate risk, meetings and commitments, retrospectives, organisational design and role assignment, missing processes and AI effectiveness. Non-goals: running departments, a second board or ledger, legal or company secretarial work (Legal), employment decisions (People and humans), runtime and identity (IT), bespoke dashboards.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Governance charter (adopt first, one page)
 A business can adopt this section before anything else. Record it in the private profile, authenticated by the human owner.
@@ -46,6 +48,8 @@ The Executive sets approved outcomes and limits -> the Lead turns them into GOAL
 The human executive owner sets the approved outcomes and limits (the charter, the strategic baseline, the WIP limit and the tolerances). The Executive Lead turns them into GOALS and LOOPS. The GRAPHS are the project management board: Executive reads it and writes only priority and Now/Next/Later status within mandate. The Devil's Advocate challenges E2 and E3 items, and the verifier checks the frozen board, investor and quarterly review figures against their sources. Because Executive's side effects are decisions written to authoritative records, the one who acts is the authenticated human owner (or the Lead inside its standing mandate), and the owning function carries out the effect through its own system. The result is read back from that owning system and reconciled with the functions it affects, and the Lead measures it against the scorecard and adjusts the GOALS.
 
 What proves a result: the verified pack revision, the decision record with its authenticated answer, and the read-back of the downstream effect (route E07, the decision record in CONTROL_AND_INTERFACES.md and the last step of every route in ROUTES.md).
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a way of weighing options, a planning rhythm or a decision-pack layout? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

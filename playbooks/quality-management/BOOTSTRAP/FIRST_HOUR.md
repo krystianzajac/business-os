@@ -38,6 +38,7 @@ Set up Quality without inventing authority, evidence or release status. Use this
 - [ ] Expired or missing calibration and competence noted for anyone or anything producing release evidence
 - [ ] Last reversible step per fulfilment route requested from Ops
 - [ ] One prioritised gap list on the existing board; credible harm first
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] First safe work chosen: usually the hold sweep, NCR triage and the document register gap check
 
 ## Before any route leaves SHADOW

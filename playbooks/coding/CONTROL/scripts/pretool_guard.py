@@ -11,8 +11,13 @@ Shell commands are read as text, never run. Still missed, among others: a
 script or another program that does the same (find -delete, python, an alias,
 also one set with git -c alias.x=...);
 a path, a flag or a command held in a variable; `..` and other relative paths;
-a command inside "$(...)" or encoded text; remote branches deleted or mirrored;
+encoded text (also `$'\\x67it'`); remote branches deleted or mirrored;
 and a new form of a command in text that cannot be parsed.
+
+Text with a pipe, a file or a substitution ($(...), backticks), an ANSI-C quote $'..', a backslash before a line break, a
+heredoc, or a comment mark over several lines is also judged with its quotes ignored: nothing in it is trusted as "only
+a search or a message". So the guard may refuse such text that merely names a refused command; send each command as its
+own single-line call, and write a commit message to a file (git commit -F FILE).
 
 Connector (MCP) tools: `--connectors FILE` names the project's list of allowed
 tools. Without a readable list, every connector call that arrives is denied.
@@ -45,6 +50,10 @@ VALUED = {
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
 RG_RUNS = ("--pre", "--hostname-bin")               # options of rg that run a program
 MAY_RUN_TEXT = re.compile(r"[|<>`]|\$\(")           # a pipe, a file or a substitution can turn quoted text into a command
+# Text that bash reads differently from the lexer below: an ANSI-C quote $'..', a backslash before a line break, a
+# heredoc (<<, not <<<), or a comment mark in text of several lines. Its quotes cannot be trusted, so nothing in it is dropped.
+LEXER_MAY_DIFFER = re.compile(r"\$'|\\[\r\n]|(?<!<)<<(?!<)|#[^\r\n]*[\r\n]|[\r\n][^\r\n]*#")
+SEPARATORS = re.compile(r"[;&|()<>`{}\r\n]")
 
 
 def simple_commands(text):
@@ -58,6 +67,17 @@ def simple_commands(text):
         else:
             found[-1].append(word)
     return [words for words in found if words]
+
+
+def loose_commands(text):
+    """Every simple command that the text could hold under any reading of its quotes: quote and backslash characters are
+    dropped (also with a backslash and line break read as a join), and the text is split at each separator and line break."""
+    found = []
+    for variant in (text, re.sub(r"\\\r?\n", "", text)):
+        for part in SEPARATORS.split(re.sub(r"[\\'\"$]", "", variant)):
+            if part.split():
+                found.append(part.split())
+    return found
 
 
 def stops(program, args):
@@ -85,7 +105,9 @@ def dangerous_command(text):
         commands = simple_commands(text)
     except ValueError:
         commands = []
-    if not MAY_RUN_TEXT.search(text):
+    if MAY_RUN_TEXT.search(text) or LEXER_MAY_DIFFER.search(text):
+        commands += loose_commands(text)    # judged as well as the lexed commands, and nothing is dropped
+    else:
         rest = [w for w in commands if w[0] != "grep" and w[:2] != ["git", "commit"]
                 and (w[0] != "rg" or any(a.startswith(RG_RUNS) for a in w))]
         if len(rest) < len(commands):

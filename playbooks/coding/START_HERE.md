@@ -1,8 +1,10 @@
-# Claude Code playbook v8.0.0 - start here
+# Claude Code playbook v8.0.1-rc.1 - start here
 
 Template: START_HERE v2
 
-Coding playbook v8.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v8.0.1-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+
+**Security candidate 8.0.1-rc.1: for urgent field testing, not released.** It closes bypasses in the guard [CONTROL/scripts/pretool_guard.py](CONTROL/scripts/pretool_guard.py), where a refused command could hide behind a mention-only command (business-os#135). The released version is 8.0.0; if you are on 8.0.0, update the guard (see [CHANGELOG.md](CHANGELOG.md)).
 
 Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
 
@@ -25,7 +27,7 @@ These four principles apply to all work under this playbook. They never override
 
 ## Adoption instruction
 
-> Adopt this playbook v8.0.0 for the project, beginning with [START_HERE.md](START_HERE.md) and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before starting safe work; finish the relevant release prerequisites before shipping.
+> Adopt this playbook v8.0.1-rc.1 for the project, beginning with [START_HERE.md](START_HERE.md) and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before starting safe work; finish the relevant release prerequisites before shipping.
 
 ## Reading order
 

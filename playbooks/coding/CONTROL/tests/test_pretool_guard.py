@@ -113,6 +113,57 @@ class ShellCommandTests(unittest.TestCase):
                 self.assertIn("destructive/privileged", self.decide(command) or "allowed")
 
 
+class HiddenCommandTests(unittest.TestCase):
+    """Business OS issue 135: text that bash reads differently from the guard's lexer.
+
+    Every sample is only fed to the guard as hook JSON on stdin; none is ever run. LINE is a command the guard refuses
+    on its own: a force-push to main, and an options-first reset (which the plain text pattern does not catch).
+    """
+    LINES = ("git push --force origin main", "git -C . reset --hard")
+    FORMS = {
+        "comment, quote, line break": (
+            "grep x #'\n{L}\n#'", 'grep x #"\n{L}\n#"', "grep x #'\r\n{L}\r\n#'", "grep x ; #'\n{L}\n#'",
+            "grep x # note \\\n{L}", "rg x f #'\n{L}\n#'", "git commit -m x #'\n{L}\n#'"),
+        "ANSI-C quote": (
+            "grep $'\\'' x f\n{L}\ngrep x f \\'", "grep $'\\'' x f; {L}; grep x f \\'",
+            "git commit -m $'it\\'s'\n{L}\ngit commit -m x \\'", "rg $'\\'' x\n{L}\nrg x \\'"),
+        "escaped backslash before a line break": (
+            "grep x f \\\\\n{L}", "git commit -m x\\\\\n{L}", "rg x f \\\\\n{L}", "grep x f \\\\\r\n{L}"),
+        "backslash and line break in double quotes": (
+            'grep "x\\\\\n" f; {L}; grep \'a"\' "b\'"', 'rg "x\\\\\n" f; {L}; rg \'a"\' "b\'"',
+            'git commit -m "x\\\\\n"; {L}; git commit -m \'a"\' "b\'"'),
+        "quote in a heredoc body": (
+            "cat <<EOF\nit's\nEOF\n{L}\necho \\'", "cat <<'EOF'\nit's\nEOF\n{L}\necho \\'",
+            "cat <<-EOF\n\tit's\n\tEOF\n{L}\necho \\'", "cat <<-'EOF'\n\tit's\n\tEOF\n{L}\necho \\'",
+            'cat <<EOF\nit"s\nEOF\n{L}\necho \\"', "grep x <<EOF\nit's\nEOF\n{L}\necho \\'"),
+        "known gap: options-first command inside a substitution in double quotes": (
+            'echo "$({L})"', 'echo "`{L}`"', 'grep x "$({L})"', "git commit -m \"$({L})\""),
+    }
+    PASS = (
+        'grep "git push --force" notes.md', "git commit -m \"explain force push\"", "rg 'git reset --hard' docs",
+        "git commit -m 'explain\n\nmore text, then a second paragraph'", "git commit -m 'a\ngit reset --hard'",
+        "grep x # it's a note", "grep -n 'a#b' f && ls", "cat <<<'a string'", "echo $((1 << 2))",
+    )
+
+    def refused(self, command):
+        p = hook("Bash", {"command": command})
+        self.assertIn("destructive/privileged", p.stderr, repr(command))
+        self.assertEqual(p.returncode, 2, repr(command))
+
+    def test_each_form_hides_nothing(self):
+        for name, templates in self.FORMS.items():
+            for template in templates:
+                for line in self.LINES:
+                    with self.subTest(form=name, command=template.format(L=line)):
+                        self.refused(template.format(L=line))
+
+    def test_ordinary_mention_only_uses_still_pass(self):
+        for command in self.PASS:
+            with self.subTest(command=command):
+                p = hook("Bash", {"command": command})
+                self.assertEqual((p.returncode, p.stderr), (0, ""), repr(command))
+
+
 class ConnectorTests(unittest.TestCase):
     """A connector tool runs only when the project lists its full name."""
     READ, QUERY = "mcp__mail__search_messages", "mcp__plugin_data_db__run-query"

@@ -4,7 +4,7 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Nothing in this table was run by an independent person or on a live system. The checks below ran offline, in the repository, on version 4.0.1. Each shows only what its description says.
+Nothing in this table was run by an independent person or on a live system. The checks below ran offline, in the repository, on version 4.1.0-rc.1. Each shows only what its description says.
 
 - `python3 scripts/validate.py` (repository): the manifest of the package, its SHA-256 hashes, its file count and the registry entry agree. Date of the run: recorded on the pull request.
 - `python3 scripts/check_playbook_templates.py --base origin/main`: this playbook has every template document, in its order, with the template text unchanged and no instruction line left; a rule number cited in any page exists. It shows the structure, not that the content is right.
@@ -20,7 +20,7 @@ The results of the runs for this version are on the pull request. They are not r
 - The 82 acceptance scenarios in the table below and in [VALIDATION/ACCEPTANCE_TESTS.md](VALIDATION/ACCEPTANCE_TESTS.md): NOT RUN with real agents or real systems.
 - Any live integration (a real CRM, an email service, an advertising account, a consent record): NOT RUN.
 - Any independent human review, and any check by a qualified expert of the legal, privacy or tax content: NOT RUN.
-- Any use of the methods on live work, and any field test of version 4.0.1: NOT RUN.
+- Any use of the methods on live work, and any field test of version 4.1.0-rc.1: NOT RUN.
 - Any measurement of token saving: NOT RUN.
 This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 

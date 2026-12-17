@@ -1,6 +1,6 @@
 # Agent role files
 
-Template: AGENTS/README v3
+Template: AGENTS/README v4
 
 ## About these files
 
@@ -32,7 +32,7 @@ Each adopter names a person for every row before the first live draft:
 
 The routes:
 
-1. The carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the deputy.
+1. The carrier passes on urgent warnings first and at once, then the review and the main draft. If nobody confirms a warning, it goes to the next eligible recipient.
 2. The people come from the private profile. A draft never decides who gets it.
 
 **Not for cases about the business's own people.**

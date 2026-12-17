@@ -131,10 +131,11 @@ function verifyPackage(){
  });
  const all=walk(root,'');
  // It also adds shared recipes, exactly those in RECIPES.sha256, which the manifest covers. In a release copy (SOURCE.txt
- // or a recipes folder present) every listed recipe must be here with its SHA-256, and no other recipe file may be.
+ // or a RECIPES folder present) every listed recipe must be here with its SHA-256, and no other recipe file may be.
  const pinned=fs.readFileSync(path.join(root,'RECIPES.sha256'),'utf8').trimEnd().split('\n').map(r=>{const m=/^([a-f0-9]{64}) {2}(recipes\/[A-Za-z0-9_.\/-]+)$/.exec(r);if(!m||m[2].split('/').includes('..'))throw Error('bad RECIPES.sha256 row');return [m[2],m[1]];});
- const release=all.includes('SOURCE.txt')||all.some(n=>n.startsWith('recipes/'));
- const recipes=new Map(release?pinned:[]);
+ const release=all.includes('SOURCE.txt')||all.some(n=>n.startsWith('RECIPES/'));
+ // RECIPES.sha256 names each recipe as in the repository (recipes/...); the ZIP holds the folder as RECIPES/.
+ const recipes=new Map(release?pinned.map(([n,s])=>['RECIPES/'+n.slice('recipes/'.length),s]):[]);
  for(const [name,sum] of recipes){
   if(!all.includes(name)||crypto.createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')!==sum)throw Error('recipe missing or changed '+name);
  }

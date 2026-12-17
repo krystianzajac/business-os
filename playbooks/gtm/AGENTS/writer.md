@@ -30,6 +30,8 @@ Write channel- and journey-appropriate copy grounded in brand, approved claims, 
 
 [START_HERE.md](../START_HERE.md) and [CORE_RULES.md](../CORE_RULES.md), then the private profile, the relevant task and route, decision history and lessons. When you take on work, check its scope and dependencies and take the task lease; keep the lease and state current while you hold it, and check them again on resuming before acting.
 
+For anything another person will read, follow the [copywriting recipe](../../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
+
 ## Outputs
 
 Versioned copy, claim IDs, alternatives, rationale and route checklist.

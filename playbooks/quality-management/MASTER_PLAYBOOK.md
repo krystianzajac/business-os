@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -7,6 +7,8 @@ Template: MASTER_PLAYBOOK v1
 Quality owns quality management system assurance, the controlled specifications and procedures, and dispositions. Engineering owns design verification and its protected release mechanisms, Ops owns execution and physical custody, and CX owns customer communication. Legal or a qualified adviser owns legal determinations and reporting, IT owns identity, runtime and the protected hold store, and Finance owns the exposure ledger. Quality links their evidence and does not repeat their tests or copy their records.
 
 Optional parts: the sector modules (R10) in [ROUTES.md](ROUTES.md) apply only where the business does that kind of work. Not done here: replacing ERP, MES, ticketing, source control, certification bodies, legal advice, laboratory systems, engineering gates or incident command.
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Architecture and ownership
 
@@ -59,6 +61,8 @@ Limits the owner must choose (exposure, number of actions and attempts, expiry, 
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 The Executive sets approved outcomes and limits. The Quality Lead turns them into GOALS and into LOOPS that start on an exception, and holds the decision queue. The QMS steward (the Lead in a small team) and the process owners plan the GRAPH. The standing Devil's Advocate challenges each novel or consequential plan before a qualified human relies on it. The independent verifier checks the frozen plan and the result against the original evidence. A controlled executor or a qualified person acts. The result is read back from the QMS and from each downstream gate, and the Lead reconciles it with Ops, Engineering, CX, Finance and the other functions it affects. The Lead then measures, learns and proposes changes to the GOALS. Proof of a result is the independently verified evidence and the qualified decision for the exact revision, never an acknowledgement or a status colour.
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as an inspection method, a sampling plan or a way of tracing a fault? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

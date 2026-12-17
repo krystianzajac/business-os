@@ -39,6 +39,7 @@ Set up project management without inventing capacity or authority. Use this when
 - [ ] Each function's backlog located, with its owner and grooming rhythm recorded (weekly by default, common §10); ideas captured, none started
 - [ ] Waiting counted by where the next step sits, including other functions
 - [ ] One exception queue presented to the owner (`../START_HERE.md`)
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] First safe work chosen: usually the daily sweep and the first weekly status in SHADOW
 
 ## Before any route leaves SHADOW

@@ -36,7 +36,7 @@ class Destinations(unittest.TestCase):
         pages = [r[0] for r in self.skill()["read"]]
         self.assertEqual(missing(set(pages)), [])
         self.assertEqual([p for p in pages if p.startswith("TEMPLATES/")], [])
-        self.assertIn("recipes/brief-and-scope/RECIPE.md", pages)
+        self.assertIn("RECIPES/brief-and-scope/RECIPE.md", pages)
 
     def test_the_built_plugin_has_the_three_records_and_the_skill_names_them(self):
         base = ROOT / "plugins/coding-8"

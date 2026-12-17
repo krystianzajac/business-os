@@ -1,4 +1,4 @@
-# Master playbook v1.1.1
+# Master playbook v1.2.0-rc.1
 
 Template: MASTER_PLAYBOOK v1
 
@@ -7,6 +7,8 @@ Template: MASTER_PLAYBOOK v1
 Human accountable owner sets customer outcomes, service policy, risk appetite, actual coverage, budget and route-specific mandate. Lead orchestrates queues, dependencies, capacity and outcome acceptance, not routine production. Specialists own work; DA challenges early; verifier checks frozen evidence; scoped executor commits; independent runtime/IT monitors stops, access and recovery. See [routes](ROUTES.md) and [records](RECORDS_AND_CONTROLS.md).
 
 Customer experience owns post-sale customer outcomes, not ticket volume. Optional: the model packs at the end of [ROUTES.md](ROUTES.md) (B2B, B2C, SaaS, IoT or physical, services) apply only to the kind of business that has them, and routes R3, R5, R10 and R11 apply only where the business does that work. Not done here, and owned elsewhere: reinventing the CRM, helpdesk, ERP, incident management, QMS or product analytics; replacing qualified emergency response; legal determinations; sales campaigns and the renewal or expansion offer (GTM); deploying software or firmware (Engineering); settlement and financial exposure (Finance); stock and dispatch (Ops); holds and controlled defect records (Quality).
+
+Writing for people. For anything another person will read, follow the [copywriting recipe](../../recipes/copywriting/RECIPE.md); your brand book wins where they differ.
 
 ## Roles
 
@@ -52,6 +54,8 @@ Every route starts in SHADOW: all modes are DISABLED/SHADOW for writes at instal
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 The accountable CX owner sets approved outcomes and limits. The Lead turns them into GOALS and into LOOPS that start on a due time or an event, and holds the one decision queue. Specialists plan the GRAPH on the existing board, one case owner for each case. The standing devil's advocate challenges each novel or consequential plan before the owner relies on it. The verifier checks the frozen plan and the result. A scoped executor, or a qualified human for reserved actions, acts. The result is read back from its source, and the Lead reconciles it with Finance, Ops, Engineering, Quality, Legal, IT and the other owners it affects. The Lead then measures, learns and adjusts the GOALS. Proof of a result is independently checked outcome evidence and an actual-state read-back, never a sent message or an accepted handoff (rule 12 in [CORE_RULES.md](CORE_RULES.md)).
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a way of winning back an unhappy customer, a triage rule or a reply recipe? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 

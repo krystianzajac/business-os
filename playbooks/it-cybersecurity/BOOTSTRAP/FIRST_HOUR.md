@@ -40,6 +40,7 @@ Use this when setting up IT and cybersecurity in a new business, or in an existi
 - [ ] Backup inventory: systems, deletion rights, last restore, or "not tested"
 - [ ] Out-of-band channel identified and a test alert planned
 - [ ] Risk list started: agents on human credentials, admin accounts without MFA, untested backups, unknown model provider terms, missing protection
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] Decision request sent to the security owner with only the blocking questions
 
 ## Before any route leaves SHADOW

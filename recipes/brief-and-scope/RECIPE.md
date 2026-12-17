@@ -54,7 +54,7 @@ Write one only when at least one is true:
 - **Someone else accepts:** the person who checks it is not the person who asked, and needs testable criteria.
 - **It went wrong before:** this kind of work has missed acceptance or been rebuilt.
 
-Size, cost or risk alone do not call for a spec: a risky one-line change needs a sharp done-when, not a spec. Otherwise the brief's done-when is the spec. For software in a project that runs the Coding playbook, the spec goes into its own `TEMPLATES/FEATURE_SPEC.md` (the coding bank maps the fields); this recipe adds no second format there.
+Size, cost or risk alone do not call for a spec: a risky one-line change needs a sharp done-when, not a spec. Otherwise the brief's done-when is the spec. For software in a project that runs the Coding playbook, the spec goes into its own `FORMS/FEATURE_SPEC.md` (the coding bank maps the fields); this recipe adds no second format there.
 
 ## Human touchpoints
 

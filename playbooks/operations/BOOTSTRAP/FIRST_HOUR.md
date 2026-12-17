@@ -39,6 +39,7 @@ Use this when installing the package, or when a business with operations already
 - [ ] Supplier list with approval status and single-source items flagged
 - [ ] Exceptions listed: overdue orders, unacknowledged POs, unmatched receipts or invoices, stale counts
 - [ ] One exception queue presented to the owner, most urgent first
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] First safe work chosen: usually the SHADOW ATP check on today's orders and the exception sweep
 
 ## Before any route leaves SHADOW

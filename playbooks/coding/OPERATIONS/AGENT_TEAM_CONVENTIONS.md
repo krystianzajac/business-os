@@ -8,7 +8,7 @@ These are small defaults for unattended development. Keep a single project-owned
 4. **Don't interrupt active work for idle chatter:** agents read asynchronous notifications at task boundaries or safe idle points; urgent stop/security findings use the established high-priority path.
 5. **Use the same reviewer during repair rounds:** preserve the independent task context and findings; retire it between tasks, and reuse exact-tree verification evidence rather than rerunning unchanged work.
 6. **One independent negative control:** for consequential tests prove the test would fail if the claimed safeguard were absent. A mutation that did not apply is not a test. Show the mutation in place before the run; undo it by hand edit and show it undone, never by a version-control reset.
-7. **Never hide exit codes:** use `set -o pipefail` or separate captured statuses; `test | tail` returning zero is not evidence of test PASS.
+7. **Never hide exit codes:** use `set -o pipefail` or separate captured statuses; `test | tail` returning zero is not evidence of test PASS. To keep a long test log out of the context without hiding the code, run the command through `CONTROL/scripts/test_digest.py`: it ends with the command's own exit code, writes the full log to a file and prints a short digest (`CONTROL/README.md`).
 8. **Rerun after material rebase/change:** a green test on a prior tree isn't a green test on this tree.
 9. **Check the finished background job:** stalled browser suites, finished tasks with unread notifications, dead test monitors and pending PR merges need a watchdog-triggered reconciliation.
 10. **Retry with evidence, not hope:** no more than two identical retries without changing diagnosis; run focused tests before re-running costly suites.

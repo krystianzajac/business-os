@@ -1,20 +1,20 @@
-# Project management playbook v1.1.1
+# Project management playbook v1.2.0-rc.1
 
 Template: START_HERE v2
 
-Project management playbook v1.1.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Project management playbook v1.2.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Version 1.1.1, release tag `project-management-v1.1.1`. Not certified.** This version is the text of the playbook. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. The text of 1.0.0 was reviewed while it was being prepared. Version 1.1.0, the restructured version, had its own checks: the template check, validate.py, the package's own reference checks and the repository's full test suite, and a comparison of the 1.0.0 text with version 1.1.0 (see [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md)). The 1.1.1 change, which moves the model line of each role file out of its front matter, has its own checks, listed separately in [VALIDATION.md](VALIDATION.md). No qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
+**Candidate 1.2.0-rc.1: open for field testing, not released. Not certified.** This version is the text of the playbook. It stays a candidate until a real business has run it. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed. The text of 1.0.0 was reviewed while it was being prepared. Version 1.1.0, the restructured version, had its own checks: the template check, validate.py, the package's own reference checks and the repository's full test suite, and a comparison of the 1.0.0 text with version 1.1.0 (see [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md)). The 1.2.0-rc.1 change, which moves the model line of each role file out of its front matter, has its own checks, listed separately in [VALIDATION.md](VALIDATION.md). No qualified expert has checked the content. It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate and is not in the download: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/v0.2-candidate/COMMON_ARCHITECTURE.md). Compatibility is not asserted. See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 
-**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `recipes/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main), on its main branch, which can be newer than this version.
+**Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main), on its main branch, which can be newer than this version.
 
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
-## Not met at 1.1.1
+## Not met at 1.2.0-rc.1
 
-This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.1.1 carries them over from 1.0.0 unchanged. The conditions are not met, except for a check marked as done in its row, and the limits still apply. The text of this version has these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
+This playbook set the conditions and limits below for its own release, adoption or live use. Version 1.2.0-rc.1 carries them over from 1.0.0 unchanged. The conditions are not met, except for a check marked as done in its row, and the limits still apply. The text of this version has these conditions not met. **Every condition must be met before live use.** Where one says "release" or "adoption", it now applies before live use.
 
 | Condition or limit, word for word | Where |
 |---|---|
@@ -50,7 +50,7 @@ Take the role of the PM Lead ([AGENTS/lead.md](AGENTS/lead.md)). Inspect first t
 
 Adopt in shadow mode. Read [CORE_RULES.md](CORE_RULES.md), [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and authenticated owner policy. Preserve existing boards and functional systems. Establish actual goals, commitments, capacity, dependencies and acceptance owners. Continue authorised reversible work, never infer spend, contract or release authority from assignments. Load [ROUTES.md](ROUTES.md) as needed. [DEPLOYMENT.md](DEPLOYMENT.md) governs enablement after approved compatible pins and independent controls. First hour inventory projects, overdue/unowned tasks, disputed baselines, critical blockers and actual sources; present one exception queue. Read [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md) once. [CONFIG.json](CONFIG.json) is disabled; [RECORDS.json](RECORDS.json) maps records. Review [VALIDATION.md](VALIDATION.md). Verify [MANIFEST.sha256](MANIFEST.sha256) using `sha256sum -c MANIFEST.sha256` or `shasum -a 256 -c MANIFEST.sha256`; run `node reference_checks.js` from package root ([reference_checks.js](reference_checks.js)).
 
-This checks the playbook's own files. To check the recipe files in the ZIP too, run `grep '  recipes/' SOURCE.txt | sed 's/^ *//' | shasum -a 256 -c -` (Linux: end with `sha256sum -c -`).
+This checks the playbook's own files. To check the recipe files in the ZIP too, run `grep '  RECIPES/' SOURCE.txt | sed 's/^ *//' | shasum -a 256 -c -` (Linux: end with `sha256sum -c -`).
 
 ## Reading order
 
@@ -74,15 +74,19 @@ Read the route and the form in hand, not the whole package. Always read in full,
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits. The download includes each recipe this playbook uses, exactly as published, in `recipes/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being in this release approves none of them.
+A recipe is a step-by-step procedure, usually for one department, that other playbooks can include where it fits. The download includes each recipe this playbook uses, exactly as published, in `RECIPES/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being in this release approves none of them.
 
 | Recipe | Use it when | Version and status | In the ZIP | Use it for |
 |---|---|---|---|---|
-| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` | Draft only: prepare and show |
-| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` | Draft only: prepare and show |
-| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` | Draft only: prepare and show |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `RECIPES/brief-and-scope/RECIPE.md` | Draft only: prepare and show |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `RECIPES/durable-memory-and-resume/RECIPE.md` | Draft only: prepare and show |
+| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `RECIPES/versioning/RECIPE.md` | Draft only: prepare and show |
+| [stay-current](../../recipes/stay-current/RECIPE.md) | You set up the playbook and want to hear when a newer version is published | v0.1.0-rc.1, candidate | `RECIPES/stay-current/RECIPE.md` | Draft only: prepare and show |
+| [copywriting](../../recipes/copywriting/RECIPE.md) | You write anything another person will read | v0.1.0-rc.1, candidate | `RECIPES/copywriting/RECIPE.md` | Draft only: prepare and show |
 
-The ZIP also has `register-recurring-responsibility` (named by a recipe above; draft only: prepare and show) and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. `register-recurring-responsibility` names a Scheduler candidate and a defaults catalogue that are not published; the states that its step 6 needs are in its `templates/OCCURRENCE_RECORD.md`.
+**Check for a newer version by hand:** open the [published release list](https://raw.githubusercontent.com/krystianzajac/business-os/main/releases.json), find this playbook's entry, take its published version (the entry's own `version` when `published` is true, otherwise `last_published.version`; an entry for a candidate keeps the last published version there), and compare it with the number in the first line of this file. If the list shows a newer one, read that version's change log, section "If you are on", before you change anything. The shared recipe `stay-current` does this check on a schedule and asks the owner before any upgrade. Nothing here installs a version by itself.
+
+The ZIP also has `register-recurring-responsibility` (named by a recipe above; draft only: prepare and show) and the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. `register-recurring-responsibility` names a Scheduler candidate and a defaults catalogue that are not published; the states that its step 6 needs are in its `templates/OCCURRENCE_RECORD.md`.
 
 **Durable memory and resume:** keep a short memory index and resume point with the shared recipe `durable-memory-and-resume` ([`recipes/durable-memory-and-resume/`](../../recipes/durable-memory-and-resume/RECIPE.md)). Memory is a hint, never authority.
 

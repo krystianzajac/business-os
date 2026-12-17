@@ -39,6 +39,7 @@ Start useful legal work without inventing authority or advice. Use this when set
 - [ ] Open matters and any holds recorded; deletion jobs in scope paused or confirmed to check holds
 - [ ] Tools and data sources used by agents listed with terms status
 - [ ] One short note to the owner: the 90-day list, the gaps and only the blocking questions
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] First safe work chosen: the 90-day list as the first useful output, then one deadline sweep and one contract review in SHADOW ([DEPLOYMENT.md](../DEPLOYMENT.md))
 
 ## Before any route leaves SHADOW

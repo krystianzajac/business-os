@@ -39,6 +39,7 @@ Start useful finance work without inventing authority. Use this when setting up 
 - [ ] Aged debtors and creditors pulled read-only
 - [ ] First draft 13-week cash flow (`FORMS/CASH_FLOW_13_WEEK.md`) marked PRELIMINARY
 - [ ] Risk list started: anything due soon with no owner, cash below any obvious floor, unreconciled bank accounts, single-person payment control
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] Decision request sent to the owner with only the blocking questions
 
 ## Before any route leaves SHADOW

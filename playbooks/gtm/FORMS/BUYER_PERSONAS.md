@@ -72,6 +72,14 @@ Field guidance:
 - **Information sources** are categories (trade forums, suppliers' counters, accountant, peer groups), not named individuals.
 - **What they need to say yes** is a checklist: proof, a trial result, a price, a reference, reassurance about data.
 
+**Voice of the main buyer.** Add this to the card of the buyer who signs or blocks the deal. It lets the [buyer lens check](../../../recipes/buyer-lens-check/RECIPE.md) react as that buyer, so it stays short and each line is marked evidence or assumption:
+
+- **How they react.** For example: sceptical, numbers first, short sentences, no praise to soften an answer.
+- **What they distrust.** For example: claims with no source, urgency that may not exist, a sales word where a number should be.
+- **What they ask first.** The one question nobody has asked yet, in their words. Mark it verbatim only if it is.
+
+A voice written from the cards is an assumption. A reaction in it is never a quote from a real person.
+
 ### 3. Decision path
 
 Sequence of who does what, from trigger to purchase to first value. Mark where deals most often stall and who is involved at that point.

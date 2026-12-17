@@ -41,6 +41,7 @@ Use this when setting up People and culture in a new business, or in an existing
 - [ ] Stale access check requested from IT for every leaver in the last 90 days
 - [ ] Single points of knowledge and authority noted for the first [skills and succession matrix](../FORMS/SKILLS_AND_SUCCESSION_MATRIX.md)
 - [ ] [Management overhead log](../FORMS/MANAGEMENT_OVERHEAD_LOG.md) started for every agent role
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] Decision request sent to the owner with only the blocking questions
 
 ## Before any route leaves SHADOW

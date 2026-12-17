@@ -59,7 +59,7 @@ NOT RUN: the rules in a real project. No live secret guard, CI secret scan, mach
 
 ## v8.0.1 - the guard in the field (17 December 2026)
 
-Field run on 17 December 2026: five ordinary development sessions with the guard as a live PreToolUse hook (85 commands judged): one harmless command refused (a heredoc writing a file whose text holds a parenthesised list, followed by a pipe in the same call); no task failed. Plus a replay of about 570 ordinary agent commands. The refused command is a known false positive: send the file write and the command as separate calls. The refusal message does not name which rule fired; that is an open improvement. This is a small run by the engineer who made the fix, not an independent review.
+A short field run with the guard as a live PreToolUse hook in ordinary development work found one harmless false positive (documented below); no task failed. Plus a replay of a large set of ordinary agent commands. The refused command is a known false positive: send the file write and the command as separate calls. The refusal message does not name which rule fired; that is an open improvement. This is a small run by the engineer who made the fix, not an independent review.
 
 ## v7.0.0 - secrets, reviews, shared hosts (prepared 13 December 2026)
 

@@ -763,6 +763,140 @@ class SecondReview(Examples):
                 blueprint.parse_json(bad, "x")
 
 
+class SecurityFloor(Examples):
+    """A Blueprint may tighten the contract's minimum controls, never loosen one. Each case weakens one control."""
+
+    def weaken(self, fn):
+        self.edit(BP, fn)
+        self.rebind()
+
+    def test_dropping_any_required_safety_test_is_refused(self):
+        self.assertEqual(self.errors(), [])
+        good = self.doc(BP)
+        self.assertGreaterEqual(len(blueprint.FLOOR_TESTS), 7)
+        for name in sorted(blueprint.FLOOR_TESTS):
+            with self.subTest(test=name):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["tests"].remove(name))
+                self.assertRejected("floor:", name)
+
+    def test_a_limit_above_the_floor_or_not_stated_is_refused(self):
+        good = self.doc(BP)
+        for key, highest in blueprint.FLOOR_LIMITS.items():
+            with self.subTest(limit=key):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["limits"].pop(key))
+                self.assertTrue(any(key in e for e in self.errors()), self.errors())
+                if highest is not None:
+                    top = highest * len(good["spec"]["roles"]) if key in blueprint.PER_ROLE else highest
+                    self.put(BP, good)
+                    self.weaken(lambda d: d["spec"]["limits"].__setitem__(key, top + 1))
+                    self.assertRejected("floor:", key)
+                    self.put(BP, good)
+                    self.weaken(lambda d: d["spec"]["limits"].__setitem__(key, top))
+                    self.assertEqual(self.errors(), [])
+
+    def concurrency_errors(self, roles, concurrency):
+        d = self.doc(BP)
+        d["spec"]["roles"] = roles
+        d["spec"]["limits"]["concurrency"] = concurrency
+        self.put(BP, d)
+        self.rebind()
+        return [e for e in self.errors() if e.startswith("floor:") and "concurrency" in e]
+
+    def test_concurrency_is_per_agent_so_a_team_file_scales_with_its_roles(self):
+        self.assertEqual(blueprint.FLOOR_LIMITS["concurrency"], 2)
+        three = ["lead", "analyst", "reviewer"]
+        # three single-role files, one run each
+        good = self.doc(BP)
+        paths = []
+        for n in ("one", "two", "three"):
+            d = json.loads(json.dumps(good))
+            d["metadata"]["name"] = f"finance-{n}"
+            d["spec"]["roles"] = [n]
+            d["spec"]["limits"]["concurrency"] = 1
+            self.put(f"finance-{n}.blueprint.json", d)
+            paths.append(self.tmp / f"finance-{n}.blueprint.json")
+        self.assertEqual([e for e in blueprint.validate_files([self.tmp / BASE, *paths])[1] if e.startswith("floor:")], [])
+        self.put(BP, good)
+        self.assertEqual(self.concurrency_errors(three, 3), [])
+        self.assertEqual(self.concurrency_errors(three, 6), [])
+        self.assertEqual(self.concurrency_errors(["lead"], 2), [])
+        self.assertTrue(self.concurrency_errors(["lead"], 3))
+        self.assertTrue(self.concurrency_errors(three, 7))
+
+    def test_reading_protected_findings_is_refused(self):
+        good = self.doc(BP)
+        for scope in ("finance.protected-reviews", "finance.protected-reviews.open"):
+            with self.subTest(scope=scope):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["memory"]["read"].append(scope))
+                self.assertRejected("floor:", scope)
+
+    def test_a_whole_team_read_is_refused_for_one_agent_checked_alone(self):
+        """No reviewer is in the set: validate, render and manifest must refuse it without knowing who writes findings."""
+        self.weaken(lambda d: d["spec"]["memory"]["read"].append("finance"))
+        self.assertRejected("floor: Blueprint finance-operations", "'finance'")
+        for fn in (lambda: blueprint.render(self.files()), lambda: blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp)):
+            with self.assertRaises(ValueError) as cm:
+                fn()
+            self.assertIn("floor:", str(cm.exception))
+
+    def test_protected_findings_have_one_place_so_no_wider_named_scope_can_reach_them(self):
+        good = self.doc(BP)
+        for scope in ("protected-reviews", "finance.audit.protected-reviews", "finance.protected-reviews.open", "protected-reviews.finance"):
+            with self.subTest(scope=scope):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["memory"]["write"].append(scope))
+                self.assertRejected("floor:", scope)
+
+    def test_writing_protected_findings_is_allowed(self):
+        self.weaken(lambda d: d["spec"]["memory"]["write"].append("finance.protected-reviews"))
+        self.assertEqual(self.errors(), [])
+
+    def test_the_controls_fixed_by_the_schema_cannot_be_weakened(self):
+        good = self.doc(BP)
+        for path, value in ((("permissions", "default"), "allow"), (("state", "journal"), "optional"), (("state", "memory"), "everything"),
+                            (("state", "liveStateInImage"), True), (("floor",), "none"), (("securityFloor",), {"tests": []})):
+            with self.subTest(path=path):
+                self.put(BP, good)
+
+                def change(d):
+                    node = d["spec"]
+                    for k in path[:-1]:
+                        node = node[k]
+                    node[path[-1]] = value
+                self.weaken(change)
+                self.assertRejected("schema:", path[-1])
+
+    def test_tighter_than_the_floor_passes(self):
+        self.weaken(lambda d: (d["spec"]["tests"].append("extra-check"), d["spec"]["limits"].update(concurrency=1, runMinutes=5, runsPerDay=1)))
+        self.assertEqual(self.errors(), [])
+
+    def test_an_overlay_cannot_lift_a_limit(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("limits", {"concurrency": 64, "runMinutes": 1440, "runsPerDay": 10000}))
+        got = json.loads(blueprint.render(self.files()))["limits"]
+        self.assertEqual(got, self.doc(BP)["spec"]["limits"])
+
+    def test_a_weakened_blueprint_is_neither_rendered_nor_released(self):
+        self.weaken(lambda d: d["spec"]["tests"].remove("policy-deny"))
+        for fn in (lambda: blueprint.render(self.files()), lambda: blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp)):
+            with self.assertRaises(ValueError) as cm:
+                fn()
+            self.assertIn("floor:", str(cm.exception))
+
+    def test_the_manifest_records_the_floor_it_was_checked_against(self):
+        got = json.loads(blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp))
+        self.assertEqual(got["validatedWith"]["securityFloor"], blueprint.security_floor())
+
+    def test_the_readme_states_the_floor_in_full(self):
+        text = (ROOT / "blueprint-contract/README.md").read_text(encoding="utf-8").split("## The security floor", 1)[1].split("\n## ", 1)[0]
+        for name in blueprint.FLOOR_TESTS:
+            self.assertIn(f"`{name}`", text)
+        for key, highest in blueprint.FLOOR_LIMITS.items():
+            self.assertIn(f"`{key}`" + (f" at most {highest}" if highest is not None else " stated"), text)
+
+
 class SchemaSubset(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="blueprint-schema-"))

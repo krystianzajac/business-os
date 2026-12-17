@@ -40,6 +40,9 @@ Semantic rules (validate):
     for the test connector and drops every credential. Every other mode refuses it;
   * a model is named by an exact ID, never "latest"; another one in the overlay
     is a conflict unless it records a resolution;
+  * the security floor: a Blueprint keeps every required safety test, states its
+    run limits within the floor's, and never reads protected findings or a whole
+    team's memory. It may be tighter, never looser, and no document can change the floor;
   * no value or key anywhere that matches a known secret pattern, whatever the
     field. A pattern check, not proof that a document holds no secret.
 
@@ -74,6 +77,16 @@ EFFECTS = {
 }  # must match the action list in common.schema.json#/$defs/capability
 TEST_SYSTEM = "test-connector"  # reserved: the only system test mode may use, and no other mode may
 TEST_ENDPOINT = "test://"  # reserved: the only kind of endpoint the test connector may have
+# The security floor (README.md, "The security floor"): owned by the contract, never by a Blueprint. The schema fixes
+# the other minimum controls: default deny, a required journal, approved-only memory and no live state in the image.
+FLOOR_TESTS = {"policy-deny", "cross-boundary-deny", "credential-fallback-refused", "revoked-grant", "restore", "duplicate-effect", "injected-instruction"}
+# The highest value allowed in one Blueprint file; None: any, but it must be stated. concurrency is per agent (role): the
+# file may state up to this number times its roles, so a single-role file allows 2 and a three-role team file 6.
+# runsPerDay adds no cap of its own: the schema's general ceiling (10,000, common.schema.json) still applies.
+# runMinutes is a cut-off for stuck runs, set from field measurements.
+FLOOR_LIMITS = {"concurrency": 2, "runMinutes": 60, "runsPerDay": None}
+PER_ROLE = {"concurrency"}
+PROTECTED = "protected-reviews"  # <team>.protected-reviews is written by a reviewer and read by people only
 
 
 # --------------------------------------------------------------------------
@@ -411,8 +424,42 @@ def load_set(files, validator=None):
     return ds, errs, docs
 
 
-def check_blueprint(ds: DocSet, bp) -> list:
+def security_floor() -> dict:
+    """The floor as data, recorded in every release manifest."""
+    return {"tests": sorted(FLOOR_TESTS), "limits": dict(FLOOR_LIMITS), "neverRead": f"<team>.{PROTECTED}", "wholeTeamRead": False}
+
+
+def check_floor(bp) -> list:
+    """A Blueprint may tighten the floor, never loosen it. There is no override.
+
+    Each rule is decided from this one document, so an agent validated or rendered alone gets the same answer as in its team.
+    """
     errs, s, name = [], bp["spec"], bp["metadata"]["name"]
+    missing = sorted(FLOOR_TESTS - set(s["tests"]))
+    if missing:
+        errs.append(f"floor: Blueprint {name}: lacks the required tests {missing}")
+    for key, highest in FLOOR_LIMITS.items():
+        if key not in s["limits"]:
+            errs.append(f"floor: Blueprint {name}: states no limit for {key}")
+            continue
+        top = highest * len(s["roles"]) if key in PER_ROLE and highest is not None else highest
+        if top is not None and s["limits"][key] > top:
+            errs.append(f"floor: Blueprint {name}: {key} {s['limits'][key]} is above the floor's {top}"
+                        + (f" ({highest} for each of its {len(s['roles'])} roles)" if key in PER_ROLE else ""))
+    # Protected findings live only at <team>.protected-reviews, so the one wider scope that could reach them is the bare team name.
+    for w in s["memory"]["write"]:
+        if PROTECTED in w.split(".") and w.split(".")[1:] != [PROTECTED]:
+            errs.append(f"floor: Blueprint {name}: memory write {w!r} must be <team>.{PROTECTED}, or a wider read could reach it unseen")
+    for r in s["memory"]["read"]:
+        if PROTECTED in r.split("."):
+            errs.append(f"floor: Blueprint {name}: memory read {r!r} reaches protected findings, which only people read")
+        elif "." not in r:
+            errs.append(f"floor: Blueprint {name}: memory read {r!r} covers a whole team, so it could reach protected findings; name each scope")
+    return errs
+
+
+def check_blueprint(ds: DocSet, bp) -> list:
+    errs, s, name = check_floor(bp), bp["spec"], bp["metadata"]["name"]
     bname, _, bver = s["baseRef"].partition("@")
     base = ds.get("Base", bname)
     if base is None or base["metadata"]["version"] != bver:
@@ -741,7 +788,8 @@ def manifest(files, root: Path, name: str = "manifest.json") -> bytes:
         "kind": "ReleaseManifest",
         "files": entries,
         "documents": sorted(documents, key=lambda d: (d["kind"], d["name"])),
-        "validatedWith": {"schemas": [{"file": n, "sha256": h} for n, h in sorted(validator.hashes.items())]},
+        "validatedWith": {"schemas": [{"file": n, "sha256": h} for n, h in sorted(validator.hashes.items())],
+                          "securityFloor": security_floor()},
         "signature": {"status": "unsigned", "detachedFile": f"{name}.sig", "note": SIGNATURE_NOTE},
     })
 

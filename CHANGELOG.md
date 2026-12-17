@@ -2,9 +2,115 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Coding playbook v8.0.0 (released 16 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 8.0.0 | `coding-v8.0.0` | 122 |
+
+The playbook now follows the common playbook templates: the same standing documents, in the same order, as the nine department playbooks. No existing rule was weakened or removed and the sixteen core rules keep their numbers. A major version, because adopters must carry out new duties: name a person for every row of "People and routes", stop on cases about the business's own people, complete the first-week setup of goals, loops and graphs, carry the shared devil's advocate definition, remove any `model:` line from copied role files, replace the role write guard (it allows one more folder, for matters about the business's own people), and follow two renames (`PLAYBOOK.md` is `MASTER_PLAYBOOK.md`, `TEMPLATES/` is `FORMS/`). Details and the way back: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Not tried in a project; no independent review yet. `releases.json` records the release URL and the ZIP checksum.
+
+## Coding playbook v7.0.0 (released 14 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 7.0.0 | `coding-v7.0.0` | 114 |
+
+None of these rules has been tried in a real project for this release. Stricter than v6.12.0: every project keeps its own secret guard and CI secret scan from day one; review rules R1 to R6, with at most two rounds; a guard refusal is a stop; heavy jobs need 10% free memory; every ask to the owner is complete; the lead chooses and names the model for every agent, so `model: inherit` is gone from the role files; and rules for agents' start-up, testing, releases, alerts, databases, on call, shared hosts, drills and debt. Also new: machine-wide guards, a read-only housekeeping probe, and a page on using GitHub. Details and what to do on adoption: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Pinned in `releases.json` with its release link and asset hash. The folder `candidates/coding-6.13` is gone, because its accepted content is now in the playbook. Not in this release: guard hooks that fail closed, with a settings self-test (a separate proposal, not yet reviewed). Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v700).
+
+## GTM playbook v4.0.1 (released 16 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 4.0.1 | `gtm-v4.0.1` | 98 |
+
+Release wording corrected; content identical to 4.0.0. The tag `gtm-v4.0.0` exists but was never published as a release, so 4.0.1 replaces it. The 4.0.0 entry below describes the content. `releases.json` records the release URL and the ZIP checksum.
+
+## GTM playbook v4.0.0 (tag exists, never published; replaced by 4.0.1)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 4.0.0 | `gtm-v4.0.0` (created, never published) | 98 |
+
+Moves the playbook onto the shared playbook templates, with `TEMPLATES/` renamed `FORMS/`. New for adopters: the stop rule for matters about the business's own people, the owner's first-hour questions, the model line and two core rules. See the "If you are on 3.0.0" section of `playbooks/gtm/CHANGELOG.md`. No rule of 3.0.0 was removed or loosened (`playbooks/gtm/PRESERVATION.md`). Not reviewed independently.
+
+## GTM playbook v3.0.0 (released 15 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 3.0.0 | `gtm-v3.0.0` | 87 |
+
+Adds working limits for outbound, deals, paid accounts and tracking, an advertising brake, money screens, checks for email, paid search, content and the customer journey, and a guided strategy session that ends in a one-page plan. Several routes now have more checks before they act: the change log opens with what a team on 2.0.0 must do. Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it still lacks is in [`docs/ecosystem/gtm-next-gaps.md`](docs/ecosystem/gtm-next-gaps.md). `releases.json` records the release URL and the ZIP checksum.
+
+## GTM playbook v2.0.0 (released 14 December 2026)
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 2.0.0 | `gtm-v2.0.0` | 85 |
+
+Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a test of v1.3.0 (one run with an invented business, not a live field test). Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-2.1`](candidates/gtm-2.1/README.md). The release link and asset hash are pinned in `releases.json`.
+
+## Department playbooks v1.1.1 (released 15 December 2026)
+
+A fix with no change of meaning: role files no longer have a `model` line in their front matter, and the same sentence is now a line in the body. Details: the CHANGELOG.md of each playbook. The v1.1.0 releases of 14 December 2026 are linked in the playbook table of README.md, and v1.0.0 is listed below as earlier history. `releases.json` records each release URL and ZIP checksum.
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Customer experience playbook | 1.1.1 | [`customer-experience-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.1.1) | 47 |
+| Executive management playbook | 1.1.1 | [`executive-management-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.1.1) | 38 |
+| Finance and fundraising playbook | 1.1.1 | [`finance-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/finance-v1.1.1) | 49 |
+| IT and cybersecurity playbook | 1.1.1 | [`it-cybersecurity-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.1.1) | 40 |
+| Legal and compliance playbook | 1.1.1 | [`legal-compliance-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/legal-compliance-v1.1.1) | 38 |
+| Operations playbook | 1.1.1 | [`operations-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/operations-v1.1.1) | 50 |
+| People and culture playbook | 1.1.1 | [`people-culture-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/people-culture-v1.1.1) | 38 |
+| Project management playbook | 1.1.1 | [`project-management-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.1.1) | 38 |
+| Quality management playbook | 1.1.1 | [`quality-management-v1.1.1`](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.1) | 42 |
+
+## Department playbooks v1.0.0 (released 14 December 2026; superseded by v1.1.0 the same day, then by v1.1.1 on 15 December 2026)
+
+First release of the nine department playbooks, moved from `candidates/` to `playbooks/`. It is the text only. Released with conditions not met: each first page lists them word for word, and every one must be met before live use. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content.
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Customer experience playbook | 1.0.0 | `customer-experience-v1.0.0` | 42 |
+| Executive management playbook | 1.0.0 | `executive-management-v1.0.0` | 34 |
+| Finance and fundraising playbook | 1.0.0 | `finance-v1.0.0` | 46 |
+| IT and cybersecurity playbook | 1.0.0 | `it-cybersecurity-v1.0.0` | 37 |
+| Legal and compliance playbook | 1.0.0 | `legal-compliance-v1.0.0` | 35 |
+| Operations playbook | 1.0.0 | `operations-v1.0.0` | 46 |
+| People and culture playbook | 1.0.0 | `people-culture-v1.0.0` | 35 |
+| Project management playbook | 1.0.0 | `project-management-v1.0.0` | 34 |
+| Quality management playbook | 1.0.0 | `quality-management-v1.0.0` | 37 |
+
+Files include the manifest. What changed in each is in its own CHANGELOG.md. `scripts/check_candidate.py` now also checks released playbooks that pin a common contract, so that check does not stop at release.
+
+## Unreleased - department packages can be released by id (proposed)
+
+`scripts/package_release.py <id> --dry-run` packages any department candidate, with its manifest, checksum and change log, marked as not released. The release workflow takes any package id. A release does not build while its change log lacks the version or its text still calls it a candidate. A build from a release tag also refuses text that says "not yet published" or "release prepared", and links from the start page or notice to files that are not in the tagged commit. Customer experience uses the same manifest format as the other departments. Nothing is released by this change.
+
+Correction: README.md said that a ruleset let only administrators create, move or delete release tags. That was not true: no ruleset existed until 13 December 2026. One now stops a `*-v*` tag from being moved or deleted, but anyone with write access can still create one. The release steps therefore check the exact commit before the tag is pushed.
+
+## 13 December 2026 - Coding playbook v6.12.0
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Coding playbook | 6.12.0 | [`coding-v6.12.0`](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) | 106 |
+
+Heavy jobs start in arrival order (`heavy_run.py` queue); synthetic load is a heavy job; one scratch subfolder per concurrent writer, with a complete scratch paths line in every review report; scouting before implementation, as a measured trial; three agent-team conventions. Details: [`playbooks/coding/CHANGELOG.md`](playbooks/coding/CHANGELOG.md). Released 13 December 2026 as `Coding-Playbook-v6.12.0.zip`, SHA-256 `2be855b5d5da376d658ce5789a786685c47dc15bc59472105382bdf90561e31b`. What v6.12.0 left out became v7.0.0, above. Compatibility: [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md#coding-v6120).
+
+## 13 December 2026 - GTM playbook v1.3.0
+
+| Package | Version | Tag | Files |
+|---|---|---|---|
+| Universal GTM playbook | 1.3.0 | [`gtm-v1.3.0`](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) | 77 |
+
+Adds 17 practitioner templates and their index, `TEMPLATES/README.md`, published as the GTM v1.3 candidate on 5 December 2026, and `NOTICE.md` with the credit line. No rule, route, role, control or common contract pin changed; detail in `playbooks/gtm/CHANGELOG.md`. Released 13 December 2026; [`releases.json`](releases.json) records the published ZIP's name and SHA-256.
+
 ## Unreleased - one versioning scheme (proposed)
 
 [`core/VERSIONING.md`](core/VERSIONING.md): MAJOR.MINOR.PATCH in full for everything shipped, `X.Y.Z-rc.N` for candidates, tags `<id>-vX.Y.Z` (existing tags stay; `coding-v6.11` reads as 6.11.0). Candidates renamed (the nine department playbooks 1.0.0-rc.1, GTM 1.3.0-rc.1, Coding 6.12.0-rc.1, every recipe X.Y.0-rc.1, the recipe and Blueprint contracts 0.1.0-rc.1); Finance on Hermes builds 1 to 13 recorded as pre-release 0.13.0. New recipe [`versioning`](recipes/versioning/RECIPE.md) for a business's own documents. `scripts/check_versions.py` runs in CI. No released pin or tag changes.
+
+`packages.json` gains an entry for the design kit 1.0, which was released on 5 December 2026 but never registered there. It has a new type, `design-kit`, and is in no profile. This repository's own scripts accept the type. A tool of your own that reads `packages.json` will now see it. The version check now refuses a release that is missing from either `releases.json` or `packages.json`.
 
 ## Unreleased - common architecture v0.1.2 (proposed)
 

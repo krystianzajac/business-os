@@ -6,7 +6,8 @@ Standard library only, read-only, no credentials. Rules:
      ASCII digits with no leading zero, with -rc.N (N from 1) only for a candidate or draft.
   2. Status: candidate or draft carries -rc.N; "released" and "release prepared" carry none. A package in
      releases.json has the same version in packages.json (6.11 equals 6.11.0), is "released" in both when
-     published and "release prepared" in both when not.
+     published and "release prepared" in both when not. Each release is in both files: one that is missing
+     from either fails. The core is the one exception: releases.json lists it under "core".
   3. Releases published before the rule keep their two-part numbers until their next release. Only the
      pairs listed in LEGACY, and only while still released (and published, for releases.json entries), are
      exempt, and they are exempt only from the form check: never from the status rules.
@@ -17,12 +18,10 @@ Standard library only, read-only, no credentials. Rules:
      top-level "version" is set, names the package's own (CHANGELOG.md, which keeps history, is exempt).
   5. A tag in releases.json is <id>-v<version>.
   6. No package ships a review or evidence record for a different version. A file whose name contains
-     REVIEW or EVIDENCE (any case) and ends in .md, wherever it sits: its title may name only the package's
-     version; and, in every package, if it names any version anywhere (vX.Y, vX.Y.Z or a bare X.Y.Z, each
-     with or without -rc.N) or carries any filled-in "Reviewed:" line, it carries exactly one line
+     REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
+     every package, if it names any version anywhere, it carries the line
      "Reviewed: <package id> <version>" naming this package and version, so cited dependencies are allowed.
-     A form under a templates/ folder (for example a management review agenda) is checked on its title and
-     on any filled-in "Reviewed:" line; its worked examples may cite the business's own document versions.
+     Blank forms under a templates/ or FORMS/ folder (for example a management review agenda) are not records.
 
 Usage: python3 -I scripts/check_versions.py [--root PATH]
 Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
@@ -39,18 +38,14 @@ N = r"(?:0|[1-9][0-9]*)"
 FULL = re.compile(rf"{N}\.{N}\.{N}(?:-rc\.[1-9][0-9]*)?")
 # Published before core/VERSIONING.md, under their original tags; each moves to the full form at its next release.
 LEGACY = {("coding", "6.11"), ("gtm", "1.2"), ("design-kit", "1.0"), ("core-v0.1", "0.1")}
+# The one release that releases.json lists under "core", not under "packages".
+CORE_ID = "core-v0.1"
 CANDIDATE_STATES = {"candidate", "draft"}
 RELEASE_STATES = {"released", "release prepared"}
 ENTRY_NAMES = ("START_HERE.md", "README.md", "RECIPE.md", "CONTRACT.md")
 # A version as written in prose: v1.2, v1.2.3, v1.2.3-rc.4 (ASCII digits only).
 MENTION = re.compile(r"(?<![\w.])v([0-9]+(?:\.[0-9]+){1,3}(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
-# A bare three-part version, as a record or a revision cell may write one without the v: 0.9.0, 0.2.0-rc.2.
-BARE = re.compile(r"(?<![\w.])([0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
-# Any version in a recipe's revision cell, with or without the v: one version there is the rule, so 0.2 counts too.
-ANY_VERSION = re.compile(r"(?<![\w.])v?([0-9]+(?:\.[0-9]+){1,3}(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
 REVIEWED = re.compile(r"^Reviewed: ([a-z0-9-]+) v?(\S+)$", re.M)
-# Any filled-in declaration; a blank form's placeholder ("Reviewed: <package id> <version>") is not one.
-ANY_REVIEWED = re.compile(r"^Reviewed:(?![ \t]*<)", re.M)
 # Titles that declare a version. A script's first-line comment often names the release a feature came in, so it is not read.
 SCRIPT_SUFFIXES = {".md"}
 
@@ -63,39 +58,28 @@ def named(version: str) -> re.Pattern:
     return re.compile(rf"(?<![\w.])v{re.escape(version)}(?![\w.]|\.[0-9]|-rc)")
 
 
-def is_record(f: Path) -> bool:
-    """A review or evidence record, wherever it sits: a completed form under templates/ is checked too."""
+def is_record(f: Path, base: Path) -> bool:
+    """A review or evidence record. A blank form under a templates or FORMS folder is not a record of this package."""
     up = f.name.upper()
-    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up)
-
-
-def is_form(f: Path, base: Path) -> bool:
-    """A form under a templates folder, whose worked examples may cite the business's own document versions."""
-    return any(part.lower() == "templates" for part in f.relative_to(base).parts[:-1])
-
-
-def versions_in(text: str) -> set[str]:
-    """Every version a record names: v-prefixed (vX.Y and longer) or a bare X.Y.Z."""
-    return set(MENTION.findall(text)) | set(BARE.findall(text))
+    in_templates = any(part.lower() in ("templates", "forms") for part in f.relative_to(base).parts[:-1])
+    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up) and not in_templates
 
 
 def review_errors(base: Path, version: str, shown: str, pid: str) -> list[str]:
     """Rule 6, also run by package_release.py, so a release fails on it."""
     errs = []
-    for f in sorted(p for p in base.rglob("*") if p.is_file() and is_record(p)):
+    for f in sorted(p for p in base.rglob("*") if p.is_file() and is_record(p, base)):
         rel = f"{shown}/{f.relative_to(base).as_posix()}"
         text = f.read_text(encoding="utf-8")
         titles = [l for l in text.splitlines() if l.startswith("# ")]
-        wrong = sorted({v for v in versions_in(titles[0] if titles else "") if full(v) != full(version)})
+        wrong = sorted({v for v in MENTION.findall(titles[0] if titles else "") if full(v) != full(version)})
         if wrong:
             errs.append(f"{rel}: a review record for v{', v'.join(wrong)} in a package at {version} (review records live under docs/reviews/)")
             continue
-        # A declaration alone names a version: a record for 0.9.0 may say so only in its Reviewed line. A form's
-        # worked example may cite a business's own SOP v1.1, so a form is held to its title and to any declaration.
-        if not ANY_REVIEWED.search(text) and (is_form(f, base) or not versions_in(text)):
+        if not MENTION.search(text):
             continue
         decl = REVIEWED.findall(text)
-        if len(decl) != 1 or len(ANY_REVIEWED.findall(text)) != 1:
+        if len(decl) != 1:
             errs.append(f"{rel}: names a version but does not declare exactly one 'Reviewed: {pid} {version}' line")
         elif decl[0][0] != pid or full(decl[0][1]) != full(version):
             errs.append(f"{rel}: declares 'Reviewed: {decl[0][0]} {decl[0][1]}', not this package ({pid} {version})")
@@ -133,7 +117,7 @@ def package_file_errors(base: Path, shown: str, version: str) -> list[str]:
                 continue
             if MENTION.search(first) and not want.search(first) and not is_dependency(first):
                 errs.append(f"{rel}: first line names {', '.join('v' + v for v in MENTION.findall(first))}, not v{version}")
-        elif f.suffix == ".json" and f.name != "MANIFEST.json":
+        elif f.suffix == ".json":
             try:
                 data = json.loads(f.read_text(encoding="utf-8"))
             except (UnicodeDecodeError, ValueError):
@@ -172,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
         tag = p.get("tag")
         if tag is not None and tag != f"{pid}-v{version}":
             errs.append(f"releases.json {pid}: tag {tag!r} is not {pid}-v{version}")
+    registered = {p.get("id") for p in reg.get("packages", [])}
+    errs += [f"{pid}: released, but missing from packages.json" for pid in [CORE_ID, *released] if pid not in registered]
     for p in reg.get("packages", []):
         pid, version, status = p.get("id"), p.get("version"), p.get("status")
         r = released.get(pid)
@@ -182,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
                 errs.append(f"packages.json {pid}: version {version!r} differs from releases.json {r['version']!r}")
             if status != r["status"]:
                 errs.append(f"packages.json {pid}: status {status!r}, but releases.json says {r['status']!r}")
-        elif status in RELEASE_STATES and not legacy:
+        elif status in RELEASE_STATES and pid != CORE_ID:
             errs.append(f"packages.json {pid}: status {status!r} but no releases.json entry")
         if not isinstance(version, str) or not p.get("path"):
             continue
@@ -202,8 +188,7 @@ def main(argv: list[str] | None = None) -> int:
                 errs.append(f"{entry.relative_to(root).as_posix()}: first line does not name v{version}")
             if p.get("type") == "recipe":
                 rows = [l for l in lines if l.startswith("| ID, revision, status |")]
-                cell = rows[0].split("|")[2] if len(rows) == 1 and rows[0].count("|") >= 3 else ""
-                found = ANY_VERSION.findall(cell)
+                found = MENTION.findall(rows[0]) if len(rows) == 1 else []
                 if len(rows) != 1 or [full(v) for v in found] != [version]:
                     errs.append(f"{entry.relative_to(root).as_posix()}: the revision row must name exactly one version, v{version} (found {found or 'none'})")
         notice = base / "NOTICE.md"

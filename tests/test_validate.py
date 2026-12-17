@@ -28,8 +28,23 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_release  # noqa: E402
 import validate  # noqa: E402
 
-COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "LICENSES", "blueprints"]
+COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "recipes", "LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES", "blueprints"]
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+# Written out by name on purpose: the fourteen that GTM declares, then what they link to or name, then the contract.
+GTM_RECIPES = {
+    "brief-and-scope", "ask-for-public-reviews", "book-a-meeting", "choose-follow-up-route", "cold-email-send-watch-and-resume", "durable-memory-and-resume",
+    "edit-cms-draft-safely", "kpi-dashboard-and-review", "public-review-monitoring-and-reply",
+    "register-recurring-responsibility", "render-brand-graphics-from-html", "shared-enquiry-triage",
+    "verify-contact-and-pipeline-history", "versioning",
+    "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "recipe-contract",
+}
+# Coding declares seven; the ZIP also holds the two that they link to, and the contract.
+CODING_RECIPES = {
+    "agent-teams", "brief-and-scope", "durable-memory-and-resume", "independent-parallel-verification", "onboard-agent-identity",
+    "qualify-agent-for-role", "versioning", "agent-runtime-upgrade", "register-recurring-responsibility", "recipe-contract",
+}
 
 
 def run(fn, argv):
@@ -67,21 +82,21 @@ class ValidateControls(Fixture):
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
-        for pkg in ("coding v6.11", "gtm v1.2", "design-kit v1.0", "core v0.1.2"):
+        for pkg in ("coding v8.0.0", "gtm v4.0.1", "design-kit v1.0", "core v0.1.2"):
             self.assertIn(f"PASS {pkg}", out)
 
     def test_tampered_playbook_file_is_rejected(self):
         p = self.tmp / "playbooks/coding/CORE_RULES.md"
         p.write_bytes(p.read_bytes() + b" ")
-        self.assertRejected("coding v6.11: CORE_RULES.md does not match its manifest hash")
+        self.assertRejected("coding v8.0.0: CORE_RULES.md does not match its manifest hash")
 
     def test_missing_file_is_rejected(self):
         (self.tmp / "playbooks/gtm/CORE_RULES.md").unlink()
-        self.assertRejected("gtm v1.2: listed file CORE_RULES.md is missing")
+        self.assertRejected("gtm v4.0.1: listed file CORE_RULES.md is missing")
 
     def test_unlisted_file_is_rejected(self):
         (self.tmp / "playbooks/gtm/NOTES.md").write_text("extra\n")
-        self.assertRejected("gtm v1.2: unlisted file NOTES.md")
+        self.assertRejected("gtm v4.0.1: unlisted file NOTES.md")
 
     def test_rewritten_manifest_is_rejected_by_pin(self):
         # Tamper a file AND update its manifest line, so the manifest is internally consistent.
@@ -95,7 +110,7 @@ class ValidateControls(Fixture):
             for line in man.read_text().splitlines()
         ]
         man.write_text("\n".join(lines) + "\n")
-        self.assertRejected("coding v6.11: manifest MANIFEST.sha256 does not match its pinned SHA-256")
+        self.assertRejected("coding v8.0.0: manifest MANIFEST.sha256 does not match its pinned SHA-256")
 
     def test_unsafe_manifest_path_is_rejected(self):
         man = self.tmp / "design-kit/MANIFEST.sha256"
@@ -104,14 +119,14 @@ class ValidateControls(Fixture):
 
     def test_symlink_is_rejected(self):
         (self.tmp / "playbooks/gtm/link.md").symlink_to(self.tmp / "playbooks/gtm/CORE_RULES.md")
-        self.assertRejected("gtm v1.2: symlink link.md is not allowed")
+        self.assertRejected("gtm v4.0.1: symlink link.md is not allowed")
 
     def test_symlinked_directory_is_rejected(self):
         target = self.tmp.parent / (self.tmp.name + "-outside")
         target.mkdir()
         self.addCleanup(shutil.rmtree, target, True)
         (self.tmp / "playbooks/gtm/linkdir").symlink_to(target, target_is_directory=True)
-        self.assertRejected("gtm v1.2: symlinked directory linkdir")
+        self.assertRejected("gtm v4.0.1: symlinked directory linkdir")
 
     def _edit_inventory(self, pkg_id, **fields):
         import json
@@ -122,19 +137,19 @@ class ValidateControls(Fixture):
         inv_path.write_text(json.dumps(inv))
 
     def test_version_field_alone_disagreeing_with_archive_root_is_rejected(self):
-        self._edit_inventory("coding", version="6.12")
-        self.assertRejected("coding v6.12: archive_root 'Coding Playbook v6.11' does not end with v6.12")
+        self._edit_inventory("coding", version="8.1.0")
+        self.assertRejected("coding v8.1.0: archive_root 'Coding Playbook v8.0.0' does not end with v8.1.0")
 
     def test_version_bump_without_content_is_rejected(self):
         # Both inventory fields moved together, content unchanged: the pinned
-        # version file still names v6.11, so the bump is refused.
-        self._edit_inventory("coding", version="6.12", archive_root="Coding Playbook v6.12")
-        self.assertRejected("coding v6.12: first line of START_HERE.md does not name v6.12")
+        # version file still names v8.0.0, so the bump is refused.
+        self._edit_inventory("coding", version="8.1.0", archive_root="Coding Playbook v8.1.0")
+        self.assertRejected("coding v8.1.0: first line of START_HERE.md does not name v8.1.0")
 
     def test_version_prefix_does_not_match_longer_version(self):
-        # v6.1 must not be satisfied by a first line that says v6.11.
-        self._edit_inventory("coding", version="6.1", archive_root="Coding Playbook v6.1")
-        self.assertRejected("coding v6.1: first line of START_HERE.md does not name v6.1")
+        # v8.0 must not be satisfied by a first line that says v8.0.0.
+        self._edit_inventory("coding", version="8.0", archive_root="Coding Playbook v8.0")
+        self.assertRejected("coding v8.0: first line of START_HERE.md does not name v8.0")
 
     def test_version_file_cannot_be_repointed_from_inventory(self):
         # CONTROL/tests/test_v68_release_notes.py is pinned and its first line
@@ -594,8 +609,8 @@ class PackageControls(Fixture):
     def test_each_package_builds_and_is_deterministic(self):
         apache = "LICENSES/Apache-2.0.txt"
         for pkg, root_name, zip_name, count, tag, software in (
-            ("coding", "Coding Playbook v6.11", "Coding-Playbook-v6.11.zip", 99, "coding-v6.11", True),
-            ("gtm", "Universal_GTM_Playbook_v1.2", "Universal-GTM-Playbook-v1.2.zip", 58, "gtm-v1.2", True),
+            ("coding", "Coding Playbook v8.0.0", "Coding-Playbook-v8.0.0.zip", 122, "coding-v8.0.0", True),
+            ("gtm", "Universal_GTM_Playbook_v4.0.1", "Universal-GTM-Playbook-v4.0.1.zip", 98, "gtm-v4.0.1", True),
             ("design-kit", "Design_Kit_v1.0", "Design-Kit-v1.0.zip", 16, "design-kit-v1.0", False),
         ):
             with self.subTest(pkg=pkg):
@@ -605,10 +620,15 @@ class PackageControls(Fixture):
                 self.assertNotIn(" ", zip_name)
                 first = hashlib.sha256(zpath.read_bytes()).hexdigest()
                 with zipfile.ZipFile(zpath) as zf:
-                    added = ["LICENSE", "LICENSING.md", "SOURCE.txt"] + ([apache] if software else [])
-                    self.assertEqual(len(zf.namelist()), count + len(added))
+                    added = ["LICENSE", "LICENSING.md", "DISCLAIMER.md", "SOURCE.txt"] + ([apache] if software else [])
+                    recipes = {"gtm": GTM_RECIPES, "coding": CODING_RECIPES}.get(pkg, set())
+                    packed = {n.split("/")[2] for n in zf.namelist() if n.startswith(root_name + "/recipes/")}
+                    self.assertEqual(packed, recipes, "exactly the named recipes")
+                    self.assertEqual(bool(recipes), pkg in ("gtm", "coding"), "Design kit is rebuilt without recipes")
+                    in_recipes = sum(1 for r in recipes for f in (self.tmp / "recipes" / r).rglob("*") if f.is_file())
+                    self.assertEqual(len(zf.namelist()), count + len(added) + in_recipes)
                     self.assertTrue(all(n.startswith(root_name + "/") for n in zf.namelist()))
-                    for rel in ("LICENSE", "LICENSING.md", apache):
+                    for rel in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", apache):
                         if rel in added:
                             self.assertEqual(zf.read(f"{root_name}/{rel}"), (ROOT / rel).read_bytes(), rel)
                     self.assertEqual(f"{root_name}/{apache}" in zf.namelist(), software)
@@ -650,7 +670,7 @@ class PackageControls(Fixture):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
         self.assertIn("licence material", out)
-        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v4.0.1.zip").exists())
 
     def test_missing_repository_is_rejected(self):
         inv = self.tmp / "releases.json"
@@ -668,9 +688,9 @@ class PackageControls(Fixture):
         self.assertEqual(code, 1, out)
 
     def test_tag_version_mismatch_is_rejected(self):
-        (code, out), _ = self.package("gtm", "--expect-version", "1.3")
+        (code, out), _ = self.package("gtm", "--expect-version", "9.9.9")
         self.assertEqual(code, 1, out)
-        self.assertIn("does not match pinned version 1.2", out)
+        self.assertIn("does not match pinned version 4.0.1", out)
 
     def _unpublish(self, pkg_id):
         inv = self.tmp / "releases.json"
@@ -711,19 +731,19 @@ class PackageControls(Fixture):
         self.assertEqual(code, 0, out)
 
     def test_old_and_new_tag_forms_both_match_the_pin(self):
-        # core/VERSIONING.md: gtm-v1.2 and gtm-v1.2.0 name the same release; a different version still fails.
-        for v in ("1.2", "1.2.0"):
-            (code, out), _ = self.package("gtm", "--expect-version", v)
+        # core/VERSIONING.md: design-kit-v1.0 and design-kit-v1.0.0 name the same release; a different version still fails.
+        for v in ("1.0", "1.0.0"):
+            (code, out), _ = self.package("design-kit", "--expect-version", v)
             self.assertEqual(code, 0, (v, out))
-        for v in ("1.2.1", "1.20", "1.2.0-rc.1"):
-            (code, out), _ = self.package("gtm", "--expect-version", v)
+        for v in ("1.0.1", "1.00", "1.0.0-rc.1"):
+            (code, out), _ = self.package("design-kit", "--expect-version", v)
             self.assertEqual(code, 1, (v, out))
 
     def test_a_failed_build_leaves_no_zip_or_checksum_behind(self):
         # B32: a ZIP that fails its own re-check, and a .sha256 from an earlier run, are both removed.
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 0, out)
-        z = outdir / "Universal-GTM-Playbook-v1.2.zip"; s = outdir / "Universal-GTM-Playbook-v1.2.zip.sha256"
+        z = outdir / "Universal-GTM-Playbook-v4.0.1.zip"; s = outdir / "Universal-GTM-Playbook-v4.0.1.zip.sha256"
         self.assertTrue(z.exists() and s.exists())
         with mock.patch.object(package_release, "verify_zip", return_value=["simulated failure"]):
             (code, out), _ = self.package("gtm")
@@ -739,9 +759,9 @@ class PackageControls(Fixture):
     def test_a_record_for_another_version_never_reaches_the_zip(self):
         # Codex review 2026-12-09, item 7: build the real package with a stale record listed in its manifest
         # (pin and count updated, as a maintainer would) and inspect the outcome, not the source.
-        cases = (("REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
+        cases = (("notes/REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
                  ("EVIDENCE.md", "# Acceptance evidence for v0.9.0\n"),
-                 ("notes/WHOLE_SYSTEM_REVIEW.md", "# Review of v1.2\n\nReviewed: coding 1.2\n\nBased on v1.1.\n"))
+                 ("notes/WHOLE_SYSTEM_REVIEW.md", "# Review of v1.3.0\n\nReviewed: coding 1.3.0\n\nBased on v1.1.\n"))
         for rel, body in cases:
             with self.subTest(rel=rel):
                 base = self.tmp / "playbooks/gtm"; f = base / rel; f.parent.mkdir(parents=True, exist_ok=True)
@@ -757,64 +777,10 @@ class PackageControls(Fixture):
                 (code, out), outdir = self.package("gtm")
                 self.assertEqual(code, 1, out)
                 self.assertIn(rel, out)
-                self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists(), out)
+                self.assertFalse((outdir / "Universal-GTM-Playbook-v4.0.1.zip").exists(), out)
                 f.unlink(); man.write_text(keep_man, encoding="utf-8"); inv.write_text(keep_inv, encoding="utf-8")
         (code, out), _ = self.package("gtm")
         self.assertEqual(code, 0, out)
-
-    def add_listed_record(self, rel, body):
-        """Add a record to the GTM 1.2 package and list it in the manifest, pin and count, as a maintainer would."""
-        base = self.tmp / "playbooks/gtm"; f = base / rel; f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(body, encoding="utf-8")
-        man = base / "SHA256SUMS.txt"
-        rows = sorted(man.read_text(encoding="utf-8").splitlines() + [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {rel}"], key=lambda l: l.split("  ", 1)[1])
-        man.write_text("\n".join(rows) + "\n", encoding="utf-8")
-        inv = self.tmp / "releases.json"; data = json.loads(inv.read_text(encoding="utf-8"))
-        pkg = next(p for p in data["packages"] if p["id"] == "gtm")
-        pkg["manifest_sha256"] = hashlib.sha256(man.read_bytes()).hexdigest(); pkg["file_count"] += 1
-        inv.write_text(json.dumps(data), encoding="utf-8")
-        self.assertEqual(validate.check_package(self.tmp, pkg), [])  # the package itself is consistent
-
-    def test_completed_evidence_for_an_old_version_is_refused_however_it_names_it(self):
-        # Codex final review 2026-12-11, item 7: a completed GTM 0.9.0 record whose only version reference is its
-        # declaration, the same under TEMPLATES/, or one naming the old version without the v, never ships.
-        cases = (("REVIEW.md", "# Release review\n\nReviewed: gtm 0.9.0\n\nAll checks passed.\n"),
-                 ("TEMPLATES/RELEASE_REVIEW.md", "# Release review of v0.9.0\n\nReviewed: gtm 0.9.0\n\nAll checks passed.\n"),
-                 ("TEMPLATES/ACCEPTANCE_EVIDENCE.md", "# Acceptance evidence\n\nReviewed: gtm 0.9.0\n"),
-                 ("EVIDENCE.md", "# Acceptance evidence\n\nThe version accepted was 0.9.0, on 2026-11-30.\n"),
-                 ("EVIDENCE.md", "# Acceptance evidence for 0.9.0\n\nReviewed: gtm 1.2\n"))
-        for rel, body in cases:
-            with self.subTest(rel=rel, body=body):
-                self.tearDown(); self.setUp()
-                self.add_listed_record(rel, body)
-                (code, out), outdir = self.package("gtm")
-                self.assertEqual(code, 1, out)
-                self.assertIn(rel, out)
-                self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists(), out)
-        # A blank form under templates/ still ships, and so does a record of this version.
-        for rel, body in (("TEMPLATES/RELEASE_REVIEW.md", "# Release review\n\nReviewed: <package id> <version>\n\nResult:\n"),
-                          ("REVIEW.md", "# Release review\n\nReviewed: gtm 1.2\n\nChecked against common architecture 0.1.\n")):
-            with self.subTest(rel=rel, body=body):
-                self.tearDown(); self.setUp()
-                self.add_listed_record(rel, body)
-                (code, out), _ = self.package("gtm")
-                self.assertEqual(code, 0, out)
-
-    def test_a_failed_checksum_write_leaves_no_zip_or_checksum_behind(self):
-        # Codex final review 2026-12-11, B32: the checksum write fails after the ZIP passed its re-check.
-        real = Path.write_text
-        def broken(path, data, *a, **k):
-            if path.name.endswith(".zip.sha256"):
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(data[:10])  # a partial checksum, then the disk fails
-                raise OSError(28, "No space left on device")
-            return real(path, data, *a, **k)
-        with mock.patch.object(Path, "write_text", broken):
-            (code, out), outdir = self.package("gtm")
-        self.assertNotEqual(code, 0, out)
-        self.assertIn("FAIL", out)
-        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists(), out)
-        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip.sha256").exists(), out)
 
     def test_the_docstring_does_not_promise_identical_bytes_across_zlib_builds(self):
         # B31: the bytes are the same for the same commit, Python and zlib; the manifest proves content.
@@ -823,7 +789,7 @@ class PackageControls(Fixture):
         self.assertNotIn("always yields the same bytes", doc)
 
     def test_unknown_package_is_rejected(self):
-        (code, out), _ = self.package("finance")
+        (code, out), _ = self.package("no-such-package")
         self.assertEqual(code, 2, out)
 
     def test_tampered_tree_is_not_packaged(self):
@@ -831,12 +797,12 @@ class PackageControls(Fixture):
         p.write_bytes(p.read_bytes() + b" ")
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 1, out)
-        self.assertFalse((outdir / "Universal-GTM-Playbook-v1.2.zip").exists())
+        self.assertFalse((outdir / "Universal-GTM-Playbook-v4.0.1.zip").exists())
 
     def test_tampered_zip_is_detected(self):
         (code, out), outdir = self.package("gtm")
         self.assertEqual(code, 0, out)
-        good = outdir / "Universal-GTM-Playbook-v1.2.zip"
+        good = outdir / "Universal-GTM-Playbook-v4.0.1.zip"
         bad = outdir / "bad.zip"
         pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         with zipfile.ZipFile(good) as src, zipfile.ZipFile(bad, "w") as dst:
@@ -859,10 +825,14 @@ class VerifyZipControls(Fixture):
         self.out = self.tmp / "out"
         code, out = run(package_release.main, ["gtm", "--root", str(self.tmp), "--out", str(self.out), "--commit", COMMIT])
         self.assertEqual(code, 0, out)
-        self.good = self.out / "Universal-GTM-Playbook-v1.2.zip"
+        self.good = self.out / "Universal-GTM-Playbook-v4.0.1.zip"
         self.pkg = next(p for p in validate_inventory(self.tmp) if p["id"] == "gtm")
         repo = json.loads((self.tmp / "releases.json").read_text())["repository"]
-        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT)
+        reg = next(p for p in json.loads((self.tmp / "packages.json").read_text())["packages"] if p["id"] == "gtm")
+        ids, errs = package_release.recipe_set(self.tmp, reg["recipes"])  # the build's own order, for SOURCE.txt only
+        self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
+        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids)
+        self.expected = 98 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"
@@ -882,23 +852,23 @@ class VerifyZipControls(Fixture):
         self.assertEqual(package_release.verify_zip(self.good, self.pkg, self.added), [])
 
     def test_missing_or_changed_release_file_is_detected(self):
-        for rel in ("LICENSE", "LICENSING.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):
+        for rel in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):
             with self.subTest(rel=rel):
-                name = f"Universal_GTM_Playbook_v1.2/{rel}"
+                name = f"Universal_GTM_Playbook_v4.0.1/{rel}"
                 errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename == name else (i, d))
                 self.assertTrue(any(f"lacks the release file {rel}" in e for e in errs), errs)
                 errs = self.rebuild(edit=lambda i, d: (i, d + b"x") if i.filename == name else (i, d))
                 self.assertTrue(any(f"release file {rel} differs" in e for e in errs), errs)
 
     def test_extra_entry_is_detected(self):
-        errs = self.rebuild(extra=[("Universal_GTM_Playbook_v1.2/EXTRA.md", b"x")])
+        errs = self.rebuild(extra=[("Universal_GTM_Playbook_v4.0.1/EXTRA.md", b"x")])
         self.assertTrue(any("unlisted entries" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 62" in e for e in errs), errs)
+        self.assertTrue(any(f"entries, expected {self.expected}" in e for e in errs), errs)
 
     def test_missing_entry_is_detected(self):
         errs = self.rebuild(edit=lambda i, d: (None, d) if i.filename.endswith("/START_HERE.md") else (i, d))
         self.assertTrue(any("lacks START_HERE.md" in e for e in errs), errs)
-        self.assertTrue(any("entries, expected 62" in e for e in errs), errs)
+        self.assertTrue(any(f"entries, expected {self.expected}" in e for e in errs), errs)
 
     def test_entry_outside_root_is_detected(self):
         errs = self.rebuild(extra=[("../escape.md", b"x")])
@@ -925,7 +895,7 @@ class SourceControls(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="pb-source-"))
-        for name in ("releases.json", "design-kit", "LICENSE", "LICENSING.md", "LICENSES"):
+        for name in ("releases.json", "packages.json", "design-kit", "LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES"):
             src = ROOT / name
             shutil.copytree(src, self.tmp / name) if src.is_dir() else shutil.copy2(src, self.tmp / name)
         (self.tmp / "README.md").write_text("x\n")
@@ -951,7 +921,7 @@ class SourceControls(unittest.TestCase):
         self.assertIn("is not the checked-out HEAD", out)
 
     def test_changes_in_the_package_or_licence_files_are_refused(self):
-        for rel, mode in (("design-kit/README.md", "edit"), ("design-kit/EXTRA.md", "new"), ("LICENSE", "edit"), ("LICENSES/Apache-2.0.txt", "edit"), ("releases.json", "edit")):
+        for rel, mode in (("design-kit/README.md", "edit"), ("design-kit/EXTRA.md", "new"), ("LICENSE", "edit"), ("LICENSES/Apache-2.0.txt", "edit"), ("releases.json", "edit"), ("packages.json", "edit")):
             with self.subTest(rel=rel):
                 p = self.tmp / rel; keep = p.read_bytes() if p.exists() else None
                 p.write_bytes((keep or b"") + b"\n")

@@ -56,6 +56,7 @@ Also never: transcripts, live memories, customer data, production databases, clo
 | `schema/` | JSON Schemas (draft 2020-12): `common`, `base`, `blueprint`, `company-overlay`, `instance-binding` |
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
 | `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
+| `departments/` | [Draft Blueprints per department](departments/README.md), one file per agent, with a team sheet |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 
@@ -127,6 +128,29 @@ A list of permissions does not tell an agent what its job is. Two optional Bluep
 
 The tool checks the form only. Whether the files named exist, the text is right or the runtime really uses that model is checked at provisioning.
 
+## Who gets a draft
+
+An agent can only save a draft, and a draft wakes nobody. Two things must never go wrong: an urgent warning reaching an outsider or nobody at all, and a finding reaching the person it is about.
+
+**A named person, the carrier, reads every draft and passes it on,** except what the reviewer saved in the protected place described below. This covers urgent warnings, reviews and main drafts. The contract has no program for this step. The carrier has a named deputy.
+
+- **The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind of draft, and the people come from `accountable` in the overlay.
+- **Order:** urgent warnings first and at once, then the review and the main draft. A warning waits for nothing.
+- **A warning** has its source, what it says, what is not known and what to do now. It is never held, also when its item was stopped. The carrier reads it first and passes on only the safety facts. If it names somebody or hints at a matter about the business's own people, the carrier passes on only the danger and the first step. If its usual contact does not confirm it, it goes to that contact's deputy, and it stays open until somebody confirms.
+- **The business keeps a record** of what was passed on, to whom, when, and who confirmed it.
+
+### Not for cases about the business's own people
+
+A matter may be about what somebody in the business did, failed to do or hid, or could gain from. The agents do not handle it, and the business does, under its own policy. Being named in a record, a late task or an ordinary mistake is not enough to stop.
+
+- **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. Its final answer for that item gives only the item's ID and "Stopped: a matter for the independent person."
+- **Only the reviewer saves what it has,** in a protected place that only the independent person opens, every working day. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
+- **The carrier passes on that ID and sentence** to the independent person and nothing else, and holds the item until the business says how it goes on.
+- **Danger to a person:** the agent still saves a short urgent warning, with the danger and the first step only, naming nobody and hinting at nobody. If it cannot do that, it only stops.
+- **A matter about the independent person:** the agent saves nothing about the matter and says only "Stopped." If there is also a danger to a person, the rule on danger above still applies. The business needs its own route for this.
+
+**Known limits.** No program here enforces any of this: nothing checks that an agent stopped, or that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits. The carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
+
 ## What resolves where
 
 | Reference | Resolved here (offline, by `validate`) | Resolved at provisioning (not yet built) |
@@ -189,6 +213,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 ### 0.1.0-rc.2, not released
 
 - Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it. A real Blueprint runs in it unchanged: `render` swaps its systems and drops its credentials.
+- Says who gets an agent's draft: a named person passes on every one, and the draft never decides. It changes no document and no rendered byte.
 - Adds two optional Blueprint fields, `startText` and `model`, an optional overlay `model`, and a resolution for `model`.
 - **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
 - The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding and the new fields, so the two cannot be confused.

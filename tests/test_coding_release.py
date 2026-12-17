@@ -1,0 +1,338 @@
+"""Coding v7.0.0: the new rules are in the pages they belong to, in the words that matter, and
+the examples in those pages work. The new scripts' own tests are in playbooks/coding/CONTROL/tests.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PLAYBOOK = ROOT / "playbooks" / "coding"
+GUARDS = PLAYBOOK / "CONTROL" / "scripts"
+
+
+def part(name: str, heading: str) -> str:
+    """One section of a page, whatever the heading's level."""
+    text = (PLAYBOOK / name).read_text(encoding="utf-8")
+    found = re.findall(r"(?ms)^#{2,3} (?:\d+\. )?%s\n(.*?)(?=^#{2,3} |\Z)" % re.escape(heading), text)
+    if len(found) != 1:
+        raise AssertionError("%s: %d sections named %r" % (name, len(found), heading))
+    return found[0]
+
+
+class Words(unittest.TestCase):
+    def has(self, text, *words):
+        for w in words:
+            self.assertIn(w, text)
+
+
+class EverySectionIsThere(Words):
+    def test_each_accepted_section_is_in_the_page_it_names(self):
+        for name, headings in {
+            "BOOTSTRAP/QUALITY_BASELINE.md": ("Tests that meet the real thing", "Manual and exploratory testing", "Performance and scale", "Browsers, devices and languages"),
+            "MASTER_PLAYBOOK.md": ("Reviews that find the gaps",),
+            "CONTROL/RELEASE_ENFORCEMENT.md": ("Releases that ship what was tested",),
+            "CONTROL/WATCHDOG_SETUP.md": ("Housekeeping probe",),
+            "CONTROL/README.md": ("Guards on a shared machine", "Every tool that can start work"),
+            "OPERATIONS/DISK.md": ("Where a job's temporary folder is", "Shared hosts"),
+            "BOOTSTRAP/FIRST_HOUR.md": ("Every agent starts from the playbook",),
+            "AGENTS/lead.md": ("A lead that keeps moving",),
+            "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md": ("Owner alerts use fixed wording", "Watchers that do not hide alerts", "Databases", "On call"),
+            "BOOTSTRAP/AGENT_HOST_AND_CI.md": ("Containers",),
+            "BOOTSTRAP/TECHNOLOGY_DEFAULTS.md": ("Choosing a technology",),
+            "OPERATIONS/LESSONS_AND_IMPROVEMENT.md": ("Debt has a share", "Weekly self-improvement retro"),
+            "OPERATIONS/ELEVATED_MODE.md": ("Elevated mode: mechanisms that exist",),
+            "OPERATIONS/AGENT_TEAM_CONVENTIONS.md": ("Small traps",),
+            "SECURITY/CONTINUOUS_SECURITY.md": ("Every project keeps its own secret guard", "What both checks must do", "Prove it with a realistic fake",
+                                                "If the session cannot be guarded", "Limits of the two checks"),
+        }.items():
+            for heading in headings:
+                body = part(name, heading)
+                self.assertGreater(len(body.split()), 25, (name, heading))
+                self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
+
+    def test_the_numbered_rules_are_whole(self):
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 7),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 6),
+                                            ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
+            self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
+
+    def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
+        for page in PLAYBOOK.rglob("*.md"):
+            text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", page.read_text(encoding="utf-8"))     # the recipe table states each recipe's own version
+            self.assertNotRegex(text, r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md", page.name)
+
+    def test_every_file_the_changed_pages_name_exists(self):
+        seen = 0
+        for page in (p for p in PLAYBOOK.rglob("*.md") if p.name != "CHANGELOG.md"):    # the change log keeps old names as history
+            for path in re.findall(r"`((?:AGENTS|BOOTSTRAP|CONTROL|OPERATIONS|ROUTES|SECURITY|TEMPLATES)/[\w/]+\.(?:md|py|json|yml))`", page.read_text(encoding="utf-8")):
+                self.assertTrue((PLAYBOOK / path).is_file(), (page.name, path))
+                seen += 1
+        self.assertGreater(seen, 100)
+
+
+class SecretsFromDayOne(Words):
+    def test_the_first_hour_asks_for_both_checks_before_work_starts(self):
+        text = (PLAYBOOK / "BOOTSTRAP/FIRST_HOUR.md").read_text(encoding="utf-8")
+        day_one = text.split("## First-hour checklist")[1].split("\n## ")[0]
+        self.has(day_one, "own secret guard is installed in project-level settings", "own CI secret scan is a required check",
+                 "refused when the scanner was missing", "belongs to another project", "**not qualified**")
+        self.assertIn("both are there on day one", text)
+
+    def test_no_other_page_puts_the_secret_scan_off(self):
+        self.assertIn("scanners other than the secret guard and the CI secret scan", (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8"))
+
+    def test_the_checks_fail_closed_and_an_unguarded_session_is_restricted(self):
+        self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "What both checks must do"), "**Fail closed.**", "**Never show the match.**", "**Use exact allowances only.**", "T1 change")
+        self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "If the session cannot be guarded"), "**not qualified**", "no access to real credentials", "a person checks any text")
+        self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "Prove it with a realistic fake"), "without pushing a key-shaped text", "that refusal stands")
+
+
+class Reviews(Words):
+    def test_two_rounds_and_who_may_accept_what(self):
+        text = (PLAYBOOK / "OPERATIONS/AGENT_TEAM_CONVENTIONS.md").read_text(encoding="utf-8")
+        rule, = re.findall(r"(?m)^17\. \*\*Two review rounds, then an exit:\*\* .+$", text)
+        self.has(rule, "at most two rounds", "OPEN, CLOSED_WITH_EVIDENCE, MITIGATED or DISPROVEN", "a T1 finding or a critical finding needs the owner",
+                 "the changed tree is still rechecked", "a critical DA finding still blocks its release")
+        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 19)))
+
+    def test_every_reviewer_is_pointed_at_the_rules(self):
+        for name in ("independent-verifier", "combined-reviewer", "devils-advocate"):
+            self.has((PLAYBOOK / "AGENTS" / (name + ".md")).read_text(encoding="utf-8"), "**Reviews that find the gaps:**", "convention 17")
+
+
+class NotMoreThanNeeded(Words):
+    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_one_of_the_leads_lines_is_a_duty(self):
+        self.has(part("MASTER_PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
+        self.has(part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested"), "Only where there is a support team")
+        text = part("AGENTS/lead.md", "A lead that keeps moving")
+        duty, advice = text.split("Advice, not a duty")
+        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker."])
+        self.has(duty, "a written queue", "has started the next item")
+        self.assertNotIn("- [ ]", advice)
+        self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 5)
+
+
+class WeeklyRetro(Words):
+    def test_the_duty_waits_for_approval_and_never_makes_a_second_weekly_review(self):
+        text = part("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", "Weekly self-improvement retro")
+        self.has(text, "This duty starts when they are approved", "not a second one", "hold that review as it is written", "**Failure signals:**", "**Metric:**")
+        self.assertNotRegex(text, r"\]\(|[0-9a-f]{64}")
+
+
+class OwnersQueue(Words):
+    def test_every_ask_is_complete_and_names_a_further_approval(self):
+        text = part("MASTER_PLAYBOOK.md", "Owner interface and state")
+        self.has(text, "**since**", "**recommend**", "**if no answer**", '"yes (then one approval)"', "check_asks.py")
+
+
+class StartAndAlert(Words):
+    def test_start_up_instructions_cover_four_points_in_the_teams_own_words(self):
+        text = part("BOOTSTRAP/FIRST_HOUR.md", "Every agent starts from the playbook")
+        self.assertEqual(re.findall(r"(?m)^(\d)\. ", text), ["1", "2", "3", "4"])
+        self.has(text, "in the team's own words", "Never idle", "Lead helpers", "retro", "a person has checked", "what does it instead",
+                 "it reads the change and gives the verdict itself")
+
+    def test_every_way_to_start_work_gets_the_same_guard_and_the_same_test(self):
+        text = part("CONTROL/README.md", "Every tool that can start work")
+        self.assertEqual(text.count("- [ ] "), 3)
+        self.has(text, "scheduler, task board", "the same guard on the same fields", "through each tool, and each refused it")
+
+    def test_an_owner_alert_carries_no_chosen_text(self):
+        self.has(part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Owner alerts use fixed wording"),
+                 "only with counts, times and names from a fixed list", "never through the alert sender")
+
+
+class ModelChoice(Words):
+    RULE = (
+        "**Model choice.** The lead chooses a model for every agent it starts, and names it when it starts the agent. "
+        "Use a smaller model for bounded work that is easy to check, and a stronger one for hard judgement, design, "
+        "security or anything costly to get wrong. An agent never gets the lead's model only because the lead runs on "
+        "it. Use the most expensive model only for a stated reason, recorded with the task. The Devil's Advocate and "
+        "the verifier run on a model at least as capable as the one that did the work they check. Use only models the "
+        "business has approved for the data, follow any model or spending limit the owner has set, and change a choice "
+        "on measured quality and cost. In Claude Code, an agent started without a named model normally runs on the "
+        "lead's model, so always name one. If the platform cannot set a model for each agent, tell the owner. "
+        "Managed settings can override the choice, so check which model an agent actually ran on before you rely on its "
+        "review.")
+
+    def test_the_lead_chooses_and_names_the_model(self):
+        self.has((PLAYBOOK / "AGENTS/lead.md").read_text(encoding="utf-8"), self.RULE + "\n", "**The lead's own model:**")
+
+    def test_no_role_file_sets_a_model(self):
+        roles = sorted(p for p in (PLAYBOOK / "AGENTS").glob("*.md") if p.name != "README.md")
+        self.assertEqual(len(roles), 7)
+        for f in roles:
+            with self.subTest(f.name):
+                # templates v4: no model key in the front matter; the model line is in the body
+                self.assertEqual(re.findall(r"(?mi)^\s*model\s*:", f.read_text(encoding="utf-8").split("\n---\n")[0]), [])
+                self.assertEqual(len(re.findall(r"(?m)^Model: the lead names the model when it starts this agent[.;]", f.read_text(encoding="utf-8"))), 1)
+
+    def test_the_other_pages_point_at_that_rule(self):
+        for name, pattern in (("MASTER_PLAYBOOK.md", r"(?m)^3\. Tune model by.*$"), ("MASTER_PLAYBOOK.md", r"(?m)^.*Agent model selection.*$"),
+                              ("CORE_RULES.md", r"(?m)^.*choose.{0,20}model.*$"), ("OPERATIONS/SCOUTING.md", r"(?m)^- \*\*Model choice\.\*\* The scout brief.*$"),
+                              *((("AGENTS/%s.md" % n), r"(?m)^\*\*Model use:\*\*.*$") for n in (
+                                  "combined-reviewer", "devils-advocate", "independent-verifier", "scout", "ux-reviewer"))):
+            with self.subTest(name + pattern):
+                found = re.findall(pattern, (PLAYBOOK / name).read_text(encoding="utf-8"))
+                self.assertEqual(len(found), 1)
+                self.has(found[0], "AGENTS/lead.md")
+
+    def test_who_copied_the_role_files_is_told_to_remove_the_line_there_too(self):
+        self.has(part("CHANGELOG.md", "If you are on 6.12"), "`model: inherit`", "`.claude/agents/`", "unless the lead names one at each start")
+
+
+class NothingPrivate(unittest.TestCase):
+    """Nothing in the package points at a record that its reader does not have, or tells a story about its makers."""
+    PATTERNS = {
+        "private record number": r"\b(?:ADR|RM|RR|DR|XFI|PB|INC|CC-PB\d+)-?\d+\b|\bK-\d+\b",
+        "private record": r"(?i)programme[ ]evidence|field (?:observation|lesson|feedback|evidence|report|follow-up)"
+                          r"|gap (?:analysis|analyses|list|map)|identified gaps|scope analysis",
+        "who sent it": r"(?i)(?:adopters?'?|contributor'?s?|customers?'?) (?:feedback|suggestion|report)s?\b(?! (?:form|widget|task))",
+        "one case": r"\b[Aa]dopter [A-Z]\b|\b(?:[Oo]ne|[Aa]t an) adopter\b",
+        "a story about us": r"(?i)\bour own (?:lesson|experience|team|project)|\bwe used to\b|\bwe (?:found|learned|learnt|lost|saw)\b",
+        "a review the reader cannot open": r"Codex (?:review|round|saw|found|check)|as Codex\b|(?i:review of [0-9a-f]{7}\b)|\bas at [0-9a-f]{7}\b",
+    }
+
+    def test_no_file_of_the_package_holds_one(self):
+        files = [f for f in sorted(PLAYBOOK.rglob("*")) if f.is_file() and f.name != "MANIFEST.sha256" and "__pycache__" not in f.parts]
+        self.assertGreater(len(files), 100)
+        for kind, pattern in self.PATTERNS.items():
+            hits = ["%s:%d" % (f.relative_to(PLAYBOOK), n) for f in files
+                    for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1) if re.search(pattern, line)]
+            with self.subTest(kind):
+                self.assertEqual(hits, [])
+
+    def test_the_patterns_catch_the_family_and_leave_ordinary_words_alone(self):
+        def kinds(text):
+            return [k for k, p in self.PATTERNS.items() if re.search(p, text)]
+        for bad in ("see ADR-0012", "RM-04 applies", "RR-7", "decided as K" + "-1", "programme" + " evidence", "Field observations show", "a private gap" + " analysis",
+                    "Source: adopter" + " feedback", "a contributor's suggestion", "Our own lesson: be brief", "we used to run it twice",
+                    "Codex review of 1234abc", "as at 1234abc", "one adopter"):
+            with self.subTest(bad):
+                self.assertTrue(kinds(bad))
+        for good in ("SHA-256", "UTF-8", "the team's weekly retro", "customer feedback form", "a review of the change", "specific coverage gap",
+                     "Codex CLI", "field names", "R-01"):
+            with self.subTest(good):
+                self.assertEqual(kinds(good), [])
+
+
+class SharedGuard(Words):
+    """A guard for a whole machine protects its project's live assets from every session, and runs only reviewed code."""
+
+    def setUp(self):
+        self.text = part("CONTROL/README.md", "Guards on a shared machine")
+
+    def test_live_assets_are_protected_from_every_session(self):
+        cases = dict(re.findall(r"^  \| (.+?) \| (\w+) \|$", self.text, re.M))
+        cases.pop("Call")
+        self.assertEqual(sorted(cases.values()), ["act"] * 4 + ["block"] * 6 + ["ignore"] * 2)
+        for words, result in (("names the live database", "block"), ("reads the project's credentials folder", "block"), ("names no target", "block"),
+                              ("folder that cannot be told", "block"), ("target cannot be read from the call", "block"), ("a copy of the hook", "block"),
+                              ("near namesake", "ignore"), ("another project's own file", "ignore")):
+            self.assertEqual([r for c, r in cases.items() if words in c], [result], words)
+        self.assertIn("only after the target has been ruled out", self.text)
+
+    def test_a_pass_is_a_fresh_session_stopped_by_this_guard(self):
+        self.has(self.text, "a new session", "names this guard", "Any other refusal", "NOT CHECKED")
+
+    def test_the_hook_runs_an_installed_copy_and_claims_nothing_more(self):
+        self.has(self.text, "an installed copy of the reviewed commit", "no agent can write to", "record it as NOT CHECKED")
+        self.assertNotIn("```", self.text)
+
+
+class SharedHosts(Words):
+    def test_a_job_removes_only_what_is_its_own(self):
+        text = part("OPERATIONS/DISK.md", "Shared hosts").split("*Clean up what you brought.*")[1].split("\n  - ")[0]
+        self.has(text, "its own label", "only what carries that label", "Images are shared", "even one that this job pulled", "until its owners have released it")
+
+    def test_the_table_of_copies_says_the_same_about_images(self):
+        row, = re.findall(r"(?m)^\| Containers, volumes, networks .*$", (PLAYBOOK / "OPERATIONS/DISK.md").read_text(encoding="utf-8"))
+        self.has(row, "images are shared and stay until their owners release them", "never a host-wide prune")
+
+    def test_a_wait_for_ci_stops_on_an_error(self):
+        text = part("OPERATIONS/DISK.md", "Shared hosts").split("**End what you started.**")[1].split("\n- **")[0]
+        self.has(text, "Try the status command once", "an error", "is reported at once", "no run at all", "time limit")
+
+    def test_a_pass_names_what_ran_and_a_refused_run_is_not_one(self):
+        text = part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested").split("**S9. ")[1]
+        self.has(text, "its scope and its exit code", "refused, exit 75", "never as a pass", "same commit", "not yet verified")
+
+
+class Examples(unittest.TestCase):
+    def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
+        block = re.search(r"```sh\n(python3 -u.*?)```", part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Watchers that do not hide alerts"), re.S).group(1)
+        p = subprocess.Popen(["/bin/sh", "-c", block], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.stdin.close)
+        p.stdin.write(b"disk low: cache\ndisk low: cache; watcher stale\n")
+        p.stdin.flush()                                 # the pipe stays open: a step that buffers would say nothing yet
+        self.assertTrue(select.select([p.stdout], [], [], 20)[0], "the new alert was held back")
+        self.assertEqual(p.stdout.readline(), b"watcher stale\n")
+
+    def test_the_time_limit_example_ends_a_long_command(self):
+        line = re.search(r"`(perl -e 'alarm.*?') 600 command`", part("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "Small traps")).group(1)
+        started = time.monotonic()
+        self.assertNotEqual(subprocess.run(["/bin/sh", "-c", line + " 1 sleep 30"], stderr=subprocess.DEVNULL).returncode, 0)
+        self.assertLess(time.monotonic() - started, 20)
+
+
+class Guards(unittest.TestCase):
+    """The guards match key paths by name or allow one folder; neither may open up when HOME is empty or unset."""
+
+    def refused(self, script, event, *args):
+        for home in ({}, {"HOME": ""}):
+            r = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / script), *args], input=json.dumps(event), text=True,
+                               env={"PATH": "/usr/bin:/bin", **home}, capture_output=True)
+            self.assertEqual(r.returncode, 2, (script, event, home, r.stderr))
+
+    def test_key_paths_stay_refused(self):
+        for path in ("~/.ssh/id_ed25519", "/.ssh/id_ed25519", "~/.aws/credentials"):
+            self.refused("pretool_guard.py", {"tool_name": "Read", "tool_input": {"file_path": path}})
+            self.refused("pretool_guard.py", {"tool_name": "Bash", "tool_input": {"command": "cat " + path}})
+
+    def test_a_reviewer_still_writes_only_its_folder(self):
+        self.refused("role_write_guard.py", {"tool_name": "Write", "tool_input": {"file_path": "~/.ssh/authorized_keys"}},
+                     "--role", "independent-verifier", "--root", os.path.realpath(ROOT))
+
+    def test_the_disk_watch_sees_what_a_container_vm_really_uses(self):
+        """The VM's disk image is a sparse file: its nominal size says nothing, its allocated blocks do."""
+        with tempfile.TemporaryDirectory() as top:
+            folder = Path(os.path.realpath(top)) / "vm-disks"
+            folder.mkdir()
+            policy = {"path": top, "min_free_gb": 0, "max_growth_gb_per_hour": 10 ** 6, "state_file": str(Path(os.path.realpath(top)) / "state.json"),
+                      "folders": [{"path": str(folder), "max_gb": 0.02}]}
+            (Path(top) / "inventory.json").write_text(json.dumps(
+                {"schema_version": 1, "agents": [], "watchers": [], "locks": [], "disk": policy}), encoding="utf-8")
+
+            def watch():
+                run = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / "watchdog_probe.py"), "--inventory", str(Path(top) / "inventory.json")],
+                                     capture_output=True, text=True, timeout=60)
+                return [alert for alert in json.loads(run.stdout)["alerts"] if alert.startswith("folder")]
+            with open(folder / "datadisk", "wb") as disk:
+                disk.truncate(2 ** 30)
+                disk.write(b"x" * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                self.assertEqual(watch(), [])
+                disk.write(b"x" * 40 * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                alerts = watch()
+                self.assertEqual(len(alerts), 1, alerts)
+                self.assertIn("folder too large: %s: 0.0 GB" % folder, alerts[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

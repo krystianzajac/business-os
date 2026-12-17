@@ -1,6 +1,6 @@
 # Product release notes and deployment record
 
-Every externally released product revision needs a durable, human-readable release note tied to the **actual deployed build**, not merely a proposed PR. This is separate from the playbook's own `CHANGELOG.md`. Use `TEMPLATES/PRODUCT_RELEASE_NOTES.md` or an equivalent existing project format; do not create a parallel tracker.
+Every externally released product revision needs a durable, human-readable release note tied to the **actual deployed build**, not merely a proposed PR. This is separate from the playbook's own `CHANGELOG.md`. Use `FORMS/PRODUCT_RELEASE_NOTES.md` or an equivalent existing project format; do not create a parallel tracker.
 
 ## Production and customer-visible releases
 

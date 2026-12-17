@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v6.11 and GTM v1.2 are self-contained (GTM carries its own core v0.1 snapshot in COMMON/), so they require nothing and declare no candidate recipes. Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; that contract is not published, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks each candidate's manifest and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding v8.0.0 and GTM v3.0.0 require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding v8.0.0 declares the candidate recipes that its release includes; GTM v3.0.0 declares fourteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The nine department playbooks are in releases.json. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -15,13 +15,21 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "6.11",
+      "version": "8.0.0",
       "status": "released",
       "repo": "playbooks",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
       "requires": [],
-      "recipes": [],
+      "recipes": [
+        "agent-teams",
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "independent-parallel-verification",
+        "onboard-agent-identity",
+        "qualify-agent-for-role",
+        "versioning"
+      ],
       "interfaces": [],
       "load": {
         "always": [
@@ -41,13 +49,28 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "1.2",
+      "version": "4.0.1",
       "status": "released",
       "repo": "playbooks",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
       "requires": [],
-      "recipes": [],
+      "recipes": [
+        "brief-and-scope",
+        "ask-for-public-reviews",
+        "book-a-meeting",
+        "choose-follow-up-route",
+        "cold-email-send-watch-and-resume",
+        "durable-memory-and-resume",
+        "edit-cms-draft-safely",
+        "kpi-dashboard-and-review",
+        "public-review-monitoring-and-reply",
+        "register-recurring-responsibility",
+        "render-brand-graphics-from-html",
+        "shared-enquiry-triage",
+        "verify-contact-and-pipeline-history",
+        "versioning"
+      ],
       "interfaces": [],
       "load": {
         "always": [
@@ -75,6 +98,16 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       }
+    },
+    {
+      "id": "design-kit",
+      "type": "design-kit",
+      "version": "1.0",
+      "status": "released",
+      "repo": "playbooks",
+      "path": "design-kit",
+      "entry": "README.md",
+      "requires": []
     },
     {
       "id": "recipe-contract",
@@ -111,7 +144,7 @@
     {
       "id": "qualify-agent-for-role",
       "type": "recipe",
-      "version": "0.3.0-rc.1",
+      "version": "0.3.0-rc.2",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/qualify-agent-for-role",
@@ -123,7 +156,7 @@
     {
       "id": "agent-teams",
       "type": "recipe",
-      "version": "0.5.0-rc.1",
+      "version": "0.6.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/agent-teams",
@@ -159,7 +192,7 @@
     {
       "id": "durable-memory-and-resume",
       "type": "recipe",
-      "version": "0.2.0-rc.1",
+      "version": "0.3.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/durable-memory-and-resume",
@@ -171,7 +204,7 @@
     {
       "id": "register-recurring-responsibility",
       "type": "recipe",
-      "version": "0.1.0-rc.1",
+      "version": "0.2.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/register-recurring-responsibility",
@@ -253,9 +286,21 @@
       ]
     },
     {
-      "id": "brief-and-scope",
+      "id": "book-a-meeting",
       "type": "recipe",
       "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/book-a-meeting",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "brief-and-scope",
+      "type": "recipe",
+      "version": "0.2.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
       "path": "recipes/brief-and-scope",
@@ -313,15 +358,111 @@
       ]
     },
     {
-      "id": "customer-experience",
-      "type": "playbook",
-      "version": "1.0.0-rc.1",
+      "id": "cold-email-send-watch-and-resume",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
-      "path": "candidates/customer-experience",
+      "path": "recipes/cold-email-send-watch-and-resume",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "drafter-reviewer-owner-loop",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/drafter-reviewer-owner-loop",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "render-brand-graphics-from-html",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/render-brand-graphics-from-html",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "edit-cms-draft-safely",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/edit-cms-draft-safely",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "ask-for-public-reviews",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/ask-for-public-reviews",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "choose-and-prove-first-workflow",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/choose-and-prove-first-workflow",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "choose-follow-up-route",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/choose-follow-up-route",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "contained-agent-team",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/contained-agent-team",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "customer-experience",
+      "type": "playbook",
+      "version": "1.1.1",
+      "status": "released",
+      "repo": "playbooks",
+      "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "b380db75d6378b7a96c3d56ea4b8bb4743790e9d277635a64c418ae85e42b285",
+      "manifest": "MANIFEST.sha256",
+      "manifest_sha256": "3c8a783cd8993c0aa3b28aff6e83cf6d8e056645a230251764f19bb8791ff727",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -329,18 +470,26 @@
         "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
-      }
+      },
+      "recipes": [
+        "book-a-meeting",
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "public-review-monitoring-and-reply",
+        "shared-enquiry-triage",
+        "versioning"
+      ]
     },
     {
       "id": "executive-management",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/executive-management",
+      "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f6509f83470c2df8c27fdadcbd857716bfe5911e304a5d09f654d295e8ff156e",
+      "manifest_sha256": "7209bfe9c5083a11361a9ea78d9724d5c8b1394c71338562b43ab50e6f9619e5",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -348,22 +497,36 @@
         "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
-      }
+      },
+      "recipes": [
+        "ai-opportunity-review",
+        "book-a-meeting",
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "kpi-dashboard-and-review",
+        "versioning"
+      ]
     },
     {
       "id": "finance",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/finance",
+      "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "db0238249213e2f04f98bb826a147357e78b44426cc8c887515697e3f0b35efc",
+      "manifest_sha256": "d58e9aa4a9239295ec525eefdb457f78c503d4046c729690d131928e075749b4",
       "requires": [],
       "recipes": [
+        "ai-opportunity-review",
+        "brief-and-scope",
+        "choose-follow-up-route",
+        "durable-memory-and-resume",
         "label-financial-figures",
-        "verify-contact-and-pipeline-history"
+        "register-recurring-responsibility",
+        "verify-contact-and-pipeline-history",
+        "versioning"
       ],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -376,17 +539,21 @@
     {
       "id": "it-cybersecurity",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/it-cybersecurity",
+      "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "2e5206d25610e7229286eced5958d938ff24aec96b673036ce499943ef1d95ae",
+      "manifest_sha256": "e07548dcadcb081e8e98a542d905aa2180baae8d250d7048e9dae59aff0557a4",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
-        "durable-memory-and-resume"
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "onboard-agent-identity",
+        "qualify-agent-for-role",
+        "versioning"
       ],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -399,14 +566,20 @@
     {
       "id": "legal-compliance",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/legal-compliance",
+      "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "dbaf5ad952e54ff1cec6ccc72d77e3775e9643511b80f612f95047ebeb5160a0",
+      "manifest_sha256": "3dfa99f56adcf042b905806f0bef5aacfcb27ff1982b0b507a92caa0d2488780",
       "requires": [],
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "trade-secret-capture",
+        "versioning"
+      ],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
         "revision": "2026-11-30",
@@ -418,13 +591,13 @@
     {
       "id": "operations",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/operations",
+      "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "9878cb9ccc50a2df4bd9f9a28debdaeadc764b82cff1865d2167210478fe4cdb",
+      "manifest_sha256": "5694bd263bc3b746ff8b4682e2fc8969a0b8ef120571143c023bfee627360599",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -432,18 +605,23 @@
         "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
-      }
+      },
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "versioning"
+      ]
     },
     {
       "id": "people-culture",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/people-culture",
+      "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "14864401a3376d89631dd2945b4f90b51da314066579238a2c9e3773bf6a4ed8",
+      "manifest_sha256": "1c82d65afca746f5d1df509895a60b8ae4883b9cf36674221b8584cf3e5dfc46",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -451,18 +629,25 @@
         "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
-      }
+      },
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "onboard-agent-identity",
+        "qualify-agent-for-role",
+        "versioning"
+      ]
     },
     {
       "id": "project-management",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/project-management",
+      "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "dea364924bc24a3fdcae78c98686b2eb57b200832eeef80794191b7df878c730",
+      "manifest_sha256": "af854360e13d2172722230473540d6c8adb5f65123f2c36fa8685f3e58b79dac",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -470,18 +655,23 @@
         "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
-      }
+      },
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "versioning"
+      ]
     },
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.0.0-rc.1",
-      "status": "candidate",
+      "version": "1.1.1",
+      "status": "released",
       "repo": "playbooks",
-      "path": "candidates/quality-management",
+      "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "7f43829b528c188a156322950172d502a6fac1bce0b6ea710f08585610fa6052",
+      "manifest_sha256": "99ca7fc0e8b68a5a58b121cca4d81b72f01eddea4bfd70e1e2686d31e59dd36d",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -489,30 +679,38 @@
         "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
         "required": true,
         "available_to_installers": false
-      }
-    },
-    {
-      "id": "coding-6.12-candidate",
-      "type": "playbook",
-      "version": "6.12.0-rc.1",
-      "status": "candidate",
-      "repo": "playbooks",
-      "path": "candidates/coding-6.12",
-      "entry": "README.md",
-      "requires": [
-        "coding"
+      },
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "versioning"
       ]
     },
     {
-      "id": "gtm-1.3-candidate",
+      "id": "code-health",
       "type": "playbook",
-      "version": "1.3.0-rc.1",
+      "version": "0.1.0-rc.1",
       "status": "candidate",
       "repo": "playbooks",
-      "path": "candidates/gtm-1.3",
-      "entry": "README.md",
-      "requires": [
-        "gtm"
+      "path": "candidates/code-health",
+      "entry": "START_HERE.md",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "590ff0af2009708ae56d6c8834c1f1479fb6e83d07fe2343b3b5b1bb99c391dd",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      },
+      "recipes": [
+        "durable-memory-and-resume",
+        "independent-parallel-verification",
+        "kpi-dashboard-and-review",
+        "merge-verified-candidate",
+        "register-recurring-responsibility",
+        "versioning"
       ]
     }
   ],

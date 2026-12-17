@@ -41,10 +41,18 @@ Never treat acceptance of these risks as a blanket security waiver. Ineligible d
 
 ## Activation and operation
 
-1. Populate `TEMPLATES/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
+1. Populate `FORMS/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
 2. Verify the defined capabilities, least-privilege credential access, exact permitted environments, CI and security gates, DNS boundaries, rollback and spend. Run denial tests: unapproved deployment, failed CI, wrong SHA, unauthorised DNS change, forged decision and separate reviewer attempting to read a signing key.
 3. Record the remaining assurance gaps as `RELEASE_NOT_ENFORCED (ELEVATED_ACCEPTED: <trusted decision reference>)`; report successful releases with exact SHA, deployed build ID, smoke result and cost impact.
 4. Create a migration task **on day one** to move deployment keys into a protected release identity; review the mode monthly. Continue work while migration is underway, within accepted scope.
 5. An owner revocation immediately stops future elevated releases. An agent-editable file cannot override it. Rotate compromised credentials as required. Ordinary read-only and already approved tasks may continue.
 
 **Never automatically enter elevated mode because a project lacks CI, a budget or service access.** No setup record, owner request or local test can self-authorise it. The goal is delivery without repetitive human clicks, not release without evidence.
+
+## Elevated mode: mechanisms that exist
+
+This makes the prerequisites clearer; it removes none of them.
+
+- **Protected accounts.** "Excluded outside agent control" must name a mechanism that the provider's own documentation shows, with its link. Payment providers commonly limit a key by type of resource, not by customer, so a key that "cannot write to those customers" may not exist. **Where it does not exist, the condition is not proven, and elevated mode is refused for that scope,** as today. A read-only key for the lead, with the write key held only in the hosting environment, reduces the risk and is worth doing. It does not meet the condition for a lead that can deploy code or read that environment. Record it as a remaining gap.
+- **Backups.** The lock period is not shorter than the time before the backup expires, or there is a window in which it can be deleted. No storage credential within an agent's reach can delete backups or change the lock. "Recent" restore drill means within its period in the drill log.
+- **Only the owner can do these; ask for them together:** create restricted keys, set lock periods, issue storage credentials limited to one bucket.

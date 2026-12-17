@@ -13,6 +13,9 @@ from pathlib import Path
 
 REVIEWERS = {'devils-advocate':'da', 'independent-verifier':'verifier',
              'combined-reviewer':'combined', 'ux-reviewer':'ux'}
+# The roles that may deposit a matter about the business's own people, and the one folder they may deposit it in.
+DEPOSITORS = ('devils-advocate', 'independent-verifier', 'combined-reviewer')
+PROTECTED = '.playbook/reviews/protected-findings'
 
 
 def decide(event, role, root):
@@ -34,16 +37,31 @@ def decide(event, role, root):
         rel = f'.playbook/reviews/{REVIEWERS[role]}'
     else:
         return f'unknown role {role}'
-    expected = base / rel
-    allowed = expected.resolve(strict=False)
-    # The findings root itself must not be a symlink to a different tree.
-    # Otherwise a direct Write aimed at the apparent allowed path could land
-    # in source, credentials or another reviewer's state.
-    if allowed != expected:
-        return f'{role} findings directory is redirected by a symlink'
-    if target == allowed or allowed in target.parents:
-        return None
-    return f'{role} may write ONLY within {rel}; attempted {target}'
+    # A reviewer that may keep a matter about the business's own people (see AGENTS/README.md) may also write
+    # in the one protected-findings folder. No other role may, and the folder gives no access to any other path.
+    rels = [rel] + ([PROTECTED] if role in DEPOSITORS else [])
+    redirected = unavailable = None
+    for r in rels:
+        expected = base / r
+        # The deposit folder is provisioned at installation. A write is refused unless it already exists as a real directory
+        # (not a symlink), so a missing folder is never created by the first write. Whether only the independent person can
+        # read it is a host setting that this guard does not check: it is a separate installation check (fence page).
+        if r == PROTECTED and (expected.is_symlink() or not expected.is_dir()):
+            unavailable = f'{role}: the deposit folder {PROTECTED} is missing, is not a directory or is a symlink'
+            continue
+        allowed = expected.resolve(strict=False)
+        # A findings root must not be a symlink to a different tree. Otherwise a direct Write aimed at the
+        # apparent allowed path could land in source, credentials or another reviewer's state.
+        if allowed != expected:
+            redirected = f'{role} findings directory is redirected by a symlink'
+            continue
+        if target == allowed or allowed in target.parents:
+            return None
+    if redirected:
+        return redirected
+    if unavailable and (target == base / PROTECTED or base / PROTECTED in target.parents):
+        return unavailable
+    return f'{role} may write ONLY within {" or ".join(rels)}; attempted {target}'
 
 
 def main():

@@ -11,3 +11,5 @@ For attribution, identify the AI Business OS project, the relevant repository an
 Contributors confirm they hold the rights to what they contribute and keep third-party notices. Do not include private business data, credentials, or proprietary material without explicit rights and disclosure approval. No permission to access a business system or execute a business action is granted by these licences.
 
 The applicable licence text is authoritative. This document explains scope and does not alter either standard licence.
+
+Use is at your own risk: see [DISCLAIMER.md](DISCLAIMER.md). Nothing in it limits the licences above.

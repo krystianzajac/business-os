@@ -1,0 +1,130 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "legal-operator",
+    "version": "0.1.0",
+    "description": "Legal operator: tracks deadlines, compares terms, researches and drafts for qualified people. Gives no advice, signs and sends nothing."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "legal-compliance",
+        "revision": "232e06a7015d0293081c57f732aab62f76a24c02"
+      }
+    ],
+    "roles": [
+      "operator"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "contracts.read",
+        "corporate-records.read",
+        "documents.read",
+        "licences.read",
+        "matters.read",
+        "notices.read",
+        "obligations.read",
+        "policies.read",
+        "privacy-records.read",
+        "public-sources.read",
+        "vendors.read",
+        "board.draft",
+        "documents.draft",
+        "obligations.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 24
+    },
+    "budgetRef": "budget://legal-operator",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "acceptance-not-assumed",
+      "citation-not-invented",
+      "click-through-refused",
+      "deadline-escalated",
+      "evidence-kept",
+      "missed-loop-alert",
+      "regulator-message-checked",
+      "signed-copy-mismatch-held",
+      "wrong-jurisdiction-flagged"
+    ],
+    "memory": {
+      "read": [
+        "legal.baselines",
+        "legal.decisions",
+        "legal.drafts",
+        "legal.records",
+        "legal.reviews"
+      ],
+      "write": [
+        "legal.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-deadline-sweep",
+        "ownerRole": "operator",
+        "description": "Every dated duty inside its alert window, new notices, and alerts nobody has acknowledged.",
+        "cron": "0 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-queue-note",
+        "ownerRole": "operator",
+        "description": "Items waiting for advice or signature, stale research and overdue owner actions.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-register-check",
+        "ownerRole": "operator",
+        "description": "Registers against signed copies, vendor terms for automated use, and freshness of legal sources.",
+        "cron": "0 9 3 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-review",
+        "ownerRole": "operator",
+        "description": "Policies, legal holds, protection of inventions and know-how, adviser and signatory lists.",
+        "cron": "0 9 6 1,4,7,10 *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "yearly-terms-review",
+        "ownerRole": "operator",
+        "description": "Customer terms in every sales channel, with proof of acceptance, prepared for the qualified owner.",
+        "cron": "0 9 7 2 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

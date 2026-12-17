@@ -36,4 +36,39 @@ Test isolated restoration using fresh credentials; measure actual RPO/RTO and da
 - Independent source of evidence (provider control plane / protected CI / security destination), link in existing board or assurance map, with last-verified and next-test dates.
 - Runbook for failure of observability itself, incident response, key rotation, backup restoration and emergency agent revocation.
 
-Do not allow automatic deployment to advance when the product's mandatory assurance is missing. **Reference probe:** `CONTROL/scripts/operational_assurance_probe.py` validates an evidence record, not external enforcement or whether the evidence is genuine. See `TEMPLATES/OPERATIONAL_ASSURANCE_RECORD.json`.
+Do not allow automatic deployment to advance when the product's mandatory assurance is missing. **Reference probe:** `CONTROL/scripts/operational_assurance_probe.py` validates an evidence record, not external enforcement or whether the evidence is genuine. See `FORMS/OPERATIONAL_ASSURANCE_RECORD.json`.
+
+## 6. Owner alerts use fixed wording
+
+An automatic alert to the owner is a fixed sentence filled in only with counts, times and names from a fixed list: "3 tasks are overdue. Open the board." Text that an agent chose, or that came from a task title, a message, a file or a log, never goes into it, because the owner trusts the sender and the text may carry someone else's instruction. The details stay on the board. An agent that writes to the owner does so under its own name, never through the alert sender.
+
+Prove it: put an instruction and a link into a task title, let the alert fire, and see neither in the message.
+
+## 7. Watchers that do not hide alerts
+
+To silence a known alert, split combined alerts first and drop only the exact known one. A filter that drops the whole line also drops the new alert beside it. Use only steps that pass each line on at once; some tools hold output back until a buffer fills. This filter does both:
+
+```sh
+python3 -u -c 'import sys
+known = set(sys.argv[1:])
+for line in iter(sys.stdin.readline, ""):
+    for alert in line.split(";"):
+        if alert.strip() and alert.strip() not in known: print(alert.strip())' "disk low: cache"
+```
+
+Prove it whenever the filter changes: while a known alert is active, plant a new one on the same line and see it arrive within one cycle.
+
+## 8. Databases
+
+Section 4 covers backup and restore.
+
+- **Changes.** Every schema change is a reviewed migration in the repository, tried first on a copy with realistic size and invented data. Add, then move, then remove, in separate releases, so the previous release still runs. Record how long it locks and how to go back; a step that cannot be undone needs the owner and a fresh, restored backup.
+- **Access.** The application, migrations, people and agents use separate accounts with least privilege. Agents read production only where the mandate says so. Personal access is named, time-limited and logged. Each database that holds personal data records who read or changed it; the probe is a read you make yourself and then find in the log.
+- **Health.** Watch and alert on free space, connections, slow queries, replication delay, failed backups and long locks. The owner sets the limits.
+- **Routine.** Monthly: unused access, growth against the scale plan, slow queries, version support. Findings go to the normal board.
+
+## 9. On call
+
+Only where someone has promised a response time.
+
+The owner decides the hours covered, the response time, who is on the rota, and pay and rest. Then: one named person and one named back-up for every covered hour; only alerts that need a person now may page; no answer in the agreed time moves to the back-up; the handover lists what is open. Test the page end to end before relying on it and monthly after that, logged as a drill. An agent may gather evidence and run an approved rollback; it is never the only one on call.

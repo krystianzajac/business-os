@@ -112,7 +112,7 @@ def identity(path):
 def holds(protected, target):
     """True if `protected`, or any ancestor of it, is the same directory as `target` (by device and inode)."""
     want = identity(target)
-    cur = os.path.abspath(protected)
+    cur = os.path.realpath(protected)   # resolve links first: the ancestors that matter are the real ones
     while want is not None:
         if identity(cur) == want:
             return True

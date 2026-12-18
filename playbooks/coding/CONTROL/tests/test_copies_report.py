@@ -158,6 +158,18 @@ class CopiesReportTests(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertTrue(w.exists())
 
+    def test_a_symlink_into_a_subdirectory_of_the_worktree_protects_it(self):
+        w = self.make('agent-sub')
+        (w / 'deep' / 'er').mkdir(parents=True)
+        link = self.base / 'into-sub'
+        link.symlink_to(w / 'deep' / 'er')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo, project=link)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+        code, out = run('--repo', str(self.repo), '--remove', str(w), '--event-cwd', str(link), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+
     def test_project_dir_with_different_capitalisation_is_protected(self):
         w = self.make('agent-case')
         swapped = Path(str(w).swapcase())

@@ -59,6 +59,8 @@ class DiskContractTests(unittest.TestCase):
         for name in ('CONTROL/README.md', 'OPERATIONS/DISK.md'):
             self.assertIn('outside `TMPDIR` escapes', read(name))
         self.assertNotIn('--clean', ''.join(p.read_text(encoding='utf-8') for p in ROOT.rglob('*.md')))
+        self.assertNotIn('--clean', read('CONTROL/scripts/heavy_run.py'))
+        self.assertNotIn('--clean', read('CONTROL/scripts/copies_report.py'))
         self.assertIn('can write past the ceiling', read('CONTROL/README.md'))
         self.assertIn('sees the bytes but not the process', read('CONTROL/README.md'))
 

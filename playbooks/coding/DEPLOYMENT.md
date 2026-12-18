@@ -8,7 +8,7 @@ Template: DEPLOYMENT v1
 2. Read the existing state, recover the delegated authority and choose the minimum installation, as in the first hour of [START_HERE.md](START_HERE.md) and in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md). Do not overwrite a functioning project or duplicate its tracker.
 3. For a new project run [BOOTSTRAP/PROJECT_LAUNCH.md](BOOTSTRAP/PROJECT_LAUNCH.md) once, and generate the short root `CLAUDE.md` and `AGENTS.md` from the separate forms [FORMS/CLAUDE.md](FORMS/CLAUDE.md) and [FORMS/AGENTS.md](FORMS/AGENTS.md).
 4. Install the project's own secret guard and its own required CI secret scan, and prove both with a realistic fake, before work starts ([SECURITY/CONTINUOUS_SECURITY.md](SECURITY/CONTINUOUS_SECURITY.md)).
-5. Install the external scheduler for the watchdog, or record `WATCHDOG_NOT_AUTOMATED` ([CONTROL/WATCHDOG_SETUP.md](CONTROL/WATCHDOG_SETUP.md)); measure free disk space and prove that `heavy_run.py` runs and removes its folder ([OPERATIONS/DISK.md](OPERATIONS/DISK.md)).
+5. Install the external scheduler for the watchdog (required; [CONTROL/WATCHDOG_SETUP.md](CONTROL/WATCHDOG_SETUP.md)); measure free disk space and prove that `heavy_run.py` runs and removes its folder ([OPERATIONS/DISK.md](OPERATIONS/DISK.md)).
 6. Choose the first reversible, testable, in-mandate task and start. Stage the missing prerequisites separately and attach evidence to the existing board.
 
 ## Capability register

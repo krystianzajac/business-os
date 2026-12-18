@@ -8,7 +8,7 @@
 2. Create a project-specific inventory using `CONTROL/examples/watchdog_inventory.json`. Point agent transcript paths to *actual verified* artefacts; their location is Claude version/host dependent, so inspect on each upgrade. Set a threshold appropriate to the longest legitimate wait. Maintain one writer lock/fence per worktree.
 3. Schedule `python3 -I /path/to/watchdog_probe.py --inventory /trusted/path/inventory.json` every ~5-10 minutes, and alert to the existing owner/operations channel for non-zero exit. Have a separate service manager own the lead process itself. Test a dead PID, stale transcript and lock, unreadable inventory and low disk.
 4. On alert, the supervisor **reconciles** the actual process, Git locks, PR/CI status and last durable resume point before attempting restart. Never run two writers for the same worktree. Never blindly `kill -9` or delete a lock from an expired transcript alone.
-5. Test host reboot, sleeping Mac, network disconnect, quota exhaustion, watcher crash and controller restart. If no external scheduler and restart manager are installed, mark `WATCHDOG_NOT_AUTOMATED` and continue limited authorised work. Do not claim 24/7 recovery.
+5. Test host reboot, sleeping Mac, network disconnect, quota exhaustion, watcher crash and controller restart. The scheduler is required in the first hour. If it cannot be installed yet, mark `WATCHDOG_NOT_AUTOMATED` as an open first-hour gap with an owner and a date: the first hour is not complete, and no 24/7 recovery is claimed.
 
 Do not put `claude --dangerously-skip-permissions` under a privileged system service with broad owner credentials merely to avoid prompts. Use an isolated unprivileged service identity and protected release machinery where possible.
 

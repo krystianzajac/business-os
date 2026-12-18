@@ -138,8 +138,10 @@ def disk_alerts(disk, now):
         return [f'disk unreadable: {exc}']
     named = set(disk) & {'min_free_gb', 'min_free_share', 'min_free_mb'}
     pick = max if named else min   # named limits: the stricter; the defaults: a share of the disk, up to a number of GB
-    if space.free < pick(limit['min_free_gb'] * GB, limit['min_free_share'] * space.total):
+    low = space.free < pick(limit['min_free_gb'] * GB, limit['min_free_share'] * space.total)
+    if low:
         alerts.append(f'disk low: {space.free / GB:.1f} GB free')
+    sizes = []
     if state: alerts += growth(state, space.free, now, limit['max_growth_gb_per_hour'])
     elif 'min_free_mb' not in disk: alerts.append('disk growth not watched: name a state_file')
     for v in folders:
@@ -148,7 +150,10 @@ def disk_alerts(disk, now):
         except FileNotFoundError: continue
         except OSError as exc: alerts.append(f'folder size unknown: {v["path"]}: {exc}')
         else:
+            sizes.append((size, v['path']))
             if size > v['max_gb'] * GB: alerts.append(f'folder too large: {v["path"]}: {size / GB:.1f} GB')
+    if low and sizes:   # attribution: when space is low, say where it is, even if each folder is under its own limit
+        alerts.append('largest monitored folders: ' + '; '.join(f'{p}: {s / GB:.1f} GB' for s, p in sorted(sizes, reverse=True)[:5]))
     return alerts
 
 

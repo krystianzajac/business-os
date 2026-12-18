@@ -1,5 +1,6 @@
 """copies_report.py: the report removes nothing; --remove refuses unless every condition holds."""
 import contextlib
+import shutil
 import importlib.util
 import io
 import os
@@ -256,8 +257,8 @@ class CopiesReportTests(Fixtures):
         self.assertEqual(run('--repo', str(self.base), '--hook')[0], 0)
 
 
-class RegenerableTests(Fixtures):
-    """Ignored build output may go with a worktree; secrets and untracked files never."""
+class IgnoredFilesTests(Fixtures):
+    """Any ignored or untracked file keeps the worktree; the message helps with build output."""
 
     def js_worktree(self, name, marked=True):
         path = self.wt_dir / name
@@ -278,29 +279,6 @@ class RegenerableTests(Fixtures):
 
     def rm(self, w, *extra):
         return run('--repo', str(self.repo), '--remove', str(w), *extra, cwd=self.repo)
-
-    def test_marked_build_output_only_is_removed(self):
-        w = self.js_worktree('agent-js')
-        code, out = self.rm(w)
-        self.assertEqual(code, 0, out)
-        self.assertFalse(w.exists())
-
-    def test_every_marker_counts(self):
-        for i, (d, m) in enumerate((('node_modules', '.modules.yaml'), ('node_modules', '.yarn-state.yml'), ('.next', 'trace'))):
-            w = self.js_worktree('agent-m%d' % i, marked=False)
-            (w / d / m).write_text('x')
-            if d == 'node_modules':
-                (w / '.next' / 'BUILD_ID').write_text('x')
-            else:
-                (w / 'node_modules' / '.package-lock.json').write_text('{}')
-            code, out = self.rm(w)
-            self.assertEqual(code, 0, (d, m, out))
-
-    def test_build_output_without_a_marker_is_local_work(self):
-        w = self.js_worktree('agent-nomark', marked=False)
-        code, out = self.rm(w)
-        self.assertEqual(code, 2, out)
-        self.assertTrue((w / 'node_modules' / 'pkg' / 'index.js').exists())
 
     def test_notes_in_an_ignored_build_folder_keep_the_worktree(self):
         w = self.js_worktree('agent-build')
@@ -323,7 +301,7 @@ class RegenerableTests(Fixtures):
         self.assertEqual(code, 2, out)
         self.assertEqual((w / '.env.local').read_text(), 'SECRET=1')
 
-    def test_a_secret_inside_marked_node_modules_or_next_is_refused(self):
+    def test_a_secret_inside_node_modules_or_next_is_refused(self):
         w = self.js_worktree('agent-deepenv')
         (w / 'node_modules' / 'pkg' / '.env').write_text('S=1')
         code, out = self.rm(w)
@@ -333,19 +311,6 @@ class RegenerableTests(Fixtures):
         (w / '.next' / 'server.pem').write_text('k')
         self.assertEqual(self.rm(w)[0], 2)
         self.assertTrue((w / '.next' / 'server.pem').exists())
-
-    def test_an_unreadable_subdirectory_keeps_the_worktree(self):
-        w = self.js_worktree('agent-unread')
-        locked = w / '.next' / 'cache'
-        locked.mkdir()
-        (locked / 'x').write_text('x')
-        os.chmod(locked, 0)
-        self.addCleanup(os.chmod, locked, 0o755)
-        if os.access(locked, os.R_OK):
-            self.skipTest('permissions are not enforced for this user')
-        code, out = self.rm(w)
-        self.assertEqual(code, 2, out)
-        self.assertTrue(w.exists())
 
     def test_an_untracked_notes_file_is_refused(self):
         w = self.js_worktree('agent-un')
@@ -360,14 +325,32 @@ class RegenerableTests(Fixtures):
         self.assertEqual(self.rm(w)[0], 2)
         self.assertTrue((w / 'notes.txt').exists())
 
-    def test_there_is_no_user_configurable_list(self):
-        w = self.js_worktree('agent-noconf')
-        (w / 'build').mkdir()
-        (w / 'build' / 'a').write_text('x')
-        with self.assertRaises(SystemExit):
-            with contextlib.redirect_stderr(io.StringIO()):
-                run('--repo', str(self.repo), '--remove', str(w), '--regenerable', 'build', cwd=self.repo)
-        self.assertTrue((w / 'build' / 'a').exists())
+    def test_marked_node_modules_still_keeps_the_worktree_and_the_message_names_it(self):
+        w = self.js_worktree('agent-js')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertIn('node_modules/', out)
+        self.assertIn('.next/', out)
+        self.assertIn("project's own clean command", out)
+        self.assertIn('then run --remove again', out)
+        self.assertTrue((w / 'node_modules' / 'pkg' / 'index.js').exists())
+
+    def test_no_hint_when_something_else_is_in_the_way(self):
+        w = self.js_worktree('agent-mixed')
+        (w / 'my-notes.md').write_text('keep')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertNotIn('clean command', out)
+
+    def test_removed_after_the_owner_clears_the_build_output(self):
+        w = self.js_worktree('agent-cleared')
+        self.assertEqual(self.rm(w)[0], 2)
+        for d in ('node_modules', '.next'):
+            shutil.rmtree(w / d)
+        (w / 'web.tsbuildinfo').unlink()
+        code, out = self.rm(w)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(w.exists())
 
     def test_report_labels(self):
         w = self.js_worktree('agent-rep')
@@ -378,7 +361,7 @@ class RegenerableTests(Fixtures):
         self.assertNotIn('clean', main_line[0])
         self.assertIn('pushed (as of last fetch)', out)
         self.assertIn('--remove does a fresh check', out)
-        self.assertIn('clean]', out)          # regenerable output alone is not a local-file alarm
+        self.assertIn('LOCAL FILES OR CHANGES]', out)
 
     def test_report_lists_largest_children_and_node_modules(self):
         scratch = self.base / 'scratch'

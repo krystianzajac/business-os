@@ -12,38 +12,24 @@ removes anything. Hooks run it with --hook, which always exits 0 so a hook never
 --remove is run by the lead or the implementer at task close, for one named worktree. It refuses (exit 2, nothing
 removed) unless ALL hold: the path is a linked worktree (not the main checkout, not locked); it is not this process's
 working directory, CLAUDE_PROJECT_DIR or --event-cwd, nor an ancestor of any of them (compared by device and inode, not by spelling);
-there is no untracked file and no ignored file other than the build output below, no assume-unchanged or skip-worktree flag and no sparse checkout, whatever the git settings (local-only files mean keep); and
+there is no untracked or ignored file, no assume-unchanged or skip-worktree flag and no sparse checkout, whatever the git settings (local-only files mean keep); and
 HEAD is in a branch on the remote now (fresh `git ls-remote` plus `git fetch --prune`; if that cannot be shown,
 refuse). It writes `refs/recovery/NAME-DATE` at HEAD, then runs `git worktree remove` without --force.
-Ignored files may go with a worktree only if they are build output with a marker proving a tool made it:
-`node_modules/` with `.package-lock.json`, `.modules.yaml` or `.yarn-state.yml`; `.next/` with `BUILD_ID` or `trace`;
-`.turbo/` with `cookies` or `turbo-*.log`; and the single files `*.tsbuildinfo` and `next-env.d.ts`. Every descendant is
-inspected; one that cannot be read or listed keeps the worktree. Secret-like names (.env*, keys, *.pem and the like)
-keep it anywhere in the tree, node_modules included. Any other ignored file, and any untracked file, keeps it.
+Any ignored or untracked file keeps the worktree: local-only files mean keep. When only ignored files are in the way, the
+message lists the largest ignored folders; if they are build output, delete them with the project's own clean command
+after checking, then run --remove again. This script deletes nothing but the worktree.
 Scratch folders are measured and listed (largest children, node_modules flagged), and never removed here.
 
 Exit: 0 ok, 2 an error or a refusal (nothing removed), 3 over budget.
 """
 import argparse
-import fnmatch
 import os
 import re
-import stat
 import subprocess
 import sys
 import time
 
 GIB = 1024 ** 3
-
-
-# build output that counts as regenerable, each with a marker file that proves a tool made it
-MARKERS = {'node_modules': ['.package-lock.json', '.modules.yaml', '.yarn-state.yml'],
-           '.next': ['BUILD_ID', 'trace'],
-           '.turbo': ['cookies', 'turbo-*.log']}
-REGENERABLE_FILES = ['*.tsbuildinfo', 'next-env.d.ts']
-# never allowed anywhere in the tree, node_modules included
-NEVER_ALLOWED = ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', '*.jks', '*.keystore', 'id_rsa*', 'id_ed25519*', 'id_ecdsa*',
-                 '.npmrc', '.netrc', 'credentials*', '*.kdbx']
 
 
 class GitError(Exception):
@@ -143,54 +129,10 @@ def holds(protected, target):
     return False
 
 
-def matches(name, pats):
-    return any(fnmatch.fnmatchcase(name.lower(), p.lower()) for p in pats)
-
-
-def denied(relpath):
-    return any(matches(c, NEVER_ALLOWED) for c in relpath.strip('/').split('/'))
-
-
-def regenerable(root, rel):
-    """None if the ignored path `rel` is proven regenerable build output with every descendant inspected,
-    otherwise the reason to keep it."""
-    rel = rel.rstrip('/')
-    full = os.path.join(root, rel)
-    name = rel.split('/')[-1]
-    try:
-        st = os.lstat(full)
-    except OSError as e:
-        return 'cannot read %s: %s' % (rel, e)
-    if stat.S_ISREG(st.st_mode):
-        if matches(name, REGENERABLE_FILES):
-            return None
-        return 'an ignored file that is not known build output: %s' % rel
-    if not stat.S_ISDIR(st.st_mode) or name not in MARKERS:
-        return 'an ignored folder that is not known build output: %s' % rel
-    try:
-        present = os.listdir(full)
-    except OSError as e:
-        return 'cannot list %s: %s' % (rel, e)
-    if not any(fnmatch.fnmatchcase(n, m) for n in present for m in MARKERS[name]):
-        return '%s has none of the files a tool leaves (%s), so it counts as local work' % (rel, ', '.join(MARKERS[name]))
-    problems = []
-    for d, dirs, files in os.walk(full, onerror=problems.append):
-        for n in dirs + files:
-            if matches(n, NEVER_ALLOWED):
-                return 'a secret-like file inside %s: %s' % (rel, os.path.relpath(os.path.join(d, n), root))
-            try:
-                os.lstat(os.path.join(d, n))
-            except OSError as e:
-                return 'cannot read %s: %s' % (os.path.join(d, n), e)
-    if problems:
-        return 'cannot list inside %s: %s' % (rel, problems[0])
-    return None
-
-
 def local_state(path):
     """Reasons this checkout may hold work that is not in git, whatever the git settings say.
-    Only ignored build output with its marker (see MARKERS) is let through; untracked and changed files never are."""
-    why = []
+    Any ignored or untracked file counts: local-only files mean keep."""
+    why, ignored = [], []
     out = git(['-c', 'status.showUntrackedFiles=normal', 'status', '--porcelain', '--ignored', '-unormal', '-z'], path)
     toks = out.split('\0')
     k = 0
@@ -203,16 +145,14 @@ def local_state(path):
         if code[0] in 'RC' or code[1] in 'RC':
             k += 1
         if code == '!!':
-            if denied(p):
-                why.append('a secret-like ignored file: %s' % p)
-            else:
-                r = regenerable(path, p)
-                if r:
-                    why.append(r)
+            ignored.append(p)
         elif code == '??':
             why.append('an untracked file: %s' % p)
         else:
             why.append('a changed file: %s' % p)
+    if ignored:
+        sized = sorted(((folder_stats(os.path.join(path, x.rstrip('/')))[0], x) for x in ignored), reverse=True)
+        why.append('ignored files: ' + ', '.join('%s (%.1f MB)' % (x, s / 1e6) for s, x in sized[:5]) + (' and more' if len(sized) > 5 else ''))
     for line in git(['ls-files', '-v'], path).split('\n'):
         if line and (line[0].islower() or line[0] == 'S'):
             why.append('an index flag (assume-unchanged or skip-worktree) can hide edits: %s' % line[2:])
@@ -258,7 +198,11 @@ def remove_one(repo, target, event_cwd):
     main = next(r['path'] for r in rows if r['main'])
     why = local_state(path)
     if why:
-        raise GitError('refused: %s; keep it, or record and remove them first' % '; '.join(why))
+        hint = ''
+        if all(w.startswith('ignored files') for w in why):
+            hint = (' If these are build output, delete them with the project\'s own clean command '
+                    '(for example `rm -rf node_modules .next` after checking), then run --remove again.')
+        raise GitError('refused: %s; keep it, or record and remove them first.%s' % ('; '.join(why), hint))
     head = check_remote(path)
     name = re.sub(r'[^A-Za-z0-9._-]', '_', os.path.basename(path)).strip('._') or 'worktree'
     ref = 'refs/recovery/%s-%s' % (name, time.strftime('%Y%m%d'))

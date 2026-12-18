@@ -1,5 +1,7 @@
 """copies_report.py: the report removes nothing; --remove refuses unless every condition holds."""
 import contextlib
+import json
+import shutil
 import importlib.util
 import io
 import os
@@ -41,7 +43,7 @@ def run(*args, cwd=None, project=None):
     return code, out.getvalue()
 
 
-class CopiesReportTests(unittest.TestCase):
+class Fixtures(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -74,6 +76,9 @@ class CopiesReportTests(unittest.TestCase):
     def refs(self):
         return subprocess.run(['git', 'for-each-ref', 'refs/recovery'], cwd=self.repo, env=ENV, capture_output=True, text=True).stdout
 
+
+
+class CopiesReportTests(Fixtures):
     def test_report_removes_nothing_and_exits_0(self):
         ok = self.make('agent-ok')
         code, out = run('--repo', str(self.repo))
@@ -251,6 +256,227 @@ class CopiesReportTests(unittest.TestCase):
     def test_git_error_exits_2_in_report_but_0_as_hook(self):
         self.assertEqual(run('--repo', str(self.base))[0], 2)
         self.assertEqual(run('--repo', str(self.base), '--hook')[0], 0)
+
+
+class RegenerableTests(Fixtures):
+    """Ignored build output may go with a worktree; secrets and untracked files never."""
+
+    def js_worktree(self, name):
+        path = self.wt_dir / name
+        git(self.repo, 'worktree', 'add', '-b', 'br-' + name, str(path), 'main')
+        (path / '.gitignore').write_text('node_modules/\n.next/\n.env*\nnotes.txt\ncustom-out/\n*.tsbuildinfo\n')
+        git(path, 'add', '.')
+        git(path, 'commit', '-m', 'js')
+        git(path, 'push', 'origin', 'br-' + name)
+        (path / 'node_modules' / 'pkg').mkdir(parents=True)
+        (path / 'node_modules' / 'pkg' / 'index.js').write_text('x')
+        (path / '.next').mkdir()
+        (path / '.next' / 'build.json').write_text('{}')
+        (path / 'web.tsbuildinfo').write_text('{}')
+        return path
+
+    def rm(self, w, *extra):
+        return run('--repo', str(self.repo), '--remove', str(w), *extra, cwd=self.repo)
+
+    def test_build_output_only_is_removed(self):
+        w = self.js_worktree('agent-js')
+        code, out = self.rm(w)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(w.exists())
+
+    def test_an_ignored_env_file_is_refused(self):
+        w = self.js_worktree('agent-env')
+        (w / '.env.local').write_text('SECRET=1')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / '.env.local').read_text(), 'SECRET=1')
+
+    def test_an_untracked_notes_file_is_refused(self):
+        w = self.js_worktree('agent-un')
+        (w / 'my-notes.md').write_text('keep')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertTrue((w / 'my-notes.md').exists())
+
+    def test_an_ignored_notes_file_outside_the_list_is_refused(self):
+        w = self.js_worktree('agent-ig')
+        (w / 'notes.txt').write_text('keep')
+        self.assertEqual(self.rm(w)[0], 2)
+        self.assertTrue((w / 'notes.txt').exists())
+
+    def test_a_configured_pattern_is_honoured_but_never_for_secrets(self):
+        w = self.js_worktree('agent-cfg2')
+        (w / 'custom-out').mkdir()
+        (w / 'custom-out' / 'a').write_text('x')
+        self.assertEqual(self.rm(w)[0], 2)
+        cfg = self.repo / '.playbook'
+        cfg.mkdir()
+        (cfg / 'copies.json').write_text(json.dumps({'regenerable': ['custom-out']}))
+        (w / '.env').write_text('S=1')
+        code, out = self.rm(w)                        # .env is still there
+        self.assertEqual(code, 2, out)
+        (w / '.env').unlink()
+        code, out = self.rm(w)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(w.exists())
+
+    def test_a_pattern_that_matches_dot_env_is_still_refused(self):
+        w = self.js_worktree('agent-dotenv')
+        (w / '.env').write_text('S=1')
+        for pat in ('.env', '.env*', 'node_modules'):
+            code, out = self.rm(w, '--regenerable', pat)
+            self.assertEqual(code, 2, (pat, out))
+            self.assertEqual((w / '.env').read_text(), 'S=1')
+
+    def test_a_secret_inside_an_allowed_folder_is_refused(self):
+        w = self.js_worktree('agent-pem')
+        (w / '.next' / 'server.pem').write_text('k')
+        self.assertEqual(self.rm(w)[0], 2)
+        self.assertTrue((w / '.next' / 'server.pem').exists())
+
+    def test_a_too_broad_pattern_is_refused(self):
+        w = self.js_worktree('agent-broad')
+        (w / 'notes.txt').write_text('keep')
+        self.assertEqual(self.rm(w, '--regenerable', '*')[0], 2)
+        self.assertTrue((w / 'notes.txt').exists())
+
+    def test_report_labels(self):
+        w = self.js_worktree('agent-rep')
+        code, out = run('--repo', str(self.repo))
+        self.assertEqual(code, 0, out)
+        main_line = [l for l in out.split('\n') if '[main checkout' in l]
+        self.assertEqual(len(main_line), 1, out)
+        self.assertNotIn('clean', main_line[0])
+        self.assertIn('pushed (as of last fetch)', out)
+        self.assertIn('--remove does a fresh check', out)
+        self.assertIn('clean]', out)          # regenerable output alone is not a local-file alarm
+
+    def test_report_lists_largest_children_and_node_modules(self):
+        scratch = self.base / 'scratch'
+        for name, size in (('a', 10), ('b', 3000), ('c', 200)):
+            (scratch / name).mkdir(parents=True)
+            (scratch / name / 'f').write_bytes(b'x' * size)
+        (scratch / 'b' / 'node_modules' / 'p').mkdir(parents=True)
+        (scratch / 'b' / 'node_modules' / 'p' / 'f').write_bytes(b'y' * 5000)
+        code, out = run('--repo', str(self.repo), '--scratch', str(scratch), '--top', '2')
+        self.assertEqual(code, 0, out)
+        lines = [l for l in out.split('\n') if str(scratch) in l]
+        self.assertIn('node_modules', out)
+        self.assertTrue(any(l.endswith('[node_modules]') for l in lines), out)
+        kids = [l for l in lines if not l.endswith('[node_modules]') and not l.endswith(str(scratch))]
+        self.assertEqual(len(kids), 2, out)
+        self.assertIn(str(scratch / 'b'), kids[0])
+
+
+class ScratchTests(Fixtures):
+    def setUp(self):
+        super().setUp()
+        self.root = self.base / 'scratch'
+        self.root.mkdir()
+
+    def rs(self, target, *extra, **kw):
+        return run('--repo', str(self.repo), '--scratch', str(self.root), '--remove-scratch', str(target), *extra, **kw)
+
+    def need_lsof(self):
+        if not (shutil.which('lsof') or os.access('/usr/sbin/lsof', os.X_OK) or os.access('/usr/bin/lsof', os.X_OK)):
+            self.skipTest('no lsof on this host')
+
+    def test_a_plain_subfolder_is_removed(self):
+        self.need_lsof()
+        d = self.root / 'review-1'
+        (d / 'x').mkdir(parents=True)
+        (d / 'x' / 'f').write_text('x')
+        code, out = self.rs(d, cwd=self.base)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(d.exists())
+        self.assertTrue(self.root.exists())
+
+    def test_outside_the_root_the_root_itself_and_no_root_are_refused(self):
+        other = self.base / 'other'
+        other.mkdir()
+        self.assertEqual(self.rs(other, '--no-process-check', cwd=self.base)[0], 2)
+        self.assertEqual(self.rs(self.root, '--no-process-check', cwd=self.base)[0], 2)
+        self.assertEqual(run('--remove-scratch', str(other), cwd=self.base)[0], 2)
+        self.assertTrue(other.exists() and self.root.exists())
+
+    def test_symlinks_are_not_followed_out_of_the_root(self):
+        outside = self.base / 'outside'
+        outside.mkdir()
+        (outside / 'precious').write_text('keep')
+        (self.root / 'link').symlink_to(outside)
+        self.assertEqual(self.rs(self.root / 'link', '--no-process-check', cwd=self.base)[0], 2)
+        (self.root / 'd').mkdir()
+        (self.root / 'd' / 'inner').symlink_to(outside)
+        self.assertEqual(self.rs(self.root / 'd' / 'inner' / '.', '--no-process-check', cwd=self.base)[0], 2)
+        self.assertEqual(self.rs(self.root / 'd', '--no-process-check', cwd=self.base)[0], 0)   # the link is removed, not followed
+        self.assertEqual((outside / 'precious').read_text(), 'keep')
+
+    def test_a_folder_in_use_by_cwd_project_or_event_is_refused(self):
+        d = self.root / 'busy'
+        (d / 'sub').mkdir(parents=True)
+        self.assertEqual(self.rs(d, '--no-process-check', cwd=d / 'sub')[0], 2)
+        self.assertEqual(self.rs(d, '--no-process-check', cwd=self.base, project=d / 'sub')[0], 2)
+        self.assertEqual(self.rs(d, '--no-process-check', '--event-cwd', str(d / 'sub'), cwd=self.base)[0], 2)
+        self.assertTrue(d.exists())
+
+    def test_another_process_with_its_cwd_inside_is_refused(self):
+        self.need_lsof()
+        d = self.root / 'proc'
+        d.mkdir()
+        p = subprocess.Popen(['sleep', '30'], cwd=d)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.kill)
+        code, out = self.rs(d, cwd=self.base)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(d.exists())
+
+    def test_without_lsof_it_refuses_unless_told_not_to_check(self):
+        d = self.root / 'nolsof'
+        d.mkdir()
+        original, access = cr.shutil.which, cr.os.access
+        cr.shutil.which = lambda name, *a, **k: None
+        cr.os.access = lambda *a, **k: False
+        try:
+            code, out = self.rs(d, cwd=self.base)
+            self.assertEqual(code, 2, out)
+            self.assertIn('lsof', out)
+            self.assertTrue(d.exists())
+            code, out = self.rs(d, '--no-process-check', cwd=self.base)
+            self.assertEqual(code, 0, out)
+        finally:
+            cr.shutil.which, cr.os.access = original, access
+        self.assertFalse(d.exists())
+
+    def test_a_git_repo_must_be_pushed_and_clean(self):
+        clone = self.root / 'clone'
+        git(self.base, 'clone', str(self.base / 'remote.git'), str(clone))
+        self.assertEqual(self.rs(clone, '--no-process-check', cwd=self.base)[0], 0)
+        git(self.base, 'clone', str(self.base / 'remote.git'), str(clone))
+        (clone / 'new.txt').write_text('mine')
+        self.assertEqual(self.rs(clone, '--no-process-check', cwd=self.base)[0], 2)
+        (clone / 'new.txt').unlink()
+        (clone / 'c.txt').write_text('c')
+        git(clone, 'add', '.')
+        git(clone, 'commit', '-m', 'unpushed')
+        code, out = self.rs(clone, '--no-process-check', cwd=self.base)
+        self.assertEqual(code, 2, out)
+        self.assertTrue((clone / 'c.txt').exists())
+        git(clone, 'push', 'origin', 'HEAD:refs/heads/work')
+        self.assertEqual(self.rs(clone, '--no-process-check', cwd=self.base)[0], 0)
+
+    def test_a_repo_nested_deeper_is_checked_too(self):
+        nest = self.root / 'job'
+        nest.mkdir()
+        git(self.base, 'clone', str(self.base / 'remote.git'), str(nest / 'repo'))
+        (nest / 'repo' / 'wip.txt').write_text('mine')
+        self.assertEqual(self.rs(nest, '--no-process-check', cwd=self.base)[0], 2)
+        self.assertTrue((nest / 'repo' / 'wip.txt').exists())
+
+    def test_never_from_a_hook(self):
+        d = self.root / 'h'
+        d.mkdir()
+        self.assertEqual(self.rs(d, '--hook', cwd=self.base)[0], 2)
+        self.assertTrue(d.exists())
 
 
 if __name__ == '__main__':

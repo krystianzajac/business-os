@@ -562,7 +562,7 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "04a5313d850e6cb21b3d9a599b3e1a56eed692bc908201d118504eaef3030966",
+      "manifest_sha256": "291bdaed03a4136d40f80be88e825a92d2fc16fa4dcf31ac400f51100b198604",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",

@@ -39,7 +39,7 @@ If the identity cannot be established, or it is the owner's personal account, ho
 - [ ] Check actual Git access and read-only access to already authorised external services
 - [ ] Establish branch/worktree, exact install/build/test/single-test commands and short `CLAUDE.md`/`AGENTS.md`
 - [ ] Confirm role responsibilities, one writer, DA for relevant risks and a safe way to record findings
-- [ ] Measure free disk space; state the temp space budget per session in the setup record; REQUIRED: schedule `watchdog_probe.py` with a `disk` policy and install the clean-up hook `CONTROL/scripts/copies_report.py` (`CONTROL/examples/claude_hook_fragment_copies.json`), proved in a fresh session; prove `heavy_run.py` runs and removes its folder (`OPERATIONS/DISK.md`)
+- [ ] Measure free disk space; state the temp space budget per session in the setup record; REQUIRED: schedule `watchdog_probe.py` with a `disk` policy and install the copies report hook `CONTROL/scripts/copies_report.py --hook` (`CONTROL/examples/claude_hook_fragment_copies.json`; it only reports, and a copy is removed at task close with `--remove PATH`), proved in a fresh session; prove `heavy_run.py` runs and removes its folder (`OPERATIONS/DISK.md`)
 - [ ] This project's own secret guard is installed in project-level settings. In a real session it refused a realistic fake at every entry point it covers, and allowed one ordinary call.
 - [ ] This project's own CI secret scan is a required check. It finds a fake made inside the job on every run, and the host refused to merge a change that failed it.
 - [ ] Both checks refused when the scanner was missing, when the check timed out and when an input could not be read. The record names the versions tested.

@@ -9,8 +9,7 @@
             "timeout": 60,
             "args": [
               "${CLAUDE_PROJECT_DIR}/tools/playbook/copies_report.py",
-              "--hook",
-              "--clean"
+              "--hook"
             ]
           }
         ]
@@ -25,8 +24,7 @@
             "timeout": 60,
             "args": [
               "${CLAUDE_PROJECT_DIR}/tools/playbook/copies_report.py",
-              "--hook",
-              "--clean"
+              "--hook"
             ]
           }
         ]

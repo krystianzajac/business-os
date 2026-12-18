@@ -64,6 +64,18 @@ class DiskTests(WatchdogProbeTests):
         for free,gb,share,low in ((50,40,.01,False),(50,60,.01,True),(50,1,.04,False),(50,1,.06,True)):
             got=self.check(free,min_free_gb=gb,min_free_share=share,state_file=self.state())
             self.assertEqual(any('disk low' in a for a in got),low,(free,gb,share))
+    def test_low_space_names_the_largest_monitored_folders_even_under_their_limits(self):
+        big, small = self.path.parent/'big', self.path.parent/'small'
+        big.mkdir(); small.mkdir()
+        (big/'f').write_bytes(b'x'*3000000); (small/'f').write_bytes(b'x'*1000)
+        folders=[{'path':str(small),'max_gb':50},{'path':str(big),'max_gb':50}]
+        got=self.check(4,min_free_gb=5,state_file=self.state(),folders=folders)
+        self.assertFalse(any('folder too large' in a for a in got))
+        line=[a for a in got if a.startswith('largest monitored folders')]
+        self.assertEqual(len(line),1,got)
+        self.assertLess(line[0].index(str(big)),line[0].index(str(small)))
+        got=self.check(60,min_free_gb=5,state_file=self.state()+'x',folders=folders)
+        self.assertFalse(any('largest monitored' in a for a in got))
     def test_an_older_inventory_keeps_its_own_limit(self):
         self.assertEqual(self.check(3,min_free_mb=2048),[])
         self.assertIn('disk low',self.check(1,min_free_mb=2048)[0])

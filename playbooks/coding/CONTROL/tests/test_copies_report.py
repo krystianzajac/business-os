@@ -1,4 +1,4 @@
-"""copies_report.py: removes only clean, pushed, non-current worktrees; budget exit 3; git error exit 2."""
+"""copies_report.py: the report removes nothing; --remove refuses unless every condition holds."""
 import contextlib
 import importlib.util
 import io
@@ -21,14 +21,21 @@ def git(cwd, *args):
     subprocess.run(['git', *args], cwd=cwd, env=ENV, check=True, capture_output=True)
 
 
-def run(*args):
+def run(*args, cwd=None, project=None):
     out = io.StringIO()
     old = os.environ.copy()
+    oldcwd = os.getcwd()
     os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+    os.environ.pop('CLAUDE_PROJECT_DIR', None)
+    if project:
+        os.environ['CLAUDE_PROJECT_DIR'] = str(project)
+    if cwd:
+        os.chdir(cwd)
     try:
         with contextlib.redirect_stdout(out):
             code = cr.main(list(args))
     finally:
+        os.chdir(oldcwd)
         os.environ.clear()
         os.environ.update(old)
     return code, out.getvalue()
@@ -52,47 +59,117 @@ class CopiesReportTests(unittest.TestCase):
         self.wt_dir.mkdir(parents=True)
         (self.repo / '.git' / 'info' / 'exclude').write_text('.claude/\n')
 
-    def make(self, name, push=True, dirty=False):
+    def make(self, name, push=True, detach=False):
         path = self.wt_dir / name
-        git(self.repo, 'worktree', 'add', '-b', name, str(path), 'main')
+        git(self.repo, 'worktree', 'add', '-b', 'br-' + name.strip() or 'x', str(path), 'main')
         (path / 'b.txt').write_text(name)
         git(path, 'add', '.')
-        git(path, 'commit', '-m', name)
+        git(path, 'commit', '-m', 'w')
         if push:
-            git(path, 'push', 'origin', name)
-        if dirty:
-            (path / 'untracked.txt').write_text('x')
+            git(path, 'push', 'origin', 'br-' + name.strip())
+        if detach:
+            git(path, 'checkout', '--detach')
         return path
 
-    def test_clean_removes_only_pushed_clean_worktrees(self):
+    def refs(self):
+        return subprocess.run(['git', 'for-each-ref', 'refs/recovery'], cwd=self.repo, env=ENV, capture_output=True, text=True).stdout
+
+    def test_report_removes_nothing_and_exits_0(self):
         ok = self.make('agent-ok')
-        unpushed = self.make('agent-unpushed', push=False)
-        dirty = self.make('agent-dirty', dirty=True)
-        code, out = run('--repo', str(self.repo), '--clean')
+        code, out = run('--repo', str(self.repo))
+        self.assertEqual(code, 0, out)
+        self.assertTrue(ok.exists())
+        self.assertIn('pushed', out)
+
+    def test_valid_case_is_removed_with_a_recovery_ref(self):
+        ok = self.make('agent-ok')
+        code, out = run('--repo', str(self.repo), '--remove', str(ok), cwd=self.repo)
         self.assertEqual(code, 0, out)
         self.assertFalse(ok.exists())
-        self.assertTrue(unpushed.exists())
-        self.assertTrue(dirty.exists())
-        self.assertIn('NOT PUSHED', out)
-        self.assertIn('DIRTY', out)
+        self.assertIn('refs/recovery/agent-ok-', self.refs())
 
-    def test_report_without_clean_removes_nothing(self):
-        ok = self.make('agent-ok')
-        code, _ = run('--repo', str(self.repo))
-        self.assertEqual(code, 0)
-        self.assertTrue(ok.exists())
+    def test_unpushed_is_refused(self):
+        w = self.make('agent-unpushed', push=False)
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+        self.assertEqual(self.refs(), '')
 
-    def test_current_worktree_is_kept(self):
-        ok = self.make('agent-ok')
-        code, out = run('--repo', str(ok), '--clean')
+    def test_untracked_is_refused(self):
+        w = self.make('agent-dirty')
+        (w / 'untracked.txt').write_text('x')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue((w / 'untracked.txt').exists())
+
+    def test_an_ignored_notes_file_is_refused_and_survives(self):
+        w = self.make('agent-notes', detach=True)
+        (w / '.gitignore').write_text('notes.txt\n')
+        git(w, 'add', '.gitignore')
+        git(w, 'commit', '-m', 'ignore')
+        git(w, 'push', 'origin', 'HEAD:refs/heads/br-notes2')
+        (w / 'notes.txt').write_text('local only')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / 'notes.txt').read_text(), 'local only')
+
+    def test_running_inside_the_linked_checkout_is_refused_with_project_dir_at_main(self):
+        w = self.make('agent-here')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=w, project=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+
+    def test_a_subfolder_cwd_event_cwd_and_project_dir_protect_it(self):
+        w = self.make('agent-deep')
+        (w / 'sub').mkdir()
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(w), cwd=w / 'sub')[0], 2)
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo, project=w)[0], 2)
+        code, out = run('--repo', str(self.repo), '--remove', str(w), '--event-cwd', str(w / 'sub'), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+
+    def test_deleted_upstream_with_a_stale_tracking_ref_is_refused(self):
+        w = self.make('agent-stale', detach=True)
+        git(self.repo, 'fetch', 'origin')
+        git(self.base / 'remote.git', 'branch', '-D', 'br-agent-stale')
+        self.assertIn('br-agent-stale', subprocess.run(['git', 'branch', '-r'], cwd=self.repo, env=ENV, capture_output=True, text=True).stdout)
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+
+    def test_a_name_with_a_trailing_space_is_handled_exactly(self):
+        w = self.make('agent-space ')
+        self.assertTrue(str(w).endswith(' '))
+        code, out = run('--repo', str(self.repo))
         self.assertEqual(code, 0, out)
-        self.assertTrue(ok.exists())
-        self.assertIn('current', out)
+        self.assertIn(str(w) + '  [', out)
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=w, project=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(w.exists())
 
-    def test_main_worktree_is_kept(self):
-        code, _ = run('--repo', str(self.repo), '--clean')
-        self.assertEqual(code, 0)
-        self.assertTrue((self.repo / 'a.txt').exists())
+    def test_main_checkout_and_locked_and_foreign_paths_are_refused(self):
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(self.repo), cwd=self.base)[0], 2)
+        w = self.make('agent-locked')
+        git(self.repo, 'worktree', 'lock', str(w))
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(w), cwd=self.base)[0], 2)
+        self.assertTrue(w.exists())
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(self.base), cwd=self.base)[0], 2)
+
+    def test_remove_never_runs_from_a_hook(self):
+        w = self.make('agent-ok')
+        self.assertEqual(run('--repo', str(self.repo), '--hook', '--remove', str(w))[0], 2)
+        self.assertTrue(w.exists())
+
+    def test_no_remote_is_refused(self):
+        git(self.repo, 'remote', 'remove', 'origin')
+        w = self.wt_dir / 'agent-nr'
+        git(self.repo, 'worktree', 'add', '--detach', str(w), 'main')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.base)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
 
     def test_over_budget_exits_3(self):
         scratch = self.base / 'scratch'
@@ -101,25 +178,13 @@ class CopiesReportTests(unittest.TestCase):
         code, out = run('--repo', str(self.repo), '--scratch', str(scratch), '--budget-gb', '0.001')
         self.assertEqual(code, 3, out)
         self.assertIn('OVER BUDGET', out)
-        code, _ = run('--repo', str(self.repo), '--scratch', str(scratch), '--budget-gb', '5')
-        self.assertEqual(code, 0)
+        self.assertEqual(run('--repo', str(self.repo), '--scratch', str(scratch), '--budget-gb', '0.001', '--hook')[0], 0)
+        self.assertEqual(run('--repo', str(self.repo), '--scratch', str(scratch), '--budget-gb', '5')[0], 0)
         self.assertTrue((scratch / 'big').exists())
 
-    def test_hook_mode_never_blocks(self):
-        code, _ = run('--repo', str(self.base / 'nowhere'), '--hook')
-        self.assertEqual(code, 0)
-
-    def test_git_error_exits_2_and_removes_nothing(self):
-        ok = self.make('agent-ok')
-        code, out = run('--repo', str(self.base), '--clean')  # not a repository
-        self.assertEqual(code, 2, out)
-        self.assertTrue(ok.exists())
-        broken = self.make('agent-broken')
-        (broken / '.git').write_text('gitdir: /nonexistent\n')
-        code, out = run('--repo', str(self.repo), '--clean')
-        self.assertEqual(code, 2, out)
-        self.assertTrue(ok.exists())
-        self.assertTrue(broken.exists())
+    def test_git_error_exits_2_in_report_but_0_as_hook(self):
+        self.assertEqual(run('--repo', str(self.base))[0], 2)
+        self.assertEqual(run('--repo', str(self.base), '--hook')[0], 0)
 
 
 if __name__ == '__main__':

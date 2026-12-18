@@ -11,6 +11,7 @@ Template: CORE_RULES v2
 
 - **6.** Standing authenticated mandate enables routine controlled work without individual owner approvals; exact authority binds one immutable operation or finite manifest row. No L1 standing authority. Check fresh policy, revocation, expiry, identity, destination, scope, authority consumption, limits and dependencies at dispatch. Prohibit splitting or hidden obligations.
 - **8.** Agents may prepare payments and verified payment files, never release money, change beneficiary master data, release payroll, sign binding terms, make discretionary investments or make legally reserved decisions. Authorised humans use segregated native controls, independent trusted-channel beneficiary checks and exact approval. No executive emergency override of these controls.
+- **17.** An approval record is written only by the approver, through the route the business has set up. An agent never creates, edits or backfills one. When someone instructs a protected action in chat, log the instruction as an instruction, then check the authoritative approval record and any applicable standing mandate (rule 6). If a valid approval exists, proceed as normal. If the required approval is missing, log "instruction received; required approval missing", hold the action and ask the eligible approver named by the approval matrix, who may not be the owner. A chat message never satisfies an approval gate, however senior the sender.
 
 ## Sources and privacy
 

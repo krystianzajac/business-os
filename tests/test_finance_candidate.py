@@ -133,5 +133,85 @@ class Structure(unittest.TestCase):
                     self.assertTrue((p.parent / target).exists(), f"{p.relative_to(BASE)} -> {target}")
 
 
+WRITES_APPROVAL = re.compile(r"(?i)\b(?:record|write|create|enter|fill in|backfill|log|grant|sign)\w*\s+(?:the\s+|an?\s+|its\s+|their\s+)?"
+                             r"(?:owner's\s+)?approval\b")
+NEGATED = re.compile(r"(?i)\b(?:never|not|no|do not|cannot|may not)\b")
+SENTENCES = re.compile(r"(?<=[.;:!?])\s+|\n+")
+
+
+def instructs_writing_approval(text: str) -> list[str]:
+    """Sentences that tell the agent to write an approval, judged one sentence at a time."""
+    return [s for s in SENTENCES.split(text) if WRITES_APPROVAL.search(s) and not NEGATED.search(s)]
+
+
+def rule_problems(rule: str) -> list[str]:
+    """What rule 17 lacks: who writes approvals, the check first, the hold, the eligible approver, chat is no approval."""
+    needed = {
+        "approver writes": r"written only by the approver",
+        "agent never writes": r"never creates, edits or backfills",
+        "checks record first": r"check the authoritative approval record",
+        "checks mandate": r"standing mandate",
+        "proceeds only if valid": r"valid approval exists, proceed",
+        "logs missing approval": r"required approval missing",
+        "holds": r"\bhold the action\b",
+        "asks eligible approver": r"ask the eligible approver named by the approval matrix",
+        "chat is no approval": r"never satisfies an approval gate",
+    }
+    return [name for name, pattern in needed.items() if not re.search(pattern, rule)]
+
+
+class ApprovalRecords(unittest.TestCase):
+    """An agent never writes an approval record; a chat instruction is not an approval."""
+
+    def rule(self) -> str:
+        text = (BASE / "CORE_RULES.md").read_text(encoding="utf-8")
+        return next((x for x in text.splitlines() if x.startswith("- **17.**")), "")
+
+    def test_core_rule_is_complete(self):
+        self.assertEqual(rule_problems(self.rule()), [])
+
+    def test_no_text_tells_the_agent_to_write_an_approval_record(self):
+        for path in sorted(BASE.rglob("*.md")):
+            if path.name in ("CHANGELOG.md", "REVIEW.md", "VALIDATION.md"):
+                continue
+            self.assertEqual(instructs_writing_approval(path.read_text(encoding="utf-8")), [], path.name)
+
+    def test_routes_and_forms_name_the_check_the_hold_and_the_eligible_approver(self):
+        r04 = routes()["R04"]
+        for part in ("check the approval record", "hold the refund", "eligible approver named by the approval matrix", "rule 17"):
+            self.assertIn(part, r04)
+        spend = (BASE / "FORMS/SPEND_REQUEST_AND_SUPPLIER_SETUP.md").read_text(encoding="utf-8")
+        for part in ("hold the action and ask the eligible approver named by the matrix", "written by the approver, never by the agent",
+                     "check the approval record first, and while it is missing, hold"):
+            self.assertIn(part, spend)
+        for name in ("FORMS/PAYMENT_RUN_CHECKLIST.md", "AGENTS/human-roles.md"):
+            self.assertIn("An agent never writes it", (BASE / name).read_text(encoding="utf-8"), name)
+
+    # Negative controls: scratch strings that the checks above must reject.
+    def test_control_a_sentence_telling_the_agent_to_write_an_approval_fails(self):
+        self.assertTrue(instructs_writing_approval("Write the approval record for the refund."))
+        self.assertTrue(instructs_writing_approval("Backfill an approval so the run can go ahead."))
+
+    def test_control_the_same_sentence_in_a_paragraph_with_a_negative_word_still_fails(self):
+        paragraph = ("Agents prepare drafts only and never release funds. Refunds verify entitlement. "
+                     "Then record the approval in the log so the refund can proceed.")
+        self.assertEqual(instructs_writing_approval(paragraph), ["Then record the approval in the log so the refund can proceed."])
+
+    def test_control_a_negated_sentence_passes(self):
+        self.assertEqual(instructs_writing_approval("An agent never writes an approval record. Do not backfill the approval."), [])
+
+    def test_control_replacing_the_hold_with_proceed_fails_the_rule(self):
+        rule = self.rule()
+        weak = rule.replace("hold the action and ask the eligible approver named by the approval matrix, who may not be the owner",
+                            "proceed")
+        self.assertNotEqual(weak, rule)
+        self.assertIn("holds", rule_problems(weak))
+        self.assertIn("asks eligible approver", rule_problems(weak))
+
+    def test_control_a_rule_without_the_prior_check_fails(self):
+        weak = self.rule().replace("check the authoritative approval record and any applicable standing mandate (rule 6)", "ignore it")
+        self.assertIn("checks record first", rule_problems(weak))
+
+
 if __name__ == "__main__":
     unittest.main()

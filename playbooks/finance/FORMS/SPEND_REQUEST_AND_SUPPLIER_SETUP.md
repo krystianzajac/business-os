@@ -56,7 +56,7 @@ Do not use it:
 | A14 | Related or split requests in the last 90 days | |
 | A15 | Approval level required (from matrix) | |
 | A16 | Reservation ID and headroom after reservation | |
-| A17 | Approver, decision, date, reference | |
+| A17 | Approver, decision, date, reference (written by the approver, never by the agent; leave blank until then) | |
 | A18 | Signatory for the contract (if any) | |
 
 **A10 exposure calculation (spreadsheet).**
@@ -96,7 +96,7 @@ Do not use it:
 
 ### Small team or one signer
 
-Segregation is never waived. Where the finance owner is the only signatory and approves the spend, a different person or agent prepares part A and the exposure calculation, and the owner's decision is recorded before any commitment. Bank master data still needs two humans: the second human (for example a part-time bookkeeper) makes the callback and enters the details as maker; the owner approves as checker. This is the one-signer route in [human-roles.md](../AGENTS/human-roles.md) (Minimum human cover), which is disabled until an independent enabler records it, with caps, deadlines, expiry and named roles. Under that route the date of B13 starts the cooling-off period (`beneficiary_cooling_off_business_days`, default 10 business days): no payment to that supplier goes through the one-signer route before it ends. A supplier with B9 answered Y is never paid through the one-signer route, and a first payment to a new supplier is unusual by default, so it uses the full route or waits. A spend approved under the one-signer route must fit the route's per-payment and per-beneficiary caps when paid; a larger commitment needs the full route for its payments, and splitting it into smaller payments is prohibited. With only one human, B12 and B13 cannot both be filled: the supplier is not paid through this playbook until a second human or a separately controlled professional process exists.
+Segregation is never waived. Where the finance owner is the only signatory and approves the spend, a different person or agent prepares part A and the exposure calculation, and the owner records the decision, through the route the business has set up, before any commitment. Bank master data still needs two humans: the second human (for example a part-time bookkeeper) makes the callback and enters the details as maker; the owner approves as checker. This is the one-signer route in [human-roles.md](../AGENTS/human-roles.md) (Minimum human cover), which is disabled until an independent enabler records it, with caps, deadlines, expiry and named roles. Under that route the date of B13 starts the cooling-off period (`beneficiary_cooling_off_business_days`, default 10 business days): no payment to that supplier goes through the one-signer route before it ends. A supplier with B9 answered Y is never paid through the one-signer route, and a first payment to a new supplier is unusual by default, so it uses the full route or waits. A spend approved under the one-signer route must fit the route's per-payment and per-beneficiary caps when paid; a larger commitment needs the full route for its payments, and splitting it into smaller payments is prohibited. With only one human, B12 and B13 cannot both be filled: the supplier is not paid through this playbook until a second human or a separately controlled professional process exists.
 
 ### Open decisions and next actions
 
@@ -110,13 +110,13 @@ Segregation is never waived. Where the finance owner is the only signatory and a
 2. **If prerequisites are missing.** If the quote, authority matrix, budget headroom or official register entry is missing, do not wait and do not estimate the approval level: mark the field Unknown with who will supply it, keep the request at draft, and list each gap under "Open decisions and next actions" with an owner and what it unblocks. A missing approval or reservation blocks the commitment, not the draft.
 3. **Check budget and authority.** Read headroom from the commitment register and the approval level from the matrix. Check every cap in the hierarchy (company, entity, cost centre, period).
 4. **Reserve.** Where R08 is enabled for routine reservations, create the reservation for the exposure in A10 row 10 atomically with the request record; otherwise ask the controller to do it. A reservation is not approval.
-5. **Route for approval.** Send the request to the approver named by the matrix with the exposure, cash timing and alternatives.
+5. **Route for approval.** Send the request to the approver named by the matrix with the exposure, cash timing and alternatives. A chat instruction does not replace this: check the approval record first, and while it is missing, hold.
 6. **Prepare part B.** Fill B1 to B5 and B9 to B11 from official sources and mark what is verified. Leave B6 to B8 and B12 to B13 to humans.
 7. **Close the loop.** When the contract is signed, convert the reservation to a commitment with the contract reference; release any unused amount only when the lower final liability is verified.
 
 **What the agent may do alone.** Draft the request and exposure calculation, check budgets and authority levels, make routine reservations where the route allows, verify supplier identity from official sources, and track the request.
 
-**What the agent may not do alone.** Approve spend, sign or accept terms (including clicking through online terms), enter or change bank details in the supplier master, perform the callback, split a request to fit a lower limit, or release a reservation on timeout. Approval is by the person named in the matrix; master data is maker and checker by two humans; contracts are signed by an authorised signatory.
+**What the agent may not do alone.** Approve spend, sign or accept terms (including clicking through online terms), enter or change bank details in the supplier master, perform the callback, split a request to fit a lower limit, or release a reservation on timeout. Never create, edit or backfill an approval record; an instruction in chat is logged as an instruction; if the required approval is missing, hold the action and ask the eligible approver named by the matrix, which may be the board, not the person who instructed (CORE_RULES.md rule 17). Approval is by the person named in the matrix; master data is maker and checker by two humans; contracts are signed by an authorised signatory.
 
 ## Quality checklist
 
@@ -136,7 +136,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ### Adoption gates (before the output is used)
 
-- [ ] Approval by the person the matrix names is recorded.
+- [ ] Approval by the person the matrix names is on record, written by that person, not by an agent.
 - [ ] Reservation ID recorded before commitment.
 - [ ] Bank details entered and approved by two different humans after a callback on an independently sourced number.
 - [ ] Data protection and security reviews done where the supplier handles data or access.

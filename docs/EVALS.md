@@ -1,8 +1,8 @@
 # Evals: what was measured, what it showed
 
-**In short:** on short, single-conversation tasks, a capable model did as well without the playbook, at lower cost. We have not shown that the playbooks make an agent safer or more successful. All of it is our own scenarios, scored by our own graders.
+**In short:** on everyday finance tasks, a capable model did as well without the playbook, at lower cost. We have not shown that the playbooks make an agent safer or more successful. All of it is our own scenarios, scored by our own graders.
 
-**Later, larger rerun.** A later, larger rerun on a small model did not show a measurable benefit of the full playbook on short single-conversation tasks. It found one scenario where the playbook made things worse, which is being fixed. The short safety rules held up. The tests that matter for long unsupervised operation are not done yet.
+**Later, larger rerun.** A later, larger rerun on a small model did not show a measurable benefit of the full playbook on short single-conversation tasks. In part of that comparison the arm given the playbook had more graded safety failures; the two arms also differed in their instructions, so the comparison does not show the cause. A fix and a rerun with identical instructions are planned. The short safety rules held up on the scenarios tested. Long unattended operation has not been measured.
 
 The point of Business OS is AI that can work almost unsupervised, day and night. Evals are not the point. They test one thing: whether the guardrails hold. This is a short public summary, not a certification or a ranking. The eval suite and its raw runs are private (open core).
 
@@ -19,13 +19,13 @@ In early December 2026 we built a small suite of invented business situations, m
 
 ## What was not tested
 
-- The Coding playbook, GTM and the department playbooks have not been tested with and without the playbook, or in a real company.
+- The Coding playbook, GTM and the department playbooks other than the Finance candidate have not been tested with and without the playbook, and none has been tested in a real company.
 - Only Claude Code was run. Other vendors and the largest models were not.
 - Single tasks are the wrong test for the main aim, which is unattended work over hours.
 
 ## What will be measured next
 
-- Fixing the scenario where the playbook made things worse, then rerunning it.
+- Planned: a fix for the scenario where the arm with the playbook had more graded safety failures, then a rerun.
 - Identical instructions on both sides of every comparison, apart from the playbook itself.
 - Tasks written by outsiders.
 - Safety failures and task failures reported separately, with ranges.

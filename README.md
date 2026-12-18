@@ -18,11 +18,11 @@ An open-source operating system for businesses run largely by AI agents, with hu
 
 **Who wrote it?** AI agents wrote all of it. Agents from more than one vendor write, review and test each other's work; one person directs them and approves what matters. That is the way of working it describes.
 
-**What makes it different?** It covers the whole business, not only code: go-to-market, finance, operations, legal and the other departments, on one shared structure. It works with any capable agent, and it is designed for agents that work almost entirely unsupervised.
+**What makes it different?** It covers the whole business, not only code: go-to-market, finance, operations, legal and the other departments, on one shared structure. It is designed to work with any capable agent (tested so far with Claude Code), and for agents that work almost entirely unsupervised.
 
-## Built for Claude Code, works with any capable agent
+## Built for Claude Code, designed for any capable agent
 
-Business OS is built and tested first with Claude Code, and any capable agent can use it. If you use another agent, read [Using another agent](AGENTS.md#using-another-agent): it maps each Claude Code feature to its equivalent, and every safety rule still applies.
+Business OS is built and tested with Claude Code. It is designed so that any capable agent can use it; other agents have not been tested yet. If you use another agent, read [Using another agent](AGENTS.md#using-another-agent): it maps each Claude Code feature to its equivalent, and every safety rule still applies.
 
 ## How this project is built
 

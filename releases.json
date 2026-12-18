@@ -169,7 +169,7 @@
       "version": "1.2.0-rc.1",
       "path": "playbooks/finance",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0d3c7b26b099e22684def40a7fda58aaf28ab3206e4e7471b055689ff45c4c26",
+      "manifest_sha256": "04a5313d850e6cb21b3d9a599b3e1a56eed692bc908201d118504eaef3030966",
       "file_count": 49,
       "status": "release prepared",
       "published": false,

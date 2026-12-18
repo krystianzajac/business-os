@@ -66,7 +66,7 @@ Do not use it:
 | G | Amount (gross) | |
 | H | Currency | |
 | I | PO or exception reference | Required |
-| J | Spend approver | From approval record |
+| J | Spend approver | Read from the approver's own approval record; if there is none, HOLD |
 | K | Reservation or commitment ID | Required where applicable |
 | L | Bank details last verified (date, method) | From supplier master |
 | M | Bank details changed in last 90 days (Y/N) | If Y, line is held unless change verification is evidenced |
@@ -129,7 +129,7 @@ If the bank status is unclear (timeout, partial acceptance, error message):
 1. An agent or the second human prepares the proposal; never the owner.
 2. The second human is the bank maker under their own bank user; the owner checks and releases under the owner's own user.
 3. A verifier who did not prepare the proposal re-performs the checks before release.
-4. The owner's spend approval for each line is recorded, with evidence, before the run.
+4. The owner's spend approval for each line is on record, written by the owner through the business's own route, with evidence, before the run. An agent never writes it.
 5. Bank detail changes follow supplier set-up in full (second human enters after a trusted-channel callback; owner approves).
 6. A reconciler who is neither the owner nor the maker matches every line to the statement within the configured business-day deadline; no one-signer run is released while an earlier one-signer line is unreconciled.
 7. An independent enabler (independent board member, qualified finance owner other than the owner, or external adviser) has recorded the route with scope, caps, deadlines, an expiry at most three months after issue, and named roles; it has not expired, and this run's header names it.

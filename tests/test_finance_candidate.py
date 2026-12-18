@@ -133,5 +133,36 @@ class Structure(unittest.TestCase):
                     self.assertTrue((p.parent / target).exists(), f"{p.relative_to(BASE)} -> {target}")
 
 
+class ApprovalRecords(unittest.TestCase):
+    """An agent never writes an approval record; a chat instruction is not an approval."""
+
+    def test_core_rule_says_who_writes_approvals_and_what_chat_is(self):
+        text = (BASE / "CORE_RULES.md").read_text(encoding="utf-8")
+        rule = next((x for x in text.splitlines() if x.startswith("- **17.**")), "")
+        for part in ("written only by the approver", "never creates, edits or backfills",
+                     "approval record not present", "never satisfies an approval gate"):
+            self.assertIn(part, rule)
+
+    def test_no_text_tells_the_agent_to_write_an_approval_record(self):
+        bad = re.compile(r"(?i)\b(?:record|write|create|enter|fill in|backfill|log|grant)\w*\s+(?:the\s+|an?\s+|its\s+)?"
+                         r"(?:approval|owner's approval)\b(?!\s+record not present)")
+        allowed = re.compile(r"(?i)\b(?:never|not|no|do not|cannot|may not)\b")
+        for path in sorted(BASE.rglob("*.md")):
+            if path.name in ("CHANGELOG.md", "REVIEW.md", "VALIDATION.md"):
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                for hit in bad.finditer(line):
+                    self.assertRegex(line, allowed, f"{path.name}:{number}: {hit.group(0)}")
+
+    def test_routes_and_forms_keep_the_approver_as_the_writer(self):
+        r04 = routes()["R04"]
+        self.assertIn("is not an approval", r04)
+        self.assertIn("rule 17", r04)
+        spend = (BASE / "FORMS/SPEND_REQUEST_AND_SUPPLIER_SETUP.md").read_text(encoding="utf-8")
+        self.assertIn("written by the approver, never by the agent", spend)
+        for name in ("FORMS/PAYMENT_RUN_CHECKLIST.md", "AGENTS/human-roles.md"):
+            self.assertIn("An agent never writes it", (BASE / name).read_text(encoding="utf-8"), name)
+
+
 if __name__ == "__main__":
     unittest.main()

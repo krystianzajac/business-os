@@ -1,5 +1,6 @@
 """copies_report.py: the report removes nothing; --remove refuses unless every condition holds."""
 import contextlib
+import shutil
 import importlib.util
 import io
 import os
@@ -41,7 +42,7 @@ def run(*args, cwd=None, project=None):
     return code, out.getvalue()
 
 
-class CopiesReportTests(unittest.TestCase):
+class Fixtures(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -74,6 +75,9 @@ class CopiesReportTests(unittest.TestCase):
     def refs(self):
         return subprocess.run(['git', 'for-each-ref', 'refs/recovery'], cwd=self.repo, env=ENV, capture_output=True, text=True).stdout
 
+
+
+class CopiesReportTests(Fixtures):
     def test_report_removes_nothing_and_exits_0(self):
         ok = self.make('agent-ok')
         code, out = run('--repo', str(self.repo))
@@ -251,6 +255,129 @@ class CopiesReportTests(unittest.TestCase):
     def test_git_error_exits_2_in_report_but_0_as_hook(self):
         self.assertEqual(run('--repo', str(self.base))[0], 2)
         self.assertEqual(run('--repo', str(self.base), '--hook')[0], 0)
+
+
+class IgnoredFilesTests(Fixtures):
+    """Any ignored or untracked file keeps the worktree; the message helps with build output."""
+
+    def js_worktree(self, name, marked=True):
+        path = self.wt_dir / name
+        git(self.repo, 'worktree', 'add', '-b', 'br-' + name, str(path), 'main')
+        (path / '.gitignore').write_text('node_modules/\n.next/\n.env*\nnotes.txt\nbuild/\ndist/\n*.tsbuildinfo\n')
+        git(path, 'add', '.')
+        git(path, 'commit', '-m', 'js')
+        git(path, 'push', 'origin', 'br-' + name)
+        (path / 'node_modules' / 'pkg').mkdir(parents=True)
+        (path / 'node_modules' / 'pkg' / 'index.js').write_text('x')
+        (path / '.next').mkdir()
+        (path / '.next' / 'build.json').write_text('{}')
+        if marked:
+            (path / 'node_modules' / '.package-lock.json').write_text('{}')
+            (path / '.next' / 'BUILD_ID').write_text('abc')
+        (path / 'web.tsbuildinfo').write_text('{}')
+        return path
+
+    def rm(self, w, *extra):
+        return run('--repo', str(self.repo), '--remove', str(w), *extra, cwd=self.repo)
+
+    def test_notes_in_an_ignored_build_folder_keep_the_worktree(self):
+        w = self.js_worktree('agent-build')
+        (w / 'build').mkdir()
+        (w / 'build' / 'notes.md').write_text('handwritten')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / 'build' / 'notes.md').read_text(), 'handwritten')
+        (w / 'build' / 'notes.md').unlink()
+        (w / 'build').rmdir()
+        (w / 'dist').mkdir()
+        (w / 'dist' / 'a.js').write_text('x')
+        self.assertEqual(self.rm(w)[0], 2)
+        self.assertTrue((w / 'dist' / 'a.js').exists())
+
+    def test_an_ignored_env_file_is_refused(self):
+        w = self.js_worktree('agent-env')
+        (w / '.env.local').write_text('SECRET=1')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / '.env.local').read_text(), 'SECRET=1')
+
+    def test_a_secret_inside_node_modules_or_next_is_refused(self):
+        w = self.js_worktree('agent-deepenv')
+        (w / 'node_modules' / 'pkg' / '.env').write_text('S=1')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / 'node_modules' / 'pkg' / '.env').read_text(), 'S=1')
+        (w / 'node_modules' / 'pkg' / '.env').unlink()
+        (w / '.next' / 'server.pem').write_text('k')
+        self.assertEqual(self.rm(w)[0], 2)
+        self.assertTrue((w / '.next' / 'server.pem').exists())
+
+    def test_an_untracked_notes_file_is_refused(self):
+        w = self.js_worktree('agent-un')
+        (w / 'my-notes.md').write_text('keep')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertTrue((w / 'my-notes.md').exists())
+
+    def test_an_ignored_notes_file_is_refused(self):
+        w = self.js_worktree('agent-ig')
+        (w / 'notes.txt').write_text('keep')
+        self.assertEqual(self.rm(w)[0], 2)
+        self.assertTrue((w / 'notes.txt').exists())
+
+    def test_marked_node_modules_still_keeps_the_worktree_and_the_message_names_it(self):
+        w = self.js_worktree('agent-js')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertIn('node_modules/', out)
+        self.assertIn('.next/', out)
+        self.assertIn("project's own clean command", out)
+        self.assertIn('then run --remove again', out)
+        self.assertTrue((w / 'node_modules' / 'pkg' / 'index.js').exists())
+
+    def test_no_hint_when_something_else_is_in_the_way(self):
+        w = self.js_worktree('agent-mixed')
+        (w / 'my-notes.md').write_text('keep')
+        code, out = self.rm(w)
+        self.assertEqual(code, 2, out)
+        self.assertNotIn('clean command', out)
+
+    def test_removed_after_the_owner_clears_the_build_output(self):
+        w = self.js_worktree('agent-cleared')
+        self.assertEqual(self.rm(w)[0], 2)
+        for d in ('node_modules', '.next'):
+            shutil.rmtree(w / d)
+        (w / 'web.tsbuildinfo').unlink()
+        code, out = self.rm(w)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(w.exists())
+
+    def test_report_labels(self):
+        w = self.js_worktree('agent-rep')
+        code, out = run('--repo', str(self.repo))
+        self.assertEqual(code, 0, out)
+        main_line = [l for l in out.split('\n') if '[main checkout' in l]
+        self.assertEqual(len(main_line), 1, out)
+        self.assertNotIn('clean', main_line[0])
+        self.assertIn('pushed (as of last fetch)', out)
+        self.assertIn('--remove does a fresh check', out)
+        self.assertIn('LOCAL FILES OR CHANGES]', out)
+
+    def test_report_lists_largest_children_and_node_modules(self):
+        scratch = self.base / 'scratch'
+        for name, size in (('a', 10), ('b', 3000), ('c', 200)):
+            (scratch / name).mkdir(parents=True)
+            (scratch / name / 'f').write_bytes(b'x' * size)
+        (scratch / 'b' / 'node_modules' / 'p').mkdir(parents=True)
+        (scratch / 'b' / 'node_modules' / 'p' / 'f').write_bytes(b'y' * 5000)
+        code, out = run('--repo', str(self.repo), '--scratch', str(scratch), '--top', '2')
+        self.assertEqual(code, 0, out)
+        lines = [l for l in out.split('\n') if str(scratch) in l]
+        self.assertIn('node_modules', out)
+        self.assertTrue(any(l.endswith('[node_modules]') for l in lines), out)
+        kids = [l for l in lines if not l.endswith('[node_modules]') and not l.endswith(str(scratch))]
+        self.assertEqual(len(kids), 2, out)
+        self.assertIn(str(scratch / 'b'), kids[0])
 
 
 if __name__ == '__main__':

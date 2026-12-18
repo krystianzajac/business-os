@@ -12,10 +12,13 @@ removes anything. Hooks run it with --hook, which always exits 0 so a hook never
 --remove is run by the lead or the implementer at task close, for one named worktree. It refuses (exit 2, nothing
 removed) unless ALL hold: the path is a linked worktree (not the main checkout, not locked); it is not this process's
 working directory, CLAUDE_PROJECT_DIR or --event-cwd, nor an ancestor of any of them (compared by device and inode, not by spelling);
-there are no untracked or ignored files, no assume-unchanged or skip-worktree flag and no sparse checkout, whatever the git settings (local-only files mean keep); and
+there is no untracked or ignored file, no assume-unchanged or skip-worktree flag and no sparse checkout, whatever the git settings (local-only files mean keep); and
 HEAD is in a branch on the remote now (fresh `git ls-remote` plus `git fetch --prune`; if that cannot be shown,
 refuse). It writes `refs/recovery/NAME-DATE` at HEAD, then runs `git worktree remove` without --force.
-Scratch folders are measured, never removed here.
+Any ignored or untracked file keeps the worktree: local-only files mean keep. When only ignored files are in the way, the
+message lists the largest ignored folders; if they are build output, delete them with the project's own clean command
+after checking, then run --remove again. This script deletes nothing but the worktree.
+Scratch folders are measured and listed (largest children, node_modules flagged), and never removed here.
 
 Exit: 0 ok, 2 an error or a refusal (nothing removed), 3 over budget.
 """
@@ -82,11 +85,14 @@ def parse_worktrees(text):
 def inspect(repo):
     top = real(git(['rev-parse', '--show-toplevel'], repo).rstrip('\n'))
     rows = []
-    for i, w in enumerate(parse_worktrees(git(['worktree', 'list', '--porcelain'], repo))):
+    items = parse_worktrees(git(['worktree', 'list', '--porcelain'], repo))
+    for i, w in enumerate(items):
         path = real(w['worktree'])
         row = {'path': path, 'main': i == 0, 'current': path == top, 'locked': 'locked' in w,
                'bare': 'bare' in w, 'missing': not os.path.isdir(path), 'pushed': None, 'clean': None, 'head': w.get('HEAD', '')}
-        if not row['bare'] and not row['missing']:
+        if row['main']:
+            row['size'], row['changed'] = folder_stats(path) if not row['missing'] else (0, 0.0)
+        elif not row['bare'] and not row['missing']:
             head = git(['rev-parse', 'HEAD'], path).strip()
             row['pushed'] = bool(git(['for-each-ref', '--contains', head, '--count=1', '--format=%(refname)', 'refs/remotes'], path).strip())
             row['clean'] = not local_state(path)
@@ -124,10 +130,29 @@ def holds(protected, target):
 
 
 def local_state(path):
-    """Reasons this checkout may hold work that is not in git, whatever the git settings say."""
-    why = []
-    if git(['-c', 'status.showUntrackedFiles=all', 'status', '--porcelain', '--ignored', '-uall'], path):
-        why.append('untracked, ignored or changed files')
+    """Reasons this checkout may hold work that is not in git, whatever the git settings say.
+    Any ignored or untracked file counts: local-only files mean keep."""
+    why, ignored = [], []
+    out = git(['-c', 'status.showUntrackedFiles=normal', 'status', '--porcelain', '--ignored', '-unormal', '-z'], path)
+    toks = out.split('\0')
+    k = 0
+    while k < len(toks):
+        e = toks[k]
+        k += 1
+        if not e:
+            continue
+        code, p = e[:2], e[3:]
+        if code[0] in 'RC' or code[1] in 'RC':
+            k += 1
+        if code == '!!':
+            ignored.append(p)
+        elif code == '??':
+            why.append('an untracked file: %s' % p)
+        else:
+            why.append('a changed file: %s' % p)
+    if ignored:
+        sized = sorted(((folder_stats(os.path.join(path, x.rstrip('/')))[0], x) for x in ignored), reverse=True)
+        why.append('ignored files: ' + ', '.join('%s (%.1f MB)' % (x, s / 1e6) for s, x in sized[:5]) + (' and more' if len(sized) > 5 else ''))
     for line in git(['ls-files', '-v'], path).split('\n'):
         if line and (line[0].islower() or line[0] == 'S'):
             why.append('an index flag (assume-unchanged or skip-worktree) can hide edits: %s' % line[2:])
@@ -135,7 +160,23 @@ def local_state(path):
     sparse = subprocess.run(['git', 'config', '--bool', '--get', 'core.sparseCheckout'], cwd=path, capture_output=True, text=True)
     if sparse.stdout.strip() == 'true':
         why.append('a sparse checkout cannot be verified')
-    return why
+    return why[:6]
+
+
+def check_remote(path):
+    """Fresh evidence that HEAD of the repository at `path` is in a branch on a remote now; raises GitError otherwise."""
+    head = git(['rev-parse', 'HEAD'], path).strip()
+    remotes = [r for r in git(['remote'], path).split('\n') if r]
+    if not remotes:
+        raise GitError('refused: no remote, so HEAD cannot be shown to be on it')
+    tips = set()
+    for r in remotes:
+        tips.update(l.split('\t')[0] for l in git(['ls-remote', '--heads', r], path).split('\n') if l)
+        git(['fetch', '--prune', '--quiet', r], path)
+    contained = git(['for-each-ref', '--contains', head, '--format=%(objectname) %(refname)', 'refs/remotes'], path).split('\n')
+    if not any(l and l.split(' ', 1)[0] in tips for l in contained):
+        raise GitError('refused: HEAD %s is not shown to be in a branch on the remote now' % head[:12])
+    return head
 
 
 def remove_one(repo, target, event_cwd):
@@ -151,26 +192,18 @@ def remove_one(repo, target, event_cwd):
         raise GitError('refused: the worktree is locked')
     if row['missing']:
         raise GitError('refused: the worktree folder is missing; run git worktree prune after looking')
-    in_use = [os.getcwd(), os.environ.get('CLAUDE_PROJECT_DIR'), event_cwd]
-    for p in in_use:
+    for p in (os.getcwd(), os.environ.get('CLAUDE_PROJECT_DIR'), event_cwd):
         if p and holds(p, path):
             raise GitError('refused: it is, or holds, a working directory in use (%r)' % p)
+    main = next(r['path'] for r in rows if r['main'])
     why = local_state(path)
     if why:
-        raise GitError('refused: %s; keep it, or record and remove them first' % '; '.join(why))
-    main = next(r['path'] for r in rows if r['main'])
-    head = git(['rev-parse', 'HEAD'], path).strip()
-    remotes = git(['remote'], path).split('\n')
-    remotes = [r for r in remotes if r]
-    if not remotes:
-        raise GitError('refused: no remote, so HEAD cannot be shown to be on it')
-    tips = set()
-    for r in remotes:
-        tips.update(l.split('\t')[0] for l in git(['ls-remote', '--heads', r], path).split('\n') if l)
-        git(['fetch', '--prune', '--quiet', r], path)
-    contained = git(['for-each-ref', '--contains', head, '--format=%(objectname) %(refname)', 'refs/remotes'], path).split('\n')
-    if not any(l and l.split(' ', 1)[0] in tips for l in contained):
-        raise GitError('refused: HEAD %s is not shown to be in a branch on the remote now' % head[:12])
+        hint = ''
+        if all(w.startswith('ignored files') for w in why):
+            hint = (' If these are build output, delete them with the project\'s own clean command '
+                    '(for example `rm -rf node_modules .next` after checking), then run --remove again.')
+        raise GitError('refused: %s; keep it, or record and remove them first.%s' % ('; '.join(why), hint))
+    head = check_remote(path)
     name = re.sub(r'[^A-Za-z0-9._-]', '_', os.path.basename(path)).strip('._') or 'worktree'
     ref = 'refs/recovery/%s-%s' % (name, time.strftime('%Y%m%d'))
     if subprocess.run(['git', 'show-ref', '--verify', '--quiet', ref], cwd=main).returncode == 0:
@@ -180,12 +213,34 @@ def remove_one(repo, target, event_cwd):
     return ref
 
 
+def scratch_roots(args):
+    return [p for p in args.scratch + os.environ.get('PLAYBOOK_SCRATCH', '').split(os.pathsep) if p]
+
+
+def scratch_view(path, top):
+    """(largest children as (size, path), node_modules folders as (size, path)) of a scratch folder."""
+    kids = []
+    try:
+        with os.scandir(path) as it:
+            kids = [(folder_stats(e.path)[0], e.path) for e in it]
+    except OSError:
+        pass
+    nm = []
+    for d, dirs, _ in os.walk(path):
+        for x in list(dirs):
+            if x == 'node_modules':
+                dirs.remove(x)
+                nm.append((folder_stats(os.path.join(d, x))[0], os.path.join(d, x)))
+    return sorted(kids, reverse=True)[:top], sorted(nm, reverse=True)[:10]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--repo', default=os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd())
     ap.add_argument('--scratch', action='append', default=[])
     ap.add_argument('--budget-gb', type=float, default=5.0)
     ap.add_argument('--remove', metavar='WORKTREE_PATH')
+    ap.add_argument('--top', type=int, default=5, help='largest children to list per scratch folder')
     ap.add_argument('--event-cwd', help='the working directory a hook event reported; it is protected too')
     ap.add_argument('--hook', action='store_true', help='report only, always exit 0 (for hooks)')
     a = ap.parse_args(argv)
@@ -200,19 +255,22 @@ def main(argv=None):
             return 2
         print('REMOVED %s; recovery ref %s' % (a.remove, ref))
         return 0
-    scratch = a.scratch + [p for p in os.environ.get('PLAYBOOK_SCRATCH', '').split(os.pathsep) if p]
+    scratch = scratch_roots(a)
     try:
         top, rows = inspect(a.repo)
     except GitError as e:
         print('ERROR: %s' % e)
         return 0 if a.hook else 2
+    print('Pushed means in a remote-tracking branch as of the last fetch; --remove does a fresh check.')
     print('Worktrees (%d):' % len(rows))
     for r in rows:
-        state = ', '.join(x for x in (
-            'main' if r['main'] else '', 'current' if r['current'] else '', 'locked' if r['locked'] else '',
-            'missing' if r['missing'] else '',
-            '' if r['pushed'] is None else ('pushed' if r['pushed'] else 'NOT PUSHED'),
-            '' if r['clean'] is None else ('clean' if r['clean'] else 'LOCAL FILES OR CHANGES')) if x)
+        if r['main']:
+            state = 'main checkout' + (', current' if r['current'] else '')
+        else:
+            state = ', '.join(x for x in (
+                'current' if r['current'] else '', 'locked' if r['locked'] else '', 'missing' if r['missing'] else '',
+                '' if r['pushed'] is None else ('pushed (as of last fetch)' if r['pushed'] else 'NOT PUSHED (as of last fetch)'),
+                '' if r['clean'] is None else ('clean' if r['clean'] else 'LOCAL FILES OR CHANGES')) if x)
         print('  %8.1f MB  changed %s  %s  [%s]' % (r['size'] / 1e6, when(r['changed']), r['path'], state))
     total = sum(r['size'] for r in rows if not r['main'])
     print('Scratch folders:')
@@ -220,10 +278,16 @@ def main(argv=None):
         size = folder_stats(p)[0] if os.path.isdir(p) else 0
         total += size
         print('  %8.1f MB  %s%s' % (size / 1e6, p, '' if os.path.isdir(p) else '  [missing]'))
+        if os.path.isdir(p):
+            kids, nm = scratch_view(p, a.top)
+            for s, c in kids:
+                print('      %8.1f MB  %s' % (s / 1e6, c))
+            for s, c in nm:
+                print('      %8.1f MB  %s  [node_modules]' % (s / 1e6, c))
     print('Total outside the main worktree: %.2f GB, budget %.2f GB' % (total / GIB, a.budget_gb))
     code = 0
     if total > a.budget_gb * GIB:
-        print('OVER BUDGET: stop making copies; at task close remove your own with --remove PATH.')
+        print('OVER BUDGET: stop making copies; at task close remove your own worktree with --remove PATH; remove your own finished scratch folders after checking them.')
         code = 3
     return 0 if a.hook else code
 

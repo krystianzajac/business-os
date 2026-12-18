@@ -113,6 +113,60 @@ class CopiesReportTests(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertEqual((w / 'notes.txt').read_text(), 'local only')
 
+    def test_showuntracked_no_with_an_ignored_file_is_refused_and_survives(self):
+        w = self.make('agent-cfg', detach=True)
+        (w / '.gitignore').write_text('notes.txt\n')
+        git(w, 'add', '.gitignore')
+        git(w, 'commit', '-m', 'ignore')
+        git(w, 'push', 'origin', 'HEAD:refs/heads/br-cfg2')
+        (w / 'notes.txt').write_text('local only')
+        (w / 'loose.txt').write_text('loose')
+        git(self.repo, 'config', 'status.showUntrackedFiles', 'no')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / 'notes.txt').read_text(), 'local only')
+        self.assertEqual((w / 'loose.txt').read_text(), 'loose')
+
+    def test_an_assume_unchanged_edit_is_refused_and_survives(self):
+        w = self.make('agent-au')
+        git(w, 'update-index', '--assume-unchanged', 'b.txt')
+        (w / 'b.txt').write_text('edited')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)
+        self.assertEqual(code, 2, out)
+        self.assertEqual((w / 'b.txt').read_text(), 'edited')
+
+    def test_skip_worktree_and_sparse_are_refused(self):
+        w = self.make('agent-sw')
+        git(w, 'update-index', '--skip-worktree', 'b.txt')
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)[0], 2)
+        git(w, 'update-index', '--no-skip-worktree', 'b.txt')
+        git(w, 'config', 'extensions.worktreeConfig', 'true')
+        git(w, 'config', '--worktree', 'core.sparseCheckout', 'true')
+        self.assertEqual(run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo)[0], 2)
+        self.assertTrue(w.exists())
+
+    def test_protected_path_is_matched_by_inode_not_spelling(self):
+        w = self.make('agent-link')
+        link = self.base / 'alias'
+        link.symlink_to(w)
+        real_path = cr.real
+        cr.real = os.path.abspath      # no normalisation: only the inode comparison can catch it
+        try:
+            code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo, project=link)
+        finally:
+            cr.real = real_path
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+
+    def test_project_dir_with_different_capitalisation_is_protected(self):
+        w = self.make('agent-case')
+        swapped = Path(str(w).swapcase())
+        if not swapped.exists() or not os.path.samefile(swapped, w):
+            self.skipTest('this volume is case-sensitive')
+        code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=self.repo, project=swapped)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(w.exists())
+
     def test_running_inside_the_linked_checkout_is_refused_with_project_dir_at_main(self):
         w = self.make('agent-here')
         code, out = run('--repo', str(self.repo), '--remove', str(w), cwd=w, project=self.repo)

@@ -11,8 +11,8 @@ removes anything. Hooks run it with --hook, which always exits 0 so a hook never
 
 --remove is run by the lead or the implementer at task close, for one named worktree. It refuses (exit 2, nothing
 removed) unless ALL hold: the path is a linked worktree (not the main checkout, not locked); it is not this process's
-working directory, CLAUDE_PROJECT_DIR or --event-cwd, nor an ancestor of any of them (resolved real paths);
-`git status --porcelain --ignored` is empty (no untracked and no ignored files: local-only files mean keep); and
+working directory, CLAUDE_PROJECT_DIR or --event-cwd, nor an ancestor of any of them (compared by device and inode, not by spelling);
+there are no untracked or ignored files, no assume-unchanged or skip-worktree flag and no sparse checkout, whatever the git settings (local-only files mean keep); and
 HEAD is in a branch on the remote now (fresh `git ls-remote` plus `git fetch --prune`; if that cannot be shown,
 refuse). It writes `refs/recovery/NAME-DATE` at HEAD, then runs `git worktree remove` without --force.
 Scratch folders are measured, never removed here.
@@ -89,7 +89,7 @@ def inspect(repo):
         if not row['bare'] and not row['missing']:
             head = git(['rev-parse', 'HEAD'], path).strip()
             row['pushed'] = bool(git(['for-each-ref', '--contains', head, '--count=1', '--format=%(refname)', 'refs/remotes'], path).strip())
-            row['clean'] = not git(['status', '--porcelain', '--ignored'], path)
+            row['clean'] = not local_state(path)
             row['size'], row['changed'] = folder_stats(path)
         else:
             row['size'], row['changed'] = 0, 0.0
@@ -101,8 +101,41 @@ def when(ts):
     return time.strftime('%Y-%m-%d %H:%M', time.localtime(ts)) if ts else 'n/a'
 
 
-def is_inside(path, parent):
-    return path == parent or path.startswith(parent.rstrip(os.sep) + os.sep)
+def identity(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_dev, st.st_ino)
+
+
+def holds(protected, target):
+    """True if `protected`, or any ancestor of it, is the same directory as `target` (by device and inode)."""
+    want = identity(target)
+    cur = os.path.abspath(protected)
+    while want is not None:
+        if identity(cur) == want:
+            return True
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return False
+        cur = parent
+    return False
+
+
+def local_state(path):
+    """Reasons this checkout may hold work that is not in git, whatever the git settings say."""
+    why = []
+    if git(['-c', 'status.showUntrackedFiles=all', 'status', '--porcelain', '--ignored', '-uall'], path):
+        why.append('untracked, ignored or changed files')
+    for line in git(['ls-files', '-v'], path).split('\n'):
+        if line and (line[0].islower() or line[0] == 'S'):
+            why.append('an index flag (assume-unchanged or skip-worktree) can hide edits: %s' % line[2:])
+            break
+    sparse = subprocess.run(['git', 'config', '--bool', '--get', 'core.sparseCheckout'], cwd=path, capture_output=True, text=True)
+    if sparse.stdout.strip() == 'true':
+        why.append('a sparse checkout cannot be verified')
+    return why
 
 
 def remove_one(repo, target, event_cwd):
@@ -120,10 +153,11 @@ def remove_one(repo, target, event_cwd):
         raise GitError('refused: the worktree folder is missing; run git worktree prune after looking')
     in_use = [os.getcwd(), os.environ.get('CLAUDE_PROJECT_DIR'), event_cwd]
     for p in in_use:
-        if p and is_inside(real(p), path):
+        if p and holds(p, path):
             raise GitError('refused: it is, or holds, a working directory in use (%r)' % p)
-    if git(['status', '--porcelain', '--ignored'], path):
-        raise GitError('refused: untracked or ignored local files exist; keep it, or record and remove them first')
+    why = local_state(path)
+    if why:
+        raise GitError('refused: %s; keep it, or record and remove them first' % '; '.join(why))
     main = next(r['path'] for r in rows if r['main'])
     head = git(['rev-parse', 'HEAD'], path).strip()
     remotes = git(['remote'], path).split('\n')

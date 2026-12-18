@@ -58,7 +58,12 @@ class DiskContractTests(unittest.TestCase):
     def test_what_escapes_is_said(self):
         for name in ('CONTROL/README.md', 'OPERATIONS/DISK.md'):
             self.assertIn('outside `TMPDIR` escapes', read(name))
-        self.assertNotIn('--clean', ''.join(p.read_text(encoding='utf-8') for p in ROOT.rglob('*.md')))
+        # heavy_run.py never removes what a run left; `--clean` exists only on copies_report.py (clean, pushed worktrees)
+        self.assertNotIn('--clean', read('CONTROL/scripts/heavy_run.py'))
+        for p in ROOT.rglob('*.md'):
+            text = p.read_text(encoding='utf-8')
+            if '--clean' in text:
+                self.assertIn('copies_report.py', text, str(p))
         self.assertIn('can write past the ceiling', read('CONTROL/README.md'))
         self.assertIn('sees the bytes but not the process', read('CONTROL/README.md'))
 

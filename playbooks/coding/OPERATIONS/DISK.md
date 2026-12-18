@@ -26,6 +26,8 @@ Copies are ordered all over this playbook; this is where they end. Remove a work
 | What | Rule | Removed by |
 |---|---|---|
 | Worktree, branch checkout | One per task, in one folder named in the setup record, with the task and owner in its name | Implementer at task close; lead at session end and at resume |
+| Subagent worktree (`.claude/worktrees/agent-*`) | Made by the platform's subagent feature, with its own dependencies and build output. Counts against the temp space budget | The clean-up hook (`CONTROL/scripts/copies_report.py --clean`) when the agent stops, if its HEAD is pushed and the tree is clean; otherwise it is reported, and the lead decides |
+| Session scratch and review copies | In the session's temporary scratch folder; one named folder per task. A session budget, 5 GB by default, set in the setup record | Whoever made it, once its findings are recorded; the hook's report shows what is left |
 | Verification checkout | One per verifier: the next frozen SHA is checked out in it, and checked to be clean and exact. Text and code only: media, datasets and build output are never copied into it | Verifier at PASS/FAIL, if no further round is due; otherwise at task close |
 | Dependencies | Shared, or cloned copy-on-write (`cp -c` on APFS, `cp --reflink=always` on Btrfs/XFS) from one install per lockfile hash; never installed once per copy. An untrusted candidate never writes to the shared install | Lead when no open task uses that lockfile |
 | Heavy jobs (suite, browser, build, mutation, fuzz, synthetic load) | Only through `heavy_run.py`: one per account, in arrival order, own folder, disk floor, memory floor, ceiling and time limit. A stopped, refused or unknown job is not a PASS | The runner when the run ends; after a crash a person or the lead, by hand, after looking |
@@ -40,7 +42,9 @@ Copies are ordered all over this playbook; this is where they end. Remove a work
 
 Session start and resume: list the copies and what `heavy_run.py` says is left, remove the ended ones this project made, and compare the rest with the **temp space budget** in the setup record. Over budget: stop making copies and remove before continuing.
 
-**Watch:** `watchdog_probe.py` with a `disk` policy, scheduled in the first hour (`CONTROL/WATCHDOG_SETUP.md`). It alerts well above the runner's stop floor, but a scheduled probe can come after a fast job was already stopped: the order of the numbers is not a promise of a warning. Numbers are provisional defaults, all settable: the runner's in `limits.json` in its own folder, the probe's in its inventory.
+**Enforced, not just written.** `CONTROL/scripts/copies_report.py` is installed as a hook in the first hour (`CONTROL/README.md`): it removes only a clean, pushed worktree that is not the current one, reports the rest with sizes, and exits 3 over the budget. Nothing else is removed by it, and never by wildcard or age.
+
+**Watch:** `watchdog_probe.py` with a `disk` policy, scheduled in the first hour (`CONTROL/WATCHDOG_SETUP.md`). It alerts well above the runner's stop floor, but a scheduled probe can come after a fast job was already stopped: the order of the numbers is not a promise of a warning. The host-level alert names the owner of the space, not only the total free: the folder, project or session, for example `scratch/review-a 6.2 GB, worktrees/agent-3 1.1 GB, free 14 GB of 460 GB`, from the sizes of each scratch and worktree folder (`folders` in the disk policy, and the report above). Numbers are provisional defaults, all settable: the runner's in `limits.json` in its own folder, the probe's in its inventory.
 
 **Where it runs:** the account's home and the system temporary area on a file system of one of these kinds: APFS or HFS+ that macOS lists as local; ext, xfs, tmpfs or btrfs on Linux. Anything else is refused. The kind is all it checks: it doesn't know whether a disk is internal. Tested so far only on APFS on macOS.
 

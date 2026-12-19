@@ -33,6 +33,10 @@ REVIEWS = '.playbook/reviews'
 EXCEPTIONS = '.playbook/owner/exceptions'
 FOLDERS = ('da', 'verifier', 'combined')
 SHA = re.compile(r'^[0-9a-f]{40}$')
+RECORD_PATH = re.compile(r'\.playbook/reviews/(da|verifier|combined)/[A-Za-z0-9._-]{1,100}\.json')
+EXCEPTION_PATH = re.compile(r'\.playbook/owner/exceptions/[A-Za-z0-9._-]{1,100}\.json')
+KINDS = {'da': ('plan', 'patrol'), 'verifier': ('commit',), 'combined': ('commit',)}   # kind allowed in each folder
+VERDICTS = {'plan': ('GO', 'NO_GO'), 'commit': ('PASS', 'FAIL'), 'patrol': ('PASS', 'FAIL')}
 
 
 class Refused(Exception):
@@ -83,14 +87,55 @@ def faults(rec):
     return found
 
 
+def problems(rec, folder):
+    """THE record validator, shared with risk_tier.py: every reason a record does not fully meet the documented format for
+    its folder (kind, verdict, binding, date, author and challenger, attacks with evidence); empty when it does."""
+    if not isinstance(rec, dict):
+        return ['not a JSON object']
+    kind = rec.get('kind')
+    found = []
+    if kind not in KINDS.get(folder, ()):
+        return [f'kind {kind!r} does not belong in {folder}/']
+    if rec.get('verdict') not in VERDICTS[kind]:
+        found.append(f"verdict {rec.get('verdict')!r} is not one of {'/'.join(VERDICTS[kind])}")
+    if kind == 'plan' and not re.fullmatch(r'[0-9a-f]{64}', str(rec.get('plan_sha256'))):
+        found.append('no plan_sha256')
+    if kind != 'plan' and not SHA.match(str(rec.get('commit'))):
+        found.append('no full commit SHA')
+    if kind == 'patrol' and rec.get('trigger') not in ('schedule', 'request'):
+        found.append('no trigger (schedule or request)')
+    try:
+        date.fromisoformat(str(rec.get('date')))
+    except ValueError:
+        found.append('no ISO date')
+    return found + faults(rec)
+
+
+def valid_exception(rec):
+    return (isinstance(rec, dict) and rec.get('kind') == 'exception' and bool(str(rec.get('decision_ref') or '').strip())
+            and bool(SHA.match(str(rec.get('commit'))) or re.fullmatch(r'[0-9a-f]{64}', str(rec.get('plan_sha256')))))
+
+
+def valid_added(root, ref, path):
+    """An added file is acceptable after an authorised revision only if it is a valid record or a valid exception file."""
+    m = RECORD_PATH.fullmatch(path)
+    if not (m or EXCEPTION_PATH.fullmatch(path)):
+        return False
+    try:
+        rec = json.loads(git(root, 'show', f'{ref}:{path}'))
+    except (ValueError, Refused):
+        return False
+    return not problems(rec, m.group(1)) if m else valid_exception(rec)
+
+
 def signed(root, ref, path):
     return git(root, 'log', '-1', '--format=%G?', ref, '--', path).strip() == 'G'
 
 
 def bound(root, rec_commit, head):
     """The record's commit is the head, or an ancestor of it from which the head differs only by files ADDED under
-    .playbook/reviews/ or .playbook/owner/exceptions/ (records and exceptions). Any other change, or an edit or deletion
-    of a file, makes it stale. The same rule binds a review record and an owner exception to the reviewed revision."""
+    .playbook/reviews/{da,verifier,combined}/ or .playbook/owner/exceptions/, each a VALID record or exception file (problems()).
+    Any other change, an invalid addition, or an edit or deletion of a file, makes it stale. The same rule binds a review record and an owner exception to the reviewed revision."""
     if not isinstance(rec_commit, str) or not SHA.match(rec_commit):
         return False
     try:
@@ -100,7 +145,7 @@ def bound(root, rec_commit, head):
         changed = git(root, 'diff', '--no-renames', '--name-status', rec_commit, head).split('\n')
     except (Refused, subprocess.SubprocessError):
         return False
-    return all(c.startswith('A\t') and c[2:].startswith((REVIEWS + '/', EXCEPTIONS + '/')) for c in changed if c)
+    return all(c.startswith('A\t') and valid_added(root, head, c[2:]) for c in changed if c)
 
 
 def exception(root, ref, recs, match, is_signed=signed):
@@ -118,7 +163,7 @@ def plan_gate(root, ref, plan_text, is_signed=signed, low_tier_ok=True):
     recs, why = load(root, ref), []
     for folder, path, r in recs:
         if folder == 'da' and r.get('kind') == 'plan' and r.get('plan_sha256') == digest:
-            bad = faults(r) + ([] if r.get('verdict') == 'GO' else [f"verdict is {r.get('verdict')!r}, not GO"])
+            bad = problems(r, folder) + ([] if r.get('verdict') == 'GO' else [f"verdict is {r.get('verdict')!r}, not GO"])
             if not bad:
                 return f'GO for plan {digest[:12]} in {path}'
             why.append(f'{path}: ' + ', '.join(bad))
@@ -143,7 +188,7 @@ def merge_gate(root, head, tier, plan=None, is_signed=signed):
     allowed = ('verifier',) if tier == 1 else ('verifier', 'combined')
     for folder, path, r in recs:
         if folder in allowed and r.get('kind') == 'commit':
-            bad = faults(r) + ([] if r.get('verdict') == 'PASS' else [f"verdict is {r.get('verdict')!r}, not PASS"]) \
+            bad = problems(r, folder) + ([] if r.get('verdict') == 'PASS' else [f"verdict is {r.get('verdict')!r}, not PASS"]) \
                 + ([] if bound(root, r.get('commit'), head) else [f"bound to {str(r.get('commit'))[:12]}, not the head {head[:12]} (stale or unknown)"])
             if not bad:
                 return f'T{tier}: {path} passes at {head[:12]}'
@@ -158,7 +203,7 @@ def patrol(root, ref, max_days, today=None):
     today = today or date.today()
     last = None
     for folder, path, r in load(root, ref):
-        if folder == 'da' and r.get('kind') == 'patrol' and r.get('trigger') == 'schedule' and not faults(r):
+        if folder == 'da' and r.get('kind') == 'patrol' and r.get('trigger') == 'schedule' and not problems(r, 'da'):
             try:
                 d = date.fromisoformat(str(r.get('date')))
             except ValueError:

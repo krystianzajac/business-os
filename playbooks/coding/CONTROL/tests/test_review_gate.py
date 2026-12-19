@@ -232,7 +232,7 @@ class MergeGate(Repo):
 
 class Patrol(Repo):
     def record(self, day, **kw):
-        r = {'kind': 'patrol', 'trigger': 'schedule', 'challenger': 'da-1', 'commit': 'a' * 40, 'attacks': ATTACKS, 'date': day.isoformat()}
+        r = {'kind': 'patrol', 'verdict': 'PASS', 'trigger': 'schedule', 'challenger': 'da-1', 'commit': 'a' * 40, 'attacks': ATTACKS, 'date': day.isoformat()}
         r.update(kw)
         self.write('.playbook/reviews/da/patrol.json', r); self.commit('patrol')
 
@@ -286,6 +286,28 @@ class EndToEnd(Repo):
         self.commit('Review record\n\nTier 3')
         self.assertEqual(self.classify().returncode, 0)
 
+    def record_change(self, folder, **kw):
+        sha = self.t2_change()
+        rec = {'kind': 'commit', 'verdict': 'PASS', 'commit': sha, 'author': 'impl-1', 'challenger': 'rev-1', 'attacks': ATTACKS, 'date': '2026-12-01'}
+        rec.update(kw)
+        rec = {k: v for k, v in rec.items() if v is not None}
+        self.write(f'.playbook/reviews/{folder}/r.json', rec)
+        self.commit('Record\n\nTier 2')
+        return self.classify()
+
+    def test_a_valid_fail_record_is_exempt(self):
+        out = self.record_change('combined', verdict='FAIL')
+        self.assertEqual((out.returncode, json.loads(out.stdout)['minimum_tier']), (0, 2), out.stderr)
+
+    def test_a_record_that_does_not_fully_pass_the_format_stays_protected(self):
+        for what, folder, kw in (('missing field', 'combined', {'challenger': None}), ('missing binding', 'combined', {'commit': None}),
+                                 ('wrong verdict', 'combined', {'verdict': 'MAYBE'}), ('kind in the wrong folder', 'da', {}),
+                                 ('no attacks', 'combined', {'attacks': []}), ('author is challenger', 'combined', {'challenger': 'impl-1'})):
+            with self.subTest(what):
+                out = self.record_change(folder, **kw)
+                self.assertNotEqual(out.returncode, 0)
+                self.git('reset', '-q', '--hard', self.base)
+
     def test_an_edited_existing_record_stays_protected(self):
         self.t2_change()
         self.write('.playbook/reviews/combined/old.json', {'kind': 'commit', 'verdict': 'PASS', 'commit': '1' * 40})
@@ -332,8 +354,27 @@ class OwnerException(Repo):
         self.assertIn('owner-signed exception', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
         with self.assertRaisesRegex(rg.Refused, 'no valid record'):
             rg.merge_gate(self.root, 'HEAD', 2)                              # unsigned
-        self.write('.playbook/reviews/combined/x.json', {}); self.commit('another record')
-        self.assertIn('exception', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
+        self.write('.playbook/reviews/combined/x.json', {}); self.commit('an empty JSON object, not a record')
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+        self.git('reset', '-q', '--hard', 'HEAD~1')
+        self.commit_record(folder='verifier', sha=reviewed, challenger='rev-2'); self.commit('a valid record')
+        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
+
+    def test_only_valid_records_or_exceptions_may_be_added_after_the_authorised_sha(self):
+        reviewed = self.git('rev-parse', 'HEAD')
+        self.exception(reviewed); self.commit('owner exception')
+        for rel, data in (('.playbook/reviews/combined/bad.json', {'kind': 'commit', 'verdict': 'PASS'}),                 # fields missing
+                          ('.playbook/reviews/da/c.json', {'kind': 'commit', 'verdict': 'PASS', 'commit': reviewed,       # wrong folder
+                           'author': 'a', 'challenger': 'b', 'attacks': ATTACKS, 'date': '2026-12-01'}),
+                          ('.playbook/reviews/combined/notes.txt', b'hello'),
+                          ('.playbook/reviews/lead/x.json', {'kind': 'commit'}),
+                          ('.playbook/owner/exceptions/e2.json', {'kind': 'exception'})):
+            with self.subTest(rel):
+                self.write(rel, data); self.commit('add')
+                with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+                    rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+                self.git('reset', '-q', '--hard', 'HEAD~1')
 
     def test_non_record_change_after_the_authorised_sha_is_refused(self):
         reviewed = self.git('rev-parse', 'HEAD')

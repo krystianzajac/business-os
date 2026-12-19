@@ -21,10 +21,12 @@ for every queued PR; otherwise an authored merge could evade scrutiny.
 
 import argparse
 import fnmatch
+import importlib.util
 import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 
 def git(*args):
@@ -99,18 +101,23 @@ def path_tier(path, policy, policy_path):
 # A review record the gate reads (CONTROL/scripts/review_gate.py) may be ADDED without raising the tier of the work it
 # reviews. Only a new, well-formed record in a role's own folder counts: an edited, deleted, renamed, malformed or
 # misplaced file stays under the protected prefix, and so does every other path under .playbook/.
-RECORD = re.compile(r"\.playbook/reviews/(?:da|verifier|combined)/[A-Za-z0-9._-]{1,100}\.json")
-
-
 def new_records(old, new):
+    # The one validator lives in review_gate.py, which must sit beside this script; if it cannot be loaded, nothing is exempt.
+    try:
+        spec = importlib.util.spec_from_file_location("review_gate", Path(__file__).with_name("review_gate.py"))
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+    except Exception:
+        return set()
     ok = set()
     for p in paths(git("diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", old, new)):
-        if RECORD.fullmatch(p):
+        m = gate.RECORD_PATH.fullmatch(p)
+        if m:
             try:
                 rec = json.loads(git("show", f"{new}:{p}"))
             except ValueError:
                 continue
-            if isinstance(rec, dict) and rec.get("kind") in ("plan", "commit", "patrol"):
+            if not gate.problems(rec, m.group(1)):
                 ok.add(p)
     return ok
 

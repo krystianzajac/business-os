@@ -16,8 +16,8 @@ Template: CORE_RULES v2
 
 ## Checks and separate duties
 
-- **3.** **Roles:** lead coordinates and normally never codes; implementer writes; permanent proactive Devil's Advocate (DA) challenges early and across the project; independent reviewer verifies frozen Git tree and original intent. Reviewers preserve findings in constrained durable state. Separate chats, Write-tool hooks and local paths are not security identities.
-- **5.** **Risk tiers:** T1 (security, tenancy, money, customer data, infrastructure, governance) gets DA, separate verifier and protected full relevant checks; T2 gets one fresh combined independent review plus required tests; T3 gets deterministic checks and lead inspection. Unknown risk escalates; splitting commits cannot lower it.
+- **3.** **Roles:** lead coordinates and normally never codes; implementer writes; permanent proactive Devil's Advocate (DA) challenges early and across the project; independent reviewer verifies frozen Git tree and original intent. Reviewers preserve findings in constrained durable state. Separate chats, Write-tool hooks and local paths are not security identities. **Independence is enforced** (`CONTROL/scripts/review_gate.py`): a challenger never authored what it challenges; each record names both.
+- **5.** **Risk tiers:** T1 (security, tenancy, money, customer data, infrastructure, governance) gets a DA challenge of the plan before a builder starts, an independent verifier's record at the final commit and protected full relevant checks; T2 gets the combined reviewer's record at the final commit plus required tests; T3 gets deterministic checks and lead inspection. Records are committed under `.playbook/reviews/`, bound to the exact plan sha256 or commit SHA, and list the attacks tried with evidence; a bare pass is invalid. Unknown risk escalates; splitting commits cannot lower it.
 - **6.** **Evidence:** state facts and findings in the existing repository/board. Attach exact SHA/tree and real test exit codes to PASS. Changed tree needs recheck. A model verdict or local hook is not a protected release credential.
 
 ## Actions and unknown results

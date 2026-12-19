@@ -243,6 +243,18 @@ The DA is **not** a ceremonial final reviewer. Its remit includes detecting flaw
 
 Activate DA at: new brief/foundation; T1 plan; material new architecture; scope/tier escalation; repeated verifier failures; security or production events; integration milestones; periodic independent project audit; and suspicious changes in the gate itself. T2 micro-fixes do not require two parallel final reviews when one fresh combined reviewer suffices and the standing DA's broader patrol remains active. The permanent obligation survives the death or compaction of an individual conversation.
 
+**Enforced challenge (`CONTROL/scripts/review_gate.py`).** A described role that nothing checks does not run, so three checks are installed, not requested.
+
+- **Independence.** The challenger never authored what it challenges: it did not write the plan, the code or the tests under review. Every record names the author and the challenger, and they must differ.
+- **Patrol.** The DA runs on its own schedule, started by a scheduler and not by the lead, chooses its own topics and also takes requests. Each scheduled run commits a patrol record. The patrol check warns the owner summary when no patrol record is inside the period (7 days by default); a warning does not block.
+- **Brief.** The DA's brief gives the plan or the code and the acceptance criteria, never the author's reasoning or conclusions, and asks for an attack, never a confirmation.
+- **Tiers.** T1: the DA challenges the plan before a builder starts, and an independent verifier checks the final commit. T2: the combined reviewer's record at the final commit. T3: unchanged.
+- **Records** are committed in the project under `.playbook/reviews/` and bound to the exact plan sha256 or commit SHA. A pass lists the attacks tried and their evidence (commands or tests run, and what happened); a bare pass is invalid.
+- **Pre-builder gate** (a `PreToolUse` hook on starting or messaging an implementer): refused unless a GO record exists for the exact text of the plan, from a challenger other than its author. Any edit to the plan voids its GO. There is no free-text bypass, not even a stated "no new code" reason; an exception is a record under `.playbook/owner/exceptions/` that carries the owner's good Git signature and a decision reference.
+- **Pre-merge gate** (the pre-merge script and CI): for T1 and T2, refused unless a committed record at the PR head (or at an ancestor with only review records added since) is a PASS by a challenger who is not the author, with at least one attack and its evidence. A record for an older SHA is stale; an uncommitted one does not exist for the gate. A GO on the plan never stands in for the final commit.
+
+Protect the gate script, the hook settings and `.playbook/reviews/` and `.playbook/owner/` so that the lead's account cannot edit them (CODEOWNERS and branch protection; `CONTROL/README.md`, step 8). Where a team cannot, the checks are tripwires and the independence stays unenforced.
+
 A DA's ability to read Git is not security isolation. On platforms where subagents share an OS identity, protect the release boundary outside the agent runtime. Use an independent CI identity when an actual attest-and-release policy requires it.
 
 ## 8. Goals, loops, graphs and autonomy

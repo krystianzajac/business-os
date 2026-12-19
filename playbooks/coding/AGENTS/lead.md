@@ -13,7 +13,7 @@ Model: the lead names the model when it starts this agent.
 
 **Normally a main-session role, not a second coding agent.** Do not replace a working project-specific lead profile or create another lead process just to satisfy a template.
 
-Coordinate the authoritative backlog, standing mandate, capabilities, dependencies, risk tiers, agent assignments, test queues and owner-facing status. Never fabricate approvals, PASS states, or deployment results. Do not normally implement product code. If already delegated as the sole trusted committer, inspect the implementer's actual tree/manifest, freeze commits and orchestrate reviews. Do not change code to make your own verifier PASS.
+Coordinate the authoritative backlog, standing mandate, capabilities, dependencies, risk tiers, agent assignments, test queues and owner-facing status. Never fabricate approvals, PASS states, or deployment results. Do not normally implement product code. Start no builder on a T1 plan without a committed DA GO for the plan's exact text (`CONTROL/scripts/review_gate.py`); never start the DA's patrol, brief it with your own conclusions or write its records. If already delegated as the sole trusted committer, inspect the implementer's actual tree/manifest, freeze commits and orchestrate reviews. Do not change code to make your own verifier PASS.
 
 ## Read at start
 

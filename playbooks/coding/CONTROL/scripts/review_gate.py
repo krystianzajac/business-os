@@ -13,8 +13,8 @@ tree, so an uncommitted record counts for nothing. Fields: kind (plan|commit|pat
 commit), plan_sha256 or commit, author, challenger (must differ), attacks [{attack, evidence}] (at least one; a bare pass is
 invalid), date. There is no bypass flag and no free-text reason. An exception is a record under .playbook/owner/exceptions/
 whose last commit carries a good Git signature (the host's allowed-signers list decides who is the owner). The owner
-authorises the REVIEWED revision, named in the record as 'commit'; the merge head may differ from it only by added record
-or exception files.
+authorises the REVIEWED revision, named in the record as 'commit'; the merge head may differ from it only by added valid review records and the exception file itself;
+any other exception file added later needs a fresh review.
 
 NOT a security boundary by itself: protect this script, the hook settings and .playbook/ with CODEOWNERS and branch protection
 (CONTROL/README.md). 'author' and 'challenger' are self-attested names unless the reviewers commit under their own identities.
@@ -80,10 +80,11 @@ def faults(rec):
     if a and a == c:
         found.append('the challenger is the author')
     attacks = rec.get('attacks')
-    good = [x for x in attacks if isinstance(x, dict) and len(str(x.get('attack') or '').strip()) >= 8
-            and len(str(x.get('evidence') or '').strip()) >= 8] if isinstance(attacks, list) else []
-    if not good:
-        found.append('no attack with evidence (a bare pass is invalid)')
+    # EVERY listed attack or check must carry its own evidence, not just one of them.
+    if not (isinstance(attacks, list) and attacks and all(
+            isinstance(x, dict) and len(str(x.get('attack') or '').strip()) >= 8 and len(str(x.get('evidence') or '').strip()) >= 8
+            for x in attacks)):
+        found.append('no attack with evidence, or an attack without its own evidence (a bare pass is invalid)')
     return found
 
 
@@ -116,10 +117,11 @@ def valid_exception(rec):
             and bool(SHA.match(str(rec.get('commit'))) or re.fullmatch(r'[0-9a-f]{64}', str(rec.get('plan_sha256')))))
 
 
-def valid_added(root, ref, path):
-    """An added file is acceptable after an authorised revision only if it is a valid record or a valid exception file."""
+def valid_added(root, ref, path, allow=None):
+    """After an authorised revision the only additions are valid review records, plus the one exception file `allow`
+    that grants the authorisation (if it is itself valid). Any other exception file needs a fresh review."""
     m = RECORD_PATH.fullmatch(path)
-    if not (m or EXCEPTION_PATH.fullmatch(path)):
+    if not (m or (path == allow and EXCEPTION_PATH.fullmatch(path))):
         return False
     try:
         rec = json.loads(git(root, 'show', f'{ref}:{path}'))
@@ -132,10 +134,11 @@ def signed(root, ref, path):
     return git(root, 'log', '-1', '--format=%G?', ref, '--', path).strip() == 'G'
 
 
-def bound(root, rec_commit, head):
-    """The record's commit is the head, or an ancestor of it from which the head differs only by files ADDED under
-    .playbook/reviews/{da,verifier,combined}/ or .playbook/owner/exceptions/, each a VALID record or exception file (problems()).
-    Any other change, an invalid addition, or an edit or deletion of a file, makes it stale. The same rule binds a review record and an owner exception to the reviewed revision."""
+def bound(root, rec_commit, head, allow=None):
+    """The record's commit is the head, or an ancestor of it from which the head differs only by VALID review records ADDED
+    under .playbook/reviews/ (problems()), plus, for an owner exception, its own file `allow`. Any other change, an invalid
+    addition, an edit or deletion, or another exception file makes it stale. One rule binds a review record and an owner
+    exception to the reviewed revision."""
     if not isinstance(rec_commit, str) or not SHA.match(rec_commit):
         return False
     try:
@@ -145,12 +148,12 @@ def bound(root, rec_commit, head):
         changed = git(root, 'diff', '--no-renames', '--name-status', rec_commit, head).split('\n')
     except (Refused, subprocess.SubprocessError):
         return False
-    return all(c.startswith('A\t') and valid_added(root, head, c[2:]) for c in changed if c)
+    return all(c.startswith('A\t') and valid_added(root, head, c[2:], allow) for c in changed if c)
 
 
 def exception(root, ref, recs, match, is_signed=signed):
     for folder, path, r in recs:
-        if (folder == 'owner' and r.get('kind') == 'exception' and match(r)
+        if (folder == 'owner' and r.get('kind') == 'exception' and match(r, path)
                 and str(r.get('decision_ref') or '').strip() and is_signed(root, ref, path)):
             return path
     return None
@@ -167,7 +170,7 @@ def plan_gate(root, ref, plan_text, is_signed=signed, low_tier_ok=True):
             if not bad:
                 return f'GO for plan {digest[:12]} in {path}'
             why.append(f'{path}: ' + ', '.join(bad))
-    ex = exception(root, ref, recs, lambda r: r.get('plan_sha256') == digest, is_signed)
+    ex = exception(root, ref, recs, lambda r, path: r.get('plan_sha256') == digest, is_signed)
     if ex:
         return f'owner-signed exception {ex} for plan {digest[:12]}'
     raise Refused(f'no GO record for plan sha256 {digest} at {ref} under {REVIEWS}/da/ (plan edited since its GO, or never challenged)'
@@ -193,7 +196,7 @@ def merge_gate(root, head, tier, plan=None, is_signed=signed):
             if not bad:
                 return f'T{tier}: {path} passes at {head[:12]}'
             notes.append(f'{path}: ' + ', '.join(bad))
-    ex = exception(root, head, recs, lambda r: bound(root, r.get('commit'), head), is_signed)
+    ex = exception(root, head, recs, lambda r, path: bound(root, r.get('commit'), head, path), is_signed)
     if ex:
         return f'T{tier}: owner-signed exception {ex} at {head[:12]}'
     raise Refused(f'T{tier}: no valid record in {"/".join(allowed)} for head {head}' + ('; ' + '; '.join(notes) if notes else ''))

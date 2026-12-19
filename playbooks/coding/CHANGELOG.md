@@ -16,8 +16,8 @@ New scripts (high risk, because a script runs; none runs by itself, and the hook
 
 - `CONTROL/scripts/test_digest.py`, SHA-256 `6d6bcf921e2ebc96b9e8040b6666e993fd5e8dcc96f676f8252262b276d1a8f3`
 - `CONTROL/scripts/output_trim_hook.py`, SHA-256 `5582f8f784c415e144b37da63eac3509cf9b9c13186cdfb8a3ccd1041da8ab58`
-- `CONTROL/scripts/review_gate.py`, SHA-256 `1f1f61f81aa3cf77e09d10a48358e8394e654d388d3a1f29da7c56569a60cfea` (the pre-builder gate, the pre-merge gate and the patrol check)
-- `CONTROL/tests/test_review_gate.py`, SHA-256 `49918a344e9c51310134924a8033023246ce98e87da17595162aa652585c06a4`
+- `CONTROL/scripts/review_gate.py`, SHA-256 `989b07c423313e97fdd8d345221eca2f063b46c0a6c392f9cb5a52e7a83f76dd` (the pre-builder gate, the pre-merge gate and the patrol check)
+- `CONTROL/tests/test_review_gate.py`, SHA-256 `2325e5193bf7347f8f5672b0cb2ce2099b8dd33c601af6a0d17e8b365ff16419`
 - `CONTROL/scripts/ci_poll.py`, SHA-256 `d2379cdf72acafa2150cee1f7c4156dc341680e431465f4f007cb677d0fb22dc`
 - `CONTROL/tests/test_test_digest.py`, SHA-256 `05976ab95da13a8a77534bf2628adbb6bb22225b2833594de7fbb3e01031de75`
 - `CONTROL/tests/test_output_trim_hook.py`, SHA-256 `aa5904e06c301ba2179b752e07aecfebe62ac5234191a2b819b9f932558cebcd`

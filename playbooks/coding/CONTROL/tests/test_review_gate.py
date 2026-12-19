@@ -101,6 +101,17 @@ class BuilderGate(Repo):
         with self.assertRaisesRegex(rg.Refused, 'not GO'):
             self.builder()
 
+    def test_every_attack_needs_its_own_evidence(self):
+        two = ATTACKS + [{'attack': 'send a malformed header to the parser', 'evidence': ''}]
+        for verdict in ('PASS', 'FAIL'):
+            with self.subTest(verdict):
+                rec = {'kind': 'commit', 'verdict': verdict, 'commit': 'a' * 40, 'author': 'x', 'challenger': 'y', 'attacks': two, 'date': '2026-12-01'}
+                self.assertIn('without its own evidence', ' '.join(rg.problems(rec, 'combined')))
+                self.assertEqual(rg.problems(dict(rec, attacks=ATTACKS * 2), 'combined'), [])
+        self.plan_record(attacks=two); self.commit('record')
+        with self.assertRaisesRegex(rg.Refused, 'own evidence'):
+            self.builder()
+
     def test_record_in_the_wrong_folder_is_refused(self):
         self.plan_record()
         (self.root / '.playbook/reviews/combined').mkdir(parents=True)
@@ -359,7 +370,7 @@ class OwnerException(Repo):
             rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
         self.git('reset', '-q', '--hard', 'HEAD~1')
         self.commit_record(folder='verifier', sha=reviewed, challenger='rev-2'); self.commit('a valid record')
-        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
+        self.assertIn('exception', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
 
     def test_only_valid_records_or_exceptions_may_be_added_after_the_authorised_sha(self):
         reviewed = self.git('rev-parse', 'HEAD')
@@ -390,6 +401,21 @@ class OwnerException(Repo):
         self.write('.playbook/reviews/combined/c.json', {'kind': 'commit', 'verdict': 'PASS'}); self.commit('edit a record')
         with self.assertRaisesRegex(rg.Refused, 'no valid record'):
             rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+
+    def test_another_exception_file_after_the_authorised_sha_is_refused(self):
+        reviewed = self.git('rev-parse', 'HEAD')
+        self.exception(reviewed); self.commit('owner exception')
+        self.assertIn('exception', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
+        self.write('.playbook/owner/exceptions/second.json', {'kind': 'exception', 'commit': '2' * 40, 'decision_ref': 'd9'})
+        self.commit('a second exception')
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)     # the first file is no longer the only addition; the second names another SHA
+
+    def test_an_exception_file_added_after_a_review_record_makes_that_record_stale(self):
+        self.commit_record(); self.commit('record')
+        self.write('.playbook/owner/exceptions/e.json', {'kind': 'exception', 'commit': '1' * 40, 'decision_ref': 'd1'}); self.commit('exception')
+        with self.assertRaisesRegex(rg.Refused, 'stale or unknown'):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: False)
 
     def test_exception_for_another_sha_or_without_a_decision_is_refused(self):
         self.exception('0' * 40); self.commit('owner exception')

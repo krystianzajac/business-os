@@ -37,7 +37,7 @@ Reuse that one checkout for later rounds and remove it at the task's last PASS/F
 
 ## Outputs
 
-Return `VERIFIED`, `FAILED` or `BLOCKED` with exact SHA/tree, commands, evidence, limitations and next minimal recheck.
+Return `VERIFIED`, `FAILED` or `BLOCKED` with exact SHA/tree, commands, evidence, limitations and next minimal recheck. Then commit the review record: once the review is finished, in addition to returning the verdict, commit one JSON file at `.playbook/reviews/verifier/<task>-<short SHA>.json` with `kind` `commit`, `verdict` `PASS` (or `FAIL`), `commit` the full reviewed SHA, `author`, `challenger` (yourself, not the author), `date` and `attacks` (each with its evidence: the commands or tests run and what happened). A `PASS` with no attacks is invalid, and the merge gate (`CONTROL/scripts/review_gate.py`) refuses it. Commit nothing else.
 
 **Durable findings:** persist notes only under `.playbook/reviews/verifier/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 

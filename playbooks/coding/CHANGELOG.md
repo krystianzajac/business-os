@@ -11,13 +11,13 @@ If you are on 8.0.1 (or 8.0.0): you may change nothing and keep working as befor
 **What is risky in this upgrade.**
 
 Text only (low risk): 16 documents and forms changed, which a person reads and judges: `AGENTS/README.md`, `AGENTS/devils-advocate.md`, `AGENTS/lead.md`, `BOOTSTRAP/FIRST_HOUR.md`, `CHANGELOG.md`, `CONTROL/README.md`, `CONTROL_AND_INTERFACES.md`, `COOKBOOK.md`, `CORE_RULES.md`, `FORMS/CLAUDE.md`, `MASTER_PLAYBOOK.md`, `NOTICE.md`, `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, `REVIEW.md`, `START_HERE.md`, `VALIDATION.md`. The checksum lists were rebuilt.
-Scripts that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `ef84d3b11d9295572601fa0a02973f8ac3db6ca19fea108e6630cccea5b8d655` (it checks the version number). The pre-tool guard `CONTROL/scripts/pretool_guard.py` and its tests are those of 8.0.1, unchanged.
+Scripts that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `ef84d3b11d9295572601fa0a02973f8ac3db6ca19fea108e6630cccea5b8d655` (it checks the version number). `CONTROL/scripts/risk_tier.py`, SHA-256 `b946a26c02308de2622f1e01f425fd9703a85ff56d09684ed4206df8138c4b96` (a new, well-formed review record added under `.playbook/reviews/da/`, `verifier/` or `combined/` no longer raises the tier of the work it reviews; an edited or malformed record, the policy, hooks and settings stay protected). The pre-tool guard `CONTROL/scripts/pretool_guard.py` and its tests are those of 8.0.1, unchanged.
 New scripts (high risk, because a script runs; none runs by itself, and the hook only after you merge it into your settings). Read each before you run it:
 
 - `CONTROL/scripts/test_digest.py`, SHA-256 `6d6bcf921e2ebc96b9e8040b6666e993fd5e8dcc96f676f8252262b276d1a8f3`
 - `CONTROL/scripts/output_trim_hook.py`, SHA-256 `5582f8f784c415e144b37da63eac3509cf9b9c13186cdfb8a3ccd1041da8ab58`
-- `CONTROL/scripts/review_gate.py`, SHA-256 `44608d53112fdd3860ecf2712d5e04ab008bc283bbbc6d6f812719cb8c2e7239` (the pre-builder gate, the pre-merge gate and the patrol check)
-- `CONTROL/tests/test_review_gate.py`, SHA-256 `80966abb03737d97fa4159250768c47e53d0da2b24b8c2cfe8d8d069f7b14477`
+- `CONTROL/scripts/review_gate.py`, SHA-256 `4e31e17f41260696529576f27344f37fd47077b39f20650ada891355afc2e3bf` (the pre-builder gate, the pre-merge gate and the patrol check)
+- `CONTROL/tests/test_review_gate.py`, SHA-256 `d37dd8a2019008c90e5ce902911a4456e620e0658b7ae5547a1283fb3d3690ba`
 - `CONTROL/scripts/ci_poll.py`, SHA-256 `d2379cdf72acafa2150cee1f7c4156dc341680e431465f4f007cb677d0fb22dc`
 - `CONTROL/tests/test_test_digest.py`, SHA-256 `05976ab95da13a8a77534bf2628adbb6bb22225b2833594de7fbb3e01031de75`
 - `CONTROL/tests/test_output_trim_hook.py`, SHA-256 `aa5904e06c301ba2179b752e07aecfebe62ac5234191a2b819b9f932558cebcd`

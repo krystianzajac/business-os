@@ -96,6 +96,25 @@ def path_tier(path, policy, policy_path):
     return policy["default_tier"]
 
 
+# A review record the gate reads (CONTROL/scripts/review_gate.py) may be ADDED without raising the tier of the work it
+# reviews. Only a new, well-formed record in a role's own folder counts: an edited, deleted, renamed, malformed or
+# misplaced file stays under the protected prefix, and so does every other path under .playbook/.
+RECORD = re.compile(r"\.playbook/reviews/(?:da|verifier|combined)/[A-Za-z0-9._-]{1,100}\.json")
+
+
+def new_records(old, new):
+    ok = set()
+    for p in paths(git("diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", old, new)):
+        if RECORD.fullmatch(p):
+            try:
+                rec = json.loads(git("show", f"{new}:{p}"))
+            except ValueError:
+                continue
+            if isinstance(rec, dict) and rec.get("kind") in ("plan", "commit", "patrol"):
+                ok.add(p)
+    return ok
+
+
 def minimum_tier(changed, policy, policy_path):
     return min((path_tier(p, policy, policy_path) for p in changed), default=None)
 
@@ -133,7 +152,7 @@ def validate(base, head, policy_path, mode="pull_request"):
         # Explicit --no-renames exposes BOTH the old and new pathname.
         # This is necessary when a sensitive file moves into a 'docs' path.
         changed = paths(git("diff", "--no-renames", "--name-only", "-z", parents[0], sha))
-        required = minimum_tier(changed, policy, policy_path)
+        required = minimum_tier([c for c in changed if c not in new_records(parents[0], sha)], policy, policy_path)
         if is_merge and mode == "merge_group":
             synthetic_merges += 1
             continue
@@ -151,7 +170,7 @@ def validate(base, head, policy_path, mode="pull_request"):
     if not tiers:
         failures.append("no declared authored commits available for tier validation")
     full_changed = paths(git("diff", "--no-renames", "--name-only", "-z", fork, head))
-    full_required = minimum_tier(full_changed, policy, policy_path)
+    full_required = minimum_tier([c for c in full_changed if c not in new_records(fork, head)], policy, policy_path)
     if not full_changed:
         failures.append("no changed tree between fork and head")
     if full_required is not None and tiers and min(tiers) > full_required:

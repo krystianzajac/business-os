@@ -5,6 +5,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -247,6 +248,136 @@ class Patrol(Repo):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(rg.main(['patrol', '--root', str(self.root)]), 0)
         self.assertIn('WARNING', out.getvalue())
+
+
+RISK_TIER = ROOT / 'scripts/risk_tier.py'
+POLICY = ROOT / 'examples/risk_policy.json'
+
+
+class EndToEnd(Repo):
+    """An ordinary T2 change and its own review record go through the classifier and then the merge gate."""
+    def setUp(self):
+        super().setUp()
+        self.write('.playbook/risk_policy.json', POLICY.read_bytes())
+        self.write('.playbook/reviews/combined/old.json', {'kind': 'commit', 'verdict': 'FAIL', 'commit': '1' * 40})
+        self.commit('policy and an earlier record')
+        self.base = self.git('rev-parse', 'HEAD')
+
+    def classify(self):
+        return subprocess.run([sys.executable, '-I', '-B', str(RISK_TIER), '--base', self.base, '--head', self.git('rev-parse', 'HEAD')],
+                              cwd=self.root, capture_output=True, text=True, timeout=60)
+
+    def t2_change(self):
+        self.write('src/display.py', b'print("shown")\n')
+        return self.commit('Change the display\n\nTier 2')
+
+    def test_t2_change_with_its_review_record_classifies_t2_and_passes_the_merge_gate(self):
+        reviewed = self.t2_change()
+        self.commit_record(sha=reviewed)
+        self.commit('Review record\n\nTier 2')
+        out = self.classify()
+        self.assertEqual(out.returncode, 0, out.stderr)
+        tier = json.loads(out.stdout)['minimum_tier']
+        self.assertEqual(tier, 2)
+        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', tier))
+
+    def test_a_record_only_change_does_not_need_a_tier_above_its_declaration(self):
+        self.commit_record(sha=self.base)
+        self.commit('Review record\n\nTier 3')
+        self.assertEqual(self.classify().returncode, 0)
+
+    def test_an_edited_existing_record_stays_protected(self):
+        self.t2_change()
+        self.write('.playbook/reviews/combined/old.json', {'kind': 'commit', 'verdict': 'PASS', 'commit': '1' * 40})
+        self.commit('Edit an old record\n\nTier 2')
+        out = self.classify()
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn('require at least T1', out.stderr)
+
+    def test_a_policy_change_stays_protected(self):
+        self.t2_change()
+        self.write('.playbook/risk_policy.json', b'{}')
+        self.commit('Loosen the policy\n\nTier 2')
+        self.assertNotEqual(self.classify().returncode, 0)
+
+    def test_malformed_and_misplaced_records_stay_protected(self):
+        for rel, data in (('.playbook/reviews/combined/bad.json', b'not json'),
+                          ('.playbook/reviews/combined/notrecord.json', b'[1]'),
+                          ('.playbook/reviews/combined/odd.json', b'{"kind": "other"}'),
+                          ('.playbook/reviews/lead/x.json', b'{"kind": "commit"}'),
+                          ('.playbook/reviews/da/sub/x.json', b'{"kind": "plan"}'),
+                          ('.playbook/reviews/da/x.txt', b'{"kind": "plan"}'),
+                          ('.playbook/gate.py', b'x'),
+                          ('.claude/settings.json', b'{}'),
+                          ('tools/playbook/review_gate.py', b'x')):
+            with self.subTest(rel):
+                self.write(rel, data)
+                self.commit('Add\n\nTier 2')
+                self.assertNotEqual(self.classify().returncode, 0)
+                self.git('reset', '-q', '--hard', self.base)
+
+
+class OwnerException(Repo):
+    """The owner authorises the REVIEWED revision; the head may differ from it only by added record or exception files."""
+    def exception(self, reviewed, **kw):
+        r = {'kind': 'exception', 'commit': reviewed, 'decision_ref': 'decision 7', 'reason': 'no reviewer available'}
+        r.update(kw)
+        self.write('.playbook/owner/exceptions/e.json', r)
+
+    def test_sequence_with_an_injected_signature(self):
+        reviewed = self.git('rev-parse', 'HEAD')
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2)
+        self.exception(reviewed); self.commit('owner exception')            # the head is now a new commit
+        self.assertIn('owner-signed exception', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2)                              # unsigned
+        self.write('.playbook/reviews/combined/x.json', {}); self.commit('another record')
+        self.assertIn('exception', rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True))
+
+    def test_non_record_change_after_the_authorised_sha_is_refused(self):
+        reviewed = self.git('rev-parse', 'HEAD')
+        self.exception(reviewed); self.commit('owner exception')
+        self.write('src/app.py', b'print("sneaked in")\n'); self.commit('code after approval')
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+
+    def test_editing_an_existing_record_or_exception_after_the_authorised_sha_is_refused(self):
+        self.write('.playbook/reviews/combined/c.json', {'kind': 'commit'}); self.commit('earlier record')
+        reviewed = self.git('rev-parse', 'HEAD')
+        self.exception(reviewed); self.commit('owner exception')
+        self.write('.playbook/reviews/combined/c.json', {'kind': 'commit', 'verdict': 'PASS'}); self.commit('edit a record')
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+
+    def test_exception_for_another_sha_or_without_a_decision_is_refused(self):
+        self.exception('0' * 40); self.commit('owner exception')
+        with self.assertRaises(rg.Refused):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+        self.exception(self.git('rev-parse', 'HEAD~1'), decision_ref=''); self.commit('no decision')
+        with self.assertRaises(rg.Refused):
+            rg.merge_gate(self.root, 'HEAD', 2, is_signed=lambda *a: True)
+
+    def test_full_sequence_with_a_real_git_signature(self):
+        keys = Path(tempfile.mkdtemp()); self.addCleanup(lambda: __import__('shutil').rmtree(keys, True))
+        key = keys / 'owner'
+        try:
+            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'owner', '-f', str(key)], check=True, capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            self.skipTest('ssh-keygen is not available')
+        (keys / 'signers').write_text('owner@x.invalid ' + (keys / 'owner.pub').read_text())
+        self.git('config', 'gpg.ssh.allowedSignersFile', str(keys / 'signers'))
+        reviewed = self.git('rev-parse', 'HEAD')
+        self.exception(reviewed); self.git('add', '-A')
+        sign = ['-c', 'gpg.format=ssh', '-c', 'user.signingkey=' + str(key)]
+        env = dict(os.environ, GIT_COMMITTER_EMAIL='owner@x.invalid', GIT_AUTHOR_EMAIL='owner@x.invalid')
+        done = subprocess.run(['git', '-C', str(self.root), *sign, 'commit', '-q', '-S', '-m', 'owner exception'], env=env, capture_output=True, text=True)
+        if done.returncode:
+            self.skipTest('this git cannot make ssh signatures: ' + done.stderr[:100])
+        self.assertIn('owner-signed exception', rg.merge_gate(self.root, 'HEAD', 2))          # the real signature check
+        self.write('src/app.py', b'print("sneaked in")\n'); self.commit('code after approval')
+        with self.assertRaisesRegex(rg.Refused, 'no valid record'):
+            rg.merge_gate(self.root, 'HEAD', 2)
 
 
 if __name__ == '__main__':

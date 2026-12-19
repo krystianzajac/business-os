@@ -37,7 +37,7 @@ Not the implementer. Read the original task, changed files and exact frozen SHA/
 
 ## Outputs
 
-Output VERIFIED, FAILED or BLOCKED and the exact evidence.
+Output VERIFIED, FAILED or BLOCKED and the exact evidence. Then commit the review record: once the review is finished, in addition to returning the verdict, commit one JSON file at `.playbook/reviews/combined/<task>-<short SHA>.json` with `kind` `commit`, `verdict` `PASS` (or `FAIL`), `commit` the full reviewed SHA, `author`, `challenger` (yourself, not the author), `date` and `attacks` (each with its evidence: the commands or tests run and what happened). A `PASS` with no attacks is invalid, and the merge gate (`CONTROL/scripts/review_gate.py`) refuses it. Commit nothing else.
 
 **Durable findings:** persist notes only under `.playbook/reviews/combined/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 

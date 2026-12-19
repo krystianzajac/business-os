@@ -9,6 +9,7 @@ Complete only the relevant service rows. Record **credential location and scope,
 - [ ] Create credentials in the trusted provider UI/vault. Record name, secret-store reference, issuer, exact resources/actions, environment, expiry/rotation, audit path and revocation owner. Never paste tokens into instructions, tickets or chat.
 - [ ] Test **positive** authorised access and **negative** denied cross-project/production access, with a disposable canary. Use separate secrets and databases for staging and production.
 - [ ] Configure actual budget hard stops/notifications, webhook/usage observer, disabled unneeded preview environments and data egress/retention limits.
+- [ ] **Re-probe every consumer after a credential change:** the access record lists each consumer of the credential (the main app, every server-side relay, scheduled jobs). After a key rotation or auth change, probe each one, not just the main app, and record a dated result per consumer after the change. The rotation is not complete while any probe is missing or failed, and the record shows which. A blank checklist with a consumer list and a probe step is not proof; the dated results are.
 - [ ] Demonstrate API/CLI operation without a person clicking Deploy each time. Production still requires protected CI checks and a distinct release identity.
 
 ## Provider-by-provider provisioning reference

@@ -34,9 +34,16 @@ Test isolated restoration using fresh credentials; measure actual RPO/RTO and da
 - Test evidence for audit events, independent audit custody, traceable application error, delivered alert, backup isolation and successful restore with measured recovery.
 - Retention/redaction and vendor access/transfer inventory, including AI/agent logs and observability providers.
 - Independent source of evidence (provider control plane / protected CI / security destination), link in existing board or assurance map, with last-verified and next-test dates.
-- Runbook for failure of observability itself, incident response, key rotation, backup restoration and emergency agent revocation.
+- Runbook for failure of observability itself, incident response, key rotation, backup restoration and emergency agent revocation. The key-rotation runbook lists every consumer of the credential (the main app, each server-side relay, scheduled jobs), probes each one after the change and records the result; see `BOOTSTRAP/SERVICE_ACCESS.md`.
 
 Do not allow automatic deployment to advance when the product's mandatory assurance is missing. **Reference probe:** `CONTROL/scripts/operational_assurance_probe.py` validates an evidence record, not external enforcement or whether the evidence is genuine. See `FORMS/OPERATIONAL_ASSURANCE_RECORD.json`.
+
+### Silent integration failures
+
+A relay or function can fail on every call while page-load checks stay green, so these two checks are separate from uptime.
+
+- **Probe relay error rates (O1):** the routine health check reads production relay or function logs daily (counts only) and reports the share of non-2xx answers per relay over the last 24 hours. A relay whose recent calls all failed raises a flag that reaches the owner's summary. Page-load uptime checks do not see this. Prove it by injecting a 401 into a staging relay and seeing the flag the next day.
+- **Treat silence as unknown (O2):** a relay with no calls in the team's chosen period is reported as "unproven", listed apart from healthy ones, and given a synthetic send outside production. That send does not prove the production key, and the report says so. The team sets the period; 7 days is only a starting point.
 
 ## 6. Owner alerts use fixed wording
 

@@ -59,7 +59,7 @@ Reject missing tests, altered criteria, stale SHA and unproven side effects.
 
 **Scout brief coverage:** where the task has a scout brief, compare the frozen diff with it: a changed file outside its scope, an out-of-scope file touched, or a listed test not run is a finding the implementer must explain. This adds to the coverage check in `MASTER_PLAYBOOK.md` section 5, item 4; it does not replace it. Read the original task and the diff directly, never only the scout brief.
 
-**Reviews that find the gaps:** apply R1 to R3 and R6 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations for T1, the enforcing layer, the short recheck for a pure merge, and a second model family for the riskiest changes. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+**Reviews that find the gaps:** apply R1 to R3, R6 and R7 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations for T1 with survivors listed, the enforcing layer, the short recheck for a pure merge, a second model family, and one label per finding. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
 
 Continue through repair rounds within one task and re-read durable state after compaction.
 

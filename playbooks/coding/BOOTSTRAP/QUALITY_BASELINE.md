@@ -6,7 +6,7 @@ This is a **risk-proportionate checklist**, not a demand to install a feature in
 - [ ] **Inputs and failures:** normalise/validate data, fail safely and return actionable errors. Critical API mutations are idempotent where practical; never silently lose writes or duplicate charges.
 - [ ] **Secrets and access:** no secrets in client code, commits or logs; runtime validation; service-level least privilege; tested expiry/revocation and no admin tokens in agent/dev runners.
 - [ ] **Privacy and records:** appropriate consent, minimisation, retention/deletion/export and jurisdiction-specific obligations. Clear ownership of customer data and subprocessors.
-- [ ] **User experience:** accessible, responsive UI, perceivable loading/success/error for state-changing actions, safe confirmation for destructive operations, localisation/RTL only as required.
+- [ ] **User experience:** accessible, responsive UI, perceivable loading/success/error for state-changing actions, safe confirmation for destructive operations, localisation/RTL only as required. Keep the UI minimal: no explanatory copy, one Save per page, nothing shown twice.
 - [ ] **Financial integrity:** payment/store rules when applicable, verified signatures/idempotence/reconciliation, plus metered CI/API/hosting monitoring and provider caps.
 - [ ] **Operational assurance details:** for audit logs, system logs, application error reporting and backup/restore controls follow `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`; capture negative tests and evidence independent of the agent.
 - [ ] **UK personal data:** where relevant, follow `SECURITY/UK_DATA_PROTECTION.md` for accountable roles, lawful processing, AI vendors, rights, deletion and breach response.

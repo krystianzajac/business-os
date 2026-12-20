@@ -3,7 +3,7 @@
 These are small defaults for unattended development. Keep a single project-owned convention register for local details.
 
 1. **One durable record:** a finding/task/decision in the approved board or versioned findings file is authoritative; a chat message is only a notification. Reviewers must be able to persist findings in their isolated folder.
-2. **One writer per worktree:** commit/freeze authority is explicit; do not silently let two agents write the same tree. Test lock fencing and recovery after interruption.
+2. **One writer per worktree:** commit/freeze authority is explicit; do not silently let two agents write the same tree. Test lock fencing and recovery after interruption. A helper works only in its own worktree, and the path in its brief is that worktree: it checks `git rev-parse --show-toplevel` against the brief before its first write.
 3. **A message can cross a freeze:** whenever new findings or messages arrive, confirm their Git SHA/tree relevance before acting. Don't rewrite verified code without a new freeze.
 4. **Don't interrupt active work for idle chatter:** agents read asynchronous notifications at task boundaries or safe idle points; urgent stop/security findings use the established high-priority path.
 5. **Use the same reviewer during repair rounds:** preserve the independent task context and findings; retire it between tasks, and reuse exact-tree verification evidence rather than rerunning unchanged work.
@@ -24,6 +24,7 @@ These are small defaults for unattended development. Keep a single project-owned
 20. **A review counts only as a formal review at the reviewed commit:** branch protection counts formal reviews, not comments. A reviewer's instructions require a formal review on the pull request, for a pass and for a fail. Rely on it only after reading, immediately before merging, that the review's state is APPROVED on the target pull request and that its `commit_id` equals the pull request's current head SHA. An approval at an older commit, or on another pull request, does not count.
 21. **Push everything before round 1:** a change after the last review round leaves a verdict that no longer matches the commit and no round to review it. If a mechanical follow-up is certain, such as a merge from main, announce it in the first request as a delta check: a review of only what changed. Works with item 17.
 22. **Announce a structural move before it merges:** moving or renaming many folders on the main branch puts open pull requests in conflict. Tell every session with open work first, so each can finish or plan one update afterwards. A pre-merge check should list the open pull requests the move would conflict with.
+23. **Write commands in shapes the permission rules recognise:** for unattended running, one job per command (no `&&`, `;` or pipe chains), literal paths (no variables or globs), and a message body written to a file first, then passed by its literal path. A command the rules do not recognise is refused automatically, not put to the owner, so the run stalls. Put this in every agent brief. Test: a run from build to merge with zero permission prompts.
 
 Each adopted convention should cite a real failure or measurement in the receiving project's private register. Project data is not copied into the distributable playbook.
 

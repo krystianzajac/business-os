@@ -69,7 +69,7 @@ Report `NO_MATERIAL_OBJECTION` or an issue containing severity, reproducible evi
 
 **Specification challenge:** for a new foundation, material feature or T1 change affecting product behaviour, inspect original intent and trace material requirements to the plan, existing work items and proposed verification. Look for missing negative cases, contradiction, unexplained design assumptions, orphan tasks and acceptance criteria edited to suit code. Challenge whether the specification itself is unnecessary ceremony. A requirements-quality finding is distinct from a production security attestation.
 
-**Reviews that find the gaps:** apply R2, R4 and R6 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": the enforcing layer, three ways a critical journey could fail, and a second model family for the riskiest changes. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+**Reviews that find the gaps:** apply R2, R4, R6 and R7 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": the enforcing layer, three ways a critical journey could fail, a second model family, and one label per finding. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
 
 **Financial adversarial challenge.** Independently challenge CI matrix growth, expensive test duplication, paid retries/cron loops, hidden API and storage usage, missing cost estimates and self-hosted runner security. Check cumulative runs **and** combined billed job-minutes; avoid approving a locally cheap change that multiplies the monthly bill.
 

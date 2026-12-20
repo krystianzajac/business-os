@@ -40,6 +40,8 @@ If no durable scheduler exists, label the cadence `NOT AUTOMATED` and add it to 
 
 For a repeated escaped defect, flaky-process failure or repeated false PASS, include a path to a new regression test, lint rule, hook or monitoring threshold that fails on the old problem, plus a successful control case. If no machine-checkable guard is appropriate, record the DA-reviewed justification and evidence for a human process alternative. A repeated failure without a guard or justified exception is an unresolved process lesson, not an improvement. Do not let agents modify protected governance without the existing trusted authority.
 
+**At the second fault of one kind,** write the rule, sweep the whole codebase for the same kind, and keep a stored checklist of the gaps found, not a count (counts clash across parallel branches). Test: a new instance that breaks the rule fails a test.
+
 ## Debt has a share
 
 The owner sets what share of each cycle goes to bugs and technical debt. The cycle summary shows planned against done. No share set is an open question, not zero.

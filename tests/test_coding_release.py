@@ -63,7 +63,7 @@ class EverySectionIsThere(Words):
 
     def test_the_numbered_rules_are_whole(self):
         for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 7),
-                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 6),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 7),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
@@ -105,7 +105,7 @@ class Reviews(Words):
         rule, = re.findall(r"(?m)^17\. \*\*Two review rounds, then an exit:\*\* .+$", text)
         self.has(rule, "at most two rounds", "OPEN, CLOSED_WITH_EVIDENCE, MITIGATED or DISPROVEN", "a T1 finding or a critical finding needs the owner",
                  "the changed tree is still rechecked", "a critical DA finding still blocks its release")
-        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 23)))
+        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 24)))
 
     def test_every_reviewer_is_pointed_at_the_rules(self):
         for name in ("independent-verifier", "combined-reviewer", "devils-advocate"):

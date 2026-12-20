@@ -106,6 +106,7 @@ def new_records(old, new):
     try:
         spec = importlib.util.spec_from_file_location("review_gate", Path(__file__).with_name("review_gate.py"))
         gate = importlib.util.module_from_spec(spec)
+        sys.dont_write_bytecode = True  # never leave a __pycache__ in the checked or packaged tree
         spec.loader.exec_module(gate)
     except Exception:
         return set()

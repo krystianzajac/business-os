@@ -11,7 +11,7 @@ Template: DEPLOYMENT v1
 
 ## Capability register
 
-For each system and route record: the identity in use (the steward's own, never a person's); what it can read and write on the repository host, the scanners and the trackers; proof of what it cannot do (merge to a protected branch, change settings, read secrets), observed with a denied attempt; the scheduler or NOT AUTOMATED; time and cost limits, including the daily number of fix-lane merges by the merger identity; how to stop it; its owner; and the fallback. Missing branch protection on a repository is itself a finding, and the fix lane stays off for that repository.
+For each system and route record: the identity in use (the steward's own, never a person's); what it can read and write on the repository host, the scanners and the trackers; proof of what it cannot do (merge to a protected branch, change settings, read secrets), observed from the identity's permissions and the repository's protection, and with a denied attempt once the owner supervises it; the scheduler or NOT AUTOMATED; time and cost limits, including the daily number of fix-lane merges by the merger identity; how to stop it; its owner; and the fallback. Missing branch protection on a repository is itself a finding, and the fix lane stays off for that repository.
 
 ## Phased enablement
 

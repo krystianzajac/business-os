@@ -8,12 +8,22 @@ Weekly, and on every release of a repository.
 
 ## Inputs
 
-The inventory; approved scanners for vulnerabilities, outdated libraries, licences, secrets and container images, configured so that secret values are masked before an agent reads the output; the findings register; the accepted-risk expiry dates.
+The inventory; approved scanners for the categories below, configured so that secret values are masked before an agent reads the output; the findings register; the accepted-risk expiry dates.
 
 ## Steps
 
-1. Run the approved scanners on repositories the business owns. Read only redacted output, and keep a safe pointer (scanner run, repository, path, line, rule, fingerprint), not a copy of the output. If raw output shows a secret value, stop reading it, keep nothing and go to step 6. If a scanner did not run, record the run as missed and the affected findings as Unknown.
-2. Add each new finding to the [findings register](../FORMS/FINDINGS_REGISTER.md) with the repository, severity, evidence and the safe pointer, never a secret's value. A vulnerability goes to the security owner (IT and cybersecurity), who gives its disposition and deadline; the steward records them and tracks the owning project's remediation.
+1. Run the approved scanners on repositories the business owns, for at least these categories. Record a category that does not apply as Not applicable with the reason; never leave it blank.
+
+| Category | Minimum for a small estate | Not applicable when |
+|---|---|---|
+| Vulnerabilities and outdated libraries | A scanner on each manifest or lock file | There is no manifest or lock file |
+| Licences | Dependency licences, and whether the repository has a licence file | No dependencies (the repository's own licence is still checked) |
+| Secrets | Working tree and full history | Never |
+| Container images | Each image or container file | There is none |
+| CI workflows and host settings | Read each workflow: action pins, `permissions:`, `pull_request_target`; read the host: required checks, secret scanning | No workflows (the host settings are never Not applicable) |
+
+Scan the full history, not a shallow clone. Record the commits actually scanned (`git rev-list --count HEAD`); in a shallow clone, full-history coverage is Unknown. Before calling a secret scan clean, run a positive control with the same scanner configuration as the real scan: the repository's own self-check, the scanner's own test fixture, or a value a script generates at run time in scratch. Require a redacted detection from it. An agent never types a secret-shaped string into a command; if no control can run or it is not detected, the result is Unknown. Read only redacted output, and keep a safe pointer (scanner run, repository, path, line, rule, fingerprint), not a copy of the output. If raw output shows a secret value, stop reading it, keep nothing and go to step 6. If a scanner did not run, record the run as missed and the affected findings as Unknown.
+2. Add each new finding to the [findings register](../FORMS/FINDINGS_REGISTER.md) with the repository, severity (the table in [MASTER_PLAYBOOK.md](../MASTER_PLAYBOOK.md)), evidence and the safe pointer, never a secret's value. A vulnerability goes to the security owner (IT and cybersecurity), who gives its disposition and deadline; the steward records them and tracks the owning project's remediation.
 3. Triage each finding as one of three: fix (R03, behaviour unchanged), route (R04, behaviour changes) or accept-with-evidence. In doubt, route.
 4. For an accept, draft the evidence, the risk owner and an expiry date. The devil's advocate challenges the draft, and the challenge goes with it to the human owner, who decides. Record the challenge, the approver and the date in the register. Without the human's dated approval the finding stays open.
 5. Send expiring or expired accepted findings back to triage and tell the human owner.

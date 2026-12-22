@@ -749,13 +749,13 @@
     {
       "id": "code-health",
       "type": "playbook",
-      "version": "0.1.0-rc.2",
+      "version": "0.1.0-rc.3",
       "status": "candidate",
       "repo": "playbooks",
       "path": "candidates/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "e8e47e19e8620cd8eed526c2fd7085ebd7045bc3d4a52bcc075be8cf75e5d948",
+      "manifest_sha256": "476ea21536a30e360def1d0e5c36d1ae28b1b788e9fadfb16bc13a478b508ed3",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

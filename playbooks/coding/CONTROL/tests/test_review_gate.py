@@ -144,7 +144,8 @@ class Hook(Repo):
     def test_implementer_with_go_is_allowed_and_others_are_ignored(self):
         self.plan_record(); self.commit('record')
         self.assertIn('GO', self.run_hook(self.event(subagent_type='implementer', prompt='Build it.\nPlan: plan.md\n')))
-        self.assertIsNone(self.run_hook(self.event(subagent_type='coding-devils-advocate', prompt='x')))
+        with contextlib.redirect_stderr(io.StringIO()):          # an unlisted agent is reported, see UnknownAgents
+            self.assertIsNone(self.run_hook(self.event(subagent_type='coding-devils-advocate', prompt='x')))
         self.assertIsNone(self.run_hook({'tool_name': 'Bash', 'tool_input': {'command': 'ls'}}))
 
     def test_implementer_without_a_record_is_refused(self):
@@ -172,6 +173,230 @@ class Hook(Repo):
             self.run_hook({'tool_name': 'Agent', 'tool_input': None})
         with mock.patch('sys.stdin', io.StringIO('not json')), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(rg.main(['builder', '--hook', '--root', str(self.root)]), 2)
+
+
+class UnknownAgents(Repo):
+    """No agent the project did not classify may pass the pre-builder hook without being checked or reported."""
+    LISTS = {'builders': ['impl-worker', 'impl-a'], 'non_builders': ['reviewer-ro', 'lead-type']}
+
+    def setUp(self):
+        super().setUp()
+        self.state = str(self.root.parent / f'{self.root.name}-agents.jsonl')
+        self.addCleanup(lambda: Path(self.state).unlink(missing_ok=True))
+
+    def event(self, tool='Agent', session='s1', **ti):
+        return {'tool_name': tool, 'session_id': session, 'tool_input': ti}
+
+    def hook(self, event, settings=None, error=None, state=True):
+        lists = {k: {x.lower() for x in v} for k, v in settings.items()} if settings else None
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            out = rg.hook(event, self.root, 'implementer', 'HEAD', settings=lists, settings_error=error, state=self.state if state else None)
+        return out, err.getvalue()
+
+    def cli(self, event, *args):
+        err = io.StringIO()
+        with mock.patch('sys.stdin', io.StringIO(json.dumps(event))), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            return rg.main(['builder', '--hook', '--root', str(self.root), *args]), err.getvalue()
+
+    def settings_file(self, data, n=0):
+        f = self.root.parent / f'{self.root.name}-settings-{n}.json'
+        f.write_text(data if isinstance(data, str) else json.dumps(data))
+        self.addCleanup(f.unlink, missing_ok=True)
+        return str(f)
+
+    def start_reviewer(self, name='rev-1', session='s1', typ='reviewer-ro'):
+        """The PreToolUse check allows the start (nothing is written), then PostToolUse confirms the launch."""
+        ev = self.event(subagent_type=typ, name=name, session=session, prompt='Challenge plan.md')
+        self.assertEqual(self.hook(ev, self.LISTS), (None, ''))
+        return self.confirm(ev)
+
+    def confirm(self, ev, response=Ellipsis):
+        """A PostToolUse event for a start: the response of a launched agent unless one is given."""
+        post = dict(ev, hook_event_name='PostToolUse', tool_response={'status': 'completed', 'agentId': 'a1'} if response is Ellipsis else response)
+        return rg.record_confirmed(post, self.state)
+
+    def test_the_pattern_matches_the_name_as_well_as_the_type(self):
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event(subagent_type='implementation-worker', name='implementer-1', prompt='Build it.'))
+        with self.assertRaisesRegex(rg.Refused, 'no GO record'):
+            self.hook(self.event(subagent_type='implementation-worker', name='implementer-1', prompt='Plan: plan.md'))
+
+    def test_a_listed_builder_type_or_name_is_gated_whatever_it_is_called(self):
+        for ti in ({'subagent_type': 'impl-worker'}, {'subagent_type': 'x', 'name': 'IMPL-WORKER'}):
+            with self.assertRaisesRegex(rg.Refused, 'no "Plan', msg=str(ti)):
+                self.hook(self.event(prompt='Build it.', **ti), self.LISTS)
+
+    def test_a_message_to_a_listed_builder_is_gated_even_if_its_id_lacks_the_word(self):
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='impl-a', message='Continue.'), self.LISTS)
+        self.plan_record(); self.commit('record')
+        out, _ = self.hook(self.event('SendMessage', to='impl-a', message='Plan: plan.md'), self.LISTS)
+        self.assertIn('GO', out)
+
+    def test_an_unlisted_start_is_refused_when_the_project_declared_its_lists(self):
+        for e in (self.event(subagent_type='worker', name='w-1', prompt='x'), self.event(prompt='x')):
+            with self.assertRaisesRegex(rg.Refused, 'not on the non_builders list', msg=str(e)):
+                self.hook(e, self.LISTS)
+
+    def test_a_reviewer_can_be_started_and_asked_to_challenge_a_plan_that_has_no_go_yet(self):
+        self.assertTrue(self.start_reviewer())                                                       # start, no plan line, no GO
+        out = self.hook(self.event('SendMessage', to='rev-1', message='Please challenge plan.md'), self.LISTS)
+        self.assertEqual(out, (None, ''))                                                            # message to the resolved reviewer
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                                         # same name, other session: unresolved
+            self.hook(self.event('SendMessage', session='s2', to='rev-1', message='x'), self.LISTS)
+
+    def test_a_name_never_exempts_an_agent(self):
+        # an unlisted type with a reviewer-like name, and a builder type with a reviewer-like name: neither passes
+        for e in (self.event(subagent_type='worker', name='reviewer-ro', prompt='x'), self.event(subagent_type='worker', name='lead-type', prompt='x')):
+            with self.assertRaisesRegex(rg.Refused, 'not on the non_builders list'):
+                self.hook(e, self.LISTS)
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event(subagent_type='impl-worker', name='reviewer-ro', prompt='x'), self.LISTS)
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                                         # builder name on an exempt type
+            self.hook(self.event(subagent_type='reviewer-ro', name='implementer-3', prompt='x'), self.LISTS)
+
+    def test_a_type_shared_by_builders_and_reviewers_is_not_exempt_when_it_is_listed_as_a_builder(self):
+        shared = {'builders': ['shared'], 'non_builders': ['shared']}
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event(subagent_type='shared', name='r', prompt='x'), shared)
+
+    def test_a_message_by_id_or_to_an_unstarted_name_needs_the_plan_check(self):
+        for to in ('a1b2c3d4', 'lead', 'rev-1'):
+            with self.assertRaisesRegex(rg.Refused, 'no "Plan', msg=to):
+                self.hook(self.event('SendMessage', to=to, message='Challenge the plan.'), self.LISTS)
+
+    def test_a_name_reused_with_another_type_counts_as_a_builder(self):
+        self.start_reviewer('r-9')
+        self.plan_record(); self.commit('record')
+        ev = self.event(subagent_type='impl-worker', name='r-9', prompt='Plan: plan.md')
+        self.hook(ev, self.LISTS)
+        self.assertTrue(self.confirm(ev))                                                            # builder starts are recorded too
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='r-9', message='Continue.'), self.LISTS)
+
+    def test_two_listed_types_under_one_name_need_the_plan_check(self):
+        lists = {'builders': ['impl-worker'], 'non_builders': ['reviewer-ro', 'lead-type']}
+        for typ in ('reviewer-ro', 'lead-type'):
+            ev = self.event(subagent_type=typ, name='dup', prompt='x')
+            self.assertEqual(self.hook(ev, lists), (None, ''))
+            self.assertTrue(self.confirm(ev))
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='dup', message='x'), lists)
+        self.start_reviewer('solo')                                                                  # one listed type: exempt
+        self.assertEqual(self.hook(self.event('SendMessage', to='solo', message='x'), self.LISTS), (None, ''))
+
+    def test_a_start_that_only_passed_the_pre_check_never_exempts(self):
+        ev = self.event(subagent_type='reviewer-ro', name='rev-1', prompt='x')
+        self.assertEqual(self.hook(ev, self.LISTS), (None, ''))                                      # allowed, but not launched
+        self.assertFalse(Path(self.state).exists())                                                  # PreToolUse writes nothing
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='rev-1', message='x'), self.LISTS)
+
+    def test_a_failed_or_unreadable_launch_records_nothing_and_never_exempts(self):
+        ev = self.event(subagent_type='reviewer-ro', name='rev-1', prompt='x')
+        for resp in ('Error: launch failed', {'status': 'failed'}, {'status': 'completed', 'error': 'boom'}, {'agentId': 'a1'},
+                     {'is_error': True, 'status': 'completed'}, None, [], 7):
+            self.assertFalse(self.confirm(ev, resp), msg=str(resp))
+        self.assertFalse(rg.record_confirmed({'tool_name': 'Agent', 'tool_input': ev['tool_input'], 'session_id': 's1'}, self.state))  # no response
+        self.assertFalse(rg.record_confirmed({'tool_name': 'Bash', 'tool_input': {}, 'tool_response': {'status': 'completed'}, 'session_id': 's1'}, self.state))
+        self.assertFalse(rg.record_confirmed(None, self.state))
+        self.assertFalse(Path(self.state).exists())
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='rev-1', message='x'), self.LISTS)
+
+    def test_the_record_step_runs_from_the_cli_and_the_fragment_registers_both_hooks(self):
+        ev = dict(self.event(subagent_type='reviewer-ro', name='cli-1', prompt='x'), tool_response={'status': 'async_launched', 'agentId': 'a'})
+        self.assertEqual(self.cli(ev, '--record', '--state', self.state), (0, ''))
+        self.assertEqual(len(rg.read_starts(self.state)), 1)
+        self.assertEqual(self.cli(dict(ev, tool_response='Error: no'), '--record', '--state', self.state), (0, ''))
+        self.assertEqual(len(rg.read_starts(self.state)), 1)
+        frag = json.loads((ROOT / 'examples/claude_hook_fragment_review_gate.json').read_text())['hooks']
+        self.assertEqual(sorted(frag), ['PostToolUse', 'PreToolUse'])
+        pre, post = (frag[k][0] for k in ('PreToolUse', 'PostToolUse'))
+        self.assertIn('Agent', post['matcher']); self.assertIn('Task', post['matcher'])
+        self.assertIn('--record', post['hooks'][0]['args']); self.assertIn('--hook', pre['hooks'][0]['args'])
+        for h in (pre, post):
+            self.assertIn('--state', h['hooks'][0]['args'])
+
+    def test_a_missing_malformed_or_unwritable_record_never_exempts(self):
+        e = self.event('SendMessage', to='rev-1', message='Challenge.')
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                    # no record file
+            self.hook(e, self.LISTS)
+        for n, bad in enumerate(('not json\n', '[1]\n', '{"session": "s1", "name": "rev-1"}\n')):
+            Path(self.state).write_text(json.dumps({'session': 's1', 'name': 'rev-1', 'type': 'reviewer-ro'}) + '\n' + bad)
+            with self.assertRaisesRegex(rg.Refused, 'no "Plan', msg=bad):
+                self.hook(e, self.LISTS)
+        Path(self.state).unlink(); Path(self.state).mkdir()                     # unreadable: a directory
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(e, self.LISTS)
+        Path(self.state).rmdir()
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                    # no state file configured at all
+            self.start_reviewer(); self.hook(e, self.LISTS, state=False)           # recorded, but this hook reads no record
+
+    def test_two_hooks_writing_at_once_keep_every_record(self):
+        import threading
+        ts = [threading.Thread(target=rg.record_start, args=(self.state, 's1', f'r{i}', 'reviewer-ro')) for i in range(40)]
+        [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(len(rg.read_starts(self.state)), 40)
+
+    def test_without_declared_lists_an_unknown_agent_is_warned_about_by_name(self):
+        out, err = self.hook(self.event(subagent_type='worker', name='w-1', prompt='x'))
+        self.assertIsNone(out)
+        self.assertIn('WARNING', err); self.assertIn("'worker'", err); self.assertIn("'w-1'", err)
+        _, err = self.hook(self.event('SendMessage', to='impl-a', message='x'))
+        self.assertIn("'impl-a'", err)
+        code, err = self.cli(self.event(subagent_type='worker', prompt='x'))
+        self.assertEqual(code, 0); self.assertIn('WARNING', err)
+
+    def test_a_missing_or_unreadable_settings_file_is_refused_never_all_clear(self):
+        e = self.event(subagent_type='worker', prompt='x')
+        cases = [str(self.root / 'nope.json'), str(self.root)] + [self.settings_file(data, n) for n, data in enumerate(
+            ('{not json', {'builders': ['a']}, {'builders': 'a', 'non_builders': []}, {'builders': [''], 'non_builders': []}, []))]
+        for target in cases:
+            code, err = self.cli(e, '--settings', target)
+            self.assertEqual(code, 2, target); self.assertIn('cannot be told from a builder', err)
+        with self.assertRaisesRegex(rg.Refused, 'cannot be told'):
+            self.hook(e, error='settings unreadable')
+        code, err = self.cli(self.event(subagent_type='implementer', prompt='x'), '--settings', str(self.root / 'nope.json'))
+        self.assertEqual((code, 'Plan' in err), (2, True))
+
+    def test_each_malformed_settings_case_is_written_and_checked_in_turn(self):
+        for n, data in enumerate(('{not json', {'builders': ['a']}, {'builders': 'a', 'non_builders': []},
+                                  {'builders': [''], 'non_builders': []}, [])):
+            with self.assertRaises(rg.Refused, msg=str(data)):
+                rg.load_settings(self.settings_file(data, n))
+            self.assertEqual(self.cli(self.event(subagent_type='worker', prompt='x'), '--settings', self.settings_file(data, n))[0], 2)
+
+    def test_the_cli_uses_a_good_settings_file_and_a_confirmed_start(self):
+        f = self.settings_file(self.LISTS)
+        self.assertEqual(self.cli(self.event(subagent_type='lead-type', name='boss', prompt='x'), '--settings', f, '--state', self.state), (0, ''))
+        self.assertEqual(self.cli(self.event('SendMessage', to='boss', message='x'), '--settings', f, '--state', self.state)[0], 2)   # not confirmed yet
+        self.assertEqual(self.cli(dict(self.event(subagent_type='lead-type', name='boss', prompt='x'), tool_response={'status': 'completed'}),
+                                  '--record', '--state', self.state), (0, ''))
+        self.assertEqual(self.cli(self.event('SendMessage', to='boss', message='x'), '--settings', f, '--state', self.state), (0, ''))
+        self.assertEqual(self.cli(self.event(subagent_type='impl-worker', prompt='x'), '--settings', f)[0], 2)
+        self.assertEqual(self.cli(self.event(subagent_type='other', prompt='x'), '--settings', f)[0], 2)
+
+
+class MergeOfTheBase(Repo):
+    def test_a_record_is_refused_as_stale_after_the_base_is_merged_in(self):
+        """Pinned present behaviour: no exemption for a merge with no overlap. The route is a new review of the merged head."""
+        base = self.git('rev-parse', '--abbrev-ref', 'HEAD')
+        self.git('checkout', '-q', '-b', 'feature')
+        self.write('src/app.py', b'print(2)\n'); self.commit('change')
+        self.commit_record(); self.commit('review record')
+        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', 2))
+        self.git('checkout', '-q', base)
+        self.write('docs/other.md', b'unrelated\n'); self.commit('base moves on')
+        self.git('checkout', '-q', 'feature')
+        self.git('merge', '-q', '--no-edit', base)
+        with self.assertRaisesRegex(rg.Refused, 'stale or unknown'):
+            rg.merge_gate(self.root, 'HEAD', 2)
+        self.write('.playbook/reviews/combined/delta.json', {'kind': 'commit', 'verdict': 'PASS', 'commit': self.git('rev-parse', 'HEAD'),
+                   'author': 'impl-1', 'challenger': 'rev-2', 'attacks': ATTACKS, 'date': '2026-12-02'})
+        self.commit('review of the merged head')
+        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', 2))
 
 
 class MergeGate(Repo):

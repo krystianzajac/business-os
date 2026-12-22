@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Review gates: refuse work that no independent challenger has attacked. Standard library only.
 
-  builder --hook --root DIR     PreToolUse hook: refuses to start or message an implementer unless the plan named on a
-                                'Plan: PATH' line has a GO record for its exact sha256 (T1, or no tier line).
+  builder --hook --root DIR [--settings FILE]
+                                PreToolUse hook: refuses to start or message a builder (pattern or settings list, matched on
+                                type and name) unless the plan named on a 'Plan: PATH' line has a GO record for its exact
+                                sha256 (T1, or no tier line). A start is exempt only by a TYPE on the non_builders list; a name
+                                never exempts. An agent on neither list is refused (a visible warning on stderr when no --settings file is given).
   builder --plan FILE           the same check from the command line.
   merge --head SHA --tier N     pre-merge / CI: T1 and T2 need a commit record bound to the head (T1: the verifier's, plus
                                 the plan's GO, with --plan FILE); T3 passes.
@@ -23,6 +26,7 @@ Exit 0 allowed, 2 refused (also on any error: fails closed).
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -218,18 +222,134 @@ def patrol(root, ref, max_days, today=None):
     return f'patrol ok: latest {last}'
 
 
-def hook(event, root, pattern, ref, is_signed=signed):
+def load_settings(path):
+    """The project's declared lists: {"builders": [...], "non_builders": [...]}, builders are types or names, non_builders are TYPES only. A missing,
+    unreadable or malformed file raises; it is never read as 'nothing to check'."""
+    try:
+        data = json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise Refused(f'review gate settings {path} cannot be read ({type(exc).__name__})')
+    ok = isinstance(data, dict) and all(isinstance(data.get(k), list) and all(isinstance(x, str) and x.strip() for x in data[k])
+                                        for k in ('builders', 'non_builders'))
+    if not ok:
+        raise Refused(f'review gate settings {path} must be a JSON object with the lists "builders" and "non_builders" of non-empty strings')
+    return {k: {x.strip().lower() for x in data[k]} for k in ('builders', 'non_builders')}
+
+
+def is_builder(ids, pattern, settings):
+    """The pattern or the builders list matches the type or the name (a name can only make an agent a builder)."""
+    return any(re.search(pattern, i, re.I) for i in ids) or bool(settings and any(i.lower() in settings['builders'] for i in ids))
+
+
+def read_starts(state):
+    """Allowed starts recorded by the hook: [(session, name, type)]. Raises Refused when the file is unreadable or malformed;
+    a missing file is an empty record. The file is only as trustworthy as the account that can write it."""
+    if not state:
+        return []
+    try:
+        text = Path(state).read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise Refused(f'agent record {state} cannot be read ({type(exc).__name__})')
+    out = []
+    for line in text.split('\n'):
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            r = None
+        if not (isinstance(r, dict) and all(isinstance(r.get(k), str) and r[k] for k in ('session', 'name', 'type'))):
+            raise Refused(f'agent record {state} is malformed')
+        out.append((r['session'], r['name'], r['type']))
+    return out
+
+
+def record_start(state, session, name, typ):
+    """Append one line (a single O_APPEND write, so two hooks at once cannot interleave). Failure is reported, never hidden:
+    the next message to that agent then needs the plan check."""
+    if not (state and session and name and typ):
+        return
+    line = (json.dumps({'session': session, 'name': name, 'type': typ}) + '\n').encode()
+    try:
+        Path(state).parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(state, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, line)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        print(f'review gate WARNING: could not record agent {name!r} in {state} ({type(exc).__name__}); messages to it will need the plan check',
+              file=sys.stderr)
+
+
+def record_confirmed(event, state):
+    """PostToolUse: record a start only once the launch is confirmed. The hooks documentation says PostToolUse runs after a
+    call succeeds and PostToolUseFailure after one fails, with the error text as the response; a response that is not a
+    mapping reporting status completed or async_launched, or that carries an error, records nothing. Returns whether a line was written."""
+    if not isinstance(event, dict) or event.get('tool_name') not in ('Agent', 'Task'):
+        return False
+    ti, resp, session = event.get('tool_input'), event.get('tool_response'), event.get('session_id')
+    if not (isinstance(ti, dict) and isinstance(resp, dict) and isinstance(session, str) and session):
+        return False
+    if resp.get('error') or resp.get('is_error') or resp.get('status') not in ('completed', 'async_launched'):
+        return False
+    name, typ = ti.get('name'), ti.get('subagent_type')
+    if not (isinstance(name, str) and name.strip() and isinstance(typ, str) and typ.strip()):
+        return False
+    record_start(state, session, name.strip(), typ.strip())
+    return True
+
+
+def exempt_message_target(target, session, settings, state):
+    """True only when the target was started in this session, the name has exactly one recorded type in it, and that type is on
+    non_builders. Anything unresolved, an id included, is False."""
+    if not (settings and session and state):
+        return False
+    types = {t.lower() for s_, n, t in read_starts(state) if s_ == session and n.lower() == target.lower()}
+    return len(types) == 1 and types <= settings['non_builders']          # exactly one type under this name, and it is listed
+
+
+def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_error=None, state=None):
+    """settings: the parsed lists, or None when the project declared none; settings_error: why a declared file could not be read;
+    state: the file of confirmed starts (read only; the PostToolUse record step writes it). Only a TYPE on non_builders exempts a start; a name never exempts anything."""
     if not isinstance(event, dict) or not isinstance(event.get('tool_input'), dict):
         raise Refused('invalid hook event')
-    ti = event['tool_input']
-    if event.get('tool_name') in ('Agent', 'Task'):
-        target, text = ti.get('subagent_type'), ti.get('prompt')
+    ti, session = event['tool_input'], event.get('session_id')
+    session = session if isinstance(session, str) else None
+    is_start = event.get('tool_name') in ('Agent', 'Task')
+    if is_start:
+        typ, name, text = ti.get('subagent_type'), ti.get('name'), ti.get('prompt')
+        ids = [str(i).strip() for i in (typ, name) if i is not None and str(i).strip()]
+        typ = str(typ).strip() if typ is not None and str(typ).strip() else None
+        what = 'agent'
     elif event.get('tool_name') == 'SendMessage':
-        target, text = ti.get('to'), ti.get('message')
+        typ, name, text, what = None, None, ti.get('message'), 'message target'      # a name or an id; its type is not in the event
+        ids = [str(ti.get('to')).strip()] if ti.get('to') is not None and str(ti.get('to')).strip() else []
     else:
         return None
-    if not re.search(pattern, str(target or '')):
+    builder = is_builder(ids, pattern, settings)
+    if is_start and not builder and settings and typ and typ.lower() in settings['non_builders']:
         return None
+    if not is_start and not builder and settings and not settings_error:
+        try:
+            if ids and exempt_message_target(ids[0], session, settings, state):
+                return None
+        except Refused:
+            pass                                    # an unreadable or malformed record never exempts: the plan check follows
+    if not builder:
+        label = f'{what} {" / ".join(map(repr, ids)) or "(no type and no name)"}'
+        if settings_error:
+            raise Refused(f'{label} cannot be told from a builder: {settings_error}')
+        if settings is None:
+            print(f'review gate WARNING: {label} is not checked: no builder lists are declared (--settings), so it cannot be told '
+                  f'from a builder. Declare the project\'s builders and non-builders.', file=sys.stderr)
+            return None
+        if is_start:
+            raise Refused(f'{label} has a type that is not on the non_builders list and matches no builder; list its TYPE under '
+                          f'non_builders (a reviewer type of its own) or under builders. A name never exempts an agent')
+        # a message to a target that was not started here under an exempt type is treated as a builder: the plan check follows
     m = re.search(r'(?m)^Plan:[ \t]*(\S+)[ \t]*$', text if isinstance(text, str) else '')
     if not m:
         raise Refused('no "Plan: PATH" line in the message to the implementer')
@@ -250,11 +370,23 @@ def main(argv=None):
     p.add_argument('--head')
     p.add_argument('--tier', type=lambda s: int(s.lstrip('Tt')), default=1)
     p.add_argument('--max-days', type=int, default=7)
-    p.add_argument('--implementer-pattern', default='implementer')
+    p.add_argument('--implementer-pattern', default='implementer', help='regex matched against an agent type and name')
+    p.add_argument('--record', action='store_true', help='PostToolUse hook: record a confirmed start (session, name, type) in --state')
+    p.add_argument('--state', help='file of confirmed starts (session, name, type), read by --hook and written by --record, so a later message can be resolved')
+    p.add_argument('--settings', help='JSON file listing the project\'s builders and non_builders (builders: types or names; non_builders: types only); with it, an agent on neither list is refused')
     a = p.parse_args(argv)
     try:
-        if a.mode == 'builder' and a.hook:
-            out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref)
+        if a.mode == 'builder' and a.record:
+            record_confirmed(json.load(sys.stdin), a.state)
+            out = None
+        elif a.mode == 'builder' and a.hook:
+            loaded, error = None, None
+            if a.settings:
+                try:
+                    loaded = load_settings(a.settings)
+                except Refused as exc:
+                    error = str(exc)
+            out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref, settings=loaded, settings_error=error, state=a.state)
         elif a.mode == 'builder':
             out = plan_gate(a.root, a.ref, Path(a.plan).read_bytes())
         elif a.mode == 'merge':

@@ -144,7 +144,8 @@ class Hook(Repo):
     def test_implementer_with_go_is_allowed_and_others_are_ignored(self):
         self.plan_record(); self.commit('record')
         self.assertIn('GO', self.run_hook(self.event(subagent_type='implementer', prompt='Build it.\nPlan: plan.md\n')))
-        self.assertIsNone(self.run_hook(self.event(subagent_type='coding-devils-advocate', prompt='x')))
+        with contextlib.redirect_stderr(io.StringIO()):          # an unlisted agent is reported, see UnknownAgents
+            self.assertIsNone(self.run_hook(self.event(subagent_type='coding-devils-advocate', prompt='x')))
         self.assertIsNone(self.run_hook({'tool_name': 'Bash', 'tool_input': {'command': 'ls'}}))
 
     def test_implementer_without_a_record_is_refused(self):
@@ -172,6 +173,112 @@ class Hook(Repo):
             self.run_hook({'tool_name': 'Agent', 'tool_input': None})
         with mock.patch('sys.stdin', io.StringIO('not json')), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(rg.main(['builder', '--hook', '--root', str(self.root)]), 2)
+
+
+class UnknownAgents(Repo):
+    """No agent the project did not classify may pass the pre-builder hook without being checked or reported."""
+    LISTS = {'builders': ['impl-worker', 'impl-a'], 'non_builders': ['coding-devils-advocate', 'lead']}
+
+    def event(self, tool='Agent', **ti):
+        return {'tool_name': tool, 'tool_input': ti}
+
+    def hook(self, event, settings=None, error=None):
+        lists = {k: {x.lower() for x in v} for k, v in settings.items()} if settings else None
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            out = rg.hook(event, self.root, 'implementer', 'HEAD', settings=lists, settings_error=error)
+        return out, err.getvalue()
+
+    def cli(self, event, *args):
+        err = io.StringIO()
+        with mock.patch('sys.stdin', io.StringIO(json.dumps(event))), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            return rg.main(['builder', '--hook', '--root', str(self.root), *args]), err.getvalue()
+
+    def settings_file(self, data):
+        f = self.root.parent / f'{self.root.name}-settings.json'
+        f.write_text(data if isinstance(data, str) else json.dumps(data))
+        self.addCleanup(f.unlink, missing_ok=True)
+        return str(f)
+
+    def test_the_pattern_matches_the_name_as_well_as_the_type(self):
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event(subagent_type='implementation-worker', name='implementer-1', prompt='Build it.'))
+        with self.assertRaisesRegex(rg.Refused, 'no GO record'):
+            self.hook(self.event(subagent_type='implementation-worker', name='implementer-1', prompt='Plan: plan.md'))
+
+    def test_a_listed_builder_type_or_name_is_gated_whatever_it_is_called(self):
+        for ti in ({'subagent_type': 'impl-worker'}, {'subagent_type': 'x', 'name': 'IMPL-WORKER'}):
+            with self.assertRaisesRegex(rg.Refused, 'no "Plan', msg=str(ti)):
+                self.hook(self.event(prompt='Build it.', **ti), self.LISTS)
+
+    def test_a_message_to_a_listed_builder_is_gated_even_if_its_id_lacks_the_word(self):
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='impl-a', message='Continue.'), self.LISTS)
+        self.plan_record(); self.commit('record')
+        out, _ = self.hook(self.event('SendMessage', to='impl-a', message='Plan: plan.md'), self.LISTS)
+        self.assertIn('GO', out)
+
+    def test_an_unlisted_agent_is_refused_when_the_project_declared_its_lists(self):
+        for e in (self.event(subagent_type='worker', name='w-1', prompt='x'), self.event(prompt='x'),
+                  self.event('SendMessage', to='a1b2c3', message='x')):
+            with self.assertRaisesRegex(rg.Refused, 'neither the builders nor the non_builders', msg=str(e)):
+                self.hook(e, self.LISTS)
+
+    def test_a_listed_non_builder_passes_silently_and_a_builder_listing_wins(self):
+        self.assertEqual(self.hook(self.event(subagent_type='coding-devils-advocate', prompt='x'), self.LISTS), (None, ''))
+        self.assertEqual(self.hook(self.event('SendMessage', to='lead', message='x'), self.LISTS), (None, ''))
+        both = {'builders': ['impl-worker'], 'non_builders': ['impl-worker']}
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event(subagent_type='impl-worker', prompt='x'), both)
+
+    def test_without_declared_lists_an_unknown_agent_is_warned_about_by_name(self):
+        out, err = self.hook(self.event(subagent_type='worker', name='w-1', prompt='x'))
+        self.assertIsNone(out)
+        self.assertIn('WARNING', err); self.assertIn("'worker'", err); self.assertIn("'w-1'", err)
+        _, err = self.hook(self.event('SendMessage', to='impl-a', message='x'))
+        self.assertIn("'impl-a'", err)
+        code, err = self.cli(self.event(subagent_type='worker', prompt='x'))
+        self.assertEqual(code, 0); self.assertIn('WARNING', err)
+
+    def test_a_missing_or_unreadable_settings_file_is_refused_never_all_clear(self):
+        e = self.event(subagent_type='worker', prompt='x')
+        for target in (str(self.root / 'nope.json'), str(self.root),
+                       self.settings_file('{not json'), self.settings_file({'builders': ['a']}),
+                       self.settings_file({'builders': 'a', 'non_builders': []}), self.settings_file({'builders': [''], 'non_builders': []}),
+                       self.settings_file([])):
+            code, err = self.cli(e, '--settings', target)
+            self.assertEqual(code, 2, target); self.assertIn('cannot be told from a builder', err)
+        with self.assertRaisesRegex(rg.Refused, 'cannot be told'):
+            self.hook(e, error='settings unreadable')
+        # a builder is still checked when the file is bad
+        code, err = self.cli(self.event(subagent_type='implementer', prompt='x'), '--settings', str(self.root / 'nope.json'))
+        self.assertEqual((code, 'Plan' in err), (2, True))
+
+    def test_the_cli_uses_a_good_settings_file(self):
+        f = self.settings_file(self.LISTS)
+        self.assertEqual(self.cli(self.event(subagent_type='lead', prompt='x'), '--settings', f), (0, ''))
+        self.assertEqual(self.cli(self.event(subagent_type='impl-worker', prompt='x'), '--settings', f)[0], 2)
+        self.assertEqual(self.cli(self.event(subagent_type='other', prompt='x'), '--settings', f)[0], 2)
+
+
+class MergeOfTheBase(Repo):
+    def test_a_record_is_refused_as_stale_after_the_base_is_merged_in(self):
+        """Pinned present behaviour: no exemption for a merge with no overlap. The route is a new review of the merged head."""
+        base = self.git('rev-parse', '--abbrev-ref', 'HEAD')
+        self.git('checkout', '-q', '-b', 'feature')
+        self.write('src/app.py', b'print(2)\n'); self.commit('change')
+        self.commit_record(); self.commit('review record')
+        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', 2))
+        self.git('checkout', '-q', base)
+        self.write('docs/other.md', b'unrelated\n'); self.commit('base moves on')
+        self.git('checkout', '-q', 'feature')
+        self.git('merge', '-q', '--no-edit', base)
+        with self.assertRaisesRegex(rg.Refused, 'stale or unknown'):
+            rg.merge_gate(self.root, 'HEAD', 2)
+        self.write('.playbook/reviews/combined/delta.json', {'kind': 'commit', 'verdict': 'PASS', 'commit': self.git('rev-parse', 'HEAD'),
+                   'author': 'impl-1', 'challenger': 'rev-2', 'attacks': ATTACKS, 'date': '2026-12-02'})
+        self.commit('review of the merged head')
+        self.assertIn('passes', rg.merge_gate(self.root, 'HEAD', 2))
 
 
 class MergeGate(Repo):

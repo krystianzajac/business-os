@@ -15,7 +15,9 @@
               "builder",
               "--hook",
               "--root",
-              "${CLAUDE_PROJECT_DIR}"
+              "${CLAUDE_PROJECT_DIR}",
+              "--settings",
+              "${CLAUDE_PROJECT_DIR}/.claude/settings.review_gate.json"
             ]
           }
         ]

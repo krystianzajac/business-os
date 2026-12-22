@@ -1,0 +1,4 @@
+{
+  "builders": ["replace-with-your-builder-agent-type", "replace-with-your-builder-agent-name"],
+  "non_builders": ["replace-with-your-reviewer-type", "replace-with-the-devils-advocate-type", "replace-with-the-lead-name"]
+}

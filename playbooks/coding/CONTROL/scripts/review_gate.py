@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Review gates: refuse work that no independent challenger has attacked. Standard library only.
 
-  builder --hook --root DIR     PreToolUse hook: refuses to start or message an implementer unless the plan named on a
-                                'Plan: PATH' line has a GO record for its exact sha256 (T1, or no tier line).
+  builder --hook --root DIR [--settings FILE]
+                                PreToolUse hook: refuses to start or message a builder (pattern or settings list, matched on
+                                type and name) unless the plan named on a 'Plan: PATH' line has a GO record for its exact
+                                sha256 (T1, or no tier line). An agent on neither the builders nor the non_builders list is
+                                refused (a visible warning on stderr when no --settings file is given).
   builder --plan FILE           the same check from the command line.
   merge --head SHA --tier N     pre-merge / CI: T1 and T2 need a commit record bound to the head (T1: the verifier's, plus
                                 the plan's GO, with --plan FILE); T3 passes.
@@ -218,17 +221,52 @@ def patrol(root, ref, max_days, today=None):
     return f'patrol ok: latest {last}'
 
 
-def hook(event, root, pattern, ref, is_signed=signed):
+def load_settings(path):
+    """The project's declared lists: {"builders": [...], "non_builders": [...]}, each entry an agent type or name. A missing,
+    unreadable or malformed file raises; it is never read as 'nothing to check'."""
+    try:
+        data = json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise Refused(f'review gate settings {path} cannot be read ({type(exc).__name__})')
+    ok = isinstance(data, dict) and all(isinstance(data.get(k), list) and all(isinstance(x, str) and x.strip() for x in data[k])
+                                        for k in ('builders', 'non_builders'))
+    if not ok:
+        raise Refused(f'review gate settings {path} must be a JSON object with the lists "builders" and "non_builders" of non-empty strings')
+    return {k: {x.strip().lower() for x in data[k]} for k in ('builders', 'non_builders')}
+
+
+def classify(ids, pattern, settings):
+    """'builder' when the pattern or the builders list matches the agent's type or name (builder wins over everything), 'other'
+    when the non_builders list names its type or name, else None (unknown)."""
+    low = [i.lower() for i in ids]
+    if any(re.search(pattern, i, re.I) for i in ids) or (settings and any(i in settings['builders'] for i in low)):
+        return 'builder'
+    return 'other' if settings and any(i in settings['non_builders'] for i in low) else None
+
+
+def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_error=None):
+    """settings: the parsed lists, or None when the project declared none; settings_error: why a declared file could not be read."""
     if not isinstance(event, dict) or not isinstance(event.get('tool_input'), dict):
         raise Refused('invalid hook event')
     ti = event['tool_input']
     if event.get('tool_name') in ('Agent', 'Task'):
-        target, text = ti.get('subagent_type'), ti.get('prompt')
+        ids, text, what = [ti.get('subagent_type'), ti.get('name')], ti.get('prompt'), 'agent'
     elif event.get('tool_name') == 'SendMessage':
-        target, text = ti.get('to'), ti.get('message')
+        ids, text, what = [ti.get('to')], ti.get('message'), 'message target'      # a name or an id; its type is not in the event
     else:
         return None
-    if not re.search(pattern, str(target or '')):
+    ids = [str(i).strip() for i in ids if i is not None and str(i).strip()]
+    kind = classify(ids, pattern, settings)
+    if kind == 'other':
+        return None
+    if kind is None:
+        label = f'{what} {" / ".join(map(repr, ids)) or "(no type and no name)"}'
+        if settings_error:
+            raise Refused(f'{label} cannot be told from a builder: {settings_error}')
+        if settings is not None:
+            raise Refused(f'{label} is on neither the builders nor the non_builders list of the review gate settings; add it to one')
+        print(f'review gate WARNING: {label} is not checked: no builder lists are declared (--settings), so it cannot be told '
+              f'from a builder. Declare the project\'s builders and non-builders.', file=sys.stderr)
         return None
     m = re.search(r'(?m)^Plan:[ \t]*(\S+)[ \t]*$', text if isinstance(text, str) else '')
     if not m:
@@ -250,11 +288,18 @@ def main(argv=None):
     p.add_argument('--head')
     p.add_argument('--tier', type=lambda s: int(s.lstrip('Tt')), default=1)
     p.add_argument('--max-days', type=int, default=7)
-    p.add_argument('--implementer-pattern', default='implementer')
+    p.add_argument('--implementer-pattern', default='implementer', help='regex matched against an agent type and name')
+    p.add_argument('--settings', help='JSON file listing the project\'s builders and non_builders (types or names); with it, an agent on neither list is refused')
     a = p.parse_args(argv)
     try:
         if a.mode == 'builder' and a.hook:
-            out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref)
+            loaded, error = None, None
+            if a.settings:
+                try:
+                    loaded = load_settings(a.settings)
+                except Refused as exc:
+                    error = str(exc)
+            out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref, settings=loaded, settings_error=error)
         elif a.mode == 'builder':
             out = plan_gate(a.root, a.ref, Path(a.plan).read_bytes())
         elif a.mode == 'merge':

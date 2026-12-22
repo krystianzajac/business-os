@@ -244,15 +244,17 @@ class Priority(base.Base):
         self.assertEqual(self.which_limit(0.5, None), hr.REFUSED)
 
     # ---- what a waiting low job says
-    def test_a_queue_wait_and_a_held_lane_are_told_apart_also_in_the_busy_line(self):
+    def test_progress_tells_a_queue_wait_from_a_held_lane_and_the_last_line_names_no_job(self):
         holder, _ = self.holding()
         held = self.go('--priority', 'low', '--wait-minutes', '0.03', '--', 'true')
         self.assertEqual(held.returncode, 75, held.stderr)
-        self.assertIn('BUSY: no job is queued ahead of this one; waiting for the running job, held by project', held.stderr)
+        self.assertIn('no job is queued ahead of this one; waiting for the running job, held by project', held.stderr)
+        self.assertTrue(held.stderr.rstrip().endswith(hr.EXPIRED), held.stderr)
         normal = self.queued('true')
         overtaken = self.go('--priority', 'low', '--wait-minutes', '0.03', '--', 'true')
         self.assertEqual(overtaken.returncode, 75, overtaken.stderr)
-        self.assertIn('BUSY: waiting in the queue behind 1 normal and 0 earlier low job(s)', overtaken.stderr)
+        self.assertIn('waiting in the queue behind 1 normal and 0 earlier low job(s)', overtaken.stderr)
+        self.assertTrue(overtaken.stderr.rstrip().endswith(hr.EXPIRED), overtaken.stderr)
         self.assertIn('can be overtaken until its wait limit', overtaken.stderr)
         (self.top / 'go').touch()
         self.assertEqual((holder.wait(60), normal.wait(60)), (0, 0))

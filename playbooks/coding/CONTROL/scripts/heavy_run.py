@@ -56,6 +56,8 @@ import time
 LIMITS = {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0,
           'memory_share': 0.10}
 GB, CACHE_GB, LEFT, REFUSED, UNKNOWN, HELD = 1024 ** 3, 1.0, 74, 75, 76, 77
+# Names no job: what it waited for can have changed since the last look. The progress lines above it carry the detail.
+EXPIRED = 'BUSY: the wait expired before the turn of this job; the lines above say what it was waiting for'
 DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 DEPTH = 100
 NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
@@ -995,7 +997,7 @@ def main(argv=None, root=None):
                 minutes, said = low('max_minutes', a.max_minutes), None
                 while True:
                     if not store.wait_turn(deadline, store.refuse_if_held, once=budget == 0):
-                        raise End(REFUSED, 'BUSY: ' + (said or getattr(store, 'words', None) or 'another job is still running'))
+                        raise End(REFUSED, EXPIRED)
                     store.write('holder', {'project': project(), 'pid': os.getpid(), 'since': now(), 'started': time.time(), 'max_minutes': minutes if a.max_hold_minutes is None else min(minutes, a.max_hold_minutes),
                                          'ticket': store.ticket, 'low': a.priority == 'low'})
                     look_by = deadline if budget else time.monotonic() + ONCE_LOOK   # one immediate attempt still looks

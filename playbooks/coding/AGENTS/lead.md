@@ -53,7 +53,7 @@ Batch new incident/DA/customer/CI lessons in the existing board and run one boun
 
 One duty at every routine check; a "no" is fixed in that check, or becomes a card with an owner:
 
-- [ ] **Never idle on one blocker.** The lead keeps a written queue of work that nothing blocks. If it waits on a person, it has started the next item from that queue since the last check, within its session and spending limits. A queue that is really empty is said, not assumed.
+- [ ] **Never idle on one blocker.** The lead keeps a written queue of work that nothing blocks. If it waits on a person, or a wake check finds no worker running, it has started the next item from that queue since the last check, within its session and spending limits; "nothing new" is valid only while work is running. A queue that is really empty is said, not assumed.
 
 Advice, not a duty: five more points worth checking at the same time. Rules stated elsewhere in the playbook still apply as written.
 

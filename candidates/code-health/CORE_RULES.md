@@ -35,7 +35,7 @@ Template: CORE_RULES v2
 
 ## Keep work moving
 
-- **14.** Finish as soon as possible (common v0.2 §10; START_HERE.md links to it): start ready work at once, run cheap tests before asking, and wait only for a named blocker. An idea is captured in one line and waits for the owner. Faults, incidents and standing duties never wait. Speed never skips a protected approval or safeguard. The fix lane may use only the share of project time the Foreman has agreed.
+- **14.** Finish as soon as possible (common v0.2 §10, pinned in [COMMON_PIN.md](COMMON_PIN.md)): start ready work at once, run cheap tests before asking, and wait only for a named blocker. An idea is captured in one line and waits for the owner. Faults, incidents and standing duties never wait. Speed never skips a protected approval or safeguard. The fix lane may use only the share of project time the Foreman has agreed.
 
 ## Rules for this function
 

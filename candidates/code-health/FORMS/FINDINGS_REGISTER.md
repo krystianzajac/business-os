@@ -10,7 +10,7 @@ Every finding, its triage and its state until a read-back closes it. An accepted
 
 | ID | Repository | Type and severity | Evidence (safe pointer to redacted output; never a secret's value) | Triage: fix, route or accept | Owner | State | Due or expiry | Read-back that closes it (and deployed-version check where affected) |
 |---|---|---|---|---|---|---|---|---|
-| [ID] | [repo] | [type, severity] | [pointer] | [fix, route, accept] | [person] | [open, fixing, routed, fixed on default branch awaiting deployed-version check, accepted until, closed] | [date] | [rescan or named test] |
+| [ID] | [repo] | [type, severity and the one-line reason; confirmed or suspected] | [pointer] | [fix, route, accept] | [person; proposed or confirmed, and by whom] | [open, fixing, routed, fixed on default branch awaiting deployed-version check, accepted until, closed] | [date] | [rescan or named test] |
 
 Accepted findings only:
 
@@ -24,9 +24,9 @@ For an accept, also: the risk owner, the devil's advocate's challenge and its re
 
 | ID | Repository | Type and severity | Evidence | Triage | Owner | State | Due or expiry | Read-back |
 |---|---|---|---|---|---|---|---|---|
-| F-001 | hollowbrook-web | library vulnerability, critical | scan run 2026-01-05, item 4 (redacted record) | route (changes an interface) | web agent | routed; security owner's deadline 2026-01-07 | 2026-01-07 | rescan clean and the deployed version checked |
-| F-002 | hollowbrook-web | outdated library, low | scan output, item 31 | fix | steward | fixing | next planned change | rescan clean |
-| F-003 | hollowbrook-core | licence question, medium | licence report | accept | human owner | accepted until 2026-04-05 | 2026-04-05 | legal view recorded |
+| F-001 | hollowbrook-web | library vulnerability, critical (attacks on this flaw reported now, and the affected page is public); confirmed | scan run 2026-01-05, item 4 (redacted record) | route (changes an interface) | web agent, confirmed by the human owner | routed; security owner's deadline 2026-01-07 | 2026-01-07 | rescan clean and the deployed version checked |
+| F-002 | hollowbrook-web | outdated library, low (no known vulnerability); confirmed | scan output, item 31 | fix | steward, proposed | fixing | next planned change | rescan clean |
+| F-003 | hollowbrook-core | licence question, low (unclear terms, no known conflict); suspected | licence report | accept | human owner, confirmed | accepted until 2026-04-05 | 2026-04-05 | legal view recorded |
 
 Accepted findings:
 

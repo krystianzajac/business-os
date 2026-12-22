@@ -15,7 +15,7 @@ Keep the whole estate's health known, owned and moving: every repository listed 
 
 ## Read at start
 
-The owner's recorded mandate and the private profile ([FORMS/PRIVATE_PROFILE.md](../FORMS/PRIVATE_PROFILE.md)); [CORE_RULES.md](../CORE_RULES.md); [MASTER_PLAYBOOK.md](../MASTER_PLAYBOOK.md); the route in hand in [ROUTES.md](../ROUTES.md); the estate inventory, findings register and fix log at their current revision. On resume, check the last scan date, open pull requests, open routed tasks and any expiring accepted risk before anything else.
+The reading list in [START_HERE.md](../START_HERE.md), for a first run or a later one, and the estate inventory, findings register and fix log at their current revision where they exist. On resume, check the last scan date, open pull requests, open routed tasks and any expiring accepted risk before anything else.
 
 ## Outputs
 

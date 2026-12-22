@@ -16,13 +16,14 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 | 8 | Which repositories hold customer data, money logic or production access? | All are treated as such: the fix lane stays off for them |
 | 9 | Who is the Foreman, and how much project time may the fix lane use? | Missed dates go to the human owner; the fix lane uses none |
 | 10 | Is a second model available for the challenge, and who is the independent person for the estate review? | R07 stays DISABLED; no estate review finding is acted on |
+| 11 | Which projects use each shared base repository, and which version does each run? | Unknown until a search of the manifests finds the references; nothing is routed to its users |
 
 ## First-hour checklist
 
 - [ ] List the repositories the steward can read and compare with the host's own list; note any with no owner
 - [ ] Record which scanners run already, where their output lives and what the steward may read
 - [ ] Run one inventory and one scan read-only, write the results as Unknown where a source could not be read
-- [ ] Check that the steward's identity cannot merge, change settings or read secrets (record what was observed, not assumed)
+- [ ] Record what the steward's identity can do, read only: its installation permissions on the host and each repository's branch protection. The denied attempt (a merge or settings change that is refused) is a later test, run once with the owner watching; until then write "denied attempt: NOT RUN"
 - [ ] Draft the first findings register and name the first safe piece of work: the dry-run dependency update in one low-risk repository
 
 ## Before any route leaves SHADOW

@@ -13,7 +13,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
-Everything. No agent acceptance test, live integration or independent review has been run, so each control is SPECIFIED at most, and the checks listed in [VALIDATION.md](VALIDATION.md) are structural only. The suggested deadlines, expiry length and cadence are our starting point, not measured. Whether the fix lane really never changes behaviour has not been tested on a real estate.
+Almost everything. One read-only sweep (R01 and R02) has been run on real repositories; no other route, loop, acceptance scenario or independent review has, so each control is SPECIFIED at most, and the checks listed in [VALIDATION.md](VALIDATION.md) are structural only. The suggested deadlines, expiry length and cadence are our starting point, not measured. Whether the fix lane really never changes behaviour has not been tested on a real estate.
 
 ## What must be in place before live use
 

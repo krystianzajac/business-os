@@ -8,7 +8,7 @@ A shared base repository is listed or changes, a release is proposed, or a break
 
 ## Inputs
 
-The inventory's list of shared base repositories and their users; the proposed change and its release notes; each user's version of it.
+The shared base repositories and their users as the inventory records them (R01 step 2 says where the first answer comes from); the proposed change and its release notes; each user's version of it.
 
 ## Steps
 

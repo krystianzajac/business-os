@@ -1,10 +1,10 @@
-# Code health and maintenance playbook v0.1.0-rc.2
+# Code health and maintenance playbook v0.1.0-rc.3
 
 Template: START_HERE v2
 
-Code health and maintenance playbook v0.1.0-rc.2, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Code health and maintenance playbook v0.1.0-rc.3, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate: not released, not certified.** This playbook keeps a company's existing code estate healthy on a schedule: the list of repositories and their owners, scans with triage, a fix-it-yourself lane that never changes behaviour, a route-it lane to the project owners, shared base repositories, a trustworthy regression suite, a periodic review of the whole estate and a technical debt register. It grants no operational authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been run, and nobody independent has reviewed it ([VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md)). It pins the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate, so compatibility is not asserted ([COMMON_PIN.md](COMMON_PIN.md)). See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
+**Candidate: not released, not certified.** This playbook keeps a company's existing code estate healthy on a schedule: the list of repositories and their owners, scans with triage, a fix-it-yourself lane that never changes behaviour, a route-it lane to the project owners, shared base repositories, a trustworthy regression suite, a periodic review of the whole estate and a technical debt register. It grants no operational authority, and every route starts switched off or in shadow mode. One read-only sweep (R01 and R02) has been run on real repositories, no other route or acceptance test has, and nobody independent has reviewed it ([VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md)). It pins the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate, so compatibility is not asserted ([COMMON_PIN.md](COMMON_PIN.md)). See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
@@ -20,7 +20,11 @@ Take the role of the code steward ([AGENTS/code-steward.md](AGENTS/code-steward.
 2. Your role file, listed in [AGENTS/README.md](AGENTS/README.md). The Lead also reads [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and, on a new installation, [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md).
 3. When the task needs it: the route in [ROUTES.md](ROUTES.md) and the recipes and forms it links. [COOKBOOK.md](COOKBOOK.md) lists every recipe used here.
 
+**First run:** no mandate, private profile or registers exist yet, so the FIRST_HOUR defaults apply. Read this file, CORE_RULES, MASTER_PLAYBOOK, FIRST_HOUR, [R01](ROUTES/R01_ESTATE_INVENTORY.md) and [R02](ROUTES/R02_SCANS_AND_TRIAGE.md). **Every later run:** items 1 to 3, plus the owner's mandate and private profile.
+
 Nothing else.
+
+**Small estate (five or fewer repositories).** A first sweep is R01, R02 and one register, the [findings register](FORMS/FINDINGS_REGISTER.md). Add the other routes, forms and roles only when a finding needs them. One table covers every loop: weekly R01 and R02, monthly R06, and daily checks only while something is open.
 
 ## What is in this package
 
@@ -42,7 +46,7 @@ The Coding playbook makes one change well, inside one project: plan, challenge, 
 
 **Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file.
 
-A recipe is a step-by-step procedure that several playbooks share. The download includes each recipe this playbook uses, exactly as published, in `RECIPES/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** Being named here approves none of them. This playbook adds no recipe of its own.
+A recipe is a step-by-step procedure that several playbooks share. The download includes each recipe this playbook uses, exactly as published, in `RECIPES/` beside this file. **All of them are drafts, and no independent check of them is recorded yet. Prepare and show, and stop before any effect.** A first sweep needs none of them; read one only when a route you run uses it. Being named here approves none of them. This playbook adds no recipe of its own.
 
 | Recipe | Use it when | Version and status | In the ZIP | Use it for |
 |---|---|---|---|---|

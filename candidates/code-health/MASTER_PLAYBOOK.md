@@ -1,4 +1,4 @@
-# Master playbook v0.1.0-rc.2
+# Master playbook v0.1.0-rc.3
 
 Template: MASTER_PLAYBOOK v1
 
@@ -34,13 +34,24 @@ Local classes map to the common classes and are always written by name, never by
 |---|---|---|
 | READ_ONLY | INTERNAL_LOW | Inventory, scan, triage draft, report. The steward |
 | FIX_LANE | ROUTINE_BOUNDED | A patch-level dependency update or a test failure caused outside the test files, with test files and gates unchanged and a second agent's review. The steward proposes; a different identity merges; the merge scope is *owner decides* |
-| ROUTED_CHANGE | NEW_OR_CHANGED | A finding whose fix changes behaviour, a breaking change to a shared base repository. The owning project decides how, the steward sets severity and follows up |
+| ROUTED_CHANGE | NEW_OR_CHANGED | A finding whose fix changes behaviour, a breaking change to a shared base repository. The owning project decides how, the steward proposes the severity and follows up |
 | OWNER_DECISION | CONSEQUENTIAL | An accepted risk, a security exception, anything touching production, money or customer data, a missed critical date. The human owner |
 | PROHIBITED | PROHIBITED | Hiding or editing a finding, weakening a gate, using or copying a found secret, scanning systems the business does not own. Never executed |
 
 Modes: every route starts DISABLED or SHADOW. SUPERVISED means a person confirms each effect. CONTROLLED_AUTONOMOUS is only for the fix lane, only after the owner records it, and only for the bounded kinds of change the owner listed. HUMAN_EXECUTED means a person does the step.
 
 **Owner decides: who may merge fix-lane work, and what.** The steward never merges its own work. Our starting point, not measured: a person or the owning project merges, and only after the fix reviewer's PASS on the frozen commit and green required checks. The owner may instead name a separate merger identity, with a daily number, for fix-lane pull requests only; the owning project merges everything else. The named field is `fix_lane_merge_scope` in the private profile ([FORMS/PRIVATE_PROFILE.md](FORMS/PRIVATE_PROFILE.md)); if it is empty, nothing is merged by an agent.
+
+**Severity.** One scale for every finding, vulnerability or not:
+
+| Level | Test | Example |
+|---|---|---|
+| critical | Harm is happening or one step away | An exposed secret; an actively exploited vulnerability |
+| high | A control the documents or the core rules call mandatory is not enforced, and a path to leak or bypass exists with no other enforced control in the way | A required secret scan that can fail without blocking a merge |
+| medium | A control is weaker than its documents imply or than its sibling repositories, and another enforced control blocks the same path | The same scan, where a required job depends on it |
+| low | Hygiene; no direct path to harm | An outdated library with no known vulnerability |
+
+A required or documented check that is missing or optional is rated by that test, and the rating names the other control, or says there is none. The steward proposes the level and gives the reason. The security owner sets it for a vulnerability; the human owner confirms it for anything else. Only that person may lower it, in writing, with the reason.
 
 **Owner decides: severity deadlines.** They apply to findings the steward routes. A repository vulnerability has one accountable disposition and deadline, set by the security owner; the steward tracks that disposition and the owning project's remediation, and uses the deadlines below only where the security owner has set none. Our starting point, not measured: critical 2 working days, high 10 working days, medium 30 days, low at the next planned change or within a quarter. These are placeholders to be replaced from the first baseline. Fields: `deadline_critical`, `deadline_high`, `deadline_medium`, `deadline_low`.
 
@@ -108,9 +119,9 @@ For any effect outside the workspace (a pull request merge, a routed task in a p
 |---|---|---|
 | Open critical and high findings by age | Count of open findings of those severities, grouped by days open, in the findings register on the weekly scan date | An item moved to "accepted" or "routed" to leave the count: also report accepted and overdue ones |
 | Median time to fix | Median days from first seen to read-back closure, per severity, over the last 90 days | Closing without read-back; a median that ignores findings still open |
-| Flaky test count | Tests that failed and then passed on rerun in the last 30 days, per repository, from CI history | A quarantine that hides a test: report quarantined tests with their expiry |
+| Flaky test count | Tests that failed and then passed on rerun in the last 30 days, per repository, from CI history (R06 gives the run-level proxy) | A quarantine that hides a test: report quarantined tests with their expiry |
 | Dependency age | Median and oldest days since a dependency's latest release was available, per repository, from the lock files | Pinning to avoid updates: report pins with a reason and date |
-| Repositories with no owner | Repositories in the inventory with no named owner, divided by all repositories. Target zero | A repository left off the inventory: compare with the host's own list |
+| Repositories with no owner | Repositories in the inventory with no named owner, divided by all repositories. Target zero | A repository left off the inventory: compare with the host's own list for the owner's scope (R01) |
 | Fix-lane changes that changed behaviour | Fix-lane merges later reverted or found to change behaviour, divided by fix-lane merges, per quarter. Target zero | The harm measure: a fast fix lane that breaks things shows here |
 | Accepted risks past expiry | Accepted findings with an expiry date earlier than today, from the register. Target zero | Extending an expiry without the owner's approval |
 

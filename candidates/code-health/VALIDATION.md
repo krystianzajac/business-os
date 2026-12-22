@@ -15,7 +15,7 @@ Run on this candidate from the repository root. Each command exited 0. They prov
 
 ## What was not tested
 
-Everything that needs real agents, real systems or real people: NOT RUN. No agent acceptance test, no live integration with a repository host or scanner, no test of the denied merge, no test of the fix lane on a real estate, no test of the emergency stop, no scheduler. This matches [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
+One read-only sweep covering R01 and R02 was run on real repositories. The other routes, the loops, the emergency stop and the acceptance scenarios have not been run: NOT RUN. This matches [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 
 ## Assurance map
 

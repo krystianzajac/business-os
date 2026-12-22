@@ -832,7 +832,10 @@ class Crash(Base):
         self.assertEqual(r.returncode, 75)
         self.assertLess(time.monotonic() - began, 10)
         self.assertIn('waiting for the end of an accepted job: %s' % name, r.stderr)
-        self.assertIn('BUSY: ', r.stderr)
+        self.assertTrue(r.stderr.rstrip().endswith(hr.EXPIRED), r.stderr)      # the last line names no job
+        r = self.sh('true', '--priority', 'low', '--wait-minutes', '0.0005')  # expires inside the look at the accepted job
+        self.assertEqual(r.returncode, 75)
+        self.assertTrue(r.stderr.rstrip().endswith(hr.EXPIRED), r.stderr)
         waiter = self.spawn('--', '/bin/sh', '-c', 'touch %s' % (self.top / 'ran'))
         self.line_with(waiter, 'waiting for the end of an accepted job')
         time.sleep(1)

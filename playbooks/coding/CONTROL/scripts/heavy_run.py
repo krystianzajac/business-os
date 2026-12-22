@@ -1011,7 +1011,7 @@ def main(argv=None, root=None):
                         say(waiting)
                         said = waiting
                     if time.monotonic() >= deadline:
-                        raise End(REFUSED, 'BUSY: ' + waiting)
+                        raise End(REFUSED, EXPIRED)
                     time.sleep(min(0.5, left_of(deadline)))
                 for n in SIGNALS:
                     signal.signal(n, old[n])

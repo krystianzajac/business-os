@@ -284,18 +284,36 @@ def record_start(state, session, name, typ):
               file=sys.stderr)
 
 
+def record_confirmed(event, state):
+    """PostToolUse: record a start only once the launch is confirmed. The hooks documentation says PostToolUse runs after a
+    call succeeds and PostToolUseFailure after one fails, with the error text as the response; a response that is not a
+    mapping reporting status completed or async_launched, or that carries an error, records nothing. Returns whether a line was written."""
+    if not isinstance(event, dict) or event.get('tool_name') not in ('Agent', 'Task'):
+        return False
+    ti, resp, session = event.get('tool_input'), event.get('tool_response'), event.get('session_id')
+    if not (isinstance(ti, dict) and isinstance(resp, dict) and isinstance(session, str) and session):
+        return False
+    if resp.get('error') or resp.get('is_error') or resp.get('status') not in ('completed', 'async_launched'):
+        return False
+    name, typ = ti.get('name'), ti.get('subagent_type')
+    if not (isinstance(name, str) and name.strip() and isinstance(typ, str) and typ.strip()):
+        return False
+    record_start(state, session, name.strip(), typ.strip())
+    return True
+
+
 def exempt_message_target(target, session, settings, state):
-    """True only when the target was started in this session, every start under that name had an exempt (non_builders) type, and
-    the name itself does not mark a builder. Anything unresolved, an id included, is False."""
+    """True only when the target was started in this session, the name has exactly one recorded type in it, and that type is on
+    non_builders. Anything unresolved, an id included, is False."""
     if not (settings and session and state):
         return False
     types = {t.lower() for s_, n, t in read_starts(state) if s_ == session and n.lower() == target.lower()}
-    return bool(types) and types <= settings['non_builders']
+    return len(types) == 1 and types <= settings['non_builders']          # exactly one type under this name, and it is listed
 
 
 def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_error=None, state=None):
     """settings: the parsed lists, or None when the project declared none; settings_error: why a declared file could not be read;
-    state: the file of allowed starts. Only a TYPE on non_builders exempts a start; a name never exempts anything."""
+    state: the file of confirmed starts (read only; the PostToolUse record step writes it). Only a TYPE on non_builders exempts a start; a name never exempts anything."""
     if not isinstance(event, dict) or not isinstance(event.get('tool_input'), dict):
         raise Refused('invalid hook event')
     ti, session = event['tool_input'], event.get('session_id')
@@ -313,7 +331,6 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
         return None
     builder = is_builder(ids, pattern, settings)
     if is_start and not builder and settings and typ and typ.lower() in settings['non_builders']:
-        record_start(state, session, name and str(name).strip(), typ)
         return None
     if not is_start and not builder and settings and not settings_error:
         try:
@@ -340,10 +357,7 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
     path = (base / m.group(1)).resolve(strict=False)
     if base not in path.parents or not path.is_file():
         raise Refused(f'plan {m.group(1)} is not a file inside the project')
-    out = plan_gate(base, ref, path.read_bytes(), is_signed)
-    if is_start and settings and not settings_error:
-        record_start(state, session, name and str(name).strip(), typ)
-    return out
+    return plan_gate(base, ref, path.read_bytes(), is_signed)
 
 
 def main(argv=None):
@@ -357,11 +371,15 @@ def main(argv=None):
     p.add_argument('--tier', type=lambda s: int(s.lstrip('Tt')), default=1)
     p.add_argument('--max-days', type=int, default=7)
     p.add_argument('--implementer-pattern', default='implementer', help='regex matched against an agent type and name')
-    p.add_argument('--state', help='file where the hook records allowed starts (session, name, type), so a later message can be resolved')
+    p.add_argument('--record', action='store_true', help='PostToolUse hook: record a confirmed start (session, name, type) in --state')
+    p.add_argument('--state', help='file of confirmed starts (session, name, type), read by --hook and written by --record, so a later message can be resolved')
     p.add_argument('--settings', help='JSON file listing the project\'s builders and non_builders (builders: types or names; non_builders: types only); with it, an agent on neither list is refused')
     a = p.parse_args(argv)
     try:
-        if a.mode == 'builder' and a.hook:
+        if a.mode == 'builder' and a.record:
+            record_confirmed(json.load(sys.stdin), a.state)
+            out = None
+        elif a.mode == 'builder' and a.hook:
             loaded, error = None, None
             if a.settings:
                 try:

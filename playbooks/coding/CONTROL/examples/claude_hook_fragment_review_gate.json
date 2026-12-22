@@ -24,6 +24,26 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 30,
+            "args": [
+              "-I",
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/review_gate.py",
+              "builder",
+              "--record",
+              "--state",
+              "${CLAUDE_PROJECT_DIR}/.claude/review_gate_agents.jsonl"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

@@ -56,13 +56,16 @@ The carrier, the independent person and the rules for a matter about the busines
 | Carrier, with a deputy | Every draft except `protected-findings`, to read and pass on. Neither is the CX owner or the CX deputy |
 | Independent person (`independent-person`) | The item ID and "Stopped: a matter for the independent person.", and a copy of a stopped item's warning unless the agent said only "Stopped." |
 
-**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. The playbook's table is the source; the last column is read left to right.
+**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
 
-| Warning | Usual recipient | Fallbacks, in order |
+| Playbook row, word for word | Usual recipients | Fallbacks, in order |
 |---|---|---|
-| Harm, fire, injury, security or cyber exposure, outage, missed coverage | `incident-owner`, `cx-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
-| Legal hold, statutory or legal deadline, complaint deadline, personal data request | `legal-owner`, `cx-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
-| Suspected fraud or theft, payroll cut-off, any other immediate duty | `cx-owner` | `cx-deputy`, `independent-person` |
+| Incident owner, with a tested backup, for any credible immediate harm (P0/P1), suspected breach, systemic outage, dangerous failure or missed coverage | `incident-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Essential-notice owner | `essential-notice-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Quality owner, for product safety holds | `quality-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Qualified technical or safety owner, for any consequential remote action | `technical-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Accountable CX owner for every urgent duty above and for a complaint about CX or the Lead, an unknown remedy outcome and a P0 escalation; if the accountable CX owner is absent or is the person concerned, their deputy; if that is unsure, the independent person | `cx-owner` | `cx-deputy`, `independent-person` |
 
 ## How work passes between them
 

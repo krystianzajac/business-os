@@ -4,8 +4,8 @@
   builder --hook --root DIR [--settings FILE]
                                 PreToolUse hook: refuses to start or message a builder (pattern or settings list, matched on
                                 type and name) unless the plan named on a 'Plan: PATH' line has a GO record for its exact
-                                sha256 (T1, or no tier line). An agent on neither the builders nor the non_builders list is
-                                refused (a visible warning on stderr when no --settings file is given).
+                                sha256 (T1, or no tier line). A start is exempt only by a TYPE on the non_builders list; a name
+                                never exempts. An agent on neither list is refused (a visible warning on stderr when no --settings file is given).
   builder --plan FILE           the same check from the command line.
   merge --head SHA --tier N     pre-merge / CI: T1 and T2 need a commit record bound to the head (T1: the verifier's, plus
                                 the plan's GO, with --plan FILE); T3 passes.
@@ -26,6 +26,7 @@ Exit 0 allowed, 2 refused (also on any error: fails closed).
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -222,7 +223,7 @@ def patrol(root, ref, max_days, today=None):
 
 
 def load_settings(path):
-    """The project's declared lists: {"builders": [...], "non_builders": [...]}, each entry an agent type or name. A missing,
+    """The project's declared lists: {"builders": [...], "non_builders": [...]}, builders are types or names, non_builders are TYPES only. A missing,
     unreadable or malformed file raises; it is never read as 'nothing to check'."""
     try:
         data = json.loads(Path(path).read_text(encoding='utf-8'))
@@ -235,39 +236,103 @@ def load_settings(path):
     return {k: {x.strip().lower() for x in data[k]} for k in ('builders', 'non_builders')}
 
 
-def classify(ids, pattern, settings):
-    """'builder' when the pattern or the builders list matches the agent's type or name (builder wins over everything), 'other'
-    when the non_builders list names its type or name, else None (unknown)."""
-    low = [i.lower() for i in ids]
-    if any(re.search(pattern, i, re.I) for i in ids) or (settings and any(i in settings['builders'] for i in low)):
-        return 'builder'
-    return 'other' if settings and any(i in settings['non_builders'] for i in low) else None
+def is_builder(ids, pattern, settings):
+    """The pattern or the builders list matches the type or the name (a name can only make an agent a builder)."""
+    return any(re.search(pattern, i, re.I) for i in ids) or bool(settings and any(i.lower() in settings['builders'] for i in ids))
 
 
-def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_error=None):
-    """settings: the parsed lists, or None when the project declared none; settings_error: why a declared file could not be read."""
+def read_starts(state):
+    """Allowed starts recorded by the hook: [(session, name, type)]. Raises Refused when the file is unreadable or malformed;
+    a missing file is an empty record. The file is only as trustworthy as the account that can write it."""
+    if not state:
+        return []
+    try:
+        text = Path(state).read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise Refused(f'agent record {state} cannot be read ({type(exc).__name__})')
+    out = []
+    for line in text.split('\n'):
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            r = None
+        if not (isinstance(r, dict) and all(isinstance(r.get(k), str) and r[k] for k in ('session', 'name', 'type'))):
+            raise Refused(f'agent record {state} is malformed')
+        out.append((r['session'], r['name'], r['type']))
+    return out
+
+
+def record_start(state, session, name, typ):
+    """Append one line (a single O_APPEND write, so two hooks at once cannot interleave). Failure is reported, never hidden:
+    the next message to that agent then needs the plan check."""
+    if not (state and session and name and typ):
+        return
+    line = (json.dumps({'session': session, 'name': name, 'type': typ}) + '\n').encode()
+    try:
+        Path(state).parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(state, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, line)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        print(f'review gate WARNING: could not record agent {name!r} in {state} ({type(exc).__name__}); messages to it will need the plan check',
+              file=sys.stderr)
+
+
+def exempt_message_target(target, session, settings, state):
+    """True only when the target was started in this session, every start under that name had an exempt (non_builders) type, and
+    the name itself does not mark a builder. Anything unresolved, an id included, is False."""
+    if not (settings and session and state):
+        return False
+    types = {t.lower() for s_, n, t in read_starts(state) if s_ == session and n.lower() == target.lower()}
+    return bool(types) and types <= settings['non_builders']
+
+
+def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_error=None, state=None):
+    """settings: the parsed lists, or None when the project declared none; settings_error: why a declared file could not be read;
+    state: the file of allowed starts. Only a TYPE on non_builders exempts a start; a name never exempts anything."""
     if not isinstance(event, dict) or not isinstance(event.get('tool_input'), dict):
         raise Refused('invalid hook event')
-    ti = event['tool_input']
-    if event.get('tool_name') in ('Agent', 'Task'):
-        ids, text, what = [ti.get('subagent_type'), ti.get('name')], ti.get('prompt'), 'agent'
+    ti, session = event['tool_input'], event.get('session_id')
+    session = session if isinstance(session, str) else None
+    is_start = event.get('tool_name') in ('Agent', 'Task')
+    if is_start:
+        typ, name, text = ti.get('subagent_type'), ti.get('name'), ti.get('prompt')
+        ids = [str(i).strip() for i in (typ, name) if i is not None and str(i).strip()]
+        typ = str(typ).strip() if typ is not None and str(typ).strip() else None
+        what = 'agent'
     elif event.get('tool_name') == 'SendMessage':
-        ids, text, what = [ti.get('to')], ti.get('message'), 'message target'      # a name or an id; its type is not in the event
+        typ, name, text, what = None, None, ti.get('message'), 'message target'      # a name or an id; its type is not in the event
+        ids = [str(ti.get('to')).strip()] if ti.get('to') is not None and str(ti.get('to')).strip() else []
     else:
         return None
-    ids = [str(i).strip() for i in ids if i is not None and str(i).strip()]
-    kind = classify(ids, pattern, settings)
-    if kind == 'other':
+    builder = is_builder(ids, pattern, settings)
+    if is_start and not builder and settings and typ and typ.lower() in settings['non_builders']:
+        record_start(state, session, name and str(name).strip(), typ)
         return None
-    if kind is None:
+    if not is_start and not builder and settings and not settings_error:
+        try:
+            if ids and exempt_message_target(ids[0], session, settings, state):
+                return None
+        except Refused:
+            pass                                    # an unreadable or malformed record never exempts: the plan check follows
+    if not builder:
         label = f'{what} {" / ".join(map(repr, ids)) or "(no type and no name)"}'
         if settings_error:
             raise Refused(f'{label} cannot be told from a builder: {settings_error}')
-        if settings is not None:
-            raise Refused(f'{label} is on neither the builders nor the non_builders list of the review gate settings; add it to one')
-        print(f'review gate WARNING: {label} is not checked: no builder lists are declared (--settings), so it cannot be told '
-              f'from a builder. Declare the project\'s builders and non-builders.', file=sys.stderr)
-        return None
+        if settings is None:
+            print(f'review gate WARNING: {label} is not checked: no builder lists are declared (--settings), so it cannot be told '
+                  f'from a builder. Declare the project\'s builders and non-builders.', file=sys.stderr)
+            return None
+        if is_start:
+            raise Refused(f'{label} has a type that is not on the non_builders list and matches no builder; list its TYPE under '
+                          f'non_builders (a reviewer type of its own) or under builders. A name never exempts an agent')
+        # a message to a target that was not started here under an exempt type is treated as a builder: the plan check follows
     m = re.search(r'(?m)^Plan:[ \t]*(\S+)[ \t]*$', text if isinstance(text, str) else '')
     if not m:
         raise Refused('no "Plan: PATH" line in the message to the implementer')
@@ -275,7 +340,10 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
     path = (base / m.group(1)).resolve(strict=False)
     if base not in path.parents or not path.is_file():
         raise Refused(f'plan {m.group(1)} is not a file inside the project')
-    return plan_gate(base, ref, path.read_bytes(), is_signed)
+    out = plan_gate(base, ref, path.read_bytes(), is_signed)
+    if is_start and settings and not settings_error:
+        record_start(state, session, name and str(name).strip(), typ)
+    return out
 
 
 def main(argv=None):
@@ -289,7 +357,8 @@ def main(argv=None):
     p.add_argument('--tier', type=lambda s: int(s.lstrip('Tt')), default=1)
     p.add_argument('--max-days', type=int, default=7)
     p.add_argument('--implementer-pattern', default='implementer', help='regex matched against an agent type and name')
-    p.add_argument('--settings', help='JSON file listing the project\'s builders and non_builders (types or names); with it, an agent on neither list is refused')
+    p.add_argument('--state', help='file where the hook records allowed starts (session, name, type), so a later message can be resolved')
+    p.add_argument('--settings', help='JSON file listing the project\'s builders and non_builders (builders: types or names; non_builders: types only); with it, an agent on neither list is refused')
     a = p.parse_args(argv)
     try:
         if a.mode == 'builder' and a.hook:
@@ -299,7 +368,7 @@ def main(argv=None):
                     loaded = load_settings(a.settings)
                 except Refused as exc:
                     error = str(exc)
-            out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref, settings=loaded, settings_error=error)
+            out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref, settings=loaded, settings_error=error, state=a.state)
         elif a.mode == 'builder':
             out = plan_gate(a.root, a.ref, Path(a.plan).read_bytes())
         elif a.mode == 'merge':

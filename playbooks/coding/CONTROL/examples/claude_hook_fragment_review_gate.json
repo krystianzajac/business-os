@@ -17,7 +17,9 @@
               "--root",
               "${CLAUDE_PROJECT_DIR}",
               "--settings",
-              "${CLAUDE_PROJECT_DIR}/.claude/settings.review_gate.json"
+              "${CLAUDE_PROJECT_DIR}/.claude/settings.review_gate.json",
+              "--state",
+              "${CLAUDE_PROJECT_DIR}/.claude/review_gate_agents.jsonl"
             ]
           }
         ]

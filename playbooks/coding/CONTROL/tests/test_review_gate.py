@@ -177,16 +177,21 @@ class Hook(Repo):
 
 class UnknownAgents(Repo):
     """No agent the project did not classify may pass the pre-builder hook without being checked or reported."""
-    LISTS = {'builders': ['impl-worker', 'impl-a'], 'non_builders': ['coding-devils-advocate', 'lead']}
+    LISTS = {'builders': ['impl-worker', 'impl-a'], 'non_builders': ['reviewer-ro', 'lead-type']}
 
-    def event(self, tool='Agent', **ti):
-        return {'tool_name': tool, 'tool_input': ti}
+    def setUp(self):
+        super().setUp()
+        self.state = str(self.root.parent / f'{self.root.name}-agents.jsonl')
+        self.addCleanup(lambda: Path(self.state).unlink(missing_ok=True))
 
-    def hook(self, event, settings=None, error=None):
+    def event(self, tool='Agent', session='s1', **ti):
+        return {'tool_name': tool, 'session_id': session, 'tool_input': ti}
+
+    def hook(self, event, settings=None, error=None, state=True):
         lists = {k: {x.lower() for x in v} for k, v in settings.items()} if settings else None
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            out = rg.hook(event, self.root, 'implementer', 'HEAD', settings=lists, settings_error=error)
+            out = rg.hook(event, self.root, 'implementer', 'HEAD', settings=lists, settings_error=error, state=self.state if state else None)
         return out, err.getvalue()
 
     def cli(self, event, *args):
@@ -194,11 +199,14 @@ class UnknownAgents(Repo):
         with mock.patch('sys.stdin', io.StringIO(json.dumps(event))), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
             return rg.main(['builder', '--hook', '--root', str(self.root), *args]), err.getvalue()
 
-    def settings_file(self, data):
-        f = self.root.parent / f'{self.root.name}-settings.json'
+    def settings_file(self, data, n=0):
+        f = self.root.parent / f'{self.root.name}-settings-{n}.json'
         f.write_text(data if isinstance(data, str) else json.dumps(data))
         self.addCleanup(f.unlink, missing_ok=True)
         return str(f)
+
+    def start_reviewer(self, name='rev-1', session='s1'):
+        return self.hook(self.event(subagent_type='reviewer-ro', name=name, session=session, prompt='Challenge plan.md'), self.LISTS)
 
     def test_the_pattern_matches_the_name_as_well_as_the_type(self):
         with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
@@ -218,18 +226,65 @@ class UnknownAgents(Repo):
         out, _ = self.hook(self.event('SendMessage', to='impl-a', message='Plan: plan.md'), self.LISTS)
         self.assertIn('GO', out)
 
-    def test_an_unlisted_agent_is_refused_when_the_project_declared_its_lists(self):
-        for e in (self.event(subagent_type='worker', name='w-1', prompt='x'), self.event(prompt='x'),
-                  self.event('SendMessage', to='a1b2c3', message='x')):
-            with self.assertRaisesRegex(rg.Refused, 'neither the builders nor the non_builders', msg=str(e)):
+    def test_an_unlisted_start_is_refused_when_the_project_declared_its_lists(self):
+        for e in (self.event(subagent_type='worker', name='w-1', prompt='x'), self.event(prompt='x')):
+            with self.assertRaisesRegex(rg.Refused, 'not on the non_builders list', msg=str(e)):
                 self.hook(e, self.LISTS)
 
-    def test_a_listed_non_builder_passes_silently_and_a_builder_listing_wins(self):
-        self.assertEqual(self.hook(self.event(subagent_type='coding-devils-advocate', prompt='x'), self.LISTS), (None, ''))
-        self.assertEqual(self.hook(self.event('SendMessage', to='lead', message='x'), self.LISTS), (None, ''))
-        both = {'builders': ['impl-worker'], 'non_builders': ['impl-worker']}
+    def test_a_reviewer_can_be_started_and_asked_to_challenge_a_plan_that_has_no_go_yet(self):
+        self.assertEqual(self.start_reviewer(), (None, ''))                                          # start, no plan line, no GO
+        out = self.hook(self.event('SendMessage', to='rev-1', message='Please challenge plan.md'), self.LISTS)
+        self.assertEqual(out, (None, ''))                                                            # message to the resolved reviewer
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                                         # same name, other session: unresolved
+            self.hook(self.event('SendMessage', session='s2', to='rev-1', message='x'), self.LISTS)
+
+    def test_a_name_never_exempts_an_agent(self):
+        # an unlisted type with a reviewer-like name, and a builder type with a reviewer-like name: neither passes
+        for e in (self.event(subagent_type='worker', name='reviewer-ro', prompt='x'), self.event(subagent_type='worker', name='lead-type', prompt='x')):
+            with self.assertRaisesRegex(rg.Refused, 'not on the non_builders list'):
+                self.hook(e, self.LISTS)
         with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
-            self.hook(self.event(subagent_type='impl-worker', prompt='x'), both)
+            self.hook(self.event(subagent_type='impl-worker', name='reviewer-ro', prompt='x'), self.LISTS)
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                                         # builder name on an exempt type
+            self.hook(self.event(subagent_type='reviewer-ro', name='implementer-3', prompt='x'), self.LISTS)
+
+    def test_a_type_shared_by_builders_and_reviewers_is_not_exempt_when_it_is_listed_as_a_builder(self):
+        shared = {'builders': ['shared'], 'non_builders': ['shared']}
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event(subagent_type='shared', name='r', prompt='x'), shared)
+
+    def test_a_message_by_id_or_to_an_unstarted_name_needs_the_plan_check(self):
+        for to in ('a1b2c3d4', 'lead', 'rev-1'):
+            with self.assertRaisesRegex(rg.Refused, 'no "Plan', msg=to):
+                self.hook(self.event('SendMessage', to=to, message='Challenge the plan.'), self.LISTS)
+
+    def test_a_name_reused_with_another_type_counts_as_a_builder(self):
+        self.start_reviewer('r-9')
+        self.plan_record(); self.commit('record')
+        self.hook(self.event(subagent_type='impl-worker', name='r-9', prompt='Plan: plan.md'), self.LISTS)
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(self.event('SendMessage', to='r-9', message='Continue.'), self.LISTS)
+
+    def test_a_missing_malformed_or_unwritable_record_never_exempts(self):
+        e = self.event('SendMessage', to='rev-1', message='Challenge.')
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                    # no record file
+            self.hook(e, self.LISTS)
+        for n, bad in enumerate(('not json\n', '[1]\n', '{"session": "s1", "name": "rev-1"}\n')):
+            Path(self.state).write_text(json.dumps({'session': 's1', 'name': 'rev-1', 'type': 'reviewer-ro'}) + '\n' + bad)
+            with self.assertRaisesRegex(rg.Refused, 'no "Plan', msg=bad):
+                self.hook(e, self.LISTS)
+        Path(self.state).unlink(); Path(self.state).mkdir()                     # unreadable: a directory
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):
+            self.hook(e, self.LISTS)
+        Path(self.state).rmdir()
+        with self.assertRaisesRegex(rg.Refused, 'no "Plan'):                    # no state file configured at all
+            self.start_reviewer(); self.hook(e, self.LISTS, state=False)
+
+    def test_two_hooks_writing_at_once_keep_every_record(self):
+        import threading
+        ts = [threading.Thread(target=rg.record_start, args=(self.state, 's1', f'r{i}', 'reviewer-ro')) for i in range(40)]
+        [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(len(rg.read_starts(self.state)), 40)
 
     def test_without_declared_lists_an_unknown_agent_is_warned_about_by_name(self):
         out, err = self.hook(self.event(subagent_type='worker', name='w-1', prompt='x'))
@@ -242,21 +297,27 @@ class UnknownAgents(Repo):
 
     def test_a_missing_or_unreadable_settings_file_is_refused_never_all_clear(self):
         e = self.event(subagent_type='worker', prompt='x')
-        for target in (str(self.root / 'nope.json'), str(self.root),
-                       self.settings_file('{not json'), self.settings_file({'builders': ['a']}),
-                       self.settings_file({'builders': 'a', 'non_builders': []}), self.settings_file({'builders': [''], 'non_builders': []}),
-                       self.settings_file([])):
+        cases = [str(self.root / 'nope.json'), str(self.root)] + [self.settings_file(data, n) for n, data in enumerate(
+            ('{not json', {'builders': ['a']}, {'builders': 'a', 'non_builders': []}, {'builders': [''], 'non_builders': []}, []))]
+        for target in cases:
             code, err = self.cli(e, '--settings', target)
             self.assertEqual(code, 2, target); self.assertIn('cannot be told from a builder', err)
         with self.assertRaisesRegex(rg.Refused, 'cannot be told'):
             self.hook(e, error='settings unreadable')
-        # a builder is still checked when the file is bad
         code, err = self.cli(self.event(subagent_type='implementer', prompt='x'), '--settings', str(self.root / 'nope.json'))
         self.assertEqual((code, 'Plan' in err), (2, True))
 
-    def test_the_cli_uses_a_good_settings_file(self):
+    def test_each_malformed_settings_case_is_written_and_checked_in_turn(self):
+        for n, data in enumerate(('{not json', {'builders': ['a']}, {'builders': 'a', 'non_builders': []},
+                                  {'builders': [''], 'non_builders': []}, [])):
+            with self.assertRaises(rg.Refused, msg=str(data)):
+                rg.load_settings(self.settings_file(data, n))
+            self.assertEqual(self.cli(self.event(subagent_type='worker', prompt='x'), '--settings', self.settings_file(data, n))[0], 2)
+
+    def test_the_cli_uses_a_good_settings_file_and_records_the_start(self):
         f = self.settings_file(self.LISTS)
-        self.assertEqual(self.cli(self.event(subagent_type='lead', prompt='x'), '--settings', f), (0, ''))
+        self.assertEqual(self.cli(self.event(subagent_type='lead-type', name='boss', prompt='x'), '--settings', f, '--state', self.state), (0, ''))
+        self.assertEqual(self.cli(self.event('SendMessage', to='boss', message='x'), '--settings', f, '--state', self.state), (0, ''))
         self.assertEqual(self.cli(self.event(subagent_type='impl-worker', prompt='x'), '--settings', f)[0], 2)
         self.assertEqual(self.cli(self.event(subagent_type='other', prompt='x'), '--settings', f)[0], 2)
 

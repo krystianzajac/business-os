@@ -105,7 +105,7 @@ class Reviews(Words):
         rule, = re.findall(r"(?m)^17\. \*\*Two review rounds, then an exit:\*\* .+$", text)
         self.has(rule, "at most two rounds", "OPEN, CLOSED_WITH_EVIDENCE, MITIGATED or DISPROVEN", "a T1 finding or a critical finding needs the owner",
                  "the changed tree is still rechecked", "a critical DA finding still blocks its release")
-        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 24)))
+        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 27)))
 
     def test_every_reviewer_is_pointed_at_the_rules(self):
         for name in ("independent-verifier", "combined-reviewer", "devils-advocate"):

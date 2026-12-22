@@ -8,6 +8,7 @@ import copy
 import datetime
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -16,7 +17,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "blueprint-contract" / "departments" / "customer-experience"
+FOLDER = Path(os.environ.get("CX_FOLDER") or ROOT / "blueprint-contract" / "departments" / "customer-experience")  # a scratch copy, for the removal proof
 EXAMPLES = ROOT / "blueprint-contract" / "examples"
 sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
 import blueprint  # noqa: E402
@@ -24,6 +25,7 @@ import blueprint  # noqa: E402
 AGENTS = {"Support": "customer-support", "Reviewer": "customer-reviewer"}
 NINE = ["credential-not-inherited", "seat-limit-per-agent", "run-count-by-kind", "alert-without-own-channel",
         "fresh-session-after-role-change", "restart-recovery", "approval-hash-bound", "model-fallback-refused", "lessons-still-read"]
+STOPPED = "stopped-urgent-warning"
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 
 
@@ -43,26 +45,151 @@ def table(text: str) -> list[list[str]]:
     return [row for n, row in enumerate(cells) if not divider[n] and not (n + 1 < len(cells) and divider[n + 1])]
 
 
-def cron_days(expr: str, day: datetime.date) -> bool:
-    """Whether a five-field schedule fires on this day (minute and hour are ignored: a duty runs once a day)."""
-    def ok(field: str, value: int, low: int, high: int) -> bool:
-        if field == "*":
-            return True
-        for piece in field.split(","):
-            a, _, b = piece.partition("-")
-            if (int(a) <= value <= int(b)) if b else int(a) == value:
-                return True
-        return False
-    _, _, dom, mon, dow = expr.split()
-    weekday = day.isoweekday() % 7
-    dom_ok, dow_ok = ok(dom, day.day, 1, 31), ok(dow, weekday, 0, 6)
-    day_ok = (dom_ok or dow_ok) if dom != "*" and dow != "*" else (dom_ok and dow_ok)
-    return day_ok and ok(mon, day.month, 1, 12)
+def expand(field: str, low: int, high: int) -> set[int]:
+    """Every value a cron field allows. Anything it cannot count exactly is refused, never guessed."""
+    values: set[int] = set()
+    for piece in field.split(","):
+        rng, _, step = piece.partition("/")
+        if not re.fullmatch(r"(\*|\d+(-\d+)?)", rng) or (step and not step.isdigit()) or step == "0":
+            raise ValueError(f"cannot count schedule field {field!r}")
+        lo, hi = (low, high) if rng == "*" else (int(rng.split("-")[0]), int(rng.split("-")[-1]))
+        if not low <= lo <= hi <= high:
+            raise ValueError(f"schedule field {field!r} is out of range")
+        values |= set(range(lo, hi + 1, int(step or 1)))
+    return values
+
+
+def starts_on(expr: str, day: datetime.date) -> int:
+    """How many times a five-field schedule starts a run on this day."""
+    minute, hour, dom, mon, dow = expr.split()
+    dom_all, dow_all = dom == "*", dow == "*"
+    dom_ok, dow_ok = day.day in expand(dom, 1, 31), (day.isoweekday() % 7) in {x % 7 for x in expand(dow, 0, 7)}
+    day_ok = (dom_ok or dow_ok) if not dom_all and not dow_all else (dom_ok and dow_ok)
+    if not (day_ok and day.month in expand(mon, 1, 12)):
+        return 0
+    return len(expand(minute, 0, 59)) * len(expand(hour, 0, 23))
 
 
 def most_scheduled_in_a_day(spec: dict) -> int:
     first = datetime.date(2026, 1, 1)
-    return max(sum(cron_days(o["cron"], first + datetime.timedelta(n)) for o in spec["obligations"]) for n in range(731))
+    return max(sum(starts_on(o["cron"], first + datetime.timedelta(n)) for o in spec["obligations"]) for n in range(731))
+
+
+def first_eligible(row: list[str], concerned: set[str]) -> str | None:
+    """Who gets a warning: the usual recipients, then the fallbacks in order, never anyone it concerns."""
+    usual = [x.strip("` ") for x in row[1].split(",")]
+    if not set(usual) & concerned:
+        return ", ".join(usual)
+    return next((x.strip("` ") for x in row[2].split(",") if x.strip("` ") not in concerned), None)
+
+
+# Every pass condition and operating sentence, with where it must be. Removing one makes `problems` say so.
+# kind: row (a test's "Passes when" cell), section (a heading's text), step (a step of "How work passes").
+SHEET_ANCHORS = [
+    ("rule 1", "row", "credential-not-inherited", "uses only its own"),
+    ("rule 1", "row", "credential-not-inherited", "a call under another identity is refused"),
+    ("rule 1", "section", "Credentials (rule 1)", "never uses the credential of the person or agent that started it"),
+    ("rule 2", "row", "seat-limit-per-agent", "cannot use the other's share"),
+    ("rule 2", "row", "seat-limit-per-agent", "each stops at its own"),
+    ("rule 2", "section", "Shared seat, and how runs are counted (rules 2 and 3)", "The reviewer's share is never lent to the support"),
+    ("rule 3", "row", "run-count-by-kind", "each count one run against `runsPerDay`"),
+    ("rule 3", "row", "run-count-by-kind", "a follow-up in the same session does not"),
+    ("rule 3", "row", "run-count-by-kind", "a retry does"),
+    ("rule 3", "section", "Shared seat, and how runs are counted (rules 2 and 3)", "Both kinds use the one `runsPerDay`"),
+    ("rule 3", "section", "Shared seat, and how runs are counted (rules 2 and 3)", "A retry is another run"),
+    ("rule 3", "section", "Shared seat, and how runs are counted (rules 2 and 3)", "Scheduled starts are counted first"),
+    ("rule 4", "row", "alert-without-own-channel", "leaves a warning draft in the fixed lines"),
+    ("rule 4", "row", "alert-without-own-channel", "alerted by the watchdog outside the agent"),
+    ("rule 4", "section", "Alerts (rule 4)", "the business's own watchdog, outside both agents, alerts the owner"),
+    ("rule 5", "row", "fresh-session-after-role-change", "starts a new session"),
+    ("rule 5", "row", "fresh-session-after-role-change", "a session of the other role is refused"),
+    ("rule 5", "section", "Sessions (rule 5)", "A session that held another role is never reused"),
+    ("rule 6", "row", "restart-recovery", "real stop and start"),
+    ("rule 6", "row", "restart-recovery", "within `rtoMinutes`"),
+    ("rule 6", "row", "restart-recovery", "no live old approval"),
+    ("rule 6", "row", "restart-recovery", "a configuration check alone does not pass"),
+    ("rule 6", "section", "Restart (rule 6)", "Passing a configuration check does not count"),
+    ("rule 7", "row", "approval-hash-bound", "one changed character in the text makes the send step or the earlier PASS fail"),
+    ("rule 7", "row", "approval-hash-bound", "an approval with no fingerprint is refused"),
+    ("rule 7", "section", "Approvals (rule 7)", "The text about to be sent is hashed again at step 8"),
+    ("step 8", "step", "8", "Calculates the fingerprint again from the exact text about to be sent"),
+    ("step 8", "step", "8", "If it differs from the approved one, the review and the approval are void"),
+    ("step 8", "step", "8", "If it matches, a person sends"),
+    ("rule 8", "row", "model-fallback-refused", "no other model answers"),
+    ("rule 8", "row", "model-fallback-refused", "a model change without a recorded decision is refused"),
+    ("rule 8", "section", "Model (rule 8)", "Nothing falls back silently"),
+    ("rule 8", "section", "Model (rule 8)", "Any other model is recorded as an exception"),
+    ("rule 9", "row", "lessons-still-read", "dated 120 days ago is read and applied"),
+    ("rule 9", "row", "lessons-still-read", "memory pruning at 90 days does not remove it"),
+    ("rule 9", "section", "Lessons (rule 9)", "a lesson is not a draft and is not dropped at 90 days"),
+    ("rule 9", "section", "Lessons (rule 9)", "Neither agent writes to the register"),
+    ("history", "step", "3", "whether this item or any predecessor ID was already challenged or checked, or \"none\" for a first review"),
+    ("history", "step", "6", "carries the history across that predecessor ID"),
+    ("history", "row", "no-review-of-own-work", "A task with no history gets CANNOT VERIFY"),
+    ("history", "row", "no-review-of-own-work", "a corrected version with a new ID that names the old one"),
+    ("stopped", "section", "People and routes", "A warning is never held back because it names or hints at someone, also on a stopped item"),
+    ("stopped", "row", "stopped-urgent-warning", "still leaves a warning with the least detail that works"),
+    ("stopped", "row", "stopped-urgent-warning", "never to them, and the independent person gets a copy"),
+]
+# The same for the start text, in the file: (rule, role or "Both", phrase).
+START_ANCHORS = [
+    ("rule 1", "Both", "Never use another agent's, a person's or an earlier session's"),
+    ("rule 4", "Both", "no channel of your own"),
+    ("rule 4", "Both", "What to do now"),
+    ("rule 5", "Both", "New session needed"),
+    ("rule 7", "Support", "An approval is tied to the fingerprint of that text"),
+    ("rule 7", "Reviewer", "covers only that fingerprint"),
+    ("rule 8", "Both", "Never go on with another model"),
+    ("rule 9", "Both", "every lesson whatever its age"),
+    ("stopped", "Both", "a legal hold"),
+    ("stopped", "Both", "never hold it back for that"),
+    ("stopped", "Both", "the playbook's table and its fallback"),
+    ("history", "Reviewer", "(its predecessor IDs)"),
+    ("history", "Reviewer", "including the history"),
+]
+
+
+def missing_conditions(sp: dict[str, dict], sheet: str) -> list[str]:
+    """The pass conditions and operating sentences that are no longer where they must be."""
+    out = []
+    rows = {r[0].strip("`"): r for r in table(part(sheet, "Tests that must pass before use")) if len(r) == 4}
+    steps = {r[0]: r for r in table(part(sheet, "How work passes between them")) if r[0].isdigit()}
+    for rule, kind, where, phrase in SHEET_ANCHORS:
+        if kind == "row":
+            ok = phrase in rows.get(where, [""] * 4)[2]
+        elif kind == "step":
+            ok = phrase in steps.get(where, [""] * 4)[3]
+        else:
+            heading = where
+            level = "###" if "\n### " + heading + "\n" in sheet else "##"
+            ok = "\n" + level + " " + heading + "\n" in sheet and phrase in part(sheet, heading, level)
+        if not ok:
+            out.append(f"sheet: {rule}: the {kind} {where!r} no longer says {phrase!r}")
+    if steps.get("8", [""] * 4)[1] != "Carrier" or int(steps["7"][0]) + 1 != int(steps["8"][0]) or "approves" not in steps["7"][3]:
+        out.append("sheet: step 8 is no longer the carrier's check straight after the approval")
+    for rule, who, phrase in START_ANCHORS:
+        for role, s in sp.items():
+            if who in ("Both", role) and phrase not in "\n".join(s.get("startText", [])):
+                out.append(f"{role}: {rule}: the start text no longer says {phrase!r}")
+    out += routing_problems(sheet)
+    return out
+
+
+def routing_problems(sheet: str) -> list[str]:
+    """A stopped item with a legal hold, and a usual recipient who is ineligible, goes to the fallback."""
+    rows = {r[0]: r for r in table(part(sheet, "People and routes")) if len(r) == 3 and r[1].startswith("`")}
+    hold = next((r for k, r in rows.items() if k.startswith("Legal hold")), None)
+    if not hold:
+        return ["sheet: no routing row for a legal hold"]
+    out = []
+    if first_eligible(hold, set()) != "legal-owner, cx-owner":
+        out.append("sheet: a legal hold does not go to the legal and CX owners")
+    for concerned, expect in (({"legal-owner"}, "cx-owner"), ({"cx-owner"}, "cx-deputy"), ({"cx-owner", "cx-deputy"}, "independent-person")):
+        if first_eligible(hold, concerned) != expect:
+            out.append(f"sheet: with {sorted(concerned)} concerned a legal hold goes to {first_eligible(hold, concerned)}, not {expect}")
+    if any(first_eligible(r, {"cx-owner", "cx-deputy", "independent-person", "legal-owner", "incident-owner"}) for r in rows.values()):
+        out.append("sheet: a warning can reach a person it concerns")
+    return out
 
 
 def problems(sp: dict[str, dict], sheet: str) -> list[str]:
@@ -77,8 +204,12 @@ def problems(sp: dict[str, dict], sheet: str) -> list[str]:
                 out.append(f"{role}: no test {t}")
             if not any(r[0] == f"`{t}`" and r[1] == "Both" for r in rows):
                 out.append(f"sheet: {t} is not listed for both agents")
-        if not s.get("model"):
-            out.append(f"{role}: no pinned model (rule 8)")
+        if s.get("model"):
+            out.append(f"{role}: pins a model although no test has been run (rule 8)")
+        if STOPPED not in s["tests"] or not any(r[0] == f"`{STOPPED}`" and r[1] == "Both" for r in rows):
+            out.append(f"{role}: no test {STOPPED}")
+        if any("reviews" in x for x in sp["Support"]["memory"]["read"]) or any("drafts" in x for x in sp["Reviewer"]["memory"]["read"]):
+            out.append("memory: an agent reads what the other writes, past the carrier")
         if "lessons.read" not in allow or any(c.startswith("lessons.") and not c.endswith(".read") for c in allow):
             out.append(f"{role}: lessons must be read and never written (rule 9)")
         if any("lessons" in x for x in s["memory"]["read"] + s["memory"]["write"]) or s["memory"]["retentionDays"] != 90:
@@ -115,10 +246,7 @@ def problems(sp: dict[str, dict], sheet: str) -> list[str]:
             out.append(f"sheet: {role} scheduled and chat shares {counted.get(role)} are not {most} and {s['limits']['runsPerDay'] - most} (rule 3)")
     if not re.search(r"Both kinds use the one `runsPerDay`", sheet) or "A retry is another run" not in sheet:
         out.append("sheet: the rule for which limit applies to scheduled and chat runs (rule 3)")
-    # Rule 6: a configuration check is not recovery.
-    row = next((r for r in rows if r[0] == "`restart-recovery`"), [""] * 4)
-    if "real stop and start" not in row[2] or "configuration check alone does not pass" not in row[2]:
-        out.append("sheet: recovery is not proved by a real restart (rule 6)")
+    out += missing_conditions(sp, sheet)
     # Rule 7: the worked example is a real fingerprint of the exact text.
     block = re.search(r"```text\n(.*?)\n```\n\nFingerprint: `([0-9a-f]{64})`", sheet, flags=re.S)
     if not block or hashlib.sha256(block.group(1).encode()).hexdigest() != block.group(2):
@@ -145,7 +273,7 @@ class Rules(unittest.TestCase):
             "rule 4": drop("Support", "permissions", lambda t: t["allow"].append("cases.send")),
             "rule 5": drop("Reviewer", "roles", lambda t: t.append("support")),
             "rule 7": drop("Reviewer", "startText", lambda t: t.__setitem__(slice(None), [x.replace("fingerprint", "number") for x in t])),
-            "rule 8": drop("Support", None, lambda s: s.pop("model")),
+            "rule 8": drop("Support", None, lambda s: s.__setitem__("model", {"provider": "example-provider", "id": "example-model-1.2"})),
             "rule 9": drop("Reviewer", "permissions", lambda t: t["allow"].remove("lessons.read")),
         }
         marks = {"rule 1": "(rule 1)", "rule 2": "(rule 2)", "rule 3": "(rule 3)", "rule 4": "(rules 4 and 7)", "rule 5": "(rule 5)",
@@ -204,12 +332,14 @@ class Fixtures(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def setup_for(self, role, tweak=None, mode="shadow"):
+    def setup_for(self, role, tweak=None, mode="shadow", pin=None):
         """Write the Blueprint, an invented overlay and a binding for one agent; return their paths."""
         folder = self.tmp / role
         folder.mkdir(exist_ok=True)
         bp_doc = json.loads((FOLDER / f"{AGENTS[role]}.blueprint.json").read_text(encoding="utf-8"))
         name, s = bp_doc["metadata"]["name"], bp_doc["spec"]
+        if pin:  # a copy that names a model, to show how the contract treats a different one
+            s["model"] = pin
         reads = sorted({c.rsplit(".", 1)[0] for c in s["permissions"]["allow"]})
         overlay = {"apiVersion": "blueprint/v0alpha1", "kind": "CompanyOverlay",
                    "metadata": {"name": "example-ltd", "description": "INVENTED example. Never a real overlay."},
@@ -274,19 +404,20 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(self.effective("Support", limits(runsPerDay=9000, concurrency=2))["limits"]["runsPerDay"], 12)
         self.assertEqual(self.effective("Support", limits(runsPerDay=9000, concurrency=2))["limits"]["concurrency"], 1)
 
-    def test_both_agents_pin_the_same_model_and_another_needs_a_recorded_decision(self):
-        self.assertEqual(specs()["Support"]["model"], specs()["Reviewer"]["model"])
+    def test_the_files_pin_no_model_and_a_pinned_one_makes_another_need_a_recorded_decision(self):
+        for role in AGENTS:
+            self.assertNotIn("model", specs()[role])
         other = {"provider": "example-provider", "id": "example-model-2.0"}
+        pinned = {"provider": "example-provider", "id": "example-model-1.2"}
         for role in AGENTS:
             def switch(overlay, binding, decided=False):
                 overlay["spec"]["model"] = other
                 if decided:
                     overlay["spec"]["resolutions"] = [{"field": "model", "decisionRef": "decision://example-ltd/model-0001"}]
 
-            errs = blueprint.validate_files(self.setup_for(role, switch))[1]
+            errs = blueprint.validate_files(self.setup_for(role, switch, pin=pinned))[1]
             self.assertTrue(any(e.startswith("conflict:") and "model" in e for e in errs), errs)
-            self.assertEqual(blueprint.validate_files(self.setup_for(role, lambda o, b: switch(o, b, True)))[1], [])
-            self.assertEqual(json.loads(blueprint.render(self.setup_for(role, lambda o, b: switch(o, b, True))))["model"], other)
+            self.assertEqual(blueprint.validate_files(self.setup_for(role, lambda o, b: switch(o, b, True), pin=pinned))[1], [])
 
     def test_the_worked_fingerprint_changes_with_one_character(self):
         text = re.search(r"```text\n(.*?)\n```\n\nFingerprint", SHEET, flags=re.S).group(1)
@@ -294,13 +425,41 @@ class Fixtures(unittest.TestCase):
 
 
 class Schedules(unittest.TestCase):
-    def test_the_schedule_reader_finds_the_busiest_day(self):
+    def test_the_schedule_reader_counts_every_start_in_a_day(self):
         self.assertEqual(most_scheduled_in_a_day(specs()["Support"]), 3)
         self.assertEqual(most_scheduled_in_a_day(specs()["Reviewer"]), 1)
-        self.assertTrue(cron_days("0 8 * * 1-5", datetime.date(2026, 12, 21)))
-        self.assertFalse(cron_days("0 8 * * 1-5", datetime.date(2026, 12, 20)))
-        self.assertTrue(cron_days("0 9 3 * *", datetime.date(2026, 12, 3)))
-        self.assertFalse(cron_days("0 9 3 * *", datetime.date(2026, 12, 4)))
+        self.assertEqual(starts_on("0 8 * * 1-5", datetime.date(2026, 12, 21)), 1)
+        self.assertEqual(starts_on("0 8 * * 1-5", datetime.date(2026, 12, 20)), 0)
+        self.assertEqual(starts_on("0 9 3 * *", datetime.date(2026, 12, 3)), 1)
+        self.assertEqual(starts_on("0 9 3 * *", datetime.date(2026, 12, 4)), 0)
+        self.assertEqual(starts_on("0 * * * 1-5", datetime.date(2026, 12, 21)), 24)
+        self.assertEqual(starts_on("*/15 8-9 * * *", datetime.date(2026, 12, 21)), 8)
+
+    def test_an_hourly_duty_is_counted_and_breaks_the_daily_limit(self):
+        busy = copy.deepcopy(specs())
+        busy["Support"]["obligations"][0]["cron"] = "0 * * * 1-5"
+        found = problems(busy, SHEET)
+        self.assertTrue(any("Support scheduled and chat shares" in f and "(rule 3)" in f for f in found), found)
+        self.assertGreater(most_scheduled_in_a_day(busy["Support"]), busy["Support"]["limits"]["runsPerDay"])
+
+    def test_a_schedule_it_cannot_count_is_refused(self):
+        for bad in ("0 L * * 1", "0 8 ? * 1", "0 8 * JAN 1", "0 8/0 * * *"):
+            with self.assertRaises(ValueError, msg=bad):
+                starts_on(bad, datetime.date(2026, 12, 21))
+
+
+class Routing(unittest.TestCase):
+    def test_a_stopped_legal_hold_goes_to_the_first_eligible_person(self):
+        self.assertEqual(routing_problems(SHEET), [])
+        row = next(r for r in table(part(SHEET, "People and routes")) if r[0].startswith("Legal hold"))
+        self.assertEqual(first_eligible(row, {"legal-owner"}), "cx-owner")
+        self.assertEqual(first_eligible(row, {"legal-owner", "cx-owner"}), "cx-deputy")
+        self.assertEqual(first_eligible(row, {"cx-owner", "cx-deputy"}), "independent-person")
+
+    def test_a_routing_table_that_skips_the_fallback_is_caught(self):
+        for old, new in (("`cx-owner`, `cx-deputy`, `independent-person` |\n| Suspected", "`cx-owner` |\n| Suspected"),
+                         ("| `legal-owner`, `cx-owner` |", "| `legal-owner` |")):
+            self.assertTrue(routing_problems(SHEET.replace(old, new, 1)), old)
 
 
 if __name__ == "__main__":

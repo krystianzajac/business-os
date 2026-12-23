@@ -1397,8 +1397,8 @@ class ReviewedText(unittest.TestCase):
 
     REVIEWED = {
         "README.md": "feb3472721f8c9cd677d6554af64e6efe6e1f26ea8bf3007afccfd7919f8c949",
-        "operations-coordinator.blueprint.json": "c155b48f9a3f315ad0339ddece95f1822182564b605726c6bc5aa51aee9dad60",
-        "operations-reviewer.blueprint.json": "58eb21c711bb8cb25cd3ff9dbb2bcc981d3e6b07b2cd9c931e8970a09f8363f4",
+        "operations-coordinator.blueprint.json": "df242a84d46afb3d189862e39e45fe73657d9a1b1ce6776d0e34b4cd59295470",
+        "operations-reviewer.blueprint.json": "391a2fbb7edff93dd74de1ef11d561e0bfd4cc31294b19f9cf2c26f8ec15644f",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

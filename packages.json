@@ -46,7 +46,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "05210d1716ae6a350e643a56ef1345c1449a3688f7710b9445c91d3c3a7dc385"
+      "manifest_sha256": "eee628860e6c81af02e91170d591d501c6bff199e2c3c0445576452b3fbae722"
     },
     {
       "id": "gtm",

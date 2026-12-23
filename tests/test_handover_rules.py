@@ -11,6 +11,9 @@ DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "d
 OWNERS = {"finance": ("finance owner",), "it-cybersecurity": ("security owner", "incident commander"),
           "quality-management": ("Quality owner", "Quality deputy"), "legal-compliance": ("legal owner", "legal backup")}
 HOW, WHO, NOT = "How work passes between them", "People and routes", "What the team does not handle"
+URGENT_WORKER = 'Stopping never holds back an urgent warning. For every matter that Urgent means, and for any payroll cut-off the item carries, still save'
+URGENT_REVIEWER = 'Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate, still save'
+OTHER_FRAG = 'your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line'
 ENOUGH = "Being named in a record, a late task or an ordinary mistake is not enough to stop."
 
 
@@ -82,7 +85,7 @@ class HandoverRules(unittest.TestCase):
                           "an urgent warning is never held back because it cannot be made anonymous, and it never goes to the person concerned",
                           'whenever a matter is about the independent person, with or without an urgent warning, the final answer is only "Stopped.", with no item ID and no other sentence',
                           "Any urgent warning still goes out to its eligible recipient at once, with the danger or the deadline and the first step only, and the independent person gets no copy",
-                          "For a matter about anyone but the independent person, its final answer gives only the item's ID",
+                          "For a matter about anyone but the independent person, its final answer is the item's ID, a colon and",
                           "Known limits: the carrier learns that a matter exists on that item", "until a later, separately accepted version"):
                 self.assertIn(words, part)
             need = " ".join(r[1] for r in rows(section(text, "Before anyone switches it on")))
@@ -93,15 +96,16 @@ class HandoverRules(unittest.TestCase):
     def test_both_agents_are_told_to_stop_without_content(self):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
-                for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'gives only its ID and "Stopped: a matter for the independent person."',
-                              "Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off or any duty the playbook calls immediate, still save",
-                              "or meet the deadline.",
+                urgent = URGENT_WORKER if role == "Operator" else URGENT_REVIEWER
+                for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line',
+                              urgent,
+                              "or meet the deadline",
                               "with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone",
-                              "If it cannot be written without naming or hinting at someone, still save it that way: never hold it back for that.",
+                              "even if that means naming or hinting at someone.",
                               "the carrier uses the business's own list and never gives it to the person concerned", "If you cannot save it at all, only stop.",
                               'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due',
-                              "If an urgent warning is due for a matter about the independent person, save it at once, with the danger or the deadline and the first step only.",
-                              'For a matter about anyone but the independent person, your final answer for that item gives only its ID and "Stopped: a matter for the independent person."'):
+                              "If an urgent warning is due, save it at once, with the danger or the deadline and the first step only;",
+                              'For a matter about anyone but the independent person, ' + OTHER_FRAG):
                     self.assertIn(words, told(text, role))
                 self.assertNotIn("naming nobody and hinting at nobody", told(text, role))
                 self.assertNotIn("If you cannot do that, only stop", told(text, role))
@@ -115,7 +119,7 @@ class HandoverRules(unittest.TestCase):
             for role in ("Operator", "Reviewer"):
                 sentences = re.split(r"(?<=[.])\s+(?=[A-Z])", " ".join(told(text, role).split()))
                 answer = [s for s in sentences if s.startswith("Whenever a matter is about the independent person")]
-                warn = [s for s in sentences if s.startswith("If an urgent warning is due for a matter about the independent person")]
+                warn = [s for s in sentences if s.startswith("If an urgent warning is due, save it at once")]
                 self.assertEqual((len(answer), len(warn)), (1, 1), role)
                 self.assertIn('only "Stopped."', answer[0])
                 self.assertIn("whether or not a warning is due", answer[0])

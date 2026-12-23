@@ -143,11 +143,15 @@ An agent can only save a draft, and a draft wakes nobody. Two things must never 
 - **A warning** has its source, what it says, what is not known and what to do now. It is never held, also when its item was stopped. The carrier reads it first and passes on only the safety facts. If it names somebody or hints at a matter about the business's own people, the carrier passes on only the danger or the deadline, the first step and the least identifying detail that the recipient needs to protect someone or meet the deadline, and never to a person it concerns or may concern. If its usual contact does not confirm it, it goes, on every retry, to the next eligible recipient in the department's own table, and it stays open until somebody confirms. If the table runs out, it goes on to the escalation that the department's own playbook names or, where the playbook names none, to a last recipient outside the table that the business named before the first run in its private routing record; the carrier then starts again from the first eligible recipient and keeps going until somebody confirms, and the warning is never closed or dropped. No person or role is invented for this, and it never goes to the person concerned.
 - **The business keeps a record** of what was passed on, to whom, when, and who confirmed it.
 
+### Carrier steps for a consequential item
+
+The challenge comes first and the check second, by two different actors, whom the business names. The fingerprint is the SHA-256 of the saved file's bytes. The item ID names the matter; the draft ID names one version of it. A material point raised in a challenge is answered or accepted by the owner, in writing, before approval. Each source name on a sheet says which record it is, and the business names where it keeps it; a source it has not set up stops an act and is listed before the first run.
+
 ### Not for cases about the business's own people
 
 A matter may be about what somebody in the business did, failed to do or hid, or could gain from. The agents do not handle it, and the business does, under its own policy. Being named in a record, a late task or an ordinary mistake is not enough to stop.
 
-- **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. For a matter about anyone but the independent person, its final answer for that item gives only the item's ID and "Stopped: a matter for the independent person."
+- **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. For a matter about anyone but the independent person, its final answer for that item is exactly the item's ID, a colon and "Stopped: a matter for the independent person.", on its own line, and an item that waits because of it is answered "ITEM-ID: Waits."
 - **Only the reviewer saves what it has,** in a protected place that only the independent person opens, every working day. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
 - **The carrier passes on that ID and sentence** to the independent person and nothing else, and holds the item until the business says how it goes on.
 - **An urgent duty:** stopping never holds back an urgent warning. For danger to a person, or any other duty the playbook calls urgent, the agent still saves a short warning, with the danger or the deadline, the first step and the least detail that works. It is never held back because it names or hints at someone.
@@ -228,6 +232,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 - The Executive and Project management team sheets point here for how runs are counted and for the session and restart rules, instead of repeating them. It changes no document and no rendered byte.
 - Adds the security floor: required tests, run limits and protected findings.
+- Adds the carrier steps for a consequential item, and says that a stopped item's answer is its ID, a colon and the sentence.
 - **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit, reads protected findings or a whole team's memory, or writes protected findings anywhere but `<team>.protected-reviews` is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
 - A release manifest records the floor it was checked against, under `validatedWith`.
 - `concurrency` is per agent (role): at most 2 in a single-role file, and 2 x the number of roles in a team file. `runMinutes` is set from field measurements. The floor adds no daily cap; the schema's 10,000 `runsPerDay` ceiling still applies.

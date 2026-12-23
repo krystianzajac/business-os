@@ -25,42 +25,49 @@ DUTIES = {
     "a payroll cut-off": "P",
 }
 # For each playbook and duty: the role that must receive the warning (ROLE), the words of the same row that name the duty (DUTY),
-# and the words that name who it goes to instead when that recipient is, or may be, the person concerned (FALLBACK).
-# The role and the duty must be in the same row of the table: the duty alone, with its recipient removed, fails. The fallback
-# words are looked for in a fallback row (one whose second cell is the fallback cell). Each entry is written out on purpose.
-EXEC_FB = "the warning goes instead to the human executive owner, or to the deputy if the owner is concerned, or to the independent person if both are"
-LEGAL_FB = "for a legal hold or a statutory or legal deadline, the legal owner"
-FIN_OTHER = "For every other urgent duty (a payroll cut-off, a statutory deadline, a security or cyber exposure, a legal hold, danger to a person)"
-OPS_BO = "the business owner or their business deputy where the Ops owner, the Finance owner, the IT and security owner or the Legal owner may be the person concerned"
-OPS_OWN = "The accountable Ops owner or their deputy for any urgent duty above"
-PM_FB = "the Executive owner when the safety and incident owner, the Quality owner, the IT owner, the Finance owner or the Legal owner is the person concerned"
-QM_FB = "Independent escalation, or an external qualified delegate"
-QM_EXEC = "the Executive for the incident commander and IT steward duties"
-QM_FIN = "the accountable Quality human for the Finance owner duties"
-CX_FB = "Accountable CX owner for every urgent duty above"
-IT_FB = "the business owner or business deputy, for the security owner"
-PEO_FB = "for every urgent duty above (the same deputy where the people owner is implicated or conflicted)"
-NEITHER = "neither of them if they are, or may be, the person concerned"
-ROUTES = {  # dept: {duty key: (ROLE, DUTY, [FALLBACK, ...])}
+# and the fallback: pairs of (words that say when it applies, the people it goes to). The role and the duty must be in the same
+# row of the table: the duty alone, with its recipient removed, fails. Each fallback pair is looked for in a fallback row (one whose
+# second cell is the fallback cell), and its people are checked as well as its words: "nobody" in place of them fails.
+# Each entry is written out on purpose.
+EXEC_FB = ("If the usual recipient is, or may be, the person concerned, the warning goes instead to", "the human executive owner, or to the deputy if the owner is concerned, or to the independent person if both are")
+FIN_OTHER = ("For every other urgent duty (a payroll cut-off, a statutory deadline, a security or cyber exposure, a legal hold, danger to a person)", "the finance owner or the named deputy, whichever is not concerned, or the board if both are")
+FIN_F = ("Where the finance owner is implicated (always, for an exception on a one-signer line)", "the exception reviewer named in the one-signer enablement decision, otherwise the board or an external reviewer")
+LEGAL_FB = ("for a legal hold or a statutory or legal deadline", "the legal owner, who passes it to the qualified owner unless that person is the person concerned")
+LEGAL_BOARD = ("if the legal owner is, or may be, the person concerned", "the board or an independent adviser")
+OPS_OWN = ("for any urgent duty above", "The accountable Ops owner or their deputy")
+OPS_BO = ("the Ops owner, the Finance owner, the IT and security owner or the Legal owner may be the person concerned", "the business owner or their business deputy")
+PM_FB = ("the Quality owner, the IT owner, the Finance owner or the Legal owner is the person concerned", "the Executive owner when")
+PM_DEFAULT = ("whichever is not the person concerned", "The Executive owner for portfolio and priority matters, or the sponsor")
+QM_FB = ("for each urgent duty above", "Independent escalation, or an external qualified delegate")
+QM_EXEC = ("the incident commander and IT steward duties", "the Executive for")
+QM_FIN = ("for the Finance owner duties", "the accountable Quality human, then the deputy, then the independent escalation, taking the first who can receive it and is not the person concerned")
+CX_FB = ("for every urgent duty above", "Accountable CX owner")
+CX_NEXT = ("is the person concerned", "their deputy; if that is unsure, the independent person")
+IT_FB = ("for the security owner", "the business owner or business deputy")
+IT_INC = ("for the incident commander", "The incident deputy")
+IT_PAY = ("for a payroll cut-off when both the People owner and the Finance owner may be the person concerned", "the business owner or business deputy")
+PEO_FB = ("for every urgent duty above", "The deputy named in Executive's charter")
+PEO_CASE = ("where the case handler is the person concerned in a safeguarding or harassment matter", "the people owner")
+ROUTES = {  # dept: {duty key: (ROLE, DUTY, [(fallback words, fallback people), ...])}
     "executive-management": {
         "D": ("go to the incident commander", "Danger to a person", [EXEC_FB]),
-        "F": ("go to the Finance owner, or direct", "suspected fraud or theft", ["direct to the human executive owner if the Finance owner is, or may be, concerned"]),
+        "F": ("go to the Finance owner, or direct", "suspected fraud or theft", [EXEC_FB, ("if the Finance owner is, or may be, concerned", "direct to the human executive owner")]),
         "L": ("go to the Legal owner", "a statutory or legal deadline", [EXEC_FB]),
         "S": ("go to the incident commander", "a security or cyber exposure", [EXEC_FB]),
         "H": ("go to the Legal owner", "a legal hold", [EXEC_FB]),
-        "P": ("goes to the Finance owner and the People owner, " + NEITHER, "a payroll cut-off", [EXEC_FB]),
+        "P": ("a payroll cut-off goes to the People owner", "a payroll cut-off", [EXEC_FB]),
     },
     "customer-experience": {
-        "D": ("Incident owner, with a tested backup", "immediate harm", [CX_FB]),
-        "F": ("Finance owner, for", "suspected fraud or theft", [CX_FB]),
-        "L": ("Privacy and Legal owners", "complaint deadline", [CX_FB]),
-        "S": ("Incident owner, with a tested backup", "suspected breach", [CX_FB]),
-        "H": ("Privacy and Legal owners", "a legal hold", [CX_FB]),
-        "P": ("Finance owner, for", "a payroll cut-off", [CX_FB]),
+        "D": ("Incident owner, with a tested backup", "immediate harm", [CX_FB, CX_NEXT]),
+        "F": ("Finance owner, for", "suspected fraud or theft", [CX_FB, CX_NEXT]),
+        "L": ("Privacy and Legal owners", "complaint deadline", [CX_FB, CX_NEXT]),
+        "S": ("Incident owner, with a tested backup", "suspected breach", [CX_FB, CX_NEXT]),
+        "H": ("Privacy and Legal owners", "a legal hold", [CX_FB, CX_NEXT]),
+        "P": ("Finance owner, for", "a payroll cut-off", [CX_FB, CX_NEXT]),
     },
     "finance": {
         "D": ("Accountable finance owner, with the named deputy", "danger to a person", [FIN_OTHER]),
-        "F": ("Accountable finance owner, with the named deputy", "suspected fraud", ["Where the finance owner is implicated (always, for an exception on a one-signer line): the exception reviewer named in the one-signer enablement decision, otherwise the board or an external reviewer"]),
+        "F": ("Accountable finance owner, with the named deputy", "suspected fraud", [FIN_F]),
         "L": ("Legal owner (counsel", "statutory or legal deadlines", [FIN_OTHER]),
         "S": ("IT owner (identities", "a security or cyber exposure", [FIN_OTHER]),
         "H": ("Legal owner (counsel", "legal holds", [FIN_OTHER]),
@@ -70,17 +77,17 @@ ROUTES = {  # dept: {duty key: (ROLE, DUTY, [FALLBACK, ...])}
         "D": ("Security owner: at once, directly", "danger to a person", [IT_FB]),
         "F": ("Security owner: at once, directly", "suspected fraud or theft", [IT_FB]),
         "L": ("Security owner: at once, directly", "a statutory or legal deadline", [IT_FB]),
-        "S": ("Incident commander, with a deputy", "a security or cyber exposure", ["The incident deputy, for the incident commander"]),
+        "S": ("Incident commander, with a deputy", "a security or cyber exposure", [IT_INC]),
         "H": ("Security owner: at once, directly", "a legal hold", [IT_FB]),
-        "P": ("at once to the Finance owner, with the People owner, " + NEITHER, "a payroll cut-off that an IT change puts at risk", ["for a payroll cut-off when both the People owner and the Finance owner may be the person concerned"]),
+        "P": ("at once to the People owner, with the Finance owner", "a payroll cut-off that an IT change puts at risk", [IT_PAY]),
     },
     "legal-compliance": {
-        "D": ("Safety and incident owner", "danger to a person", ["for danger to a person, the safety and incident owner"]),
-        "F": ("Human legal owner", "suspected fraud or theft", ["the board or an independent adviser if the legal owner is, or may be, the person concerned"]),
-        "L": ("Human legal owner", "an unacknowledged alert near a deadline", [LEGAL_FB]),
-        "S": ("IT and security owner", "cyber incidents", ["for a security or cyber exposure, the IT and security owner"]),
-        "H": ("Qualified owner or adviser", "legal holds", [LEGAL_FB]),
-        "P": ("Finance owner (a payroll cut-off)", "a payroll cut-off", ["for a payroll cut-off, the legal owner"]),
+        "D": ("Safety and incident owner", "danger to a person", [("for danger to a person", "the safety and incident owner")]),
+        "F": ("Human legal owner", "suspected fraud or theft", [LEGAL_BOARD]),
+        "L": ("Human legal owner", "an unacknowledged alert near a deadline", [LEGAL_FB, LEGAL_BOARD]),
+        "S": ("IT and security owner", "cyber incidents", [("for a security or cyber exposure", "the IT and security owner, unless either is the person concerned")]),
+        "H": ("Qualified owner or adviser", "legal holds", [LEGAL_FB, LEGAL_BOARD]),
+        "P": ("Finance owner (a payroll cut-off)", "a payroll cut-off", [("for a payroll cut-off", ", the legal owner;"), LEGAL_BOARD]),
     },
     "operations": {
         "D": ("Competent person for health and safety", "danger to a person", [OPS_OWN]),
@@ -91,7 +98,7 @@ ROUTES = {  # dept: {duty key: (ROLE, DUTY, [FALLBACK, ...])}
         "P": ("Finance owner (bank and payment anomalies", "a payroll cut-off", [OPS_OWN, OPS_BO]),
     },
     "people-culture": {
-        "D": ("Case handler", "safeguarding", ["the people owner where the case handler is the person concerned in a safeguarding or harassment matter"]),
+        "D": ("Case handler", "safeguarding", [PEO_CASE]),
         "F": ("Finance and payroll owner", "suspected fraud or theft", [PEO_FB]),
         "L": ("Legal owner (a statutory or legal deadline", "a statutory or legal deadline", [PEO_FB]),
         "S": ("IT owner (access and identities", "a security or cyber exposure", [PEO_FB]),
@@ -99,12 +106,12 @@ ROUTES = {  # dept: {duty key: (ROLE, DUTY, [FALLBACK, ...])}
         "P": ("Finance and payroll owner", "payroll cut-off", [PEO_FB]),
     },
     "project-management": {
-        "D": ("Safety and incident owner", "danger to a person", [PM_FB]),
-        "F": ("Finance owner (suspected fraud or theft", "suspected fraud or theft", [PM_FB]),
-        "L": ("Legal owner (a statutory or legal deadline", "a statutory or legal deadline", [PM_FB]),
-        "S": ("IT owner (identities", "a security or cyber exposure", [PM_FB]),
-        "H": ("Legal owner (a statutory or legal deadline", "a legal hold", [PM_FB]),
-        "P": ("Finance owner (suspected fraud or theft", "a payroll cut-off", [PM_FB]),
+        "D": ("Safety and incident owner", "danger to a person", [PM_FB, PM_DEFAULT]),
+        "F": ("Finance owner (suspected fraud or theft", "suspected fraud or theft", [PM_FB, PM_DEFAULT]),
+        "L": ("Legal owner (a statutory or legal deadline", "a statutory or legal deadline", [PM_FB, PM_DEFAULT]),
+        "S": ("IT owner (identities", "a security or cyber exposure", [PM_FB, PM_DEFAULT]),
+        "H": ("Legal owner (a statutory or legal deadline", "a legal hold", [PM_FB, PM_DEFAULT]),
+        "P": ("Finance owner (suspected fraud or theft", "a payroll cut-off", [PM_FB, PM_DEFAULT]),
     },
     "quality-management": {
         "D": ("Accountable Quality human, with a deputy", "serious risk or harm", [QM_FB]),
@@ -159,9 +166,10 @@ def problems(root, dept):
         role, words, fallback = route
         if not any(role in r[0] and words in r[0] for r in rows):
             out.append(f"{dept}: no usual recipient is named for {duty}: the row must hold both {role!r} and {words!r}")
-        for f in fallback:
-            if not any(f in row for row in fallbacks):
-                out.append(f"{dept}: the usual recipient of {duty} has no fallback that covers them")
+        for when, people in fallback:
+            for part_, what in ((when, "words"), (people, "people")):
+                if not any(part_ in row for row in fallbacks):
+                    out.append(f"{dept}: the usual recipient of {duty} has no fallback that covers them: the fallback {what} {part_!r} are missing")
     return out
 
 
@@ -203,6 +211,55 @@ class NobodyNamed(unittest.TestCase):
             self.assertTrue(default_problems(changed), (old, new))
 
 
+# The default case: a new row left unnamed, so the team's accountable owner receives the warning, and that owner is the person
+# concerned. The fallback row must then send it to somebody else: for each of the six playbooks that has a new row, who that is.
+NEXT_AFTER_OWNER = {
+    "customer-experience": [CX_NEXT],
+    "legal-compliance": [LEGAL_BOARD, ("for a payroll cut-off", ", the legal owner;")],
+    "operations": [OPS_BO],
+    "people-culture": [PEO_FB],
+    "project-management": [PM_DEFAULT, PM_FB],
+    "quality-management": [QM_FIN],
+}
+OTHER_PERSON = {"customer-experience": "their deputy", "legal-compliance": "the board", "operations": "the business owner",
+                "people-culture": "The deputy named in Executive's charter", "project-management": "the sponsor",
+                "quality-management": "then the independent escalation"}
+
+
+def next_problems(root, dept):
+    fallbacks = [r[0] for r in routes_table(readme(root, dept)) if r[1].startswith(FALLBACK_CELL)]
+    out = []
+    for when, people in NEXT_AFTER_OWNER[dept]:
+        for part_, what in ((when, "words"), (people, "people")):
+            if not any(part_ in f for f in fallbacks):
+                out.append(f"{dept}: an unnamed new row whose owner is the person concerned has no next recipient: the fallback {what} {part_!r} are missing")
+    if not any(OTHER_PERSON[dept] in people for _, people in NEXT_AFTER_OWNER[dept]):
+        out.append(f"{dept}: the next recipient after the owner is not a different person")
+    return out
+
+
+class DefaultCase(unittest.TestCase):
+    """Row unnamed and the team's owner concerned: in all six playbooks with a new row the warning goes on to somebody else."""
+
+    def test_the_fallback_row_sends_it_to_somebody_else(self):
+        self.assertEqual({d: next_problems(ROOT, d) for d in NEXT_AFTER_OWNER}, {d: [] for d in NEXT_AFTER_OWNER})
+
+    def test_taking_out_the_next_recipient_or_writing_nobody_is_found(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for dept, pairs in NEXT_AFTER_OWNER.items():
+            (tmp / "playbooks" / dept / "AGENTS").mkdir(parents=True)
+            for when, people in pairs:
+                for words, instead in ((when, "(removed)"), (people, "nobody")):
+                    with self.subTest(dept=dept, words=words[:40]):
+                        path = tmp / "playbooks" / dept / "AGENTS" / "README.md"
+                        shutil.copy(ROOT / "playbooks" / dept / "AGENTS" / "README.md", path)
+                        text = Rejection.strip(path.read_text(encoding="utf-8"), words, instead)
+                        self.assertNotEqual(text, path.read_text(encoding="utf-8"))
+                        path.write_text(text, encoding="utf-8")
+                        self.assertTrue(next_problems(tmp, dept), words)
+
+
 class Rejection(unittest.TestCase):
     """The check must fail on a scratch copy: a recipient removed, a fallback removed, a duty added with no recipient."""
 
@@ -223,10 +280,10 @@ class Rejection(unittest.TestCase):
         path.write_text(new, encoding="utf-8")
 
     @staticmethod
-    def strip(text, words):
-        """Delete the words from the table's rows only, as an editor removing that recipient or fallback would."""
+    def strip(text, words, instead="(removed)"):
+        """Replace the words in the table's rows only, as an editor removing that recipient or fallback would."""
         head, rest = text.split("## People and routes", 1)
-        lines = [l.replace(words, "(removed)") if l.startswith("|") else l for l in rest.split("\n")]
+        lines = [l.replace(words, instead) if l.startswith("|") else l for l in rest.split("\n")]
         return head + "## People and routes" + "\n".join(lines)
 
     @staticmethod
@@ -264,11 +321,12 @@ class Rejection(unittest.TestCase):
         for dept in DEPARTMENTS:
             for key, (_, _, fallback) in ROUTES[dept].items():
                 duty = next(k for k, v in DUTIES.items() if v == key)
-                for words in fallback:
-                    with self.subTest(dept=dept, duty=duty, words=words[:40]):
-                        self.fresh(dept)
-                        self.edit(dept, lambda t: self.strip(t, words))
-                        self.assertTrue(any(f"usual recipient of {duty} has no fallback" in p for p in problems(self.tmp, dept)), problems(self.tmp, dept))
+                for when, people in fallback:
+                    for what, words in (("words", when), ("people", people)):
+                        with self.subTest(dept=dept, duty=duty, what=what, words=words[:40]):
+                            self.fresh(dept)
+                            self.edit(dept, lambda t: self.strip(t, words, "nobody" if what == "people" else "(removed)"))
+                            self.assertTrue(any(f"usual recipient of {duty} has no fallback" in p for p in problems(self.tmp, dept)), problems(self.tmp, dept))
 
     def test_a_removed_fallback_row_is_found(self):
         for dept in DEPARTMENTS:

@@ -349,7 +349,7 @@ class Rejection(unittest.TestCase):
 
 # The team sheets of the last Blueprint pairs copy the playbook's row for each urgent duty, one line per duty. Each of the six duties needs its own line, under the row that
 # names its recipient, with a usual recipient and a fallback; a line taken out or emptied, or a row that no longer names the recipient, is found.
-BLUEPRINT_PAIRS = ("executive-management",)
+BLUEPRINT_PAIRS = ("executive-management", "project-management")
 SHEET_KINDS = {"D": "Danger to a person", "F": "Suspected fraud or theft", "L": "A statutory or legal deadline", "S": "A security or cyber exposure", "H": "A legal hold", "P": "A payroll cut-off"}
 
 

@@ -27,11 +27,12 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "legal-compliance": ("legal-operator", "legal-reviewer", "legal owner", "a matter, a contract or a document", "the qualified owner's confirmed date, the approved version and its hash, and the signatory's authority"),
     "quality-management": ("quality-operator", "quality-reviewer", "Quality owner", "a batch, a revision, a location or in-flight work", "the hold, the revocations and the limits"),
     "people-culture": ("people-specialist", "people-reviewer", None, None, None),
+    "project-management": ("project-planner", "project-reviewer", "PM owner", "a work package or a reservation", "the approved baseline, the hold record, the reservations and every cited source"),
     "executive-management": ("executive-analyst", "executive-reviewer", "Executive owner", "a decision or a pack", "the baseline, the authority record and each source"),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-LAST2 = ("executive-management",)  # the last two pairs: the same standard from the start, with the start text in the files
+LAST2 = ("executive-management", "project-management")  # the last two pairs: the same standard from the start, with the start text in the files
 UPGRADED = ("finance", "it-cybersecurity", "legal-compliance", "quality-management", *LAST2)  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
@@ -99,6 +100,9 @@ UP = {
     "executive-management": {"link": "status, date or result", "sheet_share": "a decision or a pack", "worker": "analyst",
                              "trigger": "danger to a person, a material incident left out of a report, suspected concealment, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
                              "release": "The Executive owner releases only the team's own hold.", "read": "the baseline revision, the authority record or a source's revision"},
+    "project-management": {"link": "status, date or result", "sheet_share": "a work package or a reservation", "worker": "planner",
+                           "trigger": "danger to a person, a quality hold or an incident that blocks a step, an unknown write, a revoked policy, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
+                           "release": "The PM owner releases only the team's own hold.", "read": "the approved baseline, the hold record, a reservation or a source's revision"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -112,6 +116,10 @@ ACTOR_SHEET = ['Also states the history: for every earlier challenge or check of
 
 
 APPROVER_GATES = {
+    "project-management": ["Where the PM owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves.",
+                           "That the PM owner's deputy does not approve is a rule of ours:",
+                           "A baseline change within tolerance is decided by the sponsor, and one beyond tolerance, or a displacement, by the Executive owner;",
+                           "An acceptance is the acceptance owner's act for the exact revision, and closure is accepted by the sponsor;"],
     "executive-management": ["Where the Executive owner is absent, conflicted or the subject, an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it.",
                              "That the deputy does not approve an ordinary draft is a rule of ours:",
                              "A reserved decision that the owner's card names is decided by the deputy within the card's scope and expiry, while the owner is unavailable;"],
@@ -125,7 +133,9 @@ APPROVER_GATES = {
     "quality-management": ["Where the Quality owner is absent, conflicted or the subject, the qualified deputy approves within their competence,", "and so does the qualified deputy, who approves within their competence:", "Neither approves their own work, and the conflict is checked first: a person who is the subject or conflicted is skipped.",
                            "Where both are conflicted or unavailable, the item goes to independent escalation or an external qualified delegate, as the playbook says, and where nobody is eligible it waits."],
 }
-APPROVER_SWAPS = [("an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it", "an ordinary draft goes ahead: the playbook names a stand-in approver for a draft, and anybody else approves it"), ("That the deputy does not approve an ordinary draft is a rule of ours", "That the deputy approves an ordinary draft is a rule of ours"),
+APPROVER_SWAPS = [("That the PM owner's deputy does not approve is a rule of ours", "That the PM owner's deputy approves is a rule of ours"),
+                  ("is decided by the sponsor, and one beyond tolerance, or a displacement, by the Executive owner", "is decided by the PM owner, and one beyond tolerance, or a displacement, by the sponsor"), ("An acceptance is the acceptance owner's act for the exact revision, and closure is accepted by the sponsor", "An acceptance is the planner's act for the exact revision, and closure is accepted by the planner"),
+                  ("an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it", "an ordinary draft goes ahead: the playbook names a stand-in approver for a draft, and anybody else approves it"), ("That the deputy does not approve an ordinary draft is a rule of ours", "That the deputy approves an ordinary draft is a rule of ours"),
                   ("is decided by the deputy within the card's scope and expiry, while the owner is unavailable", "is decided by the deputy beyond the card's scope and expiry, while the owner is available"),
                   ("the qualified deputy approves within their competence", "the qualified deputy approves outside their competence"), ("that the deputy does not approve is a rule of ours", "that the deputy approves is a rule of ours"), ("deputy does not approve is a rule of ours", "deputy approves is a rule of ours"), ("An external incident message is approved by the communication owner", "An external incident message is approved by the CX owner"), ("the credential owner's, who is neither", "the security owner's, who is neither"), ("neither its requester nor its verifier", "either its requester or its verifier"), ("needs two approvals: the security owner's", "needs one approval: the security owner's"), ("That the security owner's deputy does not approve is a rule of ours", "That the security owner's deputy approves is a rule of ours"),
                   ("is approved by the legal owner and by the qualified owner, who approve the same fingerprint", "is approved by the legal owner alone, who approves the fingerprint"), ("Only the qualified owner releases a legal hold", "Only the legal owner releases a legal hold"), ("That the backups do not approve", "That the backups approve"),
@@ -376,6 +386,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                            "When a warning from the reviewer, or its review, shows possible harm to a person, an item that may fail a requirement and can still move, danger to a person, suspected falsified evidence, loss of the protected hold store or an unknown hold or traceability status, the carrier also holds the affected item and every other draft that shares a batch, a revision, a location or in-flight work, found from the source records and not only the titles, until the Quality owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "batch"),
     "executive-management": ("the carrier also holds the affected item and every draft that shares a decision or a pack until the Executive owner releases it",
                              "When a warning from the reviewer, or its review, shows danger to a person, a material incident left out of a report, suspected concealment, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a decision or a pack, found from the source records and not only the titles, until the Executive owner releases it, exactly as in step 2 and whether or not the analyst raised a warning", "decision"),
+    "project-management": ("the carrier also holds the affected item and every draft that shares a work package or a reservation until the PM owner releases it",
+                           "When a warning from the reviewer, or its review, shows danger to a person, a quality hold or an incident that blocks a step, an unknown write, a revoked policy, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a work package or a reservation, found from the source records and not only the titles, until the PM owner releases it, exactly as in step 2 and whether or not the planner raised a warning", "package"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -801,6 +813,42 @@ ROUTES = {
         "approvals": [("A draft and its review", "executive-owner", []), ("A reserved decision that the owner's card names, while the owner is unavailable", "executive-deputy", []),
                       ("A decision beyond the mandate or a trade-off between company outcomes", "executive-owner", [])],
     },
+    "project-management": {
+        "total": 6, "rows": [0, 1, 2, 3, 4, 5], "approver": "pm-owner",
+        "roles": {"quality-owner", "it-owner", "finance-owner", "legal-owner", "safety-owner", "executive-owner", "sponsor", "pm-owner"},
+        "quotes": [("AGENTS/human-roles.md", "decides baseline changes within tolerance, accepts closure."), ("AGENTS/human-roles.md", "decides displacement, rebaselines beyond tolerance or affecting company key results."),
+                   ("AGENTS/human-roles.md", "whether a deliverable meets its agreed criteria for the exact revision"), ("AGENTS/human-roles.md", "capacity: skill or team, window, quantity, expiry; converts, releases and cancels reservations"),
+                   ("ROUTES.md", "relationship owner approves report and recipients (XFI-06)")],
+        "lines": [
+            (0, "A quality hold", "quality holds", ["quality-owner"], SE, ""),
+            (1, "An incident, an unknown write or a revocation", "incidents, unknown writes, revocation", ["it-owner"], SE, ""),
+            (1, "A security or cyber exposure", "a security or cyber exposure", ["it-owner"], SE, ""),
+            (2, "Suspected fraud or theft", "suspected fraud or theft", ["finance-owner"], SE, ""),
+            (2, "A payroll cut-off", "a payroll cut-off", ["finance-owner"], SE, ""),
+            (3, "A statutory or legal deadline", "a statutory or legal deadline", ["legal-owner"], SE, ""),
+            (3, "A legal hold", "a legal hold", ["legal-owner"], SE, ""),
+            (4, "Danger to a person", "danger to a person", ["safety-owner"], SE, ""),
+            (5, "A warning where the Lead is implicated", "If the Lead is implicated", ["sponsor", "executive-owner"], [], ""),
+            ("AGENTS/lead.md::Stop affected work and escalate directly on holds, incidents, unknown writes, revocation or a reviewer being pressed to pass.", "A hold, raised directly", None, ["quality-owner"], SE, ""),
+            ("AGENTS/lead.md::Stop affected work and escalate directly on holds, incidents, unknown writes, revocation or a reviewer being pressed to pass.", "An incident, an unknown write or a revocation, raised directly", None, ["it-owner"], SE, ""),
+            ("AGENTS/lead.md::Stop affected work and escalate directly on holds, incidents, unknown writes, revocation or a reviewer being pressed to pass.", "A reviewer pressed to pass, raised directly", None, ["sponsor"], ["executive-owner"], ""),
+            ("AGENTS/devils-advocate.md::If a blocking finding is suppressed, or the Lead is implicated, raise it directly with the sponsor or the Executive owner without the Lead's permission.", "A blocking finding suppressed, or the Lead implicated, raised by the devil's advocate", None, ["sponsor", "executive-owner"], [], ""),
+            ("AGENTS/planner-controller.md::Directly to the sponsor if the Lead asks you to present a forecast as a commitment or hide a variance.", "A forecast to be presented as a commitment, or a variance to be hidden", None, ["sponsor"], ["executive-owner"], ""),
+            ("AGENTS/verifier.md::If pressed to pass, unable to reach a source, or you find a hold or incident the artefact omits, record FAIL and raise it directly with the sponsor.", "A verifier pressed to pass, a source it cannot reach or an omitted hold or incident", None, ["sponsor"], ["executive-owner"], ""),
+            ("CORE_RULES.md::Stop affected harm, preserve evidence, escalate directly without Lead permission if conflicted or unavailable; unrelated safe work continues.", "Harm stopped by a Lead that is conflicted or unavailable", None, ["sponsor", "executive-owner"], [], ""),
+            ("AGENTS/README.md::The Finance owner and Legal owner rows are new in this version. If the business names nobody for one of them, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned.",
+             "A warning for a Finance owner or Legal owner row that nobody is named for", None, ["pm-owner"], SE, ""),
+        ],
+        "cases": [((0,), {"quality-owner"}, ["executive-owner"]), ((0,), {"quality-owner", "executive-owner"}, ["sponsor"]), ((0,), {"quality-owner", "executive-owner", "sponsor"}, []),
+                  ((1,), {"it-owner"}, ["executive-owner"]), ((3,), {"finance-owner"}, ["executive-owner"]), ((5,), {"legal-owner"}, ["executive-owner"]),
+                  ((7,), {"safety-owner"}, ["executive-owner"]), ((7,), {"safety-owner", "executive-owner"}, ["sponsor"]),
+                  ((8,), set(), ["sponsor", "executive-owner"]), ((8,), {"sponsor"}, ["executive-owner"]), ((8, 12), {"sponsor"}, ["executive-owner"]), ((8,), {"sponsor", "executive-owner"}, []),
+                  ((9,), {"quality-owner"}, ["executive-owner"]), ((10,), {"it-owner"}, ["executive-owner"]), ((11,), {"sponsor"}, ["executive-owner"]), ((11, 13), {"sponsor", "executive-owner"}, []),
+                  ((13,), {"sponsor"}, ["executive-owner"]), ((14,), {"sponsor"}, ["executive-owner"]), ((15,), {"sponsor"}, ["executive-owner"]),
+                  ((16,), set(), ["pm-owner"]), ((16,), {"pm-owner"}, ["executive-owner"]), ((16,), {"pm-owner", "executive-owner"}, ["sponsor"])],
+        "approvals": [("A draft and its review", "pm-owner", []), ("A baseline change within tolerance", "sponsor", []), ("A baseline change beyond tolerance", "executive-owner", []), ("A displacement", "executive-owner", []), ("A charter (PM01)", "pm-owner", []),
+                      ("The acceptance of a deliverable", "acceptance-owner", []), ("The acceptance of closure", "sponsor", []), ("A capacity confirmation", "resource-owner", [])],
+    },
 }
 
 
@@ -1058,6 +1106,18 @@ SOURCES = {
         "E10": (None, ['authority', 'stop']),
         "E11": (['authority', 'sources'], ['authority', 'sources', 'stop']),
     }},
+    "project-management": {"vocab": ['sources', 'revocations', 'stop', 'baseline', 'hold', 'reservations'], "routes": {
+        "PM01": (['sources'], ['sources', 'revocations', 'stop']),
+        "PM02": (None, ['revocations', 'stop']),
+        "PM03": (['baseline', 'hold', 'reservations'], ['baseline', 'hold', 'reservations', 'revocations', 'stop']),
+        "PM04": (None, ['revocations', 'stop']),
+        "PM05": (['baseline', 'reservations'], ['baseline', 'reservations', 'revocations', 'stop']),
+        "PM06": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
+        "PM07": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
+        "PM08": (['baseline', 'reservations'], ['baseline', 'reservations', 'revocations', 'stop']),
+        "PM09": (['reservations', 'sources'], ['reservations', 'sources', 'revocations', 'stop']),
+        "PM10": (['hold', 'reservations'], ['hold', 'reservations', 'revocations', 'stop']),
+    }},
     "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent'], "routes": {
         "R01": (None, ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
         "R02": (None, ['stop', 'revocations', 'policy-epoch', 'jurisdiction', 'contact-owner', 'finance-exposure']),
@@ -1221,6 +1281,13 @@ MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerpri
         'An allocation of budget (E04)': ['executive-owner', 'budget-approver'],
         'Minutes of a meeting (E05)': ['executive-owner', 'minutes-chair'],
         'A role that widens permissions (E06)': ['executive-owner', 'it-owner'],
+    },
+    "project-management": {
+        'A customer report and its recipients': ['pm-owner', 'relationship-owner'],
+        'A charter (PM01)': ['pm-owner', 'sponsor'],
+        'A baseline change within tolerance': ['sponsor', 'domain-owner'],
+        'A baseline change beyond tolerance': ['executive-owner', 'domain-owner'],
+        'The acceptance of a deliverable': ['acceptance-owner', 'domain-owner'],
     },
     "people-culture": {
         'A role definition': ['role-owner', 'people-owner'],
@@ -1532,6 +1599,16 @@ class FourRepairs(unittest.TestCase):
                 ("row removed", drop_row(ex, kind, approver)),
                 ("row reversed", swap_in_row(ex, kind, f"`{approver}`", "`executive-owner`")),
             ])
+
+    def test_each_approval_the_project_routes_name_is_collected(self):
+        pm = raw_sheet("project-management")
+        for kind, approver in (("A charter (PM01)", "sponsor"), ("A baseline change within tolerance", "domain-owner"), ("A baseline change beyond tolerance", "domain-owner"),
+                               ("The acceptance of a deliverable", "domain-owner")):
+            mutants_caught(f"Project approval {approver} for {kind}", collected(kind, MULTI_APPROVER["project-management"][kind]), pm, [
+                ("row removed", drop_row(pm, kind, approver)),
+                ("row reversed", swap_in_row(pm, kind, f"`{approver}`", "`pm-owner`")),
+            ])
+        self.assertEqual(required_approvers(pm, "A displacement"), ["executive-owner"])  # a displacement is the Executive owner's alone: the domain owners approve a change, not a displacement
 
     @classmethod
     def tearDownClass(cls):

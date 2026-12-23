@@ -16,11 +16,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 import test_customer_experience_blueprints as cx  # noqa: E402
 import test_operations_blueprints as ops  # noqa: E402
+import test_people_culture_blueprints as peo  # noqa: E402
 
 # module, playbook id, the two files that pin the revision, the sheet
 DEPARTMENTS = [
     (ops, "operations", ["operations-coordinator", "operations-reviewer"]),
     (cx, "customer-experience", ["customer-support", "customer-reviewer"]),
+    (peo, "people-culture", ["people-specialist", "people-reviewer"]),
 ]
 
 

@@ -48,7 +48,7 @@ CONDITIONS = (
     ("recipes/cold-email-send-watch-and-resume/RECIPE.md", "The same day, match existing CRM records first, check each operation (the contact, the deal at the first stage, dated from the reply) against its own permission and remaining allowance, do what is allowed, and send the rest to a named person."),
     ("recipes/cold-email-send-watch-and-resume/RECIPE.md", "When the owner stops the programme, first confirm that queued sends and resumes have stopped."),
     ("recipes/cold-email-send-watch-and-resume/RECIPE.md", "Close only with a receipt from whoever keeps reading those mailboxes and handling replies and opt-outs: an opt-out has no end date, and step 10 still applies."),
-    ("recipes/update-local-overlay/RECIPE.md", "A reviewer who did not write the new overlay, given both pinned bases, compares the effective rules before and after (approvals, conditions, limits), including rules the overlay only inherited from the old base. Where the new base is weaker, the old, stronger rule is written into the draft as a local variance and stays in force; a proposal to relax it goes on the owner's open list and changes nothing while it is open."),
+    ("recipes/update-local-overlay/RECIPE.md", "A reviewer who did not write the new overlay, given both pinned bases, compares the effective rules before and after (approvals, conditions, limits), including rules the overlay only inherited from the old base. Where the new base is weaker, the old, stronger rule is written into the draft as a local variance and stays in force until the owner explicitly authorises a change; a proposal to relax it goes on the owner's open list and changes nothing by itself, open or closed."),
     ("recipes/update-local-overlay/RECIPE.md", "the reviewer confirms that the final text still requires every old approval, condition and limit, unless the owner has explicitly authorised that change under the existing rules."),
     ("recipes/update-local-overlay/RECIPE.md", "keep read-only copies of both bases and of the overlay as it is now."),
     ("recipes/update-local-overlay/RECIPE.md", "A safeguard, an approval, a consent or suppression rule, or a limit is never removed because it looks long, old or repeated; if the base is weaker, it stays as a local variance."),
@@ -131,7 +131,7 @@ class NewRecipes(unittest.TestCase):
 
     def test_acceptance_examples_cover_the_review_cases(self):
         o = recipe("update-local-overlay").split("## Acceptance evidence")[1]
-        self.assertIn("an invented old base that needs two approvers and a new base that needs one, with an overlay that only inherited the rule, is found, and the draft still requires two approvers while any proposal to change that is open;", o)
+        self.assertIn("an invented old base that needs two approvers and a new base that needs one, with an overlay that only inherited the rule, is found, and the draft still requires two approvers until the owner explicitly authorises a change;", o)
         s = recipe("screen-and-enrich-contact-list").split("## Acceptance evidence")[1]
         for words in ("two colleagues who share a domain and team are not merged as one person", "a row whose identity is unknown is held",
                       "an opt-out that arrives after step 3, stops the merge or the staging", "a merge with a suppressed record leaves the survivor suppressed"):

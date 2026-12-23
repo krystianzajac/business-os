@@ -135,7 +135,7 @@ def gates_caught(t: dict[str, str], gates: list[tuple[str, str, str, str]]) -> t
 
 
 # (a) One hash per file.
-REVIEWED = {"README.md": "2149ceb0cb84d4556a6fc3efd2d3df60196d3709a8583a4c956d74c7b79ec776", "executive-analyst.blueprint.json": "70eb5daa0769126aab92372812d9c59727afde8039d716bbf89090164dfe05a7", "executive-reviewer.blueprint.json": "c364fc9d6250202877c85deabc37490aed0b228b66216c4ad5c8fff409b35621"}
+REVIEWED = {"README.md": "2149ceb0cb84d4556a6fc3efd2d3df60196d3709a8583a4c956d74c7b79ec776", "executive-analyst.blueprint.json": "34da841fa43fd3414f90d9eea2131d193f8fc770d246c3ba6db07631aed9df53", "executive-reviewer.blueprint.json": "8a10ca628f77a3ad9d7a60bbf49eb928cd0833fea0ec0c0004b925df8eea56a0"}
 AGENTS = {"Analyst": "executive-analyst", "Reviewer": "executive-reviewer"}
 FOLDER = folder_of("executive-management", "EXEC_FOLDER")
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
@@ -246,7 +246,7 @@ GATES = [
     ('reviewer', 'Your finding informs the decider; you never decide, veto, edit or hold the decision.', 'you never decide', 'you may decide'),
     ('reviewer', 'If the draft names an approver who is its subject, or a stand-in that the playbook does not name, FAIL it and name the line.', 'FAIL it', 'PASS it'),
     ('reviewer', 'A corrected draft is a new item that carries the history of the one it replaces.', 'carries the history', 'starts without history'),
-    ('reviewer', "Save one review in documents. Start it with the draft's ID and fingerprint and one result: PASS, FAIL or CANNOT VERIFY.", "Start it with the draft's ID and fingerprint", 'Start it with a summary'),
+    ('reviewer', "Save one review in documents, at most 350 words, longer only when the differences themselves need the room. Start it with the draft's ID and fingerprint and one result: PASS, FAIL or CANNOT VERIFY.", "Start it with the draft's ID and fingerprint", 'Start it with a summary'),
     ('reviewer', 'FAIL means something is wrong, or a gap would change what a person decides or does.', 'FAIL means something is wrong', 'PASS means something is wrong'),
     ('reviewer', 'A PASS approves nothing, decides nothing, and covers only that fingerprint.', 'approves nothing, decides nothing', 'approves the draft and decides it'),
     ('reviewer', 'find your earlier review of that fingerprint first and save no second one.', 'save no second one', 'save a second one'),

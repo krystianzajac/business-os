@@ -21,7 +21,7 @@ ROOT, FOLDER, PLAYBOOK = ex.ROOT, ex.folder_of("project-management", "PM_FOLDER"
 AGENTS = {"Planner": "project-planner", "Reviewer": "project-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "ef71ff7997f0a1f91c870ed47683615b6b42e392e2cbcfea1d5a282712bc877b", "project-planner.blueprint.json": "8baf87c0e1429dfd521485b8a8651af7685236f019f4bb5c3c3d66938249b058", "project-reviewer.blueprint.json": "5a212d6e80a032b561ec01132135ca7b389accbf85e7dd707efe13440701c0da"}
+REVIEWED = {"README.md": "001bac5441fb5da390b8bc63f23213ba0ced8db67d424aa3e551612f4d909207", "project-planner.blueprint.json": "1ebd37319c3ec48264700d49821645f534b9d15eacd8d6bfe544ba79898a179f", "project-reviewer.blueprint.json": "27300355b7111df333ddba4e1d0ca9757291ad686665471b012997775014eb49"}
 
 
 def specs() -> dict[str, dict]:
@@ -63,7 +63,7 @@ GATES = [
     ("worker", "The approval covers the exact recipient list, or its revision, which you name in the draft; a reader added or changed later needs a new approval.", "needs a new approval", "needs no new approval"),
     ("reviewer", "Check that a change request says whether it affects a company key result, and that an unclear case is treated as affected.", "treated as affected", "treated as unaffected"),
     ("reviewer", "If a source that your task names cannot be read, the result is FAIL, never CANNOT VERIFY:", "is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"),
-    ("reviewer", "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that gives no revision.", "an incomplete task", "an unreadable source"),
+    ("reviewer", "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that has neither a revision nor an as-of time.", "an incomplete task", "an unreadable source"),
     ("reviewer", "record FAIL where you were pressed to pass, cannot reach a source or find a hold or incident the draft omits", "record FAIL", "record PASS"),
     ("sheet", "If it is not clear whether a change affects a company key result, it counts as affected.", "it counts as affected", "it counts as unaffected"),
     ("sheet", "The sponsor decides within tolerance where no company key result is affected; the Executive owner decides beyond tolerance, or where one is affected or that is not clear;", "where no company key result is affected", "where any company key result is affected"),

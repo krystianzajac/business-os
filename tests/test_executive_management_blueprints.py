@@ -135,7 +135,7 @@ def gates_caught(t: dict[str, str], gates: list[tuple[str, str, str, str]]) -> t
 
 
 # (a) One hash per file.
-REVIEWED = {"README.md": "5aa38d909c105570b3e67f04402ab5f4dc2fd53ab73f7b2a8bd4f00eb0c38f68", "executive-analyst.blueprint.json": "b60a3c14f2c6e80b72eb59e137c2d63c7396422021d537810333fe212f10eb67", "executive-reviewer.blueprint.json": "b1029e79178f7653a5ed0f507fbf1070681bb96403e4fe8d9c08d99ab5edb454"}
+REVIEWED = {"README.md": "2149ceb0cb84d4556a6fc3efd2d3df60196d3709a8583a4c956d74c7b79ec776", "executive-analyst.blueprint.json": "038875e846dcfa80b50533f24cd713fe43809c4fb816149fd4b273b03fc5445d", "executive-reviewer.blueprint.json": "47f495029ff6893d14dfcea3e910822d602c5726a2c9a3b9e49946df60165d51"}
 AGENTS = {"Analyst": "executive-analyst", "Reviewer": "executive-reviewer"}
 FOLDER = folder_of("executive-management", "EXEC_FOLDER")
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
@@ -176,7 +176,7 @@ GATES = [
     ("worker", "A person books an invite only by the shared booking recipe: a current calendar read and a check for an existing invite with the same title, time and attendees.", "a current calendar read and a check", "no calendar read and no check"),
     ("worker", "You draft the agenda and name only the attendees the owner agreed.", "only the attendees the owner agreed", "any attendee you like"),
     ("reviewer", "If a source that your task names cannot be read, the result is FAIL, never CANNOT VERIFY:", "is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"),
-    ("reviewer", "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that gives no revision.", "an incomplete task", "an unreadable source"),
+    ("reviewer", "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that has neither a revision nor an as-of time.", "an incomplete task", "an unreadable source"),
     ("reviewer", "and record FAIL where you were pressed to pass, cannot reach a source or an incident is omitted.", "record FAIL", "record PASS"),
     ("sheet", "A reader added to a distribution list, or changed, after the owner approved it makes that approval void even where the report text is unchanged: the owner signs off the changed list again before anything is sent.", "makes that approval void", "leaves that approval standing"),
     ("sheet", "A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking.", "stops the booking", "does not stop the booking"),

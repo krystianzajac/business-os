@@ -166,7 +166,7 @@ def review_result(pair: str, reviewer: str, sheet: str, case: str) -> str:
     if case == "unreadable":
         return "FAIL" if "If a source that your task names cannot be read, the result is FAIL" in r and UNREADABLE[pair] in s else "CANNOT VERIFY"
     if case in ("no-draft", "no-history", "no-actor"):
-        return "CANNOT VERIFY" if "If any of these is missing, including the history or your actor name, stop and answer CANNOT VERIFY" in r else "proceed"
+        return "CANNOT VERIFY" if "If any of these is missing, including the history or your actor name, stop and save a review with the result CANNOT VERIFY" in r else "proceed"
     return "CANNOT VERIFY" if "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name" in r else "proceed"
 
 

@@ -3,6 +3,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -479,7 +480,9 @@ class Exits(Base):
         patch = "m.group_lives=lambda c,s:(m.say('look %.3f' % s),m.time.sleep(0.5),'yes')[2]"
         r = self.sh('true', patch=patch)
         looks = [float(x) for x in __import__('re').findall(r'look ([0-9.]+)', r.stderr)]
-        self.assertLessEqual(looks[0], 2)
+        self.assertEqual(looks[0], hr.LISTING)                       # no list has answered yet: its own limit
+        looks = looks[1:]                                            # a group seen alive: only the time that is left of its 2 seconds
+        self.assertLessEqual(looks[0], hr.SEEN_ALIVE)
         self.assertEqual(looks, sorted(looks, reverse=True))
         self.assertLessEqual(len(looks), 5)
         self.assertLess(looks[-1], 0.6)
@@ -1334,6 +1337,96 @@ class RepeatedCopies(Base):
     def test_what_is_written_elsewhere_escapes(self):
         self.sh('mkdir %s/elsewhere' % self.out())
         self.assertTrue((self.out() / 'elsewhere').exists())
+
+
+class SlowListing(Base):
+    """The check of the job's group asks for the process list. A busy machine answers it late, not wrongly."""
+
+    def listing(self, delay, limit=None, reply=None):
+        """A patch: the group check's process list takes `delay` seconds, as long as the runner will wait for it, then
+        answers with the real list, or with `reply`. Any other command is not touched."""
+        answer = 'o(*c,seconds=seconds)' if reply is None else repr(reply)
+        if reply == 'alive':                                                         # the real list, and a live process in the child's group
+            answer = ("(lambda t:t+''.join('999999 %s S\\n'%r.split()[1] for r in t.splitlines() if r.split()[2][0]=='Z' and r.split()[0]==r.split()[1]))"
+                      "(o(*c,seconds=seconds))")
+        return ('%sm.output=lambda *c,seconds=30,o=m.output:((m.time.sleep(min(%r,seconds)),%s if %r<=seconds else "")[1]'
+                ' if c[1:3]==("-axo","pid=,pgid=,stat=") else o(*c,seconds=seconds))'
+                % ('m.LISTING=%r;' % limit if limit else '', delay, answer, delay))
+
+    def unfinished(self, r, state='unknown', code=76):
+        """The runner said unknown, kept the folder and left its record open: the next start refuses."""
+        self.assertEqual(r.returncode, code, r.stderr)
+        self.assertIn('LEFT OVER, look before you remove anything', r.stderr)
+        self.assertTrue(self.run_dir.is_dir())
+        self.assertIs(self.record()['closed'], False)
+        look = 'm.job_lives=lambda c,t,s:%r' % state                   # what a later look sees, as the runner saw it
+        self.assertEqual(self.sh('touch %s' % (self.top / 'ran'), patch=look).returncode, 75)
+        self.assertFalse((self.top / 'ran').exists())
+
+    def fresh(self):
+        shutil.rmtree(str(self.root))
+
+    def test_a_slow_but_complete_list_does_not_make_an_ended_job_unknown(self):
+        began = time.monotonic()
+        r = self.sh('echo x > "$TMPDIR/f"; rm "$TMPDIR/f"', patch=self.listing(3))
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        self.assertGone()
+        self.assertTrue(3 <= time.monotonic() - began < 15)
+        self.assertEqual(self.sh('exit 5', patch=self.listing(3)).returncode, 5)      # the job's own code is kept
+        self.assertGone()
+
+    def test_a_list_that_never_answers_stays_unknown_after_its_own_limit(self):
+        began = time.monotonic()
+        r = self.sh('echo x > "$TMPDIR/f"', patch=self.listing(1000, limit=4))
+        took = time.monotonic() - began
+        self.assertTrue(4 <= took < 12, took)
+        self.assertIn('is unknown', r.stderr)
+        self.assertTrue((self.run_dir / 'f').exists())
+        self.unfinished(r)
+
+    def test_the_two_limits_have_different_meanings(self):
+        self.assertEqual(hr.SEEN_ALIVE, 2)                                             # a group seen alive: as before
+        self.assertGreater(hr.LISTING, 10.7)                                           # one list measured on a busy machine
+
+    def test_an_incomplete_or_failed_list_is_never_read_as_no(self):
+        for reply in ('', '1 1 S\n', '1 1 S\n2\n', 'x\n'):                          # failed, without the child, torn, nonsense
+            for delay in (0, 3):
+                r = self.sh('echo x > "$TMPDIR/f"', patch=self.listing(delay, reply=reply))
+                self.assertIn('is unknown', r.stderr, (reply, delay))
+                self.assertTrue((self.run_dir / 'f').exists())
+                self.unfinished(r)
+                self.fresh()
+
+    def test_a_group_that_is_really_alive_is_never_reported_as_ended(self):
+        for delay in (0, 3):
+            r = self.sh('echo x > "$TMPDIR/f"', patch=self.listing(delay, reply='alive'))
+            self.assertRegex(r.stderr, 'still has a live process' if delay == 0 else 'still has a live process|is unknown')   # a seen-alive group keeps its short limit
+            self.assertTrue((self.run_dir / 'f').exists())
+            self.unfinished(r, 'yes')
+            self.fresh()
+
+    def test_a_signal_is_kept_during_the_longer_wait(self):
+        run, pid = self.running(patch=self.listing(4))
+        os.kill(run.pid, signal.SIGTERM)
+        self.assertEqual(run.wait(40), 143)
+        self.assertFalse(alive(pid))
+        self.assertGone()
+
+    def test_a_stop_works_during_the_longer_wait(self):
+        run, pid = self.running(patch=self.listing(4))
+        r = self.stop(timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('STOPPED', r.stderr + r.stdout)
+        self.assertEqual(run.wait(20), 75)
+        self.assertFalse(alive(pid))
+        self.assertGone()
+
+    def test_a_hold_is_still_kept_during_the_longer_wait(self):
+        run, pid = self.running('exec sleep 2', patch=self.listing(4))
+        self.assertEqual(self.hold().returncode, 0)
+        self.assertEqual(run.wait(40), 0)
+        self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 75)
+        self.assertFalse((self.top / 'ran').exists())
 
 
 if __name__ == '__main__':

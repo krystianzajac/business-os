@@ -33,7 +33,10 @@ It is best effort and never changes the exit code.
 The limits are separate, and a ceiling (10 GB unless set) is not a total: all retained folders together at a
 start; the live folder; the tool cache while a job runs; and 1 GiB for the cache at a start. They are weighed,
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
-A check that cannot be completed is unknown, and unknown never passes for no. Not in scope: an adversary of
+A check that cannot be completed is unknown, and unknown never passes for no. At the end of a job the process list that
+shows whether its group ended may take 15 seconds to answer while none has (a busy machine is slow, not wrong); a group seen
+alive then gets 2 more seconds to end; an incomplete, failed or unanswered list stays unknown. The runner takes at most
+2 + 15 + 2 = 19 seconds for this, a second more when it stops the job, and keeps its signals, hold and stop working meanwhile. Not in scope: an adversary of
 the same account, another account, anything written outside TMPDIR, a process that leaves the job's group.
 Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job left something; 75 refused, busy or
 stopped by a limit; 76 unknown; 77 stopped at its own --max-hold-minutes.
@@ -64,6 +67,8 @@ NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
 TICKET = re.compile(r'[0-9]{20}\Z')
 LEGACY = 'accepted, outcome unknown'                  # what a v6.11 --accept wrote: closed, with no process to check
 ONCE_LOOK = 1.0                                         # seconds for all the looks of one immediate attempt (--wait-minutes 0)
+SEEN_ALIVE = 2                                          # seconds a group seen alive is given to end, after it is seen
+LISTING = 15                                            # seconds one process list may take to answer, while none has
 GRACE = 120                                             # seconds past a holder's own time limit before it is called overdue
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 LOAD_MARGIN = float(os.cpu_count() or 1)                # end load more than this above the start is reported
@@ -828,9 +833,11 @@ def run(store, command, floor, ceiling, minutes, max_hold=None):
                 os.kill(child, number)                  # it had not yet made its group
             if what:
                 time.sleep(seconds)
-        end = time.monotonic() + 2
+        end, seen = time.monotonic() + SEEN_ALIVE, False   # two limits: for a group seen alive, and for a list that has not answered
         while True:
-            group = group_lives(child, max(0.05, end - time.monotonic()))
+            group = group_lives(child, max(0.05, end - time.monotonic()) if seen else LISTING)
+            if group == 'yes' and not seen:
+                end, seen = time.monotonic() + SEEN_ALIVE, True
             if group == 'no' or time.monotonic() >= end:
                 break
             time.sleep(0.02)

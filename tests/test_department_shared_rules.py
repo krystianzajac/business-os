@@ -24,13 +24,13 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "customer-experience": ("customer-support", "customer-reviewer", "CX owner", "a case", "the revocations, the stop and the limits"),
     "finance": ("finance-operator", "finance-reviewer", "finance owner", "a payee, a bank account, a payment run or a reservation", "the payee's verified details, the balance and the mandate"),
     "it-cybersecurity": ("it-operator", "it-reviewer", "security owner", "an identity, a credential, a system or an access grant", "the effective identity, the policy epoch and the revocation list"),
-    "legal-compliance": ("legal-operator", "legal-reviewer", None, None, None),
+    "legal-compliance": ("legal-operator", "legal-reviewer", "legal owner", "a matter, a contract or a document", "the qualified owner's confirmed date, the approved version and its hash, and the signatory's authority"),
     "quality-management": ("quality-operator", "quality-reviewer", None, None, None),
     "people-culture": ("people-specialist", "people-reviewer", None, None, None),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-UPGRADED = ("finance", "it-cybersecurity")  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
+UPGRADED = ("finance", "it-cybersecurity", "legal-compliance")  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
 def texts(pair: str, root: Path = DEPARTMENTS) -> dict[str, str]:
@@ -90,6 +90,8 @@ UP = {
     "it-cybersecurity": {"link": "status, access state or result", "sheet_share": "an identity, a credential, a system or an access grant", "worker": "operator",
                          "trigger": "a suspected credential exposure, a security or cyber exposure, a failed revocation, an agent acting outside its scope, a backup reachable by the identities it protects against, unexplained access or danger to a person",
                          "release": "The security owner releases only the team's own hold.", "read": "an identity's access state, the policy epoch or the revocation list"},
+    "legal-compliance": {"link": "status, date or result", "sheet_share": "a matter, a contract or a document", "worker": "operator", "trigger": "danger to a person, suspected fraud or theft, a possible duty to report, evidence at risk, a legal hold, suspected tampering with a signed copy or an unexpected signer, a hold conflict or pressure to skip review",
+                         "release": "The legal owner releases only the team's own hold, and only the qualified owner releases a legal hold.", "read": "a source, a date the qualified owner confirmed or a signatory's authority"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -299,6 +301,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                 "When a warning from the reviewer, or its review, shows a trigger of the playbook's incident path, the carrier also holds the affected item and every other draft that shares a payee, a bank account, a payment run or a reservation, found from the source records and not only the titles, until the finance owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "payee"),
     "it-cybersecurity": ("the carrier also holds the affected item and every draft that shares an identity, a credential, a system or an access grant until the security owner releases it",
                          "When a warning from the reviewer, or its review, shows a suspected credential exposure, a security or cyber exposure, a failed revocation, an agent acting outside its scope, a backup reachable by the identities it protects against, unexplained access or danger to a person, the carrier also holds the affected item and every other draft that shares an identity, a credential, a system or an access grant, found from the source records and not only the titles, until the security owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "identity"),
+    "legal-compliance": ("the carrier also holds the affected item and every draft that shares a matter, a contract or a document until the legal owner releases it",
+                         "When a warning from the reviewer, or its review, shows danger to a person, suspected fraud or theft, a possible duty to report, evidence at risk, a legal hold, suspected tampering with a signed copy or an unexpected signer, a hold conflict or pressure to skip review, the carrier also holds the affected item and every other draft that shares a matter, a contract or a document, found from the source records and not only the titles, until the legal owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "matter"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -537,6 +541,25 @@ class TableRunsOut(unittest.TestCase):
 # and "concerned" is (line, who is concerned, who then gets the warning).
 FALLBACK_ROW = "Receives an urgent warning when"
 ROUTES = {
+    "legal-compliance": {
+        "total": 6, "rows": [0, 1, 2, 3, 4], "quote": 5, "approver": "legal-owner", "approver_row": "| Legal owner | A draft and its review | `legal-owner` | |",
+        "roles": {"qualified-owner", "qualified-backup", "it-security-owner", "finance-owner", "safety-owner", "legal-owner", "board"},
+        "lines": [(0, "A legal hold", "legal holds", ["qualified-owner"], ["qualified-backup", "legal-owner", "board"]),
+                  (1, "A security or cyber exposure", "cyber incidents", ["it-security-owner"], ["legal-owner", "board"]),
+                  (2, "A payroll cut-off", "a payroll cut-off", ["finance-owner"], ["legal-owner", "board"]),
+                  (3, "Danger to a person", "danger to a person", ["safety-owner"], ["legal-owner", "board"]),
+                  (4, "Suspected fraud or theft", "suspected fraud or theft", ["legal-owner"], ["board"]),
+                  (4, "A possible notification duty", "a possible notification duty", ["legal-owner"], ["board"]),
+                  (4, "A statutory or legal deadline whose alert is unacknowledged", "an unacknowledged alert near a deadline", ["legal-owner"], ["board"]),
+                  (4, "An unavailable qualified owner or signatory near a deadline", "an unavailable qualified owner or signatory near a deadline", ["legal-owner"], ["board"]),
+                  (4, "Suspected tampering with a signed copy or an unexpected signer", "suspected tampering with a signed copy or an unexpected signer", ["legal-owner"], ["board"]),
+                  (4, "A hold conflict", "a hold conflict", ["legal-owner"], ["board"]),
+                  (4, "Pressure to skip review", "pressure to skip review", ["legal-owner"], ["board"])],
+        "concerned": [(0, {"qualified-owner"}, ["qualified-backup"]), (0, {"qualified-owner", "qualified-backup"}, ["legal-owner"]), (0, {"qualified-owner", "qualified-backup", "legal-owner"}, ["board"]),
+                      (0, {"qualified-owner", "qualified-backup", "legal-owner", "board"}, []), (1, {"it-security-owner"}, ["legal-owner"]), (2, {"finance-owner"}, ["legal-owner"]),
+                      (3, {"safety-owner"}, ["legal-owner"]), (3, {"safety-owner", "legal-owner"}, ["board"]), (4, {"legal-owner"}, ["board"]), (6, {"legal-owner"}, ["board"]),
+                      (10, {"legal-owner", "board"}, [])],
+    },
     "it-cybersecurity": {
         "total": 2, "rows": [0], "quote": 1, "approver": "security-owner", "approver_row": "| Security owner | A draft and its review | `security-owner` | |",
         "roles": {"credential-owner", "security-owner", "incident-commander", "incident-deputy", "business-owner", "business-deputy", "people-owner", "finance-owner"},

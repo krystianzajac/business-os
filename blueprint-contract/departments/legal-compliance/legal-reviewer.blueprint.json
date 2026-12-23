@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "legal-compliance",
-        "revision": "232e06a7015d0293081c57f732aab62f76a24c02"
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
       }
     ],
     "roles": [

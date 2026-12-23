@@ -37,11 +37,12 @@ A check that cannot be completed is unknown, and unknown never passes for no. At
 shows whether its group ended can answer slowly when a machine is busy: while none has answered it may take 15 seconds; a
 group seen alive then gets 2 more seconds to end; an incomplete, failed or unanswered list stays unknown. The time this
 check gives to its waits and sleeps is at most 2 + 15 + 2 = 19 seconds, counted from the end of the signals sent to the job (a
-second more before it, when it stops the job). It is a budget, not a guarantee: a stalled machine can take longer, and an answer
-that arrives is used. Hold and stop keep working meanwhile. A signal that arrives before the runner decides its exit code, just
+second more before it, when it stops the job). It is a budget, not a guarantee: a stalled machine can take longer. A list that
+has not answered by then stays unknown; a complete answer is used, even when it is handled after the budget. Hold and stop keep working meanwhile. A signal that arrives before the runner decides its exit code, just
 before it writes the final record, is kept: the clean-up is finished and, when the group has ended and nothing is left over, the
-runner exits with 128 plus the signal number. A later signal does not change the code. A job's own failure code is never replaced
-by 74 or 76: those replace only a 0, so look at the message and the open record too. An unknown group always keeps its record
+runner exits with 128 plus the signal number, unless the job's own code is 74, 75, 76 or 77, which is then kept. A later signal
+does not change the code. When the group is unknown or something is left over, a job's own failure code is kept: 74 and 76
+replace only a 0, so look at the message and the open record too. An unknown group always keeps its record
 open and its folder. Not in scope: an adversary of
 the same account, another account, anything written outside TMPDIR, a process that leaves the job's group.
 Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job ended with 0 but left something; 75 refused, busy or

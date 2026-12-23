@@ -23,14 +23,14 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "operations": ("operations-coordinator", "operations-reviewer", "Ops owner", "an order, a booking or a stock line", "the hold, the reservation and the authority record"),
     "customer-experience": ("customer-support", "customer-reviewer", "CX owner", "a case", "the revocations, the stop and the limits"),
     "finance": ("finance-operator", "finance-reviewer", "finance owner", "a payee, a bank account, a payment run or a reservation", "the payee's verified details, the balance and the mandate"),
-    "it-cybersecurity": ("it-operator", "it-reviewer", None, None, None),
+    "it-cybersecurity": ("it-operator", "it-reviewer", "security owner", "an identity, a credential, a system or an access grant", "the effective identity, the policy epoch and the revocation list"),
     "legal-compliance": ("legal-operator", "legal-reviewer", None, None, None),
     "quality-management": ("quality-operator", "quality-reviewer", None, None, None),
     "people-culture": ("people-specialist", "people-reviewer", None, None, None),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-UPGRADED = ("finance",)  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
+UPGRADED = ("finance", "it-cybersecurity")  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
 def texts(pair: str, root: Path = DEPARTMENTS) -> dict[str, str]:
@@ -87,6 +87,9 @@ OLDER = tuple(p for p in PAIRS if p not in FULL and p != PEOPLE)
 # The older pairs, brought up to the standard of the newer ones. Per pair: the person link, what a hold shares (as the sheet says it), the trigger, who the worker is
 # and the sentence that says what the owner may release. One gate per decision; each is shown to fail when removed and when reversed, like the rest.
 UP = {
+    "it-cybersecurity": {"link": "status, access state or result", "sheet_share": "an identity, a credential, a system or an access grant", "worker": "operator",
+                         "trigger": "a suspected credential exposure, a security or cyber exposure, a failed revocation, an agent acting outside its scope, a backup reachable by the identities it protects against, unexplained access or danger to a person",
+                         "release": "The security owner releases only the team's own hold.", "read": "an identity's access state, the policy epoch or the revocation list"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -294,6 +297,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                    "the carrier also holds the affected item and every other draft that shares its order, booking or stock line, found from the source records and not only the titles, exactly as in step 2 and whether or not the coordinator raised a warning", "order"),
     "finance": ("the carrier also holds the affected item and every draft that shares a payee, a bank account, a payment run or a reservation until the finance owner releases it",
                 "When a warning from the reviewer, or its review, shows a trigger of the playbook's incident path, the carrier also holds the affected item and every other draft that shares a payee, a bank account, a payment run or a reservation, found from the source records and not only the titles, until the finance owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "payee"),
+    "it-cybersecurity": ("the carrier also holds the affected item and every draft that shares an identity, a credential, a system or an access grant until the security owner releases it",
+                         "When a warning from the reviewer, or its review, shows a suspected credential exposure, a security or cyber exposure, a failed revocation, an agent acting outside its scope, a backup reachable by the identities it protects against, unexplained access or danger to a person, the carrier also holds the affected item and every other draft that shares an identity, a credential, a system or an access grant, found from the source records and not only the titles, until the security owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "identity"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -532,8 +537,29 @@ class TableRunsOut(unittest.TestCase):
 # and "concerned" is (line, who is concerned, who then gets the warning).
 FALLBACK_ROW = "Receives an urgent warning when"
 ROUTES = {
+    "it-cybersecurity": {
+        "total": 2, "rows": [0], "quote": 1, "approver": "security-owner", "approver_row": "| Security owner | A draft and its review | `security-owner` | |",
+        "roles": {"credential-owner", "security-owner", "incident-commander", "incident-deputy", "business-owner", "business-deputy", "people-owner", "finance-owner"},
+        "lines": [(0, "A suspected credential exposure, or a revocation", "a suspected credential exposure", ["credential-owner"], ["security-owner"]),
+                  (0, "A SEV1 or SEV2 signal", "a SEV1 or SEV2 signal", ["incident-commander"], ["incident-deputy"]),
+                  (0, "A security or cyber exposure", "a security or cyber exposure", ["incident-commander"], ["incident-deputy"]),
+                  (0, "A failed revocation", "a failed revocation", ["incident-commander"], ["incident-deputy"]),
+                  (0, "An agent acting outside its scope", "an agent acting outside its scope", ["incident-commander"], ["incident-deputy"]),
+                  (0, "A backup reachable by the identities it protects against", "a backup reachable by the identities it protects against", ["incident-commander"], ["incident-deputy"]),
+                  (0, "Containment", "containment", ["incident-commander"], ["incident-deputy"]),
+                  (0, "Self-granted or unexplained access, disabled logging or concealment, when the IT Lead is implicated", "self-granted or unexplained access, disabled logging or concealment when the IT Lead is implicated", ["security-owner"], ["business-owner", "business-deputy"]),
+                  (0, "Danger to a person", "danger to a person", ["security-owner"], ["business-owner", "business-deputy"]),
+                  (0, "Suspected fraud or theft", "suspected fraud or theft", ["security-owner"], ["business-owner", "business-deputy"]),
+                  (0, "A statutory or legal deadline", "a statutory or legal deadline", ["security-owner"], ["business-owner", "business-deputy"]),
+                  (0, "A legal hold", "a legal hold", ["security-owner"], ["business-owner", "business-deputy"]),
+                  (0, "A payroll cut-off that an IT change puts at risk", "a payroll cut-off that an IT change puts at risk", ["people-owner", "finance-owner"], ["business-owner", "business-deputy"])],
+        "concerned": [(0, {"credential-owner"}, ["security-owner"]), (1, {"incident-commander"}, ["incident-deputy"]), (2, {"incident-commander"}, ["incident-deputy"]),
+                      (1, {"incident-commander", "incident-deputy"}, []), (7, {"security-owner"}, ["business-owner"]), (7, {"security-owner", "business-owner"}, ["business-deputy"]),
+                      (7, {"security-owner", "business-owner", "business-deputy"}, []), (12, {"people-owner"}, ["finance-owner"]), (12, {"finance-owner"}, ["people-owner"]),
+                      (12, {"people-owner", "finance-owner"}, ["business-owner"]), (12, {"people-owner", "finance-owner", "business-owner", "business-deputy"}, [])],
+    },
     "finance": {
-        "total": 6, "rows": [0, 1, 3], "quote": 5, "roles": {"finance-owner", "finance-deputy", "it-owner", "legal-owner", "exception-reviewer", "board"},
+        "total": 6, "rows": [0, 1, 3], "quote": 5, "approver": "finance-owner", "approver_row": "| Finance owner | A draft and its review | `finance-owner` | |", "roles": {"finance-owner", "finance-deputy", "it-owner", "legal-owner", "exception-reviewer", "board"},
         "lines": [
             (0, "Danger to a person", "danger to a person", ["finance-owner"], ["finance-deputy", "board"]),
             (0, "Suspected fraud or theft", "suspected fraud", ["finance-owner"], ["exception-reviewer", "board"]),
@@ -572,11 +598,11 @@ def routes_sheet(sheet: str) -> list[list[str]]:
 
 
 def routes_eligible(row: list[str], concerned: set[str]) -> list[str]:
-    """Who gets a warning: the usual recipients who are not concerned, and when one is, the first eligible fallback. Nobody eligible: nobody."""
+    """Who gets a warning: the usual recipients who are not concerned, and when all are, the first eligible fallback. Nobody eligible: nobody."""
     usual = routes_ids(row[2])
     got = [x for x in usual if x not in concerned]
-    if set(usual) & concerned or not usual:
-        got += [next((x for x in routes_ids(row[3]) if x not in concerned and x not in got), None)]
+    if not got:  # every usual recipient is concerned: the first eligible fallback; a fallback is read only then
+        got = [next((x for x in routes_ids(row[3]) if x not in concerned), None)]
     return [x for x in got if x]
 
 
@@ -664,7 +690,7 @@ class UpgradedPairs(unittest.TestCase):
                     "removed": lines[:n] + lines[n + 1:],
                     "usual and fallback swapped": lines[:n] + ["| " + " | ".join([c[0], c[1], c[3], c[2]]) + " |"] + lines[n + 1:],
                     "usual recipient dropped": lines[:n] + ["| " + " | ".join([c[0], c[1], c[3], c[3]]) + " |"] + lines[n + 1:],
-                    "fallback dropped": lines[:n] + ["| " + " | ".join([c[0], c[1], c[2], "`board`" if "`board`" not in c[3] else "`finance-owner`"]) + " |"] + lines[n + 1:],
+                    "fallback dropped": lines[:n] + ["| " + " | ".join([c[0], c[1], c[2], "`carrier`"]) + " |"] + lines[n + 1:],
                     "kind changed": lines[:n] + ["| " + " | ".join([c[0], "A kind of our own", c[2], c[3]]) + " |"] + lines[n + 1:],
                 }
                 for what, changed in variants.items():
@@ -683,20 +709,19 @@ class UpgradedPairs(unittest.TestCase):
         for pair in self.pairs():
             sheet = raw_sheet(pair)
             self.assertTrue(routing_problems(pair, sheet.replace("A warning with nobody eligible waits.", "A warning with nobody eligible goes to the carrier.")), pair)
-            self.assertTrue(routing_problems(pair, sheet.replace("| `finance-owner` |", "| `carrier` |", 1)), pair)
-            self.assertTrue(routing_problems(pair, sheet.replace("| Accountable finance owner", "| Our own row", 1)), pair)
+            first = ROUTES[pair]["lines"][0][3][0]
+            self.assertTrue(routing_problems(pair, sheet.replace(f"| `{first}` |", "| `carrier` |", 1)), pair)
+            self.assertTrue(routing_problems(pair, sheet.replace("\n| " + routes_playbook(pair)[ROUTES[pair]["rows"][0]][0][:20], "\n| Our own row", 1)), pair)
 
     def test_the_owner_approves_and_otherwise_the_item_waits_and_nobody_else_does(self):
         for pair in self.pairs():
-            sheet = raw_sheet(pair)
-            self.assertEqual(approvers(sheet, set()), ["finance-owner"])
-            self.assertEqual(approvers(sheet, {"finance-owner"}), [])  # absent, conflicted or the subject: it waits
-            head, tail = sheet.split("## Who approves")
-            for new in ("| Finance owner | A draft and its review | `carrier` | |", "| Finance owner | A draft and its review | `finance-owner` | `carrier` |",
-                        "| Finance owner | A draft and its review | `finance-owner` | `finance-deputy` |"):
-                changed = head + "## Who approves" + tail.replace("| Finance owner | A draft and its review | `finance-owner` | |", new)
+            sheet, who, row = raw_sheet(pair), ROUTES[pair]["approver"], ROUTES[pair]["approver_row"]
+            self.assertEqual(approvers(sheet, set()), [who])
+            self.assertEqual(approvers(sheet, {who}), [])  # absent, conflicted or the subject: it waits
+            for new in (row.replace(f"`{who}`", "`carrier`", 1), row[:-1] + "`carrier` |", row[:-1] + "`" + who + "-deputy` |"):
+                changed = sheet.replace(row, new)
                 self.assertNotEqual(changed, sheet, new)
-                self.assertTrue(approvers(changed, {"finance-owner"}) != [] or approvers(changed, set()) != ["finance-owner"], new)
+                self.assertTrue(approvers(changed, {who}) != [] or approvers(changed, set()) != [who], new)
             with self.assertRaises(IndexError):
                 approvers(sheet.replace("## Who approves", "## Who decides"), set())
 

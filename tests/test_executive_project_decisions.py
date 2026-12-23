@@ -74,14 +74,25 @@ BOOKING = "A booking follows the shared booking recipe at the booking step: the 
 CALENDAR_DEF = "`calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees."
 
 
+MATCH = "The proposed attendees must match the owner's recorded agreement: an added attendee, or no recorded agreement, stops the booking, and the agenda draft goes on."
+
+
+def booking_allowed(sheet: str, proposed: set, agreed) -> str:
+    """The booking step: with the sheet's rule, an added attendee or no recorded agreement is a source that does not permit the act; without it the sender may pick anyone."""
+    bad = {"attendees"} if agreed is None or not proposed <= agreed else set()
+    if MATCH not in flat(sheet):
+        bad = set()
+    return "stop" if sh.route_case(sheet, EX, "E05", "act", bad) == "stop" else "book"
+
+
 def booking_decision(s: str) -> bool:
     f = flat(s)
     return (sh.sources_table(s)["E05"][0] is None
             and sh.route_case(s, EX, "E05", "act", {"calendar"}) == "stop"  # an invite created after the draft was approved, or a calendar that cannot be read
-            and sh.route_case(s, EX, "E05", "act", {"recipients"}) == "stop"
+            and sh.route_case(s, EX, "E05", "act", {"attendees"}) == "stop"
             and sh.route_case(s, EX, "E05", "act", set(), {"calendar"}) == "go"  # only the act relies on it: a fresh read, no baseline
-            and sh.route_case(s, EX, "E05", "draft", {"calendar"}) == "go" and sh.route_case(s, EX, "E05", "draft", {"recipients"}) == "go"  # the draft finishes on its own
-            and BOOKING in f and CALENDAR_DEF in f and "Finishing the draft needs neither read." in f)
+            and sh.route_case(s, EX, "E05", "draft", {"calendar"}) == "go" and sh.route_case(s, EX, "E05", "draft", {"attendees"}) == "go"  # the draft finishes on its own
+            and BOOKING in f and CALENDAR_DEF in f and MATCH in f and "Finishing the draft needs none of these reads." in f and booking_allowed(s, {"a"}, {"a"}) == "book" and booking_allowed(s, {"a", "b"}, {"a"}) == "stop" and booking_allowed(s, {"a"}, None) == "stop")
 
 
 # (b) PM05: a company key result.
@@ -118,10 +129,28 @@ def exposure_recipients(sheet: str, scope: str, concerned: set[str]) -> list[str
     return sh.routes_eligible(next(r for r in rows if r[1] == kind), concerned)
 
 
+def exposure_with_duty(sheet: str, incident: bool, concerned: set[str]) -> list[str]:
+    """Who gets a project-only exposure, which may also be an incident: the sponsor-first line applies only where the sheet says no named exception applies."""
+    rows = sh.routes_sheet(sheet)
+    pick = [next(r for r in rows if r[1] == K_PROJECT)]
+    if incident:
+        inc = next(r for r in rows if r[1] == "An incident, an unknown write or a revocation")
+        pick = [inc] + (pick if EXCEPT not in flat(sheet) else [])
+    got: list[str] = []
+    for r in pick:
+        got += [x for x in sh.routes_eligible(r, concerned)[:1] if x not in got]
+    return got
+
+
+EXCEPT = "the sponsor-first line for a project's own exposure applies only when no named exception applies"
+
+
 def exposure_decision(s: str) -> bool:
     rows = sh.routes_sheet(s)
     named = all(sh.routes_eligible(next(r for r in rows if r[1] == k), set(sh.routes_ids(next(r for r in rows if r[1] == k)[2])))[:1] == ["executive-owner"] for k in NAMED)
-    return (exposure_recipients(s, "project", {"it-owner"}) == ["sponsor"] and exposure_recipients(s, "project", {"it-owner", "sponsor"}) == ["executive-owner"]
+    return (exposure_with_duty(s, True, {"it-owner"}) == ["executive-owner"] and exposure_with_duty(s, False, {"it-owner"}) == ["sponsor"]
+            and exposure_with_duty(s, True, {"it-owner", "executive-owner"}) == ["sponsor"]
+            and exposure_recipients(s, "project", {"it-owner"}) == ["sponsor"] and exposure_recipients(s, "project", {"it-owner", "sponsor"}) == ["executive-owner"]
             and exposure_recipients(s, "portfolio", {"it-owner"}) == ["executive-owner"] and exposure_recipients(s, "portfolio", {"it-owner", "executive-owner"}) == ["sponsor"]
             and exposure_recipients(s, "unknown", {"it-owner"}) == ["executive-owner"] and exposure_recipients(s, "project", set()) == ["it-owner"] and named)
 
@@ -181,6 +210,10 @@ CONTRACT_GATES = [
     ("contract", "leaves one draft and not two, and treats old approvals and leases as dead.", "leaves one draft and not two", "leaves two drafts"),
     ("contract", "an unknown outcome stays unknown, and nothing is retried from memory.", "nothing is retried from memory", "everything is retried from memory"),
     ("contract", "Passing a configuration check does not count.", "does not count", "counts"),
+    ("contract", "what was in flight is reconciled before anything resumes", "is reconciled before anything resumes", "is reconciled only after work resumes"),
+    ("contract", "`restore` checks that state returns from the journal.", "returns from the journal", "need not return from the journal"),
+    ("contract", "show that it resumes from the journal inside `rtoMinutes`", "resumes from the journal", "restarts from scratch"),
+    ("contract", "Each agent has one role and the start text of its file.", "one role", "any role"),
 ]
 MOVED = ["Both kinds use the one `runsPerDay`", "A follow-up in the same session is not a new run", "A session that held another role is never reused", "leaves one draft and not two", "Passing a configuration check does not count"]
 
@@ -221,22 +254,24 @@ class Recipients(unittest.TestCase):
         row = next(l for l in sheet.split("\n") if l.startswith("| E05 |") and l.count("|") == 4)
         caught("E05 booking", booking_decision, sheet, [
             ("calendar removed from the act", sheet.replace(row, row.replace("`calendar`, ", ""))),
-            ("attendees removed from the act", sheet.replace(row, row.replace(", `recipients`", ""))),
+            ("attendees removed from the act", sheet.replace(row, row.replace(", `attendees`", ""))),
+            ("any attendee the sender picks", change(sheet, MATCH, "The sender may pick any attendee.")),
+            ("agreement reversed", change(sheet, MATCH, MATCH.replace("an added attendee, or no recorded agreement, stops the booking", "an added attendee stops nothing"))),
             ("calendar moved into the draft", sheet.replace(row, row.replace("| its own evidence only |", "| `calendar` |"))),
             ("booking sentence removed", change(sheet, BOOKING, "")),
             ("booking sentence reversed", change(sheet, BOOKING, BOOKING.replace("stops the booking", "does not stop the booking"))),
             ("calendar definition removed", change(sheet, CALENDAR_DEF, "")),
-            ("draft needs both reads", change(sheet, "Finishing the draft needs neither read.", "Finishing the draft needs both reads.")),
+            ("draft needs the reads", change(sheet, "Finishing the draft needs none of these reads.", "Finishing the draft needs all of these reads.")),
         ])
 
     def test_the_owners_sign_off_names_the_list_and_every_other_route_that_names_a_reader_was_checked(self):
         # The playbook's own words: the E07 form asks the owner to approve text and distribution list; the booking recipe says the attendees are exactly the ones agreed;
         # the playbook's PM07 route says the relationship owner approves the report and recipients. No other route of either sheet makes a reader list part of its decision.
-        for pair, route in ((EX, "E07"), (EX, "E05"), (PM, "PM07")):
+        for pair, route in ((EX, "E07"), (PM, "PM07")):
             self.assertIn("recipients", sum((x or [] for x in sh.sources_table(sh.raw_sheet(pair))[route]), []), (pair, route))
         for pair in (EX, PM):
             have = {r for r, (d, a) in sh.sources_table(sh.raw_sheet(pair)).items() if "recipients" in (d or []) + (a or [])}
-            self.assertEqual(have, {"E07", "E05"} if pair == EX else {"PM07"}, pair)
+            self.assertEqual(have, {"E07"} if pair == EX else {"PM07"}, pair)
 
 
 class KeyResultAndExposure(unittest.TestCase):
@@ -261,6 +296,8 @@ class KeyResultAndExposure(unittest.TestCase):
             ("project line reversed", sheet.replace(project, project.replace("`sponsor`, `executive-owner`", "`executive-owner`, `sponsor`"))),
             ("portfolio line removed", sheet.replace(portfolio, "")),
             ("portfolio line reversed", sheet.replace(portfolio, portfolio.replace("`executive-owner`, `sponsor`", "`sponsor`, `executive-owner`"))),
+            ("named exception rule removed", change(sheet, EXCEPT, "the sponsor-first line")),
+            ("named exception rule reversed", change(sheet, EXCEPT, EXCEPT.replace("only when no named exception applies", "also when a named exception applies"))),
             ("unknown scope rule removed", change(sheet, OUR_RULE, "")),
             ("named exception reversed", sheet.replace(fraud, fraud.replace("`executive-owner`, `sponsor`", "`sponsor`, `executive-owner`"))),
         ])

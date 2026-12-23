@@ -1096,12 +1096,12 @@ SOURCES = {
         "R09": (None, ['revocations', 'stop', 'auditor-independence', 'action-acceptance']),
         "R10": (['revocations', 'limits'], ['revocations', 'limits', 'stop', 'revision', 'compliance-confirmation']),
     }},
-    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients', 'calendar'], "routes": {
+    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients', 'calendar', 'attendees'], "routes": {
         "E01": (['authority'], ['authority', 'stop']),
         "E02": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
         "E03": (['baseline', 'authority'], ['baseline', 'authority', 'stop', 'capacity']),
         "E04": (['authority', 'sources'], ['authority', 'sources', 'stop', 'capacity', 'reservation']),
-        "E05": (None, ['authority', 'stop', 'calendar', 'recipients']),
+        "E05": (None, ['authority', 'stop', 'calendar', 'attendees']),
         "E06": (['authority'], ['authority', 'stop', 'capability']),
         "E07": (['baseline', 'authority', 'sources', 'recipients'], ['baseline', 'authority', 'sources', 'stop', 'recipients']),
         "E08": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),

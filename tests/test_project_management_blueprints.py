@@ -21,7 +21,7 @@ ROOT, FOLDER, PLAYBOOK = ex.ROOT, ex.folder_of("project-management", "PM_FOLDER"
 AGENTS = {"Planner": "project-planner", "Reviewer": "project-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "4607e839c83c0ad13f22a5781d04439ba85eae45a6b7687792bd40d86211bd2c", "project-planner.blueprint.json": "8baf87c0e1429dfd521485b8a8651af7685236f019f4bb5c3c3d66938249b058", "project-reviewer.blueprint.json": "5a212d6e80a032b561ec01132135ca7b389accbf85e7dd707efe13440701c0da"}
+REVIEWED = {"README.md": "ef71ff7997f0a1f91c870ed47683615b6b42e392e2cbcfea1d5a282712bc877b", "project-planner.blueprint.json": "8baf87c0e1429dfd521485b8a8651af7685236f019f4bb5c3c3d66938249b058", "project-reviewer.blueprint.json": "5a212d6e80a032b561ec01132135ca7b389accbf85e7dd707efe13440701c0da"}
 
 
 def specs() -> dict[str, dict]:
@@ -70,6 +70,7 @@ GATES = [
     ("sheet", "The duties that the playbook's exception names (danger to a person, quality holds, incidents, unknown writes, revocation, suspected fraud or theft, a legal deadline, a legal hold and a payroll cut-off) have the Executive owner first and the sponsor second.", "have the Executive owner first", "have the sponsor first"),
     ("sheet", "A security or cyber exposure is not in that list, so the playbook's default clause decides by scope: the Executive owner for portfolio and priority matters, the sponsor for a project's own matters, whichever is not the person concerned.", "decides by scope", "decides nothing"),
     ("sheet", "For an exposure that is only a project's own matter the sponsor is first and the Executive owner second; for a portfolio matter the Executive owner is first and the sponsor second.", "the sponsor is first", "the Executive owner is first"),
+    ("sheet", "except that the sponsor-first line for a project's own exposure applies only when no named exception applies: a project-only exposure that is also one of those duties goes by that duty's line to the Executive owner first, and one first fallback is chosen.", "applies only when no named exception applies", "applies also when a named exception applies"),
     ("sheet", "Where the scope is not known the playbook says nothing, so, as a rule of ours, the Executive owner is first.", "as a rule of ours", "as the playbook says"),
     ("sheet", "A reader added to a customer report's recipient list, or changed, after the relationship owner approved it makes that approval void even where the report text is unchanged: the list is approved again before anything is sent.", "makes that approval void", "leaves that approval standing"),
     ("sheet", "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the sponsor, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name.", "is a FAIL", "is a PASS"),

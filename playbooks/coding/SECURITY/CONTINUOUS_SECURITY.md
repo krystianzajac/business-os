@@ -34,7 +34,7 @@ The session guard also sets its hook to block when the hook itself fails or time
 
 ### Prove it with a realistic fake
 
-A check that has never refused anything is not proven. Use a made-up key in a real provider's format, which opens nothing. Put it together when the test runs, so that no file in the repository holds it. An obvious dummy such as `password123` proves little, because scanners skip low-entropy values on purpose. A random value can also be missed by a general rule, so use a provider format where the test must never fail by chance.
+A check that has never refused anything is not proven. Use a made-up key in a real provider's format, which opens nothing. Put it together when the test runs, so that no file in the repository holds it. An obvious dummy such as `password123` proves little, because scanners skip low-entropy values on purpose. A random value can also be missed by a general rule, so use a provider format where the test must never fail by chance. Where a random value is planted, the helper that makes it first checks it: it puts the value on a neutral line in an otherwise empty folder, scans with the scanner's own default rules, and draws another value until the scanner reports one (at most 30 draws, then it fails loudly, since a scanner that ignores every draw is the finding). Only then is the value planted where the project's own configuration is tested, and the test requires a finding there. The helper never returns a value the default scanner ignores. Test: a fake scanner that ignores one draw makes the helper redraw; one that ignores all draws makes it fail.
 
 **Prove the CI scan in two steps, without pushing a key-shaped text:**
 

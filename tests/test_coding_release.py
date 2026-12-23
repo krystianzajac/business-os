@@ -63,7 +63,7 @@ class EverySectionIsThere(Words):
 
     def test_the_numbered_rules_are_whole(self):
         for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 10),
-                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 9),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
@@ -113,15 +113,15 @@ class Reviews(Words):
 
 
 class NotMoreThanNeeded(Words):
-    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_one_of_the_leads_lines_is_a_duty(self):
+    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_two_of_the_leads_lines_are_duties(self):
         self.has(part("MASTER_PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
         self.has(part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested"), "Only where there is a support team")
         text = part("AGENTS/lead.md", "A lead that keeps moving")
         duty, advice = text.split("Advice, not a duty")
-        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker."])
+        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker.", "Stop a silent agent."])
         self.has(duty, "a written queue", "has started the next item")
         self.assertNotIn("- [ ]", advice)
-        self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 5)
+        self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 4)
 
 
 class WeeklyRetro(Words):
@@ -372,6 +372,87 @@ class RulesAddedToThePages(Words):
         self.assertEqual(self.bare_pgrep("pgrep -f NAME"), [])                                          # the documented placeholder
         self.assertEqual(self.bare_pgrep('while pgrep -f "[s]erver"; do sleep 1; done'), [])
         self.assertEqual(self.bare_pgrep('while pgrep -f "/opt/example/[w]orker"; do sleep 1; done'), [])
+
+
+class GateAndSilenceRules(Words):
+    """The local-gate, overturned-review and silent-helper rules. Each condition is a (phrase, reverse) pair: the page must hold
+    the phrase once, and a check must find the gap both when the phrase is removed and when it is replaced by its reverse."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    RULES = (
+        (CONV, (
+            ("is a new, empty folder with its own index, holding a checkout of the frozen commit", "is the working folder as it stands, with its old index, holding a checkout of some commit"),
+            ("with every required submodule checked out at its recorded commit, all before any install or build", "with no submodule checked out, all after any install or build"),
+            ("The gate fails, and no PASS is recorded, when `HEAD` is not the frozen commit", "The gate passes, and a PASS is recorded, when `HEAD` is not the frozen commit"),
+            ("when `git ls-files` and `git ls-tree -r --name-only HEAD` differ", "when `git ls-files` and `git ls-tree -r --name-only HEAD` match"),
+            ("when `git status --porcelain --ignored` prints anything", "when `git status --porcelain --ignored` prints nothing"),
+            ("an edited file keeps both lists equal", "an edited file makes both lists differ"),
+            ("when a required submodule is not at its recorded commit", "when a required submodule is at its recorded commit"),
+            ("run inside every submodule and nested ones (`git submodule foreach --recursive 'git status --porcelain --ignored'`), prints a file", "run only at the top level, prints a file"),
+            ("leave an ignored file at the top or inside a submodule, or leave out a submodule, and the gate fails", "leave an ignored file at the top or inside a submodule, or leave out a submodule, and the gate passes"),
+            ("each check that branch protection requires has a local step, or an entry with its reason on the list of checks that run only in CI", "no check that branch protection requires has a local step, or an entry with its reason on the list of checks that run only in CI"),
+            ("which the project owner or whoever the owner names maintains", "which anyone on the team maintains"),
+            ("a project test fails when a required job has neither", "a project test passes when a required job has neither"),
+            ("The verdict is a separate question", "The verdict is the same question as local coverage"),
+            ("every check that the target branch's effective rules require, renamed and matrix jobs included, has an explicit `success` on the reviewed revision", "every check that the target branch's old rules require, renamed and matrix jobs left out, has an explicit `success` on some earlier revision"),
+            ("Skipped, neutral, cancelled, missing or pending is not success", "Skipped, neutral, cancelled, missing or pending is success"),
+            ("a local run never replaces it", "a local run replaces it"),
+            ("a conditional job that never ran holds the merge", "a conditional job that never ran lets the merge go"),
+            ("every use of the exception or allow-list entry that cites it is suspended at once, and nobody relies on it meanwhile", "every use of the exception or allow-list entry that cites it stays in force, and everybody relies on it meanwhile"),
+            ("The owner who may change that record then updates or removes it, and nobody else edits it", "Anyone then updates or removes that record, and the owner never edits it"),
+            ("The overturning review names the records that cite it", "The overturning review need not name the records that cite it"),
+            ("When a later review overturns an approval or acknowledgement", "When a later review confirms an approval or acknowledgement"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("**R10. Every required check is accounted for.**", "**R10. A required check may be left out.**"),
+            ("matches each check the target branch requires to a local step the gate ran or to a CI-only list entry", "matches no check the target branch requires to a local step the gate ran or to a CI-only list entry"),
+            ("reads an explicit `success` for it on the reviewed revision", "reads any result for it on any revision"),
+            ("skipped, neutral, cancelled, missing or pending is a finding", "skipped, neutral, cancelled, missing or pending is not a finding"),
+            ("a local run never replaces it", "a local run replaces it"),
+        )),
+        ("AGENTS/independent-verifier.md", (("apply R1 to R3, R6, R7 and R10 of", "apply R1 to R3, R6 and R7, but not R10, of"),)),
+        ("AGENTS/combined-reviewer.md", (("apply R1 to R3, R6, R7 and R10 of", "apply R1 to R3, R6 and R7, but not R10, of"),)),
+        ("AGENTS/lead.md", (
+            ("A helper runs its checks in the foreground", "A helper runs its checks in the background"),
+            ("every helper job has a hard deadline agreed in its brief", "no helper job has a hard deadline"),
+            ("Two duties at every routine check;", "One duty at every routine check;"),
+            ("- [ ] **Stop a silent agent.**", "- **Stop a silent agent.**"),
+            ("within a period the team sets (30 minutes is a starting point)", "within a period the helper sets (30 minutes is a starting point)"),
+            ("by looking for progress on the job itself", "by looking at the helper's own report of progress"),
+            ("new files or output that are not only repeated retry logs", "new files or output that are only repeated retry logs"),
+            ("for a completion or exit record, and for the deadline, never by its status word", "for its status word, never for a completion or exit record or the deadline"),
+            ("A healthy job that is quiet until it ends is not stopped before its deadline", "A healthy job that is quiet until it ends is stopped before its deadline"),
+            ("a job that only repeats retry logs is not making progress and is stopped", "a job that only repeats retry logs is making progress and is not stopped"),
+            ("A helper with no live process and no completion record, or past its deadline, is stopped", "A helper with a live process or a completion record, and within its deadline, is stopped"),
+            ("what it started is ended", "what it started is left running"),
+            ("the task is restarted or its pushed revision goes to review, so no work is lost silently", "the task is archived, so work may be lost silently"),
+        )),
+        ("AGENTS/implementer.md", (("Run your checks in the foreground, never detached", "Run your checks in the background, detached"),)),
+    )
+
+    @staticmethod
+    def gaps(pages, rules):
+        return [(name, p) for name, pairs in rules for p, _ in pairs if p not in pages[name]]
+
+    def pages(self):
+        return {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, _ in self.RULES}
+
+    def test_every_rule_is_in_its_page_once(self):
+        pages = self.pages()
+        self.assertEqual(self.gaps(pages, self.RULES), [])
+        for name, pairs in self.RULES:
+            for phrase, reverse in pairs:
+                self.assertEqual(pages[name].count(phrase), 1, phrase)
+                self.assertNotEqual(phrase, reverse)
+                self.assertNotIn(reverse, pages[name])
+
+    def test_a_check_that_can_fail_finds_each_condition_removed_or_reversed(self):
+        for name, pairs in self.RULES:
+            for phrase, reverse in pairs:
+                for text in ("", reverse):
+                    pages = self.pages()
+                    pages[name] = pages[name].replace(phrase, text)
+                    self.assertIn((name, phrase), self.gaps(pages, self.RULES), (phrase, text))
 
 
 class Guards(unittest.TestCase):

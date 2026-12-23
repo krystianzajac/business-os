@@ -29,9 +29,11 @@ Each adopter names a person for every row before the first live draft:
 | Carrier, with a deputy | Reads every draft on the normal route and passes it on. Never the team's owner or the owner's deputy |
 | Business owner, with a business deputy | Appoints the independent person |
 | Quality owner (quality holds) | Acts for their own area |
-| IT owner (identities, the runtime and the stop; incidents, unknown writes and revocation) | Acts for their own area |
+| IT owner (identities, the runtime and the stop; incidents, unknown writes, revocation and a security or cyber exposure) | Acts for their own area |
+| Finance owner (suspected fraud or theft; a payroll cut-off) | Acts for their own area |
+| Legal owner (a statutory or legal deadline, a legal hold) | Acts for their own area |
 | Safety and incident owner, for danger to a person and for customer delivery | Acts for their own area |
-| The Executive owner for portfolio and priority matters, or the sponsor for a project's own matters, whichever is not the person concerned. For danger to a person, quality holds, incidents, unknown writes and revocation: the Executive owner when the safety and incident owner, the Quality owner or the IT owner is the person concerned. If the Lead is implicated, a reviewer raises the matter directly with the sponsor or the Executive owner without the Lead's permission | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
+| The Executive owner for portfolio and priority matters, or the sponsor for a project's own matters, whichever is not the person concerned. For danger to a person, quality holds, incidents, unknown writes, revocation, suspected fraud or theft, a legal deadline, a legal hold and a payroll cut-off: the Executive owner when the safety and incident owner, the Quality owner, the IT owner, the Finance owner or the Legal owner is the person concerned. If the Lead is implicated, a reviewer raises the matter directly with the sponsor or the Executive owner without the Lead's permission | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 
 The routes:

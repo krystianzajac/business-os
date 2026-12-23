@@ -22,8 +22,9 @@ Each adopter names a person for every row before the first live draft:
 | Carrier, with a deputy | Reads every draft on the normal route and passes it on. Never the team's owner or the owner's deputy |
 | Business owner, with a business deputy | Appoints the independent person |
 | Case handler (restricted record, safeguarding and harassment) | Acts for their own area |
-| IT owner (access and identities; a leaver's access still active after the deadline) | Acts for their own area |
-| Finance and payroll owner (payroll cut-off) | Acts for their own area |
+| Legal owner (a statutory or legal deadline, a legal hold) | Acts for their own area |
+| IT owner (access and identities; a security or cyber exposure; a leaver's access still active after the deadline) | Acts for their own area |
+| Finance and payroll owner (payroll cut-off; suspected fraud or theft) | Acts for their own area |
 | Human people owner (every urgent duty of this playbook: safeguarding or harassment, a leaver's access still active after the deadline, a missed payroll cut-off, data sent to the wrong recipient, a discriminatory pattern in a fairness sample; receives these urgent warnings at once through the urgent path) | Acts for their own area |
 | The deputy named in Executive's charter, for every urgent duty above (the same deputy where the people owner is implicated or conflicted); the people owner where the case handler is the person concerned in a safeguarding or harassment matter | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |

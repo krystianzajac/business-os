@@ -37,6 +37,7 @@ Each adopter names a person for every row before the first live draft:
 | Quality owner, for product safety holds | Acts for their own area |
 | Qualified technical or safety owner, for any consequential remote action | Acts for their own area |
 | Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | Acts for their own area |
+| Finance owner, for suspected fraud or theft and a payroll cut-off | Acts for their own area |
 | Accountable CX owner for every urgent duty above and for a complaint about CX or the Lead, an unknown remedy outcome and a P0 escalation; if the accountable CX owner is absent or is the person concerned, their deputy; if that is unsure, the independent person | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 

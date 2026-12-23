@@ -31,7 +31,8 @@ Each adopter names a person for every row before the first live draft:
 | Accountable Quality human, with a deputy (serious risk or harm, a hold or containment deadline, a safety-critical release, suspected falsified evidence) | Acts for their own area |
 | Incident commander, with a deputy (R07: a serious incident, a recall, a statutory or legal reporting deadline) | Acts for their own area |
 | IT runtime and data steward (a security or cyber exposure, a legal hold on records, loss of the protected hold store) | Acts for their own area |
-| Independent escalation, or an external qualified delegate (question 4 in [BOOTSTRAP/FIRST_HOUR.md](../BOOTSTRAP/FIRST_HOUR.md)), for each urgent duty above: if the accountable Quality human and the deputy are the person concerned, conflicted or unavailable; the Executive for the incident commander and IT steward duties | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
+| Finance owner (suspected fraud or theft; a payroll cut-off) | Acts for their own area |
+| Independent escalation, or an external qualified delegate (question 4 in [BOOTSTRAP/FIRST_HOUR.md](../BOOTSTRAP/FIRST_HOUR.md)), for each urgent duty above: if the accountable Quality human and the deputy are the person concerned, conflicted or unavailable; the Executive for the incident commander and IT steward duties; the accountable Quality human for the Finance owner duties | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 
 The routes:

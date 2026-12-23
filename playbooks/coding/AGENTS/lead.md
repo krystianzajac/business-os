@@ -61,7 +61,7 @@ Advice, not a duty: five more points worth checking at the same time. Rules stat
 - **A review is asked for, not mentioned.** Each open change that waits for a reviewer has a live request of the kind that reviewer acts on, for its current revision. A status note is not a request; a new revision needs a new one.
 - **A claim cites its row.** "Passed" names the evidence file and the step in it. A step that did not run is written NOT CHECKED, never PASS, and a reviewer rejects a pass with no row to point at.
 - **A question to many goes to each.** Post it where each one already looks, usually its own thread, not only in a new shared place. For each recipient, record that it arrived: a reply, a read mark or an acknowledgement. No sign by the next check means not delivered, and it is sent another way.
-- **Stop a silent agent.** An agent past the agreed time with nothing new in its transcript is stopped, what it started is ended, and the task is restarted or its pushed revision goes to review.
+- **Stop a silent agent.** A helper runs its checks in the foreground. The lead checks a silent helper within a period the team sets (30 minutes is a starting point) by looking for a live process and new files, never by its status word. A helper past that period with no live process, or with a live one that is past its expected run time and has written nothing new, is stopped, what it started is ended, and the task is restarted or its pushed revision goes to review.
 
 ## Must not do
 

@@ -257,7 +257,8 @@ class Priority(base.Base):
         self.assertTrue(overtaken.stderr.rstrip().endswith(hr.EXPIRED), overtaken.stderr)
         self.assertIn('can be overtaken until its wait limit', overtaken.stderr)
         (self.top / 'go').touch()
-        self.assertEqual((holder.wait(60), normal.wait(60)), (0, 0))
+        codes = (holder.wait(60), normal.wait(60))
+        self.assertEqual(codes, (0, 0), 'holder said: %s; second said: %s' % (holder.stderr.read(), normal.stderr.read()))
         self.everyone_gone()
 
 

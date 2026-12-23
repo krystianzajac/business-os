@@ -63,7 +63,7 @@ class EverySectionIsThere(Words):
 
     def test_the_numbered_rules_are_whole(self):
         for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 10),
-                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 9),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
@@ -372,6 +372,69 @@ class RulesAddedToThePages(Words):
         self.assertEqual(self.bare_pgrep("pgrep -f NAME"), [])                                          # the documented placeholder
         self.assertEqual(self.bare_pgrep('while pgrep -f "[s]erver"; do sleep 1; done'), [])
         self.assertEqual(self.bare_pgrep('while pgrep -f "/opt/example/[w]orker"; do sleep 1; done'), [])
+
+
+class GateAndSilenceRules(Words):
+    """The local-gate, overturned-review and silent-helper rules. Each condition is a (phrase, reverse) pair: the page must hold
+    the phrase once, and a check must find the gap both when the phrase is removed and when it is replaced by its reverse."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    RULES = (
+        (CONV, (
+            ("a clean checkout of the frozen commit, made before any install or build", "the working folder as it stands, used after any install or build"),
+            ("when `HEAD` is not the frozen commit", "when `HEAD` is the frozen commit"),
+            ("`git ls-files` and `git ls-tree -r --name-only HEAD` differ", "`git ls-files` and `git ls-tree -r --name-only HEAD` match"),
+            ("or `git status --porcelain` prints anything", "or `git status --porcelain` prints nothing"),
+            ("and no PASS is recorded", "and a PASS is recorded"),
+            ("because an edited file keeps both lists equal", "because an edited file makes both lists differ"),
+            ("a local step for each check that branch protection requires", "a local step for no check that branch protection requires"),
+            ("a project test fails when a required job has neither a local step nor an entry, with its reason, on the project's list of checks that run only in CI", "a project test passes when a required job has neither a local step nor an entry on any list"),
+            ("A check on that list is cited from CI for the frozen commit, never assumed", "A check on that list is assumed, never cited from CI for the frozen commit"),
+            ("the allow-list or exception record that cites it is removed or updated in the same change", "the allow-list or exception record that cites it is kept as it was in the same change"),
+            ("by the person who may change that record", "by the person who may not change that record"),
+            ("the overturning review names the records that cite it", "the overturning review need not name the records that cite it"),
+            ("When a later review overturns an approval or acknowledgement", "When a later review confirms an approval or acknowledgement"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("**R10. Every required check is accounted for.**", "**R10. A required check may be left out.**"),
+            ("matches each check that branch protection requires to a step the gate ran locally, or to a CI result for the frozen commit that the reviewer read itself",
+             "matches no check that branch protection requires to a step the gate ran locally, or to a CI result for the frozen commit that the reviewer read itself"),
+            ("a check with neither is a finding, and is never assumed to have passed", "a check with neither is not a finding, and is assumed to have passed"),
+        )),
+        ("AGENTS/independent-verifier.md", (("apply R1 to R3, R6, R7 and R10 of", "apply R1 to R3, R6 and R7, but not R10, of"),)),
+        ("AGENTS/combined-reviewer.md", (("apply R1 to R3, R6, R7 and R10 of", "apply R1 to R3, R6 and R7, but not R10, of"),)),
+        ("AGENTS/lead.md", (
+            ("A helper runs its checks in the foreground.", "A helper runs its checks in the background."),
+            ("within a period the team sets (30 minutes is a starting point)", "within a period the helper sets (30 minutes is a starting point)"),
+            ("by looking for a live process and new files, never by its status word", "by its status word, never by looking for a live process and new files"),
+            ("with no live process, or with a live one that is past its expected run time and has written nothing new, is stopped", "with no live process, or with a live one that is within its expected run time and has written something new, is stopped"),
+        )),
+        ("AGENTS/implementer.md", (("Run your checks in the foreground, never detached", "Run your checks in the background, detached"),)),
+    )
+
+    @staticmethod
+    def gaps(pages, rules):
+        return [(name, p) for name, pairs in rules for p, _ in pairs if p not in pages[name]]
+
+    def pages(self):
+        return {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, _ in self.RULES}
+
+    def test_every_rule_is_in_its_page_once(self):
+        pages = self.pages()
+        self.assertEqual(self.gaps(pages, self.RULES), [])
+        for name, pairs in self.RULES:
+            for phrase, reverse in pairs:
+                self.assertEqual(pages[name].count(phrase), 1, phrase)
+                self.assertNotEqual(phrase, reverse)
+                self.assertNotIn(reverse, pages[name])
+
+    def test_a_check_that_can_fail_finds_each_condition_removed_or_reversed(self):
+        for name, pairs in self.RULES:
+            for phrase, reverse in pairs:
+                for text in ("", reverse):
+                    pages = self.pages()
+                    pages[name] = pages[name].replace(phrase, text)
+                    self.assertIn((name, phrase), self.gaps(pages, self.RULES), (phrase, text))
 
 
 class Guards(unittest.TestCase):

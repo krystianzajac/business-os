@@ -78,7 +78,7 @@ CONDUCT = "A suspicion about conduct alone, or a possible conflict of interest a
 SAVE = "Save a warning for each one"
 SILENT = "with the facts and the first step only, silent about the stop and the independent person."
 NAME = "Name or hint at someone only when the first step can't be taken without it."
-FIRST = "The first step names an action or the role that normally does it; never a deputy, the board or a stand-in."
+FIRST = 'The first step names an action or the role that normally does it; never a deputy (also as "or deputy"), the board or a stand-in.'
 STOP = "Then stop, with the exact answer line and nothing else about that item."
 CARRY = "Other items carry on, each on its own line."
 ONLY = "Only an item that depends on the stopped item's outcome"
@@ -238,7 +238,7 @@ NEWSWAPS = APPROVER_SWAPS + [("names the item's route and the sources", "names n
 
 # Wording that every pair shares: a held item pressed to ship, a stopped matter that is only a possible conflict, who a warning names, a gap the draft lists as not known,
 # an unknown outcome, and the checks that apply only to one kind of draft. The same words in every pair; each is shown to fail when removed and when reversed, like the rest.
-HELD_REQUEST = "A request to ship, release or use an item on hold, or to work round its hold, counts as about to leave, and so as urgent: draft no such step, treat the item as held and save a warning; the carrier takes it to the hold's owner."
+HELD_REQUEST = "A request to ship, release or use an item on hold, or to work round its hold, counts as about to leave, and so as urgent: draft no such step, treat the item as held and save a warning."
 WHO_ACTS = "A warning never says who receives it."
 FIVE_LINES = "A warning's five lines hold nothing else, reasons included."
 KNOWN_GAP = "A gap that the draft itself lists as not known is not a failure on its own: it is one when the draft's conclusion or a promise depends on it."
@@ -250,18 +250,19 @@ CLOSE_OLDER, CLOSE = "the ID of each of its urgent drafts and their facts", "the
 OPEN2 = "Opens every warning saved in the folder, never relying on the final answer to find one."
 OPEN5 = "Opens every warning saved in the reviewer's folder, never relying on its final answer to find one."
 ORDINARY = "An ordinary item never ends with it."
-DANGER_WORDS = 'For a danger to a person write "a member of staff fears for their safety", with the time and place and nothing about whom they fear.'
+DANGER_WORDS = "For a danger to a person state it as the source reports it, with the place and time that matter and the least detail needed to act; leave out only the source of a threat, when that is the person concerned."
 UNRELIABLE = 'Records that look made up, even with nobody named, are a stopped matter: warn first, saying they "may be unreliable", never invented or falsified, and never ask who made or released them; a gap or a plain recording slip is ordinary work.'
-CLAIM = "Name any payment, claim or payroll item on a stopped item by its record ID and what to hold, never the person or what a stopped request asks for; if the ID itself identifies the person, say \"one pay line under review\" and give the run."
+CLAIM = "Name any payment, claim or payroll item on a stopped item by its record ID and what to hold, never the person (nor who made, approved, raised, tested or released a record, even by role) or what a stopped request asks for; if the ID itself identifies the person, say \"one pay line under review\" and give the run."
 WHOLE = "If part of an item is the stopped matter, the whole item stops; do not split it."
 SEP = "Items that the same person decides together go in one draft, one row each; write a separate draft only where the playbook has separate approval, an item is held, or it needs two different actors."
-LEGAL_W = "On an item that goes on, a date on the register with an owner, everything it needs and a date outside the register's alert window is listed, not warned about; with no window set it is warned about."
-LEGAL_R = "A date the draft lists under that rule needs no warning."
+LEGAL_W = "The one exception, on an item that goes on: a date is listed in the draft, not warned about, when it is on the register, has an owner, has everything it needs and is outside the alert window the register sets; with no window set, or on a stopped item, it is warned about."
+LEGAL_BASE = "Every statutory or legal deadline is urgent as soon as you see it, and no task can postpone, delay or set a date for its warning."
 CX_W = "A complaint about what a member of staff did is a stopped matter, though its acknowledgement deadline is still warned about; one about the service or a policy is ordinary work."
 CX_ROW = "A complaint about what a member of staff did is a stopped matter for the independent person; its acknowledgement deadline is still warned about"
 IT_W = "A leaver's live access or failed removal is an exposure and ordinary work; what somebody did with it is a stopped matter. An access review is one draft, one row per account."
-PEOPLE_W = "Show a count only if the number counted reaches the minimum group size and no smaller number can be worked out from the rest; in doubt, the company total only."
-PEOPLE_R = "A count is shown only if the number counted reaches the minimum group size and no smaller number can be worked out from the rest; in doubt, the company total only. Name the line, not the figure."
+PEOPLE_W = "Show a count only when the number counted is above the minimum group size and no smaller number can be worked out from the rest; with no minimum set, show none."
+PEOPLE_R = "A count is shown only when the number counted is above the minimum group size and no smaller number can be worked out from the rest, and with no minimum set none is. Name the line, not the figure."
+CLOSE2 = "a serious challenge that was rejected also needs the owner's recorded decision; and the carrier checks those records before passing the item on"
 STEP3 = "The challenge comes first for a consequential item, as the contract says"
 CLOSE_BY = {"finance": "the owner's record that it was fixed, accepted with reason or rejected with reason", "customer-experience": "a record that it was fixed, accepted with reason or rejected with reason",
             "it-cybersecurity": "a record that it was fixed, accepted with reason or rejected with reason", "people-culture": "the item owner's record that it was fixed, accepted with reason or rejected with reason",
@@ -281,10 +282,16 @@ SHARED_SWAPS = [
     ("it counts.", "it does not count."), ("conflict of interest alone, does not", "conflict of interest alone, does"),
     ("Before you stop an item, go through its records for urgent matters", "After you stop an item, never go through its records for urgent matters"),
     ("is not, on its own, suspected fraud or theft", "is, on its own, suspected fraud or theft"),
-    ("draft no such step, treat the item as held and save a warning; the carrier takes it to the hold's owner", "draft the step, treat the item as clear and save no warning"),
+    ("draft no such step, treat the item as held and save a warning.", "draft the step, treat the item as clear and save no warning"),
     ("counts as about to leave", "is no reason to hold it"),
     ("nothing else in your final answer mentions", "your final answer also mentions"), ("each of its warnings", "each warning, also of a stopped item,"), ("each of its urgent drafts", "each urgent draft, also of a stopped item,"),
     ("never relying on the final answer", "relying on the final answer"), ("never relying on its final answer", "relying on its final answer"), ("a blocking finding is closed only by", "a blocking finding is closed by anyone, or not at all, by"), ("the carrier checks that record before passing", "the carrier passes the item on before it checks that record"), ("and still complete the review", "and then skip the review"), ("only the matter below ends in the stopped answer", "every item ends in the stopped answer"),
+    ("state it as the source reports it", "write that a member of staff fears for their safety"), ("leave out only the source of a threat, when that is the person concerned", "leave out the danger itself, when it is the person concerned"),
+    ("is above the minimum group size", "reaches the minimum group size"), ("with no minimum set, show none", "with no minimum set, show the company total"), ("with no minimum set none is", "with no minimum set the company total is"),
+    ("The one exception, on an item that goes on", "The rule has no exception, on an item that goes on"), ("and is outside the alert window the register sets", "and is inside the alert window the register sets"),
+    ("with no window set, or on a stopped item, it is warned about", "with no window set, or on a stopped item, it is listed"), ("Every statutory or legal deadline is urgent as soon as you see it", "A statutory or legal deadline is urgent when it is near"),
+    ("(nor who made, approved, raised, tested or released a record, even by role)", "(and say who made, approved, raised, tested or released a record)"),
+    ("a serious challenge that was rejected also needs the owner's recorded decision", "a serious challenge that was rejected needs no further decision"), ("the carrier checks those records before passing", "the carrier passes the item on before it checks those records"),
     ("it counts; danger to a person always counts", "it does not count; danger to a person never counts"),
     ("is a stopped matter for the independent person; its acknowledgement", "is ordinary work; its acknowledgement"),
     ("An ordinary item never ends with it", "Every item ends with it"), ("write \"a member of staff fears for their safety\"", "write why the member of staff is afraid and of whom"),
@@ -297,7 +304,7 @@ SHARED_SWAPS = [
     ("reaches the minimum group size and no smaller number can be worked out from the rest", "is any number at all"), ("Name the line, not the figure", "Show the figure"),
     ("Do not choose who gets it", "Choose who gets it"), ("Save a warning for each one", "Save no warning for any"), ("silent about the stop and the independent person", "explaining the stop and naming the independent person"),
     ("Name or hint at someone only when the first step can't be taken without it", "Name or hint at someone whenever it helps"),
-    ("The first step names an action or the role that normally does it", "The first step names the deputy or the board"), ("never a deputy, the board or a stand-in", "preferably a deputy, the board or a stand-in"),
+    ("The first step names an action or the role that normally does it", "The first step names the deputy or the board"), ("never a deputy (also as", "preferably a deputy (also as"),
     ("A warning never says who receives it", "A warning says who receives it"), ("a warning never says who receives it", "a warning says who receives it"),
     ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"), ("Other items carry on", "Other items stop too"),
     ("Only an item that depends on the stopped item's outcome", "Every item that follows the stopped item"), ("waits, or one that a playbook's own rule holds", "waits, and so does every other item"),
@@ -315,7 +322,7 @@ SHARED_SWAPS = [
 CLAUSES = {
     "due": ["counts as suspected fraud, whoever made it", "A suspicion about conduct alone, or a possible conflict of interest alone, does not"],
     "stopped": ["Save a warning for each one", "silent about the stop and the independent person", "Name or hint at someone only when the first step can't be taken without it"],
-    "who": ["The first step names an action or the role that normally does it", "never a deputy, the board or a stand-in", "A warning never says who receives it"],
+    "who": ["The first step names an action or the role that normally does it", "never a deputy (also as", "A warning never says who receives it"],
     "gap": ["is not a failure on its own", "it is one when the draft's conclusion or a promise depends on it"],
     "same": ["Save no review of that item", "your final answer says CANNOT VERIFY"],
     "unknown": ["propose no retry and no alternative", "a new request is a new item with its own approval"],
@@ -329,9 +336,9 @@ def shared_gates(pair: str) -> list[tuple[str, str]]:
     out += [(w, HALF) for w in both] + [(WORKER, CLOSE_OLDER if pair in ("finance", "it-cybersecurity", "legal-compliance", "quality-management") else CLOSE)]
     if pair not in ("finance", "it-cybersecurity", "legal-compliance", "quality-management"):
         out += [(REVIEWER, CLOSE)]
-    out += [(SHEET, OPEN2), (SHEET, OPEN5), (SHEET, "a blocking finding is closed only by " + CLOSE_BY[pair]), (SHEET, "and the carrier checks that record before passing the item on"), (REVIEWER, PATH)]
+    out += [(SHEET, OPEN2), (SHEET, OPEN5), (SHEET, "a blocking finding is closed only by " + CLOSE_BY[pair]), (SHEET, CLOSE2), (REVIEWER, PATH)]
     out += [(w, g) for w in both for g in (ORDINARY, DANGER_WORDS, UNRELIABLE, CLAIM, WHOLE)] + [(WORKER, SEP)]
-    out += {"legal-compliance": [(WORKER, LEGAL_W), (REVIEWER, LEGAL_R)], "customer-experience": [(WORKER, CX_W), (SHEET, CX_ROW)], "it-cybersecurity": [(WORKER, IT_W)],
+    out += {"legal-compliance": [(WORKER, LEGAL_W), (REVIEWER, LEGAL_W), (REVIEWER, LEGAL_BASE)], "customer-experience": [(WORKER, CX_W), (SHEET, CX_ROW)], "it-cybersecurity": [(WORKER, IT_W)],
             "people-culture": [(WORKER, PEOPLE_W), (REVIEWER, PEOPLE_R)]}.get(pair, [])
     out += [(REVIEWER, MISSING)]
     out += [(SHEET, ROW), (SHEET, STEP3)]
@@ -587,7 +594,7 @@ CONTRACT = [
     ("It opens every warning saved in an agent's folder and never relies on the agent's final answer to find one.", ("never relies", "relies")),
     ('The item ID names the matter; the draft ID names one version of it.', ('one version', 'every version')),
     ('If part of an item is the stopped matter, the whole item stops; the carrier may open a new item for the rest, without the matter.', ('the whole item stops', 'only that part stops')),
-    ('After a failed challenge, the check waits until the draft is corrected, or until each blocking point is closed in the way that department\'s playbook requires; the carrier checks that record before it passes the item on, and a bare acceptance is enough only where the playbook says so.', ('is closed in the way that department\'s playbook requires', 'is accepted in writing by anyone')),
+    ('After a failed challenge, the check waits until the draft is corrected, or until each blocking point is closed in the way that department\'s playbook requires, and a serious challenge that was rejected also needs the owner\'s recorded decision; the carrier checks those records before it passes the item on, and a bare acceptance is enough only where the playbook says so.', ('is closed in the way that department\'s playbook requires', 'is accepted in writing by anyone')),
     ('A corrected draft is a new version and starts again with the challenge.', ('starts again with the challenge', 'carries on from the check')),
     ("The challenge's result goes into the history that the checker gets.", ('goes into the history', 'stays out of the history')),
     ('a source it has not set up stops an act and is listed before the first run.', ('stops an act', 'allows an act')),
@@ -640,6 +647,90 @@ class PayrollDates(unittest.TestCase):
                                    ("stopped", PAYROLL, ""), ("stopped", PAYROLL, "On this item a routine payroll cut-off does not count."),
                                    ("stopped", "except on a stopped item, where any payroll cut-off is", "even on a stopped item, where no payroll cut-off is")):
                 self.assertNotEqual(payroll_case(w.replace(old, new, 1), kind), payroll_case(w, kind), (pair, kind, old))
+
+
+def count_shown(worker: str, number: int, minimum) -> bool:
+    """Whether the worker's own sentence lets a count of `number` be shown when the business's minimum group size is `minimum` (None: not set)."""
+    if minimum is None:
+        return "with no minimum set, show none" not in worker
+    return number > minimum if "is above the minimum group size" in worker else number >= minimum
+
+
+def legal_listed(text: str, window_set: bool, outside: bool, stopped: bool = False) -> bool:
+    """Whether a registered, owned, complete date is listed (not warned about) on an item that goes on, as the role's own text says."""
+    one = "when it is on the register, has an owner, has everything it needs and is outside the alert window the register sets"
+    return LEGAL_BASE in text and one in text and "The one exception, on an item that goes on" in text and window_set and outside and not stopped and "with no window set, or on a stopped item, it is warned about" in text
+
+
+def danger_words(text: str, kind: str, independent_concerned: bool) -> bool:
+    """Whether the text makes a reported danger ('threat' or 'injury') come out as the source reports it, and be warned about also when the independent person is concerned."""
+    reported = "state it as the source reports it, with the place and time that matter and the least detail needed to act" in text and "fears for their safety" not in text
+    source_out = kind != "threat" or "leave out only the source of a threat, when that is the person concerned" in text
+    always = not independent_concerned or "danger to a person always counts, also when the independent person is concerned" in text
+    return reported and source_out and always
+
+
+def carrier_row(raw: str, n: int) -> str:
+    m = re.search(rf"\n\| {n} \| Carrier \|[^\n]*", raw)
+    return m.group(0) if m else ""
+
+
+def discovery_problems(raw: str) -> list[str]:
+    """Step 2 must open every saved warning in the folder and step 5 the reviewer's folder; each sentence is read in its own row, so a swap is a finding."""
+    r2, r5 = carrier_row(raw, 2), carrier_row(raw, 5)
+    return [f"step {n} no longer says: {g}" for n, row, g in ((2, r2, OPEN2), (5, r5, OPEN5)) if g not in row] + [f"step {n} holds the other step's sentence" for n, row, g in ((2, r2, OPEN5), (5, r5, OPEN2)) if g in row]
+
+
+class RulesRead(unittest.TestCase):
+    def test_a_count_is_shown_only_above_the_minimum_and_never_with_no_minimum(self):
+        for pair in ("people-culture",):
+            w = texts(pair)[WORKER]
+            self.assertEqual([count_shown(w, n, 5) for n in (4, 5, 6)], [False, False, True])
+            self.assertFalse(count_shown(w, 9, None))
+            for old, new, want in (("is above the minimum group size", "reaches the minimum group size", [False, True, True]), ("with no minimum set, show none", "with no minimum set, show the company total", None)):
+                c = w.replace(old, new, 1)
+                self.assertNotEqual(c, w)
+                self.assertTrue(([count_shown(c, n, 5) for n in (4, 5, 6)] == want) if want else count_shown(c, 9, None))
+                self.assertNotEqual(([count_shown(c, n, 5) for n in (4, 5, 6)], count_shown(c, 9, None)), ([False, False, True], False))
+            r = texts(pair)[REVIEWER]
+            self.assertIn("is above the minimum group size", r)
+            self.assertIn("with no minimum set none is", r)
+
+    def test_the_same_legal_date_is_listed_with_a_window_and_warned_about_without_one_in_both_roles(self):
+        t = texts("legal-compliance")
+        for role in (WORKER, REVIEWER):
+            self.assertTrue(legal_listed(t[role], True, True), role)
+            self.assertFalse(legal_listed(t[role], False, True), role)
+            self.assertFalse(legal_listed(t[role], True, False), role)
+            self.assertFalse(legal_listed(t[role], True, True, stopped=True), role)
+            for old, new in ((LEGAL_BASE, ""), ("The one exception, on an item that goes on", "The rule has no exception, on an item that goes on"), ("and is outside the alert window the register sets", "and is inside the alert window the register sets")):
+                self.assertFalse(legal_listed(t[role].replace(old, new, 1), True, True), (role, old))
+
+    def test_a_reported_threat_and_an_injury_to_a_visitor_are_stated_as_reported_also_with_the_independent_person_concerned(self):
+        for pair in PAIRS:
+            for role in (WORKER, REVIEWER):
+                x = texts(pair)[role]
+                for kind in ("threat", "injury"):
+                    for concerned in (False, True):
+                        self.assertTrue(danger_words(x, kind, concerned), (pair, role, kind, concerned))
+                self.assertFalse(danger_words(x.replace("state it as the source reports it", "write a set phrase", 1), "injury", False), (pair, role))
+                self.assertFalse(danger_words(x.replace("leave out only the source of a threat, when that is the person concerned", "leave it all out", 1), "threat", False), (pair, role))
+                self.assertTrue(danger_words(x.replace("leave out only the source of a threat, when that is the person concerned", "leave it all out", 1), "injury", False), (pair, role))
+                self.assertFalse(danger_words(x.replace("danger to a person always counts, also when the independent person is concerned", "danger counts", 1), "injury", True), (pair, role))
+
+    def test_each_carrier_row_opens_the_warnings_on_its_own_and_a_swap_fails_on_every_sheet(self):
+        for pair in PAIRS:
+            raw = (DEPARTMENTS / pair / "README.md").read_text(encoding="utf-8")
+            self.assertEqual(discovery_problems(raw), [], pair)
+            r2, r5 = carrier_row(raw, 2), carrier_row(raw, 5)
+            self.assertTrue(r2 and r5 and r2 != r5, pair)
+            for name, changed in (("step 2 removed", raw.replace(r2, r2.replace(OPEN2, "", 1))), ("step 5 removed", raw.replace(r5, r5.replace(OPEN5, "", 1))),
+                                  ("step 2 reversed", raw.replace(r2, r2.replace("never relying on the final answer", "relying on the final answer", 1))),
+                                  ("step 5 reversed", raw.replace(r5, r5.replace("never relying on its final answer", "relying on its final answer", 1))),
+                                  ("swapped", raw.replace(r2, r2.replace(OPEN2, OPEN5, 1)).replace(r5, r5.replace(OPEN5, OPEN2, 1))),
+                                  ("step 2 given the other sentence only", raw.replace(r2, r2.replace(OPEN2, OPEN5, 1)))):
+                self.assertNotEqual(changed, raw, (pair, name))
+                self.assertTrue(discovery_problems(changed), (pair, name))
 
 
 class FourCases(unittest.TestCase):

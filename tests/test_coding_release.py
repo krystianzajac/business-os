@@ -62,10 +62,10 @@ class EverySectionIsThere(Words):
                 self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
 
     def test_the_numbered_rules_are_whole(self):
-        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 7),
-                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 7),
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 10),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 9),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
-            self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
+            self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         for page in PLAYBOOK.rglob("*.md"):
@@ -105,7 +105,7 @@ class Reviews(Words):
         rule, = re.findall(r"(?m)^17\. \*\*Two review rounds, then an exit:\*\* .+$", text)
         self.has(rule, "at most two rounds", "OPEN, CLOSED_WITH_EVIDENCE, MITIGATED or DISPROVEN", "a T1 finding or a critical finding needs the owner",
                  "the changed tree is still rechecked", "a critical DA finding still blocks its release")
-        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 27)))
+        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 28)))
 
     def test_every_reviewer_is_pointed_at_the_rules(self):
         for name in ("independent-verifier", "combined-reviewer", "devils-advocate"):
@@ -287,6 +287,72 @@ class Examples(unittest.TestCase):
         started = time.monotonic()
         self.assertNotEqual(subprocess.run(["/bin/sh", "-c", line + " 1 sleep 30"], stderr=subprocess.DEVNULL).returncode, 0)
         self.assertLess(time.monotonic() - started, 20)
+
+
+class RulesAddedToThePages(Words):
+    """Each rule added to a page is in that page, in the words that matter. A test runs the check on text with a phrase
+    removed, so that a check which can never fail is noticed."""
+
+    RULES = (
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "own adapters to a database or service", "the real adapter runs against a fake transport"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "List the security behaviours taken from a dependency", "the test is never edited to let the update through"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T8. Absence is not an answer.**", "An empty, filtered or unreadable answer confirms nothing", "never the value that looks safe"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T9. An override must not move credentials.**", "refuses before it reads the token", "http to a loopback address"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T10. Mask on the server.**", "never only in the page that shows it"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "what the helper will leave behind", "removes exactly those"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "A decoy passes every guard except the one under test", "the number caught must not fall"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "27. **CI is down:**", "do not wait for or poll CI", "One ordered merge plan", "every hour", "merge in plan order"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "one named decision owner, recorded in the project's convention register", "fails loudly when the secret is empty", "also matches the shell that runs it", "identical to one already queued or running",
+         "waits for input"),
+        ("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Pin what the provider manages", "Never mute a whole class of alert", "with a reason and an expiry date",
+         "a count for every flag type, zero included", "with its age", "retries only a 502, 503 or 504", "never overwrites its baseline", "one lock order"),
+        ("BOOTSTRAP/SERVICE_ACCESS.md", "ask the owner for it once", "A dated cut-off ships with its client change", "standing daily call through the real path",
+         "One token per purpose", "bulk edit of a shared system has a named owner"),
+        ("CONTROL/WATCHDOG_SETUP.md", "LaunchAgent) loads only after a graphical login", "LaunchDaemon that runs as the agent's user", "list the ones that already exist",
+         "last run is older than the job's period plus a margin"),
+        ("CONTROL/RELEASE_ENFORCEMENT.md", "is not hotfixed to production", "neither switched off nor loosened", "its SHA equals the shipped SHA", "schema-only copies",
+         "apply all, roll back all, apply again", "read the schema of every environment it reaches"),
+        ("OPERATIONS/ELEVATED_MODE.md", "\"Review in 30 days\" is not \"expires in 30 days\"", "it is an expiry and the check below fails closed", "within three days raises a flag"),
+        ("FORMS/ELEVATED_MODE.md", "an expiry or a review date", "unstated means expiry"),
+        ("OPERATIONS/GITHUB.md", "list its members, because the group notifies each of them"),
+        ("OPERATIONS/DISK.md", "measured first on a small sample"),
+        ("SECURITY/SETUP_RECIPES.md", "never a wildcard and never by turning the rule off"),
+        ("MASTER_PLAYBOOK.md", "the parked ask lists the routes tried and a date to look again", "**R8. Counts behind a new refusal.**", "never as a silent refusal",
+         "**R9. Every rule of the validator.**"),
+        ("AGENTS/lead.md", "is not a report while an action flag is open", "lists new items (issues, pull requests) and the ones still unanswered",
+         "A freeze is the owner's decision", "keeps working meanwhile"),
+    )
+
+    @staticmethod
+    def gaps(pages, rules):
+        return [(name, w) for name, *words in rules for w in words if w not in pages[name]]
+
+    @staticmethod
+    def bare_pgrep(text):
+        return [p for p in re.findall(r"pgrep -f\s+[\"']?([^\s`;|&\"']+)", text) if p[0].isalnum() and p != "NAME"]
+
+    def pages(self):
+        return {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, *_ in self.RULES}
+
+    def test_every_added_rule_is_in_its_page(self):
+        self.assertEqual(self.gaps(self.pages(), self.RULES), [])
+
+    def test_a_check_that_can_fail_finds_a_removed_phrase(self):
+        for name, *words in self.RULES:
+            for w in words:
+                pages = self.pages()
+                pages[name] = pages[name].replace(w, "")
+                self.assertIn((name, w), self.gaps(pages, self.RULES))
+
+    def test_no_shipped_file_waits_on_a_bare_pgrep_pattern(self):
+        seen = 0
+        for path in PLAYBOOK.rglob("*"):
+            if path.is_file() and path.suffix in (".md", ".py", ".sh", ".json", ".yml"):
+                self.assertEqual(self.bare_pgrep(path.read_text(encoding="utf-8")), [], path.name)
+                seen += 1
+        self.assertGreater(seen, 100)
+        self.assertEqual(self.bare_pgrep("while pgrep -f server; do sleep 1; done"), ["server"])
+        self.assertEqual(self.bare_pgrep('while pgrep -f "[s]erver"; do sleep 1; done'), [])
 
 
 class Guards(unittest.TestCase):

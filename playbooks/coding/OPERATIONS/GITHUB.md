@@ -370,7 +370,7 @@ Foreman is a proposed design, not part of any release: an agent that acts as hea
 | Specialists (back end, front end, mobile, firmware) | Path-specific `.github/instructions/*.instructions.md` with `applyTo`, and nested `AGENTS.md` per component. |
 | Cross-vendor review | Assign the change to one vendor's agent and the review to another's; the reviewer comments, it does not approve. |
 | Never approves its own work | Foreman's identity briefs the agent, so GitHub already blocks it from approving that pull request; keep the extra approval for agent pull requests turned on. |
-| Owner-reserved decisions | `CODEOWNERS` for `.github/workflows/`, rulesets and instruction files, owned by the human; no bypass for any agent identity; budgets changed only by the billing owner. |
+| Owner-reserved decisions | `CODEOWNERS` for `.github/workflows/`, rulesets and instruction files, owned by the human; before a group is named as owner or reviewer, list its members, because the group notifies each of them; no bypass for any agent identity; budgets changed only by the billing owner. |
 | Autonomy ladder | Start with agents opening drafts only; widen to merge through the merge queue for T3 when the measured record supports it; T1 never. |
 | Heartbeat and audit | Agent sessions in the Agents tab, pull request timelines and the audit log entries of each vendor's app. |
 

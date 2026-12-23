@@ -13,7 +13,7 @@ OWNERS = {"finance": ("finance owner",), "it-cybersecurity": ("security owner", 
 HOW, WHO, NOT = "How work passes between them", "People and routes", "What the team does not handle"
 URGENT_WORKER = 'Before you stop an item, go through its records for urgent matters. On this item any payroll cut-off counts, a routine future one included.'
 URGENT_REVIEWER = 'Before you stop an item, go through its records for urgent matters: danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate.'
-OTHER_FRAG = 'your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line'
+OTHER_FRAG = 'your final answer for that item is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line'
 ENOUGH = "Being named in a record, a late task or an ordinary mistake is not enough to stop."
 
 
@@ -97,7 +97,7 @@ class HandoverRules(unittest.TestCase):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
                 urgent = URGENT_WORKER if role == "Operator" else URGENT_REVIEWER
-                for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line',
+                for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line',
                               urgent,
                               "with the facts and the first step only, silent about the stop and the independent person.",
                               "Name or hint at someone only when the first step can't be taken without it.",

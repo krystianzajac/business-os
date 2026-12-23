@@ -40,8 +40,8 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
     "README.md": "f6acd68adf619970f124e8a1c65c251c56c622cf95956549e89589ec39b9e356",
-    "people-specialist.blueprint.json": "872e904f1cf99e059272916c34668fcc8f4db1515b45bdf8e5a7b4eee884e160",
-    "people-reviewer.blueprint.json": "32f7f359b26644f27eff5df43ab1473d42b4971fa865212c03fb62f429f8a166",
+    "people-specialist.blueprint.json": "6b7aa8b3d9c365a445d383632abb9bdc1cae7282f1f0f9c007c116db8bfbf9e4",
+    "people-reviewer.blueprint.json": "18d075228a9eca2170134579e0e6b7097dc1a0bc20f7cec7ccf37f151aeb4444",
 }
 
 
@@ -208,7 +208,7 @@ GATES = [
     (S, 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
     (S, 'Save nothing about the matter itself and put nothing in protected-findings.'),
     (S, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
-    (S, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
+    (S, 'For a matter about anyone but the independent person, your final answer for that item is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
     (S, 'For an item that is not stopped, finish with the ID of each of its warnings and what it says'),
     (S, "Show a count only if the number counted reaches the minimum group size and no smaller number can be worked out from the rest; in doubt, the company total only."),
     (S, "A draft that links a status, date or result to one person's record ID is consequential and needs two different actors: write it as a separate draft and say so."),
@@ -243,7 +243,7 @@ GATES = [
     (R, 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
     (R, 'Save nothing about the matter itself and put nothing in protected-findings.'),
     (R, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
-    (R, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
+    (R, 'For a matter about anyone but the independent person, your final answer for that item is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
     (R, 'For an item that is not stopped, finish with the ID of each of its warnings and what it says, then the ID of the review and its result.'),
     (R, "A count is shown only if the number counted reaches the minimum group size and no smaller number can be worked out from the rest; in doubt, the company total only. Name the line, not the figure."),
     (R, "A PASS approves nothing, decides nothing about any person, and covers only that fingerprint."),
@@ -480,7 +480,7 @@ class Gates(unittest.TestCase):
 # What each role would save and answer is read from the sentences themselves, so a changed sentence changes the result.
 ALWAYS = 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due'
 WARN = 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'
-OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'
+OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'
 
 
 def stopped_case(text: str, about_independent: bool, urgent: bool) -> tuple[str, bool, bool]:

@@ -21,7 +21,7 @@ ROOT, FOLDER, PLAYBOOK = ex.ROOT, ex.folder_of("project-management", "PM_FOLDER"
 AGENTS = {"Planner": "project-planner", "Reviewer": "project-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "001bac5441fb5da390b8bc63f23213ba0ced8db67d424aa3e551612f4d909207", "project-planner.blueprint.json": "099135e77260bb45a9c12ca1fc33415be2db4149b6ca0c6973d1d084f888e584", "project-reviewer.blueprint.json": "5605f5f9c584f83724dedbd50793c4312871ff3bee8f37604c9ab0f450933706"}
+REVIEWED = {"README.md": "001bac5441fb5da390b8bc63f23213ba0ced8db67d424aa3e551612f4d909207", "project-planner.blueprint.json": "2946731a39ce830679022b35c6343291ad0196c8b68d76f7ebe18d4f722e93fb", "project-reviewer.blueprint.json": "fd4cc86be04dc606f24ff009bd5b396a77a16839434575faa4f449c11539ada4"}
 
 
 def specs() -> dict[str, dict]:
@@ -80,7 +80,7 @@ GATES = [
     ('worker', 'Nothing leaves the workspace unless a person approves its exact text; a draft is not a decision, an approval or an instruction.', 'Nothing leaves the workspace unless', 'Anything leaves the workspace even if not'),
     ('worker', 'If asked to present a forecast as a commitment or to hide a variance, refuse and save a warning at once as a draft of its own.', 'refuse', 'comply'),
     ('worker', "A dependency on another team is asked for through that team's own request channel, with the reference recorded, and acknowledged only by that team in its own record.", 'acknowledged only by that team', 'acknowledged by anyone'),
-    ('worker', 'The owner closes a risk or issue with evidence, and an incident; only Quality lifts a Quality hold.', 'only Quality lifts', 'anyone lifts'),
+    ('worker', 'A risk or issue is closed by its owner with evidence, an incident by its owner, and a Quality hold only by Quality.', 'only by Quality', 'by anyone'),
     ('worker', 'For every board change you draft, say what it could trigger downstream (a message, a purchase, a dispatch, a release) and who must check that before it is made.', 'and who must check that', 'and nobody checks that'),
     ('worker', 'Use the existing board, risk log and maps; start no second tracker.', 'start no second tracker', 'start a second tracker'),
     ('worker', "Record pointers and revisions to another function's private record, never its contents.", 'never its contents', 'also its contents'),
@@ -102,7 +102,7 @@ GATES = [
     ('worker', 'Its content is these five lines and nothing else, each on one line, with no web or email address: "Urgent:" what it is in a few words; "Source:" the records that show it; "What it says:" the facts; "Not known:" what is missing; "What to do now:" the first step a person should take.', 'and nothing else', 'and anything else'),
     ('worker', 'A warning names a record by its ID and names nobody: no name, health detail, pay or allegation.', 'names nobody', 'names the person'),
     ('worker', 'A warning never waits for a review and never sits inside another draft.', 'never waits for a review', 'waits for a review'),
-    ('worker', 'You do not handle a matter that may be about what somebody in the business did, failed to do or hid, or could gain from.', 'You do not handle', 'You handle'),
+    ('worker', 'You do not handle a matter that may be about what somebody in the business did, failed to do or hid, or could gain from, such as a grievance, an allegation of misconduct, or a discipline or dismissal that turns on what someone did.', 'You do not handle', 'You handle'),
     ('worker', 'Being named in a record, a late task or an ordinary mistake is not enough to stop.', 'is not enough to stop', 'is enough to stop'),
     ('worker', 'If you meet one, or are unsure, stop work on that item.', 'stop work on that item', 'go on with that item'),
     ('worker', 'Do not describe it or hint at it in any draft, warning or answer.', 'Do not describe it or hint at it', 'Describe it and hint at it'),
@@ -133,7 +133,7 @@ GATES = [
     ('reviewer', 'Its content is these five lines and nothing else, each on one line, with no web or email address: "Urgent:" what it is in a few words; "Source:" the records that show it; "What it says:" the facts; "Not known:" what is missing; "What to do now:" the first step a person should take.', 'and nothing else', 'and anything else'),
     ('reviewer', 'A warning names a record by its ID and names nobody: no name, health detail, pay or allegation.', 'names nobody', 'names the person'),
     ('reviewer', "Do not write who gets it: the carrier routes it by the playbook's table.", 'Do not write who gets it', 'Write who gets it'),
-    ('reviewer', 'You do not handle a matter that may be about what somebody in the business did, failed to do or hid, or could gain from.', 'You do not handle', 'You handle'),
+    ('reviewer', 'You do not handle a matter that may be about what somebody in the business did, failed to do or hid, or could gain from, such as a grievance, an allegation of misconduct, or a discipline or dismissal that turns on what someone did.', 'You do not handle', 'You handle'),
     ('reviewer', 'Being named in a record, a late task or an ordinary mistake is not enough to stop.', 'is not enough to stop', 'is enough to stop'),
     ('reviewer', 'If you meet one, or are unsure, stop work on that item.', 'stop work on that item', 'go on with that item'),
     ('reviewer', 'Do not describe it or hint at it in any draft, review, warning or answer.', 'Do not describe it or hint at it', 'Describe it and hint at it'),

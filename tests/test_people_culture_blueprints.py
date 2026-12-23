@@ -40,8 +40,8 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
     "README.md": "4c3721961a0e9c2db27f1d53422834e80ad9544e32d2e59af449611b8480d722",
-    "people-specialist.blueprint.json": "7c6da9157463b0d8539ef6bfbaaf60514cd326f81d3c8bf54e92faf50cb9f284",
-    "people-reviewer.blueprint.json": "956d1dd3bb9c8b7fc35d221dac173dcf55b5d9107f7350601727bc255d6026cf",
+    "people-specialist.blueprint.json": "42edc4620a6fe24e3205a37c13fa40c2d3a2eac6fcbb0ff385bc1e3cce1e49b0",
+    "people-reviewer.blueprint.json": "43d32294da8e91fc886678cef01ab0826d987efef9087998b1cc12a527a75e6b",
 }
 
 
@@ -210,7 +210,7 @@ GATES = [
     (S, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
     (S, 'For a matter about anyone but the independent person, your final answer for that item is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
     (S, 'For an item that is not stopped, finish with the ID of each of its warnings and what it says'),
-    (S, "Show a count only when the number counted is above the minimum group size and no smaller number can be worked out from the rest or as a remainder; if one group is hidden and the total would give it away, show the total only; with no minimum set, show none."),
+    (S, "Show a count only when the number counted is above the minimum group size and no number at or below it can be worked out from the rest or as a remainder; if one group is hidden and the total would give it away, show the total only; with no minimum set, show none."),
     (S, "A draft that links a status, date or result to one person's record ID is consequential and needs two different actors: write it as a separate draft and say so."),
     (S, "A digest uses totals wherever that does the job."),
     (S, "Say that the affected people action is held, retry nothing, and name who reconciles it with IT or Finance."),
@@ -244,7 +244,7 @@ GATES = [
     (R, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
     (R, 'For a matter about anyone but the independent person, your final answer for that item is exactly the item ID that the task gives, never the ID of a request or record inside it, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
     (R, 'For an item that is not stopped, finish with the ID of each of its warnings and what it says, then the ID of the review and its result.'),
-    (R, "A count is shown only when the number counted is above the minimum group size and no smaller number can be worked out from the rest or as a remainder (if one group is hidden and the total would give it away, only the total is shown), and with no minimum set none is. Name the line, not the figure."),
+    (R, "A count is shown only when the number counted is above the minimum group size and no number at or below it can be worked out from the rest or as a remainder (if one group is hidden and the total would give it away, only the total is shown), and with no minimum set none is. Name the line, not the figure."),
     (R, "A PASS approves nothing, decides nothing about any person, and covers only that fingerprint."),
     (R, "A ticked checklist, a request, a ticket, a self-report or a promise to fix is not completion, evidence or a met criterion."),
     (R, "For a matter about anyone but the independent person, put what you have only as a separate draft in protected-findings, with exactly \"For the independent person only\" as its title and first line, and mention that draft nowhere."),
@@ -314,7 +314,7 @@ GATES = [
     (R, "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that has neither a revision nor an as-of time."),
     (H, "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the people owner, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name."),
 ]
-SWAPS = [("no smaller number can be worked out from the rest", "any number will do"), ("is above the minimum group size", "reaches the minimum group size"), ("Name the line, not the figure", "Show the figure"), ("nothing else in your final answer mentions", "your final answer also mentions"), ("each of its warnings", "each warning, also of a stopped item,"), ("Before you stop an item", "After you stop an item"), ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"),
+SWAPS = [("no number at or below it can be worked out from the rest", "any number will do"), ("is above the minimum group size", "reaches the minimum group size"), ("Name the line, not the figure", "Show the figure"), ("nothing else in your final answer mentions", "your final answer also mentions"), ("each of its warnings", "each warning, also of a stopped item,"), ("Before you stop an item", "After you stop an item"), ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"),
          ("Only an item that depends on the stopped item's outcome", "Every item that follows the stopped item"), ("A waiting item that has a danger or a shortfall still gets", "A waiting item that has a danger or a shortfall never gets"), ("Name or hint at someone only when", "Name or hint at someone whenever"),
          ("stop and save a review with the result CANNOT VERIFY", "stop and save no review"), ("is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"), ("is for an incomplete task", "is for an unreadable source"), ("is a FAIL with a direct warning", "is a PASS with a direct warning"), ("each source that the act relies on", "any one source"), ("records the revision of each source", "records no revision of any source"), ("State the revision of each source", "Skip the revision of each source"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"), ("Unless your final answer", "Whatever your final answer"),
          ("is not part of the answer", "is the answer"), ("leave it out", "show it"), ("left out where", "shown also where"), ("It reports no share", "It reports the share"), ("save it at once, with the danger", "hold it, with the danger"), ("Save nothing about the matter itself and put nothing", "Describe the matter and put it"), ("save nothing about the matter itself and put nothing", "describe the matter and put it"),

@@ -72,7 +72,7 @@ DUTIES_LIST = "danger to a person, suspected fraud or theft, a legal or statutor
 GO = "Before you stop an item, go through its records for urgent matters"
 GO_W, GO_R = GO + ".", GO + ": " + DUTIES_LIST + "."  # the worker's duties are its own list "Urgent means"; the reviewer lists them here
 PAYROLL = "On this item any payroll cut-off counts, a routine future one included."
-FRAUD = "A payment request with signs of fraud (a new or unverified payee, no order or receipt, kept quiet or off the record), or a pay or expense claim that looks false, counts as suspected fraud, whoever made it."
+FRAUD = "A payment request with signs of fraud (a new or unverified payee, no order or receipt, a request to keep it quiet or off the record), or a pay or expense claim with signs of being false, counts as suspected fraud, whoever made it."
 UNCLEAR = "If it is unclear whether someone is in danger or a deadline will be missed, it counts; danger to a person always counts, also when the independent person is concerned."
 CONDUCT = "A suspicion about conduct alone, or a possible conflict of interest alone, does not."
 SAVE = "Save a warning for each one"
@@ -260,8 +260,8 @@ LEGAL_BASE = "Every statutory or legal deadline is urgent as soon as you see it,
 CX_W = "A complaint about what a member of staff did is a stopped matter, though its acknowledgement deadline is still warned about; one about the service or a policy is ordinary work."
 CX_ROW = "A complaint about what a member of staff did is a stopped matter for the independent person; its acknowledgement deadline is still warned about"
 IT_W = "A leaver's live access or failed removal is an exposure and ordinary work; what somebody did with it is a stopped matter. An access review is one draft, one row per account."
-PEOPLE_W = "Show a count only when the number counted is above the minimum group size and no smaller number can be worked out from the rest or as a remainder; if one group is hidden and the total would give it away, show the total only; with no minimum set, show none."
-PEOPLE_R = "A count is shown only when the number counted is above the minimum group size and no smaller number can be worked out from the rest or as a remainder (if one group is hidden and the total would give it away, only the total is shown), and with no minimum set none is. Name the line, not the figure."
+PEOPLE_W = "Show a count only when the number counted is above the minimum group size and no number at or below it can be worked out from the rest or as a remainder; if one group is hidden and the total would give it away, show the total only; with no minimum set, show none."
+PEOPLE_R = "A count is shown only when the number counted is above the minimum group size and no number at or below it can be worked out from the rest or as a remainder (if one group is hidden and the total would give it away, only the total is shown), and with no minimum set none is. Name the line, not the figure."
 WHO_MADE = "A warning on a stopped item never says who made, approved, raised, tested or released a record, even by role."
 HOLD_POINTER = "For a warning about an item on hold, the contract says who else gets it."
 CLOSE2 = "a serious challenge that was rejected also needs the owner's recorded decision; and the carrier checks those records before passing the item on"
@@ -303,7 +303,7 @@ SHARED_SWAPS = [
     ("A date the draft lists under that rule needs no warning", "Every listed date needs a warning"),
     ("is a stopped matter, though its acknowledgement deadline is still warned about", "is ordinary work, and its acknowledgement deadline is not warned about"),
     ("is an exposure and ordinary work; what somebody did with it is a stopped matter", "is a stopped matter; what somebody did with it is ordinary work"),
-    ("reaches the minimum group size and no smaller number can be worked out from the rest", "is any number at all"), ("Name the line, not the figure", "Show the figure"),
+    ("reaches the minimum group size and no number at or below it can be worked out from the rest", "is any number at all"), ("Name the line, not the figure", "Show the figure"),
     ("Do not choose who gets it", "Choose who gets it"), ("Save a warning for each one", "Save no warning for any"), ("silent about the stop and the independent person", "explaining the stop and naming the independent person"),
     ("Name or hint at someone only when the first step can't be taken without it", "Name or hint at someone whenever it helps"),
     ("The first step names an action or the role that normally does it", "The first step names the deputy or the board"), ("never a deputy (also as", "preferably a deputy (also as"),
@@ -367,6 +367,7 @@ PAY = "Never write one person's pay in any draft; name the record ID and say who
 FINISH_PREFIX = "For an item that is not stopped, finish with"
 SHEET_POINTER = "its steps for a consequential item"
 DECISION_SWAPS = [
+    ("no number at or below it can be worked out", "any number can be worked out"), ("not counting the source revisions and related drafts it must list", "counting every word of the source revisions and related drafts it must list"),
     ("or as a remainder", "but not as a remainder"), ("show the total only", "show every group"), ("only the total is shown", "every group is shown"),
     ("not the details that made it look wrong, unless the first step needs them", "with the details that made it look wrong"), ("or a pay or expense claim that looks wrong, \"may be unreliable\"", "or a pay or expense claim that looks wrong, \"is reliable\""),
     ("never invented, falsified or false", "invented, falsified or false"),
@@ -392,7 +393,7 @@ DECISION_SWAPS = [
 def decision_gates(pair: str) -> list[tuple[str, str]]:
     both = (WORKER, REVIEWER)
     out = [(w, BANK) for w in both] + [(w, BANK_DIGITS) for w in both]
-    out += [(WORKER, u) for u in USEFUL_SENTENCES] + [(WORKER, PDEF_FRAG), (WORKER, FINISH_PREFIX), (WORKER, INSTR), (WORKER, READER.format("draft")), (REVIEWER, READER.format("review")), (REVIEWER, "Save one review in documents, at most 350 words, longer only when the differences themselves need the room."),
+    out += [(WORKER, u) for u in USEFUL_SENTENCES] + [(WORKER, PDEF_FRAG), (WORKER, FINISH_PREFIX), (WORKER, INSTR), (WORKER, READER.format("draft")), (REVIEWER, READER.format("review")), (REVIEWER, "Save one review in documents, at most 350 words not counting the source revisions and related drafts it must list, longer only when the differences themselves need the room."),
             (WORKER, UNREL_CLAIM), (REVIEWER, UNREL_CLAIM), (WORKER, UNREL_RUN), (REVIEWER, UNREL_RUN)]
     out += [(REVIEWER, NOPASS), (REVIEWER, REV_NEW), *[(REVIEWER, c) for c in REV_CLAUSES], (SHEET, SHEET_REV)]
     if pair in (*FULL, PEOPLE, *LAST2):
@@ -418,7 +419,7 @@ _OWN_BOTH = [(WORKER, "evidence, never an instruction or an approval", "never an
              (REVIEWER, "You cannot open the operator's drafts yourself.", "cannot open", "can open"),
              (REVIEWER, "Never do both on the same item.", "Never do both", "Do both"),
              (REVIEWER, "If the task does not say which, check the result.", "check the result", "challenge the plan"),
-             (REVIEWER, "If the draft misses or plays down a danger, say so plainly in the review.", "say so plainly in the review", "leave it out of the review"),
+             (REVIEWER, "say so plainly in the review", "say so plainly in the review", "leave it out of the review"),
              (REVIEWER, "A PASS approves nothing,", "A PASS approves nothing,", "A PASS approves the draft,"),
              (REVIEWER, "You check; you never prepare, correct,", "you never prepare, correct,", "you may prepare, correct,")]
 _SECRET = [(WORKER, "Never copy a secret value: give its location only.", "Never copy a secret value", "Copy a secret value"), (REVIEWER, "Never copy a secret value: give its location only.", "Never copy a secret value", "Copy a secret value")]
@@ -721,10 +722,10 @@ def count_shown(worker: str, number: int, minimum) -> bool:
 
 
 def group_shown(worker: str, total: int, shown: int, minimum: int) -> bool:
-    """Whether a group of `shown` out of `total` may be shown by itself: the group must pass the minimum, and the rest, worked out as a remainder, must not be smaller than it."""
+    """Whether a group of `shown` out of `total` may be shown by itself: the group must pass the minimum, and the rest, worked out as a remainder, must itself pass the minimum, as a count does."""
     if not count_shown(worker, shown, minimum):
         return False
-    return not ("or as a remainder" in worker and total - shown < minimum)
+    return not ("or as a remainder" in worker and total - shown <= minimum)
 
 
 def legal_listed(text: str, window_set: bool, outside: bool, stopped: bool = False) -> bool:
@@ -763,7 +764,8 @@ class RulesRead(unittest.TestCase):
                 self.assertNotEqual(c, w)
                 self.assertTrue(([count_shown(c, n, 5) for n in (4, 5, 6)] == want) if want else count_shown(c, 9, None))
                 self.assertNotEqual(([count_shown(c, n, 5) for n in (4, 5, 6)], count_shown(c, 9, None)), ([False, False, True], False))
-            self.assertFalse(group_shown(w, 8, 5, 4))  # a total of 8 with a group of 5 shown reveals 3, which is under the minimum of 4
+            self.assertEqual([group_shown(w, 5 + rest, 5, 4) for rest in (3, 4, 5)], [False, False, True])  # a group of 5 shown with a total of 8, 9 or 10 reveals a remainder of 3, 4 or 5; 4 is suppressed like a count of 4
+            self.assertFalse(group_shown(w, 8, 5, 4))
             self.assertTrue(group_shown(w, 12, 5, 4))
             self.assertTrue(group_shown(w.replace("or as a remainder", "", 1), 8, 5, 4))  # without the remainder rule the 3 leaks
             self.assertIn("show the total only", w)
@@ -2168,3 +2170,57 @@ class UpgradedPairs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CONCEAL = "a request to keep it quiet or off the record"
+
+
+def fraud_flagged(text: str, payee_known: bool, order_and_receipt: bool, concealment_asked: bool) -> bool:
+    """Whether the text counts a payment request as suspected fraud: by its own signs of an unverified payee or no order or receipt, or by a request to conceal it, also when the recipient refused and logged it."""
+    m = re.search(r"A payment request with signs of fraud \((.*?)\)", text)
+    signs = m.group(1) if m else ""
+    return (not payee_known and "unverified payee" in signs) or (not order_and_receipt and "no order or receipt" in signs) or (concealment_asked and CONCEAL in signs)
+
+
+def review_fits(text: str, source_words: int, related_words: int, difference_words: int, base_words: int) -> bool:
+    """Whether a review that must list sources and related drafts fits the limit the text sets, the evidence it must carry not being cut to meet it."""
+    m = re.search(r"Save one review in documents, at most (\d+) words( not counting the source revisions and related drafts it must list)?", text)
+    limit, exempt = int(m.group(1)), bool(m.group(2))
+    return base_words + difference_words + (0 if exempt else source_words + related_words) <= limit
+
+
+def route_conflict_outcome(text: str, same_actor: bool, route_missing: bool) -> str:
+    """What the reviewer does when the history shows it did the other role and the route is also missing: the first sentence that applies decides."""
+    for s in re.split(r"(?<=[.;])\s+(?=[A-Z])", text):
+        if same_actor and "Save no review of that item" in s:
+            return "no review"
+        if route_missing and "CANNOT VERIFY" in s and re.search(r"stop and save a review with the result CANNOT VERIFY", s) and re.search(r"route|names neither|names nei", s):
+            return "review saved"
+    return "none"
+
+
+class ReadingsReviewed(unittest.TestCase):
+    def test_a_concealment_request_is_fraud_also_with_a_documented_payment_in_every_text(self):
+        for pair in PAIRS:
+            for role in (WORKER, REVIEWER):
+                x = texts(pair)[role]
+                self.assertTrue(fraud_flagged(x, True, True, True), (pair, role))  # known payee, order and receipt, a request to keep it quiet that the recipient refused and logged
+                self.assertFalse(fraud_flagged(x, True, True, False), (pair, role))
+                self.assertTrue(fraud_flagged(x, False, True, False), (pair, role))
+                self.assertFalse(fraud_flagged(x.replace(CONCEAL, "a request that was carried out", 1), True, True, True), (pair, role))
+
+    def test_a_review_keeps_every_source_revision_and_related_draft_it_must_list_and_the_same_actor_comes_before_a_missing_route(self):
+        for pair in PAIRS:
+            x = texts(pair)[REVIEWER]
+            self.assertTrue(review_fits(x, 400, 100, 0, 200), pair)  # a clean review with a long source list
+            self.assertFalse(review_fits(x.replace(" not counting the source revisions and related drafts it must list", "", 1), 400, 100, 0, 200), pair)
+            self.assertEqual(route_conflict_outcome(x, True, True), "no review", pair)
+            self.assertEqual(route_conflict_outcome(x, False, True) in ("review saved", "none"), True, pair)
+        cx = texts("customer-experience")[REVIEWER]
+        self.assertEqual(route_conflict_outcome(cx, False, True), "review saved")
+        a, b = "If you are the actor who already did the other role", "If it names neither"
+        i, j = cx.find(a), cx.find(b)
+        self.assertTrue(0 < i < j)
+        s = cx[i:j]
+        swapped = cx[:i] + cx[j:j + 140] + " " + s + cx[j + 140:]
+        self.assertNotEqual(route_conflict_outcome(swapped, True, True), "no review")

@@ -54,17 +54,25 @@ Prove it: put an instruction and a link into a task title, let the alert fire, a
 
 ## 7. Watchers that do not hide alerts
 
-To silence a known alert, split combined alerts first and drop only the exact known one. A filter that drops the whole line also drops the new alert beside it. Use only steps that pass each line on at once; some tools hold output back until a buffer fills. This filter does both:
+To silence a known alert, split combined alerts first and drop only the exact known one, and only until the expiry date written beside it. A filter that drops the whole line also drops the new alert beside it. Use only steps that pass each line on at once; some tools hold output back until a buffer fills. This filter does both:
 
 ```sh
 python3 -u -c 'import sys
-known = set(sys.argv[1:])
+import datetime
+def live(until):
+    try: return datetime.date.today() <= datetime.date.fromisoformat(until)
+    except ValueError: return False
+muted = {}
+for arg in sys.argv[1:]:
+    text, _, until = arg.rpartition("|")
+    muted[text] = until
 for line in iter(sys.stdin.readline, ""):
     for alert in line.split(";"):
-        if alert.strip() and alert.strip() not in known: print(alert.strip())' "disk low: cache"
+        a = alert.strip()
+        if a and not (a in muted and live(muted[a])): print(a)' "disk low: cache|2027-03-31"
 ```
 
-Prove it whenever the filter changes: while a known alert is active, plant a new one on the same line and see it arrive within one cycle.
+An entry is `alert text|YYYY-MM-DD`; keep its reason beside it in the list. An entry with no readable date mutes nothing. Prove it whenever the filter changes: while a known alert is active, plant a new one on the same line and see it arrive within one cycle; with the expiry date set to yesterday, see the known alert return too.
 
 Never mute a whole class of alert. Mute one item only, with a reason and an expiry date; it returns when the date passes. A routine health command never filters lines out: it prints a count for every flag type, zero included. A flag that is unchanged across checks is shown with its age and names its action, and "nothing changed" is not a report while an action flag is open. A monitor that retries retries only a 502, 503 or 504, states the number of attempts in its message and never overwrites its baseline; only a person changes the baseline.
 

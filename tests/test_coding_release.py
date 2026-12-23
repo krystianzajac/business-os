@@ -272,7 +272,7 @@ class SharedHosts(Words):
 
 class Examples(unittest.TestCase):
     def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
-        block = re.search(r"```sh\n(python3 -u.*?)```", part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Watchers that do not hide alerts"), re.S).group(1)
+        block = self.mute_block("2999-12-31")
         p = subprocess.Popen(["/bin/sh", "-c", block], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.addCleanup(p.stdout.close)
         self.addCleanup(p.wait)
@@ -281,6 +281,21 @@ class Examples(unittest.TestCase):
         p.stdin.flush()                                 # the pipe stays open: a step that buffers would say nothing yet
         self.assertTrue(select.select([p.stdout], [], [], 20)[0], "the new alert was held back")
         self.assertEqual(p.stdout.readline(), b"watcher stale\n")
+
+    @staticmethod
+    def mute_block(date):
+        block = re.search(r"```sh\n(python3 -u.*?)```", part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Watchers that do not hide alerts"), re.S).group(1)
+        assert block.count("2027-03-31") == 1
+        return block.replace("2027-03-31", date)
+
+    def test_a_mute_returns_after_its_expiry_and_others_always_pass(self):
+        import datetime
+        today = datetime.date.today()
+        feed = b"disk low: cache; watcher stale\n"
+        for date, want in ((today - datetime.timedelta(days=1), b"disk low: cache\nwatcher stale\n"), (today + datetime.timedelta(days=1), b"watcher stale\n"),
+                           (today, b"watcher stale\n"), ("soon", b"disk low: cache\nwatcher stale\n")):
+            r = subprocess.run(["/bin/sh", "-c", self.mute_block(str(date))], input=feed, capture_output=True, timeout=20)
+            self.assertEqual(r.stdout, want, date)
 
     def test_the_time_limit_example_ends_a_long_command(self):
         line = re.search(r"`(perl -e 'alarm.*?') 600 command`", part("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "Small traps")).group(1)
@@ -297,30 +312,30 @@ class RulesAddedToThePages(Words):
         ("BOOTSTRAP/QUALITY_BASELINE.md", "own adapters to a database or service", "the real adapter runs against a fake transport"),
         ("BOOTSTRAP/QUALITY_BASELINE.md", "List the security behaviours taken from a dependency", "the test is never edited to let the update through"),
         ("BOOTSTRAP/QUALITY_BASELINE.md", "**T8. Absence is not an answer.**", "An empty, filtered or unreadable answer confirms nothing", "never the value that looks safe"),
-        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T9. An override must not move credentials.**", "refuses before it reads the token", "http to a loopback address"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T9. An override must not move credentials.**", "service access record", "the host matched before the token is read, for https as well", "synthetic credential, never a real one", "an unlisted https host included"),
         ("BOOTSTRAP/QUALITY_BASELINE.md", "**T10. Mask on the server.**", "never only in the page that shows it"),
         ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "what the helper will leave behind", "removes exactly those"),
         ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "A decoy passes every guard except the one under test", "the number caught must not fall"),
-        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "27. **CI is down:**", "do not wait for or poll CI", "One ordered merge plan", "every hour", "merge in plan order"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "27. **CI is down:**", "do not wait for or poll CI", "One ordered merge plan", "every hour", "must pass on each pull request's current revision before it merges, and again after a dependency lands", "holds that pull request and whatever depends on it", "A safety stop is not delayed by an outage", "stays held"),
         ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "one named decision owner, recorded in the project's convention register", "fails loudly when the secret is empty", "also matches the shell that runs it", "identical to one already queued or running",
          "waits for input"),
         ("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Pin what the provider manages", "Never mute a whole class of alert", "with a reason and an expiry date",
          "a count for every flag type, zero included", "with its age", "retries only a 502, 503 or 504", "never overwrites its baseline", "one lock order"),
         ("BOOTSTRAP/SERVICE_ACCESS.md", "ask the owner for it once", "A dated cut-off ships with its client change", "standing daily call through the real path",
          "One token per purpose", "bulk edit of a shared system has a named owner"),
-        ("CONTROL/WATCHDOG_SETUP.md", "LaunchAgent) loads only after a graphical login", "LaunchDaemon that runs as the agent's user", "list the ones that already exist",
+        ("CONTROL/WATCHDOG_SETUP.md", "LaunchAgent) loads only after a graphical login", "the account owner installs a LaunchDaemon that runs as the agent's user", "list the ones that already exist",
          "last run is older than the job's period plus a margin"),
-        ("CONTROL/RELEASE_ENFORCEMENT.md", "is not hotfixed to production", "neither switched off nor loosened", "its SHA equals the shipped SHA", "schema-only copies",
+        ("CONTROL/RELEASE_ENFORCEMENT.md", "is not hotfixed to production", "neither switched off nor loosened", "independent, time-limited waiver", "the record names the evidence and the authorised reviewer", "ordinary response and release gates stay in force", "its SHA equals the shipped SHA", "schema-only copies",
          "apply all, roll back all, apply again", "read the schema of every environment it reaches"),
-        ("OPERATIONS/ELEVATED_MODE.md", "\"Review in 30 days\" is not \"expires in 30 days\"", "it is an expiry and the check below fails closed", "within three days raises a flag"),
-        ("FORMS/ELEVATED_MODE.md", "an expiry or a review date", "unstated means expiry"),
+        ("OPERATIONS/ELEVATED_MODE.md", "\"Review in 30 days\" is not \"expires in 30 days\"", "an unlabelled date is an expiry", "A passed expiry ends the approval", "A passed review date pauses elevated actions", "Missing evidence denies", "REVIEWED <new date>", "a date or label that cannot be read means DENY", "within three days raises a flag"),
+        ("FORMS/ELEVATED_MODE.md", "an expiry or a review date", "unlabelled means expiry)", "unlabelled means expiry;", "a passed expiry ends this approval", "pauses it until the owner records", "elevated actions pause until the owner records"),
         ("OPERATIONS/GITHUB.md", "list its members, because the group notifies each of them"),
         ("OPERATIONS/DISK.md", "measured first on a small sample"),
         ("SECURITY/SETUP_RECIPES.md", "never a wildcard and never by turning the rule off"),
         ("MASTER_PLAYBOOK.md", "the parked ask lists the routes tried and a date to look again", "**R8. Counts behind a new refusal.**", "never as a silent refusal",
          "**R9. Every rule of the validator.**"),
         ("AGENTS/lead.md", "is not a report while an action flag is open", "lists new items (issues, pull requests) and the ones still unanswered",
-         "A freeze is the owner's decision", "keeps working meanwhile"),
+         "A freeze is the owner's decision", "A safety stop is not a freeze and still applies at once", "keeps working meanwhile"),
     )
 
     @staticmethod
@@ -329,7 +344,7 @@ class RulesAddedToThePages(Words):
 
     @staticmethod
     def bare_pgrep(text):
-        return [p for p in re.findall(r"pgrep -f\s+[\"']?([^\s`;|&\"']+)", text) if p[0].isalnum() and p != "NAME"]
+        return [p for p in re.findall(r"pgrep -f\s+[\"']?([^\s`;|&\"']+)", text) if not re.search(r"\[[^\]]\]", p) and p != "NAME"]
 
     def pages(self):
         return {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, *_ in self.RULES}
@@ -352,7 +367,9 @@ class RulesAddedToThePages(Words):
                 seen += 1
         self.assertGreater(seen, 100)
         self.assertEqual(self.bare_pgrep("while pgrep -f server; do sleep 1; done"), ["server"])
+        self.assertEqual(self.bare_pgrep("while pgrep -f /opt/example/worker; do sleep 1; done"), ["/opt/example/worker"])
         self.assertEqual(self.bare_pgrep('while pgrep -f "[s]erver"; do sleep 1; done'), [])
+        self.assertEqual(self.bare_pgrep('while pgrep -f "/opt/example/[w]orker"; do sleep 1; done'), [])
 
 
 class Guards(unittest.TestCase):

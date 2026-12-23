@@ -5,7 +5,7 @@
 - Project / owning legal entity: [ ]
 - Decision identifier and read-only protected source (e.g. owner-sent email, protected own-account Git approval, non-agent-editable workspace): [ ]
 - Authorised issuer and effective date: [ ]
-- Date: [ ]. It is an expiry or a review date (the owner says which, in the owner's own words; unstated means expiry): [ ]
+- Date: [ ]. It is an expiry or a review date (the owner says which, in the owner's own words; unlabelled means expiry). After an expiry a new decision is needed; after a review date elevated actions pause until the owner records `REVIEWED <new date>`, which resumes this approval: [ ]
 - Accepted release profile: `lead_held_keys_accepted` [ ]
 - Approved environments and services (including DNS zone/record classes): [ ]
 - Data classification and expressly excluded accounts/customers: [ ]
@@ -31,7 +31,7 @@ Decision: I accept elevated mode (lead_held_keys_accepted) for this project.
 Eligible data class: [low_sensitivity or named class]
 Approved actions: [merge, deploy, DNS edit, others named; anything not listed is not approved]
 Approved environments: [for example staging, production, named services]
-Effective from: [date]. Date: [date], an expiry or a review date as the owner stated (unstated means expiry).
+Effective from: [date]. Date: [date], an expiry or a review date as the owner stated (unlabelled means expiry; a passed expiry ends this approval; a passed review date pauses it until the owner records `REVIEWED <new date>`).
 Risks I accept: (1) a lead-held identity may reach production and could be misused after a compromise or prompt injection; (2) separate chats are not separate operating-system identities; (3) releases may not be inspected by a person; (4) billing data can lag and is not a spending cap; (5) the base-only risk check is weaker than separate protected credentials.
 Revoke by closing this issue or commenting REVOKE.
 ```

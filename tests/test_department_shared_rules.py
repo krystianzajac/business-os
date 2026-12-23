@@ -198,6 +198,33 @@ def operations_item_blocked(sheet: str, ops_cleared: bool, quality_still_holds: 
     return quality_still_holds if own_only else False
 
 
+
+# The contract every pair points to ("Who gets a draft") says the same, so no department gets two different instructions.
+CONTRACT = [
+    ("passes on only the danger or the deadline, the first step and the least identifying detail that the recipient needs to protect someone or meet the deadline, and never to a person it concerns or may concern.", ("and never to", "and also to")),
+    ("stopping never holds back an urgent warning.", ("never holds", "always holds")),
+    ("It is never held back because it names or hints at someone.", ("never held", "always held")),
+    ('puts nothing in the protected place, and says only "Stopped.", always.', (", always.", " where someone is at risk.")),
+    ("If an urgent warning is due, it is still saved and goes to its eligible recipient at once, and the independent person gets no copy.", ("gets no copy", "gets a copy")),
+    ("For a matter about anyone but the independent person, its final answer for that item gives only the item's ID", ("anyone but the independent person", "anyone")),
+]
+
+
+class ContractSaysTheSame(unittest.TestCase):
+    def missing(self, text):
+        return [s for s, _ in CONTRACT if s not in text]
+
+    def test_the_contract_holds_the_shared_rules_and_no_old_wording(self):
+        text = (ROOT / "blueprint-contract" / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(self.missing(text), [])
+        for old in ("naming nobody and hinting at nobody", "If it cannot do that, it only stops", "passes on only the danger and the first step"):
+            self.assertNotIn(old, text)
+        for sentence, (word, reverse_word) in CONTRACT:
+            self.assertIn(word, sentence)
+            self.assertTrue(self.missing(text.replace(sentence, "")), sentence)
+            self.assertTrue(self.missing(text.replace(sentence, sentence.replace(word, reverse_word))), sentence)
+
+
 class FourCases(unittest.TestCase):
     def test_all_twelve_start_texts_answer_stopped_for_the_independent_person_urgent_or_not_and_the_referral_for_anyone_else(self):
         for pair in PAIRS:

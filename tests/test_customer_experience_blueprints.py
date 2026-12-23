@@ -366,7 +366,7 @@ PINS: dict[str, str] = {
     "start Support 5": "20d5f10712f7",
     "start Support 6": "5096cbca40e6",
     "start Support 7": "f27d45354d7d",
-    "start Support 8": "22200e99cd73",
+    "start Support 8": "7f0c4be6e10e",
     "start Support 9": "3294cb30bc49",
     "start Support 10": "6075c09f4686",
     "start Support 11": "0eae6663213a",

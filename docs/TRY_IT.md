@@ -47,4 +47,4 @@ Close the chat. Nothing in your business has changed.
 
 If the list helped, the next step is the recipe [Choose and prove your first workflow](../recipes/choose-and-prove-first-workflow/RECIPE.md). It is a job of some weeks, not minutes. The assistant prepares the work, and a person checks every case before anything is trusted. You can answer its twelve questions in chat, and you can read a [worked example](../recipes/choose-and-prove-first-workflow/examples/PROMISES_LIST.md) first.
 
-This project is early and has not been tested in a real company. Read [KNOWN_LIMITS.md](../KNOWN_LIMITS.md) before you rely on anything.
+This project is early, and most of it has not been tested in a real company. Read [KNOWN_LIMITS.md](../KNOWN_LIMITS.md) before you rely on anything.

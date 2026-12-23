@@ -6,7 +6,7 @@
 
 **What it does.** The assistant prepares work, such as lists and drafts. A person checks it. In the first steps it sends nothing, pays nothing and changes nothing.
 
-**What it does not do.** It does not run your business for you, it is not certified, and it has not been tested in a real company yet.
+**What it does not do.** It does not run your business for you, it is not certified, and most of it has not been tested in a real company yet.
 
 **Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). You pay only for your own AI subscription.
 

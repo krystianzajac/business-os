@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import test_customer_experience_blueprints as cx  # noqa: E402
 import test_operations_blueprints as ops  # noqa: E402
 import test_people_culture_blueprints as peo  # noqa: E402
+import test_department_shared_rules as shared  # noqa: E402
 
 # module, playbook id, the two files that pin the revision, the sheet
 DEPARTMENTS = [
@@ -24,6 +25,10 @@ DEPARTMENTS = [
     (cx, "customer-experience", ["customer-support", "customer-reviewer"]),
     (peo, "people-culture", ["people-specialist", "people-reviewer"]),
 ]
+NEWER = list(DEPARTMENTS)  # the three whose recipients changed after the revision below
+# The older pairs brought up to the standard of the newer ones: the same check, through the shared routing rules. Their playbooks' tables did not change after the revision below,
+# so the negative case for them is a changed or removed row, in the shared test.
+DEPARTMENTS += [(shared.routing_module(p), p, [shared.PAIRS[p][0], shared.PAIRS[p][1]]) for p in shared.UPGRADED]
 
 
 def git(*args):
@@ -62,9 +67,18 @@ class PinnedRevision(unittest.TestCase):
                 self.assertIsNotNone(text, why)
                 self.assertEqual(mod.routing_problems(mod.SHEET, mod.playbook_rows(text)), [], f"{playbook} at {rev}")
 
+    def test_each_role_card_sentence_a_sheet_quotes_is_in_its_playbook_at_the_pinned_revision(self):
+        for mod, playbook, names in DEPARTMENTS:
+            if playbook not in shared.UPGRADED:
+                continue
+            with self.subTest(playbook=playbook):
+                (rev,) = pinned(playbook, names, playbook)
+                self.assertEqual(shared.card_problems(playbook, lambda path: (lambda r: r.stdout if r.returncode == 0 else None)(git("show", f"{rev}:playbooks/{playbook}/{path}"))), [])
+                self.assertTrue(shared.card_problems(playbook, lambda path: None))
+
     def test_a_pinned_revision_whose_table_differs_from_the_sheet_is_found(self):
         """On the revision before the recipients change, the sheets' routing rows are not the playbook's: the check must say so."""
-        for mod, playbook, _ in DEPARTMENTS:
+        for mod, playbook, _ in NEWER:
             with self.subTest(playbook=playbook):
                 old = "2b5740ab3d1038c286e28234dfe1dc8d1407fbc3"
                 text, why = at_revision(old, playbook)

@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "quality-management",
-        "revision": "5840e3fa000b4767c396fc5bb467ca6b9b103b3f"
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
       }
     ],
     "roles": [

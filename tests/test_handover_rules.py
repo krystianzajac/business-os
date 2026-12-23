@@ -129,7 +129,9 @@ class HandoverRules(unittest.TestCase):
 
     def test_no_route_for_such_a_case_is_left(self):
         for text, steps, _ in self.each():
-            live = " ".join([section(text, HOW), section(text, WHO), told(text, "Operator"), told(text, "Reviewer")]).lower()
+            # a line quoted word for word from the playbook (">", or a line of the routing table) is checked against the playbook by the routing test, so it is not read here as a route of ours
+            quoted = lambda part: "\n".join(l for l in part.splitlines() if not l.startswith("> ") and not (l.startswith("|") and len(l.split(" | ")) == 4 and l.split(" | ")[2].startswith("`")))  # noqa: E731
+            live = " ".join([section(text, HOW), quoted(section(text, WHO)), told(text, "Operator"), told(text, "Reviewer")]).lower()
             for words in ("exception reviewer", "business owner", "team list", "sensitive", "the hold.**", "held item"):
                 self.assertNotIn(words, live)
 

@@ -16,7 +16,7 @@
     "playbooks": [
       {
         "ref": "finance",
-        "revision": "08ffd0a41a39854cd8261de8baec75bef880a7b8"
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
       }
     ],
     "roles": [

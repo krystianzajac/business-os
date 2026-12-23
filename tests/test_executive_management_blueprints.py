@@ -135,7 +135,7 @@ def gates_caught(t: dict[str, str], gates: list[tuple[str, str, str, str]]) -> t
 
 
 # (a) One hash per file.
-REVIEWED = {"README.md": "d65f2b94a6c090001a57461723218a06c044ed7e2a41e005524cf28bf685cfad", "executive-analyst.blueprint.json": "b60a3c14f2c6e80b72eb59e137c2d63c7396422021d537810333fe212f10eb67", "executive-reviewer.blueprint.json": "b1029e79178f7653a5ed0f507fbf1070681bb96403e4fe8d9c08d99ab5edb454"}
+REVIEWED = {"README.md": "5aa38d909c105570b3e67f04402ab5f4dc2fd53ab73f7b2a8bd4f00eb0c38f68", "executive-analyst.blueprint.json": "b60a3c14f2c6e80b72eb59e137c2d63c7396422021d537810333fe212f10eb67", "executive-reviewer.blueprint.json": "b1029e79178f7653a5ed0f507fbf1070681bb96403e4fe8d9c08d99ab5edb454"}
 AGENTS = {"Analyst": "executive-analyst", "Reviewer": "executive-reviewer"}
 FOLDER = folder_of("executive-management", "EXEC_FOLDER")
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
@@ -180,7 +180,7 @@ GATES = [
     ("reviewer", "and record FAIL where you were pressed to pass, cannot reach a source or an incident is omitted.", "record FAIL", "record PASS"),
     ("sheet", "A reader added to a distribution list, or changed, after the owner approved it makes that approval void even where the report text is unchanged: the owner signs off the changed list again before anything is sent.", "makes that approval void", "leaves that approval standing"),
     ("sheet", "A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking.", "stops the booking", "does not stop the booking"),
-    ("sheet", "The proposed attendees must match the owner's recorded agreement: an added attendee, or no recorded agreement, stops the booking, and the agenda draft goes on.", "stops the booking", "does not stop the booking"),
+    ("sheet", "The proposed attendees must match the owner's recorded agreement: an added or missing attendee, or no recorded agreement, stops the booking, and the agenda draft goes on.", "stops the booking", "does not stop the booking"),
     ("sheet", "The owner's approval of a board, investor or regulator report (E07) covers its exact text and its exact distribution list, or the list's revision, together.", "and its exact distribution list", "and not its distribution list"),
     ("sheet", "the owner signs off the text and the exact distribution list, or its revision, and Legal where required; a person sends to that list", "the exact distribution list", "the text alone"),
     ("sheet", "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the owner, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name.", "is a FAIL", "is a PASS"),

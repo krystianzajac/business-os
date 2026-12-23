@@ -74,12 +74,12 @@ BOOKING = "A booking follows the shared booking recipe at the booking step: the 
 CALENDAR_DEF = "`calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees."
 
 
-MATCH = "The proposed attendees must match the owner's recorded agreement: an added attendee, or no recorded agreement, stops the booking, and the agenda draft goes on."
+MATCH = "The proposed attendees must match the owner's recorded agreement: an added or missing attendee, or no recorded agreement, stops the booking, and the agenda draft goes on."
 
 
 def booking_allowed(sheet: str, proposed: set, agreed) -> str:
-    """The booking step: with the sheet's rule, an added attendee or no recorded agreement is a source that does not permit the act; without it the sender may pick anyone."""
-    bad = {"attendees"} if agreed is None or not proposed <= agreed else set()
+    """The booking step: with the sheet's rule, an added or missing attendee or no recorded agreement is a source that does not permit the act; without it the sender may pick anyone."""
+    bad = {"attendees"} if agreed is None or proposed != agreed else set()
     if MATCH not in flat(sheet):
         bad = set()
     return "stop" if sh.route_case(sheet, EX, "E05", "act", bad) == "stop" else "book"
@@ -92,7 +92,7 @@ def booking_decision(s: str) -> bool:
             and sh.route_case(s, EX, "E05", "act", {"attendees"}) == "stop"
             and sh.route_case(s, EX, "E05", "act", set(), {"calendar"}) == "go"  # only the act relies on it: a fresh read, no baseline
             and sh.route_case(s, EX, "E05", "draft", {"calendar"}) == "go" and sh.route_case(s, EX, "E05", "draft", {"attendees"}) == "go"  # the draft finishes on its own
-            and BOOKING in f and CALENDAR_DEF in f and MATCH in f and "Finishing the draft needs none of these reads." in f and booking_allowed(s, {"a"}, {"a"}) == "book" and booking_allowed(s, {"a", "b"}, {"a"}) == "stop" and booking_allowed(s, {"a"}, None) == "stop")
+            and BOOKING in f and CALENDAR_DEF in f and MATCH in f and "Finishing the draft needs none of these reads." in f and booking_allowed(s, {"a"}, {"a"}) == "book" and booking_allowed(s, {"a", "b"}, {"a"}) == "stop" and booking_allowed(s, {"a"}, {"a", "b"}) == "stop" and booking_allowed(s, {"a", "b"}, {"a", "b"}) == "book" and booking_allowed(s, {"a"}, None) == "stop")
 
 
 # (b) PM05: a company key result.
@@ -256,7 +256,7 @@ class Recipients(unittest.TestCase):
             ("calendar removed from the act", sheet.replace(row, row.replace("`calendar`, ", ""))),
             ("attendees removed from the act", sheet.replace(row, row.replace(", `attendees`", ""))),
             ("any attendee the sender picks", change(sheet, MATCH, "The sender may pick any attendee.")),
-            ("agreement reversed", change(sheet, MATCH, MATCH.replace("an added attendee, or no recorded agreement, stops the booking", "an added attendee stops nothing"))),
+            ("agreement reversed", change(sheet, MATCH, MATCH.replace("an added or missing attendee, or no recorded agreement, stops the booking", "an added attendee stops nothing"))),
             ("calendar moved into the draft", sheet.replace(row, row.replace("| its own evidence only |", "| `calendar` |"))),
             ("booking sentence removed", change(sheet, BOOKING, "")),
             ("booking sentence reversed", change(sheet, BOOKING, BOOKING.replace("stops the booking", "does not stop the booking"))),

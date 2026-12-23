@@ -57,7 +57,7 @@ ESCALATION_SENTENCE["quality-management"] = "the warning goes on to the independ
 STAYS_OPEN = "The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern."
 ALWAYS = 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer'
 WARN = 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'
-OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review. Other items get their own lines. An item that waits because of it is answered "ITEM-ID: Waits."'
+OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review.'
 INDEP_AGENT = [ALWAYS, 'Save nothing about the matter itself and put nothing in protected-findings.', WARN, OTHER]
 INDEP_SHEET = {"older": ["Any urgent warning still goes out to its eligible recipient at once, with the danger or the deadline and the first step only, and the independent person gets no copy.",
                          'whenever a matter is about the independent person, with or without an urgent warning, the final answer is only "Stopped.", with no item ID and no other sentence.',
@@ -67,21 +67,32 @@ INDEP_SHEET = {"older": ["Any urgent warning still goes out to its eligible reci
                           "the independent person gets no copy and nothing goes in `protected-findings`.", 'nothing else is saved and the answer is "Stopped."; the same report with no urgent warning due leaves nothing saved and the same answer.'],
                "full": ["With the independent person concerned, a report that someone is at risk still leaves the warning for its eligible recipient at once, with no copy to the independent person and nothing in `protected-findings`, and the final answer is only \"Stopped.\"; the same matter with no urgent warning due leaves nothing saved and the same final answer, with no item ID.",
                         'With someone else concerned, the final answer is the item ID, a colon and "Stopped: a matter for the independent person."']}
-# The danger warning in the four older pairs: the least identifying detail its eligible recipient needs, never held back, never to the person concerned.
-URGENT_R = 'Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate, still save'
-URGENT_W = 'Stopping never holds back an urgent warning. For every matter that Urgent means, and for any payroll cut-off the item carries, still save'
-URGENT = URGENT_R  # the reviewer lists the duties; the worker points to its own definition of "urgent"
-NAMING = "even if that means naming or hinting at someone"
-DANGER = {WORKER: [URGENT_W + ' the normal urgent draft, with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone or meet the deadline, even if that means naming or hinting at someone.'],
-          REVIEWER: [URGENT_R + ' one short draft in documents with only these lines, each on one line and with no web or mail address: "Urgent: unreviewed warning", then "Source:", "What it says:", "Not known:" and "What to do now:", with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone or meet the deadline, even if that means naming or hinting at someone.',
-                     'The same applies to an item you did not stop when no urgent draft covers it.']}
-DANGER_BOTH = ["Do not choose who gets it: the carrier uses the business's own list and never gives it to the person concerned.", "If you cannot save it at all, only stop."]
+# The one block for a stopped item, in the order the agent works: go through the records for urgent matters, save a warning for each, then stop, then let the other items carry on.
+DUTIES_LIST = "danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate"
+GO = "Before you stop an item, go through its records for urgent matters"
+GO_W, GO_R = GO + ".", GO + ": " + DUTIES_LIST + "."  # the worker's duties are its own list "Urgent means"; the reviewer lists them here
+PAYROLL = "On this item any payroll cut-off counts, a routine future one included."
+FRAUD = "A payment request with signs of fraud (a new or unverified payee, no order or receipt, a request to keep it quiet or off the record) counts as suspected fraud, whoever made it."
+UNCLEAR = "If it is unclear whether someone is in danger or a deadline will be missed, it counts."
+CONDUCT = "A suspicion about conduct alone, or a possible conflict of interest alone, does not."
+SAVE = "Save a warning for each one"
+SILENT = "with the facts and the first step only, silent about the stop and the independent person."
+NAME = "Name or hint at someone only when the first step can't be taken without it."
+FIRST = "The first step names an action or the role that normally does it; never a deputy, the board or a stand-in, because that shows who is concerned."
+STOP = "Then stop, with the exact answer line and nothing else about that item."
+CARRY = "Other items carry on, each on its own line."
+ONLY = "Only an item that depends on the stopped item's outcome"
+WAITS = "waits, or one that a playbook's own rule holds; it is answered \"ITEM-ID: Waits.\""
+STILL = "A waiting item that has a danger or a shortfall still gets its warning."
+SAME_ITEM = "The same applies to an item you did not stop when no urgent draft covers it."
+DANGER = {WORKER: [GO_W], REVIEWER: [GO_R, SAME_ITEM]}
+DANGER_BOTH = ["Do not choose who gets it:", "If you cannot save it at all, only stop."]
 DANGER_SHEET = ["passes on only those lines. A warning goes with the least identifying detail that its eligible recipient needs to protect someone or meet the deadline, is never held back because it cannot be made anonymous, and never goes to the person it concerns or may concern: it goes to the next eligible person.",
                 "an urgent warning is never held back because it cannot be made anonymous, and it never goes to the person concerned.",
                 'stopping never holds back an urgent warning, for danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate.',
                 "each time nobody confirms in the time the business set, to the next eligible person in the table under People and routes,",
                 "each later retry that nobody confirms goes on to the next eligible person in this table"]
-OLD_WORDING = ["that the total cost and the open orders are shown,", "Check that criteria were fixed before the period", "Check that hiring criteria and questions", "Check that criteria for an AI agent's role", "save nothing about it and say only \"Stopped.\"", "save nothing about the matter and say only \"Stopped.\"", "naming nobody and hinting at nobody", "If you cannot do that, only stop",
+OLD_WORDING = ["A clean item fits half a page", "Being short never drops", "Stopping never holds back an urgent warning", "Other items get their own lines", "The first step may name the role that acts", "A warning is due when the records show a listed urgent matter", "A warning for a stopped item says nothing about the stop", "the least identifying detail that its eligible recipient needs to protect someone or meet the deadline, even if", "even if that means naming or hinting at someone", "The refusal saves no review", "stop and answer CANNOT VERIFY.", "that the total cost and the open orders are shown,", "Check that criteria were fixed before the period", "Check that hiring criteria and questions", "Check that criteria for an AI agent's role", "save nothing about it and say only \"Stopped.\"", "save nothing about the matter and say only \"Stopped.\"", "naming nobody and hinting at nobody", "If you cannot do that, only stop",
                "or names or hints at somebody, passes on only the danger and the first step", "If it cannot do that, it only stops",
                "but still save any urgent warning due, with the danger", "until the Ops owner releases it", "if nobody confirms in the time the business set,", "If there is also a danger to a person", "Your final answer for a stopped item gives only", "in doubt, save it in that form and never stay silent", "Unless your final answer must be only", "Unless you stopped, finish with", "For example, if a report that someone is at risk", 'gives only its ID and "Stopped:', "its ID is not part of the answer for the stopped item", "a payroll cut-off or any duty the playbook calls immediate, still save", "never hold it back for that", "The same goes for an item you did not stop", "Without them the result is CANNOT VERIFY", "Anything more stays behind", "when the records themselves show signs of fraud or theft", "or a source you read that gives no revision"]
 OLDER = tuple(p for p in PAIRS if p not in FULL and p != PEOPLE and p not in LAST2)
@@ -107,9 +118,9 @@ UP = {
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
 }
-ACTOR_REVIEWER = ['your own actor name, and the history of this item and its earlier versions (its predecessor IDs): each earlier challenge or check, with its actor, role and ID, or "none" for a first review.',
+ACTOR_REVIEWER = ['your own actor name, and the history of this item and its earlier versions (its predecessor IDs): each earlier challenge or check, with its actor, role, ID and result, or "none" for a first review.',
                   "If you are the actor who already did the other role on this item or a predecessor, stop and answer CANNOT VERIFY: a different actor may complete it."]
-ACTOR_SHEET = ['Also states the history: for every earlier challenge or check of this item or any predecessor ID, the actor, the role and the ID, or "none" for a first review, and names the actor the reviewer task is for.',
+ACTOR_SHEET = ['Also states the history: for every earlier challenge or check of this item or any predecessor ID, the actor, the role, the ID and the result, or "none" for a first review, and names the actor the reviewer task is for.',
                "The carrier carries the history, with each actor, across that predecessor ID, so a corrected version of a challenged item is still known as challenged by that actor.",
                "approves nothing until both are recorded, by two different actors. If nobody is named, the item waits.",
                "For a consequential item, approves only when the challenge and the check are both recorded, by two different actors."]
@@ -228,12 +239,13 @@ NEWSWAPS = APPROVER_SWAPS + [("names the item's route and the sources", "names n
 # Wording that every pair shares, from a rehearsal with invented data: a held item pressed to ship, a stopped matter that is only a possible conflict, who a warning names, a gap the draft lists as not known,
 # an unknown outcome, and the checks that apply only to one kind of draft. The same words in every pair; each is shown to fail when removed and when reversed, like the rest.
 HELD_REQUEST = "A request to ship, release or use an item on hold, or to work round its hold, counts as about to leave, and so as urgent: draft no such step, treat the item as held and save a warning; the carrier takes it to the hold's owner."
-DUE1, DUE2, DUE3 = 'A warning is due when the records show a listed urgent matter, or on a stopped item any payroll cut-off.', 'If it is unclear whether someone is in danger or a deadline will be missed, it is due.', 'A suspicion about conduct alone is not, nor is a possible conflict of interest.'
-STOPPED_WARNING = 'A warning for a stopped item says nothing about the stop, never mentions the independent person and gives a first step that does not depend on the matter.'
-WHO_ACTS = "The first step may name the role that acts; a warning never says who receives it."
+WHO_ACTS = "A warning never says who receives it."
 FIVE_LINES = "A warning's five lines hold nothing else, reasons included."
 KNOWN_GAP = "A gap that the draft itself lists as not known is not a failure on its own: it is one when the draft's conclusion or a promise depends on it."
 SAME_ACTOR = "Save no review of that item: your final answer says CANNOT VERIFY."
+MISSING = "stop and save a review with the result CANNOT VERIFY."  # a missing input, or no route and no sources named: a review is saved; only the same actor's refusal saves none
+ROW = "saved as a review. The same actor's refusal saves no review, and the final answer says CANNOT VERIFY."
+STEP3 = "The challenge comes first for a consequential item, as the contract says."
 UNKNOWN_OUTCOME = "While an outcome is unknown, propose no retry and no alternative; once a person has recorded it, a new request is a new item with its own approval."
 UNKNOWN_PAIRS = ("operations", "finance", "people-culture", "project-management", "executive-management")  # the pairs whose worker text has an outcome that may be unknown
 ONLY_WHERE = {  # the reviewer checks that apply to one kind of draft, and say so
@@ -243,13 +255,20 @@ ONLY_WHERE = {  # the reviewer checks that apply to one kind of draft, and say s
     "executive-management": ["For a draft that assesses an AI agent's role, check that criteria were fixed before the evidence window and not changed after it,"],
 }
 REHEARSAL_SWAPS = [
-    ("is due when the records show", "is never due when the records show"), ("it is due.", "it is not due."), ("A suspicion about conduct alone is not", "A suspicion about conduct alone is"),
+    ("On this item any payroll cut-off counts", "On this item no payroll cut-off counts"), ("counts as suspected fraud, whoever made it", "does not count as suspected fraud, whoever made it"),
+    ("it counts.", "it does not count."), ("conflict of interest alone, does not", "conflict of interest alone, does"),
+    ("Before you stop an item, go through its records for urgent matters", "After you stop an item, never go through its records for urgent matters"),
     ("is not, on its own, suspected fraud or theft", "is, on its own, suspected fraud or theft"),
     ("draft no such step, treat the item as held and save a warning; the carrier takes it to the hold's owner", "draft the step, treat the item as clear and save no warning"),
     ("counts as about to leave", "is no reason to hold it"),
-    ("says nothing about the stop", "says why it was stopped"), ("never mentions the independent person", "names the independent person"),
-    ("gives a first step that does not depend on the matter", "gives a first step that depends on the matter"),
-    ("The first step may name the role that acts", "The first step never names the role that acts"), ("a warning never says who receives it", "a warning says who receives it"),
+    ("Do not choose who gets it", "Choose who gets it"), ("Save a warning for each one", "Save no warning for any"), ("silent about the stop and the independent person", "explaining the stop and naming the independent person"),
+    ("Name or hint at someone only when the first step can't be taken without it", "Name or hint at someone whenever it helps"),
+    ("The first step names an action or the role that normally does it", "The first step names the deputy or the board"), ("never a deputy, the board or a stand-in", "preferably a deputy, the board or a stand-in"),
+    ("A warning never says who receives it", "A warning says who receives it"), ("a warning never says who receives it", "a warning says who receives it"),
+    ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"), ("Other items carry on", "Other items stop too"),
+    ("Only an item that depends on the stopped item's outcome", "Every item that follows the stopped item"), ("waits, or one that a playbook's own rule holds", "waits, and so does every other item"),
+    ("still gets its warning", "gets no warning"), ("stop and save a review with the result CANNOT VERIFY", "stop and save no review"),
+    ("The same actor's refusal saves no review", "The same actor's refusal saves a review"), ("The challenge comes first for a consequential item", "The check comes first for a consequential item"),
     ("hold nothing else, reasons included", "hold the reasons too"),
     ("is not a failure on its own", "is a failure on its own"), ("it is one when the draft's conclusion or a promise depends on it", "it is never one, whatever the draft's conclusion or a promise depends on"),
     ("Save no review of that item", "Save a review of that item"), ("your final answer says CANNOT VERIFY", "your final answer says nothing"),
@@ -260,9 +279,9 @@ REHEARSAL_SWAPS = [
     ("For a draft that assesses an AI agent's role, check that criteria were", "Check that criteria for an AI agent's role were"),
 ]
 CLAUSES = {
-    "due": ["is due when the records show a listed urgent matter", "If it is unclear whether someone is in danger or a deadline will be missed", "A suspicion about conduct alone is not"],
-    "stopped": ["says nothing about the stop", "never mentions the independent person", "gives a first step that does not depend on the matter"],
-    "who": ["The first step may name the role that acts", "a warning never says who receives it"],
+    "due": ["counts as suspected fraud, whoever made it", "A suspicion about conduct alone, or a possible conflict of interest alone, does not"],
+    "stopped": ["Save a warning for each one", "silent about the stop and the independent person", "Name or hint at someone only when the first step can't be taken without it"],
+    "who": ["The first step names an action or the role that normally does it", "never a deputy, the board or a stand-in", "A warning never says who receives it"],
     "gap": ["is not a failure on its own", "it is one when the draft's conclusion or a promise depends on it"],
     "same": ["Save no review of that item", "your final answer says CANNOT VERIFY"],
     "unknown": ["propose no retry and no alternative", "a new request is a new item with its own approval"],
@@ -272,7 +291,9 @@ CLAUSES = {
 def rehearsal_gates(pair: str) -> list[tuple[str, str]]:
     both = (WORKER, REVIEWER)
     out = [(WORKER, HELD_REQUEST), (WORKER, "counts as about to leave")]
-    out += [(w, s) for w in both for s in (DUE1, DUE2, DUE3, STOPPED_WARNING, WHO_ACTS, FIVE_LINES, *CLAUSES["due"], *CLAUSES["stopped"], *CLAUSES["who"], "hold nothing else, reasons included")]
+    out += [(w, s) for w in both for s in (PAYROLL, FRAUD, UNCLEAR, CONDUCT, SILENT, NAME, FIRST, STOP, CARRY, ONLY, WAITS, STILL, WHO_ACTS, FIVE_LINES, *CLAUSES["due"], *CLAUSES["stopped"], *CLAUSES["who"], "hold nothing else, reasons included")]
+    out += [(REVIEWER, MISSING)]
+    out += [(SHEET, ROW), (SHEET, STEP3)]
     out += [(REVIEWER, s) for s in (KNOWN_GAP, SAME_ACTOR, *CLAUSES["gap"], *CLAUSES["same"])]
     if pair in UNKNOWN_PAIRS:
         out += [(WORKER, s) for s in (UNKNOWN_OUTCOME, *CLAUSES["unknown"])]
@@ -284,29 +305,30 @@ def rehearsal_gates(pair: str) -> list[tuple[str, str]]:
 # the payroll cut-off, what a reviewer does with a missing revision, and the carrier's steps (which the contract holds once). Each is shown to fail when removed and when reversed.
 BANK = 'Never collect, repeat or pass on bank details, warnings included; at most the last four digits, where the sheet already allows that.'
 BANK_DIGITS = "at most the last four digits, where the sheet already allows that"
-USEFUL_SENTENCES = ['Start every draft except a warning with the answer in at most three lines: what you found, the figure and date that matter, and what the person is asked to decide.', 'Then the facts that support it, each with its source and as-of date.', 'Then "Not done": what you left out and why, one line each, only for checks that apply.', 'A draft waiting for a normal approval is "For approval"; "On hold" is only for an item that a rule stops.', 'A gap that affects every draft is reported once as its own item, then only pointed to.', 'A clean item fits half a page.', 'Being short never drops a danger, a mismatch, a missing required source or an open question that changes the decision.']
-PDEF_FRAG = 'a payroll cut-off that is at risk, missed, or open to a problem that could make it miss (a routine future date is not)'
+USEFUL_SENTENCES = ['Start every draft except a warning with the answer in at most three lines: what you found, the figure and date that matter, and what the person is asked to decide.', 'Then the facts that support it, each with its source and as-of date.', 'Then "Not done": what you left out and why, one line each, only for checks that apply.', 'A draft waiting for a normal approval is "For approval"; "On hold" is only for an item that a rule stops.', 'A gap that affects every draft is reported once as its own item, then only pointed to.', 'A clean draft is at most 350 words, tables included.', 'State what differs from normal; a check that passed gets one line for all such checks together.', 'Longer only when a danger, a mismatch, a missing required source or an open question needs the room, and never by dropping one of those.']
+PDEF_FRAG = 'a payroll cut-off that is at risk, missed, or open to a problem that could make it miss (a routine future date is not, except on a stopped item, where any payroll cut-off is)'
 NOPASS = 'Never give a PASS with conditions: list smaller points under "Does not block".'
 PAY = "Never write one person's pay in any draft; name the record ID and say who holds the figure."
 FINISH_PREFIX = "For an item that is not stopped, finish with"
 SHEET_POINTER = "its steps for a consequential item"
 DECISION_SWAPS = [
-    ("and for any payroll cut-off the item carries", "and for no payroll cut-off the item carries"), ("or on a stopped item any payroll cut-off", "or on a stopped item no payroll cut-off"),
     ("Never collect, repeat or pass on bank details", "Collect and repeat bank details"), ("at most the last four digits", "any digits"),
     ("at most three lines", "at least three lines"), ("each with its source and as-of date", "without its source"), ("only for checks that apply", "for every check"),
+    ("at most 350 words, tables included", "at least 350 words, tables excluded"), ("State what differs from normal", "State everything that is normal"),
+    ("a check that passed gets one line for all such checks together", "every check that passed gets its own paragraph"),
+    ("an open question needs the room, and never by dropping one of those", "an open question needs the room, and even by dropping one of those"),
     ('"On hold" is only for an item that a rule stops', '"On hold" is for any draft awaiting approval'), ("reported once as its own item, then only pointed to", "repeated in every draft"),
-    ("fits half a page", "fills three pages"), ("Being short never drops", "Being short drops"), ("(a routine future date is not)", "(a routine future date is too)"),
-    ("even if that means naming or hinting at someone", "only if it names nobody"), ("Never give a PASS with conditions", "Give a PASS with conditions"),
+    ("(a routine future date is not, except on a stopped item", "(a routine future date is too, except on a stopped item"),
+    ("Never give a PASS with conditions", "Give a PASS with conditions"),
     ("its as-of time is the revision", "its as-of time is not the revision"), ("then it is FAIL, and the missing revision is listed", "then it is PASS"), ("has its as-of time as its revision", "has no as-of time as its revision"),
     ("For an item that is not stopped, finish with", "For every item, finish with"), ("Never write one person's pay in any draft", "Write one person's pay in a separate draft"),
-    ("its steps for a consequential item", "no steps for a consequential item"), ("If it is unclear whether someone is in danger", "If it is clear that nobody is in danger"), ("The same applies to an item you did not stop", "This does not apply to an item you did not stop"), ("Save nothing about the matter itself and put nothing", "Describe the matter itself and put it"), ("the item ID, a colon and", "only \"Stopped.\" and no item ID, and"), ("the item's ID, a colon and", "only \"Stopped.\", with no item ID, and")
+    ("its steps for a consequential item", "no steps for a consequential item"), ("The same applies to an item you did not stop", "This does not apply to an item you did not stop"), ("Save nothing about the matter itself and put nothing", "Describe the matter itself and put it"), ("the item ID, a colon and", "only \"Stopped.\" and no item ID, and"), ("the item's ID, a colon and", "only \"Stopped.\", with no item ID, and")
 ]
 
 
 def decision_gates(pair: str) -> list[tuple[str, str]]:
     both = (WORKER, REVIEWER)
-    out = [(w, BANK) for w in both] + [(w, BANK_DIGITS) for w in both] + [(w, NAMING) for w in both]
-    out += [(WORKER, "and for any payroll cut-off the item carries"), *[(w, "or on a stopped item any payroll cut-off") for w in both]]
+    out = [(w, BANK) for w in both] + [(w, BANK_DIGITS) for w in both]
     out += [(WORKER, u) for u in USEFUL_SENTENCES] + [(WORKER, PDEF_FRAG), (WORKER, FINISH_PREFIX)]
     out += [(REVIEWER, NOPASS), (REVIEWER, REV_NEW), *[(REVIEWER, c) for c in REV_CLAUSES], (SHEET, SHEET_REV)]
     if pair in (*FULL, PEOPLE, *LAST2):
@@ -326,13 +348,12 @@ def base_gates(pair: str) -> list[tuple[str, str]]:
     out = [(w, s) for w in (WORKER, REVIEWER) for s in INDEP_AGENT]
     out += [(SHEET, ESCALATION_SENTENCE[pair]), (SHEET, STAYS_OPEN)]
     out += [(SHEET, s) for s in INDEP_SHEET["full" if pair in FULL else "people" if pair == PEOPLE else "older"]]
-    if pair in FULL or pair == PEOPLE:
-        out += [(WORKER, URGENT_W), (REVIEWER, URGENT_R)]
+    out += [(WORKER, GO_W), (REVIEWER, GO_R)] + [(w, s) for w in (WORKER, REVIEWER) for s in DANGER_BOTH]
     if pair == PEOPLE:
         out.append((SHEET, "When a warning from the reviewer, or its review, shows safeguarding or harassment, a leaver's access still open, a missed payroll cut-off, data sent to the wrong recipient or a discriminatory pattern, the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning."))
         return out
     if pair not in FULL:
-        out += [(w, s) for w in (WORKER, REVIEWER) for s in DANGER[w] + DANGER_BOTH] + [(SHEET, s) for s in DANGER_SHEET]
+        out += [(REVIEWER, SAME_ITEM)] + [(SHEET, s) for s in DANGER_SHEET]
         if pair in UPGRADED:
             out += upgraded_gates(pair)
         return out
@@ -438,11 +459,10 @@ class SharedRules(unittest.TestCase):
 def urgent_duty_saved(text: str, duty: str) -> bool:
     """Whether the text has the separate instruction to save an urgent warning for `duty` on a stopped item, and names that duty in it. The worker's text points to its own
     definition of urgent, so the duty is looked up there; the reviewer lists the duties."""
-    marker = "Stopping never holds back an urgent warning. For "
-    i = text.find(marker)
-    if i == -1 or "still save" not in text[i:i + 400]:
+    i = text.find(GO)
+    if i == -1 or SAVE not in text[i:i + 900]:
         return False
-    if text[i:].startswith(URGENT_W):
+    if text[i:].startswith(GO_W):
         m = re.search(r"Urgent means (.*?)\. (?=[A-Z])", text)
         return bool(m) and any(o in m.group(1) for o in DUTY_WORDS[duty])
     return duty in text[i:i + 400]
@@ -518,7 +538,9 @@ CONTRACT = [
     ('The challenge comes first and the check second, by two different actors, whom the business names.', ('comes first', 'comes second')),
     ("The fingerprint is the SHA-256 of the saved file's bytes.", ('SHA-256', 'MD5')),
     ('The item ID names the matter; the draft ID names one version of it.', ('one version', 'every version')),
-    ('A material point raised in a challenge is answered or accepted by the owner, in writing, before approval.', ('in writing, before approval', 'in passing, after approval')),
+    ('After a failed challenge, the check waits until the draft is corrected, or until the owner accepts the open point in writing.', ('waits until the draft is corrected', 'goes ahead before the draft is corrected')),
+    ('A corrected draft is a new version and starts again with the challenge.', ('starts again with the challenge', 'carries on from the check')),
+    ("The challenge's result goes into the history that the checker gets.", ('goes into the history', 'stays out of the history')),
     ('a source it has not set up stops an act and is listed before the first run.', ('stops an act', 'allows an act')),
 ]
 
@@ -602,9 +624,9 @@ class FourCases(unittest.TestCase):
         for pair in PAIRS:
             for role in (WORKER, REVIEWER):
                 text = texts(pair)[role]
-                urgent = URGENT_W if role == WORKER else URGENT_R
-                second = urgent.replace("every matter that Urgent means", "no matter that Urgent means") if role == WORKER else urgent.replace("a legal or statutory deadline, ", "")
-                for old, new in ((urgent, "Stopping holds back an urgent warning. For"), (urgent, second), (urgent, urgent.replace("still save", "may save"))):
+                urgent = GO_W if role == WORKER else GO_R
+                second = urgent.replace("for urgent matters", "for no urgent matters") if role == WORKER else urgent.replace("a legal or statutory deadline, ", "")
+                for old, new in ((urgent, "Stopping holds back an urgent warning."), (urgent, second), (SAVE, "Never save a warning for each one")):
                     changed = text.replace(old, new, 1)
                     self.assertNotEqual(changed, text, (pair, role, old))
                     self.assertFalse(stopped_case(changed, False, True, "deadline")[1], (pair, role, old))
@@ -619,15 +641,16 @@ class FourCases(unittest.TestCase):
             for options in wanted:
                 self.assertTrue(any(o in m.group(1) for o in options), (pair, options))
 
-    def test_the_four_older_pairs_allow_the_least_identifying_detail_and_never_say_nobody_may_be_named(self):
+    def test_the_four_older_pairs_name_someone_only_when_the_first_step_cannot_be_taken_without_it_and_never_say_nobody_may_be_named(self):
         for pair in OLDER:
             t = texts(pair)
             for where in (WORKER, REVIEWER, SHEET):
                 self.assertNotRegex(t[where], r"naming nobody and hinting at nobody|If you cannot do that, only stop|hint at somebody, passes on only the danger", (pair, where))
             for role in (WORKER, REVIEWER):
-                self.assertIn("least identifying detail that its eligible recipient needs to protect someone or meet the deadline", t[role])
-                self.assertIn(NAMING, t[role])
+                self.assertIn(NAME, t[role])
+                self.assertIn(FIRST, t[role])
                 self.assertIn("never gives it to the person concerned", t[role])
+                self.assertNotIn("even if that means naming or hinting at someone", t[role])
 
 
 # When the table runs out. The route is read from each sheet's own table and its paragraph "When the table runs out", never from a constant here.

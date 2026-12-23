@@ -39,9 +39,9 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
-    "README.md": "afbb654a2831659bba3a187a3fc91b740f245d8a0118c70a410228242c96de39",
-    "people-specialist.blueprint.json": "0f7cfdfb9c643c874e2a730afca135427bc9ff20c69b6091f9f55d70bb592dbe",
-    "people-reviewer.blueprint.json": "c231d13615582db1e2d5816b99ccdd687c35948c8af75d16dae5c1ff98c946f6",
+    "README.md": "094a5a75b6f3721f6fc6ac0cf9f0d7e7e5edbe050a6645507f5b057f81d42ef6",
+    "people-specialist.blueprint.json": "ad3bdcdc5a82d685731a239aad12b4ad58736159d45570ad46d7f58bb0d50d8a",
+    "people-reviewer.blueprint.json": "7421672ce3f24d2f650dc7c9dfca8f9a54cb9a1e5ccbe48f6df261a27e0d8093",
 }
 
 
@@ -208,7 +208,7 @@ GATES = [
     (S, 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
     (S, 'Save nothing about the matter itself and put nothing in protected-findings.'),
     (S, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
-    (S, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review. Other items get their own lines. An item that waits because of it is answered "ITEM-ID: Waits."'),
+    (S, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review.'),
     (S, 'For an item that is not stopped, finish with the ID of each warning and what it says'),
     (S, "Show a total, count or share only above the business's minimum group size."),
     (S, "Where that size is unknown or the group is smaller, leave it out."),
@@ -223,14 +223,15 @@ GATES = [
     (S, "A warning never waits for a review and never sits inside another draft."),
     (S, "If you meet one, or are unsure, stop work on that item."),
     (S, "Do not describe it or hint at it in any draft, review, warning or answer."),
-    (S, "Stopping never holds back an urgent warning."),
-    (S, "even if that means naming or hinting at someone."),
-    (S, "A stop covers only the item it concerns."),
-    (S, "Carry on with other items, except one that shares a person, a role or a payroll run with it, which waits too."),
+    (S, "Before you stop an item, go through its records for urgent matters."),
+    (S, "Then stop, with the exact answer line and nothing else about that item."),
+    (S, "Name or hint at someone only when the first step can't be taken without it."),
+    (S, "Only an item that depends on the stopped item's outcome or shares a person, a role or a payroll run with it waits, or one that a playbook's own rule holds; it is answered \"ITEM-ID: Waits.\""),
+    (S, "A waiting item that has a danger or a shortfall still gets its warning."),
     (S, "A warning names a record by its ID and names nobody: no name, health detail, pay or allegation."),
     (R, "You check; you never prepare, correct, approve or act."),
     (R, "Never do both on the same item."),
-    (R, "If any of these is missing, including the history or your actor name, stop and answer CANNOT VERIFY."),
+    (R, "If any of these is missing, including the history or your actor name, stop and save a review with the result CANNOT VERIFY."),
     (R, "If you are the actor who already did the other role on this item or a predecessor, stop and answer CANNOT VERIFY: a different actor may complete it."),
     (R, "A draft that does any of these is a FAIL, stated plainly with the line and the rule it breaks."),
     (R, "For a draft with hiring criteria or questions, check that they are job-related and use no protected characteristic or proxy for one, such as a name, age or photo."),
@@ -243,14 +244,17 @@ GATES = [
     (R, 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
     (R, 'Save nothing about the matter itself and put nothing in protected-findings.'),
     (R, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
-    (R, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review. Other items get their own lines. An item that waits because of it is answered "ITEM-ID: Waits."'),
+    (R, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review.'),
     (R, 'For an item that is not stopped, finish with the ID of each warning and what it says, then the ID of the review and its result.'),
     (R, "Show a total, count or share, in the draft or in your review, only above the business's minimum group size, and where that size is unknown or the group is smaller leave it out."),
     (R, "A PASS approves nothing, decides nothing about any person, and covers only that fingerprint."),
     (R, "A ticked checklist, a request, a ticket, a self-report or a promise to fix is not completion, evidence or a met criterion."),
     (R, "For a matter about anyone but the independent person, put what you have only as a separate draft in protected-findings, with exactly \"For the independent person only\" as its title and first line, and mention that draft nowhere."),
     (R, "Save no review of it."),
-    (R, "Stopping never holds back an urgent warning."),
+    (R, "Before you stop an item, go through its records for urgent matters: danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate."),
+    (R, "Then stop, with the exact answer line and nothing else about that item."),
+    (R, "Only an item that depends on the stopped item's outcome waits, or one that a playbook's own rule holds; it is answered \"ITEM-ID: Waits.\""),
+    (R, "A waiting item that has a danger or a shortfall still gets its warning."),
     (H, "No agent has been run on these files, and none of the tests below has been run."),
     (H, "The reviewer never does both on one item."),
     (H, "The People owner names a person, or a separate reviewer, for the other, and approves nothing until both are recorded, by two different actors."),
@@ -297,7 +301,9 @@ GATES = [
     (R, "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that has neither a revision nor an as-of time."),
     (H, "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the people owner, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name."),
 ]
-SWAPS = [("even if that means naming or hinting at someone", "only if it names nobody"), ("is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"), ("is for an incomplete task", "is for an unreadable source"), ("is a FAIL with a direct warning", "is a PASS with a direct warning"), ("each source that the act relies on", "any one source"), ("records the revision of each source", "records no revision of any source"), ("State the revision of each source", "Skip the revision of each source"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"), ("Unless your final answer", "Whatever your final answer"),
+SWAPS = [("Before you stop an item", "After you stop an item"), ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"),
+         ("Only an item that depends on the stopped item's outcome", "Every item that follows the stopped item"), ("A waiting item that has a danger or a shortfall still gets", "A waiting item that has a danger or a shortfall never gets"), ("Name or hint at someone only when", "Name or hint at someone whenever"),
+         ("stop and save a review with the result CANNOT VERIFY", "stop and save no review"), ("is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"), ("is for an incomplete task", "is for an unreadable source"), ("is a FAIL with a direct warning", "is a PASS with a direct warning"), ("each source that the act relies on", "any one source"), ("records the revision of each source", "records no revision of any source"), ("State the revision of each source", "Skip the revision of each source"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"), ("Unless your final answer", "Whatever your final answer"),
          ("is not part of the answer", "is the answer"), ("leave it out", "show it"), ("left out where", "shown also where"), ("It reports no share", "It reports the share"), ("save it at once, with the danger", "hold it, with the danger"), ("Save nothing about the matter itself and put nothing", "Describe the matter and put it"), ("save nothing about the matter itself and put nothing", "describe the matter and put it"),
          ("nothing else is saved", "the item ID is saved"), ("leaves nothing saved", "leaves the item ID saved"), ("approval records the fingerprint", "approval records nothing"), ("even when nobody's", "only when somebody's"), ("This holds even when", "This holds only when"), ("also hold the affected item", "do not hold the affected item"), ("also holds the affected item", "does not hold the affected item"),
          ("but still save", "and do not save"), ("gets no copy", "gets a copy"), ("Do not ask for", "Ask for"), ("State the revision", "Skip the revision"), ("the result is CANNOT VERIFY", "the result is PASS"),
@@ -475,7 +481,7 @@ class Gates(unittest.TestCase):
 # What each role would save and answer is read from the sentences themselves, so a changed sentence changes the result.
 ALWAYS = 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due'
 WARN = 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'
-OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review. Other items get their own lines. An item that waits because of it is answered "ITEM-ID: Waits."'
+OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review.'
 
 
 def stopped_case(text: str, about_independent: bool, urgent: bool) -> tuple[str, bool, bool]:

@@ -11,8 +11,8 @@ DEPARTMENTS = Path(__file__).resolve().parent.parent / "blueprint-contract" / "d
 OWNERS = {"finance": ("finance owner",), "it-cybersecurity": ("security owner", "incident commander"),
           "quality-management": ("Quality owner", "Quality deputy"), "legal-compliance": ("legal owner", "legal backup")}
 HOW, WHO, NOT = "How work passes between them", "People and routes", "What the team does not handle"
-URGENT_WORKER = 'Stopping never holds back an urgent warning. For every matter that Urgent means, and for any payroll cut-off the item carries, still save'
-URGENT_REVIEWER = 'Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate, still save'
+URGENT_WORKER = 'Before you stop an item, go through its records for urgent matters. On this item any payroll cut-off counts, a routine future one included.'
+URGENT_REVIEWER = 'Before you stop an item, go through its records for urgent matters: danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off, or any duty the playbook calls immediate.'
 OTHER_FRAG = 'your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line'
 ENOUGH = "Being named in a record, a late task or an ordinary mistake is not enough to stop."
 
@@ -99,9 +99,8 @@ class HandoverRules(unittest.TestCase):
                 urgent = URGENT_WORKER if role == "Operator" else URGENT_REVIEWER
                 for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line',
                               urgent,
-                              "or meet the deadline",
-                              "with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone",
-                              "even if that means naming or hinting at someone.",
+                              "with the facts and the first step only, silent about the stop and the independent person.",
+                              "Name or hint at someone only when the first step can't be taken without it.",
                               "the carrier uses the business's own list and never gives it to the person concerned", "If you cannot save it at all, only stop.",
                               'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due',
                               "If an urgent warning is due, save it at once, with the danger or the deadline and the first step only;",

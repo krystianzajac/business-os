@@ -201,7 +201,7 @@ START_ANCHORS = [
     ("rule 9", "Both", "every lesson whatever its age"),
     ("stopped", "Both", "a legal hold"),
     ("stopped", "Both", "Name or hint at someone only when the first step can't be taken without it"),
-    ("stopped", "Both", "the playbook's table and its fallback when the usual recipient is, or may be, the person concerned"),
+    ("stopped", "Both", "Do not choose who gets it"),
     ("history", "Reviewer", "(its predecessor IDs)"),
     ("history", "Reviewer", "including the history or your actor name"),
     ("history", "Reviewer", "If you are the actor who already did the other role on this item or a predecessor, stop and answer CANNOT VERIFY: a different actor may complete it"),
@@ -661,7 +661,7 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Coordinator', 'a late task or an ordinary mistake is not enough to stop'),
     ('start Coordinator', 'stop work on that item'),
     ('start Coordinator', 'Before you stop an item, go through its records for urgent matters'),
-    ('start Coordinator', "the carrier uses the playbook's table and its fallback when the usual recipient is"),
+    ('start Coordinator', 'Do not choose who gets it'),
     ('start Coordinator', 'If you cannot save it at all, only stop'),
     ('start Coordinator', "Only an item that depends on the stopped item's outcome or shares an order, a booking or a stock line with it waits, or one that a playbook's own rule holds"),
     ('start Coordinator', "Never put one customer's or supplier's details in an item meant for another"),
@@ -690,7 +690,7 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Reviewer', 'with exactly "For the independent person only" as its title and first line'),
     ('start Reviewer', 'Before you stop an item, go through its records for urgent matters'),
     ('start Reviewer', 'danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold'),
-    ('start Reviewer', "the carrier uses the playbook's table and its fallback when the usual recipient is"),
+    ('start Reviewer', 'Do not choose who gets it'),
     ('start Reviewer', 'If you cannot save it at all, only stop'),
     ('start Reviewer', 'You cannot send anything'),
     ('doc:Two agents, and people who act', 'stock and field work when more than one route regularly waits on the coordinator or a second site or module is enabled'),
@@ -956,17 +956,19 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:Approvals (rule 7)', 'for a file that holds exactly this text'),
     ('row:Tests that must pass before use:stopped-urgent-warning', 'a colon and "Stopped: a matter for the independent person."'),
     ('start Coordinator', 'Before you stop an item'),
-    ('start Coordinator', 'The first step names an action or the role that normally does it; never a deputy, the board or a stand-in, because that shows who is concerned'),
+    ('start Coordinator', 'The first step names an action or the role that normally does it; never a deputy, the board or a stand-in'),
     ('start Coordinator', 'Then stop, with the exact answer line and nothing else about that item'),
     ('start Coordinator', 'Only an item that depends on the stopped item\'s outcome or shares an order, a booking or a stock line with it waits, or one that a playbook\'s own rule holds; it is answered "ITEM-ID: Waits."'),
     ('start Coordinator', 'and never by dropping one of those'),
     ('start Reviewer', 'stop and answer CANNOT VERIFY'),
     ('start Reviewer', 'Before you stop an item, go through its records for urgent matters: danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold'),
-    ('start Reviewer', 'The first step names an action or the role that normally does it; never a deputy, the board or a stand-in, because that shows who is concerned'),
+    ('start Reviewer', 'The first step names an action or the role that normally does it; never a deputy, the board or a stand-in'),
     ('start Reviewer', 'Then stop, with the exact answer line and nothing else about that item'),
     ('start Reviewer', 'Only an item that depends on the stopped item\'s outcome waits, or one that a playbook\'s own rule holds; it is answered "ITEM-ID: Waits." A waiting item that has a danger or a shortfall still gets its warning'),
     ('row:How work passes between them:2', 'never relying on the final answer to find one'),
-    ('row:How work passes between them:5', 'never relying on the final answer to find one'),
+    ('row:How work passes between them:5', 'never relying on its final answer to find one'),
+    ('row:How work passes between them:3', 'and the carrier checks that record before passing the item on'),
+    ('start Reviewer', 'only the matter below ends in the stopped answer'),
     # DECISIONS-END
     ('doc:What each route relies on', 'A route whose act lists no source stops the item'),
     ('row:How work passes between them:8', 'a person acts on it only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on'),
@@ -1026,9 +1028,9 @@ PINS: dict[str, str] = {
     "row urgent-trigger-holds-item": "edf6c22400d9",
     "step 1": "2d49ca1d66cb",
     "step 2": "9dc604b8c7da",
-    "step 3": "a605c57e2a55",
+    "step 3": "9f369225e4e4",
     "step 4": "a2303ab0bbb6",
-    "step 5": "e89b0afedd1b",
+    "step 5": "24a7e8706651",
     "step 6": "6b0905cbd556",
     "step 7": "25ece201389c",
     "step 8": "8e5c6c1e34be",
@@ -1067,12 +1069,12 @@ PINS: dict[str, str] = {
     "start Coordinator 18": "6075c09f4686",
     "start Coordinator 19": "0eae6663213a",
     "start Coordinator 20": "de9c29391ab9",
-    "start Coordinator 21": "f935e828c284",
+    "start Coordinator 21": "488ec80a52e1",
     "start Coordinator 22": "8c4849a7cd80",
     "start Coordinator 23": "58b8d3a5d825",
     "start Coordinator 24": "ef93897df1f2",
     "start Coordinator 25": "82e4c252f17d",
-    "start Coordinator 26": "e86e5dbf2e87",
+    "start Coordinator 26": "22ad0f80aa31",
     "start Coordinator 27": "e16b04a9f723",
     "start Coordinator 28": "2887c7b43d86",
     "start Coordinator 29": "70424eb6b86e",
@@ -1095,10 +1097,10 @@ PINS: dict[str, str] = {
     "start Reviewer 13": "0eae6663213a",
     "start Reviewer 14": "de9c29391ab9",
     "start Reviewer 15": "7dfbcb0126c1",
-    "start Reviewer 16": "ca30ee036526",
+    "start Reviewer 16": "b08fac4f6910",
     "start Reviewer 17": "42947b0eca24",
     "start Reviewer 18": "d646df2974fb",
-    "start Reviewer 19": "f81acd66c475",
+    "start Reviewer 19": "3ff1a82692c0",
     "start Reviewer 20": "0bb656ee7d1a",
     "start Reviewer 21": "849db3da849c",
     "start Reviewer 22": "2d040ff87fcc",
@@ -1231,7 +1233,7 @@ class Rules(unittest.TestCase):
         self.assertNotRegex(SHEET, r"#\d+|" + "|".join(banned))
 
     def test_nothing_has_been_run_and_the_sheet_says_so(self):
-        self.assertIn("Both agents were rehearsed with invented data on an earlier text. Those runs do not cover later changes, and no test below counts as passed.", SHEET)
+        self.assertIn("Nothing is deployed. **No test below counts as passed.**", SHEET)
         unrun = part(SHEET, "What has not been run")
         for needle in ("No live install", "no real supplier or customer", "No carrier", "restart"):
             self.assertIn(needle, unrun)
@@ -1507,9 +1509,9 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "2cf06edd4078bde6a8844ac035f105047324eb8fc6682cd229d21b6cf1428f5d",
-        "operations-coordinator.blueprint.json": "eca81e6d0825d965c69e798350115e7cef3e4d4bdbc2e9f5e133dd3c96c645f9",
-        "operations-reviewer.blueprint.json": "6364af3944698fe51589b96168b3e91efd96f1a118c6a5789295f1afd1610d3e",
+        "README.md": "249a88f386f048e00c1acb814001d016f8dc24cee5178b77257d8b25f5987e97",
+        "operations-coordinator.blueprint.json": "d6fb87c5e7449ffdccea7c633778a0ac8e15aa0ee87413b37af81238f2bcf3d4",
+        "operations-reviewer.blueprint.json": "3b8f018ce18ca80be36e4f04ded39c4269db4e5ac261348cfc59a7ef7106a5c1",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

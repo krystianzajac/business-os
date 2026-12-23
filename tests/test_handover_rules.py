@@ -101,7 +101,7 @@ class HandoverRules(unittest.TestCase):
                               urgent,
                               "with the facts and the first step only, silent about the stop and the independent person.",
                               "Name or hint at someone only when the first step can't be taken without it.",
-                              "the carrier uses the business's own list and never gives it to the person concerned", "If you cannot save it at all, only stop.",
+                              "If you cannot save it at all, only stop.",
                               'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due',
                               "If an urgent warning is due, save it at once, with the danger or the deadline and the first step only;",
                               'For a matter about anyone but the independent person, ' + OTHER_FRAG):
@@ -125,7 +125,6 @@ class HandoverRules(unittest.TestCase):
                 self.assertNotIn("If an urgent warning is due", answer[0])
                 self.assertNotIn("Stopped", warn[0])
                 self.assertIn("save it at once", warn[0])
-                self.assertIn("never gives it to the person concerned", " ".join(told(text, role).split()))
                 for changed in (told(text, role).replace("whether or not a warning is due", "when a warning is due"), told(text, role).replace('"Stopped.", always, with no item ID', '"Stopped.", with the item ID')):
                     self.assertNotEqual(changed, told(text, role))
                     self.assertNotIn('Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due', changed)

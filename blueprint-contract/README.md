@@ -145,7 +145,7 @@ An agent can only save a draft, and a draft wakes nobody. Two things must never 
 
 ### Carrier steps for a consequential item
 
-The challenge comes first and the check second, by two different actors, whom the business names. The fingerprint is the SHA-256 of the saved file's bytes. The item ID names the matter; the draft ID names one version of it. After a failed challenge, the check waits until the draft is corrected, or until the owner accepts the open point in writing. A corrected draft is a new version and starts again with the challenge. The challenge's result goes into the history that the checker gets. Each source name on a sheet says which record it is, and the business names where it keeps it; a source it has not set up stops an act and is listed before the first run.
+The challenge comes first and the check second, by two different actors, whom the business names. The fingerprint is the SHA-256 of the saved file's bytes. The item ID names the matter; the draft ID names one version of it. After a failed challenge, the check waits until the draft is corrected, or until each blocking point is closed in the way that department's playbook requires; the carrier checks that record before it passes the item on, and a bare acceptance is enough only where the playbook says so. A corrected draft is a new version and starts again with the challenge. The challenge's result goes into the history that the checker gets. Each source name on a sheet says which record it is, and the business names where it keeps it; a source it has not set up stops an act and is listed before the first run.
 
 ### Not for cases about the business's own people
 

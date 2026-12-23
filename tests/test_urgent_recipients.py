@@ -347,5 +347,50 @@ class Rejection(unittest.TestCase):
             self.assertEqual(set(ROUTES[dept]), set(DUTIES.values()), dept)
 
 
+# The team sheets of the last Blueprint pairs copy the playbook's row for each urgent duty, one line per duty. Each of the six duties needs its own line, under the row that
+# names its recipient, with a usual recipient and a fallback; a line taken out or emptied, or a row that no longer names the recipient, is found.
+BLUEPRINT_PAIRS = ("executive-management",)
+SHEET_KINDS = {"D": "Danger to a person", "F": "Suspected fraud or theft", "L": "A statutory or legal deadline", "S": "A security or cyber exposure", "H": "A legal hold", "P": "A payroll cut-off"}
+
+
+def sheet_problems(dept, sheet):
+    import test_department_shared_rules as shared  # the sheet's table is read the way the routing check reads it
+    rows = shared.routes_sheet(sheet)
+    out = []
+    for key, kind in SHEET_KINDS.items():
+        role, words, _ = ROUTES[dept][key]
+        lines = [r for r in rows if r[1] == kind]
+        if len(lines) != 1:
+            out.append(f"{dept}: {len(lines)} lines for {kind}")
+        elif role not in lines[0][0] or words not in lines[0][0]:
+            out.append(f"{dept}: the line for {kind} is not under a playbook row that names {role!r} and {words!r}")
+        elif not shared.routes_ids(lines[0][2]) or not shared.routes_ids(lines[0][3]):
+            out.append(f"{dept}: the line for {kind} has no usual recipient or no fallback")
+    return out
+
+
+class BlueprintSheets(unittest.TestCase):
+    def sheet(self, dept):
+        return (ROOT / "blueprint-contract" / "departments" / dept / "README.md").read_text(encoding="utf-8")
+
+    def test_each_urgent_duty_has_a_line_with_a_recipient_and_a_fallback(self):
+        for dept in BLUEPRINT_PAIRS:
+            self.assertEqual(sheet_problems(dept, self.sheet(dept)), [], dept)
+
+    def test_a_removed_or_emptied_line_or_a_row_that_no_longer_names_the_recipient_is_found(self):
+        for dept in BLUEPRINT_PAIRS:
+            lines = self.sheet(dept).split("\n")
+            for key, kind in SHEET_KINDS.items():
+                n = next(i for i, x in enumerate(lines) if x.startswith("|") and f"| {kind} |" in x)
+                cells = [c.strip() for c in lines[n].strip().strip("|").split(" | ")]
+                role, words, _ = ROUTES[dept][key]
+                for what, line in (("removed", None), ("usual emptied", "| " + " | ".join([cells[0], cells[1], "-", cells[3]]) + " |"),
+                                   ("fallback emptied", "| " + " | ".join([cells[0], cells[1], cells[2], "-"]) + " |"),
+                                   ("row changed", "| " + " | ".join([cells[0].replace(words, "something else"), cells[1], cells[2], cells[3]]) + " |")):
+                    changed = lines[:n] + ([] if line is None else [line]) + lines[n + 1:]
+                    self.assertTrue(sheet_problems(dept, "\n".join(changed)), (dept, kind, what))
+            self.assertEqual(len(SHEET_KINDS), len(DUTIES))
+
+
 if __name__ == "__main__":
     unittest.main()

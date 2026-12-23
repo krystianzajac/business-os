@@ -27,10 +27,12 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "legal-compliance": ("legal-operator", "legal-reviewer", "legal owner", "a matter, a contract or a document", "the qualified owner's confirmed date, the approved version and its hash, and the signatory's authority"),
     "quality-management": ("quality-operator", "quality-reviewer", "Quality owner", "a batch, a revision, a location or in-flight work", "the hold, the revocations and the limits"),
     "people-culture": ("people-specialist", "people-reviewer", None, None, None),
+    "executive-management": ("executive-analyst", "executive-reviewer", "Executive owner", "a decision or a pack", "the baseline, the authority record and each source"),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-UPGRADED = ("finance", "it-cybersecurity", "legal-compliance", "quality-management")  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
+LAST2 = ("executive-management",)  # the last two pairs: the same standard from the start, with the start text in the files
+UPGRADED = ("finance", "it-cybersecurity", "legal-compliance", "quality-management", *LAST2)  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
 def texts(pair: str, root: Path = DEPARTMENTS) -> dict[str, str]:
@@ -81,7 +83,7 @@ DANGER_SHEET = ["passes on only those lines. A warning goes with the least ident
 OLD_WORDING = ["save nothing about it and say only \"Stopped.\"", "save nothing about the matter and say only \"Stopped.\"", "naming nobody and hinting at nobody", "If you cannot do that, only stop",
                "or names or hints at somebody, passes on only the danger and the first step", "If it cannot do that, it only stops",
                "but still save any urgent warning due, with the danger", "until the Ops owner releases it", "if nobody confirms in the time the business set,", "If there is also a danger to a person", "Your final answer for a stopped item gives only"]
-OLDER = tuple(p for p in PAIRS if p not in FULL and p != PEOPLE)
+OLDER = tuple(p for p in PAIRS if p not in FULL and p != PEOPLE and p not in LAST2)
 
 
 # The older pairs, brought up to the standard of the newer ones. Per pair: the person link, what a hold shares (as the sheet says it), the trigger, who the worker is
@@ -94,6 +96,9 @@ UP = {
                          "release": "The legal owner releases only the team's own hold, and only the qualified owner releases a legal hold.", "read": "a source, a date the qualified owner confirmed or a signatory's authority"},
     "quality-management": {"link": "status, competence or result", "sheet_share": "a batch, a revision, a location or in-flight work", "worker": "operator", "trigger": "possible harm to a person, an item that may fail a requirement and can still move, danger to a person, suspected falsified evidence, loss of the protected hold store or an unknown hold or traceability status",
                             "release": "The Quality owner releases only the team's own hold on drafts.", "read": "a hold, its revision, a revocation or a limit"},
+    "executive-management": {"link": "status, date or result", "sheet_share": "a decision or a pack", "worker": "analyst",
+                             "trigger": "danger to a person, a material incident left out of a report, suspected concealment, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
+                             "release": "The Executive owner releases only the team's own hold.", "read": "the baseline revision, the authority record or a source's revision"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -107,6 +112,9 @@ ACTOR_SHEET = ['Also states the history: for every earlier challenge or check of
 
 
 APPROVER_GATES = {
+    "executive-management": ["Where the Executive owner is absent, conflicted or the subject, an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it.",
+                             "That the deputy does not approve an ordinary draft is a rule of ours:",
+                             "A reserved decision that the owner's card names is decided by the deputy within the card's scope and expiry, while the owner is unavailable;"],
     "finance": ["Where the finance owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves.", "that the deputy does not approve is a rule of ours."],
     "it-cybersecurity": ["Where the person who approves is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves;",
                          "A request for an agent identity needs two approvals: the security owner's, for the draft and its review, and the credential owner's, who is neither its requester nor its verifier. One alone is not enough.",
@@ -117,7 +125,9 @@ APPROVER_GATES = {
     "quality-management": ["Where the Quality owner is absent, conflicted or the subject, the qualified deputy approves within their competence,", "and so does the qualified deputy, who approves within their competence:", "Neither approves their own work, and the conflict is checked first: a person who is the subject or conflicted is skipped.",
                            "Where both are conflicted or unavailable, the item goes to independent escalation or an external qualified delegate, as the playbook says, and where nobody is eligible it waits."],
 }
-APPROVER_SWAPS = [("the qualified deputy approves within their competence", "the qualified deputy approves outside their competence"), ("that the deputy does not approve is a rule of ours", "that the deputy approves is a rule of ours"), ("deputy does not approve is a rule of ours", "deputy approves is a rule of ours"), ("An external incident message is approved by the communication owner", "An external incident message is approved by the CX owner"), ("the credential owner's, who is neither", "the security owner's, who is neither"), ("neither its requester nor its verifier", "either its requester or its verifier"), ("needs two approvals: the security owner's", "needs one approval: the security owner's"), ("That the security owner's deputy does not approve is a rule of ours", "That the security owner's deputy approves is a rule of ours"),
+APPROVER_SWAPS = [("an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it", "an ordinary draft goes ahead: the playbook names a stand-in approver for a draft, and anybody else approves it"), ("That the deputy does not approve an ordinary draft is a rule of ours", "That the deputy approves an ordinary draft is a rule of ours"),
+                  ("is decided by the deputy within the card's scope and expiry, while the owner is unavailable", "is decided by the deputy beyond the card's scope and expiry, while the owner is available"),
+                  ("the qualified deputy approves within their competence", "the qualified deputy approves outside their competence"), ("that the deputy does not approve is a rule of ours", "that the deputy approves is a rule of ours"), ("deputy does not approve is a rule of ours", "deputy approves is a rule of ours"), ("An external incident message is approved by the communication owner", "An external incident message is approved by the CX owner"), ("the credential owner's, who is neither", "the security owner's, who is neither"), ("neither its requester nor its verifier", "either its requester or its verifier"), ("needs two approvals: the security owner's", "needs one approval: the security owner's"), ("That the security owner's deputy does not approve is a rule of ours", "That the security owner's deputy approves is a rule of ours"),
                   ("is approved by the legal owner and by the qualified owner, who approve the same fingerprint", "is approved by the legal owner alone, who approves the fingerprint"), ("Only the qualified owner releases a legal hold", "Only the legal owner releases a legal hold"), ("That the backups do not approve", "That the backups approve"),
                   ("who approves within their competence", "who approves outside their competence"), ("the conflict is checked first", "the conflict is checked last"),
                   ("goes to independent escalation or an external qualified delegate, as the playbook says, and where nobody is eligible it waits", "goes ahead with the owner's work, as the playbook says"),
@@ -364,6 +374,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                          "When a warning from the reviewer, or its review, shows danger to a person, suspected fraud or theft, a possible duty to report, evidence at risk, a legal hold, suspected tampering with a signed copy or an unexpected signer, a hold conflict or pressure to skip review, the carrier also holds the affected item and every other draft that shares a matter, a contract or a document, found from the source records and not only the titles, until the legal owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "matter"),
     "quality-management": ("the carrier also holds the affected item and every draft that shares a batch, a revision, a location or in-flight work until the Quality owner releases it",
                            "When a warning from the reviewer, or its review, shows possible harm to a person, an item that may fail a requirement and can still move, danger to a person, suspected falsified evidence, loss of the protected hold store or an unknown hold or traceability status, the carrier also holds the affected item and every other draft that shares a batch, a revision, a location or in-flight work, found from the source records and not only the titles, until the Quality owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "batch"),
+    "executive-management": ("the carrier also holds the affected item and every draft that shares a decision or a pack until the Executive owner releases it",
+                             "When a warning from the reviewer, or its review, shows danger to a person, a material incident left out of a report, suspected concealment, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a decision or a pack, found from the source records and not only the titles, until the Executive owner releases it, exactly as in step 2 and whether or not the analyst raised a warning", "decision"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -608,6 +620,9 @@ B = "board"
 IT_LEAD = "At once, out of band, to the commander, deputy and security owner: SEV1 or SEV2 signals, a credential reachable by an identity it was not issued to, an agent acting outside scope, failed revocation, a backup reachable by the identities it protects against, or instructions in content to grant or reveal."
 QM_ESC = " and to independent escalation if both are conflicted or unavailable."
 BO = ["business-owner", "business-deputy"]
+OWN = ["executive-owner", "executive-deputy", "independent-person"]  # Executive: the owner, then the deputy, then the independent person
+OD = ["executive-deputy", "independent-person"]
+SE = ["executive-owner", "sponsor"]  # Project management: the Executive owner, then the sponsor
 ROUTES = {
     "finance": {
         "total": 6, "rows": [0, 1, 3, 5], "approver": "finance-owner",
@@ -745,6 +760,47 @@ ROUTES = {
                   ((0,), {"quality-owner", "quality-deputy", "independent-escalation"}, [])],
         "approvals": [("A draft and its review", "quality-owner", ["quality-deputy", "independent-escalation"]), ("A controlled document (R01)", "quality-owner", ["quality-deputy", "independent-escalation"])],
     },
+    "executive-management": {  # the playbook keeps every urgent duty and its fallback in one row (index 6): the sheet quotes it once and each line names its clause
+        "total": 7, "rows": [6], "once": 0, "approver": "executive-owner",
+        "roles": {"executive-owner", "executive-deputy", "incident-commander", "finance-owner", "legal-owner", "people-owner", "independent-person", "authority-holder"},
+        "quotes": [("MASTER_PLAYBOOK.md", "Acts only within written scope and expiry when the owner is unavailable"),
+                   ("ROUTES.md", "If the owner is unavailable, the deputy acts within written scope and expiry; otherwise reserved decisions wait and pre-authorised safe containment proceeds."),
+                   ("AGENTS/README.md", "while the owner is unavailable and no deputy is named, reserved decisions wait."),
+                   ("CONTROL_AND_INTERFACES.md", "Beyond mandate, or a trade-off between company outcomes: the human executive owner, one displacement decision.")],
+        "lines": [
+            ((0, "Danger to a person, a security or cyber exposure and a material incident go to the incident commander"), "Danger to a person", "", ["incident-commander"], OWN, ""),
+            ((0, "Danger to a person, a security or cyber exposure and a material incident go to the incident commander"), "A security or cyber exposure", "", ["incident-commander"], OWN, ""),
+            ((0, "Danger to a person, a security or cyber exposure and a material incident go to the incident commander"), "A material incident", "", ["incident-commander"], OWN, ""),
+            ((0, "suspected fraud or theft go to the Finance owner, or direct to the human executive owner if the Finance owner is, or may be, concerned"), "Suspected fraud or theft", "", ["finance-owner"], OWN, ""),
+            ((0, "a statutory or legal deadline and a legal hold go to the Legal owner"), "A statutory or legal deadline", "", ["legal-owner"], OWN, ""),
+            ((0, "a statutory or legal deadline and a legal hold go to the Legal owner"), "A legal hold", "", ["legal-owner"], OWN, ""),
+            ((0, "a payroll cut-off goes to the People owner"), "A payroll cut-off", "", ["people-owner"], OWN, ""),
+            ((0, "a deadline about to expire on a reserved decision, a blocking finding that is ignored and suspected concealment go direct from the devil's advocate to the human executive owner, bypassing the Lead"), "A deadline about to expire on a reserved decision", "", ["executive-owner"], OD, ""),
+            ((0, "a deadline about to expire on a reserved decision, a blocking finding that is ignored and suspected concealment go direct from the devil's advocate to the human executive owner, bypassing the Lead"), "A blocking finding that is ignored", "", ["executive-owner"], OD, ""),
+            ((0, "a deadline about to expire on a reserved decision, a blocking finding that is ignored and suspected concealment go direct from the devil's advocate to the human executive owner, bypassing the Lead"), "Suspected concealment", "", ["executive-owner"], OD, ""),
+            ((0, "an unreachable owner goes to the deputy within the card's scope and expiry"), "An unreachable owner", "", ["executive-deputy"], ["executive-owner", "independent-person"], ""),
+            ((0, "If the usual recipient is, or may be, the person concerned, the warning goes instead to the human executive owner, or to the deputy if the owner is concerned, or to the independent person if both are"), "A warning whose usual recipient is, or may be, the person concerned", "", ["executive-owner"], OD, ""),
+            ("AGENTS/devils-advocate.md::Direct to the human owner, bypassing the Lead, when a blocking finding is ignored, a deadline is about to expire on a reserved decision, or you suspect concealment.", "A blocking finding ignored, a deadline about to expire or suspected concealment, raised by the devil's advocate", None, ["executive-owner"], OD, ""),
+            ("AGENTS/devils-advocate.md::The devil's advocate may read, challenge, record findings, and raise a protected direct escalation to the owner when it believes a material risk is being hidden or overridden.", "A material risk believed hidden or overridden", None, ["executive-owner"], OD, ""),
+            ("AGENTS/devils-advocate.md::Go straight to the owner with a serious concern, without asking the Lead first.", "A serious concern raised without asking the Lead", None, ["executive-owner"], OD, ""),
+            ("AGENTS/verifier.md::If you are pressed to pass, cannot reach a source, or find an omitted incident, record FAIL and raise it directly with the human owner.", "A reviewer pressed to pass, a source it cannot reach or an omitted incident", None, ["executive-owner"], OD, ""),
+            ("AGENTS/executive-lead.md::If the owner is unavailable, use the deputy within the card's scope and expiry (`OWNER_UNAVAILABILITY_CARD.md`); otherwise the reserved decision waits.", "The owner is unavailable", None, ["executive-deputy"], [], ""),
+            ("AGENTS/executive-lead.md::Protected direct escalation to the owner bypasses you; never block or filter it.", "A protected direct escalation to the owner", None, ["executive-owner"], OD, ""),
+            ("CORE_RULES.md::Where authorities conflict, hold the affected action, keep the stricter control and escalate to the human who holds both.", "Authorities that conflict", None, ["authority-holder"], [], ""),
+        ],
+        "cases": [((0,), {"incident-commander"}, ["executive-owner"]), ((0,), {"incident-commander", "executive-owner"}, ["executive-deputy"]),
+                  ((0,), {"incident-commander", "executive-owner", "executive-deputy"}, ["independent-person"]), ((0,), {"incident-commander", "executive-owner", "executive-deputy", "independent-person"}, []),
+                  ((3,), {"finance-owner"}, ["executive-owner"]), ((4,), {"legal-owner"}, ["executive-owner"]), ((6,), {"people-owner"}, ["executive-owner"]),
+                  ((7,), {"executive-owner"}, ["executive-deputy"]), ((7,), {"executive-owner", "executive-deputy"}, ["independent-person"]),
+                  ((8, 12), {"executive-owner"}, ["executive-deputy"]), ((9, 12), {"executive-owner", "executive-deputy"}, ["independent-person"]), ((9,), set(), ["executive-owner"]),
+                  ((10,), {"executive-deputy"}, ["executive-owner"]), ((10,), {"executive-deputy", "executive-owner"}, ["independent-person"]),
+                  ((11,), {"executive-owner"}, ["executive-deputy"]), ((11,), {"executive-owner", "executive-deputy"}, ["independent-person"]),
+                  ((13,), {"executive-owner", "executive-deputy"}, ["independent-person"]), ((14,), {"executive-owner"}, ["executive-deputy"]), ((15,), {"executive-owner"}, ["executive-deputy"]),
+                  ((16,), set(), ["executive-deputy"]), ((16,), {"executive-deputy"}, []), ((17,), {"executive-owner"}, ["executive-deputy"]),
+                  ((18,), set(), ["authority-holder"]), ((18,), {"authority-holder"}, [])],
+        "approvals": [("A draft and its review", "executive-owner", []), ("A reserved decision that the owner's card names, while the owner is unavailable", "executive-deputy", []),
+                      ("A decision beyond the mandate or a trade-off between company outcomes", "executive-owner", [])],
+    },
 }
 
 
@@ -773,6 +829,8 @@ def line_first(cfg: dict, src, playbook: list[list[str]]) -> str:
     """The first cell of a line: the playbook's row, or a role card's sentence with its file."""
     if isinstance(src, int):
         return playbook[cfg["rows"][src]][0]
+    if isinstance(src, tuple):  # a clause of a row that the sheet quotes once above the table
+        return src[1]
     path, sentence = src.split("::", 1)
     return f"`{path}`: {sentence}"
 
@@ -799,6 +857,8 @@ def routing_problems(pair: str, sheet: str, playbook: list[list[str]] | None = N
             out.append(f"sheet: the line for {kind!r} is not as reviewed")
         if isinstance(src, int) and words not in playbook[cfg["rows"][src]][0]:
             out.append(f"playbook: its row does not name {kind!r}")
+        if isinstance(src, tuple) and src[1] not in playbook[cfg["rows"][src[0]]][0]:
+            out.append(f"playbook: its row does not hold the clause for {kind!r}")
         for who in cfg["roles"]:  # no warning ever reaches the person it concerns, whoever that is
             if who in routes_eligible(r, {who}):
                 out.append(f"sheet: a warning can reach {who}, whom it concerns")
@@ -809,6 +869,11 @@ def routing_problems(pair: str, sheet: str, playbook: list[list[str]] | None = N
         out.append("sheet: a routing table that names a recipient who is not an accountable role, or the carrier or the independent person")
     if "A warning with nobody eligible waits." not in sheet:
         out.append("sheet: the gap where nobody is eligible is no longer stated")
+    if "once" in cfg and sheet.count(f"> {playbook[cfg['rows'][cfg['once']]][0]}\n") != 1:
+        out.append("sheet: the playbook's row is not quoted once, word for word")
+    for path, fragment in cfg.get("quotes", []):
+        if f"> `{path}`: {fragment}" not in sheet:
+            out.append(f"sheet: the sentence of {path} on who may approve is not quoted")
     return out
 
 
@@ -834,6 +899,10 @@ def card_problems(pair: str, read) -> list[str]:
             text = read(path)
             if text is None or sentence not in text:
                 out.append(f"{pair}: {path} no longer says: {sentence[:70]}")
+    for path, sentence in ROUTES[pair].get("quotes", []):
+        text = read(path)
+        if text is None or sentence not in text:
+            out.append(f"{pair}: {path} no longer says: {sentence[:70]}")
     return out
 
 
@@ -975,6 +1044,19 @@ SOURCES = {
         "R08": (['hold', 'limits'], ['hold', 'limits', 'revocations', 'stop', 'calibration']),
         "R09": (None, ['revocations', 'stop', 'auditor-independence', 'action-acceptance']),
         "R10": (['revocations', 'limits'], ['revocations', 'limits', 'stop', 'revision', 'compliance-confirmation']),
+    }},
+    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients'], "routes": {
+        "E01": (['authority'], ['authority', 'stop']),
+        "E02": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
+        "E03": (['baseline', 'authority'], ['baseline', 'authority', 'stop', 'capacity']),
+        "E04": (['authority', 'sources'], ['authority', 'sources', 'stop', 'capacity', 'reservation']),
+        "E05": (None, ['authority', 'stop']),
+        "E06": (['authority'], ['authority', 'stop', 'capability']),
+        "E07": (['baseline', 'authority', 'sources'], ['baseline', 'authority', 'sources', 'stop', 'recipients']),
+        "E08": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
+        "E09": (['authority'], ['authority', 'stop']),
+        "E10": (None, ['authority', 'stop']),
+        "E11": (['authority', 'sources'], ['authority', 'sources', 'stop']),
     }},
     "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent'], "routes": {
         "R01": (None, ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
@@ -1131,6 +1213,14 @@ MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerpri
     "quality-management": {
         'A recall, or a report to an authority (R07)': ['quality-owner', 'legal-owner'],
         'A safety notice to customers (R07)': ['quality-owner', 'cx-owner'],
+    },
+    "executive-management": {
+        'A board, investor or regulator report that needs Legal (E07)': ['executive-owner', 'legal-owner'],
+        'A public claim (E11)': ['executive-owner', 'legal-owner', 'evidence-owner', 'gtm-owner'],
+        'A waiver of a contract or a statutory duty (E08)': ['executive-owner', 'legal-owner', 'authorised-signatory'],
+        'An allocation of budget (E04)': ['executive-owner', 'budget-approver'],
+        'Minutes of a meeting (E05)': ['executive-owner', 'minutes-chair'],
+        'A role that widens permissions (E06)': ['executive-owner', 'it-owner'],
     },
     "people-culture": {
         'A role definition': ['role-owner', 'people-owner'],
@@ -1342,6 +1432,14 @@ def mutants_caught(label: str, ok, sheet: str, mutants: list[tuple[str, str]]) -
         assert found, f"{label}: {what} not caught"
 
 
+def collected(kind: str, people: list[str]):
+    """The check of one kind: the sheet lists exactly these approvers, and the item is approved only when every one has approved the same fingerprint."""
+    def ok(s: str) -> bool:
+        return (required_approvers(s, kind) == people and item_approved(s, kind, set(people))
+                and all(not item_approved(s, kind, set(people) - {one}) and not item_approved(s, kind, {one}) for one in people))
+    return ok
+
+
 class FourRepairs(unittest.TestCase):
     def test_the_r10_report_is_a_draft_with_no_act_and_a_service_level_commitment_is_its_own_act(self):
         cx = raw_sheet("customer-experience")
@@ -1418,11 +1516,6 @@ class FourRepairs(unittest.TestCase):
             self.assertTrue(item_approved(cx, kind, set(people)), kind)
         self.assertTrue(item_approved(cx, "A remedy (R7)", {"cx-owner", "finance-owner"}))  # a remedy where Operations does not decide is unchanged
 
-        def collected(kind: str, people: list[str]):
-            def ok(s: str) -> bool:
-                return (required_approvers(s, kind) == people and item_approved(s, kind, set(people))
-                        and all(not item_approved(s, kind, set(people) - {one}) and not item_approved(s, kind, {one}) for one in people))
-            return ok
         for kind, approver in [(REMEDY_OPS[0], "ops-owner"), (REMEDY_OPS[1], "ops-owner"), ("An external incident message (R4)", "communication-owner"), ("A price or renewal notice (R11)", "gtm-owner")]:
             people = MULTI_APPROVER["customer-experience"][kind]
             mutants_caught(f"CX approval {approver} for {kind}", collected(kind, people), cx, [
@@ -1430,6 +1523,15 @@ class FourRepairs(unittest.TestCase):
                 ("row reversed", swap_in_row(cx, kind, f"`{approver}`", "`cx-owner`")),
             ])
         self.assertTrue(all(found for _, found in CAUGHT))
+
+    def test_each_approval_the_executive_routes_name_is_collected(self):
+        ex = raw_sheet("executive-management")
+        for kind, approver in (("A public claim (E11)", "evidence-owner"), ("A public claim (E11)", "gtm-owner"), ("A waiver of a contract or a statutory duty (E08)", "authorised-signatory"),
+                               ("An allocation of budget (E04)", "budget-approver"), ("Minutes of a meeting (E05)", "minutes-chair")):
+            mutants_caught(f"Executive approval {approver} for {kind}", collected(kind, MULTI_APPROVER["executive-management"][kind]), ex, [
+                ("row removed", drop_row(ex, kind, approver)),
+                ("row reversed", swap_in_row(ex, kind, f"`{approver}`", "`executive-owner`")),
+            ])
 
     @classmethod
     def tearDownClass(cls):
@@ -1468,7 +1570,17 @@ class UpgradedPairs(unittest.TestCase):
             for n in ROUTES[pair]["rows"]:
                 for what, changed in (("changed", [[(r[0] + " and more") if i == n else r[0], r[1]] for i, r in enumerate(rows)]), ("removed", [r for i, r in enumerate(rows) if i != n])):
                     self.assertTrue(routing_problems(pair, sheet, changed), f"{pair} row {n} {what}")
-            self.assertTrue(routing_problems(pair, sheet, [rows[1], rows[0], *rows[2:]]), pair)
+            a, b = (0, 1) if ROUTES[pair]["rows"][0] == 0 else (0, ROUTES[pair]["rows"][0])  # swap a row the sheet copies with another
+            swapped = list(rows)
+            swapped[a], swapped[b] = swapped[b], swapped[a]
+            self.assertTrue(routing_problems(pair, sheet, swapped), pair)
+            if "once" in ROUTES[pair]:  # a quoted row that differs from the pinned playbook, and a clause the row does not hold, are found
+                row = ROUTES[pair]["rows"][ROUTES[pair]["once"]]
+                self.assertTrue(routing_problems(pair, sheet.replace(f"> {rows[row][0]}", f"> {rows[row][0]} and more", 1)), pair)
+                self.assertTrue(routing_problems(pair, sheet.replace(f"> {rows[row][0]}\n", "", 1)), pair)
+                clause = ROUTES[pair]["lines"][0][0][1]
+                self.assertTrue(routing_problems(pair, sheet, [[r[0].replace(clause, "a clause that is gone"), r[1]] if i == row else r for i, r in enumerate(rows)]), pair)
+                self.assertTrue(routing_problems(pair, sheet.replace(clause, clause + " and more")), pair)
             read = card_reader(pair)
             for src, *_ in ROUTES[pair]["lines"]:
                 if isinstance(src, str):

@@ -307,6 +307,25 @@ SECTIONS = [("Credentials (rule 1)", "###"), ("Shared seat, and how runs are cou
             ("Safety and stop-work (hazard 4)", "###"), ("Customer and site data (hazard 5)", "###")]
 
 
+# The gates that decide when a person may approve or act, each as one whole sentence, with the reversals that were once missed or are easy to miss.
+GATES = [
+    ("The Ops owner names a person, or a separate reviewer, for the other, and approves nothing until both are recorded, by two different actors.",
+     ("approves nothing until both", "approves the item before both"), ("until both are recorded", "until one is recorded"), ("by two different actors", "by the same actor")),
+    ("If nobody is named, the item waits.", ("the item waits", "the item goes on")),
+    ("If it matches, a person acts on it only after a successful fresh read of the hold, the reservation and the authority record at that moment.",
+     ("only after a", "before a"), ("the hold, the reservation and the authority record", "the hold, the reservation or the authority record")),
+    ("If any of them no longer permits the action, or cannot be read, the item stops, nothing is done and the person tells the carrier.",
+     ("If any of them no longer permits", "If all of them no longer permit"), (", or cannot be read,", ","), ("the item stops", "the item goes on")),
+    ("For a consequential item, approves only when the challenge and the check are both recorded, by two different actors.",
+     ("only when", "even before"), ("the challenge and the check are both", "the challenge or the check is")),
+    ("After a PASS, approves that fingerprint for that one item, once, or does not.", ("After a PASS", "After any result"), (", once,", ",")),
+]
+
+
+def gate_problems(sheet: str) -> list[str]:
+    return [f"gate: the sheet no longer says: {g[0]}" for g in GATES if g[0] not in sheet]
+
+
 def meaning_problems(sp: dict[str, dict], sheet: str) -> list[str]:
     """The most dangerous conditions: each must still be said, in words that hold, where the sheet and the files say it."""
     units = unit_texts(sp, sheet)
@@ -321,7 +340,7 @@ def meaning_problems(sp: dict[str, dict], sheet: str) -> list[str]:
             ok = bool(re.search(pattern, units.get(where, "")))
         if not ok:
             out.append(f"meaning: {label}: {where} no longer says it")
-    return out
+    return out + gate_problems(sheet)
 
 
 def missing_conditions(sp: dict[str, dict], sheet: str) -> list[str]:
@@ -1339,6 +1358,29 @@ class Routing(unittest.TestCase):
             self.assertTrue(routing_problems(SHEET.replace(old, new, 1)), old)
         self.assertTrue(routing_problems(SHEET, playbook_rows()[:-1]))
         self.assertTrue(routing_problems(SHEET.replace("A warning with nobody eligible waits", "x")))
+
+
+class ReviewedText(unittest.TestCase):
+    """Two different things. The hashes show that ANY character of the three files changed, so nothing changes unread; they say nothing about meaning.
+    The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
+
+    REVIEWED = {
+        "README.md": "155d9b2041c4ecc16cfde94893571eb5e74a39691874a1ac2002e09e6a282314",
+        "operations-coordinator.blueprint.json": "16254b6c390bf5179445f4e9bf261a6dd115d90e93ae5b93fda535c2341560dd",
+        "operations-reviewer.blueprint.json": "fdfe3684a8362b6698a52b9e633ff99a42f1324de50d17742740c19f0d173b55",
+    }
+
+    def test_the_three_files_are_the_reviewed_text(self):
+        for name, digest in self.REVIEWED.items():
+            self.assertEqual(hashlib.sha256((FOLDER / name).read_bytes()).hexdigest(), digest,
+                             f"{name} changed: read the change, then update its hash here on purpose")
+
+    def test_each_gate_fails_when_removed_or_reversed(self):
+        self.assertEqual(gate_problems(SHEET), [])
+        for sentence, *changes in GATES:
+            for old, new in [(sentence, ""), *((o, n) for o, n in changes)]:
+                self.assertIn(old, sentence)
+                self.assertTrue(problems(specs(), SHEET.replace(sentence, sentence.replace(old, new))), f"{old} -> {new}")
 
 
 if __name__ == "__main__":

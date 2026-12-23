@@ -41,7 +41,7 @@ Every number in this recipe is an example to replace with your own. Use for cold
 10. [agent] On receipt of an opt-out or a hard bounce, first cancel everything still queued for that person, in every campaign. Then suppress the address in the sending tool and the CRM, the same day at the latest. State each bounce rate with its denominator, per mailbox and per batch.
 11. [agent] At the hard-bounce limit (for example 3 in 100), on any complaint, or on a mailbox warning, pause that mailbox and its batch at once. Record, beside our limit, what the tool counts towards its own automatic pause.
 12. [agent, person decides] A person decides every restart, also when the tool paused by itself. The agent shows the cause, what was cleaned and the current hold notes.
-13. [agent] A genuine reply stops all automated messages to that person, before anyone answers. They start again only if a person says so. A positive reply is also a hand-off: the same day the CRM holds the contact and a deal at the first stage, dated from the reply (proposed for a person to enter where the agent's CRM write limit is zero).
+13. [agent] A genuine reply stops all automated messages to that person, before anyone answers. They start again only if a person says so. A positive reply is also a hand-off. The same day, match existing CRM records first, check each operation (the contact, the deal at the first stage, dated from the reply) against its own permission and remaining allowance, do what is allowed, and send the rest to a named person.
 
 **After an absence**
 
@@ -52,7 +52,7 @@ Every number in this recipe is an example to replace with your own. Use for cold
 
 **Closing a programme**
 
-18. [agent, person decides] When the owner stops the programme, record the final results, pause every routine that only served it, keep watching replies until the last date one is expected, and check whether a vendor key rotation is due before the tool is cancelled.
+18. [agent, person decides] When the owner stops the programme, first confirm that queued sends and resumes have stopped. Record the final results, pause every routine that only served it, and check whether a vendor key rotation is due. Close only with a receipt from whoever keeps reading those mailboxes and handling replies and opt-outs: an opt-out has no end date, and step 10 still applies.
 
 ## Human touchpoints
 
@@ -100,7 +100,7 @@ The approver reads the list reasons and the rendered message, not a summary.
 
 ## Acceptance evidence
 
-Take one batch: its approval predates the first send; sent counts match the tool; every log window joins the next; each hard bounce and opt-out has a suppression on the same day; every day's log shows each campaign's status; each positive reply has its contact and deal, or a proposal for them, dated the same day; a stopped programme has its close-out record; no automated message follows a genuine reply, an opt-out or a suppression, queued ones included.
+Take one batch: its approval predates the first send; sent counts match the tool; every log window joins the next; each hard bounce and opt-out has a suppression on the same day; every day's log shows each campaign's status; each positive reply has its contact and deal, or a named person holding what the agent could not do, the same day; a stopped programme has its close-out record and the receipt, and an opt-out that arrives the morning after closing is suppressed the same day; no automated message follows a genuine reply, an opt-out or a suppression, queued ones included.
 
 ## Evidence level
 

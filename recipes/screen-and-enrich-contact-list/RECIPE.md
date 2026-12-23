@@ -26,11 +26,11 @@ Use before enriching or staging any list of people or firms: investors, prospect
 
 1. [agent] List every file and tab with its row count.
 2. [agent] Split warm personal contacts from cold lists before any filter is applied. A blank title, firm or thesis is never a reason to drop a warm contact.
-3. [agent] Remove every do-not-contact, opt-out and suppression entry before enriching or staging, and log how many were removed. This never replaces the recheck before a send.
-4. [agent] A row with a blank field is listed with its reason, then enriched or flagged. It is never dropped silently.
+3. [agent] Remove every do-not-contact, opt-out and suppression entry before enriching or staging, warm contacts included, and log how many were removed. A row whose identity cannot be established is held, not enriched. This never replaces the recheck before a send.
+4. [agent] A row with a blank field is listed with its reason, then enriched (once its identity is established) or flagged. It is never dropped silently.
 5. [agent, person decides] Before any bulk CRM write, show the funnel: every distinct record, by outcome and exact reason. If one rule drops an unexpectedly large share of a source, stop and ask the contact owner.
-6. [agent] Merge two CRM records only on two independent signals (for example the official domain, the team, a portfolio or the legal entity). Otherwise keep both and flag them for the contact owner.
-7. [agent, person decides] Stage the approved records with a tag, where the mandate allows it. Send nothing.
+6. [agent] Merge two CRM records only on two independent signals. A person-level merge needs two signals that identify the same person; a shared domain or team does not count, because colleagues share both. Otherwise keep both and flag them for the contact owner. Just before each merge, recheck current suppression for every newly linked identity (an alias found in enrichment, the destination CRM record, a fresh opt-out). If either side is suppressed, the surviving record is suppressed.
+7. [agent, person decides] Recheck current suppression, then stage the approved records with a tag, where the mandate allows it. Send nothing.
 
 ## Human touchpoints
 
@@ -50,7 +50,7 @@ List locations, the suppression sources, the share of a source that counts as un
 
 ## Acceptance evidence
 
-On an invented folder: a strict filter that would drop a warm export keeps it; a person on the do-not-contact list is not staged; two similar firm names with no second signal are not merged; every row of every file is in the funnel with a reason; a rule that drops most of a source stops the run.
+On an invented folder: a strict filter that would drop a warm export keeps it; a person on the do-not-contact list is not staged; two similar firm names with no second signal are not merged; two colleagues who share a domain and team are not merged as one person; a row whose identity is unknown is held, not enriched; an alias found in enrichment that matches an opt-out, or an opt-out that arrives after step 3, stops the merge or the staging, and a merge with a suppressed record leaves the survivor suppressed; every row of every file is in the funnel with a reason; a rule that drops most of a source stops the run.
 
 ## Evidence level
 

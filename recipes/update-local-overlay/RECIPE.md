@@ -9,7 +9,7 @@
 | Record | missing |
 | Status | draft-only |
 | Owner, approver | The owner of the overlay signs; a reviewer who did not write the new overlay checks it |
-| Capabilities | `workspace.read` for the old overlay and the new base; `workspace.write` for the draft overlay, the deletion log and the open list only |
+| Capabilities | `workspace.read` for the old overlay and both bases; `workspace.write` for the draft overlay, the deletion log and the open list only |
 | Policy pins | [stay-current](../stay-current/RECIPE.md) proposes the new base version; [versioning](../versioning/RECIPE.md) and `core/VERSIONING.md` for the version numbers; [recipe contract](../recipe-contract/CONTRACT.md) v0.1 |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
@@ -24,11 +24,11 @@ Use when the owner has decided to move to a new base version and the overlay has
 
 ## Steps
 
-1. [agent] **Pin and snapshot.** Name the old base version and the new one, and keep a read-only copy of the overlay as it is now.
+1. [agent] **Pin and snapshot.** Name the old base version and the new one, and keep read-only copies of both bases and of the overlay as it is now.
 2. [agent] **Sort every item** of the overlay into one of four: covered by the new base (name where); a local variance that stays, in fewer words; moves to the tool's own repository or settings; or an open decision.
 3. [agent] **Keep a deletion log.** For every rule removed, merged or shortened: its old heading, what happened to it, and one line why. A safeguard, an approval, a consent or suppression rule, or a limit is never removed because it looks long, old or repeated; if the base is weaker, it stays as a local variance.
 4. [agent] **Draft the new overlay.** Put every open decision in one numbered list for the owner, each with a recommendation.
-5. [agent] **Independent attack.** A reviewer who did not write the new overlay tries to find a safeguard, approval or check that was weakened, and any old rule that is not accounted for.
+5. [agent] **Independent attack.** A reviewer who did not write the new overlay, given both pinned bases, compares the effective rules before and after (approvals, conditions, limits), including rules the overlay only inherited from the old base. A weaker inherited rule becomes a local variance or goes on the owner's open list. The reviewer also looks for any weakened safeguard and any old rule that is not accounted for.
 6. [agent, person decides] Restore what the reviewer finds; the reviewer confirms the final text. Then the owner reads the log and the open list and signs, or sends it back.
 
 ## Human touchpoints
@@ -41,7 +41,7 @@ The owner answers the open list and signs. The reviewer is another person or a s
 
 ## Chain
 
-Reads from: the old overlay, the new base. Writes to: the draft overlay, the deletion log and the open list. Hands to: the reviewer, then the owner. Final reader: the owner.
+Reads from: the old overlay, the old base, the new base. Writes to: the draft overlay, the deletion log and the open list. Hands to: the reviewer, then the owner. Final reader: the owner.
 
 ## Private configuration
 
@@ -49,7 +49,7 @@ Where the overlay lives, who may review it, and the owner's signing route. Kept 
 
 ## Acceptance evidence
 
-On an invented overlay with one planted safeguard that is easy to overlook: the reviewer finds it before the owner is asked to sign; every old heading appears in the new overlay, a move, the open list or the log; a rule shortened without a log line is a fault.
+On an invented overlay with one planted safeguard that is easy to overlook: the reviewer finds it before the owner is asked to sign; every old heading appears in the new overlay, a move, the open list or the log; an invented old base that needs two approvers and a new base that needs one, with an overlay that only inherited the rule, is found and the two-approver rule is kept or listed; a rule shortened without a log line is a fault.
 
 ## Evidence level
 

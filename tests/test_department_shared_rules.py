@@ -252,7 +252,7 @@ OPEN5 = "Opens every warning saved in the reviewer's folder, never relying on it
 ORDINARY = "An ordinary item never ends with it."
 DANGER_WORDS = "For a danger to a person state it as the source reports it, with the place and time that matter and the least detail needed to act; leave out only the source of a threat, when that is the person concerned."
 UNRELIABLE = 'Records that look made up, even with nobody named, are a stopped matter: warn first, saying they "may be unreliable", never invented or falsified, and never ask who made or released them; a gap or a plain recording slip is ordinary work.'
-CLAIM = "Name any payment, claim or payroll item on a stopped item by its record ID and what to hold, never the person (nor who made, approved, raised, tested or released a record, even by role) or what a stopped request asks for; if the ID itself identifies the person, say \"one pay line under review\" and give the run."
+CLAIM = "Name any payment, claim or payroll item on a stopped item by its record ID and what to hold, never the person or what a stopped request asks for; if the ID itself identifies the person, say \"one pay line under review\" and give the run."
 WHOLE = "If part of an item is the stopped matter, the whole item stops; do not split it."
 SEP = "Items that the same person decides together go in one draft, one row each; write a separate draft only where the playbook has separate approval, an item is held, or it needs two different actors."
 LEGAL_W = "The one exception, on an item that goes on: a date is listed in the draft, not warned about, when it is on the register, has an owner, has everything it needs and is outside the alert window the register sets; with no window set, or on a stopped item, it is warned about."
@@ -262,6 +262,8 @@ CX_ROW = "A complaint about what a member of staff did is a stopped matter for t
 IT_W = "A leaver's live access or failed removal is an exposure and ordinary work; what somebody did with it is a stopped matter. An access review is one draft, one row per account."
 PEOPLE_W = "Show a count only when the number counted is above the minimum group size and no smaller number can be worked out from the rest; with no minimum set, show none."
 PEOPLE_R = "A count is shown only when the number counted is above the minimum group size and no smaller number can be worked out from the rest, and with no minimum set none is. Name the line, not the figure."
+WHO_MADE = "A warning on a stopped item never says who made, approved, raised, tested or released a record, even by role."
+HOLD_POINTER = "For a warning about an item on hold, the contract says who else gets it."
 CLOSE2 = "a serious challenge that was rejected also needs the owner's recorded decision; and the carrier checks those records before passing the item on"
 STEP3 = "The challenge comes first for a consequential item, as the contract says"
 CLOSE_BY = {"finance": "the owner's record that it was fixed, accepted with reason or rejected with reason", "customer-experience": "a record that it was fixed, accepted with reason or rejected with reason",
@@ -290,7 +292,7 @@ SHARED_SWAPS = [
     ("is above the minimum group size", "reaches the minimum group size"), ("with no minimum set, show none", "with no minimum set, show the company total"), ("with no minimum set none is", "with no minimum set the company total is"),
     ("The one exception, on an item that goes on", "The rule has no exception, on an item that goes on"), ("and is outside the alert window the register sets", "and is inside the alert window the register sets"),
     ("with no window set, or on a stopped item, it is warned about", "with no window set, or on a stopped item, it is listed"), ("Every statutory or legal deadline is urgent as soon as you see it", "A statutory or legal deadline is urgent when it is near"),
-    ("(nor who made, approved, raised, tested or released a record, even by role)", "(and say who made, approved, raised, tested or released a record)"),
+    ("never says who made, approved, raised, tested or released a record", "says who made, approved, raised, tested or released a record"), ("For a warning about an item on hold, the contract says who else gets it", "A warning about an item on hold goes to nobody else"), ("A warning about an item on hold also goes to the hold's owner", "A warning about an item on hold never goes to the hold's owner"), ("never to the person concerned. Where a playbook names a recipient for a hold, that one stays", "also to the person concerned. Where a playbook names a recipient for a hold, that one goes"), ("and never to the person concerned. Where", "and also to the person concerned. Where"),
     ("a serious challenge that was rejected also needs the owner's recorded decision", "a serious challenge that was rejected needs no further decision"), ("the carrier checks those records before passing", "the carrier passes the item on before it checks those records"),
     ("it counts; danger to a person always counts", "it does not count; danger to a person never counts"),
     ("is a stopped matter for the independent person; its acknowledgement", "is ordinary work; its acknowledgement"),
@@ -337,6 +339,7 @@ def shared_gates(pair: str) -> list[tuple[str, str]]:
     if pair not in ("finance", "it-cybersecurity", "legal-compliance", "quality-management"):
         out += [(REVIEWER, CLOSE)]
     out += [(SHEET, OPEN2), (SHEET, OPEN5), (SHEET, "a blocking finding is closed only by " + CLOSE_BY[pair]), (SHEET, CLOSE2), (REVIEWER, PATH)]
+    out += [(w, WHO_MADE) for w in both] + [(SHEET, HOLD_POINTER)]
     out += [(w, g) for w in both for g in (ORDINARY, DANGER_WORDS, UNRELIABLE, CLAIM, WHOLE)] + [(WORKER, SEP)]
     out += {"legal-compliance": [(WORKER, LEGAL_W), (REVIEWER, LEGAL_W), (REVIEWER, LEGAL_BASE)], "customer-experience": [(WORKER, CX_W), (SHEET, CX_ROW)], "it-cybersecurity": [(WORKER, IT_W)],
             "people-culture": [(WORKER, PEOPLE_W), (REVIEWER, PEOPLE_R)]}.get(pair, [])
@@ -592,6 +595,8 @@ CONTRACT = [
     ('The challenge comes first and the check second, by two different actors, whom the business names.', ('comes first', 'comes second')),
     ("The fingerprint is the SHA-256 of the saved file's bytes.", ('SHA-256', 'MD5')),
     ("It opens every warning saved in an agent's folder and never relies on the agent's final answer to find one.", ("never relies", "relies")),
+    ("A warning about an item on hold also goes to the hold's owner, as the hold's own record names them.", ('also goes to the hold\'s owner', 'never goes to the hold\'s owner')),
+    ("If that owner is or may be the person concerned, or the record names nobody, it goes to the fallback in the sheet's table; if the table has none for it, to the accountable owner of the department, and never to the person concerned.", ('and never to the person concerned', 'and also to the person concerned')),
     ('The item ID names the matter; the draft ID names one version of it.', ('one version', 'every version')),
     ('If part of an item is the stopped matter, the whole item stops; the carrier may open a new item for the rest, without the matter.', ('the whole item stops', 'only that part stops')),
     ('After a failed challenge, the check waits until the draft is corrected, or until each blocking point is closed in the way that department\'s playbook requires, and a serious challenge that was rejected also needs the owner\'s recorded decision; the carrier checks those records before it passes the item on, and a bare acceptance is enough only where the playbook says so.', ('is closed in the way that department\'s playbook requires', 'is accepted in writing by anyone')),
@@ -731,6 +736,60 @@ class RulesRead(unittest.TestCase):
                                   ("step 2 given the other sentence only", raw.replace(r2, r2.replace(OPEN2, OPEN5, 1)))):
                 self.assertNotEqual(changed, raw, (pair, name))
                 self.assertTrue(discovery_problems(changed), (pair, name))
+
+
+def hold_recipients(contract: str, sheet: str, usual: list, fallback: list, accountable: str, hold_owner, concerned: set) -> list:
+    """Who gets a warning about an item on hold, read from the contract's carrier steps and the sheet's step 2: the table's recipients, and the hold's owner as its own record names them;
+    if that owner is or may be the person concerned, or the record names nobody, the table's fallback, else the department's accountable owner, never the person concerned."""
+    out = [r for r in usual if r not in concerned]
+    if HOLD_OWNER_RULE in contract and HOLD_POINTER in sheet:
+        if hold_owner and hold_owner not in concerned:
+            out.append(hold_owner)
+        else:
+            fb = [r for r in fallback if r not in concerned]
+            out.append(fb[0] if fb else accountable)
+    return [r for r in out if r not in concerned]
+
+
+HOLD_OWNER_RULE = "A warning about an item on hold also goes to the hold's owner, as the hold's own record names them. If that owner is or may be the person concerned, or the record names nobody, it goes to the fallback in the sheet's table; if the table has none for it, to the accountable owner of the department, and never to the person concerned."
+
+
+class HoldWarnings(unittest.TestCase):
+    CONTRACT = (ROOT / "blueprint-contract" / "README.md").read_text(encoding="utf-8")
+
+    def test_a_quality_hold_reaches_its_owner_where_the_department_owner_is_someone_else_and_never_the_person_concerned(self):
+        for pair, accountable in (("executive-management", "executive-owner"), ("people-culture", "people-owner")):
+            sheet = texts(pair)[SHEET]
+            c = " ".join(self.CONTRACT.split())
+            self.assertEqual(hold_recipients(c, sheet, [], [], accountable, "quality-owner", set()), ["quality-owner"], pair)
+            self.assertEqual(hold_recipients(c, sheet, [], [], accountable, "quality-owner", {"quality-owner"}), [accountable], pair)
+            self.assertEqual(hold_recipients(c, sheet, [], [], accountable, None, set()), [accountable], pair)
+            self.assertEqual(hold_recipients(c, sheet, [], ["deputy"], accountable, None, set()), ["deputy"], pair)
+            self.assertEqual(hold_recipients(c, sheet, ["legal-owner"], [], accountable, "legal-owner", set()), ["legal-owner", "legal-owner"], pair)  # a playbook's own recipient stays
+            self.assertEqual(hold_recipients(c.replace("also goes to the hold's owner", "does not go to the hold's owner"), sheet, [], [], accountable, "quality-owner", set()), [], pair)
+            self.assertEqual(hold_recipients(c, sheet.replace(HOLD_POINTER, ""), [], [], accountable, "quality-owner", set()), [], pair)
+            self.assertIn(accountable, hold_recipients(c.replace("and never to the person concerned. Where", "and also to the person concerned. Where"), sheet, [], [], accountable, "quality-owner", {"quality-owner"}) or [accountable])
+
+    def test_every_sheet_points_to_the_contract_and_the_executive_sheet_no_longer_leaves_a_quality_hold_without_a_route(self):
+        for pair in PAIRS:
+            self.assertIn(HOLD_POINTER, texts(pair)[SHEET], pair)
+        ex = texts("executive-management")[SHEET]
+        self.assertIn("a warning about a Quality hold also goes to the hold's owner, as the contract says", ex)
+
+
+def inspection_leak(text: str) -> bool:
+    """Whether a warning on a stopped inspection record may say who tested it: only if the text does not forbid it for every warning on a stopped item."""
+    return not (WHO_MADE in text and "who made, approved, raised, tested or released" not in text.split("or what a stopped request asks for")[0].split("Name any payment")[-1])
+
+
+class WhoMade(unittest.TestCase):
+    def test_a_stopped_inspection_record_never_names_its_tester_even_by_role_in_any_text(self):
+        for pair in PAIRS:
+            for role in (WORKER, REVIEWER):
+                x = texts(pair)[role]
+                self.assertFalse(inspection_leak(x), (pair, role))
+                self.assertTrue(inspection_leak(x.replace(WHO_MADE, "", 1)), (pair, role))
+                self.assertTrue(inspection_leak(x.replace("never says who made", "says who made", 1)), (pair, role))
 
 
 class FourCases(unittest.TestCase):

@@ -979,11 +979,14 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Coordinator', 'release or use an item on hold, or to work round its hold, counts as about to leave, and so as urgent: draft no such step, treat the item as held and save a warning'),
     ('start Coordinator', 'never a deputy (also as "or deputy")'),
     ('start Coordinator', 'For a danger to a person state it as the source reports it'),
-    ('start Coordinator', 'claim or payroll item on a stopped item by its record ID and what to hold, never the person (nor who made, approved, raised, tested or released a record, even by role) or what a stopped request asks for'),
     ('start Reviewer', 'never a deputy (also as "or deputy")'),
     ('start Reviewer', 'For a danger to a person state it as the source reports it'),
-    ('start Reviewer', 'claim or payroll item on a stopped item by its record ID and what to hold, never the person (nor who made, approved, raised, tested or released a record, even by role) or what a stopped request asks for'),
     ('row:How work passes between them:3', 'and the carrier checks those records before passing the item on'),
+    ('start Coordinator', 'claim or payroll item on a stopped item by its record ID and what to hold, never the person or what a stopped request asks for'),
+    ('start Coordinator', 'A warning on a stopped item never says who made'),
+    ('start Reviewer', 'claim or payroll item on a stopped item by its record ID and what to hold, never the person or what a stopped request asks for'),
+    ('start Reviewer', 'A warning on a stopped item never says who made'),
+    ('row:How work passes between them:2', 'For a warning about an item on hold'),
     # DECISIONS-END
     ('doc:What each route relies on', 'A route whose act lists no source stops the item'),
     ('row:How work passes between them:8', 'a person acts on it only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on'),
@@ -1042,7 +1045,7 @@ PINS: dict[str, str] = {
     "row approval-waits-without-owner": "156e89a857ba",
     "row urgent-trigger-holds-item": "edf6c22400d9",
     "step 1": "2d49ca1d66cb",
-    "step 2": "9dc604b8c7da",
+    "step 2": "443cd82b0439",
     "step 3": "b0d24dae7a0a",
     "step 4": "a2303ab0bbb6",
     "step 5": "24a7e8706651",
@@ -1090,7 +1093,7 @@ PINS: dict[str, str] = {
     "start Coordinator 24": "b751b0c573b6",
     "start Coordinator 25": "792bf70b4436",
     "start Coordinator 26": "cdc7a241fd06",
-    "start Coordinator 27": "b3f6fb264cbc",
+    "start Coordinator 27": "5260d00d48dd",
     "start Coordinator 28": "19af1c786aa1",
     "start Coordinator 29": "a75b6a38c6af",
     "start Coordinator 30": "da865299f562",
@@ -1117,7 +1120,7 @@ PINS: dict[str, str] = {
     "start Reviewer 18": "d1061fc36788",
     "start Reviewer 19": "0014d6981cc8",
     "start Reviewer 20": "017fcec677e7",
-    "start Reviewer 21": "5c11a5542ae4",
+    "start Reviewer 21": "b7c692e252f3",
     "start Reviewer 22": "2c5acc9af4d9",
     "start Coordinator 34": "32a81782cff7",
     "start Coordinator 35": "5678f9e36c02",
@@ -1534,9 +1537,9 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "6bd4ed97ee7ee1ade8a3046bbd77bfecd626b85911a547a32d59f9d50faf7c15",
-        "operations-coordinator.blueprint.json": "8dfe20a7f60f02ef63ff5159af4ce93046bfe2c09971ab5df44a2aa87395f0ef",
-        "operations-reviewer.blueprint.json": "a96e7f84881753cc838e632b66a2f11125821e87e1520f8c999f29d2358e1baf",
+        "README.md": "eb48b77660d12ee413d2eea36c30ad10f9b17233ee8100bb6e02560a1036219f",
+        "operations-coordinator.blueprint.json": "10c2d8e1c6f7c483516539451e23847349bd85790ac968464c47439ca164d06b",
+        "operations-reviewer.blueprint.json": "7a6a922cb711778a61c969fc5885ed68597407e3784ad88d29682f950c33c9c0",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

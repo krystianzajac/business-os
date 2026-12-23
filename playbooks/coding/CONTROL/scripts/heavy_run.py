@@ -35,15 +35,17 @@ start; the live folder; the tool cache while a job runs; and 1 GiB for the cache
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
 A check that cannot be completed is unknown, and unknown never passes for no. At the end of a job the process list that
 shows whether its group ended can answer slowly when a machine is busy: while none has answered it may take 15 seconds; a
-group seen alive then gets 2 more seconds to end; an incomplete, failed or unanswered list stays unknown. One outer deadline
-of 2 + 15 + 2 = 19 seconds, from the end of the signals sent to the job, caps every wait and sleep of this check, so the runner
-takes at most 19 seconds for it (a second more before it, when it stops the job). Hold and stop keep working meanwhile. A
-signal that arrives at any time after the job started is kept, never dropped: the clean-up is finished, then the runner exits
-with 128 plus the signal number, unless a stricter outcome applies (74, 75, 76 or 77); an unknown group stays 76 with its
-record open and its folder kept. Not in scope: an adversary of
+group seen alive then gets 2 more seconds to end; an incomplete, failed or unanswered list stays unknown. The time this
+check gives to its waits and sleeps is at most 2 + 15 + 2 = 19 seconds, counted from the end of the signals sent to the job (a
+second more before it, when it stops the job). It is a budget, not a guarantee: a stalled machine can take longer, and an answer
+that arrives is used. Hold and stop keep working meanwhile. A signal that arrives before the runner decides its exit code, just
+before it writes the final record, is kept: the clean-up is finished and, when the group has ended and nothing is left over, the
+runner exits with 128 plus the signal number. A later signal does not change the code. A job's own failure code is never replaced
+by 74 or 76: those replace only a 0, so look at the message and the open record too. An unknown group always keeps its record
+open and its folder. Not in scope: an adversary of
 the same account, another account, anything written outside TMPDIR, a process that leaves the job's group.
-Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job left something; 75 refused, busy or
-stopped by a limit; 76 unknown; 77 stopped at its own --max-hold-minutes.
+Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job ended with 0 but left something; 75 refused, busy or
+stopped by a limit; 76 unknown, where the job's own code was 0 or is not known; 77 stopped at its own --max-hold-minutes.
 """
 import argparse
 import fcntl

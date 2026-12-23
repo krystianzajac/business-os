@@ -1444,6 +1444,17 @@ class SlowListing(Base):
         run = self.listed('echo x > "$TMPDIR/f"; echo y > "$TMPDIR/g"', 3)       # the job leaves two files: 74
         self.assertEqual(run.wait(40), 74)
 
+    def test_a_jobs_own_failure_code_is_kept_beside_an_unknown_group_and_beside_left_files(self):
+        run = self.listed('echo x > "$TMPDIR/f"; exit 5', 1000, patch={'limit': 4})
+        self.assertEqual(run.wait(40), 5)                                # the open record and the folder say that the group is unknown
+        self.assertTrue((self.run_dir / 'f').exists())
+        self.assertIs(self.record()['closed'], False)
+        self.fresh()
+        (self.top / 'inside').unlink()
+        run = self.listed('echo x > "$TMPDIR/g"; exit 5', 3)
+        self.assertEqual(run.wait(40), 5)
+        self.assertIn('left 1 things in its temporary folder', run.stderr.read())
+
     def test_a_stop_works_during_the_longer_wait(self):
         run, pid = self.running(patch=self.listing(4))
         r = self.stop(timeout=60)
@@ -1462,7 +1473,7 @@ class SlowListing(Base):
 
 
 class OuterDeadline(unittest.TestCase):
-    """The group check has one outer deadline; a fake clock and a fake list show that no answer comes after it."""
+    """The group check has one budget for its waits and sleeps; a fake clock and a fake list show that it asks for no more."""
     MAX = hr.SEEN_ALIVE + hr.LISTING + hr.SEEN_ALIVE
 
     def check(self, looks):

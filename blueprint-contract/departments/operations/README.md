@@ -63,7 +63,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | O03 | `reservation` (the reservation), `authority` (the authority record) | `reservation` (the reservation), `authority` (the authority record), `limits` (the limits), `policy-epoch` (the policy epoch), `stop` (the stop), `revocations` (the revocations) |
 | O04 | `hold` (the hold), `authority` (the authority record) | `hold` (the hold), `authority` (the authority record), `reservation` (the reservation) |
 | O05 | `hold` (the hold) | `hold` (the hold) |
-| O06 | `hold` (the hold), `authority` (the authority record) | `hold` (the hold), `authority` (the authority record), `reservation` (the reservation), `custody` (the custody state of the stock) |
+| O06 | `hold` (the hold), `authority` (the authority record), `reservation` (the reservation) | `hold` (the hold), `authority` (the authority record), `reservation` (the reservation), `custody` (the custody state of the stock) |
 | O07 | `hold` (the hold), `reservation` (the reservation), `authority` (the authority record) | `hold` (the hold), `reservation` (the reservation), `authority` (the authority record), `custody` (the custody state of the stock), `limits` (the limits), `policy-epoch` (the policy epoch), `customs-clearance` (the competent owner's clearance of the customs data, for an international shipment), `stop` (the stop), `revocations` (the revocations) |
 | O08 | `hold` (the hold), `authority` (the authority record) | `hold` (the hold), `authority` (the authority record), `site-conditions` (the site access, permits, signed risk assessment and any stop-work for the visit) |
 | O09 | `hold` (the hold), `reservation` (the reservation) | `hold` (the hold), `reservation` (the reservation), `authority` (the authority record) |
@@ -75,7 +75,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 
 A source that only the act relies on is not in the draft's baseline, and no review or approval records it. It needs the fresh read at step 8.
 
-For O06, a stock promise needs, at the act, a current reservation ID for the stock promised, or an explicit finding that none is available (ROUTES O06). If the fresh read of `reservation` gives neither, or the reservation has expired or changed since the draft, the item stops. An available-to-promise check, a count plan or a transfer record that was finished earlier is not a promise: it goes on only after that read.
+For O06, an availability draft relies on the reservation: the review records the reservation revision that the availability figure used, and the act compares it again before anyone promises. A stock promise needs, at the act, a current reservation ID for the stock promised, or an explicit finding that none is available (ROUTES O06). An explicit finding that none is available completes the check. Only a firm reservation supports a promise. If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops. An available-to-promise check, a count plan or a transfer record that was finished earlier is not a promise: it goes on only after that read.
 
 ## People and routes
 

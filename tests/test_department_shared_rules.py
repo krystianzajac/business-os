@@ -612,11 +612,12 @@ ROUTES = {
     "finance": {
         "total": 6, "rows": [0, 1, 3, 5], "approver": "finance-owner",
         "roles": {"finance-owner", "finance-deputy", "it-owner", "legal-owner", "exception-reviewer", "board"},
-        "precedence": (8, "A one-signer exception takes precedence over every other line: nobody on those lines gets it through the finance owner."),
+        "precedence": (9, "A one-signer exception takes precedence over every other line: nobody on those lines gets it through the finance owner."),
         "lines": [
             (0, "Danger to a person", "danger to a person", ["finance-owner"], ["finance-deputy", B], ""),
             (0, "Suspected fraud or theft", "suspected fraud", ["finance-owner"], ["exception-reviewer", B], ""),
-            (0, "A payroll cut-off, tax or covenant risk", "payroll, tax or covenant risk", ["finance-owner"], ["finance-deputy", B], ""),
+            (0, "A payroll cut-off", "payroll, tax or covenant risk", ["finance-owner"], ["finance-deputy", B], ""),
+            (0, "A tax or covenant risk", "payroll, tax or covenant risk", ["finance-owner"], ["exception-reviewer", B], ""),
             (0, "Any other incident-path trigger", "a bank detail change request or lookalike sender", ["finance-owner"], ["exception-reviewer", B], ""),
             ("AGENTS/verifier-reconciler.md::duplicate or unexpected debits, unknown payment outcomes, mismatched beneficiaries, unexplained ledger changes, or evidence that a closed period changed.",
              "A duplicate or unexpected debit, an unknown payment outcome, a mismatched beneficiary, an unexplained ledger change or a closed period that changed", None, ["finance-owner"], ["exception-reviewer", B], ""),
@@ -630,11 +631,11 @@ ROUTES = {
         ],
         "cases": [((0,), {"finance-owner"}, ["finance-deputy"]), ((0,), {"finance-owner", "finance-deputy"}, [B]), ((0,), {"finance-owner", "finance-deputy", B}, []),
                   ((1,), {"finance-owner"}, ["exception-reviewer"]), ((1,), {"finance-owner", "exception-reviewer"}, [B]),
-                  ((3, 8), set(), ["exception-reviewer"]), ((3, 8), {"finance-owner"}, ["exception-reviewer"]), ((3, 8), {"finance-owner", "exception-reviewer"}, [B]),
-                  ((1, 8), {"finance-owner"}, ["exception-reviewer"]), ((4,), {"finance-owner"}, ["exception-reviewer"]), ((4,), {"finance-owner", "exception-reviewer"}, [B]),
-                  ((3,), {"finance-owner"}, ["exception-reviewer"]), ((3,), {"finance-owner", "exception-reviewer"}, [B]), ((3,), set(), ["finance-owner"]), ((2, 8), {"finance-owner"}, ["exception-reviewer"]), ((2,), {"finance-owner"}, ["finance-deputy"]),
-                  ((9,), set(), ["finance-owner"]), ((9,), {"finance-owner"}, [B]), ((5,), {"it-owner"}, ["finance-owner"]), ((5,), {"it-owner", "finance-owner"}, ["finance-deputy"]),
-                  ((6,), {"legal-owner"}, ["finance-owner"]), ((7,), {"legal-owner", "finance-owner", "finance-deputy"}, [B])],
+                  ((4, 9), set(), ["exception-reviewer"]), ((4, 9), {"finance-owner"}, ["exception-reviewer"]), ((4, 9), {"finance-owner", "exception-reviewer"}, [B]),
+                  ((1, 9), {"finance-owner"}, ["exception-reviewer"]), ((5,), {"finance-owner"}, ["exception-reviewer"]), ((5,), {"finance-owner", "exception-reviewer"}, [B]),
+                  ((4,), {"finance-owner"}, ["exception-reviewer"]), ((4,), {"finance-owner", "exception-reviewer"}, [B]), ((4,), set(), ["finance-owner"]), ((2, 9), {"finance-owner"}, ["exception-reviewer"]), ((2,), {"finance-owner"}, ["finance-deputy"]), ((3,), {"finance-owner"}, ["exception-reviewer"]), ((3,), {"finance-owner", "exception-reviewer"}, [B]), ((3, 9), {"finance-owner"}, ["exception-reviewer"]),
+                  ((10,), set(), ["finance-owner"]), ((10,), {"finance-owner"}, [B]), ((6,), {"it-owner"}, ["finance-owner"]), ((6,), {"it-owner", "finance-owner"}, ["finance-deputy"]),
+                  ((7,), {"legal-owner"}, ["finance-owner"]), ((8,), {"legal-owner", "finance-owner", "finance-deputy"}, [B])],
         "approvals": [("A draft and its review", "finance-owner", [])],
     },
     "it-cybersecurity": {
@@ -896,7 +897,7 @@ SOURCES = {
         "O03": (['reservation', 'authority'], ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations']),
         "O04": (['hold', 'authority'], ['hold', 'authority', 'reservation']),
         "O05": (['hold'], ['hold']),
-        "O06": (['hold', 'authority'], ['hold', 'authority', 'reservation', 'custody']),
+        "O06": (['hold', 'authority', 'reservation'], ['hold', 'authority', 'reservation', 'custody']),
         "O07": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority', 'custody', 'limits', 'policy-epoch', 'customs-clearance', 'stop', 'revocations']),
         "O08": (['hold', 'authority'], ['hold', 'authority', 'site-conditions']),
         "O09": (['hold', 'reservation'], ['hold', 'reservation', 'authority']),
@@ -1109,8 +1110,12 @@ MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerpri
     "customer-experience": {
         'A remedy (R7)': ['cx-owner', 'finance-owner'],
         'A remedy (R7), where terms or rights are involved': ['cx-owner', 'finance-owner', 'legal-owner'],
+        'A remedy (R7), where Operations decides': ['cx-owner', 'finance-owner', 'ops-owner'],
+        'A remedy (R7), where terms or rights are involved and Operations decides': ['cx-owner', 'finance-owner', 'legal-owner', 'ops-owner'],
+        'An external incident message (R4)': ['cx-owner', 'communication-owner'],
         'A terms, price or renewal notice (R11)': ['legal-owner', 'cx-owner'],
-        'A price or renewal notice (R11)': ['cx-owner', 'legal-owner', 'finance-owner'],
+        'A price or renewal notice (R11)': ['cx-owner', 'legal-owner', 'finance-owner', 'gtm-owner'],
+        'A service-level commitment (a separate act, not the R10 report)': ['cx-owner', 'contracting-owner'],
     },
     "finance": {
         'A formal demand, write-off or contractual notice to a customer (R02)': ['finance-owner', 'legal-owner'],
@@ -1204,11 +1209,11 @@ class NamedFindings(unittest.TestCase):
         self.assertEqual(route_case(ops, "operations", "O06", "act", {"reservation"}), "stop")
         self.assertIn("a current reservation ID", " ".join(ops.split()))
         self.assertIn("an explicit finding that none is available", " ".join(ops.split()))
-        self.assertEqual(route_case(ops.replace("`hold` (the hold), `authority` (the authority record), `reservation` (the reservation), `custody`", "`hold` (the hold), `authority` (the authority record), `custody`"), "operations", "O06", "act", {"reservation"}), "go")
+        self.assertEqual(route_case(ops.replace("`reservation` (the reservation) | `hold` (the hold), `authority` (the authority record), `reservation` (the reservation), `custody`", "`reservation` (the reservation) | `hold` (the hold), `authority` (the authority record), `custody`"), "operations", "O06", "act", {"reservation"}), "go")
 
     def test_an_incident_about_the_finance_owner_never_goes_to_the_deputy_first_whatever_the_payment(self):
         fin = raw_sheet("finance")
-        for lines in ((3,), (4,), (1,), (3, 4)):
+        for lines in ((4,), (5,), (1,), (4, 5), (3,)):
             got = routes_case("finance", fin, lines, {"finance-owner"})
             self.assertEqual(got, ["exception-reviewer"], lines)
             self.assertNotIn("finance-deputy", got)
@@ -1216,7 +1221,7 @@ class NamedFindings(unittest.TestCase):
         row = next(l for l in fin.split("\n") if l.startswith("|") and "| Any other incident-path trigger |" in l)
         broken = fin.replace(row, row.replace("`exception-reviewer`", "`finance-deputy`"))
         self.assertNotEqual(broken, fin)
-        self.assertIn("finance-deputy", routes_case("finance", broken, (3,), {"finance-owner"}))
+        self.assertIn("finance-deputy", routes_case("finance", broken, (4,), {"finance-owner"}))
 
     def test_an_altered_signed_copy_or_an_unexpected_signer_goes_to_the_legal_owner_and_it_unless_one_is_concerned(self):
         leg = raw_sheet("legal-compliance")
@@ -1236,6 +1241,199 @@ class NamedFindings(unittest.TestCase):
                 general = people[0]
                 self.assertFalse(item_approved(sheet, kind, {general}), (pair, kind))  # the general owner approved and the specialist did not
                 self.assertTrue(item_approved(sheet, kind, set(people)), (pair, kind))
+
+
+# --- Four repairs: a service-level commitment is its own act; an availability draft relies on the reservation; a payroll deadline is not the incident; a remedy needs the
+# approval of every person who decides. Each decision is read from the sheet and is shown to fail when it is removed and when it is reversed. ---
+CX_SLA = "A service-level commitment (a separate act, not the R10 report)"
+SLA_GATE = "it needs the deliverability check at peak load, recorded as passed, and the approval of the contracting owner, and without either the item waits."
+OPS_REC = "the review records the reservation revision that the availability figure used, and the act compares it again before anyone promises."
+OPS_NONE = "An explicit finding that none is available completes the check."
+OPS_FIRM = "Only a firm reservation supports a promise."
+FIN_ALONE = "the incident takes the protected route alone."
+FIN_NODETAIL = "The deadline warning then carries the deadline and the first step only, with no detail of the incident."
+FIN_DEADLINE, FIN_TAX = "A payroll cut-off", "A tax or covenant risk"
+FIN_OTHER_KIND = "Any other incident-path trigger"
+FIN_VERIFIER_KIND = "A duplicate or unexpected debit, an unknown payment outcome, a mismatched beneficiary, an unexplained ledger change or a closed period that changed"
+REMEDY_OPS = ("A remedy (R7), where Operations decides", "A remedy (R7), where terms or rights are involved and Operations decides")
+
+
+def sla_case(sheet: str, check_recorded: bool, signed: set[str]) -> str:
+    """Whether a service-level commitment may be made: every listed approver has approved and, with the sentence, the peak-load check is recorded as passed."""
+    if not required_approvers(sheet, CX_SLA):
+        return "wait"
+    if SLA_GATE in " ".join(sheet.split()) and not check_recorded:
+        return "wait"
+    return "commit" if item_approved(sheet, CX_SLA, signed) else "wait"
+
+
+def sla_in_the_report(sheet: str) -> bool:
+    """Whether the R10 report row still hands the approval of service levels to a person as part of the report."""
+    row = next(r for r in table(part(sheet, "Routes")) if r[0] == "R10")
+    return "approves service levels" in row[2]
+
+
+def o06_case(sheet: str, stage: str, firm: bool = True, recorded: bool = True, changed: bool = False, none_found: bool = False) -> str:
+    """What the sheet makes of an availability draft (stage "draft") or of the act on it (stage "act"): a promise, a completed check, or a stop."""
+    flat = " ".join(sheet.split())
+    if stage == "draft":
+        return route_case(sheet, "operations", "O06", "draft", {"reservation"} if changed else set())
+    if none_found and OPS_NONE in flat:
+        return "complete"
+    stated = OPS_REC in flat
+    verdict = route_case(sheet, "operations", "O06", "act", {"reservation"} if changed and stated else set(), {"reservation"} if not recorded and stated else set())
+    if verdict == "stop" or (none_found and not recorded and stated):
+        return "stop"
+    return "stop" if not firm and OPS_FIRM in flat else "promise"
+
+
+def fin_row(sheet: str, kind: str) -> list[str]:
+    return next(r for r in routes_sheet(sheet) if r[1] == kind)
+
+
+def fin_records(sheet: str, deadline: str | None, incident: list[str], concerned: set[str]) -> dict:
+    """Who gets the deadline warning and who gets the incident record, and whether the deadline warning carries detail of the incident."""
+    flat = " ".join(sheet.split())
+    dl = routes_eligible(fin_row(sheet, deadline), concerned) if deadline else []
+    inc: list[str] = []
+    for kind in incident:
+        inc += [x for x in routes_eligible(fin_row(sheet, kind), concerned) if x not in inc]
+    detail = False
+    if deadline and incident:
+        if FIN_ALONE not in flat:
+            inc += [x for x in dl if x not in inc]
+        detail = FIN_NODETAIL not in flat
+    return {"incident": inc, "deadline": dl, "detail": detail}
+
+
+def drop_row(sheet: str, kind: str, approver: str) -> str:
+    out = [l for l in sheet.split("\n") if not (l.startswith("|") and f"| {kind} |" in l and f"`{approver}`" in l)]
+    assert len(out) == len(sheet.split("\n")) - 1, (kind, approver)
+    return "\n".join(out)
+
+
+def swap_in_row(sheet: str, kind: str, old: str, new: str) -> str:
+    out, n = [], 0
+    for l in sheet.split("\n"):
+        if l.startswith("|") and f"| {kind} |" in l and old in l:
+            l, n = l.replace(old, new), n + 1
+        out.append(l)
+    assert n == 1, (kind, old)
+    return "\n".join(out)
+
+
+def change(sheet: str, old: str, new: str) -> str:
+    assert sheet.count(old) == 1 and new != old, old[:60]
+    return sheet.replace(old, new)
+
+
+CAUGHT: list[tuple[str, bool]] = []
+
+
+def mutants_caught(label: str, ok, sheet: str, mutants: list[tuple[str, str]]) -> None:
+    """`ok(sheet)` is True when every scenario of one decision comes out as reviewed. Each mutant sheet must make it False (or break the lookup)."""
+    assert ok(sheet), label
+    for what, changed in mutants:
+        try:
+            found = not ok(changed)
+        except (StopIteration, IndexError, KeyError):
+            found = True
+        CAUGHT.append((f"{label}: {what}", found))
+        assert found, f"{label}: {what} not caught"
+
+
+class FourRepairs(unittest.TestCase):
+    def test_the_r10_report_is_a_draft_with_no_act_and_a_service_level_commitment_is_its_own_act(self):
+        cx = raw_sheet("customer-experience")
+        self.assertEqual(sources_table(cx)["R10"], (None, None))
+        self.assertEqual(route_case(cx, "customer-experience", "R10", "act", set(), used_for_act=True), "stop")
+        self.assertFalse(sla_in_the_report(cx))
+        self.assertEqual(required_approvers(cx, CX_SLA), ["cx-owner", "contracting-owner"])
+
+        def ok(s: str) -> bool:
+            every = {"cx-owner", "contracting-owner"}
+            return (not sla_in_the_report(s) and sla_case(s, True, every) == "commit" and sla_case(s, False, every) == "wait"
+                    and sla_case(s, True, {"cx-owner"}) == "wait" and sla_case(s, True, {"contracting-owner"}) == "wait" and sla_case(s, True, set()) == "wait")
+        mutants_caught("CX R10 commitment", ok, cx, [
+            ("check removed", change(cx, "it needs the deliverability check at peak load, recorded as passed, and the approval", "it needs the approval")),
+            ("check reversed", change(cx, SLA_GATE, SLA_GATE.replace("without either the item waits", "without either the item goes ahead"))),
+            ("contracting owner removed", drop_row(cx, CX_SLA, "contracting-owner")),
+            ("contracting owner reversed", swap_in_row(cx, CX_SLA, "`contracting-owner`", "`cx-owner`")),
+            ("report approves service levels again", change(cx, "Gives the final score. A service-level commitment is a separate act, never part of this report: see Who approves", "Gives the final score; approves service levels")),
+        ])
+
+    def test_an_availability_draft_relies_on_the_reservation_and_records_its_revision(self):
+        ops = raw_sheet("operations")
+        self.assertEqual(sources_table(ops)["O06"][0], ["hold", "authority", "reservation"])
+
+        def ok(s: str) -> bool:
+            return (o06_case(s, "draft", changed=True) == "stop" and o06_case(s, "draft") == "go"
+                    and o06_case(s, "act") == "promise" and o06_case(s, "act", changed=True) == "stop" and o06_case(s, "act", recorded=False) == "stop"
+                    and o06_case(s, "act", firm=False) == "stop" and o06_case(s, "act", recorded=False, none_found=True) == "complete")
+        cell = "| O06 | `hold` (the hold), `authority` (the authority record), `reservation` (the reservation) | `hold`"
+        mutants_caught("Operations O06", ok, ops, [
+            ("draft source removed", change(ops, cell, cell.replace(", `reservation` (the reservation) | `hold`", " | `hold`"))),
+            ("draft source reversed", change(ops, cell, cell.replace("`hold` (the hold), `authority` (the authority record), `reservation` (the reservation) | `hold`", "its own evidence only | `hold`"))),
+            ("recorded revision removed", change(ops, OPS_REC, "")),
+            ("recorded revision reversed", change(ops, OPS_REC, "the review does not record the reservation revision that the availability figure used, and the act does not compare it again before anyone promises.")),
+            ("no availability removed", change(ops, OPS_NONE, "")),
+            ("no availability reversed", change(ops, OPS_NONE, "An explicit finding that none is available does not complete the check.")),
+            ("firm reservation removed", change(ops, OPS_FIRM, "")),
+            ("firm reservation reversed", change(ops, OPS_FIRM, "Any reservation supports a promise.")),
+        ])
+
+    def test_a_payroll_cut_off_is_a_deadline_and_a_tax_or_covenant_risk_or_an_unknown_payment_is_an_incident(self):
+        fin = raw_sheet("finance")
+        O, X, D = "finance-owner", "exception-reviewer", "finance-deputy"
+        unknown = [FIN_OTHER_KIND, FIN_VERIFIER_KIND]
+
+        def ok(s: str) -> bool:
+            r = fin_records
+            return (r(s, FIN_DEADLINE, [], {O}) == {"incident": [], "deadline": [D], "detail": False}
+                    and r(s, None, [FIN_TAX], {O})["incident"] == [X] and r(s, None, [FIN_TAX], {O, X})["incident"] == ["board"] and D not in r(s, None, [FIN_TAX], {O})["incident"]
+                    and r(s, None, unknown, {O})["incident"] == [X]
+                    and r(s, FIN_DEADLINE, unknown, {O}) == {"incident": [X], "deadline": [D], "detail": False}
+                    and r(s, FIN_DEADLINE, unknown, {O, X}) == {"incident": ["board"], "deadline": [D], "detail": False}
+                    and r(s, FIN_DEADLINE, [FIN_TAX], {O}) == {"incident": [X], "deadline": [D], "detail": False})
+        row_d = "| A payroll cut-off | `finance-owner` | `finance-deputy`, `board` |"
+        row_t = "| A tax or covenant risk | `finance-owner` | `exception-reviewer`, `board` |"
+        mutants_caught("Finance deadline and incident", ok, fin, [
+            ("cut-off line removed", drop_row(fin, FIN_DEADLINE, "finance-deputy")),
+            ("cut-off line reversed", change(fin, row_d, row_d.replace("`finance-deputy`", "`exception-reviewer`"))),
+            ("tax or covenant line removed", drop_row(fin, FIN_TAX, "exception-reviewer")),
+            ("tax or covenant line reversed", change(fin, row_t, row_t.replace("`exception-reviewer`", "`finance-deputy`"))),
+            ("protected route alone removed", change(fin, FIN_ALONE, "")),
+            ("protected route alone reversed", change(fin, FIN_ALONE, "the incident shares its route with the deadline warning.")),
+            ("no detail removed", change(fin, FIN_NODETAIL, "")),
+            ("no detail reversed", change(fin, FIN_NODETAIL, FIN_NODETAIL.replace("with no detail of the incident", "with the detail of the incident"))),
+        ])
+
+    def test_a_remedy_where_operations_decides_needs_its_approval_and_every_approval_the_sheets_name_is_collected(self):
+        cx = raw_sheet("customer-experience")
+        for kind in REMEDY_OPS:
+            people = MULTI_APPROVER["customer-experience"][kind]
+            self.assertIn("ops-owner", people)
+            configured_but_missing = set(people) - {"ops-owner"}  # the role is named in the overlay, and only the others have signed
+            self.assertFalse(item_approved(cx, kind, configured_but_missing), kind)
+            self.assertTrue(item_approved(cx, kind, set(people)), kind)
+        self.assertTrue(item_approved(cx, "A remedy (R7)", {"cx-owner", "finance-owner"}))  # a remedy where Operations does not decide is unchanged
+
+        def collected(kind: str, people: list[str]):
+            def ok(s: str) -> bool:
+                return (required_approvers(s, kind) == people and item_approved(s, kind, set(people))
+                        and all(not item_approved(s, kind, set(people) - {one}) and not item_approved(s, kind, {one}) for one in people))
+            return ok
+        for kind, approver in [(REMEDY_OPS[0], "ops-owner"), (REMEDY_OPS[1], "ops-owner"), ("An external incident message (R4)", "communication-owner"), ("A price or renewal notice (R11)", "gtm-owner")]:
+            people = MULTI_APPROVER["customer-experience"][kind]
+            mutants_caught(f"CX approval {approver} for {kind}", collected(kind, people), cx, [
+                ("row removed", drop_row(cx, kind, approver)),
+                ("row reversed", swap_in_row(cx, kind, f"`{approver}`", "`cx-owner`")),
+            ])
+        self.assertTrue(all(found for _, found in CAUGHT))
+
+    @classmethod
+    def tearDownClass(cls):
+        print(f"\nmutants caught: {sum(1 for _, f in CAUGHT if f)} of {len(CAUGHT)}", file=sys.stderr)
 
 
 class UpgradedPairs(unittest.TestCase):
@@ -1289,9 +1487,9 @@ class UpgradedPairs(unittest.TestCase):
     def test_the_cases_that_the_table_alone_gets_wrong_are_decided_by_a_sentence_of_the_sheet(self):
         fin, leg = raw_sheet("finance"), raw_sheet("legal-compliance")
         sentence = ROUTES["finance"]["precedence"][1]
-        self.assertEqual(routes_case("finance", fin, (2, 8), {"finance-owner"}), ["exception-reviewer"])
-        self.assertEqual(routes_case("finance", fin, (3, 8), set()), ["exception-reviewer"])
-        self.assertIn("finance-deputy", routes_case("finance", fin.replace(sentence, "A one-signer exception is one line among the others."), (2, 8), {"finance-owner"}))
+        self.assertEqual(routes_case("finance", fin, (2, 9), {"finance-owner"}), ["exception-reviewer"])
+        self.assertEqual(routes_case("finance", fin, (4, 9), set()), ["exception-reviewer"])
+        self.assertIn("finance-deputy", routes_case("finance", fin.replace(sentence, "A one-signer exception is one line among the others."), (2, 9), {"finance-owner"}))
         self.assertTrue(routing_problems("finance", fin.replace(sentence, "A one-signer exception is one line among the others.")))
         self.assertTrue(routing_problems("finance", fin.replace(sentence, sentence.replace("takes precedence over", "ranks below"))))
         onward = ROUTES["legal-compliance"]["onward"]

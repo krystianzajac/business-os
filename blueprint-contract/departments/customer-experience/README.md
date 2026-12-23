@@ -40,11 +40,11 @@ The support prepares every route. Every route stays off until the accountable ow
 | R4 | Warning, affected customers and draft notice | Incident owner leads; approved person sends | Scope, and no private data in the notice | cases, device-status, incidents |
 | R5 | Onboarding plan and health score | Relationship owner contacts the customer | Score recalculated; no invented signal | cases, entitlements, documents |
 | R6 | Complaint timeline and recovery options | Decides and replies; the independent person if CX is the subject | Original date and words kept | cases, documents, lessons |
-| R7 | Remedy proposal with entitlement and total cost | Finance, Operations and Quality decide | One remedy, right terms, no double claim | cases, entitlements, documents |
+| R7 | Remedy proposal with entitlement and total cost | Finance and Operations decide, and Legal where terms or rights are involved; a Quality hold stops it | One remedy, right terms, no double claim | cases, entitlements, documents |
 | R8 | Case themes, help article draft, repeat defects | Knowledge owner publishes; Product decides | Counts, and the version the article covers | cases, help-articles, incidents, lessons |
 | R9 | Closing check and survey request | Confirms the outcome and closes | Outcome proved, not only a sent reply | cases, incidents |
-| R10 | Service report, random quality sample with draft scores, launch readiness | Gives the final score; approves service levels | Sample really random; figures recalculated | cases, help-articles, documents |
-| R11 | Where terms are shown and accepted, notice draft, damage claim record | Legal, CX, GTM and Finance approve; a person sends | Every approval for that kind of notice; no view on fault | documents, entitlements, cases |
+| R10 | Service report, random quality sample with draft scores, launch readiness | Gives the final score. A service-level commitment is a separate act, never part of this report: see Who approves | Sample really random; figures recalculated | cases, help-articles, documents |
+| R11 | Where terms are shown and accepted, notice draft, damage claim record | Legal and CX approve a notice, GTM and Finance also approve a price or renewal notice; a person sends | Every approval for that kind of notice; no view on fault | documents, entitlements, cases |
 
 ## What each route relies on
 
@@ -90,7 +90,7 @@ The carrier, the independent person and the rules for a matter about the busines
 
 ## Who approves
 
-The CX owner approves the exact text of every reply and the review of it. For the kinds below, the people listed also approve, and the item is approved only when every one of them has approved the same fingerprint. A remedy needs Finance, Operations and Legal, each for their own decision only; an incident message needs the communication owner; a terms, price or renewal notice needs Legal, CX, GTM and Finance. The sheet has no role ID for the communication owner, Operations or GTM, so a kind that needs one of them waits until the adopter names that role in the overlay's `accountable` list. Where an approver is absent, conflicted or the subject, the item waits and nobody else approves. The subject never approves their own matter. The carrier never approves.
+The CX owner approves the exact text of every reply and the review of it. For the kinds below, the people listed also approve, and the item is approved only when every one of them has approved the same fingerprint. A remedy needs Finance, Operations and Legal, each for their own decision only. Where Operations decides (stock, dispatch, returns or traceability), its approval of the exact fingerprint is a row of its own, collected and recorded like the others, and a remedy with only the CX owner and Finance signed is not approved. Where the draft does not say whether terms, rights or Operations are involved, it counts as involving them. An incident message needs the communication owner. A terms notice needs Legal and CX; a price or renewal notice needs Legal, CX, GTM and Finance. The R10 service report is a draft and has no act. A service-level commitment is a separate act: it needs the deliverability check at peak load, recorded as passed, and the approval of the contracting owner, and without either the item waits. The roles that the sheet adds for these kinds are `ops-owner`, `gtm-owner`, `communication-owner` and `contracting-owner`, and a kind that needs one of them waits until the adopter names that role in the overlay's `accountable` list. Where an approver is absent, conflicted or the subject, the item waits and nobody else approves. The subject never approves their own matter. The carrier never approves.
 
 | Who approves | Kind | Usual approver | Fallbacks, in order |
 |---|---|---|---|
@@ -99,11 +99,23 @@ The CX owner approves the exact text of every reply and the review of it. For th
 | CX owner | A remedy (R7), where terms or rights are involved | `cx-owner` | |
 | Finance owner | A remedy (R7), where terms or rights are involved | `finance-owner` | |
 | Legal owner | A remedy (R7), where terms or rights are involved | `legal-owner` | |
+| CX owner | A remedy (R7), where Operations decides | `cx-owner` | |
+| Finance owner | A remedy (R7), where Operations decides | `finance-owner` | |
+| Operations owner | A remedy (R7), where Operations decides | `ops-owner` | |
+| CX owner | A remedy (R7), where terms or rights are involved and Operations decides | `cx-owner` | |
+| Finance owner | A remedy (R7), where terms or rights are involved and Operations decides | `finance-owner` | |
+| Legal owner | A remedy (R7), where terms or rights are involved and Operations decides | `legal-owner` | |
+| Operations owner | A remedy (R7), where terms or rights are involved and Operations decides | `ops-owner` | |
+| CX owner | An external incident message (R4) | `cx-owner` | |
+| Communication owner | An external incident message (R4) | `communication-owner` | |
 | Legal owner | A terms, price or renewal notice (R11) | `legal-owner` | |
 | CX owner | A terms, price or renewal notice (R11) | `cx-owner` | |
 | CX owner | A price or renewal notice (R11) | `cx-owner` | |
 | Legal owner | A price or renewal notice (R11) | `legal-owner` | |
 | Finance owner | A price or renewal notice (R11) | `finance-owner` | |
+| GTM owner | A price or renewal notice (R11) | `gtm-owner` | |
+| CX owner | A service-level commitment (a separate act, not the R10 report) | `cx-owner` | |
+| Contracting owner | A service-level commitment (a separate act, not the R10 report) | `contracting-owner` | |
 
 ## How work passes between them
 

@@ -915,9 +915,10 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:People and routes', 'The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it'),
     ('doc:People and routes', 'It is never closed or dropped, and it never goes to a person it concerns or may concern'),
     ('doc:What each route relies on', 'a result used for an act anyway stops the item'),
-    ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired or changed since the draft, the item stops'),
+    ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops'),
     ('row:What each route relies on:O03', '`reservation` (the reservation), `authority` (the authority record), `limits` (the limits), `policy-epoch` (the policy epoch), `stop` (the stop), `revocations` (the revocations)'),
     ('row:What each route relies on:O04', '`hold` (the hold), `authority` (the authority record), `reservation` (the reservation)'),
+    ('row:What each route relies on:O06', '`hold` (the hold), `authority` (the authority record), `reservation` (the reservation)'),
     ('row:What each route relies on:O06', '`hold` (the hold), `authority` (the authority record), `reservation` (the reservation), `custody` (the custody state of the stock)'),
     ('row:What each route relies on:O07', "`hold` (the hold), `reservation` (the reservation), `authority` (the authority record), `custody` (the custody state of the stock), `limits` (the limits), `policy-epoch` (the policy epoch), `customs-clearance` (the competent owner's clearance of the customs data, for an international shipment), `stop` (the stop)"),
     ('row:What each route relies on:O08', '`hold` (the hold), `authority` (the authority record), `site-conditions` (the site access, permits, signed risk assessment and any stop-work for the visit)'),
@@ -1484,7 +1485,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "6a42db80f4745ca544017096d690d52438f3421cf4885563d0f58a43c4c73c6e",
+        "README.md": "ad4a95678d2a9fc18c0b1c715fd7024d801a41bde060aaf8dc54a1b1b356cd7b",
         "operations-coordinator.blueprint.json": "9d252f3307d918087b9abcee92874a2b13ddaedf9ab8e39c57819529ce9d14b4",
         "operations-reviewer.blueprint.json": "7e7b6faf32d899b63aa62c9b7a6b12ec591d92ebbf951771ad1bf90add1228a7",
     }

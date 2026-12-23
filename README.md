@@ -1,5 +1,18 @@
 # AI Business OS
 
+**In plain words.** AI Business OS is a set of free instruction pages for AI assistants, such as Claude. They tell an assistant how to do one job in your business the careful way. For example: make a daily list of the promises you made to customers that are due or late.
+
+**Who it is for.** Owners and teams of businesses that want to use AI at work, and the people who build with it. You do not need to write code to try the first job.
+
+**What it does.** The assistant prepares work, such as lists and drafts. A person checks it. In the first steps it sends nothing, pays nothing and changes nothing.
+
+**What it does not do.** It does not run your business for you, it is not certified, and it has not been tested in a real company yet.
+
+**Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). You pay only for your own AI subscription.
+
+- **Run a business? [Try it in ten minutes](docs/TRY_IT.md).**
+- **Want to help build it? [Start here](#start-here-new-contributors).**
+
 The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, across the whole business and not only in code, with people approving only what matters. This is a design goal, not yet a measured result.
 
 Unattended work is only safe if something checks it. That is why each playbook's review and evidence requirements still apply when a person supervises; how strict they are depends on the risk of the change. The tools for running without a person, such as watchdogs, restart and reboot rules and standing agent teams, are optional when someone supervises the agents.
@@ -8,7 +21,7 @@ Public since November 2026. Early-stage project with limited external adoption a
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
-**Status: in development, in the open.** Twelve packages released: [Coding playbook v7.0.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v7.0.0) on 14 December 2026, [Coding playbook v8.0.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.0) on 16 December 2026 and its security release [v8.0.1](https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1) on 17 December 2026, the nine department playbooks at v1.1.1 on 15 December 2026 (v1.1.0 on 14 December 2026), [GTM playbook v4.0.1](https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.0.1) on 16 December 2026 (the tag `gtm-v4.0.0` was never published; links in the table below), and [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) on 5 December 2026. The nine department playbooks are the text only, with conditions not met that each one lists on its first page. The rest is candidate material; no operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability.
+**Status: in development, in the open.** The versions marked "Released" in [the table below](#the-playbooks) are the ones to use. Coding is at v8.0.1, GTM at v4.0.1, the nine department playbooks at v1.1.1 and the design kit at v1.0. The nine department playbooks are the text only, with conditions not met that each one lists on its first page. A "candidate" is a draft that is still being tested: do not use it for real work. No operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability. Dates and history are in the table and in [CHANGELOG.md](CHANGELOG.md).
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [What we provide, what you own](docs/ecosystem/WHAT_WE_PROVIDE_WHAT_YOU_OWN.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
@@ -63,7 +76,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Eleven playbooks released: Coding v8.0.1 (17 December 2026), Coding v8.0.0 and GTM v4.0.1 (16 December 2026), nine department playbooks v1.1.1 (15 December 2026) (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate playbook, Code health and maintenance 0.1.0-rc.4, that is not released ([candidates/](candidates/README.md)). Coding 8.0.1 (17 December 2026), a security release that fixes the pre-tool guard (business-os#135), is released, not certified. Release candidates, open for field testing and not released: Coding 8.1.0-rc.1 (built on the released 8.0.1), GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1. They add the Intangible Assets Register capture step, the shared update check `stay-current` and the `RECIPES/` folder name in release ZIPs; GTM also adds the buyer lens. The folders in this repository hold the candidates; the released versions are their tags and ZIPs. Earlier: Coding v7.0.0 (14 December 2026) and GTM v3.0.0 (15 December 2026); Coding v6.12.0 and GTM v1.3.0, released 13 December 2026; the nine department playbooks were first released as v1.0.0 and v1.1.0 on 14 December 2026.
+Eleven playbooks are released: Coding v8.0.1, GTM v4.0.1 and nine department playbooks v1.1.1 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate playbook, Code health and maintenance 0.1.0-rc.4, that is not released ([candidates/](candidates/README.md)). Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates, open for field testing and not released. The folders in this repository hold the candidates; the released versions are their tags and ZIPs. Earlier versions are in the table and in [CHANGELOG.md](CHANGELOG.md).
 
 | Function | Status | Start here |
 |---|---|---|

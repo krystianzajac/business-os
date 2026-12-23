@@ -312,7 +312,7 @@ class RulesAddedToThePages(Words):
         ("BOOTSTRAP/QUALITY_BASELINE.md", "own adapters to a database or service", "the real adapter runs against a fake transport"),
         ("BOOTSTRAP/QUALITY_BASELINE.md", "List the security behaviours taken from a dependency", "the test is never edited to let the update through"),
         ("BOOTSTRAP/QUALITY_BASELINE.md", "**T8. Absence is not an answer.**", "An empty, filtered or unreadable answer confirms nothing", "never the value that looks safe"),
-        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T9. An override must not move credentials.**", "service access record", "the host matched before the token is read, for https as well", "synthetic credential, never a real one", "an unlisted https host included"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T9. An override must not move credentials.**", "service access record", "and only over https; both the host and the https scheme are checked before the token is read", "may use http but only with a synthetic credential, never a real one", "an unlisted https host included", "a listed remote host over plain http each give an error, no request and an unopened token file"),
         ("BOOTSTRAP/QUALITY_BASELINE.md", "**T10. Mask on the server.**", "never only in the page that shows it"),
         ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "what the helper will leave behind", "removes exactly those"),
         ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "A decoy passes every guard except the one under test", "the number caught must not fall"),
@@ -368,6 +368,8 @@ class RulesAddedToThePages(Words):
         self.assertGreater(seen, 100)
         self.assertEqual(self.bare_pgrep("while pgrep -f server; do sleep 1; done"), ["server"])
         self.assertEqual(self.bare_pgrep("while pgrep -f /opt/example/worker; do sleep 1; done"), ["/opt/example/worker"])
+        self.assertEqual(self.bare_pgrep('while pgrep -f "$worker"; do sleep 1; done'), ["$worker"])   # refused as written, not resolved
+        self.assertEqual(self.bare_pgrep("pgrep -f NAME"), [])                                          # the documented placeholder
         self.assertEqual(self.bare_pgrep('while pgrep -f "[s]erver"; do sleep 1; done'), [])
         self.assertEqual(self.bare_pgrep('while pgrep -f "/opt/example/[w]orker"; do sleep 1; done'), [])
 

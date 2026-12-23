@@ -118,7 +118,7 @@ ACTOR_SHEET = ['Also states the history: for every earlier challenge or check of
 APPROVER_GATES = {
     "project-management": ["Where the PM owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves.",
                            "That the PM owner's deputy does not approve is a rule of ours:",
-                           "A baseline change within tolerance is decided by the sponsor, and one beyond tolerance, or a displacement, by the Executive owner;",
+                           "A baseline change within tolerance that affects no company key result is decided by the sponsor. One beyond tolerance, one that affects a company key result even inside tolerance, and a displacement are decided by the Executive owner.",
                            "An acceptance is the acceptance owner's act for the exact revision, and closure is accepted by the sponsor;"],
     "executive-management": ["Where the Executive owner is absent, conflicted or the subject, an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it.",
                              "That the deputy does not approve an ordinary draft is a rule of ours:",
@@ -134,7 +134,7 @@ APPROVER_GATES = {
                            "Where both are conflicted or unavailable, the item goes to independent escalation or an external qualified delegate, as the playbook says, and where nobody is eligible it waits."],
 }
 APPROVER_SWAPS = [("That the PM owner's deputy does not approve is a rule of ours", "That the PM owner's deputy approves is a rule of ours"),
-                  ("is decided by the sponsor, and one beyond tolerance, or a displacement, by the Executive owner", "is decided by the PM owner, and one beyond tolerance, or a displacement, by the sponsor"), ("An acceptance is the acceptance owner's act for the exact revision, and closure is accepted by the sponsor", "An acceptance is the planner's act for the exact revision, and closure is accepted by the planner"),
+                  ("affects no company key result is decided by the sponsor. One beyond tolerance", "affects no company key result is decided by the PM owner. One beyond tolerance"), ("An acceptance is the acceptance owner's act for the exact revision, and closure is accepted by the sponsor", "An acceptance is the planner's act for the exact revision, and closure is accepted by the planner"),
                   ("an ordinary draft waits: the playbook names no stand-in approver for a draft, and nobody else approves it", "an ordinary draft goes ahead: the playbook names a stand-in approver for a draft, and anybody else approves it"), ("That the deputy does not approve an ordinary draft is a rule of ours", "That the deputy approves an ordinary draft is a rule of ours"),
                   ("is decided by the deputy within the card's scope and expiry, while the owner is unavailable", "is decided by the deputy beyond the card's scope and expiry, while the owner is available"),
                   ("the qualified deputy approves within their competence", "the qualified deputy approves outside their competence"), ("that the deputy does not approve is a rule of ours", "that the deputy approves is a rule of ours"), ("deputy does not approve is a rule of ours", "deputy approves is a rule of ours"), ("An external incident message is approved by the communication owner", "An external incident message is approved by the CX owner"), ("the credential owner's, who is neither", "the security owner's, who is neither"), ("neither its requester nor its verifier", "either its requester or its verifier"), ("needs two approvals: the security owner's", "needs one approval: the security owner's"), ("That the security owner's deputy does not approve is a rule of ours", "That the security owner's deputy approves is a rule of ours"),
@@ -822,7 +822,8 @@ ROUTES = {
         "lines": [
             (0, "A quality hold", "quality holds", ["quality-owner"], SE, ""),
             (1, "An incident, an unknown write or a revocation", "incidents, unknown writes, revocation", ["it-owner"], SE, ""),
-            (1, "A security or cyber exposure", "a security or cyber exposure", ["it-owner"], SE, ""),
+            (1, "A security or cyber exposure that is only a project's own matter", "a security or cyber exposure", ["it-owner"], ["sponsor", "executive-owner"], ""),
+            (1, "A security or cyber exposure that is a portfolio matter, or whose scope is not known", "a security or cyber exposure", ["it-owner"], SE, ""),
             (2, "Suspected fraud or theft", "suspected fraud or theft", ["finance-owner"], SE, ""),
             (2, "A payroll cut-off", "a payroll cut-off", ["finance-owner"], SE, ""),
             (3, "A statutory or legal deadline", "a statutory or legal deadline", ["legal-owner"], SE, ""),
@@ -840,13 +841,15 @@ ROUTES = {
              "A warning for a Finance owner or Legal owner row that nobody is named for", None, ["pm-owner"], SE, ""),
         ],
         "cases": [((0,), {"quality-owner"}, ["executive-owner"]), ((0,), {"quality-owner", "executive-owner"}, ["sponsor"]), ((0,), {"quality-owner", "executive-owner", "sponsor"}, []),
-                  ((1,), {"it-owner"}, ["executive-owner"]), ((3,), {"finance-owner"}, ["executive-owner"]), ((5,), {"legal-owner"}, ["executive-owner"]),
-                  ((7,), {"safety-owner"}, ["executive-owner"]), ((7,), {"safety-owner", "executive-owner"}, ["sponsor"]),
-                  ((8,), set(), ["sponsor", "executive-owner"]), ((8,), {"sponsor"}, ["executive-owner"]), ((8, 12), {"sponsor"}, ["executive-owner"]), ((8,), {"sponsor", "executive-owner"}, []),
-                  ((9,), {"quality-owner"}, ["executive-owner"]), ((10,), {"it-owner"}, ["executive-owner"]), ((11,), {"sponsor"}, ["executive-owner"]), ((11, 13), {"sponsor", "executive-owner"}, []),
-                  ((13,), {"sponsor"}, ["executive-owner"]), ((14,), {"sponsor"}, ["executive-owner"]), ((15,), {"sponsor"}, ["executive-owner"]),
-                  ((16,), set(), ["pm-owner"]), ((16,), {"pm-owner"}, ["executive-owner"]), ((16,), {"pm-owner", "executive-owner"}, ["sponsor"])],
-        "approvals": [("A draft and its review", "pm-owner", []), ("A baseline change within tolerance", "sponsor", []), ("A baseline change beyond tolerance", "executive-owner", []), ("A displacement", "executive-owner", []), ("A charter (PM01)", "pm-owner", []),
+                  ((1,), {"it-owner"}, ["executive-owner"]), ((2,), set(), ["it-owner"]), ((2,), {"it-owner"}, ["sponsor"]), ((2,), {"it-owner", "sponsor"}, ["executive-owner"]), ((2,), {"it-owner", "sponsor", "executive-owner"}, []),
+                  ((3,), {"it-owner"}, ["executive-owner"]), ((3,), {"it-owner", "executive-owner"}, ["sponsor"]),
+                  ((4,), {"finance-owner"}, ["executive-owner"]), ((6,), {"legal-owner"}, ["executive-owner"]),
+                  ((8,), {"safety-owner"}, ["executive-owner"]), ((8,), {"safety-owner", "executive-owner"}, ["sponsor"]),
+                  ((9,), set(), ["sponsor", "executive-owner"]), ((9,), {"sponsor"}, ["executive-owner"]), ((9, 13), {"sponsor"}, ["executive-owner"]), ((9,), {"sponsor", "executive-owner"}, []),
+                  ((10,), {"quality-owner"}, ["executive-owner"]), ((11,), {"it-owner"}, ["executive-owner"]), ((12,), {"sponsor"}, ["executive-owner"]), ((12, 14), {"sponsor", "executive-owner"}, []),
+                  ((14,), {"sponsor"}, ["executive-owner"]), ((15,), {"sponsor"}, ["executive-owner"]), ((16,), {"sponsor"}, ["executive-owner"]),
+                  ((17,), set(), ["pm-owner"]), ((17,), {"pm-owner"}, ["executive-owner"]), ((17,), {"pm-owner", "executive-owner"}, ["sponsor"])],
+        "approvals": [("A draft and its review", "pm-owner", []), ("A baseline change within tolerance that affects no company key result", "sponsor", []), ("A baseline change beyond tolerance, or one that affects a company key result", "executive-owner", []), ("A displacement", "executive-owner", []), ("A charter (PM01)", "pm-owner", []),
                       ("The acceptance of a deliverable", "acceptance-owner", []), ("The acceptance of closure", "sponsor", []), ("A capacity confirmation", "resource-owner", [])],
     },
 }
@@ -1093,27 +1096,27 @@ SOURCES = {
         "R09": (None, ['revocations', 'stop', 'auditor-independence', 'action-acceptance']),
         "R10": (['revocations', 'limits'], ['revocations', 'limits', 'stop', 'revision', 'compliance-confirmation']),
     }},
-    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients'], "routes": {
+    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients', 'calendar'], "routes": {
         "E01": (['authority'], ['authority', 'stop']),
         "E02": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
         "E03": (['baseline', 'authority'], ['baseline', 'authority', 'stop', 'capacity']),
         "E04": (['authority', 'sources'], ['authority', 'sources', 'stop', 'capacity', 'reservation']),
-        "E05": (None, ['authority', 'stop']),
+        "E05": (None, ['authority', 'stop', 'calendar', 'recipients']),
         "E06": (['authority'], ['authority', 'stop', 'capability']),
-        "E07": (['baseline', 'authority', 'sources'], ['baseline', 'authority', 'sources', 'stop', 'recipients']),
+        "E07": (['baseline', 'authority', 'sources', 'recipients'], ['baseline', 'authority', 'sources', 'stop', 'recipients']),
         "E08": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
         "E09": (['authority'], ['authority', 'stop']),
         "E10": (None, ['authority', 'stop']),
         "E11": (['authority', 'sources'], ['authority', 'sources', 'stop']),
     }},
-    "project-management": {"vocab": ['sources', 'revocations', 'stop', 'baseline', 'hold', 'reservations'], "routes": {
+    "project-management": {"vocab": ['sources', 'revocations', 'stop', 'baseline', 'hold', 'reservations', 'recipients'], "routes": {
         "PM01": (['sources'], ['sources', 'revocations', 'stop']),
         "PM02": (None, ['revocations', 'stop']),
         "PM03": (['baseline', 'hold', 'reservations'], ['baseline', 'hold', 'reservations', 'revocations', 'stop']),
         "PM04": (None, ['revocations', 'stop']),
         "PM05": (['baseline', 'reservations'], ['baseline', 'reservations', 'revocations', 'stop']),
         "PM06": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
-        "PM07": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
+        "PM07": (['hold', 'sources', 'recipients'], ['hold', 'sources', 'recipients', 'revocations', 'stop']),
         "PM08": (['baseline', 'reservations'], ['baseline', 'reservations', 'revocations', 'stop']),
         "PM09": (['reservations', 'sources'], ['reservations', 'sources', 'revocations', 'stop']),
         "PM10": (['hold', 'reservations'], ['hold', 'reservations', 'revocations', 'stop']),
@@ -1285,8 +1288,8 @@ MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerpri
     "project-management": {
         'A customer report and its recipients': ['pm-owner', 'relationship-owner'],
         'A charter (PM01)': ['pm-owner', 'sponsor'],
-        'A baseline change within tolerance': ['sponsor', 'domain-owner'],
-        'A baseline change beyond tolerance': ['executive-owner', 'domain-owner'],
+        'A baseline change within tolerance that affects no company key result': ['sponsor', 'domain-owner'],
+        'A baseline change beyond tolerance, or one that affects a company key result': ['executive-owner', 'domain-owner'],
         'The acceptance of a deliverable': ['acceptance-owner', 'domain-owner'],
     },
     "people-culture": {
@@ -1602,7 +1605,7 @@ class FourRepairs(unittest.TestCase):
 
     def test_each_approval_the_project_routes_name_is_collected(self):
         pm = raw_sheet("project-management")
-        for kind, approver in (("A charter (PM01)", "sponsor"), ("A baseline change within tolerance", "domain-owner"), ("A baseline change beyond tolerance", "domain-owner"),
+        for kind, approver in (("A charter (PM01)", "sponsor"), ("A baseline change within tolerance that affects no company key result", "domain-owner"), ("A baseline change beyond tolerance, or one that affects a company key result", "domain-owner"),
                                ("The acceptance of a deliverable", "domain-owner")):
             mutants_caught(f"Project approval {approver} for {kind}", collected(kind, MULTI_APPROVER["project-management"][kind]), pm, [
                 ("row removed", drop_row(pm, kind, approver)),

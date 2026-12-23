@@ -135,7 +135,7 @@ def gates_caught(t: dict[str, str], gates: list[tuple[str, str, str, str]]) -> t
 
 
 # (a) One hash per file.
-REVIEWED = {"README.md": "edf13363452809fba38c72e460482a4360632e3e6649c8113dbf95b8fd20e19c", "executive-analyst.blueprint.json": "5411524f5b70c30d974a6193083dc3b0fb6b0414741207938034efe56a79db7b", "executive-reviewer.blueprint.json": "9face2777084344ca4bc3083eecd9f0612cc660a0b24875685d323f547e46797"}
+REVIEWED = {"README.md": "4a3750fbcc5efc24b6eaae23530a9465d4b8c162e298b2778157e527b6283ab3", "executive-analyst.blueprint.json": "b60a3c14f2c6e80b72eb59e137c2d63c7396422021d537810333fe212f10eb67", "executive-reviewer.blueprint.json": "b1029e79178f7653a5ed0f507fbf1070681bb96403e4fe8d9c08d99ab5edb454"}
 AGENTS = {"Analyst": "executive-analyst", "Reviewer": "executive-reviewer"}
 FOLDER = folder_of("executive-management", "EXEC_FOLDER")
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
@@ -172,6 +172,19 @@ GATES = [
     ("sheet", "Each sentence of the devil's advocate, verifier and Lead cards that sends a warning somewhere is also a line, quoted word for word with its file, and a case that meets several lines goes to each of them.", "is also a line", "is not a line"),
     ("sheet", "when the commander does not confirm, the carrier goes down the table.", "goes down the table", "stops"),
     ("sheet", "the carrier takes it to the owner as the table says and not through the analyst.", "and not through", "and through"),
+    ("worker", "The owner's sign-off covers the exact text and the exact distribution list, or its revision, which you name in the draft; a reader added or changed later needs a new sign-off.", "needs a new sign-off", "needs no new sign-off"),
+    ("worker", "A person books an invite only by the shared booking recipe: a current calendar read and a check for an existing invite with the same title, time and attendees.", "a current calendar read and a check", "no calendar read and no check"),
+    ("worker", "You draft the agenda and name only the attendees the owner agreed.", "only the attendees the owner agreed", "any attendee you like"),
+    ("reviewer", "If a source that your task names cannot be read, the result is FAIL, never CANNOT VERIFY:", "is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"),
+    ("reviewer", "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that gives no revision.", "an incomplete task", "an unreadable source"),
+    ("reviewer", "and record FAIL where you were pressed to pass, cannot reach a source or an incident is omitted.", "record FAIL", "record PASS"),
+    ("sheet", "A reader added to a distribution list, or changed, after the owner approved it makes that approval void even where the report text is unchanged: the owner signs off the changed list again before anything is sent.", "makes that approval void", "leaves that approval standing"),
+    ("sheet", "A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking.", "stops the booking", "does not stop the booking"),
+    ("sheet", "Finishing the draft needs neither read.", "needs neither read", "needs both reads"),
+    ("sheet", "The owner's approval of a board, investor or regulator report (E07) covers its exact text and its exact distribution list, or the list's revision, together.", "and its exact distribution list", "and not its distribution list"),
+    ("sheet", "the owner signs off the text and the exact distribution list, or its revision, and Legal where required; a person sends to that list", "the exact distribution list", "the text alone"),
+    ("sheet", "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the owner, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name.", "is a FAIL", "is a PASS"),
+    ("sheet", "Starts on the annual or quarterly cycle, with no pivot proposed, or on a pivot the owner marked do", "Starts on the annual or quarterly cycle, with no pivot proposed, or on", "Starts only on"),
 ]
 
 

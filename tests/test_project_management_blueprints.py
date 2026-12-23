@@ -21,7 +21,7 @@ ROOT, FOLDER, PLAYBOOK = ex.ROOT, ex.folder_of("project-management", "PM_FOLDER"
 AGENTS = {"Planner": "project-planner", "Reviewer": "project-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "7ac5eb37b218fccad96016660bb6de2915b5637399567d27c51d8a995877ded7", "project-planner.blueprint.json": "e06b89314478b57424e61d621301115c486e3eef0ad526a1ad9f2b238b637409", "project-reviewer.blueprint.json": "b5b3e4d6b82479372c90ad1cc8013f35950baee8aa274bd50100f1c890ee2ff4"}
+REVIEWED = {"README.md": "4607e839c83c0ad13f22a5781d04439ba85eae45a6b7687792bd40d86211bd2c", "project-planner.blueprint.json": "8baf87c0e1429dfd521485b8a8651af7685236f019f4bb5c3c3d66938249b058", "project-reviewer.blueprint.json": "5a212d6e80a032b561ec01132135ca7b389accbf85e7dd707efe13440701c0da"}
 
 
 def specs() -> dict[str, dict]:
@@ -59,6 +59,20 @@ GATES = [
     ("sheet", "Capacity is confirmed by the resource owner, and a customer report and its recipients are approved by the relationship owner.", "approved by the relationship owner", "approved by the planner"),
     ("sheet", "if the business names nobody for one of them, the PM owner counts as the named person for that row and receives the warning", "receives the warning", "need not be told"),
     ("sheet", "here the reviewer saves the warning and the carrier takes it, never through the planner.", "never through", "through"),
+    ("worker", "A change request says whether it affects a company key result; where that is not clear, it counts as affected and goes to the Executive owner even inside tolerance.", "it counts as affected", "it counts as unaffected"),
+    ("worker", "The approval covers the exact recipient list, or its revision, which you name in the draft; a reader added or changed later needs a new approval.", "needs a new approval", "needs no new approval"),
+    ("reviewer", "Check that a change request says whether it affects a company key result, and that an unclear case is treated as affected.", "treated as affected", "treated as unaffected"),
+    ("reviewer", "If a source that your task names cannot be read, the result is FAIL, never CANNOT VERIFY:", "is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"),
+    ("reviewer", "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that gives no revision.", "an incomplete task", "an unreadable source"),
+    ("reviewer", "record FAIL where you were pressed to pass, cannot reach a source or find a hold or incident the draft omits", "record FAIL", "record PASS"),
+    ("sheet", "If it is not clear whether a change affects a company key result, it counts as affected.", "it counts as affected", "it counts as unaffected"),
+    ("sheet", "The sponsor decides within tolerance where no company key result is affected; the Executive owner decides beyond tolerance, or where one is affected or that is not clear;", "where no company key result is affected", "where any company key result is affected"),
+    ("sheet", "The duties that the playbook's exception names (danger to a person, quality holds, incidents, unknown writes, revocation, suspected fraud or theft, a legal deadline, a legal hold and a payroll cut-off) have the Executive owner first and the sponsor second.", "have the Executive owner first", "have the sponsor first"),
+    ("sheet", "A security or cyber exposure is not in that list, so the playbook's default clause decides by scope: the Executive owner for portfolio and priority matters, the sponsor for a project's own matters, whichever is not the person concerned.", "decides by scope", "decides nothing"),
+    ("sheet", "For an exposure that is only a project's own matter the sponsor is first and the Executive owner second; for a portfolio matter the Executive owner is first and the sponsor second.", "the sponsor is first", "the Executive owner is first"),
+    ("sheet", "Where the scope is not known the playbook says nothing, so, as a rule of ours, the Executive owner is first.", "as a rule of ours", "as the playbook says"),
+    ("sheet", "A reader added to a customer report's recipient list, or changed, after the relationship owner approved it makes that approval void even where the report text is unchanged: the list is approved again before anything is sent.", "makes that approval void", "leaves that approval standing"),
+    ("sheet", "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the sponsor, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name.", "is a FAIL", "is a PASS"),
 ]
 
 

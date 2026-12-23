@@ -478,7 +478,7 @@ class DeliveryRules(GateAndSilenceRules):
             ("an owner and a written cause or next step on its card; the fix itself need not land that day", "an owner and a fix on its card by the end of that day"),
             ("bans any delete that uses a wildcard or a variable path: it names each path to remove, literally", "allows a delete that uses a wildcard or a variable path"),
             ("A guard's refusal is a stop for that action: do not repeat the command, reword it, split it into steps or reach the same effect another way", "A guard's refusal is a hint: repeat the command reworded, split into steps or reach the same effect another way"),
-            ("Only the guard's owner clears a false alarm, by a reviewed change to the guard or a written yes for that exact command; the agent never does", "The agent clears a false alarm itself by rewording the command"),
+            ("Only the guard's owner, or the person or role that owner has named for it, clears a false alarm, by a reviewed change to the guard or a written yes for that exact command; the agent never does", "The agent clears a false alarm itself by rewording the command"),
         )),
         ("MASTER_PLAYBOOK.md", (
             ("put a finding with no real use on the backlog, not in the release", "put a finding with no real use in the release"),

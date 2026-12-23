@@ -69,7 +69,7 @@ CONDITIONS = (
     ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'A sole trader who trades under their own name is left out by default;'),
     ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'If none did, the owner decides whether to change the triggers or stop the log (*owner decides*).'),
     ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Signing up to attend is not agreement to marketing: offer that as a separate choice, unticked, and follow [DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md).'),
-    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Share a replay only if the owner has approved that recording for a named audience and use, checked against the notice people were given; otherwise first remove anything that identifies an attendee (voice, face, name, question), or do not share it.'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Share a replay only if the owner has approved that recording for a named audience and use, checked against the notice people were given. If the notice does not cover that audience or use, first remove anything that identifies an attendee (voice, face, name, question); if that cannot be done, it is not shared. The owner approves the version that is shared.'),
     ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', "only as far as each person's sign-up choice allows."),
     ('playbooks/gtm/ROUTES/website-search.md', 'The web-search role prepares it and a person approves going live.'),
     ('playbooks/gtm/ROUTES/website-search.md', 'On staging, with test recipients only, make a test booking'),

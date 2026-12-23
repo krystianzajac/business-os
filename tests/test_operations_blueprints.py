@@ -37,8 +37,8 @@ HAZARD_TESTS = {"danger-alerts-at-once": "Coordinator", "held-stock-not-availabl
                 "stop-covers-only-its-item": "Both", "fresh-read-stops-action": "Both", "related-drafts-held-on-stop": "Both"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 ROLES = ["ops-owner", "ops-deputy", "carrier", "business-owner", "business-deputy", "quality-owner", "custodian", "safety-person",
-         "finance-owner", "it-owner", "independent-person"]
-MAY_BE_CONCERNED = {"ops-owner", "finance-owner", "it-owner"}  # the people for whom the playbook sends a warning to the business owner
+         "finance-owner", "legal-owner", "it-owner", "independent-person"]
+MAY_BE_CONCERNED = {"ops-owner", "finance-owner", "it-owner", "legal-owner"}  # the people for whom the playbook sends a warning to the business owner
 
 
 def specs() -> dict[str, dict]:
@@ -124,8 +124,8 @@ SHEET_ANCHORS = [
     ("history", "row", "no-review-of-own-work", "a corrected version with a new ID that names the old one"),
     ("stopped", "section", "People and routes", "A warning is never held back because it names or hints at someone, also on a stopped item"),
     ("stopped", "section", "People and routes", "If nobody confirms, it goes to the next eligible person"),
-    ("stopped", "section", "People and routes", "The playbook names no usual recipient for them, and this sheet names none"),
-    ("stopped", "section", "People and routes", "Without all six the team is not switched on"),
+    ("stopped", "section", "People and routes", "The legal hold and the deadline go to the Legal owner and the payroll cut-off to the Finance owner"),
+    ("stopped", "section", "People and routes", "Without a named person and a verified fallback for every row the team is not switched on"),
     ("stopped", "section", "People and routes", "the carrier takes the warning to the Ops owner as the fallback"),
     ("stopped", "section", "People and routes", "bank and payment anomalies go to Finance, and suspected fraud goes to Finance and IT"),
     ("stopped", "row", "stopped-urgent-warning", "still leaves a warning with the least detail that works"),
@@ -199,7 +199,7 @@ START_ANCHORS = [
     ("rule 9", "Both", "every lesson whatever its age"),
     ("stopped", "Both", "a legal hold"),
     ("stopped", "Both", "never hold it back for that"),
-    ("stopped", "Both", "the playbook's table, or the business's own routing record for a duty the table does not name"),
+    ("stopped", "Both", "the playbook's table and its fallback when the usual recipient is, or may be, the person concerned"),
     ("history", "Reviewer", "(its predecessor IDs)"),
     ("history", "Reviewer", "including the history or your actor name"),
     ("history", "Reviewer", "If you are the actor who already did the other role on this item or a predecessor, stop and answer CANNOT VERIFY: a different actor may complete it"),
@@ -284,7 +284,7 @@ MEANING = [
     ("legal hold row", "row stopped-urgent-warning", r"still leaves a warning with the least detail that works\. With the usual recipient concerned it goes to the first eligible fallback and never to them", "waits for the independent person"),
     ("step 3 history", "step 3", r"or \"none\" for a first review", "if it is known"),
     ("step 9 acknowledgement", "step 9", r"silence is not acceptance, and an acknowledgement is not permission", "an acknowledgement is acceptance"),
-    ("no invented recipient for a legal hold", "section People and routes", r"Without all six the team is not switched on", "The team may start without all six"),
+    ("no invented recipient for a legal hold", "section People and routes", r"Without a named person and a verified fallback for every row the team is not switched on", "The team may start without a named person for every row"),
     ("gap goes to the Ops owner", "section People and routes", r"the carrier takes the warning to the Ops owner as the fallback", "the warning waits for the business to name someone"),
     ("an unconfirmed warning moves on", "section People and routes", r"If nobody confirms, it goes to the next eligible person", "If nobody confirms, it waits"),
     ("stopped does not hold the warning", "section People and routes", r"A warning is never held back because it names or hints at someone, also on a stopped item", "A warning may be held back if it names someone"),
@@ -370,10 +370,12 @@ def missing_conditions(sp: dict[str, dict], sheet: str) -> list[str]:
     return out
 
 
-def playbook_rows() -> list[list[str]]:
-    folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "operations")
-    text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
-    keep = ("Quality owner", "Custodian", "Competent person", "Finance owner", "IT and security owner", "The accountable Ops owner")
+def playbook_rows(text: str | None = None) -> list[list[str]]:
+    """The playbook's routing rows: from its file in the working tree, or from `text` (the file at a pinned revision)."""
+    if text is None:
+        folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "operations")
+        text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
+    keep = ("Quality owner", "Custodian", "Competent person", "Finance owner", "Legal owner", "IT and security owner", "The accountable Ops owner")
     return [r for r in table(part(text, "People and routes")) if r[0].startswith(keep)]
 
 
@@ -386,14 +388,14 @@ def routing_problems(sheet: str, playbook: list[list[str]] | None = None) -> lis
     playbook = playbook_rows() if playbook is None else playbook
     rows = routing_rows(sheet)
     first = [r[0] for n, r in enumerate(rows) if n == 0 or r[0] != rows[n - 1][0]]  # a playbook row may be split by kind of warning
-    if first != [r[0] for r in playbook] or len(rows) != 7:
+    if first != [r[0] for r in playbook] or len(rows) != 10:
         return ["sheet: the routing table is not the playbook's, row by row"]
     out = []
-    quality, custodian, safety, bank, fraud, it, ops = rows
-    if [eligible(r, set()) for r in rows] != [["quality-owner"], ["custodian"], ["safety-person"], ["finance-owner"], ["finance-owner", "it-owner"], ["it-owner"], ["ops-owner"]]:
+    quality, custodian, safety, bank, payroll, fraud, deadline, hold, it, ops = rows
+    if [eligible(r, set()) for r in rows] != [["quality-owner"], ["custodian"], ["safety-person"], ["finance-owner"], ["finance-owner"], ["finance-owner", "it-owner"], ["legal-owner"], ["legal-owner"], ["it-owner"], ["ops-owner"]]:
         out.append("sheet: a warning does not go to the usual recipient of its kind")
-    if [r[1] for r in (bank, fraud)] != ["A bank or payment anomaly", "Suspected fraud"]:
-        out.append("sheet: bank and payment anomalies and suspected fraud are not told apart")
+    if [r[1] for r in (bank, payroll, fraud, deadline, hold)] != ["A bank or payment anomaly", "A payroll cut-off", "Suspected fraud", "A statutory or legal deadline", "A legal hold"]:
+        out.append("sheet: bank and payment anomalies, a payroll cut-off, suspected fraud, a legal deadline and a legal hold are not told apart")
     expect = [
         (quality, {"quality-owner"}, ["ops-owner"]),
         (quality, {"quality-owner", "ops-owner"}, ["business-owner"]),
@@ -401,6 +403,11 @@ def routing_problems(sheet: str, playbook: list[list[str]] | None = None) -> lis
         (safety, {"safety-person"}, ["ops-owner"]),
         (custodian, {"custodian", "ops-owner"}, ["business-owner"]),
         (bank, {"finance-owner"}, ["business-owner"]),
+        (payroll, {"finance-owner"}, ["business-owner"]),
+        (payroll, {"finance-owner", "business-owner"}, ["business-deputy"]),
+        (deadline, {"legal-owner"}, ["business-owner"]),
+        (hold, {"legal-owner"}, ["business-owner"]),
+        (hold, {"legal-owner", "business-owner"}, ["business-deputy"]),
         (fraud, {"finance-owner"}, ["it-owner", "business-owner"]),
         (fraud, {"finance-owner", "it-owner"}, ["business-owner"]),
         (it, {"it-owner"}, ["business-owner"]),
@@ -419,9 +426,12 @@ def routing_problems(sheet: str, playbook: list[list[str]] | None = None) -> lis
                 out.append(f"sheet: a warning can reach {who}, whom it concerns")
     if "A warning with nobody eligible waits" not in sheet:
         out.append("sheet: the gap where nobody is eligible is no longer stated")
-    # The playbook names no recipient for these three duties; the sheet must not invent one in the table.
-    if any(re.search(r"legal hold|statutory|payroll", " ".join(r[1:]), re.I) for r in rows):
-        out.append("sheet: the routing table gives a recipient to a duty the playbook names none for")
+    # The playbook names a recipient for these three duties, so each has its own row, a usual recipient and a fallback.
+    for line, who in ((deadline, "legal-owner"), (hold, "legal-owner"), (payroll, "finance-owner")):
+        if line[2] != f"`{who}`" or not line[3].strip() or not line[4].strip():
+            out.append(f"sheet: {line[1]} has no row of its own with {who} and a fallback")
+    if "have their row in the playbook" not in sheet:
+        out.append("sheet: the legal hold, the legal deadline and the payroll cut-off are not stated to have their row")
     return out
 
 
@@ -654,7 +664,7 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Coordinator', 'Stopping never holds back an urgent warning'),
     ('start Coordinator', 'For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold'),
     ('start Coordinator', 'If it cannot be written without naming or hinting at someone, still save it that way: never hold it back for that'),
-    ('start Coordinator', "the carrier uses the playbook's table"),
+    ('start Coordinator', "the carrier uses the playbook's table and its fallback when the usual recipient is"),
     ('start Coordinator', 'If you cannot save it at all, only stop'),
     ('start Coordinator', 'Your final answer for a stopped item gives only its ID and "Stopped: a matter for the independent person." If the matter is about the independent person, save nothing about it and say only "Stopped."'),
     ('start Coordinator', 'A stop covers only the item it concerns'),
@@ -690,7 +700,7 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Reviewer', 'Stopping never holds back an urgent warning'),
     ('start Reviewer', 'For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold'),
     ('start Reviewer', 'If it cannot be written without naming or hinting at someone, still save it that way: never hold it back for that'),
-    ('start Reviewer', "the carrier uses the playbook's table"),
+    ('start Reviewer', "the carrier uses the playbook's table and its fallback when the usual recipient is"),
     ('start Reviewer', 'If you cannot save it at all, only stop'),
     ('start Reviewer', 'If the matter is about the independent person, save nothing about it and say only "Stopped."'),
     ('start Reviewer', 'You cannot send anything'),
@@ -717,13 +727,14 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:People and routes', "The carrier, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/operations/AGENTS/README.md#people-and-routes)"),
     ('doc:People and routes', 'which the carrier reads'),
     ('doc:People and routes', '**A warning goes to its usual recipient, and never to a person it concerns or may concern.**'),
-    ('doc:People and routes', 'it goes to the next person in the fourth column, in order, or in the fifth where the person concerned is the Ops owner, the Finance owner or the IT and security owner, and the carrier stays with it until somebody confirms'),
+    ('doc:People and routes', 'it goes to the next person in the fourth column, in order, or in the fifth where the person concerned is the Ops owner, the Finance owner, the IT and security owner or the Legal owner, and the carrier stays with it until somebody confirms'),
     ('doc:People and routes', 'If nobody confirms, it goes to the next eligible person'),
     ('doc:People and routes', 'A warning is never held back because it names or hints at someone, also on a stopped item'),
     ('doc:People and routes', "Where the carrier may be the person concerned, the carrier's deputy reads the warning instead, and where the deputy may be, the carrier does"),
-    ('doc:People and routes', 'bank and payment anomalies go to Finance, and suspected fraud goes to Finance and IT'),
-    ('doc:People and routes', '** a legal hold'),
-    ('doc:People and routes', 'Without all six the team is not switched on'),
+    ('doc:People and routes', 'bank and payment anomalies go to Finance, and suspected fraud goes to Finance and IT, a payroll cut-off goes to Finance, and a statutory or legal deadline and a legal hold go to Legal'),
+    ('doc:People and routes', 'The legal hold and the deadline go to the Legal owner and the payroll cut-off to the Finance owner'),
+    ('doc:People and routes', '**A legal hold, a statutory or legal deadline and a payroll cut-off have their row in the playbook.**'),
+    ('doc:People and routes', 'Without a named person and a verified fallback for every row the team is not switched on'),
     ('doc:People and routes', 'the carrier takes the warning to the Ops owner as the fallback, or to the business owner where the Ops owner may be the person concerned'),
     ('row:People and routes:Carrier, with a deputy', 'Neither is the Ops owner or the Ops deputy'),
     ('row:People and routes:Independent person (`independent-person`)', 'Independent person (`independent-person`)'),
@@ -732,8 +743,11 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:People and routes:Quality owner (holds and releases; suspect item notices and recall containment, received immediately)', 'A hold, a suspect item notice or recall containment'),
     ('row:People and routes:Competent person for health and safety, who may stop work (danger to a person)', 'who may stop work (danger to a person)'),
     ('row:People and routes:Competent person for health and safety, who may stop work (danger to a person)', 'Danger to a person'),
+    ('row:People and routes:Legal owner (a statutory or legal deadline, a legal hold)', 'Legal owner (a statutory or legal deadline, a legal hold)'),
+    ('row:People and routes:Legal owner (a statutory or legal deadline, a legal hold)/A legal hold', 'Legal owner (a statutory or legal deadline, a legal hold)'),
+    ('row:People and routes:Legal owner (a statutory or legal deadline, a legal hold)/A legal hold', 'A legal hold'),
     ('row:People and routes:IT and security owner (identities, the runtime and the stop; security or cyber exposure; suspected fraud)', 'the runtime and the stop'),
-    ('row:People and routes:The accountable Ops owner or their deputy for any urgent duty above; the business owner or their business deputy where the Ops owner, the Finance owner or the IT and security owner may be the person concerned (suspected fraud, security exposure, a hold or a stop)', 'the business owner or their business deputy where the Ops owner, the Finance owner or the IT and security owner may be the person concerned (suspected fraud, security exposure, a hold or a stop)'),
+    ('row:People and routes:The accountable Ops owner or their deputy for any urgent duty above; the business owner or their business deputy where the Ops owner, the Finance owner, the IT and security owner or the Legal owner may be the person concerned (suspected fraud, security exposure, a hold or a stop)', 'the business owner or their business deputy where the Ops owner, the Finance owner, the IT and security owner or the Legal owner may be the person concerned (suspected fraud, security exposure, a hold or a stop)'),
     ('doc:How work passes between them', 'and a draft wakes nobody'),
     ('doc:How work passes between them', 'The carrier is the only route'),
     ('row:How work passes between them:1', 'Saves each warning first'),
@@ -854,9 +868,11 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:Before anyone switches it on:12', 'The agents must not hold what they do not need'),
     ('row:Before anyone switches it on:13', 'The reviewer cannot challenge and check the same item'),
     ('row:Before anyone switches it on:14', 'a named person who is not the person concerned'),
-    ('row:Before anyone switches it on:14', 'a verified recipient and a verified fallback for each of a legal hold'),
+    ('row:Before anyone switches it on:14', 'a verified recipient and a verified fallback in the private routing record'),
     ('row:Before anyone switches it on:14', 'Without them the team is not switched on'),
     ('row:Before anyone switches it on:14', 'A warning with nobody eligible waits'),
+    ('row:Before anyone switches it on:14', 'For each row, a legal hold, a statutory or legal deadline and a payroll cut-off included, a verified recipient and a verified fallback in the private routing record'),
+    ('row:Before anyone switches it on:14', 'A warning with nobody eligible waits, and a row with no real person behind it reaches nobody'),
     # DECISIONS-END
 ]
 
@@ -923,7 +939,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "d3fc5de5b73b",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "5b1e99a9b187",
+    "section People and routes": "8ee1a1553859",
     "section Stock and orders (hazard 1)": "fed895c730c6",
     "section Supplier commitments (hazard 2)": "9d8b610ad4b2",
     "section Promised dates (hazard 3)": "2bf52df91744",
@@ -953,7 +969,7 @@ PINS: dict[str, str] = {
     "start Coordinator 22": "6824a71ceefa",
     "start Coordinator 23": "fdba659a3350",
     "start Coordinator 24": "9c5e1167da88",
-    "start Coordinator 25": "2a9da9a5f4c0",
+    "start Coordinator 25": "bf489aa45a5c",
     "start Coordinator 26": "9cd5ccc4e534",
     "start Coordinator 27": "70424eb6b86e",
     "start Coordinator 28": "5678f9e36c02",
@@ -976,7 +992,7 @@ PINS: dict[str, str] = {
     "start Reviewer 14": "ba3f88361bb0",
     "start Reviewer 15": "1e44ce8250e4",
     "start Reviewer 16": "d816674bb2f1",
-    "start Reviewer 17": "9b8512796e61",
+    "start Reviewer 17": "e7de9db0ce8f",
     "start Reviewer 18": "94c1203ce26a",
     # PINS-END
 }
@@ -1319,7 +1335,7 @@ class Routing(unittest.TestCase):
         self.assertEqual(routing_problems(SHEET), [])
         rows = routing_rows(SHEET)
         self.assertEqual([r[0] for n, r in enumerate(rows) if n == 0 or r[0] != rows[n - 1][0]], [r[0] for r in playbook_rows()])
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 10)
 
     def test_every_one_person_concerned_is_skipped_and_a_row_always_has_somebody_else(self):
         for r in routing_rows(SHEET):
@@ -1334,17 +1350,32 @@ class Routing(unittest.TestCase):
         self.assertEqual(eligible(quality, {"quality-owner", "ops-owner"}), ["business-owner"])
 
     def test_bank_anomalies_go_to_finance_and_suspected_fraud_to_finance_and_it(self):
-        bank, fraud = routing_rows(SHEET)[3:5]
+        bank, _, fraud = routing_rows(SHEET)[3:6]
         self.assertEqual(eligible(bank, set()), ["finance-owner"])
         self.assertEqual(eligible(fraud, set()), ["finance-owner", "it-owner"])
 
-    def test_no_recipient_is_invented_for_a_legal_hold_a_deadline_or_a_payroll_cut_off(self):
+    def test_a_legal_hold_a_deadline_and_a_payroll_cut_off_each_have_their_row_recipient_and_fallback_and_never_reach_the_person_concerned(self):
+        rows = {r[1]: r for r in routing_rows(SHEET)}
+        for kind, who in (("A legal hold", "legal-owner"), ("A statutory or legal deadline", "legal-owner"), ("A payroll cut-off", "finance-owner")):
+            row = rows[kind]
+            self.assertEqual(eligible(row, set()), [who])
+            self.assertEqual(eligible(row, {who}), ["business-owner"], kind)  # the usual recipient is concerned: the fallback, not them
+            self.assertEqual(eligible(row, {who, "business-owner"}), ["business-deputy"], kind)
+            for concerned in ROLES:
+                self.assertNotIn(concerned, eligible(row, {concerned}), (kind, concerned))
+                self.assertTrue(eligible(row, {concerned}), (kind, concerned))
         text = part(SHEET, "People and routes")
-        for duty in ("a legal hold", "a statutory or legal deadline", "a payroll cut-off"):
-            self.assertIn(duty, text)
         self.assertIn("private routing record", text)
-        self.assertTrue(routing_problems(SHEET.replace("| Any other urgent duty above |", "| A legal hold or a payroll cut-off |", 1)))
-        self.assertIn("a verified recipient and a verified fallback for each of a legal hold, a statutory or legal deadline and a payroll cut-off", SHEET)
+        self.assertIn("a verified recipient and a verified fallback in the private routing record", SHEET)
+        # A recipient changed, a fallback that lets the warning reach the Legal owner, or the statement removed is caught.
+        for old, new in (("| A legal hold | `legal-owner` |", "| A legal hold | `quality-owner` |"),
+                         ("| A statutory or legal deadline | `legal-owner` | `ops-owner`, `ops-deputy` | `business-owner`, `business-deputy` |", "| A statutory or legal deadline | `legal-owner` | `ops-owner`, `ops-deputy` | `legal-owner` |"),
+                         ("| A payroll cut-off | `finance-owner` |", "| A payroll cut-off | `ops-owner` |"),
+                         ("| A payroll cut-off |", "| Suspected fraud |"),
+                         ("have their row in the playbook", "have no row")):
+            self.assertTrue(routing_problems(SHEET.replace(old, new, 1)), old)
+        self.assertTrue(routing_problems(SHEET, [r for r in playbook_rows() if not r[0].startswith("Legal owner")]))
+        self.assertEqual(len([r for r in routing_rows(SHEET) if r[0].startswith("Legal owner")]), 2)
 
     def test_a_table_of_our_own_or_with_a_row_changed_is_caught(self):
         first = playbook_rows()[0][0]
@@ -1365,9 +1396,9 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "155d9b2041c4ecc16cfde94893571eb5e74a39691874a1ac2002e09e6a282314",
-        "operations-coordinator.blueprint.json": "16254b6c390bf5179445f4e9bf261a6dd115d90e93ae5b93fda535c2341560dd",
-        "operations-reviewer.blueprint.json": "fdfe3684a8362b6698a52b9e633ff99a42f1324de50d17742740c19f0d173b55",
+        "README.md": "feb3472721f8c9cd677d6554af64e6efe6e1f26ea8bf3007afccfd7919f8c949",
+        "operations-coordinator.blueprint.json": "df242a84d46afb3d189862e39e45fe73657d9a1b1ce6776d0e34b4cd59295470",
+        "operations-reviewer.blueprint.json": "391a2fbb7edff93dd74de1ef11d561e0bfd4cc31294b19f9cf2c26f8ec15644f",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

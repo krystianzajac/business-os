@@ -22,8 +22,9 @@ Each adopter names a person for every row before the first live draft:
 | Carrier, with a deputy | Reads every draft on the normal route and passes it on. Never the team's owner or the owner's deputy |
 | Business owner, with a business deputy | Appoints the independent person |
 | Case handler (restricted record, safeguarding and harassment) | Acts for their own area |
-| IT owner (access and identities; a leaver's access still active after the deadline) | Acts for their own area |
-| Finance and payroll owner (payroll cut-off) | Acts for their own area |
+| Legal owner (a statutory or legal deadline, a legal hold) | Acts for their own area |
+| IT owner (access and identities; a security or cyber exposure; a leaver's access still active after the deadline) | Acts for their own area |
+| Finance and payroll owner (payroll cut-off; suspected fraud or theft) | Acts for their own area |
 | Human people owner (every urgent duty of this playbook: safeguarding or harassment, a leaver's access still active after the deadline, a missed payroll cut-off, data sent to the wrong recipient, a discriminatory pattern in a fairness sample; receives these urgent warnings at once through the urgent path) | Acts for their own area |
 | The deputy named in Executive's charter, for every urgent duty above (the same deputy where the people owner is implicated or conflicted); the people owner where the case handler is the person concerned in a safeguarding or harassment matter | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
@@ -47,6 +48,8 @@ The routes:
 Known limits: the carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 
 The other human roles this playbook depends on are the qualified HR or legal adviser, the role owner and the case handler. What each decides, receives and cannot do is in [human-roles.md](human-roles.md). The least human cover is at least one people owner and one adviser route before any human-facing route leaves SHADOW. If the people owner is the subject or is conflicted, the decision goes to the deputy named in Executive's charter.
+
+The Legal owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
 
 ## Small team and scaling up
 

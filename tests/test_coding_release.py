@@ -113,15 +113,15 @@ class Reviews(Words):
 
 
 class NotMoreThanNeeded(Words):
-    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_one_of_the_leads_lines_is_a_duty(self):
+    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_two_of_the_leads_lines_are_duties(self):
         self.has(part("MASTER_PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
         self.has(part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested"), "Only where there is a support team")
         text = part("AGENTS/lead.md", "A lead that keeps moving")
         duty, advice = text.split("Advice, not a duty")
-        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker."])
+        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker.", "Stop a silent agent."])
         self.has(duty, "a written queue", "has started the next item")
         self.assertNotIn("- [ ]", advice)
-        self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 5)
+        self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 4)
 
 
 class WeeklyRetro(Words):
@@ -387,7 +387,9 @@ class GateAndSilenceRules(Words):
             ("when `git ls-files` and `git ls-tree -r --name-only HEAD` differ", "when `git ls-files` and `git ls-tree -r --name-only HEAD` match"),
             ("when `git status --porcelain --ignored` prints anything", "when `git status --porcelain --ignored` prints nothing"),
             ("an edited file keeps both lists equal", "an edited file makes both lists differ"),
-            ("or when a required submodule is not at its recorded commit", "or when a required submodule is at its recorded commit"),
+            ("when a required submodule is not at its recorded commit", "when a required submodule is at its recorded commit"),
+            ("run inside every submodule and nested ones (`git submodule foreach --recursive 'git status --porcelain --ignored'`), prints a file", "run only at the top level, prints a file"),
+            ("leave an ignored file at the top or inside a submodule, or leave out a submodule, and the gate fails", "leave an ignored file at the top or inside a submodule, or leave out a submodule, and the gate passes"),
             ("each check that branch protection requires has a local step, or an entry with its reason on the list of checks that run only in CI", "no check that branch protection requires has a local step, or an entry with its reason on the list of checks that run only in CI"),
             ("which the project owner or whoever the owner names maintains", "which anyone on the team maintains"),
             ("a project test fails when a required job has neither", "a project test passes when a required job has neither"),
@@ -413,6 +415,8 @@ class GateAndSilenceRules(Words):
         ("AGENTS/lead.md", (
             ("A helper runs its checks in the foreground", "A helper runs its checks in the background"),
             ("every helper job has a hard deadline agreed in its brief", "no helper job has a hard deadline"),
+            ("Two duties at every routine check;", "One duty at every routine check;"),
+            ("- [ ] **Stop a silent agent.**", "- **Stop a silent agent.**"),
             ("within a period the team sets (30 minutes is a starting point)", "within a period the helper sets (30 minutes is a starting point)"),
             ("by looking for progress on the job itself", "by looking at the helper's own report of progress"),
             ("new files or output that are not only repeated retry logs", "new files or output that are only repeated retry logs"),

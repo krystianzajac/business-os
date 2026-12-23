@@ -33,10 +33,20 @@ It is best effort and never changes the exit code.
 The limits are separate, and a ceiling (10 GB unless set) is not a total: all retained folders together at a
 start; the live folder; the tool cache while a job runs; and 1 GiB for the cache at a start. They are weighed,
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
-A check that cannot be completed is unknown, and unknown never passes for no. Not in scope: an adversary of
+A check that cannot be completed is unknown, and unknown never passes for no. At the end of a job the process list that
+shows whether its group ended can answer slowly when a machine is busy: while none has answered it may take 15 seconds; a
+group seen alive then gets 2 more seconds to end; an incomplete, failed or unanswered list stays unknown. The time this
+check gives to its waits and sleeps is at most 2 + 15 + 2 = 19 seconds, counted from the end of the signals sent to the job (a
+second more before it, when it stops the job). It is a budget, not a guarantee: a stalled machine can take longer. A list that
+has not answered by then stays unknown; a complete answer is used, even when it is handled after the budget. Hold and stop keep working meanwhile. A signal that arrives before the runner decides its exit code, just
+before it writes the final record, is kept: the clean-up is finished and, when the group has ended and nothing is left over, the
+runner exits with 128 plus the signal number, unless the job's own code is 74, 75, 76 or 77, which is then kept. A later signal
+does not change the code. When the group is unknown or something is left over, a job's own failure code is kept: 74 and 76
+replace only a 0, so look at the message and the open record too. An unknown group always keeps its record
+open and its folder. Not in scope: an adversary of
 the same account, another account, anything written outside TMPDIR, a process that leaves the job's group.
-Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job left something; 75 refused, busy or
-stopped by a limit; 76 unknown; 77 stopped at its own --max-hold-minutes.
+Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job ended with 0 but left something; 75 refused, busy or
+stopped by a limit; 76 unknown, where the job's own code was 0 or is not known; 77 stopped at its own --max-hold-minutes.
 """
 import argparse
 import fcntl
@@ -64,6 +74,8 @@ NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
 TICKET = re.compile(r'[0-9]{20}\Z')
 LEGACY = 'accepted, outcome unknown'                  # what a v6.11 --accept wrote: closed, with no process to check
 ONCE_LOOK = 1.0                                         # seconds for all the looks of one immediate attempt (--wait-minutes 0)
+SEEN_ALIVE = 2                                          # seconds a group seen alive is given to end, after it is seen
+LISTING = 15                                            # seconds one process list may take to answer, while none has
 GRACE = 120                                             # seconds past a holder's own time limit before it is called overdue
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 LOAD_MARGIN = float(os.cpu_count() or 1)                # end load more than this above the start is reported
@@ -739,6 +751,27 @@ def group_lives(child, seconds):
     return 'yes' if any(r[1] == str(child) and not r[2].startswith('Z') for r in rows) else 'no'
 
 
+def group_ended(child):
+    """'yes', 'no' or 'unknown' for the group of the runner's child, within one outer deadline of SEEN_ALIVE + LISTING +
+    SEEN_ALIVE seconds counted from now: every wait and every sleep is cut to what is left of it. Two limits inside it: a list
+    that has not answered may take LISTING seconds; once a group is seen alive it has SEEN_ALIVE seconds to end."""
+    begin = time.monotonic()
+    deadline = begin + SEEN_ALIVE + LISTING + SEEN_ALIVE
+    end, seen, group = begin + SEEN_ALIVE, False, 'unknown'
+    while True:
+        now = time.monotonic()
+        limit = min(end, deadline) - now if seen else min(LISTING, deadline - now)
+        if limit <= 0:                                  # no look is started with no time left for it
+            return group
+        group = group_lives(child, limit)
+        now = time.monotonic()
+        if group == 'yes' and not seen:
+            end, seen = now + SEEN_ALIVE, True
+        if group == 'no' or now >= min(end, deadline):
+            return group
+        time.sleep(max(0.0, min(0.02, end - now, deadline - now)))
+
+
 def started_at(pid):
     """When the process began, as ps tells it, or None. Only compared with what ps tells later."""
     return ' '.join(output('/bin/ps', '-o', 'lstart=', '-p', str(pid), seconds=10).split()) or None
@@ -816,9 +849,7 @@ def run(store, command, floor, ceiling, minutes, max_hold=None):
         code, what = exc.code, str(exc)
     except OSError as exc:
         code, what = UNKNOWN, 'could not run the job: %s' % exc
-    for n in SIGNALS:
-        signal.signal(n, signal.SIG_IGN)
-    if child:
+    if child:                                           # a signal from here on is kept in `caught`, never ignored: see the end
         for number, seconds in ((signal.SIGTERM, 1), (signal.SIGKILL, 0)):
             try:
                 os.killpg(child, number)
@@ -828,12 +859,7 @@ def run(store, command, floor, ceiling, minutes, max_hold=None):
                 os.kill(child, number)                  # it had not yet made its group
             if what:
                 time.sleep(seconds)
-        end = time.monotonic() + 2
-        while True:
-            group = group_lives(child, max(0.05, end - time.monotonic()))
-            if group == 'no' or time.monotonic() >= end:
-                break
-            time.sleep(0.02)
+        group = group_ended(child)
         status = os.waitpid(child, 0)[1]
         if not what:
             code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)
@@ -873,6 +899,8 @@ def run(store, command, floor, ceiling, minutes, max_hold=None):
     if left:
         code = code or (LEFT if group == 'no' else UNKNOWN)
         what += '%sLEFT OVER, look before you remove anything: %s. Why: %s' % (what and '. ', store.describe(name)[2], left)
+    if caught and not what and group == 'no' and code not in (LEFT, REFUSED, UNKNOWN, HELD):   # a signal kept through the clean-up is not lost
+        code, what = 128 + caught[0], 'a signal arrived after the job ended; the clean-up was finished first'
     if group == 'no':                                   # else the record stays open: the next start refuses, stop is unknown
         loads = {'load_start': record['load_start'], 'load_end': load_end, 'load_rose': rose, 'folder': path}
         store.write(name + '.json', dict(loads, closed=True, ended='confirmed', when=now(), code=code, child=child or None))

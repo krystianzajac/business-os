@@ -58,6 +58,23 @@ CONDITIONS = (
     ("recipes/screen-and-enrich-contact-list/RECIPE.md", "Just before each merge, recheck current suppression for every newly linked identity (an alias found in enrichment, the destination CRM record, a fresh opt-out). If either side is suppressed, the surviving record is suppressed."),
     ("recipes/screen-and-enrich-contact-list/RECIPE.md", "Recheck current suppression, then stage the approved records with a tag, where the mandate allows it. Send nothing."),
     ("recipes/screen-and-enrich-contact-list/RECIPE.md", "Before any bulk CRM write, show the funnel: every distinct record, by outcome and exact reason."),
+    # The next rows check wording only, not behaviour: they show a rule is in its page, not that an agent keeps it.
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'A person approves each ask and sends it. An agent never sends it.'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Nobody the customer names is contacted until the customer says yes and the person has agreed to hear from us.'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'It offers nothing in return.'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'The log is never a send list.'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Log the business, not a person.'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'If none did, the owner decides whether to change the triggers or stop the log (*owner decides*).'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Signing up to attend is not agreement to marketing: offer that as a separate choice, unticked, and follow [DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md).'),
+    ('playbooks/gtm/OPERATIONS/SALES_METHODS.md', 'Show a replay only if the owner approved that recording.'),
+    ('playbooks/gtm/ROUTES/website-search.md', 'The web-search role prepares it and a person approves going live.'),
+    ('playbooks/gtm/ROUTES/website-search.md', 'Never report the page as working without this read-back (core rule 13).'),
+    ('playbooks/gtm/ROUTES/website-search.md', 'One wrong time, link or notice keeps the page off.'),
+    ('playbooks/gtm/OPERATIONS/MARKETING_METHODS.md', 'One outside it needs their own further agreement.'),
+    ('playbooks/gtm/OPERATIONS/MARKETING_METHODS.md', 'A person approves publishing the form and the page.'),
+    ('playbooks/gtm/OPERATIONS/MARKETING_METHODS.md', 'At the stop date the owner decides to keep, change or stop (*owner decides*).'),
+    ('playbooks/gtm/OPERATIONS/MARKETING_METHODS.md', "Read only public review pages, without logging in, without a false account and within the site's terms; the rules on lawful sourcing in COMPETITOR_ANALYSIS apply."),
+    ('playbooks/gtm/OPERATIONS/MARKETING_METHODS.md', 'A person decides what is used.'),
 )
 
 

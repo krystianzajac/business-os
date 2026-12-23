@@ -103,10 +103,11 @@
 5. Follow up within two working days, in person where something was promised. Each promise has an owner.
 6. After four weeks compare the result with the goal and the full cost. Repeat, change or stop.
 7. **Accredited seminars.** Confirm the accrediting body's current rules at the source. The content teaches and does not sell. Submit it, record the reference and expiry, use a speaker who is competent in the subject, keep the attendance list and issue certificates as the body requires. Resubmit when the content changes.
+8. **Online events and webinars.** Steps 1, 2, 5 and 6 apply, with one goal that has a number, such as 10 qualified conversations. Signing up to attend is not agreement to marketing: offer that as a separate choice, unticked, and follow [DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md). Someone who signed up without agreeing gets only what the sign-up promised, such as the joining link or the replay they asked for. Say before people join, in the invitation and again on screen, that the event is recorded and what the recording is for. Show a replay only if the owner approved that recording. What is said about the product comes from the approved claims ([CLAIMS_AND_BRAND.md](../SECURITY/CLAIMS_AND_BRAND.md)). Name one person who follows up, and the date, within two working days.
 
-**Record:** the calendar, the goal and cost for each event, conversations with permissions, the result after four weeks.
+**Record:** the calendar, the goal and cost for each event, conversations with permissions, the result after four weeks. For an online event, also the sign-up wording, the recording notice and the follow-up owner.
 
-**Check:** no booking without a goal and an approver; pick three contacts from an event and find the permission and the follow-up.
+**Check:** no booking without a goal and an approver; pick three contacts from an event and find the permission and the follow-up. Plan an invented webinar, "Keeping a boiler running through winter": a reviewer who did not write the plan finds the goal, the unticked marketing choice, the recording notice and the named follow-up person, or sends it back.
 
 ## Keeping customers and rewarding loyalty
 
@@ -121,3 +122,32 @@
 **Record:** the plan for each segment, the hospitality register, and the programme's rules and cost.
 
 **Check:** each hospitality entry was approved before its date; the loyalty trial is compared with a group that did not have it.
+
+## Asking customers for introductions
+
+*Extends PARTNER_PROGRAMME section 4 and the recipe [ask-for-public-reviews](../../../recipes/ask-for-public-reviews/RECIPE.md), which covers reviews and not this.*
+
+1. Each quarter, list customers whose work is finished and who have said, in their own words and on record, that it went well (a note, a call record, a message). Do not guess who is pleased. Leave out anyone with an open complaint, an opt-out or no clear permission to be contacted for this. Unknown means leave out.
+2. For each, draft one short ask for the person who knows the customer to send. It names the real piece of work and its result from the record, says what kind of business or household you could help, and says plainly that no is fine. It offers nothing in return. A reward for introductions is a partner scheme, decided under PARTNER_PROGRAMME sections 3 to 6, and never part of this ask.
+3. Draft a short note that the customer can forward or change. It makes no promise about price or timing and uses only approved claims.
+4. A person approves each ask and sends it. An agent never sends it.
+5. Nobody the customer names is contacted until the customer says yes and the person has agreed to hear from us. The customer introduces them, or passes on their details and that agreement. After that, the contact rules and the `outbound` route apply as for any first contact. A list of names from the customer is never imported.
+6. Write down the answer: yes, no or none. A no or no answer is not asked again in the same quarter. A reminder needs a new approval.
+
+**Record:** for each customer: the work, the result and where it is recorded, the ask version, who approved and sent it, the answer. For each introduction: who agreed, and when.
+
+**Check:** run it on five invented customers, such as a boiler service in March and a bathroom refit in May. Every ask names a piece of work and a result found in the record, none was sent before approval, and no introduced person was contacted before their own agreement was logged.
+
+## Buying-signal log
+
+*Extends IDEAL_CUSTOMER_PROFILE section 3 (trigger events); feeds the `outbound` route.*
+
+1. Use only the triggers already written in section 3 of the ideal customer profile, and only those that can be seen in public business sources, such as a new branch, a new tender notice or a new contract award.
+2. Each week, look in those sources only. Log each business that shows a trigger: the business, the link to the public page, the date you saw it and the trigger it matches. Log the business, not a person. A sole trader's name is personal data: handle it under [DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md). Nothing from behind a login, from a personal profile or from a site whose terms forbid reading it this way.
+3. Mark each row: already a customer, a deal in progress (give it to its owner), on the do-not-contact list (remove it), or new.
+4. A person reads the log and chooses which new businesses go forward. The chosen ones go to the `outbound` route as one batch, and every approval, consent and suppression check of that route applies. The log is never a send list.
+5. After eight weeks count how many logged businesses led to a conversation. If none did, the owner decides whether to change the triggers or stop the log (*owner decides*).
+
+**Record:** the log, with its link, date and trigger on every row, and each week's batch with who chose it.
+
+**Check:** run it on ten invented businesses. Every row has a link, a date and a trigger, no row has a personal detail, and a business on the do-not-contact list is not in the batch.

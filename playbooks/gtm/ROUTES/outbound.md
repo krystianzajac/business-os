@@ -13,6 +13,8 @@ Research and deduplicate eligible list; sample per segment; review claims and pe
 
 Before this route acts, run the preflight checks `outbound_send`, `prospects` and `outbound_test` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
+**Buying signals.** A weekly log of businesses showing a trigger from the ideal customer profile is in [SALES_METHODS.md](../OPERATIONS/SALES_METHODS.md), "Buying-signal log". It is input to this route, never a list to send to.
+
 **Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone is new or was contacted; [cold-email-send-watch-and-resume](../../../recipes/cold-email-send-watch-and-resume/RECIPE.md) for cold business email. Its numbers are examples; the approved limits apply. Drafts only: prepare and show, and stop before any effect.
 
 ## Acceptance criteria

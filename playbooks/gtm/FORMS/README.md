@@ -27,7 +27,7 @@ Find the request, open that one template, and start. "Needs first" lists what th
 | Work with referrers, resellers or partners | [Partner programme](PARTNER_PROGRAMME.md) | ICP, pricing, Finance unit economics model | partner; partnerships |
 | Why do we win or lose deals? | [Win/loss interview guide](WIN_LOSS_INTERVIEW_GUIDE.md) | Sales playbook, CRM deal data | market-research; research-strategy |
 
-**No template for the task?** [Sales methods](../OPERATIONS/SALES_METHODS.md) covers quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, events and loyalty. [Marketing methods](../OPERATIONS/MARKETING_METHODS.md) covers press, reputation and crisis, communities, case studies, creators, brand accounts, print, concepts and reporting.
+**No template for the task?** [Sales methods](../OPERATIONS/SALES_METHODS.md) covers quotes and discounts, enquiry to agreement, proposals, product questions, tenders, specifiers and distributors, online events, loyalty, introductions from customers and a log of buying signals. [Marketing methods](../OPERATIONS/MARKETING_METHODS.md) covers press, reputation and crisis, communities, case studies, creators, brand accounts, print, concepts and reporting, lead magnets and reading public reviews of alternatives.
 
 **The Finance unit economics model** is not in this package. The template is [UNIT_ECONOMICS_AND_PRICING.md](https://github.com/krystianzajac/business-os/blob/main/playbooks/finance/templates/UNIT_ECONOMICS_AND_PRICING.md) in the source repository. Without it, ask the Finance owner for the figures that [Pricing and packaging](PRICING_AND_PACKAGING.md) lists, and record what is missing as Unknown.
 

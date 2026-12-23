@@ -152,6 +152,12 @@ def check(root: Path) -> list[str]:
             p.append(f"owner-action: R04 lacks '{need}'")
     if "a due date -> daily follow-up -> the owner changes the setting -> read back from the host" not in master:
         p.append("owner-action: the main chain lacks the owner path")
+    if "a same-named status from another source must also pass" not in c("MASTER_PLAYBOOK.md"):
+        p.append("same-named-status: the master playbook lacks it")
+    if "owner action on a host setting (R04, to the human owner: the steward cannot change settings)" not in c("ROUTES/R02_SCANS_AND_TRIAGE.md"):
+        p.append("owner-action-r02: R02 does not send a host setting to the human owner")
+    if "the merge verdict succeeds" in c("CHANGELOG.md"):
+        p.append("changelog-repeats-rule: state the merge-verdict rule once, in the master playbook")
     if "[fix, route, owner action, accept]" not in reg or "Triage: fix, route, owner action or accept" not in reg or "owner action on a host setting" not in c("MASTER_PLAYBOOK.md") or "host setting the task goes to the human owner" not in r04:
         p.append("owner-action: the register, the main chain or R04 does not carry the fourth outcome")
     if "A test gate is any workflow" not in r03 or ".github/workflows/*" not in r03 or "action pin bump there is a gate change" not in r03 or "configuration file (such as a scanner's)" not in r03:
@@ -364,6 +370,9 @@ class CodeHealth(Fixture):
 
     def test_a_routed_host_setting_that_stays_with_the_project_is_rejected(self):
         self.assertRejected(self.mutate(f"{CH}/ROUTES/R04_ROUTE_LANE.md", "host setting the task goes to the human owner", "host setting the task goes to the project"), "owner-action")
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R02_SCANS_AND_TRIAGE.md", "owner action on a host setting (R04, to the human owner", "owner action on a host setting (R04, to the project agent"), "owner-action-r02")
+        self.assertRejected(self.mutate(f"{CH}/MASTER_PLAYBOOK.md", "a same-named status from another source must also pass", "a same-named status from another source need not pass"), "same-named-status")
+        self.assertRejected(self.mutate(f"{CH}/CHANGELOG.md", "is stated once, in MASTER_PLAYBOOK.md", "is that the merge verdict succeeds when the scan fails"), "changelog-repeats-rule")
 
     def test_an_undefined_test_gate_is_rejected(self):
         self.assertRejected(self.mutate(f"{CH}/ROUTES/R03_FIX_LANE.md", "A test gate is any workflow", "A test gate is any test"), "test-gate")

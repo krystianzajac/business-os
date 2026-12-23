@@ -26,7 +26,7 @@ DEPARTMENTS = [
     (peo, "people-culture", ["people-specialist", "people-reviewer"]),
 ]
 NEWER = list(DEPARTMENTS)  # the three whose recipients changed after the revision below
-# The older pairs brought up to the standard of the newer ones: the same check, through the shared routing rules. Their playbooks' tables did not change after the revision below,
+# The older pairs brought up to the standard of the newer ones, and the last two pairs built to it (Executive management and Project management, shared.LAST2): the same check, through the shared routing rules. Their playbooks' tables did not change after the revision below,
 # so the negative case for them is a changed or removed row, in the shared test.
 DEPARTMENTS += [(shared.routing_module(p), p, [shared.PAIRS[p][0], shared.PAIRS[p][1]]) for p in shared.UPGRADED]
 

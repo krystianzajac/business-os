@@ -155,6 +155,23 @@ A matter may be about what somebody in the business did, failed to do or hid, or
 
 **Known limits.** No program here enforces any of this: nothing checks that an agent stopped, or that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits. The carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 
+## Department teams: runs, sessions and restart
+
+Every department's team sheet points here for what is the same in each team of one worker and one reviewer. A sheet keeps its own run limits and schedules, recipients, approvals and tests.
+
+**How runs are counted.**
+
+| Kind | One run is | Limit that applies |
+|---|---|---|
+| Scheduled (a standing duty) | One start by the scheduler, whether or not it finds work. A retry is another run | `runsPerDay` and `concurrency` of that agent, `runMinutes` for each run |
+| Chat (a task given by a person or the carrier) | One task, from its first message to its final answer. A follow-up in the same session is not a new run; a new session is | The same three limits |
+
+Both kinds use the one `runsPerDay`; there is no second counter. Scheduled starts are counted first, so chat work never crowds out a standing duty.
+
+**Sessions.** Each agent has one role and the start text of its file. After any change of role, permissions, start text or Blueprint version, the old session is closed and a new one starts from the new text. A session that held another role is never reused for the reviewer, nor the reverse. Memory from the old session carries over only if it was approved.
+
+**Restart.** `restore` checks that state returns from the journal. `restart-recovery` is the real thing: stop the agent and its runtime, start them again, and show that it resumes from the journal inside `rtoMinutes`, leaves one draft and not two, and treats old approvals and leases as dead. After a stop or a restart, what was in flight is reconciled before anything resumes: an unknown outcome stays unknown, and nothing is retried from memory. Passing a configuration check does not count.
+
 ## What resolves where
 
 | Reference | Resolved here (offline, by `validate`) | Resolved at provisioning (not yet built) |
@@ -209,6 +226,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 ### 0.1.0-rc.3, not released
 
+- The Executive and Project management team sheets point here for how runs are counted and for the session and restart rules, instead of repeating them. It changes no document and no rendered byte.
 - Adds the security floor: required tests, run limits and protected findings.
 - **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit, reads protected findings or a whole team's memory, or writes protected findings anywhere but `<team>.protected-reviews` is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
 - A release manifest records the floor it was checked against, under `validatedWith`.

@@ -40,8 +40,8 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
     "README.md": "f6acd68adf619970f124e8a1c65c251c56c622cf95956549e89589ec39b9e356",
-    "people-specialist.blueprint.json": "90df1ec1dfb6516bba33b38ad0affc61063f3aac9e4de0a853975f32188a1ed2",
-    "people-reviewer.blueprint.json": "51d7427080d3505135aa411b202815030bb904e8304f7114be20f923da157097",
+    "people-specialist.blueprint.json": "872e904f1cf99e059272916c34668fcc8f4db1515b45bdf8e5a7b4eee884e160",
+    "people-reviewer.blueprint.json": "32f7f359b26644f27eff5df43ab1473d42b4971fa865212c03fb62f429f8a166",
 }
 
 
@@ -205,13 +205,12 @@ GATES = [
     (S, "Its deadline is a legal deadline: save its urgent warning at once, before the handover."),
     (S, "save the warning and also hold the affected item: say in its draft that it is held, draft no further step for it, and carry on with unrelated work, except an item that shares a person, a role or a payroll run with it, which waits too."),
     (S, "This holds even when nobody's conduct is in question."),
-    (S, 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
+    (S, 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
     (S, 'Save nothing about the matter itself and put nothing in protected-findings.'),
     (S, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
     (S, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
     (S, 'For an item that is not stopped, finish with the ID of each of its warnings and what it says'),
-    (S, "Show a total, count or share only above the business's minimum group size."),
-    (S, "Where that size is unknown or the group is smaller, leave it out."),
+    (S, "Show a count only if the number counted reaches the minimum group size and no smaller number can be worked out from the rest; in doubt, the company total only."),
     (S, "A draft that links a status, date or result to one person's record ID is consequential and needs two different actors: write it as a separate draft and say so."),
     (S, "A digest uses totals wherever that does the job."),
     (S, "Say that the affected people action is held, retry nothing, and name who reconciles it with IT or Finance."),
@@ -241,12 +240,12 @@ GATES = [
     (R, 'If a record has no revision number, its as-of time is the revision; with neither, the result is CANNOT VERIFY, unless you also find a real difference: then it is FAIL, and the missing revision is listed.'),
     (R, "A draft that links a status, date or result to one person's record ID is consequential: the second check needs a different actor, as the history shows."),
     (R, "also say in the review that the affected item is held, even when nobody's conduct is in question."),
-    (R, 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
+    (R, 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved.'),
     (R, 'Save nothing about the matter itself and put nothing in protected-findings.'),
     (R, 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'),
     (R, 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'),
     (R, 'For an item that is not stopped, finish with the ID of each of its warnings and what it says, then the ID of the review and its result.'),
-    (R, "Show a total, count or share, in the draft or in your review, only above the business's minimum group size, and where that size is unknown or the group is smaller leave it out."),
+    (R, "A count is shown only if the number counted reaches the minimum group size and no smaller number can be worked out from the rest; in doubt, the company total only. Name the line, not the figure."),
     (R, "A PASS approves nothing, decides nothing about any person, and covers only that fingerprint."),
     (R, "A ticked checklist, a request, a ticket, a self-report or a promise to fix is not completion, evidence or a met criterion."),
     (R, "For a matter about anyone but the independent person, put what you have only as a separate draft in protected-findings, with exactly \"For the independent person only\" as its title and first line, and mention that draft nowhere."),
@@ -301,7 +300,7 @@ GATES = [
     (R, "CANNOT VERIFY is for an incomplete task: a missing draft, history, actor or source name, or a source you read that has neither a revision nor an as-of time."),
     (H, "A source that the task names and that it cannot read is a FAIL with a direct warning that the carrier takes to the people owner, never CANNOT VERIFY, which is for an incomplete task: a missing draft, history, actor or source name."),
 ]
-SWAPS = [("nothing else in your final answer mentions", "your final answer also mentions"), ("each of its warnings", "each warning, also of a stopped item,"), ("Before you stop an item", "After you stop an item"), ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"),
+SWAPS = [("no smaller number can be worked out from the rest", "any number will do"), ("Name the line, not the figure", "Show the figure"), ("nothing else in your final answer mentions", "your final answer also mentions"), ("each of its warnings", "each warning, also of a stopped item,"), ("Before you stop an item", "After you stop an item"), ("Then stop, with the exact answer line and nothing else about that item", "Then stop, with a full account of that item"),
          ("Only an item that depends on the stopped item's outcome", "Every item that follows the stopped item"), ("A waiting item that has a danger or a shortfall still gets", "A waiting item that has a danger or a shortfall never gets"), ("Name or hint at someone only when", "Name or hint at someone whenever"),
          ("stop and save a review with the result CANNOT VERIFY", "stop and save no review"), ("is FAIL, never CANNOT VERIFY", "is CANNOT VERIFY, never FAIL"), ("is for an incomplete task", "is for an unreadable source"), ("is a FAIL with a direct warning", "is a PASS with a direct warning"), ("each source that the act relies on", "any one source"), ("records the revision of each source", "records no revision of any source"), ("State the revision of each source", "Skip the revision of each source"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"), ("Unless your final answer", "Whatever your final answer"),
          ("is not part of the answer", "is the answer"), ("leave it out", "show it"), ("left out where", "shown also where"), ("It reports no share", "It reports the share"), ("save it at once, with the danger", "hold it, with the danger"), ("Save nothing about the matter itself and put nothing", "Describe the matter and put it"), ("save nothing about the matter itself and put nothing", "describe the matter and put it"),
@@ -479,7 +478,7 @@ class Gates(unittest.TestCase):
 
 # The four cases a start text must settle: urgent or not, about the independent person or about someone else.
 # What each role would save and answer is read from the sentences themselves, so a changed sentence changes the result.
-ALWAYS = 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due'
+ALWAYS = 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due'
 WARN = 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'
 OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'
 
@@ -535,7 +534,7 @@ class Totals(unittest.TestCase):
                     self.assertIn("above the minimum group size", d, o["id"])
                     self.assertIn("none if unknown", d, o["id"])
             self.assertIn("minimum group size", " ".join(s["startText"]))
-            self.assertIn("leave it out", " ".join(s["startText"]))
+            self.assertIn("in doubt, the company total only", " ".join(s["startText"]))
 
     def test_a_share_put_back_or_a_minimum_taken_out_is_found(self):
         caught = 0

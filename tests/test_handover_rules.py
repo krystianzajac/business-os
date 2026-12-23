@@ -102,7 +102,7 @@ class HandoverRules(unittest.TestCase):
                               "with the facts and the first step only, silent about the stop and the independent person.",
                               "Name or hint at someone only when the first step can't be taken without it.",
                               "If you cannot save it at all, only stop.",
-                              'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due',
+                              'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due',
                               "If an urgent warning is due, save it at once, with the danger or the deadline and the first step only;",
                               'For a matter about anyone but the independent person, ' + OTHER_FRAG):
                     self.assertIn(words, told(text, role))
@@ -117,7 +117,7 @@ class HandoverRules(unittest.TestCase):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
                 sentences = re.split(r"(?<=[.])\s+(?=[A-Z])", " ".join(told(text, role).split()))
-                answer = [s for s in sentences if s.startswith("Whenever a matter is about the independent person")]
+                answer = [s for s in sentences if s.startswith("Whenever a matter is itself about the person the business names as its independent person")]
                 warn = [s for s in sentences if s.startswith("If an urgent warning is due, save it at once")]
                 self.assertEqual((len(answer), len(warn)), (1, 1), role)
                 self.assertIn('only "Stopped."', answer[0])
@@ -127,7 +127,7 @@ class HandoverRules(unittest.TestCase):
                 self.assertIn("save it at once", warn[0])
                 for changed in (told(text, role).replace("whether or not a warning is due", "when a warning is due"), told(text, role).replace('"Stopped.", always, with no item ID', '"Stopped.", with the item ID')):
                     self.assertNotEqual(changed, told(text, role))
-                    self.assertNotIn('Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due', changed)
+                    self.assertNotIn('Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due', changed)
 
     def test_no_route_for_such_a_case_is_left(self):
         for text, steps, _ in self.each():

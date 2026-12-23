@@ -39,7 +39,7 @@ The support prepares every route. Every route stays off until the accountable ow
 | R3 | Change request with target, limits and way back | Qualified owner runs it | Result read from the device, not the reply | cases, device-status, entitlements |
 | R4 | Warning, affected customers and draft notice | Incident owner leads; approved person sends | Scope, and no private data in the notice | cases, device-status, incidents |
 | R5 | Onboarding plan and health score | Relationship owner contacts the customer | Score recalculated; no invented signal | cases, entitlements, documents |
-| R6 | Complaint timeline and recovery options | Decides and replies; the independent person if CX is the subject | Original date and words kept | cases, documents, lessons |
+| R6 | Complaint timeline and recovery options, for a complaint about the service or a policy | Decides and replies. A complaint about what a member of staff did is a stopped matter for the independent person; its acknowledgement deadline is still warned about | Original date and words kept | cases, documents, lessons |
 | R7 | Remedy proposal with entitlement and total cost | Finance and Operations decide, and Legal where terms or rights are involved; a Quality hold stops it | One remedy, right terms, no double claim | cases, entitlements, documents |
 | R8 | Case themes, help article draft, repeat defects | Knowledge owner publishes; Product decides | Counts, and the version the article covers | cases, help-articles, incidents, lessons |
 | R9 | Closing check and survey request | Confirms the outcome and closes | Outcome proved, not only a sent reply | cases, incidents |

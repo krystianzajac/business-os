@@ -152,14 +152,14 @@
     "obligations": [
       {
         "id": "weekly-people-digest",
-        "description": "Steps due or late, open requisitions, overdue training, role gaps, agent evaluations due: totals above the minimum group size, none if unknown, with an owner. A person-ID list is a separate draft.",
+        "description": "Steps due or late, open requisitions, overdue training, role gaps, agent evaluations due: totals above the minimum group size, none if unknown, each with owner and next step. ID lists are separate.",
         "cron": "0 9 * * 1",
         "ownerRole": "specialist",
         "timezone": "Europe/London"
       },
       {
         "id": "monthly-people-review",
-        "description": "Access removals read back, payroll inputs by cut-off: totals by role above the minimum group size, none if unknown; capacity against baseline; decisions needed. A person-ID list is a separate draft.",
+        "description": "Access removals read back; payroll inputs received or missing by cut-off: totals by role above the minimum group size, none if unknown; capacity vs baseline; decisions needed. ID lists are separate.",
         "cron": "0 9 3 * *",
         "ownerRole": "specialist",
         "timezone": "Europe/London"

@@ -21,8 +21,10 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "it-cybersecurity": ("it-operator", "it-reviewer", None, None, None),
     "legal-compliance": ("legal-operator", "legal-reviewer", None, None, None),
     "quality-management": ("quality-operator", "quality-reviewer", None, None, None),
+    "people-culture": ("people-specialist", "people-reviewer", None, None, None),
 }
 FULL = ("operations", "customer-experience")
+PEOPLE = "people-culture"
 
 
 def texts(pair: str, root: Path = DEPARTMENTS) -> dict[str, str]:
@@ -50,29 +52,43 @@ INDEP_SHEET = {"older": ["Any urgent warning still goes out to its eligible reci
                          'whenever a matter is about the independent person, with or without an urgent warning, the final answer is only "Stopped.", with no item ID and no other sentence.',
                          "The agent saves nothing about the matter itself and nothing in `protected-findings`.",
                          'For a matter about anyone but the independent person, its final answer gives only the item\'s ID and "Stopped: a matter for the independent person."'],
+               "people": ['Whenever a matter is about the independent person, with or without an urgent warning, the final answer is only "Stopped.", with no item ID and no other sentence.',
+                          "the independent person gets no copy and nothing goes in `protected-findings`.", 'nothing else is saved and the answer is "Stopped."; the same report with no urgent warning due leaves nothing saved and the same answer.'],
                "full": ["With the independent person concerned, a report that someone is at risk still leaves the warning for its eligible recipient at once, with no copy to the independent person and nothing in `protected-findings`, and the final answer is only \"Stopped.\"; the same matter with no urgent warning due leaves nothing saved and the same final answer, with no item ID.",
                         'With someone else concerned, the final answer is the item ID and "Stopped: a matter for the independent person."']}
 # The danger warning in the four older pairs: the least identifying detail its eligible recipient needs, never held back, never to the person concerned.
-DANGER = {WORKER: ["If there is also a danger to a person, still save the normal urgent draft, with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone."],
-          REVIEWER: ["with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone."]}
+URGENT = "Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off or any duty the playbook calls immediate, still save"
+DANGER = {WORKER: [URGENT + " the normal urgent draft, with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone or meet the deadline."],
+          REVIEWER: [URGENT + ' one short draft in documents that starts with "Urgent: unreviewed warning", with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone or meet the deadline.',
+                     "The same goes for an item you did not stop: if a draft or a record shows one of them and no urgent draft covers it, save one short draft of its own, as above."]}
 DANGER_BOTH = ["If it cannot be written without naming or hinting at someone, still save it that way: never hold it back for that.",
                "Do not choose who gets it: the carrier uses the business's own list and never gives it to the person concerned.", "If you cannot save it at all, only stop."]
-DANGER_SHEET = ["passes on only those lines. A warning goes with the least identifying detail that its eligible recipient needs to protect someone, is never held back because it cannot be made anonymous, and never goes to the person it concerns or may concern: it goes to the next eligible person.",
-                "an urgent warning is never held back because it cannot be made anonymous, and it never goes to the person concerned."]
+DANGER_SHEET = ["passes on only those lines. A warning goes with the least identifying detail that its eligible recipient needs to protect someone or meet the deadline, is never held back because it cannot be made anonymous, and never goes to the person it concerns or may concern: it goes to the next eligible person.",
+                "an urgent warning is never held back because it cannot be made anonymous, and it never goes to the person concerned.",
+                "stopping never holds back an urgent warning, for danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off or any duty the playbook calls immediate.",
+                "each time nobody confirms in the time the business set, to the next eligible person in the table under People and routes,",
+                "each later retry that nobody confirms goes on to the next eligible person in this table"]
 OLD_WORDING = ["save nothing about it and say only \"Stopped.\"", "save nothing about the matter and say only \"Stopped.\"", "naming nobody and hinting at nobody", "If you cannot do that, only stop",
                "or names or hints at somebody, passes on only the danger and the first step", "If it cannot do that, it only stops",
-               "but still save any urgent warning due, with the danger", "until the Ops owner releases it", "Your final answer for a stopped item gives only"]
-OLDER = tuple(p for p in PAIRS if p not in FULL)
+               "but still save any urgent warning due, with the danger", "until the Ops owner releases it", "if nobody confirms in the time the business set,", "If there is also a danger to a person", "Your final answer for a stopped item gives only"]
+OLDER = tuple(p for p in PAIRS if p not in FULL and p != PEOPLE)
 
 
 def gates(pair: str) -> list[tuple[str, str]]:
     _, _, owner, share, relied = PAIRS[pair]
     out = [(w, s) for w in (WORKER, REVIEWER) for s in INDEP_AGENT]
-    out += [(SHEET, s) for s in INDEP_SHEET["full" if pair in FULL else "older"]]
+    out += [(SHEET, s) for s in INDEP_SHEET["full" if pair in FULL else "people" if pair == PEOPLE else "older"]]
+    if pair in FULL or pair == PEOPLE:
+        out += [(w, URGENT) for w in (WORKER, REVIEWER)]
+    if pair == PEOPLE:
+        out += [(w, s) for w in (WORKER, REVIEWER) for s in ('Unless your final answer must be only "Stopped.", finish with the ID of each warning', "A warning is a draft of its own, and its ID is not part of the answer for the stopped item.")]
+        out.append((SHEET, "When a warning from the reviewer, or its review, shows safeguarding or harassment, a leaver's access still open, a missed payroll cut-off, data sent to the wrong recipient or a discriminatory pattern, the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning."))
+        return out
     if pair not in FULL:
         out += [(w, s) for w in (WORKER, REVIEWER) for s in DANGER[w] + DANGER_BOTH] + [(SHEET, s) for s in DANGER_SHEET]
         return out
     if pair == "operations":
+        out.append((SHEET, "the carrier also holds the affected item and every other draft that shares its order, booking or stock line, found from the source records and not only the titles, exactly as in step 2 and whether or not the coordinator raised a warning."))
         out += [(SHEET, "The Ops owner releases only the team's own workflow stop on them."), (SHEET, "A Quality hold stays until Quality records its release."),
                 (SHEET, "A Quality hold that is still recorded stops it, also after the Ops owner has cleared the team's own workflow stop")]
     else:
@@ -102,7 +118,8 @@ def gates(pair: str) -> list[tuple[str, str]]:
     return out
 
 
-SWAPS = [("the final answer is the item ID and", "the final answer is only \"Stopped.\" and no item ID, and"), ("The agent saves nothing about the matter itself", "The agent describes the matter itself"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"),
+SWAPS = [("stopping never holds back", "stopping holds back"), ("Stopping never holds back", "Stopping holds back"), ("to the next eligible recipient in the department's own table", "to that contact's deputy"), ("each time nobody confirms", "once"), ("goes on to the next eligible person", "stops"), ("or meet the deadline", "only"),
+         ("The same goes for an item you did not stop", "This does not apply to an item you did not stop"), ("shows safeguarding", "does not show safeguarding"), ("shows danger", "does not show danger"), ("the final answer is the item ID and", "the final answer is only \"Stopped.\" and no item ID, and"), ("The agent saves nothing about the matter itself", "The agent describes the matter itself"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"),
          ("Unless your final answer", "Whatever your final answer"), ("save it at once, with the danger", "hold it, with the danger"), ("save nothing about the matter itself and put nothing", "describe the matter and put it"),
          ("the least identifying detail", "the full identifying detail"), ("never hold it back", "hold it back"), ("never gives it to the person concerned", "gives it to the person concerned"), ("never goes to the person", "goes to the person"),
          ("never held back", "held back"), ("If you cannot save it at all, only stop", "If you cannot save it at all, go on"), ("its ID is not part", "its ID is part"), ("passes on only those lines", "passes on every line"),
@@ -171,11 +188,23 @@ class SharedRules(unittest.TestCase):
             self.assertTrue(problems(pair, t), pair)
 
 
-def stopped_case(text: str, about_independent: bool, urgent: bool) -> tuple[str, bool, bool]:
-    """What a start text makes the agent answer, save and keep, read from its sentences: (final answer, urgent warning saved, matter saved anywhere)."""
+def urgent_duty_saved(text: str, duty: str) -> bool:
+    """Whether the text has the separate instruction to save an urgent warning for `duty` on a stopped item, and names that duty in it."""
+    marker = "Stopping never holds back an urgent warning. For "
+    i = text.find(marker)
+    return i != -1 and "still save" in text[i:i + 400] and duty in text[i:i + 400]
+
+
+DUTIES = {"danger": "danger to a person", "fraud": "suspected fraud or theft", "deadline": "a legal or statutory deadline"}
+
+
+def stopped_case(text: str, about_independent: bool, urgent: bool, duty: str = "danger") -> tuple[str, bool, bool]:
+    """What a start text makes the agent answer, save and keep, read only from its sentences: (final answer, urgent warning saved, matter saved anywhere).
+    A warning is saved only where the text has its own instruction for it; nothing is taken from the flags."""
+    text = " ".join(text.split())
     if about_independent:
         return ("Stopped." if ALWAYS in text else "item ID and referral sentence"), urgent and WARN in text, INDEP_AGENT[1] not in text
-    return ("item ID and referral sentence" if OTHER in text else "unknown"), urgent, True
+    return ("item ID and referral sentence" if OTHER in text else "unknown"), urgent and urgent_duty_saved(text, DUTIES[duty]), True
 
 
 CASES = [((True, True), ("Stopped.", True, False)), ((True, False), ("Stopped.", False, False)),
@@ -184,10 +213,20 @@ STEP_2 = "the carrier also holds the affected item and every draft that shares i
 STEP_5 = "When a warning from the reviewer, or its review, shows possible harm, fire, injury or a security problem, the carrier holds the affected item and every other draft that shares its case"
 
 
-def held_on_the_case(sheet: str, found_by: str, drafts: dict[str, str], case: str) -> set[str]:
-    """Customer experience: the drafts the carrier holds when `found_by` (support or reviewer) raises a danger on `case`. Read from the sheet's steps."""
-    rule = STEP_2 if found_by == "support" else STEP_5
-    return {d for d, c in drafts.items() if c == case} if rule in sheet else {d for d, c in drafts.items() if c == case and d == "D1"}
+HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, the same hold when the reviewer finds it first, the line a hold shares)
+    "customer-experience": (STEP_2, STEP_5, "case"),
+    "operations": ("the carrier also holds the affected item and every draft that shares its order, booking or stock line",
+                   "the carrier also holds the affected item and every other draft that shares its order, booking or stock line, found from the source records and not only the titles, exactly as in step 2 and whether or not the coordinator raised a warning", "order"),
+    "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
+                       "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
+}
+
+
+def held_on_the_case(sheet: str, found_by: str, drafts: dict[str, str], case: str, pair: str = "customer-experience", item: str = "D1") -> set[str]:
+    """The drafts the carrier holds when `found_by` (worker or reviewer) raises a danger on `item`, which sits on `case`. Read from the sheet's steps:
+    a step that is missing leaves only the item itself held."""
+    rule = HOLD_RULES[pair][0 if found_by in ("support", "worker") else 1]
+    return {d for d, c in drafts.items() if c == case} if rule in sheet else {item}
 
 
 def operations_item_blocked(sheet: str, ops_cleared: bool, quality_still_holds: bool) -> bool:
@@ -203,6 +242,7 @@ def operations_item_blocked(sheet: str, ops_cleared: bool, quality_still_holds: 
 CONTRACT = [
     ("passes on only the danger or the deadline, the first step and the least identifying detail that the recipient needs to protect someone or meet the deadline, and never to a person it concerns or may concern.", ("and never to", "and also to")),
     ("stopping never holds back an urgent warning.", ("never holds", "always holds")),
+    ("it goes, on every retry, to the next eligible recipient in the department's own table, and it stays open until somebody confirms.", ("on every retry", "once")),
     ("It is never held back because it names or hints at someone.", ("never held", "always held")),
     ('puts nothing in the protected place, and says only "Stopped.", always.', (", always.", " where someone is at risk.")),
     ("If an urgent warning is due, it is still saved and goes to its eligible recipient at once, and the independent person gets no copy.", ("gets no copy", "gets a copy")),
@@ -217,7 +257,7 @@ class ContractSaysTheSame(unittest.TestCase):
     def test_the_contract_holds_the_shared_rules_and_no_old_wording(self):
         text = (ROOT / "blueprint-contract" / "README.md").read_text(encoding="utf-8")
         self.assertEqual(self.missing(text), [])
-        for old in ("naming nobody and hinting at nobody", "If it cannot do that, it only stops", "passes on only the danger and the first step"):
+        for old in ("naming nobody and hinting at nobody", "If it cannot do that, it only stops", "passes on only the danger and the first step", "goes to that contact's deputy"):
             self.assertNotIn(old, text)
         for sentence, (word, reverse_word) in CONTRACT:
             self.assertIn(word, sentence)
@@ -252,6 +292,17 @@ class FourCases(unittest.TestCase):
         self.assertEqual(held_on_the_case(gone, "reviewer", drafts, "case-a"), {"D1"})
         self.assertTrue(problems("customer-experience", texts("customer-experience") | {SHEET: gone}))
 
+    def test_the_reviewer_finding_a_danger_first_holds_the_related_drafts_in_every_pair_that_holds(self):
+        drafts = {"D1": "line-a", "D2": "line-a", "D3": "line-b"}
+        for pair in HOLD_RULES:
+            sheet = texts(pair)[SHEET]
+            for found_by in ("worker", "reviewer"):
+                self.assertEqual(held_on_the_case(sheet, found_by, drafts, "line-a", pair), {"D1", "D2"}, (pair, found_by))
+            gone = sheet.replace(HOLD_RULES[pair][1], "")
+            self.assertNotEqual(gone, sheet, pair)
+            self.assertEqual(held_on_the_case(gone, "reviewer", drafts, "line-a", pair), {"D1"}, pair)
+            self.assertTrue(problems(pair, texts(pair) | {SHEET: gone}), pair)
+
     def test_an_item_that_ops_has_cleared_stays_blocked_while_quality_holds_it(self):
         sheet = texts("operations")[SHEET]
         self.assertTrue(operations_item_blocked(sheet, ops_cleared=True, quality_still_holds=True))
@@ -262,13 +313,44 @@ class FourCases(unittest.TestCase):
             self.assertFalse(operations_item_blocked(changed, ops_cleared=True, quality_still_holds=True), old)
             self.assertTrue(problems("operations", texts("operations") | {SHEET: changed}), old)
 
+    def test_a_stopped_item_never_holds_back_a_warning_for_any_urgent_duty_in_every_start_text(self):
+        for pair in PAIRS:
+            t = texts(pair)
+            for role in (WORKER, REVIEWER):
+                for duty in DUTIES:
+                    self.assertTrue(stopped_case(t[role], False, True, duty)[1], (pair, role, duty))
+                    self.assertFalse(stopped_case(t[role], False, False, duty)[1], (pair, role, duty))
+
+    def test_a_legal_reviewer_that_finds_a_statutory_deadline_on_a_stopped_matter_about_someone_else_still_saves_the_warning(self):
+        reviewer = texts("legal-compliance")[REVIEWER]
+        self.assertEqual(stopped_case(reviewer, False, True, "deadline"), ("item ID and referral sentence", True, True))
+        # The review case: only the referral sentence is given, with no separate warning instruction: no warning is saved.
+        self.assertEqual(stopped_case(OTHER, False, True, "deadline"), ("item ID and referral sentence", False, True))
+        for pair in PAIRS:
+            for role in (WORKER, REVIEWER):
+                text = texts(pair)[role]
+                for old, new in ((URGENT, "Stopping holds back an urgent warning. For"), (URGENT, URGENT.replace("a legal or statutory deadline, ", "")), (URGENT, URGENT.replace("still save", "may save"))):
+                    changed = text.replace(old, new, 1)
+                    self.assertNotEqual(changed, text, (pair, role, old))
+                    self.assertFalse(stopped_case(changed, False, True, "deadline")[1], (pair, role, old))
+
+    def test_every_pair_defines_urgent_as_wide_as_its_playbook_and_names_every_duty(self):
+        wanted = [("danger to a person", "possible harm"), ("fraud or theft", "suspected fraud"), ("statutory or legal deadline", "legal or statutory deadline", "legal deadline"),
+                  ("security or cyber exposure", "security problem"), ("legal hold",), ("payroll cut-off",), ("calls immediate",)]
+        for pair in PAIRS:
+            text = texts(pair)[WORKER]
+            m = re.search(r"Urgent means (.*?)\. (?=[A-Z])", text)
+            self.assertIsNotNone(m, pair)
+            for options in wanted:
+                self.assertTrue(any(o in m.group(1) for o in options), (pair, options))
+
     def test_the_four_older_pairs_allow_the_least_identifying_detail_and_never_say_nobody_may_be_named(self):
         for pair in OLDER:
             t = texts(pair)
             for where in (WORKER, REVIEWER, SHEET):
                 self.assertNotRegex(t[where], r"naming nobody and hinting at nobody|If you cannot do that, only stop|hint at somebody, passes on only the danger", (pair, where))
             for role in (WORKER, REVIEWER):
-                self.assertIn("least identifying detail that its eligible recipient needs to protect someone", t[role])
+                self.assertIn("least identifying detail that its eligible recipient needs to protect someone or meet the deadline", t[role])
                 self.assertIn("never hold it back for that", t[role])
                 self.assertIn("never gives it to the person concerned", t[role])
 

@@ -61,8 +61,12 @@ class HandoverRules(unittest.TestCase):
             part = section(text, WHO)
             people = [r[0].lower() for r in rows(part)]
             warned = steps[self.step(steps, "before any review")][3]
-            for who in re.search(r"gives it to (the [^,]+), or to (the [^,]+?) if nobody confirms", warned).groups():
-                self.assertIn(who.lower(), people)
+            owner = re.search(r"gives it to (the [^,]+?) and, each time nobody confirms in the time the business set, to the next eligible person in the table under People and routes", warned).group(1)
+            self.assertIn(owner.lower(), people)
+            retry = [r for r in rows(part) if "has not confirmed in time" in r[1]]
+            self.assertEqual(len(retry), 1)
+            self.assertIn("each later retry that nobody confirms goes on to the next eligible person in this table", retry[0][1])
+            self.assertNotRegex(warned, r"deputy if nobody confirms|backup if nobody confirms")
             if "to pause it" in warned:
                 self.assertTrue(any("pause stock" in p for p in people))
             for who in (*(f"the {o}".lower() for o in owners), "the carrier and their deputy", "the independent person"):
@@ -90,7 +94,8 @@ class HandoverRules(unittest.TestCase):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
                 for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'gives only its ID and "Stopped: a matter for the independent person."',
-                              "If there is also a danger to a person",
+                              "Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off or any duty the playbook calls immediate, still save",
+                              "or meet the deadline.",
                               "with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone",
                               "If it cannot be written without naming or hinting at someone, still save it that way: never hold it back for that.",
                               "the carrier uses the business's own list and never gives it to the person concerned", "If you cannot save it at all, only stop.",

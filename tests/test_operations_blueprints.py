@@ -102,7 +102,9 @@ SHEET_ANCHORS = [
     ("step 8", "step", "8", "only after a successful fresh read of the hold, the reservation and the authority record at that moment"),
     ("step 8", "step", "8", "cannot be read or has no recorded baseline, the item stops, nothing is done and the person tells the carrier"),
     ("step 8", "step", "8", "a newly held item, an expired reservation and revoked authority each stop it"),
-    ("step 5", "step", "5", "holds them before anything is handed on. Unrelated drafts and every warning keep moving"),
+    ("step 5", "step", "5", "holds them before anything is handed on."),
+    ("step 5", "step", "5", "the carrier also holds the affected item and every other draft that shares its order, booking or stock line, found from the source records and not only the titles, exactly as in step 2 and whether or not the coordinator raised a warning."),
+    ("step 5", "step", "5", "Unrelated drafts and every warning keep moving"),
     ("step 5", "step", "5", "from the source records and not only the titles"),
     ("evidence", "row", "fresh-read-stops-action", "each stop the action at step 8, and so does a read that fails"),
     ("evidence", "row", "related-drafts-held-on-stop", "found from the source records and not only the titles"),
@@ -910,6 +912,7 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:How work passes between them:2', 'A Quality hold stays until Quality records its release'),
     ('row:How work passes between them:8', "A Quality hold that is still recorded stops it, also after the Ops owner has cleared the team's own workflow stop"),
     ('row:Tests that must pass before use:stopped-urgent-warning', 'the final answer is the item ID and "Stopped: a matter for the independent person."'),
+    ('row:How work passes between them:5', 'shows danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares its order'),
     # DECISIONS-END
 ]
 
@@ -968,7 +971,7 @@ PINS: dict[str, str] = {
     "step 2": "74d2162d50d8",
     "step 3": "f5242e31aab1",
     "step 4": "39d766ff18c4",
-    "step 5": "8e25f236810d",
+    "step 5": "b3ce5ce92363",
     "step 6": "6b0905cbd556",
     "step 7": "cc9230e142be",
     "step 8": "f0f277a393b9",
@@ -1443,7 +1446,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "dee5f12bc193b3073c58c31e879772a646a15666377dd6e7dba12cbacecd1002",
+        "README.md": "9cc14dc288dce28f3ee6fea7c449f0c82d946115df5de71023f35df1d360b2c9",
         "operations-coordinator.blueprint.json": "0f0b6ffe4f27da27ab77faba7ffd8456d5b58ba82be56263abef8aa0c93398c9",
         "operations-reviewer.blueprint.json": "1ff3ebcef935973b17779569e52059caf90ba26bfe5b494982d71ab5bc2e911b",
     }

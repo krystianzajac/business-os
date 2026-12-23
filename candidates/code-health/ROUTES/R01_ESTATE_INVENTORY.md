@@ -14,7 +14,7 @@ The repository host's own list for the scope the owner named (FIRST_HOUR questio
 
 1. Read the host's list of repositories and compare it with last week's inventory; record each new, changed or missing repository.
 2. For each repository record the owner, languages, main dependencies, whether it is a shared base repository and which projects use it (the owner's answer to FIRST_HOUR question 11, or a search of the manifests for references to it; Unknown until verified), using the [estate inventory](../FORMS/ESTATE_INVENTORY.md).
-3. Mark any repository with no owner, no protected default branch or no tests as a finding, not as a gap in the list. A protected branch alone is not a pass: record the list of required checks and whether the secret scan is among them, and compare them with what the repository's own documents say. A documented check that is not required is a finding, rated by the severity table in [MASTER_PLAYBOOK.md](../MASTER_PLAYBOOK.md).
+3. Mark any repository with no owner, no protected default branch or no tests as a finding, not as a gap in the list. A protected branch alone is not a pass: record each required check with its source app, and whether the secret scan is among them, and compare them with what the repository's own documents say. Read the workflow as well as the host setting, or the inventory reports a false gap: a check that is not itself required can still block (rule under the severity table in [MASTER_PLAYBOOK.md](../MASTER_PLAYBOOK.md)). A documented check that blocks nowhere is a finding rated by that table, and so is a required check tied to no source app.
 4. Write the weekly diff and send a repository with no owner to the human owner (target: none).
 
 ## Accepted when

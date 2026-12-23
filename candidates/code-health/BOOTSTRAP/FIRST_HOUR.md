@@ -22,7 +22,7 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 
 - [ ] List the repositories the steward can read and compare with the host's own list; note any with no owner
 - [ ] Record which scanners run already, where their output lives and what the steward may read
-- [ ] Run one inventory and one scan read-only, write the results as Unknown where a source could not be read
+- [ ] Run one inventory and one scan read-only, write the results as Unknown where a source could not be read; run the owner's own tests one at a time, after noting free disk space
 - [ ] Record what the steward's identity can do, read only: its installation permissions on the host and each repository's branch protection. The denied attempt (a merge or settings change that is refused) is a later test, run once with the owner watching; until then write "denied attempt: NOT RUN"
 - [ ] Draft the first findings register and name the first safe piece of work: the dry-run dependency update in one low-risk repository
 

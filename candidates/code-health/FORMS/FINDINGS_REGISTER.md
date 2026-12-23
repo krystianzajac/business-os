@@ -8,9 +8,9 @@ Every finding, its triage and its state until a read-back closes it. An accepted
 
 ## Template
 
-| ID | Repository | Type and severity | Evidence (safe pointer to redacted output; never a secret's value) | Triage: fix, route or accept | Owner | State | Due or expiry | Read-back that closes it (and deployed-version check where affected) |
+| ID | Repository | Type and severity | Evidence (safe pointer to redacted output; never a secret's value) | Triage: fix, route, owner action or accept | Owner | State | Due or expiry | Read-back that closes it (and deployed-version check where affected) |
 |---|---|---|---|---|---|---|---|---|
-| [ID] | [repo] | [type, severity and the one-line reason; confirmed or suspected] | [pointer] | [fix, route, accept] | [person; proposed or confirmed, and by whom] | [open, fixing, routed, fixed on default branch awaiting deployed-version check, accepted until, closed] | [date] | [rescan or named test] |
+| [ID] | [repo] | [type, severity and the one-line reason; confirmed or suspected] | [pointer] | [fix, route, owner action, accept] | [person; proposed or confirmed, and by whom] | [open, fixing, routed, fixed on default branch awaiting deployed-version check, accepted until, closed] | [date] | [rescan or named test] |
 
 Accepted findings only:
 

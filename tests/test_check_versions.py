@@ -58,6 +58,10 @@ class Versions(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(check_versions.main(["--root", str(ROOT)]), 0, out.getvalue())
 
+    def test_a_registry_entry_naming_another_repository_is_refused(self):
+        self.edit("packages.json", "code-health", repo="playbooks")
+        self.refused("packages.json code-health: repo 'playbooks' is not 'business-os'")
+
     def test_a_short_or_free_form_version_is_refused(self):
         good = (self.tmp / "packages.json").read_text(encoding="utf-8")
         for v in ("1.0", "1", "1.0-candidate", "v1.0.0", "1.0.0-beta", "1.0.0-rc", ".".join("1000"), ""):

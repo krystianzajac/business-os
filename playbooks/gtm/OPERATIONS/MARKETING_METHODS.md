@@ -131,15 +131,15 @@
 *Extends CAMPAIGN_BRIEF section 5 and the page briefs of SEO_AND_AI_SEARCH_BRIEF. A lead magnet is a free guide, checklist or price sheet that people get in return for their contact details.*
 
 1. Choose one problem of one customer group from the ideal customer profile, and one asset that helps with it. Write what the person gets and the fewest details you need to send it, usually a name and an email address.
-2. Write the sign-up promise in the exact words shown beside the form: what they receive, and what else they will get, such as one email a month. Offer marketing as a separate choice, unticked, under [DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md). Record the wording and its version.
+2. Write the sign-up promise in the exact words shown beside the form: what they receive, and what else they will get, such as one email a month. Offer marketing as a separate choice, unticked, under [DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md). Record the wording and its version, and each person's own marketing choice against that version.
 3. Every claim, figure and example in the asset has a claim ID under [CLAIMS_AND_BRAND.md](../SECURITY/CLAIMS_AND_BRAND.md). No invented numbers, and no result presented as typical unless the register says it is.
-4. Compare every later email to a person who signed up with the recorded promise (the `newsletter-lifecycle` route). One outside it needs their own further agreement.
+4. Before every marketing email, check that person's current choice and suppression through the `newsletter-lifecycle` route, and compare the email with the recorded promise. One outside it needs their own further agreement.
 5. A reviewer who did not write it checks the claim IDs, the promise and the form fields. A person approves publishing the form and the page.
 6. Before launch, write the measure and a stop date: downloads, and how many led to a qualified conversation within 30 days. At the stop date the owner decides to keep, change or stop (*owner decides*).
 
-**Record:** the brief, the promise with its version, the claim IDs, the approver and the stop date.
+**Record:** the brief, the promise with its version, each person's choice, the claim IDs, the approver and the stop date.
 
-**Check:** brief one magnet for an invented group, such as "A landlord's boiler safety checklist" with two form fields. The reviewer finds a claim ID for every claim, the promise wording in the brief, and shows that a draft follow-up email stays inside the promise. Without all three, the page does not go live.
+**Check:** brief one magnet for an invented group, such as "A landlord's boiler safety checklist" with two form fields. Two invented people see the same promise and make opposite choices: both get the guide, and only the one who opted in and is not suppressed gets the newsletter. The reviewer finds a claim ID for every claim and the promise wording in the brief, and shows that the draft follow-up stays inside the promise. Without all three, the page does not go live.
 
 ## Reading public reviews of alternatives
 
@@ -147,11 +147,11 @@
 
 1. Choose two or three alternatives from the competitor analysis. Read only public review pages, without logging in, without a false account and within the site's terms; the rules on lawful sourcing in COMPETITOR_ANALYSIS apply.
 2. For each, take the latest 30 reviews in the order the site shows them, or all of them if there are fewer. Do not pick the angry ones. Write the sample size, the source, the dates and any limit, such as a site that shows only recent reviews.
-3. Code each review to a theme from the coding frame, and add a theme where none fits, saying so. Count the themes. Keep one short quotation per theme with its source and date. Keep no reviewer's name or personal detail.
+3. Code each review to a theme from the coding frame, and add a theme where none fits, saying so. Count the themes. Keep each theme as a paraphrase with its count. Keep a quotation only where it cannot identify the reviewer (a distinctive phrase can), and check it for rights and permission ([CLAIMS_AND_BRAND.md](../SECURITY/CLAIMS_AND_BRAND.md)) before any use outside. Keep no reviewer's name or personal detail.
 4. A theme in one or two reviews is noted and not used; three or more is a pattern (our starting point, not measured). Enter patterns in section 5 of the analysis with the count, the sample and your confidence.
 5. A person decides what is used. Anything said in public about a named competitor is a comparison claim and goes through the claims register.
 
-**Record:** sample size and limits, the counts, one quotation per theme, and who decided what was used.
+**Record:** sample size and limits, the counts, the paraphrased themes, any quotation that cannot identify its reviewer, and who decided what was used.
 
-**Check:** run it on two invented competitors. A second reader recodes ten of the reviews, and the counts for those ten match. Where they differ, fix the definition of the theme and recode.
+**Check:** run it on two invented competitors. A second reader recodes ten of the reviews, and the counts for those ten match. Where they differ, fix the definition of the theme and recode. A quotation that could identify its reviewer is paraphrased or left out.
 

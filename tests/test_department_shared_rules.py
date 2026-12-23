@@ -25,12 +25,12 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "finance": ("finance-operator", "finance-reviewer", "finance owner", "a payee, a bank account, a payment run or a reservation", "the payee's verified details, the balance and the mandate"),
     "it-cybersecurity": ("it-operator", "it-reviewer", "security owner", "an identity, a credential, a system or an access grant", "the effective identity, the policy epoch and the revocation list"),
     "legal-compliance": ("legal-operator", "legal-reviewer", "legal owner", "a matter, a contract or a document", "the qualified owner's confirmed date, the approved version and its hash, and the signatory's authority"),
-    "quality-management": ("quality-operator", "quality-reviewer", None, None, None),
+    "quality-management": ("quality-operator", "quality-reviewer", "Quality owner", "a batch, a revision, a location or in-flight work", "the hold, the revocations and the limits"),
     "people-culture": ("people-specialist", "people-reviewer", None, None, None),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-UPGRADED = ("finance", "it-cybersecurity", "legal-compliance")  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
+UPGRADED = ("finance", "it-cybersecurity", "legal-compliance", "quality-management")  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
 def texts(pair: str, root: Path = DEPARTMENTS) -> dict[str, str]:
@@ -92,6 +92,8 @@ UP = {
                          "release": "The security owner releases only the team's own hold.", "read": "an identity's access state, the policy epoch or the revocation list"},
     "legal-compliance": {"link": "status, date or result", "sheet_share": "a matter, a contract or a document", "worker": "operator", "trigger": "danger to a person, suspected fraud or theft, a possible duty to report, evidence at risk, a legal hold, suspected tampering with a signed copy or an unexpected signer, a hold conflict or pressure to skip review",
                          "release": "The legal owner releases only the team's own hold, and only the qualified owner releases a legal hold.", "read": "a source, a date the qualified owner confirmed or a signatory's authority"},
+    "quality-management": {"link": "status, competence or result", "sheet_share": "a batch, a revision, a location or in-flight work", "worker": "operator", "trigger": "possible harm to a person, an item that may fail a requirement and can still move, danger to a person, suspected falsified evidence, loss of the protected hold store or an unknown hold or traceability status",
+                            "release": "The Quality owner releases only the team's own hold on drafts.", "read": "a hold, its revision, a revocation or a limit"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -303,6 +305,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                          "When a warning from the reviewer, or its review, shows a suspected credential exposure, a security or cyber exposure, a failed revocation, an agent acting outside its scope, a backup reachable by the identities it protects against, unexplained access or danger to a person, the carrier also holds the affected item and every other draft that shares an identity, a credential, a system or an access grant, found from the source records and not only the titles, until the security owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "identity"),
     "legal-compliance": ("the carrier also holds the affected item and every draft that shares a matter, a contract or a document until the legal owner releases it",
                          "When a warning from the reviewer, or its review, shows danger to a person, suspected fraud or theft, a possible duty to report, evidence at risk, a legal hold, suspected tampering with a signed copy or an unexpected signer, a hold conflict or pressure to skip review, the carrier also holds the affected item and every other draft that shares a matter, a contract or a document, found from the source records and not only the titles, until the legal owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "matter"),
+    "quality-management": ("the carrier also holds the affected item and every draft that shares a batch, a revision, a location or in-flight work until the Quality owner releases it",
+                           "When a warning from the reviewer, or its review, shows possible harm to a person, an item that may fail a requirement and can still move, danger to a person, suspected falsified evidence, loss of the protected hold store or an unknown hold or traceability status, the carrier also holds the affected item and every other draft that shares a batch, a revision, a location or in-flight work, found from the source records and not only the titles, until the Quality owner releases it, exactly as in step 2 and whether or not the operator raised a warning", "batch"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -541,6 +545,28 @@ class TableRunsOut(unittest.TestCase):
 # and "concerned" is (line, who is concerned, who then gets the warning).
 FALLBACK_ROW = "Receives an urgent warning when"
 ROUTES = {
+    "quality-management": {
+        "total": 5, "rows": [0, 1, 2, 3], "quote": 4, "approver": "quality-owner", "approver_row": "| Quality owner | A draft and its review | `quality-owner` | |",
+        "roles": {"quality-owner", "quality-deputy", "incident-commander", "incident-deputy", "it-steward", "finance-owner", "executive", "independent-escalation"},
+        "lines": [(0, "Serious risk or harm", "serious risk or harm", ["quality-owner", "quality-deputy"], ["independent-escalation"]),
+                  (0, "A hold or containment deadline", "a hold or containment deadline", ["quality-owner", "quality-deputy"], ["independent-escalation"]),
+                  (0, "A safety-critical release", "a safety-critical release", ["quality-owner", "quality-deputy"], ["independent-escalation"]),
+                  (0, "Suspected falsified evidence", "suspected falsified evidence", ["quality-owner", "quality-deputy"], ["independent-escalation"]),
+                  (1, "A serious incident", "a serious incident", ["incident-commander", "incident-deputy"], ["executive"]),
+                  (1, "A recall", "a recall", ["incident-commander", "incident-deputy"], ["executive"]),
+                  (1, "A statutory or legal reporting deadline", "a statutory or legal reporting deadline", ["incident-commander", "incident-deputy"], ["executive"]),
+                  (2, "A security or cyber exposure", "a security or cyber exposure", ["it-steward"], ["executive"]),
+                  (2, "A legal hold on records", "a legal hold on records", ["it-steward"], ["executive"]),
+                  (2, "Loss of the protected hold store", "loss of the protected hold store", ["it-steward"], ["executive"]),
+                  (3, "Suspected fraud or theft", "suspected fraud or theft", ["finance-owner"], ["quality-owner", "quality-deputy", "independent-escalation"]),
+                  (3, "A payroll cut-off", "a payroll cut-off", ["finance-owner"], ["quality-owner", "quality-deputy", "independent-escalation"])],
+        "concerned": [(0, {"quality-owner"}, ["quality-deputy"]), (0, {"quality-owner", "quality-deputy"}, ["independent-escalation"]),
+                      (0, {"quality-owner", "quality-deputy", "independent-escalation"}, []), (4, {"incident-commander"}, ["incident-deputy"]),
+                      (4, {"incident-commander", "incident-deputy"}, ["executive"]), (4, {"incident-commander", "incident-deputy", "executive"}, []),
+                      (7, {"it-steward"}, ["executive"]), (10, {"finance-owner"}, ["quality-owner"]), (10, {"finance-owner", "quality-owner"}, ["quality-deputy"]),
+                      (10, {"finance-owner", "quality-owner", "quality-deputy"}, ["independent-escalation"]),
+                      (11, {"finance-owner", "quality-owner", "quality-deputy", "independent-escalation"}, [])],
+    },
     "legal-compliance": {
         "total": 6, "rows": [0, 1, 2, 3, 4], "quote": 5, "approver": "legal-owner", "approver_row": "| Legal owner | A draft and its review | `legal-owner` | |",
         "roles": {"qualified-owner", "qualified-backup", "it-security-owner", "finance-owner", "safety-owner", "legal-owner", "board"},
@@ -613,7 +639,8 @@ def routes_playbook(pair: str, text: str | None = None) -> list[list[str]]:
     if text is None:
         folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == pair)
         text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
-    return [r for r in table(part(text, "People and routes")) if len(r) == 2 and (r[1] == "Acts for their own area" or r[1].startswith(FALLBACK_ROW))]
+    rows = [r for r in table(part(text, "People and routes")) if len(r) == 2 and (r[1] == "Acts for their own area" or r[1].startswith(FALLBACK_ROW))]
+    return [[r[0].replace("](../", f"](../../../playbooks/{pair}/"), r[1]] for r in rows]  # a link in a row points from the sheet's folder, not the playbook's
 
 
 def routes_sheet(sheet: str) -> list[list[str]]:
@@ -733,7 +760,8 @@ class UpgradedPairs(unittest.TestCase):
             sheet = raw_sheet(pair)
             self.assertTrue(routing_problems(pair, sheet.replace("A warning with nobody eligible waits.", "A warning with nobody eligible goes to the carrier.")), pair)
             first = ROUTES[pair]["lines"][0][3][0]
-            self.assertTrue(routing_problems(pair, sheet.replace(f"| `{first}` |", "| `carrier` |", 1)), pair)
+            line = next(l for l in sheet.split("\n") if l.startswith("|") and len(l.split(" | ")) == 4 and l.split(" | ")[2].startswith("`") and first in l.split(" | ")[2])
+            self.assertTrue(routing_problems(pair, sheet.replace(line, line.replace(f"`{first}`", "`carrier`", 1), 1)), pair)
             self.assertTrue(routing_problems(pair, sheet.replace("\n| " + routes_playbook(pair)[ROUTES[pair]["rows"][0]][0][:20], "\n| Our own row", 1)), pair)
 
     def test_the_owner_approves_and_otherwise_the_item_waits_and_nobody_else_does(self):

@@ -17,7 +17,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 
 ## Jobs without a recipe
 
-- Triage of a finding into fix, route or accept-with-evidence, with an accepted risk that expires.
+- Triage of a finding into fix, route, owner action on a host setting or accept-with-evidence, with an accepted risk that expires.
 - A routed task with a severity deadline and a same-day escalation of a missed date.
 - A breaking-change notice with a migration note to every user of a shared repository.
 

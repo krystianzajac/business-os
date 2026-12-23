@@ -12,7 +12,7 @@ The shared base repositories and their users as the inventory records them (R01 
 
 ## Steps
 
-1. Keep the health of each shared base repository in the inventory: owner, scan state, test state, users and the version each user runs.
+1. Keep the health of each shared base repository in the inventory: owner, scan state, test state, users and the version each user runs. A user known only from an unversioned text mention is Unknown version: do not route.
 2. Write and keep its release notes with the version scheme of the [versioning recipe](../../../recipes/versioning/RECIPE.md).
 3. Before a breaking change, tell every user project and give each a migration note; record who was told and when, as a routed task each ([routed task](../FORMS/ROUTED_TASK.md)).
 4. After a release, check which users have moved and chase the ones that have not, by their date.

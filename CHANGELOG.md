@@ -70,7 +70,7 @@ Adds working limits for outbound, deals, paid accounts and tracking, an advertis
 |---|---|---|---|
 | Universal GTM playbook | 2.0.0 | `gtm-v2.0.0` | 85 |
 
-Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a test of v1.3.0 (one run with an invented business, not a live field test). Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). What it left out is in [`candidates/gtm-2.1`](candidates/gtm-2.1/README.md). The release link and asset hash are pinned in `releases.json`.
+Adds sixteen sales and marketing methods, rules for reviews, live teams and routes with three offline checks, and the template fixes from a test of v1.3.0 (one run with an invented business, not a live field test). Details: [`playbooks/gtm/CHANGELOG.md`](playbooks/gtm/CHANGELOG.md). The release link and asset hash are pinned in `releases.json`.
 
 ## Department playbooks v1.1.1 (released 15 December 2026)
 

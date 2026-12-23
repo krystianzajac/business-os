@@ -8,7 +8,7 @@ Code that already exists decays: libraries age, vulnerabilities are published, t
 
 ## Lessons built in
 
-- A scan nobody triages is noise, so every finding becomes fix, route or accept-with-evidence.
+- A scan nobody triages is noise, so every finding becomes fix, route, owner action on a host setting or accept-with-evidence.
 - An accepted risk that never expires becomes a permanent exception, so it expires and returns to triage.
 - A task marked done is not a fix, so a finding closes on a read-back from its source.
 - A "safe" automatic update can change behaviour, so the fix lane has a second agent's review and a hard boundary: tests unchanged.

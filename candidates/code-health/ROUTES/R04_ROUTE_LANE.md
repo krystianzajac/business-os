@@ -12,7 +12,7 @@ The finding and its evidence; for a vulnerability, the security owner's disposit
 
 ## Steps
 
-1. Write a [routed task](../FORMS/ROUTED_TASK.md): the problem, evidence, severity, the due date (the security owner's for a vulnerability, otherwise from the profile) and the read-back that will close it. Add it to the project's own tracker, not a second tracker.
+1. Write a [routed task](../FORMS/ROUTED_TASK.md): the problem, evidence, severity, the due date (the security owner's for a vulnerability, otherwise from the profile) and the read-back that will close it. Add it to the project's own tracker, not a second tracker. For a host setting the task goes to the human owner and names the setting, the wanted value and the read-back.
 2. Tell the owning project agent and its human, and record that the task was received.
 3. Follow up daily against the due date. A reminder before the date; on a missed date, tell the Foreman the same day with the task and what has changed.
 4. When the project says it is fixed, run the read-back (a rescan or the named test) and, for a vulnerability that affects a deployed version, check the deployed version in the project's release record. Close the finding only on those results.

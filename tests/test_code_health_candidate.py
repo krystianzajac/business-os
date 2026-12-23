@@ -132,6 +132,37 @@ def check(root: Path) -> list[str]:
     ordinary = [l for l in a if "ordinary" in l and "at once" not in l]
     if len(a) < 2 or not urgent or not ordinary:
         p.append("validation-a11: the second-model scenario has one outcome for urgent and ordinary findings")
+    # 9 required checks are read from the workflow as well as the host, and a host setting has its own outcome
+    master, r01, r03 = c("MASTER_PLAYBOOK.md"), c("ROUTES/R01_ESTATE_INVENTORY.md"), c("ROUTES/R03_FIX_LANE.md")
+    for need in ("still blocks if a required job depends on it, runs when it fails and fails then", "a required job that is merely skipped does not block"):
+        if need not in master:
+            p.append(f"required-check: the severity rules lack '{need}'")
+    if "not tied to a source app counts as optional" not in master:
+        p.append("source-app: the severity rules let a required check with no source app count as required")
+    if "Read the workflow as well as the host setting" not in r01 or "false gap" not in r01:
+        p.append("required-check: R01 reads the host setting alone")
+    if "with its source app" not in r01 or "tied to no source app" not in r01:
+        p.append("source-app: R01 does not record the source app of a required check")
+    if "one of four" not in r02 or "owner action on a host setting" not in r02 or "the steward cannot change settings" not in r02:
+        p.append("owner-action: R02 has no fourth outcome for a host setting")
+    if "[fix, route, owner action, accept]" not in reg or "Triage: fix, route, owner action or accept" not in reg or "owner action on a host setting" not in c("MASTER_PLAYBOOK.md") or "host setting the task goes to the human owner" not in c("ROUTES/R04_ROUTE_LANE.md"):
+        p.append("owner-action: the register, the main chain or R04 does not carry the fourth outcome")
+    if "A test gate is any workflow" not in r03 or ".github/workflows/*" not in r03 or "action pin bump there is a gate change" not in r03:
+        p.append("test-gate: R03 does not define a test gate")
+    if "All refs" not in r02 or "its pass line means history, files and the planted control were covered" not in r02:
+        p.append("scan-refs: R02 lacks the all-refs row or the self-checking script")
+    if "false positive" not in r02:
+        p.append("scan-refs: R02 does not say how to treat a hit on a non-default ref")
+    if "NOT RUN with the reason" not in master:
+        p.append("dry-run: the dry run has no way out when no update exists")
+    if "Unknown version" not in c("ROUTES/R05_SHARED_BASE_REPOSITORIES.md"):
+        p.append("shared-base: R05 routes an unversioned mention")
+    if "one at a time" not in c("ROUTES/R06_REGRESSION_HEALTH.md") or "free disk space" not in c("ROUTES/R06_REGRESSION_HEALTH.md"):
+        p.append("suite-run: R06 does not say how to run suites")
+    if "cannot call a different model returns the record, unchallenged" not in c("ROUTES/R07_WHOLE_ESTATE_REVIEW.md"):
+        p.append("no-second-model: R07 does not stop a helper that has no second model")
+    if "NOT RUN, not drafted on paper" not in c("START_HERE.md"):
+        p.append("small-estate: START_HERE lets unrun routes be filled on paper")
     return p
 
 
@@ -263,6 +294,70 @@ class CodeHealth(Fixture):
 
     def test_a_missing_urgent_scenario_is_rejected(self):
         self.assertRejected(self.mutate(f"{CH}/VALIDATION.md", "an exposed secret, active exploitation or a suspected compromise", "a finding"), "validation-a11")
+
+    def test_a_workflow_blind_inventory_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R01_ESTATE_INVENTORY.md", "Read the workflow as well as the host setting", "Read the host setting"), "required-check")
+
+    def test_an_inventory_that_ignores_the_false_gap_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R01_ESTATE_INVENTORY.md", "false gap", "gap"), "required-check")
+
+    def test_a_check_that_blocks_through_a_required_job_reversed_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/MASTER_PLAYBOOK.md", "still blocks if a required job depends on it", "never blocks, whatever depends on it"), "required-check")
+
+    def test_a_required_job_that_is_skipped_but_blocks_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/MASTER_PLAYBOOK.md", "merely skipped does not block", "merely skipped blocks"), "required-check")
+
+    def test_a_required_check_without_a_source_app_counted_as_required_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/MASTER_PLAYBOOK.md", "not tied to a source app counts as optional", "not tied to a source app counts as required"), "source-app")
+
+    def test_an_inventory_that_drops_the_source_app_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R01_ESTATE_INVENTORY.md", "record each required check with its source app, and whether", "record each required check, and whether"), "source-app")
+
+    def test_a_triage_without_the_fourth_outcome_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R02_SCANS_AND_TRIAGE.md", "one of four", "one of three"), "owner-action")
+
+    def test_a_host_setting_finding_sent_to_the_steward_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R02_SCANS_AND_TRIAGE.md", "the steward cannot change settings", "the steward changes settings"), "owner-action")
+
+    def test_a_register_without_the_fourth_outcome_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/FORMS/FINDINGS_REGISTER.md", "[fix, route, owner action, accept]", "[fix, route, accept]"), "owner-action")
+
+    def test_a_routed_host_setting_that_stays_with_the_project_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R04_ROUTE_LANE.md", "host setting the task goes to the human owner", "host setting the task goes to the project"), "owner-action")
+
+    def test_an_undefined_test_gate_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R03_FIX_LANE.md", "A test gate is any workflow", "A test gate is any test"), "test-gate")
+
+    def test_an_action_pin_bump_treated_as_a_fix_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R03_FIX_LANE.md", "an action pin bump there is a gate change", "an action pin bump there is a fix"), "test-gate")
+
+    def test_a_scan_of_the_default_history_only_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R02_SCANS_AND_TRIAGE.md", "| All refs (git: the all-refs option)", "| The default branch"), "scan-refs")
+
+    def test_a_self_checking_script_without_its_meaning_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R02_SCANS_AND_TRIAGE.md", "its pass line means history, files and the planted control were covered", "it passes"), "scan-refs")
+
+    def test_a_non_default_ref_hit_without_a_rule_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R02_SCANS_AND_TRIAGE.md", "is a false positive, recorded with the reason", "is a finding"), "scan-refs")
+
+    def test_a_dry_run_with_no_way_out_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/MASTER_PLAYBOOK.md", "or record NOT RUN with the reason", "or wait"), "dry-run")
+
+    def test_a_shared_base_that_routes_an_unversioned_mention_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R05_SHARED_BASE_REPOSITORIES.md", "Unknown version: do not route", "a user: route it"), "shared-base")
+
+    def test_a_suite_run_without_one_at_a_time_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R06_REGRESSION_HEALTH.md", "one at a time", "in parallel"), "suite-run")
+
+    def test_a_helper_with_no_second_model_that_carries_on_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/ROUTES/R07_WHOLE_ESTATE_REVIEW.md", "returns the record, unchallenged, to the steward and stops", "acts on the record"), "no-second-model")
+
+    def test_a_small_estate_that_fills_routes_on_paper_is_rejected(self):
+        self.assertRejected(self.mutate(f"{CH}/START_HERE.md", "NOT RUN, not drafted on paper", "drafted on paper"), "small-estate")
+
+    def test_the_registry_names_the_repository_that_exists(self):
+        for p in json.loads(read(ROOT, "packages.json"))["packages"]:
+            self.assertEqual(p.get("repo"), "business-os", p["id"])
 
     def test_the_disclosure_check_catches_invented_retellings(self):
         for line in ("The notes were generated by a tool last night.", "A previous review round changed this.", "See the outline we used."):

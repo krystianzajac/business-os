@@ -57,6 +57,8 @@ Known limits: the carrier learns that a matter exists on that item. What an agen
 
 The other human roles this playbook depends on are the human legal owner, the qualified owner or adviser, an authorised signatory for each entity, document class and value, and the company secretary where one is configured. What each decides, receives and cannot do is in [human-roles.md](human-roles.md). The least human cover is a named backup for the legal owner, the qualified owner and each signatory, with realistic availability ("Minimum human cover" in [human-roles.md](human-roles.md)). If no signatory or qualified owner can act before a deadline, the Lead escalates to the legal owner and board at once, and the agent never acts in their place.
 
+The Finance owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
+
 ## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** Founder as legal owner and signatory, an external adviser as qualified owner, one Legal Lead on event and weekly triggers, one pooled specialist and the shared Devil's Advocate and verifier. The shared reviewer never reviews its own work. Scale by matter volume, entities and regulatory exposure, not by agent count.

@@ -69,6 +69,8 @@ The other human roles this playbook depends on are held by people, or by other f
 
 Minimum human cover. A named Ops owner, a named custodian for any stock, a named qualified Quality owner for any goods, and named after-hours or explicit-absence cover. If any is missing, affected routes stay SHADOW.
 
+The Legal owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
+
 ## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** Ops Lead (with planning and procurement coordination), one pooled specialist and one shared independent reviewer identity covering DA and verifier, with a named human custodian for physical stock, a named qualified Quality owner, and Finance's own payment controls. The shared reviewer never reviews its own drafts or challenge. Where one person controls every side of a transaction, keep that route human-executed or use genuine external verification; do not pretend to be independent.

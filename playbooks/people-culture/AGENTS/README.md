@@ -49,6 +49,8 @@ Known limits: the carrier learns that a matter exists on that item. What an agen
 
 The other human roles this playbook depends on are the qualified HR or legal adviser, the role owner and the case handler. What each decides, receives and cannot do is in [human-roles.md](human-roles.md). The least human cover is at least one people owner and one adviser route before any human-facing route leaves SHADOW. If the people owner is the subject or is conflicted, the decision goes to the deputy named in Executive's charter.
 
+The Legal owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
+
 ## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** One human people owner (often the founder) with an external adviser; one People agent loading `lead.md` and, when doing preparation tasks, `people-specialist.md`; one eligible independent reviewer from another function or vendor loading `devils-advocate.md` and `verifier.md`. The shared reviewer never verifies a pack it challenged on the same revision, and for material agent role decisions it should be a different vendor from the author and the subject. If no independent reviewer exists, material agent role decisions are held and the owner decides on raw source evidence.

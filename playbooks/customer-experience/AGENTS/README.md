@@ -65,6 +65,8 @@ The other human roles this playbook depends on are the relationship owner and co
 
 **Contact arbitration (XFI-06), for every role.** Relationship, case and commercial ownership are separate. One contact policy owner is named at setup (CX by default); GTM owns marketing consent within it; the designated relationship owner arbitrates conflicts with a named deputy, deadline and escalation path. An open complaint or billing dispute holds discretionary chasing and marketing. Essential safety, service or contractual notices go only under the qualified owner's purpose-specific authority (exact approval or a scoped, expiring class ruling); an opt-out or a missing commercial owner neither grants nor removes eligibility. No role sends around a hold.
 
+The Finance owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
+
 ## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** Lead, pooled specialist and one shared independent reviewer (DA plus verifier, separate identity), with humans approving and executing reserved actions. The shared reviewer never reviews its own work. Never combine author, approver and verifier on the same consequential item because only one model or person is available.

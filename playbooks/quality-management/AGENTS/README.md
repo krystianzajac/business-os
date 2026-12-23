@@ -69,6 +69,8 @@ Least human cover: a named qualified Quality human, a named deputy, independent 
 
 **Reserved to qualified humans, in every file.** Hold issue in their own name, hold lift, narrowing of hold scope, disposition and concession, acceptance of residual risk, recall scope, verified restart, CAPA closure, document approval, audit conclusions signed by the auditor, and attestation of their own training. An agent may draft, check, chase and request any of these; it never makes them, even with an exact approval, because a human-only decision cannot be converted into an agent decision (MASTER_PLAYBOOK). A controlled executor may apply an exact recorded human decision only where the route allows and an independent check passes.
 
+The Finance owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
+
 ## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** Qualified Quality human plus process owner, a Quality Lead agent that also acts as QMS steward, one shared independent reviewer identity covering DA and verifier, and an external or human auditor for internal audit where nobody in-house is independent of the area. The shared reviewer never reviews its own drafts or challenge. If no independent reviewer is available, record BLOCKED for material release and keep advancing analysis.

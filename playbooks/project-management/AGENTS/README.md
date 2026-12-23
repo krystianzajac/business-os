@@ -56,6 +56,8 @@ Known limits: the carrier learns that a matter exists on that item. What an agen
 
 The other human roles this playbook depends on are the sponsor, the Executive owner, the acceptance and domain owners, the benefits owner, the resource owner and one functional owner for each work package. What each decides, receives and cannot do is in [human-roles.md](human-roles.md). At least a named sponsor and acceptance owner per project, and a named Executive owner for WIP and priority. If none is named, the project stays DRAFT: plans and drafts only, nothing starts.
 
+The Finance owner and Legal owner rows are new in this version. If the business names nobody for one of them, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
+
 ## Small team and scaling up
 
 **Small team (MASTER_PLAYBOOK).** PM Lead (with planner duties) plus one shared independent reviewer identity covering DA and verifier, with functional owners executing their own work packages. The shared reviewer never reviews its own drafts; routine low-risk checks may be combined in one fresh review, but consequential work needs separate challenge and verification, and stricter mandatory review always binds.

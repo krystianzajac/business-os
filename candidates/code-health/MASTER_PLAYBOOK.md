@@ -1,4 +1,4 @@
-# Master playbook v0.1.0-rc.3
+# Master playbook v0.1.0-rc.4
 
 Template: MASTER_PLAYBOOK v1
 
@@ -51,7 +51,7 @@ Modes: every route starts DISABLED or SHADOW. SUPERVISED means a person confirms
 | medium | The same weakness, but another control is shown to stop the harm, or the flaw is reachable only with effort or a precondition | The same scan, where a required job that depends on it blocks the merge; a vulnerable library in a path that needs a precondition |
 | low | Hygiene; no direct path to harm | An outdated library with no known vulnerability; a dependency licence with unclear terms and no known conflict |
 
-A missing or optional required check is rated by the test, and the rating names the other control or says there is none. To rate a missing mandatory scan below high, record evidence that the other required job blocks the merge when the scan fails or is skipped. The steward proposes the level with its reason. The security owner sets it for a vulnerability; the human owner confirms it for anything else. Only that person may lower it, in writing, citing evidence that meets the lower row. Accepting a risk that is left unchanged is a separate decision with its own approval and expiry (R02).
+A missing or optional required check is rated by the test, and the rating names the other control or says there is none. A check that is not itself required still blocks if a required job depends on it and fails when the check fails, is skipped or is cancelled; a required job that is merely skipped does not block. To rate a missing mandatory scan below high, record evidence from the workflow that the merge verdict succeeds only when the scan succeeded: failed, skipped and cancelled each hold the merge. A required check tied to no source app is an inventory finding, not a lower rating: a same-named status from another source must also pass, but the check's own source is not fixed. The steward proposes the level with its reason. The security owner sets it for a vulnerability; the human owner confirms it for anything else. Only that person may lower it, in writing, citing evidence that meets the lower row. Accepting a risk that is left unchanged is a separate decision with its own approval and expiry (R02).
 
 **Owner decides: severity deadlines.** They apply to findings the steward routes. A repository vulnerability has one accountable disposition and deadline, set by the security owner; the steward tracks that disposition and the owning project's remediation, and uses the deadlines below only where the security owner has set none. Our starting point, not measured: critical 2 working days, high 10 working days, medium 30 days, low at the next planned change or within a quarter. These are placeholders to be replaced from the first baseline. Fields: `deadline_critical`, `deadline_high`, `deadline_medium`, `deadline_low`.
 
@@ -91,7 +91,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 
 Each step records: owner, what must come first, how it is accepted, deadline, limits, number of attempts and next action. Steps live on the existing board.
 
-Main chain: scan or review result -> triage (fix, route or accept-with-evidence) -> then one of three paths. Fix: pull request with tests -> fix reviewer on the frozen commit -> merge by a different identity -> read-back on the default branch -> for a vulnerability that affects a deployed version, verification of the deployed version -> finding closed. Route: task to the owning project with severity and due date -> the project's own Coding process -> follow-up -> read-back by rescan -> for a vulnerability that affects a deployed version, the deployed-version check in R04 against the release record -> closed, or a missed date to the Foreman. Accept: evidence and expiry drafted -> devil's advocate challenges -> human owner approves, with name and date -> expiry date set -> back to triage at expiry. A blocked step holds only the steps that depend on it.
+Main chain: scan or review result -> triage (fix, route, owner action on a host setting or accept-with-evidence) -> then one of four paths. Fix: pull request with tests -> fix reviewer on the frozen commit -> merge by a different identity -> read-back on the default branch -> for a vulnerability that affects a deployed version, verification of the deployed version -> finding closed. Route: task to the owning project with severity and due date -> the project's own Coding process -> follow-up -> read-back by rescan -> for a vulnerability that affects a deployed version, the deployed-version check in R04 against the release record -> closed, or a missed date to the Foreman. Owner action: routed task to the human owner with the setting, the wanted value and a due date -> daily follow-up -> the owner changes the setting -> read back from the host -> closed. Accept: evidence and expiry drafted -> devil's advocate challenges -> human owner approves, with name and date -> expiry date set -> back to triage at expiry. A blocked step holds only the steps that depend on it.
 
 ### First-week setup
 
@@ -101,7 +101,7 @@ Main chain: scan or review result -> triage (fix, route or accept-with-evidence)
 4. **Dry run.** Take one real item through the whole sequence in SHADOW, with the challenge, the check and the read-back. Change nothing outside the workspace.
 5. **Review.** The Lead shows the owner the goals, the loop states, the board and the dry run. The owner decides what may start.
 
-The first goal area is the inventory and the first scan, in SHADOW. The first loops to set up are the weekly inventory, the weekly scan and the accepted-risk expiry check. The item for the dry run is one patch-level dependency update in one low-risk repository, taken through triage, pull request and fix review, then stopped before merge.
+The first goal area is the inventory and the first scan, in SHADOW. The first loops to set up are the weekly inventory, the weekly scan and the accepted-risk expiry check. The item for the dry run is one patch-level dependency update in one low-risk repository, taken through triage, pull request and fix review, then stopped before merge. If none exists, route a documentation or workflow-pin change instead, or record NOT RUN with the reason.
 
 ## Priorities and decision queue
 

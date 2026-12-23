@@ -12,7 +12,7 @@ CI history of each suite for run time, failures and reruns; coverage reports; th
 
 ## Steps
 
-1. Per repository, record run time, flaky tests (failed then passed on rerun), the coverage trend and tests that have never failed in the window (our starting point, not measured: 90 days). Unknown is the expected first result where CI keeps no test-level history. The run-level proxy is a run that failed and then passed on rerun on the same commit.
+1. Run the owner's suites one at a time, offline, noting free disk space first. Per repository, record run time (over 10 minutes is a note, not a finding), interpreter, flaky tests (failed then passed on rerun), the coverage trend and tests that have never failed in the window (our starting point, not measured: 90 days). Unknown is the expected first result where CI keeps no test-level history. The run-level proxy is a run that failed and then passed on rerun on the same commit.
 2. The owning project quarantines a flaky test, with an owner, a reason and an expiry date; log it. Never delete, skip or loosen a test to pass a gate.
 3. Route every edit to a test file or a test gate to the owning project (R04). Only a failure caused outside the test files, repairable without editing them, may go through the fix lane (R03).
 4. Add the result to the [monthly health report](../FORMS/MONTHLY_HEALTH_REPORT.md) with Unknown where CI history is not available.

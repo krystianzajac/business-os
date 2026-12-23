@@ -4,7 +4,7 @@ Everything in this folder is a candidate: published for review, **not released a
 
 | Folder | What it is |
 |---|---|
-| [code-health](code-health/START_HERE.md) | Code health and maintenance playbook 0.1.0-rc.3: keeps a company's existing code estate healthy on a schedule (inventory, scans and triage, a behaviour-neutral fix lane, routed tasks, shared base repositories, regression health, whole-estate review, debt register) |
+| [code-health](code-health/START_HERE.md) | Code health and maintenance playbook 0.1.0-rc.4: keeps a company's existing code estate healthy on a schedule (inventory, scans and triage, a behaviour-neutral fix lane, routed tasks, shared base repositories, regression health, whole-estate review, debt register) |
 
 Each folder carries its own `NOTICE.md` (credit line, source and licences) and the credit line under its title, because adopters often copy only the folder. Please keep them, or credit the project in the way the applicable licence allows; keeping NOTICE.md and the title credit is the project's preferred method.
 

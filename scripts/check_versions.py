@@ -28,6 +28,8 @@ Standard library only, read-only, no credentials. Rules:
      "Reviewed: <package id> <version>" naming this package and version, so cited dependencies are allowed.
      Blank forms under a templates/ or FORMS/ folder (for example a management review agenda) are not records.
 
+  7. Every packages.json entry names this repository in "repo".
+
 Usage: python3 -I scripts/check_versions.py [--root PATH]
 Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
 """
@@ -45,6 +47,8 @@ FULL = re.compile(rf"{N}\.{N}\.{N}(?:-rc\.[1-9][0-9]*)?")
 LEGACY = {("coding", "6.11"), ("gtm", "1.2"), ("design-kit", "1.0"), ("core-v0.1", "0.1")}
 # The one release that releases.json lists under "core", not under "packages".
 CORE_ID = "core-v0.1"
+# Every package lives in this repository; the registry's "repo" field says so.
+REPO = "business-os"
 CANDIDATE_STATES = {"candidate", "draft"}
 RELEASE_STATES = {"released", "release prepared"}
 ENTRY_NAMES = ("START_HERE.md", "README.md", "RECIPE.md", "CONTRACT.md")
@@ -204,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
         r = released.get(pid)
         legacy = (pid, version) in LEGACY and status == "released" and (r is None or r["status"] == "released")
         errs += form_errors("packages.json", pid, version, status, legacy)
+        if p.get("repo") != REPO:
+            errs.append(f"packages.json {pid}: repo {p.get('repo')!r} is not {REPO!r}, the repository that holds the package")
         if r is not None:
             if not isinstance(version, str) or full(version) != full(str(r["version"])):
                 errs.append(f"packages.json {pid}: version {version!r} differs from releases.json {r['version']!r}")

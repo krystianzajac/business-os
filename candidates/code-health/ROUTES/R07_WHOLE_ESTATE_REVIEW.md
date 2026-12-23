@@ -13,7 +13,7 @@ The inventory, the findings register, the debt register, each repository.
 ## Steps
 
 1. The estate reviewer reads each repository and fills an [estate review record](../FORMS/ESTATE_REVIEW_RECORD.md) with findings, evidence and severity.
-2. Every record is labelled unchallenged. The devil's advocate challenges it on a different model from the estate reviewer's ([independent-parallel-verification](../../../recipes/independent-parallel-verification/RECIPE.md)) and records what held, what failed and what was unclear.
+2. Every record is labelled unchallenged. The devil's advocate challenges it on a different model from the estate reviewer's ([independent-parallel-verification](../../../recipes/independent-parallel-verification/RECIPE.md)) and records what held, what failed and what was unclear. A helper that cannot call a different model returns the record, unchallenged, to the steward and stops.
 3. Only findings that survive the challenge go to triage (R02); unclear ones go back to the reviewer with a named question.
 4. Summarise for the human owner and the Foreman: what was found, what was challenged away, and the debt items proposed for R08.
 

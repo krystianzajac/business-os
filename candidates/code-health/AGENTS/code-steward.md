@@ -27,7 +27,7 @@ Each is complete when it names its owner, its date and its source for read-back.
 
 ## May do alone
 
-- Inventory the estate, run approved scanners on repositories the business owns, and triage each finding as fix, route or accept-with-evidence.
+- Inventory the estate, run approved scanners on repositories the business owns, and triage each finding as fix, route, owner action on a host setting or accept-with-evidence.
 - Open a fix-lane pull request for a change that leaves behaviour unchanged, with tests unchanged and passing.
 - Hand a reviewed fix-lane pull request to the fix-lane merger named in `fix_lane_merge_scope`. The steward never merges work it authored.
 - Create a routed task, send a reminder and tell the Foreman of a missed date.

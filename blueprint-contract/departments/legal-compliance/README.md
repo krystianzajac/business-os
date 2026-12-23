@@ -109,6 +109,8 @@ A related draft nobody marked counts as relied on. A changed draft, or a changed
 
 The carrier takes each person from the business's own overlay, never from the draft, and stays with each warning until somebody confirms it. They record who got each draft and when, and who confirmed it.
 
+**When the table runs out.** If every eligible person in the table has been tried and nobody has confirmed, the warning goes on to the board or an independent adviser. That is the route the playbook names for an alert nobody acknowledges: at the pinned revision in AGENTS/lead.md under Escalation, and on main in the routing table in AGENTS/README.md. The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern.
+
 ## What the team does not handle
 
 **Not for cases about the business's own people.**

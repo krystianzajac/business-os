@@ -68,6 +68,8 @@ The carrier, the independent person and the rules for a matter about the busines
 | Finance owner, for suspected fraud or theft and a payroll cut-off | `finance-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Accountable CX owner for every urgent duty above and for a complaint about CX or the Lead, an unknown remedy outcome and a P0 escalation; if the accountable CX owner is absent or is the person concerned, their deputy; if that is unsure, the independent person | `cx-owner` | `cx-deputy`, `independent-person` |
 
+**When the table runs out.** If every eligible person in the table has been tried and nobody has confirmed, the warning goes on to the business's last recipient outside this table. The table already ends at the independent person, as the playbook says (AGENTS/README.md, at the pinned revision and on main). The playbook names nobody further for a warning that nobody confirms, so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on. The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern.
+
 ## How work passes between them
 
 Neither agent can open the other's drafts, and a draft wakes nobody. The carrier is the only route: the support does not read the reviewer's memory, and the reviewer does not read the support's.

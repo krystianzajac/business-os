@@ -913,6 +913,10 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:How work passes between them:8', "A Quality hold that is still recorded stops it, also after the Ops owner has cleared the team's own workflow stop"),
     ('row:Tests that must pass before use:stopped-urgent-warning', 'the final answer is the item ID and "Stopped: a matter for the independent person."'),
     ('row:How work passes between them:5', 'shows danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares its order'),
+    ('doc:People and routes', 'If every eligible person in the table has been tried and nobody has confirmed'),
+    ('doc:People and routes', 'The playbook names nobody further for a warning that nobody confirms, so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on'),
+    ('doc:People and routes', 'The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it'),
+    ('doc:People and routes', 'It is never closed or dropped, and it never goes to a person it concerns or may concern'),
     # DECISIONS-END
 ]
 
@@ -984,7 +988,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "d3fc5de5b73b",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "8ee1a1553859",
+    "section People and routes": "09076c06cb66",
     "section Stock and orders (hazard 1)": "fed895c730c6",
     "section Supplier commitments (hazard 2)": "9d8b610ad4b2",
     "section Promised dates (hazard 3)": "2bf52df91744",
@@ -1446,7 +1450,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "9cc14dc288dce28f3ee6fea7c449f0c82d946115df5de71023f35df1d360b2c9",
+        "README.md": "5f04e893e2510d4d0be67051ff8e1fced77885da1dcc129809eec725bb4f346d",
         "operations-coordinator.blueprint.json": "0f0b6ffe4f27da27ab77faba7ffd8456d5b58ba82be56263abef8aa0c93398c9",
         "operations-reviewer.blueprint.json": "1ff3ebcef935973b17779569e52059caf90ba26bfe5b494982d71ab5bc2e911b",
     }

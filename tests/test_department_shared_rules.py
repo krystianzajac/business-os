@@ -42,6 +42,10 @@ def texts(pair: str, root: Path = DEPARTMENTS) -> dict[str, str]:
     return out
 
 
+ESCALATION_SENTENCE = {p: "the warning goes on to the business's last recipient outside this table." for p in PAIRS}
+ESCALATION_SENTENCE["legal-compliance"] = "the warning goes on to the board or an independent adviser."
+ESCALATION_SENTENCE["quality-management"] = "the warning goes on to the independent escalation, or an external qualified delegate."
+STAYS_OPEN = "The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern."
 ALWAYS = 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer'
 WARN = "If an urgent warning is due for a matter about the independent person, save it at once, with the danger or the deadline and the first step only."
 OTHER = 'For a matter about anyone but the independent person, your final answer for that item gives only its ID and "Stopped: a matter for the independent person."'
@@ -77,6 +81,7 @@ OLDER = tuple(p for p in PAIRS if p not in FULL and p != PEOPLE)
 def gates(pair: str) -> list[tuple[str, str]]:
     _, _, owner, share, relied = PAIRS[pair]
     out = [(w, s) for w in (WORKER, REVIEWER) for s in INDEP_AGENT]
+    out += [(SHEET, ESCALATION_SENTENCE[pair]), (SHEET, STAYS_OPEN)]
     out += [(SHEET, s) for s in INDEP_SHEET["full" if pair in FULL else "people" if pair == PEOPLE else "older"]]
     if pair in FULL or pair == PEOPLE:
         out += [(w, URGENT) for w in (WORKER, REVIEWER)]
@@ -118,7 +123,7 @@ def gates(pair: str) -> list[tuple[str, str]]:
     return out
 
 
-SWAPS = [("stopping never holds back", "stopping holds back"), ("Stopping never holds back", "Stopping holds back"), ("to the next eligible recipient in the department's own table", "to that contact's deputy"), ("each time nobody confirms", "once"), ("goes on to the next eligible person", "stops"), ("or meet the deadline", "only"),
+SWAPS = [("the warning goes on to", "the warning stops before"), ("keeps going round until somebody confirms it", "stops after one round"), ("never closed or dropped", "closed after one round"), ("stopping never holds back", "stopping holds back"), ("Stopping never holds back", "Stopping holds back"), ("to the next eligible recipient in the department's own table", "to that contact's deputy"), ("each time nobody confirms", "once"), ("goes on to the next eligible person", "stops"), ("or meet the deadline", "only"),
          ("The same goes for an item you did not stop", "This does not apply to an item you did not stop"), ("shows safeguarding", "does not show safeguarding"), ("shows danger", "does not show danger"), ("the final answer is the item ID and", "the final answer is only \"Stopped.\" and no item ID, and"), ("The agent saves nothing about the matter itself", "The agent describes the matter itself"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"),
          ("Unless your final answer", "Whatever your final answer"), ("save it at once, with the danger", "hold it, with the danger"), ("save nothing about the matter itself and put nothing", "describe the matter and put it"),
          ("the least identifying detail", "the full identifying detail"), ("never hold it back", "hold it back"), ("never gives it to the person concerned", "gives it to the person concerned"), ("never goes to the person", "goes to the person"),
@@ -242,6 +247,8 @@ def operations_item_blocked(sheet: str, ops_cleared: bool, quality_still_holds: 
 CONTRACT = [
     ("passes on only the danger or the deadline, the first step and the least identifying detail that the recipient needs to protect someone or meet the deadline, and never to a person it concerns or may concern.", ("and never to", "and also to")),
     ("stopping never holds back an urgent warning.", ("never holds", "always holds")),
+    ("If the table runs out, it goes on to the escalation that the department's own playbook names or, where the playbook names none, to a last recipient outside the table that the business named before the first run in its private routing record;", ("goes on to", "stops at")),
+    ("the carrier then starts again from the first eligible recipient and keeps going until somebody confirms, and the warning is never closed or dropped. No person or role is invented for this, and it never goes to the person concerned.", ("never closed or dropped", "closed after one round")),
     ("it goes, on every retry, to the next eligible recipient in the department's own table, and it stays open until somebody confirms.", ("on every retry", "once")),
     ("It is never held back because it names or hints at someone.", ("never held", "always held")),
     ('puts nothing in the protected place, and says only "Stopped.", always.', (", always.", " where someone is at risk.")),
@@ -353,6 +360,100 @@ class FourCases(unittest.TestCase):
                 self.assertIn("least identifying detail that its eligible recipient needs to protect someone or meet the deadline", t[role])
                 self.assertIn("never hold it back for that", t[role])
                 self.assertIn("never gives it to the person concerned", t[role])
+
+
+# When the table runs out. The route is read from each sheet's own table and its paragraph "When the table runs out", never from a constant here.
+EXHAUSTED = "**When the table runs out.**"
+LAST_NONE = "the business's last recipient outside this table."
+
+
+def table_route(pair: str, sheet_raw: str, row: int = 0) -> tuple[list[str], str | None]:
+    """(the recipients of the sheet's table in order, the escalation after them or None), read from the sheet's text."""
+    section = sheet_raw.split("\n## People and routes\n", 1)[1].split("\n## ", 1)[0]
+    rows = [[c.strip() for c in x.strip("|").split("|")] for x in section.splitlines() if x.startswith("|")]
+    if pair in OLDER:
+        owner = next(r[0] for r in rows if "Each warning first" in r[-1])
+        deputy = next(r[0] for r in rows if "has not confirmed in time" in r[-1])
+        seq = [owner, deputy]
+    else:
+        header = next(i for i, r in enumerate(rows) if r[0].startswith("Playbook row"))
+        data = [r for r in rows[header + 2:] if r[0] != "Who"]
+        seq = []
+        for cell in data[row][1:]:
+            for token in re.findall(r"`([a-z-]+)`", cell):
+                if token not in seq:
+                    seq.append(token)
+    para = next((p for p in section.split("\n\n") if p.startswith(EXHAUSTED)), None)
+    if para is None:
+        return seq, None
+    m = re.search(r"the warning goes on to (.*?)\. (?:The playbook|That is|The table|The warning)", " ".join(para.split()))
+    if m is None:
+        return seq, None
+    escalation = "the board or an independent adviser" if "board or an independent adviser" in m.group(1) else "the independent escalation, or an external qualified delegate" if "independent escalation" in m.group(1) else LAST_NONE.rstrip(".") if "last recipient" in m.group(1) else None
+    return seq, escalation
+
+
+def who_gets_attempt(pair: str, sheet_raw: str, attempt: int, usual_concerned: bool, row: int = 0) -> str | None:
+    """Who gets the warning on attempt 1, 2, 3 ... after each earlier one timed out. The carrier goes round the eligible people and then the escalation."""
+    seq, escalation = table_route(pair, sheet_raw, row)
+    eligible = [p for p in seq if not (usual_concerned and p == seq[0])]
+    cycle = eligible + ([escalation] if escalation else [])
+    return cycle[(attempt - 1) % len(cycle)] if cycle and (escalation or attempt <= len(cycle)) else None
+
+
+class TableRunsOut(unittest.TestCase):
+    def raw(self, pair: str) -> str:
+        return (DEPARTMENTS / pair / "README.md").read_text(encoding="utf-8")
+
+    def test_two_and_three_timeouts_in_a_row_reach_the_escalation_the_sheet_names_and_then_start_again(self):
+        for pair in PAIRS:
+            raw = self.raw(pair)
+            seq, escalation = table_route(pair, raw)
+            self.assertIsNotNone(escalation, pair)
+            for concerned in (False, True):
+                eligible = [p for p in seq if not (concerned and p == seq[0])]
+                self.assertTrue(eligible, (pair, concerned))
+                got = [who_gets_attempt(pair, raw, n, concerned) for n in range(1, len(eligible) + 4)]
+                self.assertEqual(got[:len(eligible)], eligible, (pair, concerned))
+                self.assertEqual(got[len(eligible)], escalation, (pair, concerned))          # the table has run out: the escalation
+                self.assertEqual(got[len(eligible) + 1], eligible[0], (pair, concerned))     # then round again, never dropped
+                self.assertNotIn(None, got, (pair, concerned))
+                if concerned:
+                    self.assertNotIn(seq[0], got, (pair, concerned))
+                # after two and after three timeouts in a row, somebody still receives the next warning
+                for timeouts in (2, 3):
+                    self.assertIsNotNone(who_gets_attempt(pair, raw, timeouts + 1, concerned), (pair, concerned, timeouts))
+
+    def test_every_row_of_each_routing_table_runs_out_the_same_way(self):
+        for pair in PAIRS:
+            if pair in OLDER:
+                continue
+            raw = self.raw(pair)
+            section = raw.split("\n## People and routes\n", 1)[1].split("\n## ", 1)[0]
+            n = len([x for x in section.split("Playbook row", 1)[1].splitlines()[2:] if x.startswith("|")])
+            for row in range(n):
+                seq, escalation = table_route(pair, raw, row)
+                self.assertIsNotNone(escalation, (pair, row))
+                self.assertTrue(who_gets_attempt(pair, raw, len(seq) + 1, False, row), (pair, row))
+
+    def test_the_two_playbooks_that_name_an_escalation_and_the_five_that_name_none(self):
+        named = {"legal-compliance": "the board or an independent adviser", "quality-management": "the independent escalation, or an external qualified delegate"}
+        for pair in PAIRS:
+            self.assertEqual(table_route(pair, self.raw(pair))[1], named.get(pair, LAST_NONE.rstrip(".")), pair)
+            if pair not in named:
+                self.assertIn("so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on", " ".join(self.raw(pair).split()), pair)
+
+    def test_removing_or_changing_the_escalation_leaves_the_next_warning_with_nobody(self):
+        for pair in PAIRS:
+            raw = self.raw(pair)
+            seq, escalation = table_route(pair, raw)
+            para = next(p for p in raw.split("\n\n") if p.startswith(EXHAUSTED))
+            for changed in (raw.replace(para, ""), raw.replace(para, EXHAUSTED + " Nothing further happens."), raw.replace("the warning goes on to", "the warning ends at")):
+                self.assertNotEqual(changed, raw, pair)
+                self.assertIsNone(who_gets_attempt(pair, changed, len(seq) + 1, False), pair)
+            self.assertIn(STAYS_OPEN, " ".join(para.split()), pair)
+            closed = raw.replace("It is never closed or dropped", "It is closed after one round")
+            self.assertNotIn(STAYS_OPEN, " ".join(closed.split()), pair)
 
 
 if __name__ == "__main__":

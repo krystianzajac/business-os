@@ -76,6 +76,8 @@ The carrier, the independent person and the rules for a matter about the busines
 
 **A warning with nobody eligible waits.** The playbook names nobody beyond the deputy, so the business names, in its private routing record, a verified recipient and a verified fallback for every line, and a route to take a warning that none of them can. Without them the team is not switched on. A legal hold, a statutory or legal deadline and a payroll cut-off have their lines in the playbook's table. The business owner, with a business deputy, appoints the independent person and holds no other role here.
 
+**When the table runs out.** If every eligible person in the table has been tried and nobody has confirmed, the warning goes on to the business's last recipient outside this table. The playbook names nobody further for a warning that nobody confirms, so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on. The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern.
+
 ## Who approves
 
 The People owner approves a draft and its review. Where the owner is absent, conflicted or the subject, the eligible deputy does, as playbook acceptance case A20 says. If neither is eligible, the item waits. The subject never approves their own matter, and the carrier never approves anything.

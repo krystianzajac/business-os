@@ -356,7 +356,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "e04cab5647f9",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "84c78e2b5a97",
+    "section People and routes": "2292a0fddbec",
     "start Support 1": "83b8cefc0585",
     "start Support 2": "e40b73baa5c9",
     "start Support 3": "f20a444e7a19",

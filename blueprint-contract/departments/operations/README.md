@@ -79,6 +79,8 @@ The carrier, the independent person and the rules for a matter about the busines
 
 **A legal hold, a statutory or legal deadline and a payroll cut-off have their row in the playbook.** The legal hold and the deadline go to the Legal owner and the payroll cut-off to the Finance owner. The business still names a real person for every row and a verified fallback in its private routing record. Without a named person and a verified fallback for every row the team is not switched on. If one is still missing in a live case, the carrier takes the warning to the Ops owner as the fallback, or to the business owner where the Ops owner may be the person concerned, and reports the gap.
 
+**When the table runs out.** If every eligible person in the table has been tried and nobody has confirmed, the warning goes on to the business's last recipient outside this table. The playbook names nobody further for a warning that nobody confirms, so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on. The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern.
+
 ## How work passes between them
 
 Neither agent can open the other's drafts, and a draft wakes nobody. The carrier is the only route: the coordinator does not read the reviewer's memory, and the reviewer does not read the coordinator's.

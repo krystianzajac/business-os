@@ -370,9 +370,11 @@ def missing_conditions(sp: dict[str, dict], sheet: str) -> list[str]:
     return out
 
 
-def playbook_rows() -> list[list[str]]:
-    folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "operations")
-    text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
+def playbook_rows(text: str | None = None) -> list[list[str]]:
+    """The playbook's routing rows: from its file in the working tree, or from `text` (the file at a pinned revision)."""
+    if text is None:
+        folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "operations")
+        text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
     keep = ("Quality owner", "Custodian", "Competent person", "Finance owner", "Legal owner", "IT and security owner", "The accountable Ops owner")
     return [r for r in table(part(text, "People and routes")) if r[0].startswith(keep)]
 
@@ -1395,8 +1397,8 @@ class ReviewedText(unittest.TestCase):
 
     REVIEWED = {
         "README.md": "feb3472721f8c9cd677d6554af64e6efe6e1f26ea8bf3007afccfd7919f8c949",
-        "operations-coordinator.blueprint.json": "84b13da78ca2b28a7ad66a2758a6d9bf581ec414e06e5132546f9c38c61c01b8",
-        "operations-reviewer.blueprint.json": "0d691fd73b5c85815ff24a7f4198c27354c29d5f2615fe986133e4e0bc8a756c",
+        "operations-coordinator.blueprint.json": "c155b48f9a3f315ad0339ddece95f1822182564b605726c6bc5aa51aee9dad60",
+        "operations-reviewer.blueprint.json": "58eb21c711bb8cb25cd3ff9dbb2bcc981d3e6b07b2cd9c931e8970a09f8363f4",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

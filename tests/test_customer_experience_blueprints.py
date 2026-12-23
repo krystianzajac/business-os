@@ -185,9 +185,11 @@ def missing_conditions(sp: dict[str, dict], sheet: str) -> list[str]:
     return out
 
 
-def playbook_rows() -> list[list[str]]:
-    folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "customer-experience")
-    text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
+def playbook_rows(text: str | None = None) -> list[list[str]]:
+    """The playbook's routing rows: from its file in the working tree, or from `text` (the file at a pinned revision)."""
+    if text is None:
+        folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "customer-experience")
+        text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
     keep = ("Incident owner", "Essential-notice owner", "Quality owner", "Qualified technical", "Privacy and Legal", "Finance owner", "Accountable CX owner")
     return [r for r in table(part(text, "People and routes")) if r[0].startswith(keep)]
 

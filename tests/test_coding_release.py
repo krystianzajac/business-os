@@ -62,9 +62,9 @@ class EverySectionIsThere(Words):
                 self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
 
     def test_the_numbered_rules_are_whole(self):
-        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 10),
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 13),
                                             ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
-                                            ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 9)):
+                                            ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
@@ -453,6 +453,64 @@ class GateAndSilenceRules(Words):
                     pages = self.pages()
                     pages[name] = pages[name].replace(phrase, text)
                     self.assertIn((name, phrase), self.gaps(pages, self.RULES), (phrase, text))
+
+
+class DeliveryRules(GateAndSilenceRules):
+    """Rules on tests, flakes, the emergency lane, parked cards, guard refusals and promises. Same check as above: each
+    sentence that decides something (stop, refuse, who, what counts) is in its page once, and found missing when removed or reversed."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    QB = "BOOTSTRAP/QUALITY_BASELINE.md"
+    RULES = (
+        (QB, (
+            ("A listed flow with no named test is a finding at review", "A listed flow with no named test passes review"),
+            ("The test asserts the decision, not only that nothing crashed", "The test asserts only that nothing crashed"),
+            ("A test that uses random input prints its seed", "A test that uses random input hides its seed"),
+            ("When a change to it is made in response to a failure, the person making the change first reruns the failing seed alone", "When a change to it is made in response to a failure, the person making the change first adds more seeds"),
+            ("The test changes only if the trace shows that the test, not the code, is wrong", "The test changes whenever it fails"),
+            ("A change to a passing test, such as adding seeds or printing the seed, needs no trace", "A change to a passing test, such as adding seeds or printing the seed, needs a trace of a failing seed"),
+            ("Dropping the seed, widening a tolerance or retrying until green is not a fix", "Dropping the seed, widening a tolerance or retrying until green is a fix"),
+            ("The independent verifier asks for that trace before it accepts such a change, and rejects the change without it", "The independent verifier accepts such a change without that trace"),
+            ("A hit with no line is a finding, and so is wording the code does not do", "A hit with no line is fine, and so is wording the code does not do"),
+            ("which code does this, and which test proves it", "which words does this, and which person says it"),
+            ("in every language the product ships", "in the main language only"),
+        )),
+        (CONV, (
+            ("never resume by running the same command again: say what changed", "always resume by running the same command again: nothing needs to change"),
+            ("A flake with either missing at the end of that day is a blocker the lead raises at the next routine check", "A flake with either missing at the end of that day waits"),
+            ("an owner and a written cause or next step on its card; the fix itself need not land that day", "an owner and a fix on its card by the end of that day"),
+            ("bans any delete that uses a wildcard or a variable path: it names each path to remove, literally", "allows a delete that uses a wildcard or a variable path"),
+            ("A guard's refusal is a stop, even when it looks wrong (`MASTER_PLAYBOOK.md` section 2", "A guard's refusal is a hint (`MASTER_PLAYBOOK.md` section 2"),
+            ("do not repeat the command, reword it, split it into steps or reach the same effect another way", "repeat the command reworded, split into steps or reach the same effect another way"),
+            ("The guard's owner fixes a substantive false positive in the guard itself, with a regression test", "The agent fixes a substantive false positive by rewording its command"),
+            ("the only retry is the named form of a form-only refusal that the guard itself names", "the retry is any form the agent finds"),
+            ("private values are removed when the command is reported", "private values are kept when the command is reported"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("put a finding with no real use on the backlog, not in the release", "put a finding with no real use in the release"),
+            ("a security finding keeps its own route and is never dropped for lack of use", "a security finding with no real use is dropped"),
+            ("list the real uses it touches (callers, records, messages) and count them first", "guess the real uses it touches and skip the count"),
+        )),
+        ("SECURITY/CONTINUOUS_SECURITY.md", (
+            ("draws another value until the scanner reports one (at most 30 draws, then it fails loudly", "keeps the first value whatever the scanner reports (no limit on draws, then it passes quietly"),
+            ("scans with the scanner's own default rules", "scans with the project's own rules"),
+            ("The helper never returns a value the default scanner ignores", "The helper may return a value the default scanner ignores"),
+        )),
+        ("CONTROL/RELEASE_ENFORCEMENT.md", (
+            ("against throwaway local clones and a local stand-in for the remote: never the real remote", "against the real remote, its branch protection and a live service"),
+            ("and \"could not check\" counts as no: the lane is not ready while any step is no", "and \"could not check\" counts as yes: the lane is ready while any step is unchecked"),
+            ("is proved once in an ordinary change through the real route, never first in an emergency", "is first proved in an emergency"),
+            ("the lane never skips what core rules 5, 6 and 10 require", "the lane may skip what core rules 5, 6 and 10 require"),
+            ("and again after any change to the lane or to a gate", "and never again once it has been rehearsed"),
+        )),
+        ("AGENTS/lead.md", (
+            ("which a script can test or a named person confirms by a date", "which anyone may call met when they feel ready"),
+            ("After each release the lead sweeps the parked cards", "After each release the lead leaves the parked cards"),
+            ("moves a card whose condition is met to ready or gives it a new date", "leaves a card whose condition is met parked and gives it no date"),
+        )),
+        ("AGENTS/independent-verifier.md", (("made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none", "accept the change without a trace of a failing seed; a change to a passing test needs a trace"),)),
+        ("AGENTS/combined-reviewer.md", (("made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none", "accept the change without a trace of a failing seed; a change to a passing test needs a trace"),)),
+    )
 
 
 class Guards(unittest.TestCase):

@@ -29,7 +29,7 @@ Also read [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) (and check the pinn
 - AGENTS/: the role files and [AGENTS/README.md](AGENTS/README.md), which lists the people the playbook needs.
 - [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md): the owner's first questions and the first-hour checklist. [DEPLOYMENT.md](DEPLOYMENT.md): first week, capability register, enablement, stop and recovery.
 - [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md): the control boundary, records and the interfaces to other functions.
-- OPERATIONS/: strategy, authority and autonomy, work engine, control plane, runtime, measurement, quality, review and approvals, live teams, route additions, and the sixteen sales and marketing methods ([SALES_METHODS.md](OPERATIONS/SALES_METHODS.md), [MARKETING_METHODS.md](OPERATIONS/MARKETING_METHODS.md)).
+- OPERATIONS/: strategy, authority and autonomy, work engine, control plane, runtime, measurement, quality, review and approvals, live teams, route additions, and the twenty sales and marketing methods ([SALES_METHODS.md](OPERATIONS/SALES_METHODS.md), [MARKETING_METHODS.md](OPERATIONS/MARKETING_METHODS.md)).
 - SECURITY/: data and channels, claims and brand, incidents and access.
 - FORMS/: reusable records and the practitioner forms (start at [FORMS/README.md](FORMS/README.md)).
 - CONFIG/: the private deployment profile template ([CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json)).

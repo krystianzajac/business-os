@@ -28,4 +28,4 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 
 ## Jobs without a recipe
 
-None. [OPERATIONS/SALES_METHODS.md](OPERATIONS/SALES_METHODS.md) and [OPERATIONS/MARKETING_METHODS.md](OPERATIONS/MARKETING_METHODS.md) hold sixteen short methods that another playbook could use too; the maintainer decides whether any becomes a recipe.
+None. [OPERATIONS/SALES_METHODS.md](OPERATIONS/SALES_METHODS.md) and [OPERATIONS/MARKETING_METHODS.md](OPERATIONS/MARKETING_METHODS.md) hold twenty short methods that another playbook could use too; the maintainer decides whether any becomes a recipe.

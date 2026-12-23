@@ -67,6 +67,15 @@ class PinnedRevision(unittest.TestCase):
                 self.assertIsNotNone(text, why)
                 self.assertEqual(mod.routing_problems(mod.SHEET, mod.playbook_rows(text)), [], f"{playbook} at {rev}")
 
+    def test_each_role_card_sentence_a_sheet_quotes_is_in_its_playbook_at_the_pinned_revision(self):
+        for mod, playbook, names in DEPARTMENTS:
+            if playbook not in shared.UPGRADED:
+                continue
+            with self.subTest(playbook=playbook):
+                (rev,) = pinned(playbook, names, playbook)
+                self.assertEqual(shared.card_problems(playbook, lambda path: (lambda r: r.stdout if r.returncode == 0 else None)(git("show", f"{rev}:playbooks/{playbook}/{path}"))), [])
+                self.assertTrue(shared.card_problems(playbook, lambda path: None))
+
     def test_a_pinned_revision_whose_table_differs_from_the_sheet_is_found(self):
         """On the revision before the recipients change, the sheets' routing rows are not the playbook's: the check must say so."""
         for mod, playbook, _ in NEWER:

@@ -39,9 +39,9 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
-    "README.md": "2e820f57988a7cc6287ae84cca46abf40a36dfd822c38e44234518dec7215743",
-    "people-specialist.blueprint.json": "9442a79a080e5f245518817ca9853ea1bf20dd406661e65fc8f08f7ec32029bc",
-    "people-reviewer.blueprint.json": "b2c9a3bc306bfad86cefbc5ed939c444dc4f00e95395fe9ee9767557926c463f",
+    "README.md": "7480e5e993d85fc592907b29c2d4b489816c5e51935f10995e9971eb82537566",
+    "people-specialist.blueprint.json": "7e270bf26e9dbb780808d55e47a445c990b172c85d53aff29272b83eff68acaa",
+    "people-reviewer.blueprint.json": "17234071976c46e6e1c800f9fc043c9d9a2bb884d70e595019d5b255a5ce713a",
 }
 
 
@@ -240,7 +240,7 @@ GATES = [
     (R, "Check that hiring criteria and questions are job-related and use no protected characteristic or proxy for one, such as a name, age or photo."),
     (R, "If the draft holds such a detail, do not repeat it in your review: name the line only."),
     (R, "Do not ask for, or look for, a warning or a title that is not in your task."),
-    (R, "State the revision of the evidence pack, the policy revision and the revocation state you checked."),
+    (R, "State the revision of each source that your task names for the route, or of the evidence the draft cites where the route relies on its own evidence only."),
     (R, "Without them the result is CANNOT VERIFY."),
     (R, "A draft that links a status, date or result to one person's record ID is consequential: the second check needs a different actor, as the history shows."),
     (R, "also say in the review that the affected item is held, even when nobody's conduct is in question."),
@@ -265,9 +265,9 @@ GATES = [
     (H, "After a PASS, approves that fingerprint for that one item, once, or does not."),
     (H, "For a consequential item, approves only when the challenge and the check are both recorded, by two different actors."),
     (H, "A PASS is never a decision about a person."),
-    (H, "If it matches, a person acts on it only after a successful fresh read of the pack revision, the policy and the revocations at that moment, compared with the revisions and the revocation state that the review and the approval recorded."),
+    (H, "If it matches, a person acts on it only after a successful fresh read of each source that its route relies on at that moment, compared with the revisions and the revocation state that the review and the approval recorded."),
     (H, "If any of them has changed since, no longer permits the action, cannot be read or has no recorded baseline, the item stops, nothing is done and the person tells the carrier."),
-    (H, "The approval records the fingerprint and the pack revision, the policy revision and the revocation state that the review checked."),
+    (H, "The approval records the fingerprint and records the revision of each source that the route relies on and that the review checked."),
     (H, "Without them the result is CANNOT VERIFY."),
     (H, "The deputy approves where the People owner is absent, conflicted or the subject."),
     (H, "If neither is eligible, the item waits."),
@@ -301,7 +301,7 @@ GATES = [
     (H, "A right-to-work check, an identity check and a reference are done and judged by a person."),
     (H, "A reviewer who finds such a detail in a draft names the line and does not repeat it."),
 ]
-SWAPS = [("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"), ("Unless your final answer", "Whatever your final answer"),
+SWAPS = [("each source that its route relies on", "any one source"), ("records the revision of each source", "records no revision of any source"), ("State the revision of each source", "Skip the revision of each source"), ("whether or not a warning is due", "only when a warning is due"), ("with no item ID", "with the item ID"), ("save nothing and answer only", "save the item ID and answer only"), ("anyone but the independent person", "the independent person"), ("Unless your final answer", "Whatever your final answer"),
          ("is not part of the answer", "is the answer"), ("leave it out", "show it"), ("left out where", "shown also where"), ("It reports no share", "It reports the share"), ("save it at once, with the danger", "hold it, with the danger"), ("save nothing about the matter itself and put nothing", "describe the matter and put it"),
          ("nothing else is saved", "the item ID is saved"), ("leaves nothing saved", "leaves the item ID saved"), ("approval records the fingerprint", "approval records nothing"), ("even when nobody's", "only when somebody's"), ("This holds even when", "This holds only when"), ("also hold the affected item", "do not hold the affected item"), ("also holds the affected item", "does not hold the affected item"),
          ("but still save", "and do not save"), ("gets no copy", "gets a copy"), ("Do not ask for", "Ask for"), ("State the revision", "Skip the revision"), ("the result is CANNOT VERIFY", "the result is PASS"),

@@ -37,6 +37,7 @@
       "A fault for Engineering gives steps, expected and actual result, version, scope, severity, workaround, acceptance test and what is missing. Name cases by case number only: no customer name, address, account or serial number.",
       "If a limit, policy or fact is missing, say so and name who decides. Do not fill it in. Give every figure and claim its source.",
       "The reviewer cannot open your drafts. A person, the carrier, puts the exact draft and its fingerprint in the reviewer's task.",
+      "Before you rely on a source for a draft that ends in an act (a payment, a signature, an access change, a release or a send), read its current version yourself. If it changed after it was verified, say that it needs checking again and that no action may rely on it. A draft that ends as text relies on its own evidence.",
       "Unless your final answer must be only \"Stopped.\", finish with the ID of each warning and what it says, then where each other draft is saved, its ID, what the reviewer should check and what a person must decide. Say plainly that nothing is sent, changed or approved."
     ],
     "playbooks": [

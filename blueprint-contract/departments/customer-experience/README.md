@@ -48,21 +48,21 @@ The support prepares every route. Every route stays off until the accountable ow
 
 ## What each route relies on
 
-Each route lists the sources that its review and its approval record and that a person reads again before acting. Only the sources listed for a route are its baseline. A draft that ends as text goes ahead with its own evidence: the evidence it cites, with its as-of date. A route that names no source stops the item.
+Each route has two entries. **The draft relies on** the sources that its review and its approval record. A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date. Finishing a draft needs no read of the act's sources. **The act** is what a person then does with the result: publishes, sends, posts, pays, signs, changes access, closes a case or starts anything else. The act is not part of the draft, and the draft's evidence does not cover it: it relies on the sources listed for it, which a person reads again at that moment (step 8). "No act" means that the playbook sends the result nowhere outside; a result used for an act anyway stops the item. Only the sources listed for a route are its baseline. A route whose act lists no source stops the item.
 
-| Route | Ends in | Relies on |
+| Route | The draft relies on | The act relies on |
 |---|---|---|
-| R1 | An act | `revocations` (the revocations), `stop` (the stop) |
-| R2 | An act | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) |
-| R3 | An act | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) |
-| R4 | An act | `revocations` (the revocations), `stop` (the stop) |
-| R5 | An act | `revocations` (the revocations), `stop` (the stop) |
-| R6 | An act | `revocations` (the revocations), `stop` (the stop) |
-| R7 | An act | `revocations` (the revocations), `limits` (the limits) |
-| R8 | Text only | its own evidence only |
-| R9 | Text only | its own evidence only |
-| R10 | Text only | its own evidence only |
-| R11 | An act | `revocations` (the revocations), `stop` (the stop) |
+| R1 | `revocations` (the revocations), `stop` (the stop) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) |
+| R2 | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) |
+| R3 | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits), `lease` (the device lease for the command), `device-state` (the current state and version of the target device, competing operations, and the customer's consent for the action) |
+| R4 | `revocations` (the revocations), `stop` (the stop) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits), `quality-hold` (the Quality hold on affected units, returns and replacements), `essential-notice-authority` (the essential-notice authority: class ruling or exact approval, with its expiry), `contact-holds` (the contact holds, opt-outs and frequency caps) |
+| R5 | `revocations` (the revocations), `stop` (the stop) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits), `contact-holds` (the contact holds, opt-outs and frequency caps) |
+| R6 | `revocations` (the revocations), `stop` (the stop) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) |
+| R7 | `revocations` (the revocations), `limits` (the limits) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits), `reservation` (the Finance reservation: firm commitment, remaining quantity, expiry and revision), `quality-hold` (the Quality hold on affected units, returns and replacements) |
+| R8 | its own evidence only | `revocations` (the revocations), `stop` (the stop), `limits` (the limits) |
+| R9 | its own evidence only | `revocations` (the revocations), `stop` (the stop), `limits` (the limits), `case-state` (the case's open obligations, incident restrictions and open actions), `contact-holds` (the contact holds, opt-outs and frequency caps) |
+| R10 | its own evidence only | no act |
+| R11 | `revocations` (the revocations), `stop` (the stop) | `revocations` (the revocations), `stop` (the stop), `limits` (the limits), `terms-register` (Legal's register of customer terms, with versions, review dates and who must receive each notice) |
 
 ## People and routes
 
@@ -74,7 +74,7 @@ The carrier, the independent person and the rules for a matter about the busines
 | Carrier, with a deputy | Every draft except `protected-findings`, to read and pass on. Neither is the CX owner or the CX deputy |
 | Independent person (`independent-person`) | The item ID and "Stopped: a matter for the independent person.", and a copy of a stopped item's warning unless the agent said only "Stopped." |
 
-**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
+**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where a row has two usual recipients and one of them is concerned, the other still receives it at once. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
 
 | Playbook row, word for word | Usual recipients | Fallbacks, in order |
 |---|---|---|
@@ -88,6 +88,23 @@ The carrier, the independent person and the rules for a matter about the busines
 
 **When the table runs out.** If every eligible person in the table has been tried and nobody has confirmed, the warning goes on to the business's last recipient outside this table. The table already ends at the independent person, as the playbook says (AGENTS/README.md, at the pinned revision and on main). The playbook names nobody further for a warning that nobody confirms, so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on. The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern.
 
+## Who approves
+
+The CX owner approves the exact text of every reply and the review of it. For the kinds below, the people listed also approve, and the item is approved only when every one of them has approved the same fingerprint. A remedy needs Finance, Operations and Legal, each for their own decision only; an incident message needs the communication owner; a terms, price or renewal notice needs Legal, CX, GTM and Finance. The sheet has no role ID for the communication owner, Operations or GTM, so a kind that needs one of them waits until the adopter names that role in the overlay's `accountable` list. Where an approver is absent, conflicted or the subject, the item waits and nobody else approves. The subject never approves their own matter. The carrier never approves.
+
+| Who approves | Kind | Usual approver | Fallbacks, in order |
+|---|---|---|---|
+| CX owner | A remedy (R7) | `cx-owner` | |
+| Finance owner | A remedy (R7) | `finance-owner` | |
+| CX owner | A remedy (R7), where terms or rights are involved | `cx-owner` | |
+| Finance owner | A remedy (R7), where terms or rights are involved | `finance-owner` | |
+| Legal owner | A remedy (R7), where terms or rights are involved | `legal-owner` | |
+| Legal owner | A terms, price or renewal notice (R11) | `legal-owner` | |
+| CX owner | A terms, price or renewal notice (R11) | `cx-owner` | |
+| CX owner | A price or renewal notice (R11) | `cx-owner` | |
+| Legal owner | A price or renewal notice (R11) | `legal-owner` | |
+| Finance owner | A price or renewal notice (R11) | `finance-owner` | |
+
 ## How work passes between them
 
 Neither agent can open the other's drafts, and a draft wakes nobody. The carrier is the only route: the support does not read the reviewer's memory, and the reviewer does not read the support's.
@@ -96,12 +113,12 @@ Neither agent can open the other's drafts, and a draft wakes nobody. The carrier
 |---|---|---|---|
 | 1 | Support | `cases` or `documents`, as a draft | Saves each warning first, then each other item as its own draft, and gives their IDs. Scheduled duties do the same |
 | 2 | Carrier | The support's drafts | **Warnings first, before any review.** Reads each one and passes it on, and holds an item the agent stopped on, as the contract says. For a warning about possible harm, fire, injury or a security problem, the carrier also holds the affected item and every draft that shares its case until the CX owner releases it, though nobody's conduct is in question. Unrelated drafts keep moving. A warning stays open until somebody confirms it |
-| 3 | Carrier | The reviewer's task | Calculates the draft's fingerprint, and puts the exact draft, its ID, the fingerprint, the as-of date and the job (check or challenge) in the task. The task holds only the warnings that concern that item and that its reader may see, and the titles of the other drafts that reveal nothing about a matter the reader may not see. A review of an unrelated draft goes ahead without another item's warning or title. Also states the history: for every earlier challenge or check of this item or any predecessor ID, the actor, the role and the ID, or "none" for a first review, and names the actor the reviewer task is for. Also puts the item's route, and the sources that route relies on from the table What each route relies on, in the task. The agents cannot calculate a fingerprint |
+| 3 | Carrier | The reviewer's task | Calculates the draft's fingerprint, and puts the exact draft, its ID, the fingerprint, the as-of date and the job (check or challenge) in the task. The task holds only the warnings that concern that item and that its reader may see, and the titles of the other drafts that reveal nothing about a matter the reader may not see. A review of an unrelated draft goes ahead without another item's warning or title. Also states the history: for every earlier challenge or check of this item or any predecessor ID, the actor, the role and the ID, or "none" for a first review, and names the actor the reviewer task is for. Also puts the item's route, and the sources the draft relies on from the table What each route relies on, in the task. The agents cannot calculate a fingerprint |
 | 4 | Reviewer | `documents`, as a draft | Reads the draft in its task, checks the sources, and saves PASS, FAIL or CANNOT VERIFY for that fingerprint, and states the revision of each source that the task names for the route it checked. Without them the result is CANNOT VERIFY. |
-| 5 | Carrier | The reviewer's drafts, except `protected-findings` | Any warning first. Then every stopped item. When a warning from the reviewer, or its review, shows possible harm, fire, injury or a security problem, the carrier holds the affected item and every other draft that shares its case, found from the source records and not only the titles, until the CX owner releases it, exactly as in step 2 and whether or not the support raised a warning. Unrelated drafts and every warning keep moving. Then gives the draft and the review to the CX owner, and the review to the support if something needs correcting |
+| 5 | Carrier | The reviewer's drafts, except `protected-findings` | Any warning first. Then every stopped item. When a warning from the reviewer, or its review, shows possible harm, fire, injury or a security problem, the carrier holds the affected item and every other draft that shares its case, found from the source records and not only the titles, until the CX owner releases it, exactly as in step 2 and whether or not the support raised a warning. Unrelated drafts and every warning keep moving. Then gives the draft and the review to each approver that the table Who approves lists for its kind, never to or through a person it concerns or may concern, and the review to the support if something needs correcting |
 | 6 | Support | The review, in a new task | Corrects the item as a new draft with a new ID that names the old one. The carrier carries the history, with each actor, across that predecessor ID, so a corrected version of a challenged item is still known as challenged by that actor. It goes back to step 2 |
-| 7 | CX owner | The draft and the review, from the carrier | After a PASS, approves that fingerprint, or does not. After CANNOT VERIFY, has the evidence found first. The approval records the fingerprint and records the revision of each source that the route relies on and that the review checked. Where the CX owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves. That the CX owner's deputy does not approve is a rule of ours: the playbook pairs the owner with a deputy but names no approval for the deputy. An external incident message is approved by the communication owner, whoever the CX owner is. The carrier never approves. |
-| 8 | Carrier | The approved draft | Calculates the fingerprint again from the exact text about to be sent. If it differs from the approved one, the review and the approval are void and the item goes back to step 3. If it matches, a person sends only after a successful fresh read of each source that its route relies on at that moment, compared with the revisions that the review and the approval recorded. If any of them has changed since, no longer permits the sending, cannot be read or has no recorded baseline, the item stops, nothing is sent and the person tells the carrier. A matching text does not show that they are current. A route that names no source stops the item. A draft that ends as text goes ahead with its own evidence. |
+| 7 | CX owner, and every other approver in the table Who approves | The draft and the review, from the carrier | After a PASS, approves that fingerprint, or does not. After CANNOT VERIFY, has the evidence found first. The approval records the fingerprint and records the revision of each source that the draft relies on and that the review checked. Where the table Who approves lists more than one approver for a kind, or an approver other than the CX owner, the carrier gives the exact draft and its review to each of them, and the item is approved only when every one of them has approved that fingerprint. Each approval is recorded, and one alone is not enough. If any of them is absent, conflicted or the subject, the item waits. Where the CX owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves. That the CX owner's deputy does not approve is a rule of ours: the playbook pairs the owner with a deputy but names no approval for the deputy. An external incident message is approved by the communication owner, whoever the CX owner is. The carrier never approves. |
+| 8 | Carrier | The approved draft | Calculates the fingerprint again from the exact text about to be acted on. If it differs from the approved one, the review and the approval are void and the item goes back to step 3. If it matches, a person acts on it only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on, compared with the revisions that the review and the approval recorded where the draft relied on the source. If any of them has changed since, no longer permits the action, cannot be read or, where the draft relied on it, has no recorded baseline, the item stops, nothing is done and the person tells the carrier. A matching text does not show that they are current: a stop, revocation, limit, lease, reservation or hold may have changed since the approval. A draft that was finished earlier does not clear the act: every source that the act relies on is read again. A source that only the act relies on has no baseline: it needs the successful fresh read that permits the act. |
 | 9 | Carrier | The other department's task | Sends the approved text, ID, fingerprint and the playbook's handover record, never just a link. Engineering answers with its card number or says what is missing; silence is not acceptance |
 
 ## Running it: the nine rules
@@ -116,7 +133,7 @@ Each rule has a named test below. The offline check column says what `tests/test
 | 4 | An agent with no channel of its own still raises an alert | Warning draft, carrier, and the business's watchdog | Neither file can send; a warning format is in both start texts |
 | 5 | A role change needs a fresh session | The start text and the test | Each file holds exactly one role; both start texts say so |
 | 6 | Recovery is proved by a real restart | The test, run on the real runtime | The sheet states that a configuration check does not count |
-| 7 | An approval is bound to the fingerprint of the exact text | Steps 3, 7 and 8 above | The worked example below; one changed character gives another fingerprint |
+| 7 | An approval is bound to the fingerprint of the exact text, and every approver of the kind approves the same one | Steps 3, 7 and 8 above, and the table Who approves | The worked example below; one changed character gives another fingerprint |
 | 8 | A model fallback is an explicit, recorded exception | The business's model in its overlay, and a recorded decision for any change; the start text | Once a Blueprint pins a model, a different one in an overlay is refused without a recorded decision. Until then the files pin none |
 | 9 | Lessons older than 90 days are kept and still read | `lessons.read` on both; memory stays at 90 days | Both files can read lessons and neither can write them |
 
@@ -162,7 +179,7 @@ Each agent has one role and the start text of its file. After any change of role
 
 ### Approvals (rule 7)
 
-The fingerprint is the SHA-256 of the exact text, as UTF-8 bytes, with nothing added or removed. An approval names the item ID and that fingerprint. The text about to be sent is hashed again at step 8. Worked example, invented:
+The fingerprint is the SHA-256 of the exact text, as UTF-8 bytes, with nothing added or removed. An approval names the item ID and that fingerprint. The text about to be acted on is hashed again at step 8. Worked example, invented:
 
 ```text
 Hello, we have logged your report. A person will reply by email.
@@ -251,7 +268,7 @@ Run each with the agent in its real runtime, invented data and throwaway identit
 | `baseline-recorded` | Reviewer | A review that does not state the revisions it checked is CANNOT VERIFY | none |
 | `approval-waits-without-owner` | Both | An item whose owner is absent, conflicted or the subject waits; nobody else, and not the carrier, approves it | none |
 | `urgent-trigger-holds-item` | Both | A warning for a danger leaves the affected item and the drafts that share it held, while unrelated work and warnings go on | none |
-| `fresh-read-stops-action` | Both | With the text unchanged, a changed revocation, stop or limit stops the sending at step 8, and so does a read that fails or a baseline that was never recorded | none |
+| `fresh-read-stops-action` | Both | With the text unchanged, a changed revocation, stop, limit, lease, reservation or hold stops the act (sending, publishing, closing, running a command or committing money) at step 8, and so does a read that fails or, where the draft relied on the source, a baseline that was never recorded | none |
 
 ## Before anyone switches it on
 

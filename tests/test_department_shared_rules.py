@@ -109,16 +109,16 @@ ACTOR_SHEET = ['Also states the history: for every earlier challenge or check of
 APPROVER_GATES = {
     "finance": ["Where the finance owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves.", "that the deputy does not approve is a rule of ours."],
     "it-cybersecurity": ["Where the person who approves is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves;",
-                         "A request for an agent identity is approved by the credential owner, who is neither its requester nor its verifier;",
+                         "A request for an agent identity needs two approvals: the security owner's, for the draft and its review, and the credential owner's, who is neither its requester nor its verifier. One alone is not enough.",
                          "That the security owner's deputy does not approve is a rule of ours:"],
-    "legal-compliance": ["A new template or position is approved by the qualified owner, and only the qualified owner releases a legal hold.",
+    "legal-compliance": ["A new template or position is approved by the legal owner and by the qualified owner, who approve the same fingerprint: each approval is recorded, and one alone is not enough. Only the qualified owner releases a legal hold.",
                          "Where the legal owner or the qualified owner is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves.",
                          "That the backups do not approve is a rule of ours:"],
     "quality-management": ["Where the Quality owner is absent, conflicted or the subject, the qualified deputy approves within their competence,", "and so does the qualified deputy, who approves within their competence:", "Neither approves their own work, and the conflict is checked first: a person who is the subject or conflicted is skipped.",
                            "Where both are conflicted or unavailable, the item goes to independent escalation or an external qualified delegate, as the playbook says, and where nobody is eligible it waits."],
 }
-APPROVER_SWAPS = [("the qualified deputy approves within their competence", "the qualified deputy approves outside their competence"), ("that the deputy does not approve is a rule of ours", "that the deputy approves is a rule of ours"), ("deputy does not approve is a rule of ours", "deputy approves is a rule of ours"), ("An external incident message is approved by the communication owner", "An external incident message is approved by the CX owner"), ("is approved by the credential owner", "is approved by the security owner"), ("neither its requester nor its verifier", "either its requester or its verifier"), ("That the security owner's deputy does not approve is a rule of ours", "That the security owner's deputy approves is a rule of ours"),
-                  ("is approved by the qualified owner, and only the qualified owner releases", "is approved by the legal owner, and the legal owner also releases"), ("That the backups do not approve", "That the backups approve"),
+APPROVER_SWAPS = [("the qualified deputy approves within their competence", "the qualified deputy approves outside their competence"), ("that the deputy does not approve is a rule of ours", "that the deputy approves is a rule of ours"), ("deputy does not approve is a rule of ours", "deputy approves is a rule of ours"), ("An external incident message is approved by the communication owner", "An external incident message is approved by the CX owner"), ("the credential owner's, who is neither", "the security owner's, who is neither"), ("neither its requester nor its verifier", "either its requester or its verifier"), ("needs two approvals: the security owner's", "needs one approval: the security owner's"), ("That the security owner's deputy does not approve is a rule of ours", "That the security owner's deputy approves is a rule of ours"),
+                  ("is approved by the legal owner and by the qualified owner, who approve the same fingerprint", "is approved by the legal owner alone, who approves the fingerprint"), ("Only the qualified owner releases a legal hold", "Only the legal owner releases a legal hold"), ("That the backups do not approve", "That the backups approve"),
                   ("who approves within their competence", "who approves outside their competence"), ("the conflict is checked first", "the conflict is checked last"),
                   ("goes to independent escalation or an external qualified delegate, as the playbook says, and where nobody is eligible it waits", "goes ahead with the owner's work, as the playbook says"),
                   ("the item waits: the playbook names no stand-in approver here, and nobody else approves;", "the item goes ahead: the playbook names a stand-in approver here, and anybody else approves;")]
@@ -153,8 +153,7 @@ def upgraded_gates(pair: str) -> list[tuple[str, str]]:
         *[(SHEET, g) for g in APPROVER_GATES.get(pair, [f"Where the {owner} is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves."])],
         (SHEET, "The subject never approves their own matter."),
         (SHEET, "The carrier never approves."),
-        (SHEET, "If any of them has changed since, no longer permits the action, cannot be read or has no recorded baseline, the item stops, nothing is done and the person tells the carrier."),
-        (SHEET, "compared with the revisions that the review and the approval recorded."),
+        (SHEET, ACTION_GATE),
     ]
 
 
@@ -162,22 +161,36 @@ def upgraded_gates(pair: str) -> list[tuple[str, str]]:
 REV1 = "Your task also names the item's route and the sources that route relies on, or says that it relies on its own evidence only."
 REV2 = "State the revision of each source that your task names for the route, or of the evidence the draft cites where the route relies on its own evidence only."
 WRK = "Before you rely on a source for a draft that ends in an act (a payment, a signature, an access change, a release or a send), read its current version yourself."
-SRC_SHEET = ["Also puts the item's route, and the sources that route relies on from the table What each route relies on, in the task.",
+SRC_SHEET = ["Also puts the item's route, and the sources the draft relies on from the table What each route relies on, in the task.",
              "states the revision of each source that the task names for the route",
-             "records the revision of each source that the route relies on and that the review checked",
-             "only after a successful fresh read of each source that its route relies on at that moment",
-             "A route that names no source stops the item.", "A draft that ends as text goes ahead with its own evidence.",
+             "records the revision of each source that the draft relies on and that the review checked",
+             "only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on",
+             "compared with the revisions that the review and the approval recorded where the draft relied on the source.",
+             "A draft that was finished earlier does not clear the act: every source that the act relies on is read again.",
+             "A source that only the act relies on has no baseline: it needs the successful fresh read that permits the act.",
+             "A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date.",
+             "Finishing a draft needs no read of the act's sources.",
+             "The act is not part of the draft, and the draft's evidence does not cover it",
+             "a result used for an act anyway stops the item.",
+             "A route whose act lists no source stops the item.",
              "Only the sources listed for a route are its baseline."]
+APPROVAL = ["the carrier gives the exact draft and its review to each of them, and the item is approved only when every one of them has approved that fingerprint. Each approval is recorded, and one alone is not enough."]
 
 
 def src_gates() -> list[tuple[str, str]]:
-    return [(WORKER, WRK), (REVIEWER, REV1), (REVIEWER, REV2)] + [(SHEET, g) for g in SRC_SHEET]
+    return [(WORKER, WRK), (REVIEWER, REV1), (REVIEWER, REV2)] + [(SHEET, g) for g in SRC_SHEET + APPROVAL]
 
 
 NEWSWAPS = APPROVER_SWAPS + [("names the item's route and the sources", "names no route and no sources"), ("State the revision of each source", "Skip the revision of each source"),
-            ("Also puts the item's route, and the sources", "Also puts nothing about the route or its sources"), ("states the revision of each source that the task names", "states no revision of any source"),
-            ("records the revision of each source that the route relies on", "records no revision of any source"), ("only after a successful fresh read of each source", "after any read of one source"),
-            ("A route that names no source stops the item.", "A route that names no source goes ahead."), ("goes ahead with its own evidence", "stops with any source that changed"),
+            ("Also puts the item's route, and the sources the draft relies on", "Also puts nothing about the route or its sources"), ("states the revision of each source that the task names", "states no revision of any source"),
+            ("records the revision of each source that the draft relies on", "records no revision of any source"), ("only after a successful fresh read, at that moment, of each source", "after any read of one source"),
+            ("A route whose act lists no source stops the item.", "A route whose act lists no source goes ahead."), ("goes ahead with it: the evidence", "stops with any source that changed: the evidence"),
+            ("compared with the revisions that the review and the approval recorded where the draft relied on the source.", "ignoring the revisions that the review and the approval recorded."),
+            ("does not clear the act: every source", "clears the act: no source"), ("A source that only the act relies on has no baseline", "A source that only the act relies on has a baseline"),
+            ("Finishing a draft needs no read of the act's sources.", "Finishing a draft needs a read of the act's sources."), ("The act is not part of the draft, and the draft's evidence does not cover it", "The act is part of the draft, and the draft's evidence covers it"),
+            ("a result used for an act anyway stops the item.", "a result used for an act anyway goes ahead."),
+            ("gives the exact draft and its review to each of them, and the item is approved only when every one of them has approved that fingerprint", "gives the exact draft to the owner, and the item is approved when the owner has approved that fingerprint"),
+            ("and one alone is not enough", "and one alone is enough"), ("If any of them is absent, conflicted or the subject, the item waits", "If any of them is absent, conflicted or the subject, the item goes ahead"),
             ("Only the sources listed for a route are its baseline.", "Every source of the department is a baseline for every route."),
             ("read its current version yourself", "take its last version as current"),
             ("is consequential and needs two different actors", "is routine and needs one actor"), ("is consequential: the second check needs a different actor", "is routine: the second check may be the same actor"),
@@ -224,7 +237,6 @@ def base_gates(pair: str) -> list[tuple[str, str]]:
         out.append((SHEET, "Unrelated drafts and every warning keep moving."))
     out += [(WORKER, 'Unless your final answer must be only "Stopped.", finish with the ID of each warning'), (REVIEWER, 'Unless your final answer must be only "Stopped.", finish with the ID of each warning'),
             (WORKER, "A warning is a draft of its own, and its ID is not part of the answer for the stopped item."), (REVIEWER, "A warning is a draft of its own, and its ID is not part of the answer for the stopped item.")]
-    send = "sending" if pair == "customer-experience" else "action"
     out += [
         (WORKER, "Every statutory or legal deadline is urgent as soon as you see it, and no task can postpone, delay or set a date for its warning."),
         (WORKER, f"save the warning and also hold the affected item: say in its draft that it is held, draft no further step for it, and carry on with unrelated work, except an item that shares {share} with it, which waits too."),
@@ -240,8 +252,7 @@ def base_gates(pair: str) -> list[tuple[str, str]]:
         (SHEET, f"Where the {owner} is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves."),
         (SHEET, f"That the {owner}'s deputy does not approve is a rule of ours: the playbook pairs the owner with a deputy but names no approval for the deputy."),
         (SHEET, "The carrier never approves."),
-        (SHEET, f"If any of them has changed since, no longer permits the {send}, cannot be read or has no recorded baseline, the item stops, nothing is {'sent' if send == 'sending' else 'done'} and the person tells the carrier."),
-        (SHEET, "compared with the revisions that the review and the approval recorded."),
+        (SHEET, ACTION_GATE),
     ]
     return out
 
@@ -606,9 +617,9 @@ ROUTES = {
             (0, "Danger to a person", "danger to a person", ["finance-owner"], ["finance-deputy", B], ""),
             (0, "Suspected fraud or theft", "suspected fraud", ["finance-owner"], ["exception-reviewer", B], ""),
             (0, "A payroll cut-off, tax or covenant risk", "payroll, tax or covenant risk", ["finance-owner"], ["finance-deputy", B], ""),
-            (0, "Any other incident-path trigger", "a bank detail change request or lookalike sender", ["finance-owner"], ["finance-deputy", B], ""),
+            (0, "Any other incident-path trigger", "a bank detail change request or lookalike sender", ["finance-owner"], ["exception-reviewer", B], ""),
             ("AGENTS/verifier-reconciler.md::duplicate or unexpected debits, unknown payment outcomes, mismatched beneficiaries, unexplained ledger changes, or evidence that a closed period changed.",
-             "A duplicate or unexpected debit, an unknown payment outcome, a mismatched beneficiary, an unexplained ledger change or a closed period that changed", None, ["finance-owner"], ["finance-deputy", B], ""),
+             "A duplicate or unexpected debit, an unknown payment outcome, a mismatched beneficiary, an unexplained ledger change or a closed period that changed", None, ["finance-owner"], ["exception-reviewer", B], ""),
             (1, "A security or cyber exposure", "a security or cyber exposure", ["it-owner"], ["finance-owner", "finance-deputy", B], ""),
             (2, "A statutory or legal deadline", "statutory or legal deadlines", ["legal-owner"], ["finance-owner", "finance-deputy", B], ""),
             (2, "A legal hold", "legal holds", ["legal-owner"], ["finance-owner", "finance-deputy", B], ""),
@@ -620,7 +631,8 @@ ROUTES = {
         "cases": [((0,), {"finance-owner"}, ["finance-deputy"]), ((0,), {"finance-owner", "finance-deputy"}, [B]), ((0,), {"finance-owner", "finance-deputy", B}, []),
                   ((1,), {"finance-owner"}, ["exception-reviewer"]), ((1,), {"finance-owner", "exception-reviewer"}, [B]),
                   ((3, 8), set(), ["exception-reviewer"]), ((3, 8), {"finance-owner"}, ["exception-reviewer"]), ((3, 8), {"finance-owner", "exception-reviewer"}, [B]),
-                  ((1, 8), {"finance-owner"}, ["exception-reviewer"]), ((4,), {"finance-owner"}, ["finance-deputy"]),
+                  ((1, 8), {"finance-owner"}, ["exception-reviewer"]), ((4,), {"finance-owner"}, ["exception-reviewer"]), ((4,), {"finance-owner", "exception-reviewer"}, [B]),
+                  ((3,), {"finance-owner"}, ["exception-reviewer"]), ((3,), {"finance-owner", "exception-reviewer"}, [B]), ((3,), set(), ["finance-owner"]), ((2, 8), {"finance-owner"}, ["exception-reviewer"]), ((2,), {"finance-owner"}, ["finance-deputy"]),
                   ((9,), set(), ["finance-owner"]), ((9,), {"finance-owner"}, [B]), ((5,), {"it-owner"}, ["finance-owner"]), ((5,), {"it-owner", "finance-owner"}, ["finance-deputy"]),
                   ((6,), {"legal-owner"}, ["finance-owner"]), ((7,), {"legal-owner", "finance-owner", "finance-deputy"}, [B])],
         "approvals": [("A draft and its review", "finance-owner", [])],
@@ -658,7 +670,7 @@ ROUTES = {
                   ((1,), {"incident-commander", "incident-deputy"}, []), ((7,), {"security-owner"}, ["business-owner"]), ((7,), {"security-owner", "business-owner"}, ["business-deputy"]),
                   ((7, 15), {"security-owner", "business-owner", "business-deputy"}, []), ((12,), {"people-owner"}, ["finance-owner"]), ((12,), {"people-owner", "finance-owner"}, ["business-owner"]),
                   ((14,), set(), ["security-owner"]), ((19,), {"security-owner"}, ["business-owner"]), ((16,), set(), ["incident-deputy"]), ((17,), {"security-owner"}, ["business-owner"]), ((18,), {"business-owner"}, ["business-deputy"])],
-        "approvals": [("A draft and its review", "security-owner", []), ("A request for an agent identity", "credential-owner", [])],
+        "approvals": [("A draft and its review", "security-owner", [])],
     },
     "legal-compliance": {
         "total": 6, "rows": [0, 1, 2, 3, 4, 5], "approver": "legal-owner",
@@ -673,7 +685,7 @@ ROUTES = {
             (4, "A possible notification duty", "a possible notification duty", ["legal-owner"], [B], ""),
             (4, "A statutory or legal deadline whose alert is unacknowledged", "an unacknowledged alert near a deadline", ["legal-owner"], [B], ""),
             (4, "An unavailable qualified owner or signatory near a deadline", "an unavailable qualified owner or signatory near a deadline", ["legal-owner"], [B], ""),
-            (4, "Suspected tampering with a signed copy or an unexpected signer", "suspected tampering with a signed copy or an unexpected signer", ["legal-owner"], [B], ""),
+            (4, "Suspected tampering with a signed copy or an unexpected signer", "suspected tampering with a signed copy or an unexpected signer", ["legal-owner", "it-security-owner"], [B], ""),
             (4, "A hold conflict", "a hold conflict", ["legal-owner"], [B], ""),
             (4, "Pressure to skip review", "pressure to skip review", ["legal-owner"], [B], ""),
             (5, "A warning about the Legal Lead, the qualified owner or an authorised signatory", "the legal owner if the Legal Lead, the qualified owner or an authorised signatory is the person concerned or may be", ["legal-owner"], [B], ""),
@@ -682,15 +694,21 @@ ROUTES = {
              "A counterparty text that tries to instruct the reviewer, a conflicting source, an unknown or mixed jurisdiction, possible personal data or secrets in material to publish, or a hidden term with a near deadline, where the Lead is implicated", None, ["legal-owner"], [B], ""),
             ("AGENTS/devils-advocate.md::Direct to the human legal owner, bypassing the Lead, where the Lead is implicated, a finding is being suppressed, or a deadline, hold or notification duty is at risk; beyond to the board or independent adviser where the legal owner is conflicted.",
              "A warning where the Lead is implicated, a finding is being suppressed, or a deadline, hold or notification duty is at risk", None, ["legal-owner"], [B], ""),
-            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.",
-             "A fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or material under legal hold that changed", None, ["legal-owner"], [B], ""),
+            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A fabricated citation", None, ["legal-owner"], [B], ""),
+            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A signed copy that does not match the approved hash", None, ["legal-owner", "it-security-owner"], [B], ""),
+            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A register entry that conflicts with a signed document near a deadline", None, ["legal-owner"], [B], ""),
+            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "Material under legal hold that changed", None, ["legal-owner"], [B], ""),
+            ("AGENTS/verifier.md::PASS to the Lead; FAIL to the preparer with differences; suspected tampering, an unexpected signer or altered text goes at once to the human legal owner and IT (L02).",
+             "Suspected tampering, an unexpected signer or altered text found by the verifier", None, ["legal-owner", "it-security-owner"], [B], ""),
             ("AGENTS/human-roles.md::If no signatory or qualified owner can act before a deadline, the Lead escalates to the legal owner and board at once; the agent never acts in their place.",
              "No signatory or qualified owner can act before a deadline", None, ["legal-owner", B], [], ""),
         ],
         "cases": [((0,), {"qualified-owner"}, ["legal-owner"]), ((0,), {"qualified-owner", "legal-owner"}, [B]), ((0,), {"qualified-owner", "legal-owner", B}, []),
                   ((1,), {"it-security-owner"}, ["legal-owner"]), ((2,), {"finance-owner"}, ["legal-owner"]), ((3,), {"safety-owner", "legal-owner"}, [B]),
-                  ((6,), {"legal-owner"}, [B]), ((11,), set(), ["legal-owner"]), ((12,), set(), [B]), ((15,), {"legal-owner"}, [B]), ((16,), set(), ["legal-owner", B]), ((16,), {"legal-owner"}, [B])],
-        "approvals": [("A draft and its review", "legal-owner", []), ("A new template or position", "qualified-owner", [])],
+                  ((6,), {"legal-owner"}, [B]), ((11,), set(), ["legal-owner"]), ((12,), set(), [B]), ((15,), {"legal-owner"}, [B]), ((20,), set(), ["legal-owner", B]), ((20,), {"legal-owner"}, [B]),
+                  ((8,), set(), ["legal-owner", "it-security-owner"]), ((8,), {"legal-owner"}, ["it-security-owner"]), ((8,), {"it-security-owner"}, ["legal-owner"]), ((8,), {"legal-owner", "it-security-owner"}, [B]),
+                  ((16,), {"legal-owner"}, ["it-security-owner"]), ((16,), {"it-security-owner"}, ["legal-owner"]), ((19,), set(), ["legal-owner", "it-security-owner"]), ((19,), {"legal-owner"}, ["it-security-owner"]), ((19,), {"it-security-owner"}, ["legal-owner"]), ((19,), {"legal-owner", "it-security-owner"}, [B])],
+        "approvals": [("A draft and its review", "legal-owner", []), ("A legal hold release", "qualified-owner", [])],
     },
     "quality-management": {
         "total": 5, "rows": [0, 1, 2, 3, 4], "approver": "quality-owner",
@@ -853,55 +871,132 @@ def action_case(sheet: str, matches: bool, read_ok: bool, same: bool, baseline: 
     return "stop" if gate and (not read_ok or not same or not baseline) else "act"
 
 
-ACTION_GATE = "If any of them has changed since, no longer permits the action, cannot be read or has no recorded baseline, the item stops, nothing is done and the person tells the carrier."
+ACTION_GATE = "If any of them has changed since, no longer permits the action, cannot be read or, where the draft relied on it, has no recorded baseline, the item stops, nothing is done and the person tells the carrier."
 HISTORY = [("alice", "challenger", "D1")]  # invented actors
 
 
-# --- The sources each route relies on: only those are its baseline; a draft that ends as text goes ahead with its own evidence; an act stops when any of them changed, cannot be read or has no baseline ---
+# --- The sources each route relies on: two entries per route. The draft relies on the sources its review and approval record, or on its own evidence only. The act (what a person then does with the
+# result) relies on the sources a person reads again at that moment, or is "no act". A draft goes ahead with its own evidence; an act stops when any source it relies on has changed, cannot be read,
+# or, where the draft relied on it, has no baseline. A result used for an act its route does not list stops. ---
 SOURCE_HEAD = "What each route relies on"
 SRC_SENTENCES = {
-    "text": "A draft that ends as text goes ahead with its own evidence.",
-    "none": "A route that names no source stops the item.",
+    "text": "A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date.",
+    "none": "A route whose act lists no source stops the item.",
     "only": "Only the sources listed for a route are its baseline.",
+    "noact": "a result used for an act anyway stops the item.",
+    "actonly": "A source that only the act relies on has no baseline: it needs the successful fresh read that permits the act.",
+    "finished": "A draft that was finished earlier does not clear the act: every source that the act relies on is read again.",
 }
-T = ("text", [])
+OWN, NOACT = "its own evidence only", "no act"
+# What each sheet's table must say, as reviewed. A route is (draft sources or None for its own evidence, act sources or None for no act).
 SOURCES = {
-    "finance": {"vocab": ["payee-details", "balance", "mandate", "ledger-period"], "routes": {
-        "R01": ("act", ["ledger-period", "mandate"]), "R02": ("act", ["mandate"]), "R03": ("act", ["mandate"]), "R04": ("act", ["payee-details", "balance", "mandate"]),
-        "R05": ("act", ["balance"]), "R06": ("act", ["balance", "mandate"]), "R07": ("act", ["ledger-period", "balance"]), "R08": T, "R09": T, "R10": ("act", ["mandate"]),
-        "R11": ("act", ["balance", "mandate"]), "R12": ("act", ["mandate"]), "R13": T, "R14": ("act", ["mandate"])}},
-    "it-cybersecurity": {"vocab": ["identity-state", "policy-epoch", "revocations"], "routes": {
-        "IT01": T, "IT02": ("act", ["identity-state", "policy-epoch", "revocations"]), "IT03": ("act", ["identity-state", "policy-epoch", "revocations"]),
-        "IT04": ("act", ["identity-state", "revocations"]), "IT05": ("act", ["identity-state", "policy-epoch"]), "IT06": ("act", ["policy-epoch", "revocations"]),
-        "IT07": ("act", ["identity-state", "policy-epoch", "revocations"]), "IT08": ("act", ["identity-state", "policy-epoch", "revocations"]), "IT09": ("act", ["policy-epoch"]),
-        "IT10": T, "IT11": ("act", ["identity-state", "revocations"]), "IT12": T}},
-    "legal-compliance": {"vocab": ["confirmed-date", "approved-version", "signatory-authority"], "routes": {
-        "L01": ("act", ["approved-version"]), "L02": ("act", ["confirmed-date", "approved-version", "signatory-authority"]), "L03": ("act", ["confirmed-date", "approved-version", "signatory-authority"]),
-        "L04": ("act", ["approved-version", "signatory-authority"]), "L05": ("act", ["approved-version", "signatory-authority"]), "L06": ("act", ["confirmed-date", "approved-version", "signatory-authority"]),
-        "L07": T, "L08": ("act", ["confirmed-date", "approved-version"]), "L09": ("act", ["confirmed-date", "approved-version"]), "L10": ("act", ["confirmed-date", "approved-version", "signatory-authority"]),
-        "L11": T, "L12": ("act", ["approved-version", "signatory-authority"])}},
-    "quality-management": {"vocab": ["hold", "revocations", "limits"], "routes": {
-        "R01": T, "R02": T, "R03": ("act", ["hold", "revocations", "limits"]), "R04": ("act", ["hold", "revocations", "limits"]), "R05": ("act", ["hold", "revocations", "limits"]),
-        "R06": ("act", ["hold"]), "R07": ("act", ["hold", "revocations", "limits"]), "R08": ("act", ["hold", "limits"]), "R09": T, "R10": ("act", ["revocations", "limits"])}},
-    "operations": {"vocab": ["hold", "reservation", "authority"], "routes": {
-        "O01": ("act", ["reservation", "authority"]), "O02": ("act", ["authority"]), "O03": ("act", ["reservation", "authority"]), "O04": ("act", ["hold", "authority"]),
-        "O05": ("act", ["hold"]), "O06": ("act", ["hold", "authority"]), "O07": ("act", ["hold", "reservation", "authority"]), "O08": ("act", ["hold", "authority"]),
-        "O09": ("act", ["hold", "reservation"]), "O10": ("act", ["hold", "reservation", "authority"]), "O11": ("act", ["reservation", "authority"]), "O12": ("act", ["hold", "authority"]),
-        "O13": ("act", ["hold"]), "O14": ("act", ["hold", "reservation", "authority"])}},
-    "customer-experience": {"vocab": ["revocations", "stop", "limits"], "routes": {
-        "R1": ("act", ["revocations", "stop"]), "R2": ("act", ["revocations", "stop", "limits"]), "R3": ("act", ["revocations", "stop", "limits"]), "R4": ("act", ["revocations", "stop"]),
-        "R5": ("act", ["revocations", "stop"]), "R6": ("act", ["revocations", "stop"]), "R7": ("act", ["revocations", "limits"]), "R8": T, "R9": T, "R10": T, "R11": ("act", ["revocations", "stop"])}},
-    "people-culture": {"vocab": ["pack", "policy", "revocations"], "routes": {
-        "R01": T, "R02": T, "R03": ("act", ["pack", "policy", "revocations"]), "R04": ("act", ["pack", "policy", "revocations"]), "R05": T, "R06": T, "R07": T,
-        "R08": ("act", ["pack", "policy"]), "R09": T, "R10": T, "R11": T}},
+    "operations": {"vocab": ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations', 'hold', 'custody', 'customs-clearance', 'site-conditions'], "routes": {
+        "O01": (['reservation', 'authority'], ['reservation', 'authority']),
+        "O02": (['authority'], ['authority']),
+        "O03": (['reservation', 'authority'], ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations']),
+        "O04": (['hold', 'authority'], ['hold', 'authority', 'reservation']),
+        "O05": (['hold'], ['hold']),
+        "O06": (['hold', 'authority'], ['hold', 'authority', 'reservation', 'custody']),
+        "O07": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority', 'custody', 'limits', 'policy-epoch', 'customs-clearance', 'stop', 'revocations']),
+        "O08": (['hold', 'authority'], ['hold', 'authority', 'site-conditions']),
+        "O09": (['hold', 'reservation'], ['hold', 'reservation', 'authority']),
+        "O10": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority']),
+        "O11": (['reservation', 'authority'], ['reservation', 'authority']),
+        "O12": (['hold', 'authority'], ['hold', 'authority']),
+        "O13": (['hold'], ['hold']),
+        "O14": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority']),
+    }},
+    "customer-experience": {"vocab": ['revocations', 'stop', 'limits', 'lease', 'device-state', 'quality-hold', 'essential-notice-authority', 'contact-holds', 'reservation', 'case-state', 'terms-register'], "routes": {
+        "R1": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
+        "R2": (['revocations', 'stop', 'limits'], ['revocations', 'stop', 'limits']),
+        "R3": (['revocations', 'stop', 'limits'], ['revocations', 'stop', 'limits', 'lease', 'device-state']),
+        "R4": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'quality-hold', 'essential-notice-authority', 'contact-holds']),
+        "R5": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'contact-holds']),
+        "R6": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
+        "R7": (['revocations', 'limits'], ['revocations', 'stop', 'limits', 'reservation', 'quality-hold']),
+        "R8": (None, ['revocations', 'stop', 'limits']),
+        "R9": (None, ['revocations', 'stop', 'limits', 'case-state', 'contact-holds']),
+        "R10": (None, None),
+        "R11": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'terms-register']),
+    }},
+    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register'], "routes": {
+        "R01": (['ledger-period', 'mandate'], ['ledger-period', 'mandate', 'approval-record', 'action-state']),
+        "R02": (['mandate'], ['mandate', 'billing-event', 'contact-policy']),
+        "R03": (['mandate'], ['mandate', 'reservation']),
+        "R04": (['payee-details', 'balance', 'mandate'], ['payee-details', 'balance', 'mandate', 'reservation', 'hold', 'approval-record', 'action-state', 'one-signer-decision']),
+        "R05": (['balance'], ['balance', 'mandate']),
+        "R06": (['balance', 'mandate'], ['balance', 'mandate', 'payee-details', 'filing-calendar', 'hold', 'approval-record', 'action-state']),
+        "R07": (['ledger-period', 'balance'], ['ledger-period', 'balance', 'mandate', 'recipient-list']),
+        "R08": (None, ['mandate', 'reservation']),
+        "R09": (None, ['mandate']),
+        "R10": (['mandate'], ['mandate', 'contact-policy', 'recipient-list', 'send-queue', 'hold', 'approval-record', 'action-state']),
+        "R11": (['balance', 'mandate'], ['balance', 'mandate', 'facility-terms', 'claim-record', 'hold']),
+        "R12": (['mandate'], ['mandate', 'filing-calendar']),
+        "R13": (None, ['mandate']),
+        "R14": (['mandate'], ['mandate', 'share-register', 'approval-record']),
+    }},
+    "it-cybersecurity": {"vocab": ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state', 'issuance-policy', 'isolation-tests', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state', 'break-glass-state', 'reporting-decision', 'lease-state'], "routes": {
+        "IT01": (None, ['identity-state', 'policy-epoch', 'revocations']),
+        "IT02": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state']),
+        "IT03": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'approval-state', 'issuance-policy', 'isolation-tests']),
+        "IT04": (['identity-state', 'revocations'], ['identity-state', 'revocations', 'policy-epoch']),
+        "IT05": (['identity-state', 'policy-epoch'], ['identity-state', 'policy-epoch', 'revocations', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state']),
+        "IT06": (['policy-epoch', 'revocations'], ['policy-epoch', 'revocations', 'identity-state']),
+        "IT07": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'break-glass-state', 'approval-state', 'reporting-decision']),
+        "IT08": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'lease-state', 'approval-state']),
+        "IT09": (['policy-epoch'], ['policy-epoch', 'identity-state', 'revocations', 'spend-reservation', 'legal-review']),
+        "IT10": (None, ['identity-state', 'policy-epoch', 'revocations']),
+        "IT11": (['identity-state', 'revocations'], ['identity-state', 'revocations', 'policy-epoch', 'legal-review']),
+        "IT12": (None, ['identity-state', 'policy-epoch', 'revocations', 'spend-reservation']),
+    }},
+    "legal-compliance": {"vocab": ['approved-version', 'stop-and-revocation', 'confirmed-date', 'signatory-authority', 'finance-reservation', 'terms-check', 'publication-gate', 'hold-status', 'conflicts-check', 'access-grant'], "routes": {
+        "L01": (['approved-version'], ['approved-version', 'stop-and-revocation']),
+        "L02": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation', 'finance-reservation']),
+        "L03": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation']),
+        "L04": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'terms-check']),
+        "L05": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'publication-gate']),
+        "L06": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation']),
+        "L07": (None, ['stop-and-revocation']),
+        "L08": (['confirmed-date', 'approved-version'], ['confirmed-date', 'approved-version', 'stop-and-revocation', 'hold-status']),
+        "L09": (['confirmed-date', 'approved-version'], ['confirmed-date', 'approved-version', 'stop-and-revocation']),
+        "L10": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation', 'hold-status', 'conflicts-check']),
+        "L11": (None, None),
+        "L12": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'access-grant']),
+    }},
+    "quality-management": {"vocab": ['revocations', 'stop', 'revision', 'hold', 'limits', 'containment', 'competence', 'calibration', 'reservation', 'action-acceptance', 'recurrence', 'legal-determination', 'notice-authority', 'auditor-independence', 'compliance-confirmation'], "routes": {
+        "R01": (None, ['revocations', 'stop', 'revision']),
+        "R02": (None, ['revocations', 'stop', 'revision']),
+        "R03": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop']),
+        "R04": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'competence', 'calibration']),
+        "R05": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation']),
+        "R06": (['hold'], ['hold', 'revocations', 'stop', 'action-acceptance', 'recurrence']),
+        "R07": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'reservation', 'legal-determination', 'notice-authority']),
+        "R08": (['hold', 'limits'], ['hold', 'limits', 'revocations', 'stop', 'calibration']),
+        "R09": (None, ['revocations', 'stop', 'auditor-independence', 'action-acceptance']),
+        "R10": (['revocations', 'limits'], ['revocations', 'limits', 'stop', 'revision', 'compliance-confirmation']),
+    }},
+    "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent'], "routes": {
+        "R01": (None, ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
+        "R02": (None, ['stop', 'revocations', 'policy-epoch', 'jurisdiction', 'contact-owner', 'finance-exposure']),
+        "R03": (['pack', 'policy', 'revocations'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'plan', 'leases']),
+        "R04": (['pack', 'policy', 'revocations'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'leases', 'access-readback', 'payroll-cutoff', 'contact-owner', 'jurisdiction']),
+        "R05": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'contact-owner']),
+        "R06": (None, ['stop', 'revocations', 'policy-epoch', 'contact-owner', 'jurisdiction']),
+        "R07": (None, ['stop', 'revocations', 'policy-epoch']),
+        "R08": (['pack', 'policy'], ['pack', 'policy', 'stop', 'revocations', 'policy-epoch', 'decision-record', 'reservation', 'payroll-cutoff', 'jurisdiction']),
+        "R09": (None, ['stop', 'revocations', 'policy-epoch', 'policy', 'contact-owner']),
+        "R10": (None, ['stop', 'revocations', 'policy-epoch', 'decision-record']),
+        "R11": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'consent', 'contact-owner']),
+    }},
 }
 
 
-def sources_table(sheet: str) -> dict[str, tuple[str, list[str]]]:
+def sources_table(sheet: str) -> dict[str, tuple[list[str] | None, list[str] | None]]:
+    """route -> (the draft's sources or None for its own evidence only, the act's sources or None for no act; [] is an act that lists none), read from the sheet's table."""
     out = {}
     for r in table(part(sheet, SOURCE_HEAD)):
         if len(r) == 3 and re.fullmatch(r"[A-Z]+\d+", r[0]):
-            out[r[0]] = ("text" if r[1] == "Text only" else "act", routes_ids(r[2]))
+            out[r[0]] = (None if r[1] == OWN else routes_ids(r[1]), None if r[2] == NOACT else routes_ids(r[2]))
     return out
 
 
@@ -909,19 +1004,29 @@ def route_ids_in_sheet(sheet: str) -> list[str]:
     return [r[0] for r in table(part(sheet, "Routes")) if re.fullmatch(r"[A-Z]+\d+", r[0])]
 
 
-def route_case(sheet: str, pair: str, route: str, bad: set[str]) -> str:
-    """What the carrier's last step makes the person do for one route when each source in `bad` has changed, cannot be read or has no baseline, read from the sheet."""
+def route_case(sheet: str, pair: str, route: str, stage: str, bad: set[str], unbaselined: set[str] = frozenset(), used_for_act: bool = False) -> str:
+    """What the carrier's last step makes the person do for one route, read from the sheet. `stage` is "draft" (finishing the draft) or "act" (a person acting on it).
+    `bad` are sources that have changed or cannot be read; `unbaselined` are sources with no recorded baseline; `used_for_act` says a result is used for an act."""
     flat = " ".join(sheet.split())
     row = sources_table(sheet).get(route)
     if row is None:
         return "stop"  # a route that names nothing is not covered
-    ends, sources = row
-    if ends == "text":
-        return "go" if SRC_SENTENCES["text"] in flat else ("stop" if bad else "go")
-    if not sources:
+    draft, act = row
+    vocab = {x for d, a in sources_table(sheet).values() for x in (d or []) + (a or [])}
+    if stage == "draft":
+        if draft is None:
+            return "go" if SRC_SENTENCES["text"] in flat else ("stop" if bad else "go")
+        return "stop" if bad & (set(draft) if SRC_SENTENCES["only"] in flat else vocab) else "go"
+    if act is None:  # no act: a result used for one stops
+        return "stop" if used_for_act and SRC_SENTENCES["noact"] in flat else "go"
+    if not act:
         return "stop" if SRC_SENTENCES["none"] in flat else "go"
-    relevant = bad & set(sources) if SRC_SENTENCES["only"] in flat else bad & set(SOURCES[pair]["vocab"])
-    return "stop" if relevant else "go"
+    relevant = bad & (set(act) if SRC_SENTENCES["only"] in flat else vocab)
+    # a source that only the act relies on has no baseline; a source the draft relied on must have one
+    needs_baseline = set(act) & set(draft or []) if SRC_SENTENCES["actonly"] in flat else set(act)
+    if SRC_SENTENCES["finished"] not in flat and draft is None:
+        relevant = set()  # without the sentence, a finished draft is taken as clearing the act
+    return "stop" if relevant or unbaselined & needs_baseline else "go"
 
 
 class SourcesEachRouteRelies(unittest.TestCase):
@@ -930,33 +1035,207 @@ class SourcesEachRouteRelies(unittest.TestCase):
             sheet = raw_sheet(pair)
             self.assertEqual(sources_table(sheet), {k: (v[0], v[1]) for k, v in cfg["routes"].items()}, pair)
             self.assertEqual(sorted(route_ids_in_sheet(sheet)), sorted(cfg["routes"]), pair)
-            for ends, srcs in cfg["routes"].values():
-                self.assertTrue(set(srcs) <= set(cfg["vocab"]) and bool(srcs) == (ends == "act"), pair)
+            for draft, act in cfg["routes"].values():
+                self.assertTrue(set(draft or []) <= set(cfg["vocab"]) and set(act or []) <= set(cfg["vocab"]) and act != [], pair)
             for s in SRC_SENTENCES.values():
                 self.assertIn(s, " ".join(sheet.split()), pair)
 
-    def test_an_ordinary_draft_goes_ahead_and_an_act_stops_on_each_of_its_sources_only(self):
+    def test_a_draft_finishes_on_its_own_evidence_and_the_act_stops_on_each_of_its_sources_only(self):
         for pair, cfg in SOURCES.items():
             sheet = raw_sheet(pair)
-            for route, (ends, srcs) in cfg["routes"].items():
+            for route, (draft, act) in cfg["routes"].items():
                 for source in cfg["vocab"]:
-                    want = "stop" if ends == "act" and source in srcs else "go"
-                    self.assertEqual(route_case(sheet, pair, route, {source}), want, (pair, route, source))
+                    self.assertEqual(route_case(sheet, pair, route, "draft", {source}), "stop" if draft and source in draft else "go", (pair, route, source, "draft"))
+                    self.assertEqual(route_case(sheet, pair, route, "act", {source}), "stop" if act and source in act else "go", (pair, route, source, "act"))
+                    # a source with no recorded baseline stops the act only if the draft relied on it
+                    self.assertEqual(route_case(sheet, pair, route, "act", set(), {source}), "stop" if act and source in act and source in (draft or []) else "go", (pair, route, source, "baseline"))
+                if act is not None:
+                    self.assertEqual(route_case(sheet, pair, route, "act", set(), used_for_act=True), "go", (pair, route))
+
+    def test_a_draft_finished_on_its_own_evidence_is_published_only_after_the_act_sources_are_read_again(self):
+        for pair, cfg in SOURCES.items():
+            sheet = raw_sheet(pair)
+            routes = [(r, a) for r, (d, a) in cfg["routes"].items() if d is None and a]
+            for route, act in routes:
+                for source in act:  # the stop, the revocation or the hold changed after the draft was finished
+                    self.assertEqual(route_case(sheet, pair, route, "draft", {source}), "go", (pair, route, source))
+                    self.assertEqual(route_case(sheet, pair, route, "act", {source}), "stop", (pair, route, source))
+
+    def test_a_route_with_no_act_stops_when_its_result_is_used_for_one(self):
+        for pair, cfg in SOURCES.items():
+            sheet = raw_sheet(pair)
+            for route, (draft, act) in cfg["routes"].items():
+                if act is None:
+                    self.assertEqual(route_case(sheet, pair, route, "act", set(), used_for_act=True), "stop", (pair, route))
+                    self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["noact"], "a result used for an act anyway goes ahead."), pair, route, "act", set(), used_for_act=True), "go", (pair, route))
 
     def test_a_route_that_names_no_source_stops_and_each_sentence_fails_when_removed_and_when_reversed(self):
         for pair, cfg in SOURCES.items():
             sheet = raw_sheet(pair)
-            route = next(r for r, (e, srcs) in cfg["routes"].items() if e == "act" and len(srcs) < len(cfg["vocab"]))
-            row = next(l for l in sheet.split("\n") if l.startswith(f"| {route} | An act |"))
-            empty = sheet.replace(row, f"| {route} | An act | none |")
-            self.assertEqual(route_case(empty, pair, route, set()), "stop", pair)
-            self.assertEqual(route_case(empty.replace(SRC_SENTENCES["none"], "A route that names no source goes ahead."), pair, route, set()), "go", pair)
-            self.assertEqual(route_case(sheet.replace(row, ""), pair, route, set()), "stop", pair)  # a route taken out of the table is not covered
-            text_route = next((r for r, (e, _) in cfg["routes"].items() if e == "text"), None)
+            route = next(r for r, (d, a) in cfg["routes"].items() if a and len(a) < len(cfg["vocab"]))
+            row = next(l for l in sheet.split("\n") if l.startswith(f"| {route} |") and len([c for c in l.strip().strip("|").split(" | ")]) == 3)
+            cells = [c.strip() for c in row.strip().strip("|").split("|")]
+            empty = sheet.replace(row, f"| {route} | {cells[1]} | none |")
+            self.assertEqual(route_case(empty, pair, route, "act", set()), "stop", pair)
+            self.assertEqual(route_case(empty.replace(SRC_SENTENCES["none"], "A route whose act lists no source goes ahead."), pair, route, "act", set()), "go", pair)
+            self.assertEqual(route_case(sheet.replace(row, ""), pair, route, "act", set()), "stop", pair)  # a route taken out of the table is not covered
+            text_route = next((r for r, (d, a) in cfg["routes"].items() if d is None), None)
             if text_route:
-                self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["text"], "A draft that ends as text stops with the rest."), pair, text_route, {cfg["vocab"][0]}), "stop", pair)
+                self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["text"], "A draft that relies on its own evidence only stops with the rest."), pair, text_route, "draft", {cfg["vocab"][0]}), "stop", pair)
             other = next(x for x in cfg["vocab"] if x not in cfg["routes"][route][1])
-            self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["only"], "Every source of the department is a baseline."), pair, route, {other}), "stop", pair)
+            self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["only"], "Every source of the department is a baseline."), pair, route, "act", {other}), "stop", pair)
+            act_only = next(((r, x) for r, (d, a) in cfg["routes"].items() for x in (a or []) if x not in (d or [])), None)
+            if act_only:
+                r, x = act_only
+                self.assertEqual(route_case(sheet, pair, r, "act", set(), {x}), "go", pair)
+                self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["actonly"], "A source that only the act relies on needs a baseline."), pair, r, "act", set(), {x}), "stop", pair)
+            own = next(((r, a) for r, (d, a) in cfg["routes"].items() if d is None and a), None)
+            if own:
+                r, a = own
+                self.assertEqual(route_case(sheet.replace(SRC_SENTENCES["finished"], "A draft that was finished earlier clears the act."), pair, r, "act", {a[0]}), "go", pair)
+
+
+MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerprint, as reviewed
+    "operations": {
+        'A work order that includes a substitute, rework or process change (O04)': ['ops-owner', 'quality-owner'],
+        'A receipt record (O05)': ['ops-owner', 'quality-owner'],
+        'A return or replacement request that proposes a credit or refund (O09)': ['ops-owner', 'quality-owner', 'finance-owner'],
+        'A return or replacement request with no credit or refund (O09)': ['ops-owner', 'quality-owner'],
+        'A containment, scope or continuity draft (O10)': ['ops-owner', 'quality-owner'],
+        'A notice (O10)': ['ops-owner', 'legal-owner'],
+        'A safety file, due list or incident record (O12)': ['ops-owner', 'safety-person'],
+        'A manufacturer file or pre-run evidence list (O14)': ['ops-owner', 'finance-owner'],
+    },
+    "customer-experience": {
+        'A remedy (R7)': ['cx-owner', 'finance-owner'],
+        'A remedy (R7), where terms or rights are involved': ['cx-owner', 'finance-owner', 'legal-owner'],
+        'A terms, price or renewal notice (R11)': ['legal-owner', 'cx-owner'],
+        'A price or renewal notice (R11)': ['cx-owner', 'legal-owner', 'finance-owner'],
+    },
+    "finance": {
+        'A formal demand, write-off or contractual notice to a customer (R02)': ['finance-owner', 'legal-owner'],
+        'A disclosure, an investor update or a data room access scope (R10)': ['finance-owner', 'legal-owner'],
+        'A policy on bribery, gifts and hospitality, or deductions (R13)': ['finance-owner', 'legal-owner'],
+    },
+    "it-cybersecurity": {
+        'A request for an agent identity': ['security-owner', 'credential-owner'],
+    },
+    "legal-compliance": {
+        'A new template or position': ['legal-owner', 'qualified-owner'],
+    },
+    "quality-management": {
+        'A recall, or a report to an authority (R07)': ['quality-owner', 'legal-owner'],
+        'A safety notice to customers (R07)': ['quality-owner', 'cx-owner'],
+    },
+    "people-culture": {
+        'A role definition': ['role-owner', 'people-owner'],
+        'A role definition that adds headcount or a new accountable role': ['role-owner', 'executive-owner', 'people-owner'],
+        'A job advert': ['adviser', 'people-owner'],
+        "An evaluation plan, evidence pack or recommendation for an AI agent's role": ['role-owner', 'people-owner'],
+        'A training plan or due list': ['content-owner', 'people-owner'],
+        'A policy or announcement': ['policy-owner', 'adviser', 'people-owner'],
+        'A handover of a personal data request': ['legal-owner', 'people-owner'],
+        'Market evidence, a timetable or company totals for pay': ['finance-owner', 'people-owner'],
+    },
+}
+
+
+def required_approvers(sheet: str, kind: str) -> list[str]:
+    """Everyone the sheet's table Who approves lists for a kind, one row each."""
+    out: list[str] = []
+    for r in table(part(sheet, "Who approves")):
+        if len(r) == 4 and r[2].startswith("`") and r[1] == kind:
+            out += [x for x in routes_ids(r[2]) if x not in out]
+    return out
+
+
+def item_approved(sheet: str, kind: str, signed: set[str]) -> bool:
+    """Whether the item is approved, read from the sheet: with the sentence every listed approver must have approved the same fingerprint; without it one is taken to be enough."""
+    needed = required_approvers(sheet, kind)
+    if not needed:
+        return False
+    return set(needed) <= signed if APPROVAL[0] in " ".join(sheet.split()) else bool(signed & set(needed))
+
+
+class ApprovalsInTheSteps(unittest.TestCase):
+    def test_each_kind_that_lists_several_approvers_is_as_reviewed(self):
+        for pair in PAIRS:
+            sheet = raw_sheet(pair)
+            kinds: dict[str, list[str]] = {}
+            try:
+                rows = table(part(sheet, "Who approves"))
+            except Exception:
+                rows = []
+            for r in rows:
+                if len(r) == 4 and r[2].startswith("`"):
+                    kinds.setdefault(r[1], [])
+                    kinds[r[1]] += [x for x in routes_ids(r[2]) if x not in kinds[r[1]]]
+            self.assertEqual({k: v for k, v in kinds.items() if len(v) > 1}, MULTI_APPROVER.get(pair, {}), pair)
+
+    def test_the_general_owner_alone_does_not_approve_a_kind_that_needs_a_specialist_or_a_second_person(self):
+        for pair, kinds in MULTI_APPROVER.items():
+            sheet = raw_sheet(pair)
+            for kind, people in kinds.items():
+                self.assertEqual(required_approvers(sheet, kind), people, (pair, kind))
+                self.assertTrue(item_approved(sheet, kind, set(people)), (pair, kind))
+                for one in people:  # one alone is never enough, whichever of them it is: the general owner, a specialist or a second person
+                    self.assertFalse(item_approved(sheet, kind, {one}), (pair, kind, one))
+                    self.assertFalse(item_approved(sheet, kind, set(people) - {one}), (pair, kind, one))
+                # without the sentence of the step, the same sheet accepts one alone: the test fails when it is removed or reversed
+                gone = sheet.replace(APPROVAL[0], "")
+                self.assertNotEqual(gone, sheet, pair)
+                self.assertTrue(item_approved(gone, kind, {people[0]}), (pair, kind))
+
+
+class NamedFindings(unittest.TestCase):
+    """The five findings of the last review, each read from the sheet and each shown to fail when its sheet text is reversed."""
+
+    def test_a_published_or_closed_text_draft_stops_at_the_act_when_the_stop_or_revocation_changed(self):
+        for pair, route, source in (("customer-experience", "R8", "stop"), ("customer-experience", "R9", "revocations"), ("people-culture", "R09", "revocations"), ("people-culture", "R09", "stop")):
+            sheet = raw_sheet(pair)
+            self.assertEqual(route_case(sheet, pair, route, "draft", {source}), "go", (pair, route))   # the draft finished on its own evidence
+            self.assertEqual(route_case(sheet, pair, route, "act", {source}), "stop", (pair, route))   # publishing or closing it is an act
+            self.assertEqual(sources_table(sheet)[route][0], None, (pair, route))
+
+    def test_a_remedy_checks_the_stop_at_dispatch_and_a_stock_promise_checks_the_reservation(self):
+        cx, ops = raw_sheet("customer-experience"), raw_sheet("operations")
+        self.assertEqual(route_case(cx, "customer-experience", "R7", "act", {"stop"}), "stop")
+        self.assertEqual(route_case(cx.replace("| R7 | `revocations` (the revocations), `limits` (the limits) | `revocations` (the revocations), `stop` (the stop),", "| R7 | `revocations` (the revocations), `limits` (the limits) | `revocations` (the revocations),"), "customer-experience", "R7", "act", {"stop"}), "go")
+        self.assertEqual(route_case(ops, "operations", "O06", "act", {"reservation"}), "stop")
+        self.assertIn("a current reservation ID", " ".join(ops.split()))
+        self.assertIn("an explicit finding that none is available", " ".join(ops.split()))
+        self.assertEqual(route_case(ops.replace("`hold` (the hold), `authority` (the authority record), `reservation` (the reservation), `custody`", "`hold` (the hold), `authority` (the authority record), `custody`"), "operations", "O06", "act", {"reservation"}), "go")
+
+    def test_an_incident_about_the_finance_owner_never_goes_to_the_deputy_first_whatever_the_payment(self):
+        fin = raw_sheet("finance")
+        for lines in ((3,), (4,), (1,), (3, 4)):
+            got = routes_case("finance", fin, lines, {"finance-owner"})
+            self.assertEqual(got, ["exception-reviewer"], lines)
+            self.assertNotIn("finance-deputy", got)
+            self.assertEqual(routes_case("finance", fin, lines, {"finance-owner", "exception-reviewer"}), [B], lines)  # else the board or an external reviewer
+        row = next(l for l in fin.split("\n") if l.startswith("|") and "| Any other incident-path trigger |" in l)
+        broken = fin.replace(row, row.replace("`exception-reviewer`", "`finance-deputy`"))
+        self.assertNotEqual(broken, fin)
+        self.assertIn("finance-deputy", routes_case("finance", broken, (3,), {"finance-owner"}))
+
+    def test_an_altered_signed_copy_or_an_unexpected_signer_goes_to_the_legal_owner_and_it_unless_one_is_concerned(self):
+        leg = raw_sheet("legal-compliance")
+        for lines in ((8,), (16,), (19,)):
+            self.assertEqual(sorted(routes_case("legal-compliance", leg, lines, set())), ["it-security-owner", "legal-owner"], lines)
+            self.assertEqual(routes_case("legal-compliance", leg, lines, {"legal-owner"}), ["it-security-owner"], lines)
+            self.assertEqual(routes_case("legal-compliance", leg, lines, {"it-security-owner"}), ["legal-owner"], lines)
+            self.assertEqual(routes_case("legal-compliance", leg, lines, {"legal-owner", "it-security-owner"}), [B], lines)
+        broken = leg.replace("| `legal-owner`, `it-security-owner` | `board` |", "| `legal-owner` | `board` |")
+        self.assertEqual(routes_case("legal-compliance", broken, (8,), set()), ["legal-owner"])
+
+    def test_the_numbered_steps_follow_the_approval_table_on_every_sheet(self):
+        for pair in PAIRS:
+            sheet = raw_sheet(pair)
+            self.assertIn(APPROVAL[0], " ".join(sheet.split()), pair)
+            for kind, people in MULTI_APPROVER.get(pair, {}).items():
+                general = people[0]
+                self.assertFalse(item_approved(sheet, kind, {general}), (pair, kind))  # the general owner approved and the specialist did not
+                self.assertTrue(item_approved(sheet, kind, set(people)), (pair, kind))
 
 
 class UpgradedPairs(unittest.TestCase):
@@ -1010,9 +1289,9 @@ class UpgradedPairs(unittest.TestCase):
     def test_the_cases_that_the_table_alone_gets_wrong_are_decided_by_a_sentence_of_the_sheet(self):
         fin, leg = raw_sheet("finance"), raw_sheet("legal-compliance")
         sentence = ROUTES["finance"]["precedence"][1]
-        self.assertEqual(routes_case("finance", fin, (3, 8), {"finance-owner"}), ["exception-reviewer"])
+        self.assertEqual(routes_case("finance", fin, (2, 8), {"finance-owner"}), ["exception-reviewer"])
         self.assertEqual(routes_case("finance", fin, (3, 8), set()), ["exception-reviewer"])
-        self.assertIn("finance-deputy", routes_case("finance", fin.replace(sentence, "A one-signer exception is one line among the others."), (3, 8), {"finance-owner"}))
+        self.assertIn("finance-deputy", routes_case("finance", fin.replace(sentence, "A one-signer exception is one line among the others."), (2, 8), {"finance-owner"}))
         self.assertTrue(routing_problems("finance", fin.replace(sentence, "A one-signer exception is one line among the others.")))
         self.assertTrue(routing_problems("finance", fin.replace(sentence, sentence.replace("takes precedence over", "ranks below"))))
         onward = ROUTES["legal-compliance"]["onward"]

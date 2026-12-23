@@ -169,6 +169,8 @@ def gates(pair: str) -> list[tuple[str, str]]:
         if pair in UPGRADED:
             out += upgraded_gates(pair)
         return out
+    if pair == "customer-experience":  # the actor in the history, as in the other pairs
+        out += [(REVIEWER, a) for a in ACTOR_REVIEWER] + [(SHEET, a) for a in ACTOR_SHEET[:2]]
     if pair == "operations":
         out.append((SHEET, "the carrier also holds the affected item and every other draft that shares its order, booking or stock line, found from the source records and not only the titles, exactly as in step 2 and whether or not the coordinator raised a warning."))
         out += [(SHEET, "The Ops owner releases only the team's own workflow stop on them."), (SHEET, "A Quality hold stays until Quality records its release."),

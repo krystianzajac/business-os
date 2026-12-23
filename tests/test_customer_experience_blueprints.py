@@ -185,10 +185,12 @@ def missing_conditions(sp: dict[str, dict], sheet: str) -> list[str]:
     return out
 
 
-def playbook_rows() -> list[list[str]]:
-    folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "customer-experience")
-    text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
-    keep = ("Incident owner", "Essential-notice owner", "Quality owner", "Qualified technical", "Privacy and Legal", "Accountable CX owner")
+def playbook_rows(text: str | None = None) -> list[list[str]]:
+    """The playbook's routing rows: from its file in the working tree, or from `text` (the file at a pinned revision)."""
+    if text is None:
+        folder = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "customer-experience")
+        text = (folder / "AGENTS" / "README.md").read_text(encoding="utf-8")
+    keep = ("Incident owner", "Essential-notice owner", "Quality owner", "Qualified technical", "Privacy and Legal", "Finance owner", "Accountable CX owner")
     return [r for r in table(part(text, "People and routes")) if r[0].startswith(keep)]
 
 
@@ -206,7 +208,7 @@ def routing_problems(sheet: str, playbook: list[list[str]] | None = None) -> lis
                               ({"privacy-owner", "legal-owner"}, ["cx-owner"]), ({"privacy-owner", "legal-owner", "cx-owner"}, ["cx-deputy"])):
         if eligible(hold, concerned) != expect:
             out.append(f"sheet: with {sorted(concerned)} concerned a legal hold goes to {eligible(hold, concerned)}, not {expect}")
-    if rows[5][1] != "`cx-owner`" or eligible(rows[5], {"cx-owner"}) != ["cx-deputy"]:
+    if rows[-1][1] != "`cx-owner`" or eligible(rows[-1], {"cx-owner"}) != ["cx-deputy"]:
         out.append("sheet: the CX owner row does not fall back to the deputy")
     if any(set(eligible(r, {"cx-owner", "cx-deputy", "independent-person"} | {x.strip("` ") for x in r[1].split(",")})) & {"cx-owner", "cx-deputy", "independent-person"}
            for r in rows):
@@ -348,7 +350,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "e04cab5647f9",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "6dd2499643f0",
+    "section People and routes": "e9119eaedd0d",
     "start Support 1": "83b8cefc0585",
     "start Support 2": "e40b73baa5c9",
     "start Support 3": "f20a444e7a19",

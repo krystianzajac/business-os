@@ -35,9 +35,10 @@ Each adopter names a person for every row before the first live draft:
 | Quality owner (holds and releases; suspect item notices and recall containment, received immediately) | Acts for their own area |
 | Custodian of the physical stock | Acts for their own area |
 | Competent person for health and safety, who may stop work (danger to a person) | Acts for their own area |
-| Finance owner (bank and payment anomalies; suspected fraud, with IT and security, reached directly by the procurement specialist) | Acts for their own area |
+| Finance owner (bank and payment anomalies; a payroll cut-off; suspected fraud, with IT and security, reached directly by the procurement specialist) | Acts for their own area |
+| Legal owner (a statutory or legal deadline, a legal hold) | Acts for their own area |
 | IT and security owner (identities, the runtime and the stop; security or cyber exposure; suspected fraud) | Acts for their own area |
-| The accountable Ops owner or their deputy for any urgent duty above; the business owner or their business deputy where the Ops owner, the Finance owner or the IT and security owner may be the person concerned (suspected fraud, security exposure, a hold or a stop) | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
+| The accountable Ops owner or their deputy for any urgent duty above; the business owner or their business deputy where the Ops owner, the Finance owner, the IT and security owner or the Legal owner may be the person concerned (suspected fraud, security exposure, a hold or a stop) | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 
 The routes:
@@ -67,6 +68,8 @@ The other human roles this playbook depends on are held by people, or by other f
 - The other functions (GTM or the contracting owner, CX, Product or Engineering, PM, Legal, IT and Security, Executive) are listed in the same file.
 
 Minimum human cover. A named Ops owner, a named custodian for any stock, a named qualified Quality owner for any goods, and named after-hours or explicit-absence cover. If any is missing, affected routes stay SHADOW.
+
+The Legal owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
 
 ## Small team and scaling up
 

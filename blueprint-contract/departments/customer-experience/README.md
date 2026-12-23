@@ -65,6 +65,7 @@ The carrier, the independent person and the rules for a matter about the busines
 | Quality owner, for product safety holds | `quality-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Qualified technical or safety owner, for any consequential remote action | `technical-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Finance owner, for suspected fraud or theft and a payroll cut-off | `finance-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Accountable CX owner for every urgent duty above and for a complaint about CX or the Lead, an unknown remedy outcome and a P0 escalation; if the accountable CX owner is absent or is the person concerned, their deputy; if that is unsure, the independent person | `cx-owner` | `cx-deputy`, `independent-person` |
 
 ## How work passes between them

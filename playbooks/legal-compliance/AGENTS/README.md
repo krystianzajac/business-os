@@ -31,9 +31,10 @@ Each adopter names a person for every row before the first live draft:
 | Business owner, with a business deputy | Appoints the independent person |
 | Qualified owner or adviser, with a backup (legal advice, reporting and disclosure determinations, legal holds) | Acts for their own area |
 | IT and security owner (identities, the runtime, the stop, and cyber incidents) | Acts for their own area |
+| Finance owner (a payroll cut-off) | Acts for their own area |
 | Safety and incident owner, for danger to a person and for health and safety incidents that may need reporting | Acts for their own area |
 | Human legal owner, who receives these warnings directly, bypassing the Legal Lead (suspected fraud or theft, a possible notification duty, an unacknowledged alert near a deadline, an unavailable qualified owner or signatory near a deadline, suspected tampering with a signed copy or an unexpected signer, a hold conflict, pressure to skip review) | Acts for their own area |
-| The legal owner, and beyond them the board or an independent adviser: the legal owner if the Legal Lead, the qualified owner or an authorised signatory is the person concerned or may be; the board or an independent adviser if the legal owner is, or may be, the person concerned (for danger to a person, the safety and incident owner; for a security or cyber exposure, the IT and security owner, unless either is the person concerned; for a legal hold or a statutory or legal deadline, the legal owner, who passes it to the qualified owner unless that person is the person concerned) | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
+| The legal owner, and beyond them the board or an independent adviser: the legal owner if the Legal Lead, the qualified owner or an authorised signatory is the person concerned or may be; the board or an independent adviser if the legal owner is, or may be, the person concerned (for danger to a person, the safety and incident owner; for a payroll cut-off, the legal owner; for a security or cyber exposure, the IT and security owner, unless either is the person concerned; for a legal hold or a statutory or legal deadline, the legal owner, who passes it to the qualified owner unless that person is the person concerned) | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
 
 The routes:
@@ -55,6 +56,8 @@ The routes:
 Known limits: the carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
 
 The other human roles this playbook depends on are the human legal owner, the qualified owner or adviser, an authorised signatory for each entity, document class and value, and the company secretary where one is configured. What each decides, receives and cannot do is in [human-roles.md](human-roles.md). The least human cover is a named backup for the legal owner, the qualified owner and each signatory, with realistic availability ("Minimum human cover" in [human-roles.md](human-roles.md)). If no signatory or qualified owner can act before a deadline, the Lead escalates to the legal owner and board at once, and the agent never acts in their place.
+
+The Finance owner row is new in this version. If the business names nobody for it, the accountable owner of this team counts as the named person for that row and receives the warning; the fallback row applies when that owner may be the person concerned. Every other row still needs its own named person.
 
 ## Small team and scaling up
 

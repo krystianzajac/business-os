@@ -61,8 +61,12 @@ class HandoverRules(unittest.TestCase):
             part = section(text, WHO)
             people = [r[0].lower() for r in rows(part)]
             warned = steps[self.step(steps, "before any review")][3]
-            for who in re.search(r"gives it to (the [^,]+), or to (the [^,]+?) if nobody confirms", warned).groups():
-                self.assertIn(who.lower(), people)
+            owner = re.search(r"gives it to (the [^,]+?) and, each time nobody confirms in the time the business set, to the next eligible person in the table under People and routes", warned).group(1)
+            self.assertIn(owner.lower(), people)
+            retry = [r for r in rows(part) if "has not confirmed in time" in r[1]]
+            self.assertEqual(len(retry), 1)
+            self.assertIn("each later retry that nobody confirms goes on to the next eligible person in this table", retry[0][1])
+            self.assertNotRegex(warned, r"deputy if nobody confirms|backup if nobody confirms")
             if "to pause it" in warned:
                 self.assertTrue(any("pause stock" in p for p in people))
             for who in (*(f"the {o}".lower() for o in owners), "the carrier and their deputy", "the independent person"):
@@ -73,8 +77,12 @@ class HandoverRules(unittest.TestCase):
         for text, steps, _ in self.each():
             part = section(text, NOT)
             for words in (ENOUGH, "**Not for cases about the business's own people.**", "or if that is unsure, the agent stops work on that item", "Only the independent person opens that place",
-                          "passes on that ID and sentence to the independent person and nothing else", "under its own policy, outside the agent team", "naming nobody and hinting at nobody",
-                          "If there is also a danger to a person, the rule on danger above still applies",
+                          "passes on that ID and sentence to the independent person and nothing else", "under its own policy, outside the agent team",
+                          "with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone",
+                          "an urgent warning is never held back because it cannot be made anonymous, and it never goes to the person concerned",
+                          'whenever a matter is about the independent person, with or without an urgent warning, the final answer is only "Stopped.", with no item ID and no other sentence',
+                          "Any urgent warning still goes out to its eligible recipient at once, with the danger or the deadline and the first step only, and the independent person gets no copy",
+                          "For a matter about anyone but the independent person, its final answer gives only the item's ID",
                           "Known limits: the carrier learns that a matter exists on that item", "until a later, separately accepted version"):
                 self.assertIn(words, part)
             need = " ".join(r[1] for r in rows(section(text, "Before anyone switches it on")))
@@ -86,11 +94,38 @@ class HandoverRules(unittest.TestCase):
         for text, _, _ in self.each():
             for role in ("Operator", "Reviewer"):
                 for words in (ENOUGH, "or are unsure, stop work on that item", "Do not describe it or hint at it", 'gives only its ID and "Stopped: a matter for the independent person."',
-                              "If there is also a danger to a person", "naming nobody and hinting at nobody", 'save nothing about the matter and say only "Stopped." The rule on a danger to a person still applies.'):
+                              "Stopping never holds back an urgent warning. For danger to a person, suspected fraud or theft, a legal or statutory deadline, a security or cyber exposure, a legal hold, a payroll cut-off or any duty the playbook calls immediate, still save",
+                              "or meet the deadline.",
+                              "with the facts and the first step only, and the least identifying detail that its eligible recipient needs to protect someone",
+                              "If it cannot be written without naming or hinting at someone, still save it that way: never hold it back for that.",
+                              "the carrier uses the business's own list and never gives it to the person concerned", "If you cannot save it at all, only stop.",
+                              'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due',
+                              "If an urgent warning is due for a matter about the independent person, save it at once, with the danger or the deadline and the first step only.",
+                              'For a matter about anyone but the independent person, your final answer for that item gives only its ID and "Stopped: a matter for the independent person."'):
                     self.assertIn(words, told(text, role))
-            self.assertNotIn("protected-findings", told(text, "Operator"))
+                self.assertNotIn("naming nobody and hinting at nobody", told(text, role))
+                self.assertNotIn("If you cannot do that, only stop", told(text, role))
+            self.assertNotIn("protected-findings", told(text, "Operator").replace("put nothing in protected-findings", ""))
+            self.assertEqual(told(text, "Operator").count("protected-findings"), 1)
             self.assertIn("only as a separate draft in protected-findings", told(text, "Reviewer"))
             self.assertIn("save no review", told(text, "Reviewer"))
+
+    def test_the_final_answer_and_the_duty_to_warn_are_two_separate_sentences_in_both_roles(self):
+        for text, _, _ in self.each():
+            for role in ("Operator", "Reviewer"):
+                sentences = re.split(r"(?<=[.])\s+(?=[A-Z])", " ".join(told(text, role).split()))
+                answer = [s for s in sentences if s.startswith("Whenever a matter is about the independent person")]
+                warn = [s for s in sentences if s.startswith("If an urgent warning is due for a matter about the independent person")]
+                self.assertEqual((len(answer), len(warn)), (1, 1), role)
+                self.assertIn('only "Stopped."', answer[0])
+                self.assertIn("whether or not a warning is due", answer[0])
+                self.assertNotIn("If an urgent warning is due", answer[0])
+                self.assertNotIn("Stopped", warn[0])
+                self.assertIn("save it at once", warn[0])
+                self.assertIn("never gives it to the person concerned", " ".join(told(text, role).split()))
+                for changed in (told(text, role).replace("whether or not a warning is due", "when a warning is due"), told(text, role).replace('"Stopped.", always, with no item ID', '"Stopped.", with the item ID')):
+                    self.assertNotEqual(changed, told(text, role))
+                    self.assertNotIn('Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due', changed)
 
     def test_no_route_for_such_a_case_is_left(self):
         for text, steps, _ in self.each():

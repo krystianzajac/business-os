@@ -136,7 +136,7 @@ The tool checks the form only. Whether the files named exist, the text is right 
 
 An agent can only save a draft, and a draft wakes nobody. Two things must never go wrong: an urgent warning reaching an outsider or nobody at all, and a finding reaching the person it is about.
 
-**A named person, the carrier, reads every draft and passes it on,** except what the reviewer saved in the protected place described below. This covers urgent warnings, reviews and main drafts. The contract has no program for this step. The carrier has a named deputy.
+**A named person, the carrier, reads every draft and passes it on,** except what the reviewer saved in the protected place described below. This covers urgent warnings, reviews and main drafts. It opens every warning saved in an agent's folder and never relies on the agent's final answer to find one. The contract has no program for this step. The carrier has a named deputy.
 
 - **The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind of draft, and the people come from `accountable` in the overlay.
 - **Order:** urgent warnings first and at once, then the review and the main draft. A warning waits for nothing.

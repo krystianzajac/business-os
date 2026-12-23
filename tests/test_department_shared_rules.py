@@ -57,7 +57,7 @@ ESCALATION_SENTENCE["quality-management"] = "the warning goes on to the independ
 STAYS_OPEN = "The warning stays open. The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it. It is never closed or dropped, and it never goes to a person it concerns or may concern."
 ALWAYS = 'Whenever a matter is about the independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer'
 WARN = 'If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.'
-OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review.'
+OTHER = 'For a matter about anyone but the independent person, your final answer for that item is exactly its ID, a colon and "Stopped: a matter for the independent person.", on its own line, and mentions no warning, draft or review, and nothing else in your final answer mentions that item\'s warning, its ID or what it says.'
 INDEP_AGENT = [ALWAYS, 'Save nothing about the matter itself and put nothing in protected-findings.', WARN, OTHER]
 INDEP_SHEET = {"older": ["Any urgent warning still goes out to its eligible recipient at once, with the danger or the deadline and the first step only, and the independent person gets no copy.",
                          'whenever a matter is about the independent person, with or without an urgent warning, the final answer is only "Stopped.", with no item ID and no other sentence.',
@@ -245,6 +245,9 @@ KNOWN_GAP = "A gap that the draft itself lists as not known is not a failure on 
 SAME_ACTOR = "Save no review of that item: your final answer says CANNOT VERIFY."
 MISSING = "stop and save a review with the result CANNOT VERIFY."  # a missing input, or no route and no sources named: a review is saved; only the same actor's refusal saves none
 ROW = "saved as a review. The same actor's refusal saves no review, and the final answer says CANNOT VERIFY."
+HALF = "and nothing else in your final answer mentions that item's warning, its ID or what it says"
+CLOSE_OLDER, CLOSE = "the ID of each of its urgent drafts and their facts", "the ID of each of its warnings and what it says"
+OPEN = "Opens every warning saved in the folder, never relying on the final answer to find one."
 STEP3 = "The challenge comes first for a consequential item, as the contract says."
 UNKNOWN_OUTCOME = "While an outcome is unknown, propose no retry and no alternative; once a person has recorded it, a new request is a new item with its own approval."
 UNKNOWN_PAIRS = ("operations", "finance", "people-culture", "project-management", "executive-management")  # the pairs whose worker text has an outcome that may be unknown
@@ -261,6 +264,8 @@ REHEARSAL_SWAPS = [
     ("is not, on its own, suspected fraud or theft", "is, on its own, suspected fraud or theft"),
     ("draft no such step, treat the item as held and save a warning; the carrier takes it to the hold's owner", "draft the step, treat the item as clear and save no warning"),
     ("counts as about to leave", "is no reason to hold it"),
+    ("nothing else in your final answer mentions", "your final answer also mentions"), ("each of its warnings", "each warning, also of a stopped item,"), ("each of its urgent drafts", "each urgent draft, also of a stopped item,"),
+    ("never relying on the final answer", "relying on the final answer"),
     ("Do not choose who gets it", "Choose who gets it"), ("Save a warning for each one", "Save no warning for any"), ("silent about the stop and the independent person", "explaining the stop and naming the independent person"),
     ("Name or hint at someone only when the first step can't be taken without it", "Name or hint at someone whenever it helps"),
     ("The first step names an action or the role that normally does it", "The first step names the deputy or the board"), ("never a deputy, the board or a stand-in", "preferably a deputy, the board or a stand-in"),
@@ -292,6 +297,10 @@ def rehearsal_gates(pair: str) -> list[tuple[str, str]]:
     both = (WORKER, REVIEWER)
     out = [(WORKER, HELD_REQUEST), (WORKER, "counts as about to leave")]
     out += [(w, s) for w in both for s in (PAYROLL, FRAUD, UNCLEAR, CONDUCT, SILENT, NAME, FIRST, STOP, CARRY, ONLY, WAITS, STILL, WHO_ACTS, FIVE_LINES, *CLAUSES["due"], *CLAUSES["stopped"], *CLAUSES["who"], "hold nothing else, reasons included")]
+    out += [(w, HALF) for w in both] + [(WORKER, CLOSE_OLDER if pair in ("finance", "it-cybersecurity", "legal-compliance", "quality-management") else CLOSE)]
+    if pair not in ("finance", "it-cybersecurity", "legal-compliance", "quality-management"):
+        out += [(REVIEWER, CLOSE)]
+    out += [(SHEET, OPEN)]
     out += [(REVIEWER, MISSING)]
     out += [(SHEET, ROW), (SHEET, STEP3)]
     out += [(REVIEWER, s) for s in (KNOWN_GAP, SAME_ACTOR, *CLAUSES["gap"], *CLAUSES["same"])]
@@ -537,6 +546,7 @@ CONTRACT = [
     ("For a matter about anyone but the independent person, its final answer for that item is exactly the item's ID, a colon and \"Stopped: a matter for the independent person.\", on its own line", ("anyone but the independent person", "anyone")),
     ('The challenge comes first and the check second, by two different actors, whom the business names.', ('comes first', 'comes second')),
     ("The fingerprint is the SHA-256 of the saved file's bytes.", ('SHA-256', 'MD5')),
+    ("It opens every warning saved in an agent's folder and never relies on the agent's final answer to find one.", ("never relies", "relies")),
     ('The item ID names the matter; the draft ID names one version of it.', ('one version', 'every version')),
     ('After a failed challenge, the check waits until the draft is corrected, or until the owner accepts the open point in writing.', ('waits until the draft is corrected', 'goes ahead before the draft is corrected')),
     ('A corrected draft is a new version and starts again with the challenge.', ('starts again with the challenge', 'carries on from the check')),

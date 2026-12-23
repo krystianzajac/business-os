@@ -103,7 +103,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "eeeb15caadfbd9df5a2630c25f11add3264e0558e263273dea6b26b568eb1cde"
+      "manifest_sha256": "de70e56b22f2d572e5c5c9c347cf5778884cbc5eba2051ec05d2494283aa529c"
     },
     {
       "id": "design-kit",
@@ -472,6 +472,30 @@
       ]
     },
     {
+      "id": "update-local-overlay",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/update-local-overlay",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "screen-and-enrich-contact-list",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "playbooks",
+      "path": "recipes/screen-and-enrich-contact-list",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "choose-follow-up-route",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -504,7 +528,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "b8ceb918b76692c1ab26f2e138ae9ae34520814f3341bf1c3e502ba2f785b951",
+      "manifest_sha256": "03702f2661d3227d58001b7e828bb8795f8fb4e37ca1378b2c97331baa5c8176",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -562,7 +586,7 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "291bdaed03a4136d40f80be88e825a92d2fc16fa4dcf31ac400f51100b198604",
+      "manifest_sha256": "dd280a6afef004a6d3858a6c126c80223d17e24baa89751f3d1da5db9bf8d5c7",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -572,6 +596,7 @@
         "durable-memory-and-resume",
         "label-financial-figures",
         "register-recurring-responsibility",
+        "screen-and-enrich-contact-list",
         "stay-current",
         "verify-contact-and-pipeline-history",
         "versioning"
@@ -729,7 +754,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "b6e5168a8cb62c3a9fd4ae309515b7389156e9c57ed90058b4fe3005624393e1",
+      "manifest_sha256": "8d234465f14a447500945c57998d959cb55a74179f5be1772baa6a7762e68427",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

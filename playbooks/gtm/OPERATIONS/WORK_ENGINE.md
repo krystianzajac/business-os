@@ -5,6 +5,8 @@ GOALS are durable outcome records, LOOPS are scheduled or event-triggered operat
 ## Task lifecycle (canonical)
 BACKLOG -> READY -> RUNNING -> IN_REVIEW -> VERIFIED -> AWAITING_APPROVAL (if needed) -> AUTHORISED -> EXECUTING -> MONITORING (if needed) -> DONE. BLOCKED, FAILED, CANCELLED and PAUSED may be entered from relevant stages with reason/owner/next check. Fixes return to READY with a new revision; independent checks and applicable approvals rerun. Internal-only tasks skip external authority/commit stages but still verify. A rejected artifact never reaches execution. An expired approval returns to AWAITING_APPROVAL. EXECUTING timeout enters BLOCKED with uncertain outcome, not retry. Only Lead or authorised scheduler assigns READY tasks; role claims a leased task, with heartbeat and fencing token (stale workers cannot commit).
 
+An ideas list, a content library or a backlog is not a commission. Nothing in it is READY, and nothing is drafted from it, until the owner asks for that item or an approved plan or standing mandate already covers it.
+
 ## Example graph (launching an acquisition test)
 Research -> strategy brief -> {creative, copy, audience, tracking plan, fulfilment check} in parallel -> assembled campaign -> DA -> Verifier -> authority -> execute -> read-back -> monitor -> analyse -> decision -> next goal iteration. A failure branches to remediation then repeats affected gates; a stop event branches to containment/incident, not automatic restart. Independent internal research may proceed while release waits.
 

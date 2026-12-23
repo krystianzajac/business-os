@@ -68,7 +68,7 @@ No answer on the list or the sample: no more drafts. A store that cannot be read
 
 ## Idempotency and reconciliation
 
-Look for an existing draft to the party first. Before sending, the person sees the date of the check; after a day, run steps 1 and 2 again.
+Look for an existing draft to the party first. When a milestone changes what is true, list every unsent draft and queued item, not only new ones: rewrite superseded wording and move later-round targets out of the current batch. Before sending, the person sees the date of the check; after a day, run steps 1 and 2 again.
 
 ## Fallback
 

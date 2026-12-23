@@ -68,7 +68,7 @@ No answer on the list or the sample: no more drafts. A store that cannot be read
 
 ## Idempotency and reconciliation
 
-Look for an existing draft to the party first. Before sending, the person sees the date of the check; after a day, run steps 1 and 2 again.
+Look for an existing draft to the party first. When a milestone changes what is true, list every unsent draft and queued item, not only new ones. The authorised queue owner first confirms the hold or cancellation of each queued item; only then rewrite superseded wording and move later-round targets out of the current batch. The revised text and recipients need fresh approval before release. Before sending, the person sees the date of the check; after a day, run steps 1 and 2 again.
 
 ## Fallback
 
@@ -84,7 +84,7 @@ The person checks the route list and every draft.
 
 ## Acceptance evidence
 
-On invented data: the person wrote last, 14 months ago, stage open: fresh message. Stage lost: do not chase. The party's last message asks for a time: the person owes an answer. A batch is ready only after one sample was seen by the person and the read-back count matches.
+On invented data: the person wrote last, 14 months ago, stage open: fresh message. Stage lost: do not chase. The party's last message asks for a time: the person owes an answer. After a milestone, a message already scheduled with a provider is held or cancelled by its queue owner before its replacement is written, and the replacement is not released until it is approved again. A batch is ready only after one sample was seen by the person and the read-back count matches.
 
 ## Evidence level
 

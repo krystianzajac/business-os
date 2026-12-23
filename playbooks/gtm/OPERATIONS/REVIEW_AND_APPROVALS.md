@@ -11,6 +11,7 @@ For every T2 or T3 work item that people outside the business will see, the auth
 3. **Look at what the audience will see.** Open the page, the image at full and thumbnail size, or the email preview. The challenger opens it too. Reading the source file is not a review of the result.
 4. **Checks first, then the challenge, then the approver.** Run the check, then get an independent challenge. Nothing reaches an approver without both, however small it looks. Only the latest checks of this version count: a later fail cancels an earlier pass, and a corrected version is checked again.
 5. **`PASS_WITH_CONDITIONS` counts as a fail.** It lists its conditions, and it becomes a pass only when the same reviewer has confirmed each one on the corrected version.
+6. **Sweep the parent, and check the live page.** When a review removes a claim from a piece, sweep the unpublished source article and every companion (graphics, video end cards) the same day. Check every link description, framework boundary and rule trigger against the live primary page, not an earlier summary.
 
 ## How to run it
 

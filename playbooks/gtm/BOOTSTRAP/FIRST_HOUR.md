@@ -18,7 +18,7 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 ## First-hour checklist
 
 - [ ] The business profile (from [CONFIG/BUSINESS_PROFILE.template.json](../CONFIG/BUSINESS_PROFILE.template.json)) is copied into a private workspace and the unknown fields are listed; capabilities that depend on them stay disabled
-- [ ] Every real tool and permission is listed read-only and mapped to a role, the actual actor and its data class (see [OPERATIONS/BOOTSTRAP_AND_RUNTIME.md](../OPERATIONS/BOOTSTRAP_AND_RUNTIME.md))
+- [ ] Every real tool and permission is listed read-only and mapped to a role, the actual actor and its data class, with one named decision owner for each tool or service: when people's instructions about it conflict, that owner decides (see [OPERATIONS/BOOTSTRAP_AND_RUNTIME.md](../OPERATIONS/BOOTSTRAP_AND_RUNTIME.md))
 - [ ] The existing CRM, commerce, finance and analytics records are read to find the funnel, the live campaigns, open commitments and deadlines before any new work is generated
 - [ ] The current claims, suppression lists, consent records and channel rules are located, and their owners and ages written down
 - [ ] Every route is confirmed to be in SHADOW (autonomy level L0) and every external write is disabled

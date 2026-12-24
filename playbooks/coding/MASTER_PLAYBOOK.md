@@ -135,7 +135,7 @@ While a result is unknown, the task is not `VERIFIED`: `LIMIT_REACHED`, `PAUSED`
 
 ### Retro duty
 
-The duty, and its dependence on the shared retro rule and recipe, are written in [OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md), "Weekly self-improvement retro". It is the weekly review of section 15, not a second one.
+The duty, with the shared recipe `weekly-retro`, is written in [OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md), "Weekly self-improvement retro". It is the weekly review of section 15, not a second one.
 
 ## 1. The core operating contract
 

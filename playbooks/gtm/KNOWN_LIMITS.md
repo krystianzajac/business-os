@@ -29,5 +29,5 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## Open proposals
 
-- **Weekly retro.** The shared core rule `core/WEEKLY_RETRO.md` and the shared recipe `weekly-retro` are proposed separately and are not in this release. Until they are approved, the weekly improvement review of [OPERATIONS/QUALITY_AND_LEARNING.md](OPERATIONS/QUALITY_AND_LEARNING.md) holds as written. Owner: the maintainer of the shared rules.
+- **Weekly retro.** The shared recipe `weekly-retro` and its check are specified and tested offline only; no business has run them yet. The weekly improvement review of [OPERATIONS/QUALITY_AND_LEARNING.md](OPERATIONS/QUALITY_AND_LEARNING.md) follows the recipe. Owner: the maintainer of the shared recipes.
 - **Recipes.** The shared recipes listed in [COOKBOOK.md](COOKBOOK.md) are drafts that nobody has checked.

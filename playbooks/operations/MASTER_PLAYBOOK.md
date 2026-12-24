@@ -130,7 +130,7 @@ The full scorecard, with reporting rules and the measure of lead time, is in [SC
 
 ### Retro duty
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.
 
 ## Improvement and reporting
 Lead reviews exception trends and missed commitments, not chat logs; one authoritative incident/lesson record. Root cause, evidence, baseline, hypothesis, smallest fix, affected scope, test, owner, time/cost limit, rollback and measured result. Repeated material failure -> deterministic guard or justified independent alternative. Feedback = one-off task correction vs authenticated scoped policy (issuer, scope, date, supersession, notify) vs proposed improvement. No agent policy edits or automatic cross-entity learning; only authorised anonymised learning. Pilot route promotion after representative positive/negative cases, agreed quality and economic outcomes, human interruptions and approval latency, independent safeguards and rollback; owner approves explicit scope/expiry. Suspend on material failure, adverse metrics, change of system/provider or missing evidence. Avoid a fixed volume threshold for infrequent consequential actions.

@@ -128,7 +128,7 @@
     {
       "id": "blueprint-contract",
       "type": "contract",
-      "version": "0.1.0-rc.3",
+      "version": "0.1.0-rc.4",
       "status": "draft",
       "repo": "business-os",
       "path": "blueprint-contract",
@@ -382,6 +382,18 @@
       "status": "candidate",
       "repo": "business-os",
       "path": "recipes/versioning",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "field-test-a-blueprint",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/field-test-a-blueprint",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

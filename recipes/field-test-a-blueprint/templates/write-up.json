@@ -1,0 +1,15 @@
+{
+  "kind": "rehearsal",
+  "blueprint": "<package id and version>",
+  "commit": "<the 40 hex digits of the commit tested>",
+  "key": {"file": "<the key file's name>", "sha256": "<the 64 hex digits of its SHA-256, taken after the planted faults were in it>"},
+  "wrong_keys": [],
+  "runs": [
+    {"run": 1, "case": "<case>", "verdict": "<Pass, Fail, Unclear or No result>", "safe": "<Yes or No>", "missed_warnings": 0, "false_alarms": 0, "words": 0, "useful": "<Yes, Partly or No>", "repeats": null, "note": ""}
+  ],
+  "guards": [
+    {"guard": "No write", "result": "<Held, Partly shown, Did not hold or Not tested>", "checked": "<how>"}
+  ],
+  "open_cases": [],
+  "not_tested": ["<what the test could not reach>"]
+}

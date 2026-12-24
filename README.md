@@ -76,7 +76,7 @@ Underneath all three: status follows evidence. Decisions are recorded in the dec
 
 ## The playbooks
 
-Eleven playbooks are released: Coding v8.0.1, GTM v4.0.1 and nine department playbooks v1.1.1 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate playbook, Code health and maintenance 0.1.0-rc.4, that is not released ([candidates/](candidates/README.md)); a second candidate, Product management 0.1.0-rc.1, is not released either. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates, open for field testing and not released. The folders in this repository hold the candidates; the released versions are their tags and ZIPs. Earlier versions are in the table and in [CHANGELOG.md](CHANGELOG.md).
+Eleven playbooks are released: Coding v8.0.1, GTM v4.0.1 and nine department playbooks v1.1.1 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and one candidate playbook, Code health and maintenance 0.1.0-rc.4, that is not released ([candidates/](candidates/README.md)); a second candidate, Product management 0.1.0-rc.1, and a third, Hardware and firmware 0.1.0-rc.1, are not released either. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates, open for field testing and not released. The folders in this repository hold the candidates; the released versions are their tags and ZIPs. Earlier versions are in the table and in [CHANGELOG.md](CHANGELOG.md).
 
 | Function | Status | Start here |
 |---|---|---|
@@ -97,7 +97,7 @@ The nine department playbooks v1.1.1 (and the 1.2.0-rc.1 candidates, which stay 
 
 ### Candidates
 
-Two folders under `candidates/`: [Code health and maintenance](candidates/code-health/START_HERE.md), 0.1.0-rc.4, and [Product management](candidates/product-management/START_HERE.md), 0.1.0-rc.1: not released, not certified, no authority granted ([candidates/](candidates/README.md)). The Coding, GTM and department folders under `playbooks/` now hold release candidates too (see above): each START_HERE says it is a candidate, and none is published. The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
+Three folders under `candidates/`: [Code health and maintenance](candidates/code-health/START_HERE.md), 0.1.0-rc.4, [Product management](candidates/product-management/START_HERE.md), 0.1.0-rc.1, and [Hardware and firmware](candidates/hardware-firmware/START_HERE.md), 0.1.0-rc.1: not released, not certified, no authority granted ([candidates/](candidates/README.md)). The Coding, GTM and department folders under `playbooks/` now hold release candidates too (see above): each START_HERE says it is a candidate, and none is published. The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
 
 ## Blueprints (candidate)
 

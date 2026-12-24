@@ -293,7 +293,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 ### 0.1.0-rc.5, not released
 
-- Adds the specifications of shared memory and checked actions, `building-blocks/`, and says where `limits`, `policy-epoch`, `stop` and `revocations` live and who writes them. No schema, tool, example or team sheet changes, so every set validates and renders as in rc.4.
+- Adds the specifications of shared memory and checked actions, `building-blocks/`, and says where `limits`, `policy-epoch`, `stop` and `revocations` live and who writes them. The Finance, IT, Legal and Quality team sheets now call the reviewer's protected scope the protected place for people, outside shared memory. No schema, tool or example changes, so every set validates and renders as in rc.4.
 - Nothing is built. No team acts without a person until an implementation has passed the tests in the two specifications.
 - **To go back,** delete `building-blocks/` and the section "Building blocks and control records"; rc.4 results.
 

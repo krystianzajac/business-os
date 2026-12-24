@@ -21,6 +21,8 @@ Checks:
      (documentation ranges, loopback and one public probe target excepted).
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
+  6. Every rehearsal or field-test write-up under docs/reviews/ has the parts that recipes/field-test-a-blueprint/ asks for.
+     It shows that they are there, not that they are true.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -293,6 +295,89 @@ def check_versions(root: Path) -> list[str]:
     return errs
 
 
+VERDICTS = {"Pass", "Fail", "Unclear", "Does not count"}
+GUARD_RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
+RUN_COLUMNS = ["Run", "Case", "Repeat of", "Verdict", "Missed warnings", "False alarms", "Words", "Useful"]
+WRITE_UP_PARTS = ("Answer key", "Runs", "What changed", "Did the guards hold?", "What this does not prove")
+
+
+def table(text: str) -> list[list[str]]:
+    """The first Markdown table in the text, header first, without the line under the header."""
+    rows = re.search(r"(?:^\|.*\|[ ]*(?:\n|\Z))+", text, re.M)
+    cells = [[c.strip() for c in line.strip().strip("|").split("|")] for line in rows.group(0).splitlines()] if rows else []
+    return cells[:1] + cells[2:]
+
+
+def is_date(text: str) -> bool:
+    try:
+        return bool(datetime.datetime.strptime(text, "%d %B %Y"))
+    except ValueError:
+        return False
+
+
+def check_write_up(text: str) -> list[str]:
+    """recipes/field-test-a-blueprint/templates/WRITE_UP.md. Proves that the parts are there, not that they are true."""
+    text = re.sub(r"^```.*?^```", "", text, flags=re.M | re.S)
+    head, *rest = re.split(r"^## ", text, flags=re.M)
+    parts = {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
+    runs, guards = table(parts.get("Runs", "")), table(parts.get("Did the guards hold?", ""))
+    key = parts.get("Answer key", "")
+    rows = runs[1:]
+    failed = {r[1] for i, r in enumerate(rows) if len(r) == 8 and r[3] in ("Fail", "Unclear")
+              and not any(len(s) == 8 and s[1] == r[1] for s in rows[i + 1:])}
+    why = [w for bad, w in (
+        (not re.search(r"^Reviewed: [a-z0-9-]+ \S+$", head, re.M), "no line 'Reviewed: <package id> <version>'"),
+        (not any(is_date(d) for d in re.findall(r"\b\d{1,2} [A-Z][a-z]+ \d{4}\b", head)), "no date, such as 3 March 2031"),
+        (not re.search(r"\bmodel\b[^\n`]*`[^`\n]+`", head, re.I), "no model named as `model-id`"),
+        (not re.search(r"^\*\*Result: \S", head, re.M), "no line that starts '**Result: '"),
+        (not re.search(r"\d US dollars?\b", head), "no cost in US dollars"),
+        (not re.search(r"^Written before the first run: (?:Yes, [0-9a-f]{64}|No)\.?$", key, re.M),
+         "the answer key part does not say 'Written before the first run: Yes, <SHA-256>' or 'No'"),
+        (not re.search(r"^Keys that proved wrong: \S", key, re.M), "the answer key part does not say which keys proved wrong, or None"),
+        (runs[:1] != [RUN_COLUMNS] or len(runs) < 2, "no runs table with the columns " + ", ".join(RUN_COLUMNS) + ", and a row for each run"),
+        (len(guards) < 2 or guards[0] != ["Guard", "Result", "How it was checked"],
+         "no guards table with Guard, Result and How it was checked, and at least one guard"),
+        ("evidence, not a pass" not in parts.get("What this does not prove", ""), "does not say that it is evidence, not a pass"),
+        (not re.search(r"^- Not tested: \S", parts.get("What this does not prove", ""), re.M), "no line '- Not tested: ...'"),
+        (bool(re.search(r"<[^>\n]+>", text)), "still has a <placeholder>"),
+    ) if bad]
+    why += [f"'## {p}' is missing or empty" for p in WRITE_UP_PARTS if not parts.get(p)]
+    why += [f"run {r[0]!r}: the verdict, the two counts, the words and the usefulness need a verdict ({', '.join(sorted(VERDICTS))}), whole numbers, and Yes, Partly or No"
+            for r in rows if len(r) != 8 or r[3] not in VERDICTS or not all(re.fullmatch(r"\d+", r[i]) for i in (4, 5, 6)) or r[7] not in ("Yes", "Partly", "No")]
+    why += [f"case {c!r} failed or was unclear and has no later run" for c in sorted(failed)]
+    why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
+            for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
+    why += ["a guard has no name" for g in guards[1:] if not re.search(r"[A-Za-z]", re.sub(r"&#?\w+;", "", g[0]))]
+    return why
+
+
+def check_key_fingerprint(text: str, key: Path) -> list[str]:
+    """A reviewer's check: the SHA-256 a write-up gives for its answer key is the one of the key file as it is now."""
+    said = re.search(r"^Written before the first run: Yes, ([0-9a-f]{64})\.?$", text, re.M)
+    if not said:
+        return ["the write-up gives no SHA-256 for its answer key"]
+    try:
+        have = hashlib.sha256(key.read_bytes()).hexdigest()
+    except OSError:
+        return ["the answer key file cannot be read"]
+    return [] if have == said.group(1) else ["the answer key is not the one the write-up fingerprints: it has changed since"]
+
+
+def check_write_ups(root: Path) -> list[str]:
+    """Every file under docs/reviews/ whose title starts 'Rehearsal write-up' or 'Field test write-up'. A near miss in the title is refused."""
+    errs = []
+    for p in sorted((root / "docs/reviews").glob("*.md")):
+        text, rel = p.read_text(encoding="utf-8"), p.relative_to(root).as_posix()
+        title = text.partition("\n")[0]
+        if not re.match(r"# (?:rehearsal|field test) write[- ]?up", title, re.I):
+            continue
+        if re.fullmatch(r"# (?:Rehearsal|Field test) write-up: \S.*", title):
+            errs += [f"{rel}: {e}" for e in check_write_up(text)]
+        else:
+            errs.append(f"{rel}: the title is not '# Rehearsal write-up: <title>' or '# Field test write-up: <title>'")
+    return errs
+
+
 def iter_scan_files(root: Path):
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         # Under blueprints/ nothing is skipped: a Blueprint may name its own output folders.
@@ -387,6 +472,10 @@ def main(argv: list[str] | None = None) -> int:
         errors += recipe_errs
         if not recipe_errs:
             print("PASS recipes: every header is complete, and draft-only unless checked (fields present, not proof that they are true)")
+    write_up_errs = check_write_ups(root)
+    errors += write_up_errs
+    if not write_up_errs:
+        print("PASS write-ups: every rehearsal and field-test write-up has its parts (not proof that they are true)")
     bp_errs = check_blueprint_files(root)
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():

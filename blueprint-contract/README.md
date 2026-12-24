@@ -37,7 +37,7 @@ A Blueprint may be stricter than these controls, never looser. `validate`, `rend
 | State | `journal` is `required`; `memory` is `approved-only` or `none`; no live state in the image |
 | Required tests | `policy-deny`, `cross-boundary-deny`, `credential-fallback-refused`, `revoked-grant`, `restore`, `duplicate-effect`, `injected-instruction` |
 | Run limits | `concurrency` at most 2 for each agent (role); `runMinutes` at most 60; `runsPerDay` stated. The floor adds no daily cap, and the schema's general ceiling of 10,000 still applies |
-| Protected findings | They live only at `<team>.protected-reviews`. A reviewer may write there; no agent reads it, and people do. No agent reads a whole team's memory (a scope with one part, such as `finance`), because that would include them |
+| Protected findings | They live only at `<team>.protected-reviews`, the protected place for people, which is separate from the [shared memory service](building-blocks/SHARED_MEMORY.md) and never served by it. A reviewer may write there; no agent reads it, and people do. No agent reads a whole team's memory (a scope with one part, such as `finance`), because that would include them |
 
 Where the run limits come from:
 

@@ -224,7 +224,7 @@ The team is not for use on such cases until a later, separately accepted version
 | Public sources | Only the sites on the qualified owner's list; no sign-in, no forms, no "I agree" button | The same |
 | Employment cases | Not available; People keeps them | Not available |
 | Memory | Reads its own drafts and the reviewer's findings; writes drafts | Cannot open the operator's drafts. It is handed the one exact draft under review, and checks it against the sources; writes findings |
-| Protected findings | No access | Saves them in `protected-findings`, which only the independent person opens. Its memory `legal.protected-reviews` is only its own note |
+| Protected findings | No access | Saves them in `protected-findings`, which only the independent person opens. Its scope `legal.protected-reviews` names that same protected place, outside shared memory |
 | Write access outside | None | None |
 | Secret store | Not listed, so denied | Not listed, so denied |
 | At once, minutes per run, runs per day | 1, 30, 24 | 1, 30, 12 |

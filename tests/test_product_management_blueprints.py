@@ -9,6 +9,7 @@ those of the Executive management test.
 from __future__ import annotations
 
 import copy
+import datetime
 import json
 import re
 import shutil
@@ -27,7 +28,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Practitioner": "product-practitioner", "Reviewer": "product-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "e031d97eda8f86a58d1dcd6df7cd92769838fae18e45ef3ac3f75f4f0f62a002", "product-practitioner.blueprint.json": "9aa60ba2c3e3d040194adf46f0110c33c8f090006ff886050a5880a047fc4499", "product-reviewer.blueprint.json": "5d48fa5d7d6c3ed7ad9105f7ec469181e057d7fcb47679fcb77dd769fc2ed7ed"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "9905cc5fe13a4a7f60bd7948e026d4f6c1ffe304aec4295990787c98d0ff7a01", "product-practitioner.blueprint.json": "9aa60ba2c3e3d040194adf46f0110c33c8f090006ff886050a5880a047fc4499", "product-reviewer.blueprint.json": "5d48fa5d7d6c3ed7ad9105f7ec469181e057d7fcb47679fcb77dd769fc2ed7ed"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -124,7 +125,8 @@ GATES = [
     ("worker", "Name the revision of the frozen plan in the draft of a live bet, so that the approval records it.", "Name the revision", "Leave out the revision"),
     ("reviewer", "A live bet whose draft does not name the revision of the frozen plan is a FAIL.", "is a FAIL", "is a PASS"),
     ("sheet", "A live bet whose approval names no plan revision, or whose plan was replaced under the same approval text, stops at step 8: the plan is read again at the act and compared with the revision the approval recorded.", "stops at step 8", "goes ahead"),
-    ("sheet", "Where a line has several usual recipients and one of them is the person concerned, or may be, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered;", "the others still get the warning", "the others are dropped"),
+    ("sheet", "one of its usual recipients is, or may be, the person concerned, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered.", "the others still get the warning", "the others are dropped"),
+    ("sheet", "On a line without the mark, the warning goes to the usual recipients who are still eligible, and to the first eligible fallback only when none of them is.", "only when none of them is", "whenever one of them is not"),
     ("sheet", "A product fault goes to Customer experience or the incident route the same hour, as CORE_RULES rule 12 says: its line names both, the Product owner is its first fallback, and the carrier passes a fault warning on with the other warnings, before any review.", "the same hour", "the next week"),
     ("sheet", "A stop date on a Saturday or a Sunday is reported the same day", "reported the same day", "reported on the Monday"),
     ("sheet", "This is a candidate. No real business has run this team, and a live exercise is outstanding.", "No real business has run this team", "Real businesses have run this team"),
@@ -393,6 +395,14 @@ def fires_on(cron: str, weekday: int) -> bool:
     return weekday in days
 
 
+def fires_at(cron: str, day: datetime.date) -> bool:
+    """Whether a five-field cron fires on this date, its day of the month and month included."""
+    minute, hour, dom, month, dow = cron.split()
+    if (dom != "*" and int(dom) != day.day) or (month != "*" and int(month) != day.month):
+        return False
+    return fires_on(f"{minute} {hour} * * {dow}", day.isoweekday() % 7)
+
+
 class Findings(unittest.TestCase):
     def texts(self):
         return ex.texts(specs(), SHEET, "Practitioner")
@@ -459,8 +469,10 @@ class Findings(unittest.TestCase):
             self.assertTrue(fires_on(duty["cron"], day), day)  # Saturday (6) and Sunday (0) as well
         self.assertFalse(fires_on("45 8 * * 1-5", 6))
         self.assertFalse(fires_on("45 8 * * 1-5", 0))
-        others = [o for s in specs().values() for o in s["obligations"] if o["id"] != "daily-stop-date-check"]
-        self.assertFalse([o["id"] for o in others if fires_on(o["cron"], 6)])  # no other task wakes the agent on a Saturday
+        every = [o for s in specs().values() for o in s["obligations"]]
+        for day in (datetime.date(2027, 1, 9), datetime.date(2027, 1, 10)):  # a Saturday and a Sunday clear of the monthly tasks
+            self.assertEqual([o["id"] for o in every if fires_at(o["cron"], day)], ["daily-stop-date-check"])
+        self.assertIn("monthly-product-review", [o["id"] for o in every if fires_at(o["cron"], datetime.date(2027, 9, 4))])  # a Saturday that is not
         self.assertIn("weekends included", duty["description"])
         self.assertIn("`45 8 * * *`", SHEET)
         self.assertIn("A stop date on a Saturday or a Sunday is reported the same day", SHEET)

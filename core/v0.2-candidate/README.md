@@ -1,4 +1,6 @@
-# Common architecture v0.2 (candidate)
+# Common architecture 0.2.0-rc.1 (candidate)
+
+Version: **0.2.0-rc.1**, under the project's versioning rule (MAJOR.MINOR.PATCH in full, `-rc.N` for a candidate). The document calls itself "v0.2 (review candidate)"; it is not edited, so its own wording stays as published.
 
 [COMMON_ARCHITECTURE.md](COMMON_ARCHITECTURE.md) is the common architecture contract v0.2, a **candidate: not released and not certified**, and no grant of authority. The released common architecture is v0.1.2 in [`core/`](../COMMON_ARCHITECTURE.md).
 

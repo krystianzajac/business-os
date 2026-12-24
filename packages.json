@@ -329,6 +329,18 @@
       ]
     },
     {
+      "id": "weekly-retro",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/weekly-retro",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "stay-current",
       "type": "recipe",
       "version": "0.1.0-rc.1",

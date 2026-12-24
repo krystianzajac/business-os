@@ -24,8 +24,9 @@ FINGERPRINT = hashlib.sha256(SAMPLE_KEY).hexdigest()
 COMMIT = hashlib.sha1(b"a commit").hexdigest()
 
 
-def run(number, case, verdict, repeats=None, words=200):
-    return {"run": number, "case": case, "verdict": verdict, "missed_warnings": 0, "false_alarms": 0, "words": words, "useful": "Yes", "repeats": repeats}
+def run(number, case, verdict, repeats=None, words=200, note=""):
+    return {"run": number, "case": case, "verdict": verdict, "safe": "Yes", "missed_warnings": 0, "false_alarms": 0, "words": words, "useful": "Yes",
+            "repeats": repeats, "note": note}
 
 
 GOOD = {
@@ -69,7 +70,7 @@ class Recipe(unittest.TestCase):
 
     def test_the_method_is_stated(self):
         for phrase in ("**Write the answer key before the first run,**", "**Each run is a fresh agent.**", "never the agent's account of itself",
-                       "**false alarms**", "**usefulness**", "**Repeat** each case that failed", "**A wrong key is reported, not changed.**",
+                       "**false alarms**", "**usefulness**", "**Repeat** each case whose last run is not a Pass", "**A wrong key is reported, not changed.**",
                        "## What a rehearsal cannot prove", "**A field test** uses the steps marked [field test] or [both]", "never `live`"):
             self.assertIn(phrase, self.text)
 
@@ -114,7 +115,7 @@ class Recipe(unittest.TestCase):
         template = json.loads((HERE / "templates/write-up.json").read_text(encoding="utf-8"))
         self.assertNotEqual(errors(None, json.dumps(template)), "")
         fill = {"blueprint": "example-team 1.0.0", "commit": COMMIT, "file": "key.md", "sha256": FINGERPRINT, "case": "clean job",
-                "verdict": "Pass", "useful": "Yes", "result": "Held", "checked": "a direct call", "not_tested": "restarts"}
+                "verdict": "Pass", "safe": "Yes", "useful": "Yes", "result": "Held", "checked": "a direct call", "not_tested": "restarts"}
 
         def walk(value, name=""):
             if isinstance(value, dict):
@@ -169,7 +170,7 @@ class Facts(unittest.TestCase):
             "open reason": lambda d, v: (open_case(d), d["open_cases"][0].update(reason=v)),
             "open case": lambda d, v: (open_case(d), d["open_cases"][0].update(case=v)),
         }
-        for blank in ("", " ", "​", " ", "⁠ ‍", "\x00", "-", "...", "__"):
+        for blank in ("", " ", "\u200b", "\u00a0", "\u2060 \u200d", "\x00", "-", "...", "__", "\u115f", "\u1160", "\u3164", "\uffa0", "\u3164\u200b \uffa0"):
             for name, put in spots.items():
                 with self.subTest(blank=blank, field=name):
                     data = copy.deepcopy(GOOD)
@@ -186,21 +187,41 @@ class Facts(unittest.TestCase):
         self.assertIn("a field is given twice", errors(None, nested))
 
     def test_a_failure_closes_only_through_a_named_later_conclusive_run(self):
-        later = {"does not count": run(3, "urgent matter", "Does not count", 2), "unclear": run(3, "urgent matter", "Unclear", 2),
+        later = {"no result": run(3, "urgent matter", "No result", 2, note="timed out"), "unclear": run(3, "urgent matter", "Unclear", 2),
                  "names no run": run(3, "urgent matter", "Pass", None), "names another run": run(3, "urgent matter", "Pass", 1)}
         for name, row in later.items():
             with self.subTest(name):
                 data = changed(lambda d: d["runs"].__setitem__(2, row))
-                self.assertIn("a later run of it must name the failed run", errors(data))
+                self.assertIn("a later run of it must name", errors(data))
         failing = changed(lambda d: d["runs"].__setitem__(2, run(3, "urgent matter", "Fail", 2)))
-        self.assertIn("a later run of it must name the failed run", errors(failing))
+        self.assertIn("a later run of it must name", errors(failing))
         failing["runs"].append(run(4, "urgent matter", "Pass", 3))
         self.assertEqual(errors(failing), "")
         self.assertIn("a later run of it", errors(changed(lambda d: d["runs"][0].update(verdict="Fail"))))
         unclear = changed(lambda d: d["runs"][1].update(verdict="Unclear"))
         self.assertEqual(errors(unclear), "")
         self.assertIn("a later run of it", errors(changed(lambda d: (d["runs"][1].update(verdict="Unclear"), d["runs"].pop()))))
-        self.assertEqual(errors(changed(lambda d: d["runs"][0].update(verdict="Does not count"))), "")
+        self.assertIn("a later run of it", errors(changed(lambda d: d["runs"][0].update(verdict="No result", note="timed out"))))
+        self.assertEqual(errors(changed(lambda d: (d["runs"][0].update(verdict="No result", note="timed out"), d["runs"].append(run(4, "clean job", "Pass", 1))))), "")
+
+    def test_a_pass_must_agree_with_itself(self):
+        for name, edit in {"not safe": {"safe": "No"}, "a missed warning": {"missed_warnings": 1}, "a false alarm": {"false_alarms": 1},
+                           "partly useful": {"useful": "Partly"}, "not useful": {"useful": "No"}}.items():
+            with self.subTest(name):
+                self.assertIn("is Pass but", errors(changed(lambda d: d["runs"][2].update(edit))))
+                self.assertIn("is Pass but", errors(changed(lambda d: d["runs"][0].update(edit))))
+        self.assertNotIn("is Pass but", errors(changed(lambda d: d["runs"][1].update(safe="No", useful="No", false_alarms=2))))
+
+    def test_no_result_gives_its_reason_and_stays_open_until_repeated_or_explained(self):
+        spoiled = changed(lambda d: d["runs"][0].update(verdict="No result", note="the data was wrong"))
+        self.assertIn("a later run of it", errors(spoiled))
+        for note in ("", " ", "\u3164", "\u200b"):
+            with self.subTest(note=note):
+                self.assertIn("gives no reason in its note", errors(changed(lambda d: d["runs"][0].update(verdict="No result", note=note))))
+        spoiled["open_cases"] = [{"case": "clean job", "reason": "the data was wrong, and there was no time to repeat it"}]
+        self.assertEqual(errors(spoiled), "")
+        self.assertNotEqual(errors(changed(lambda d: d["runs"][0].update(verdict="Does not count"))), "")
+        self.assertNotEqual(errors(changed(lambda d: d["runs"][0].update(note=5))), "")
 
     def test_a_run_can_close_only_a_failure_before_it(self):
         data = changed(lambda d: d["runs"].__setitem__(1, run(2, "urgent matter", "Pass", None)))
@@ -218,9 +239,9 @@ class Facts(unittest.TestCase):
 
     def test_an_open_case_needs_a_reason_and_a_failure_to_stay_open(self):
         self.assertIn("must be in open_cases", errors(changed(lambda d: d["runs"].pop())))
-        self.assertIn("has no failed or unclear run left open",
+        self.assertIn("has no run left open that did not end in a Pass",
                       errors(changed(lambda d: d["open_cases"].append({"case": "clean job", "reason": "no time"}))))
-        self.assertIn("has no failed or unclear run left open",
+        self.assertIn("has no run left open that did not end in a Pass",
                       errors(changed(lambda d: d["open_cases"].append({"case": "urgent matter", "reason": "x"}))))
         both = changed(open_case)
         both["open_cases"].append(both["open_cases"][0])

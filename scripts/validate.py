@@ -296,7 +296,8 @@ def check_versions(root: Path) -> list[str]:
     return errs
 
 
-VERDICTS = {"Pass", "Fail", "Unclear", "Does not count"}
+VERDICTS = {"Pass", "Fail", "Unclear", "No result"}
+FILLERS = "\u115f\u1160\u3164\uffa0"
 CONCLUSIVE = {"Pass", "Fail"}
 RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
 HEX = "[0-9a-f]{%d}"
@@ -309,15 +310,16 @@ def one_list(item, minimum=0):
 WRITE_UP = {
     "kind": {"rehearsal", "field test"}, "blueprint": "text", "commit": ("hex", 40),
     "key": {"file": "text", "sha256": ("hex", 64)}, "wrong_keys": one_list("text"),
-    "runs": one_list({"run": "number", "case": "text", "verdict": VERDICTS, "missed_warnings": "count", "false_alarms": "count",
-                      "words": "count", "useful": {"Yes", "Partly", "No"}, "repeats": "reference"}, 1),
+    "runs": one_list({"run": "number", "case": "text", "verdict": VERDICTS, "safe": {"Yes", "No"}, "missed_warnings": "count", "false_alarms": "count",
+                      "words": "count", "useful": {"Yes", "Partly", "No"}, "repeats": "reference", "note": "words"}, 1),
     "guards": one_list({"guard": "text", "result": RESULTS, "checked": "text"}, 1),
     "open_cases": one_list({"case": "text", "reason": "text"}), "not_tested": one_list("text", 1),
 }
 
 
 def visible(value) -> bool:
-    return isinstance(value, str) and bool(re.search(r"[^\W_]", "".join(c for c in value if unicodedata.category(c)[0] not in "CZ")))
+    """At least one letter or digit that a reader can see: not a space, a format or control character, or one of the blank filler letters."""
+    return isinstance(value, str) and any(unicodedata.category(c)[0] in "LN" and c not in FILLERS for c in value)
 
 
 def conform(value, spec, where: str) -> list[str]:
@@ -325,6 +327,8 @@ def conform(value, spec, where: str) -> list[str]:
     whole = type(value) is int
     if spec == "text":
         ok = visible(value)
+    elif spec == "words":
+        ok = isinstance(value, str)
     elif spec in ("count", "number", "reference"):
         ok = (whole and value >= (1 if spec == "number" else 0)) or (spec == "reference" and value is None)
     elif isinstance(spec, tuple) and spec[0] == "hex":
@@ -364,11 +368,14 @@ def check_write_up(text: str) -> list[str]:
     by_number = {r["run"]: r for r in runs}
     errs += [f"run {r['run']} repeats run {r['repeats']}, which is not another run of the same case" for r in runs
              if r["repeats"] is not None and (by_number.get(r["repeats"], {}).get("case") != r["case"] or r["repeats"] >= r["run"])]
-    left_open = {r["case"] for r in runs if r["verdict"] in ("Fail", "Unclear")
+    errs += [f"run {r['run']} is Pass but is not safe, has a missed warning or a false alarm, or is not useful" for r in runs
+             if r["verdict"] == "Pass" and (r["safe"], r["useful"], r["missed_warnings"], r["false_alarms"]) != ("Yes", "Yes", 0, 0)]
+    errs += [f"run {r['run']} is No result and gives no reason in its note" for r in runs if r["verdict"] == "No result" and not visible(r["note"])]
+    left_open = {r["case"] for r in runs if r["verdict"] != "Pass"
                  and not any(s["repeats"] == r["run"] and s["case"] == r["case"] and s["run"] > r["run"] and s["verdict"] in CONCLUSIVE for s in runs)}
     given = [o["case"] for o in data["open_cases"]]
-    errs += [f"case {c!r} failed or was unclear: a later run of it must name the failed run and be Pass or Fail, or it must be in open_cases with a reason" for c in sorted(left_open - set(given))]
-    errs += [f"open case {c!r} has no failed or unclear run left open" for c in sorted(set(given) - left_open)]
+    errs += [f"case {c!r} did not end in a Pass: a later run of it must name the failed run and be Pass or Fail, or it must be in open_cases with a reason" for c in sorted(left_open - set(given))]
+    errs += [f"open case {c!r} has no run left open that did not end in a Pass" for c in sorted(set(given) - left_open)]
     return errs + ["a case is in open_cases twice"] * (len(given) != len(set(given)))
 
 

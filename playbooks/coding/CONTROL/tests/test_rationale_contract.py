@@ -8,12 +8,12 @@ class PublicRationaleContractTests(unittest.TestCase):
         rationale = ROOT / 'WHY_THIS_PLAYBOOK_EXISTS.md'
         self.assertTrue(rationale.is_file())
         self.assertIn('WHY_THIS_PLAYBOOK_EXISTS.md', (ROOT / 'START_HERE.md').read_text())
-        self.assertIn('WHY_THIS_PLAYBOOK_EXISTS.md', (ROOT / 'PLAYBOOK.md').read_text())
+        self.assertIn('WHY_THIS_PLAYBOOK_EXISTS.md', (ROOT / 'MASTER_PLAYBOOK.md').read_text())
 
     def test_reasoning_and_non_goals_are_explicit(self):
         text = (ROOT / 'WHY_THIS_PLAYBOOK_EXISTS.md').read_text()
-        for phrase in ('The problem we are trying to solve', 'What success looks like',
-                       'Non-goals', 'Practical lessons', 'Why the architecture',
+        for phrase in ('The problem', 'What success looks like',
+                       'Non-goals', 'Lessons built in', 'Design choices and trade-offs',
                        'What is specified, tested and enforced',
                        'How to measure', 'Continuous improvement'):
             with self.subTest(phrase=phrase):

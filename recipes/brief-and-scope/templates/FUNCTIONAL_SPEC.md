@@ -1,6 +1,6 @@
 # Functional spec: [outcome in a few words]
 
-Only when the brief's spec rule says so. It derives from the confirmed brief and adds no scope. It says what the result must do, not how to build it. For software in a project that runs the Coding playbook, use that playbook's `TEMPLATES/FEATURE_SPEC.md` instead; the coding question bank maps these sections onto it.
+Only when the brief's spec rule says so. It derives from the confirmed brief and adds no scope. It says what the result must do, not how to build it. For software in a project that runs the Coding playbook, use that playbook's `FORMS/FEATURE_SPEC.md` instead; the coding question bank maps these sections onto it.
 
 - Spec ID and version: [brief ID]-SPEC v[n]
 - Source brief: [brief ID and confirmed version]

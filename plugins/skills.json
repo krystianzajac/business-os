@@ -1,0 +1,51 @@
+{
+  "coding": {
+    "title": "Coding Playbook",
+    "description": "How a team of people and AI agents plans, builds, reviews and releases software. Opens the playbook's own pages when they are needed.",
+    "tested": [
+      "**Claude Code 2.1.346, 16 requests, each in a fresh session (Sonnet, default permission mode, throwaway projects), run on Coding 7.0.0 (plugin coding-7):** the right skill opened in 12 of 12 playbook requests, and none of 4 requests outside the playbook opened one.",
+      "**Coding 8.0.0 (this plugin): not run in sessions.** The skills coding-start, coding-plan, coding-review and coding-release now read MASTER_PLAYBOOK.md and FORMS/ pages, and coding-brief also reads three FORMS/ pages. The results above are those of 7.0.0, and are not claimed for 8.0.0. A repository test checks that every page a skill reads exists in the plugin and in the release ZIP.",
+      "**Draft-only recipes** stopped and showed what they would do, in every row where one opened.",
+      "**Reading the plugin's pages needs the user's permission the first time.** In a headless run it was refused.",
+      "**Codex and the plain copy: not tested.** Installing from GitHub itself and from the published tag: not checked."
+    ],
+    "skills": [
+      {"name": "coding-start",
+       "description": "Use when a project adopts the Coding Playbook, or when a session starts work in a project that uses it. Opens the start page and the set-up steps. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook, or the user asks to adopt it; otherwise do not use this skill.",
+       "read": [["START_HERE.md"], ["CORE_RULES.md"], ["BOOTSTRAP/FIRST_HOUR.md", "for a new project"], ["BOOTSTRAP/PROJECT_LAUNCH.md", "for a new project"], ["MASTER_PLAYBOOK.md", "for an existing project", "16. Adoption and self-check"]]},
+      {"name": "coding-plan",
+       "description": "Use before building a feature, a fix or another code or configuration change. Opens the route for that kind of work and the pages on risk, specification and the task steps. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["ROUTES/NEW_SOFT.md", "for a new product or module"], ["ROUTES/EXISTING_SOFT.md", "for a change to existing software"], ["ROUTES/CONFIG_AS_CODE.md", "for a change to a live system's configuration"], ["MASTER_PLAYBOOK.md", "", "4. Risk tiers and proportionate gates"], ["MASTER_PLAYBOOK.md", "", "5. Intent-to-evidence specification discipline (inspired by Spec Kit; no installation)"], ["MASTER_PLAYBOOK.md", "", "6. Task lifecycle: small and durable"], ["FORMS/TASK_CARD.md"]]},
+      {"name": "coding-review",
+       "description": "Use for the ordinary review asks: \"review my last commit\", \"review this change or pull request\", \"check this diff\", or to challenge a plan. Opens the risk tiers and the page for the reviewer's role. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["MASTER_PLAYBOOK.md", "", "4. Risk tiers and proportionate gates"], ["AGENTS/independent-verifier.md", "for a T1 change"], ["AGENTS/combined-reviewer.md", "for a T2 change"], ["AGENTS/devils-advocate.md", "to challenge a plan"]]},
+      {"name": "coding-release",
+       "description": "Use before merging, deploying or publishing. Opens the pages on authority, release controls and release notes. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["MASTER_PLAYBOOK.md", "", "2. Authority: what can be done unattended"], ["MASTER_PLAYBOOK.md", "", "12. Release boundary and credentials"], ["CONTROL/RELEASE_ENFORCEMENT.md"], ["OPERATIONS/ELEVATED_MODE.md", "if the owner has opted in to it"], ["OPERATIONS/RELEASE_NOTES.md"]]},
+      {"name": "coding-lessons",
+       "description": "Use after a failure, an escaped defect or a near miss, or for the weekly lessons review. Opens the page on lessons. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["OPERATIONS/LESSONS_AND_IMPROVEMENT.md"]]},
+      {"name": "coding-resume",
+       "description": "Use when stopping, handing over or resuming work, also after the context was compacted. Opens the page and the recipe on memory. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["OPERATIONS/DURABLE_MEMORY.md"], ["RECIPES/durable-memory-and-resume/RECIPE.md"]]},
+      {"name": "coding-brief",
+       "description": "Use to turn a request into a brief that the requester confirms, before planning starts. Opens the recipe for briefs and scope. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/brief-and-scope/RECIPE.md"], ["FORMS/TASK_CARD.md", "where the recipe's Coding question names it, for a small change"], ["FORMS/PRODUCT_BRIEF.md", "where it names it, for a new product"], ["FORMS/FEATURE_SPEC.md", "where it names it, for a spec"]]},
+      {"name": "coding-team",
+       "description": "Use to set up or run a lead agent with a team of agents. Opens the recipe for agent teams. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/agent-teams/RECIPE.md"]]},
+      {"name": "coding-verify",
+       "description": "Use to ask someone who did not write a change to reproduce it from a frozen commit, or to do that check. Opens the recipe for independent verification. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/independent-parallel-verification/RECIPE.md"]]},
+      {"name": "coding-new-agent",
+       "description": "Use to give a new agent its own identity and access. Opens the recipe for onboarding an agent. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/onboard-agent-identity/RECIPE.md"]]},
+      {"name": "coding-qualify-agent",
+       "description": "Use to collect the evidence for a person's decision on whether an agent is ready for a role. Opens the recipe for qualifying an agent. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/qualify-agent-for-role/RECIPE.md"]]},
+      {"name": "coding-versioning",
+       "description": "Use to give a document, process, policy or template its version number and change log. Opens the recipe for versioning. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/versioning/RECIPE.md"]]}
+    ]
+  }
+}

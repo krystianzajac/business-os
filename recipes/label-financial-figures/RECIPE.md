@@ -1,8 +1,8 @@
-# Recipe: label financial figures
+# Recipe: label financial figures (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `label-financial-figures`, v0.1, candidate |
+| ID, revision, status | `label-financial-figures`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The function lead drafts; the accountable owner of the statement approves any use outside the team |
 | Capabilities | read access to the authoritative source named on the figure; no payment, posting or filing capability |
-| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (the five assurance evidence labels; the shared work-state vocabulary, which includes `verified`); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0 candidate [CORE_RULES.md](../../playbooks/finance/CORE_RULES.md) rule 3 where Finance is adopted |
+| Policy pins | Common architecture v0.2 candidate, revision 2026-11-30 (the five assurance evidence labels; the shared work-state vocabulary, which includes `verified`); [recipe contract](../recipe-contract/CONTRACT.md) v0.1; Finance playbook v1.0.0 [CORE_RULES.md](../../playbooks/finance/CORE_RULES.md) rule 3 where Finance is adopted |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 
@@ -60,7 +60,7 @@ Wrong: "Cash and funding: 235,000 GBP." It counts the received 50,000 twice and 
 2. [agent] Read the authoritative source, or record that it could not be read and why. Never invent a number; missing is not zero.
 3. [agent] Assign one figure label from the list above, using the more conservative label where two could apply.
 4. [agent] Write next to the figure the label, source and any qualifier, and the currency, as-at time with timezone and entity, either on the same line or once in a header that states it applies to every row. Apply the funding rule: each funding state on its own line, none added into cash.
-5. [agent] If the figure travels in a Business Connect message, put only an assurance label in `evidence.label`, and put the figure label in the message body or a finance record. A figure label in `evidence.label` is invalid.
+5. [agent] If the figure travels in a structured agent message, put only an assurance label in `evidence.label`, and put the figure label in the message body or a finance record. A figure label in `evidence.label` is invalid.
 6. [agent, person decides] Use outside the team of cash, runway, binding or received figures waits for the owner of the statement, under the adopter's authority matrix and disclosure owner. The agent prepares and shows; it does not send.
 
 ## Human touchpoints
@@ -89,7 +89,7 @@ Entity list, reporting currency, timezone, the authoritative system for each kin
 
 ## Acceptance evidence
 
-How to check it: take a sample of recent briefs or packs (synthetic ones until real use). Every figure has a label, source, currency, as-at time and entity; no total adds a funding state into cash; a deliberate attempt to add interest to cash is refused; a Business Connect message with a figure label in `evidence.label` fails validation.
+How to check it: take a sample of recent briefs or packs (synthetic ones until real use). Every figure has a label, source, currency, as-at time and entity; no total adds a funding state into cash; a deliberate attempt to add interest to cash is refused; a structured agent message with a figure label in `evidence.label` is rejected.
 
 ## Evidence level
 
@@ -97,4 +97,4 @@ SPECIFIED.
 
 ## Origin
 
-Adopter feedback, 7 December 2026. Changed here: "verified" renamed "read back"; pinned to common architecture v0.2; example amounts replaced with invented ones.
+First published 7 December 2026, pinned to common architecture v0.2. The label is "read back", not "verified", and the example amounts are invented.

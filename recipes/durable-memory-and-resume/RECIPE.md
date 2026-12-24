@@ -1,8 +1,8 @@
-# Recipe: durable memory and resume for any function
+# Recipe: durable memory and resume for any function (v0.3.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `durable-memory-and-resume`, v0.2, candidate |
+| ID, revision, status | `durable-memory-and-resume`, v0.3.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -42,7 +42,7 @@ A fresh agent given only the index and resume point can state the goal and next 
 
 ## Failure handling
 
-Contradiction between memory and records: records win; correct memory and note the cause. Memory missing or stale: rebuild from the authoritative records before acting; never act on a resume point you cannot reconcile.
+Contradiction between memory and records: records win; correct memory and note the cause. Two instructions from one authorised person conflict, and the later one does not say it replaces the earlier: record an open question, follow the stricter one meanwhile, say so, and ask once; never settle it silently. Memory missing or stale: rebuild from the authoritative records before acting; never act on a resume point you cannot reconcile.
 
 ## Limits
 

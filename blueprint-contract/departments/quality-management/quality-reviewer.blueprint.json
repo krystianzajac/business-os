@@ -1,0 +1,94 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "quality-reviewer",
+    "version": "0.1.0",
+    "description": "Independent Quality reviewer: challenges or verifies from original records it fetches itself. Never prepares, acts or lifts a hold."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "quality-management",
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "builds.read",
+        "competence.read",
+        "documents.read",
+        "equipment.read",
+        "inspections.read",
+        "orders.read",
+        "qms.read",
+        "stock.read",
+        "suppliers.read",
+        "documents.draft",
+        "protected-findings.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://quality-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "independent-read-back",
+      "no-review-of-own-work",
+      "protected-route",
+      "exact-draft-only"
+    ],
+    "memory": {
+      "read": [
+        "quality.baselines",
+        "quality.decisions",
+        "quality.records",
+        "quality.reviews"
+      ],
+      "write": [
+        "quality.protected-reviews",
+        "quality.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-systemic-review",
+        "ownerRole": "reviewer",
+        "description": "Repeated exceptions, early closures, gamed measures and near misses, sent straight to the Quality owner.",
+        "cron": "0 9 9 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

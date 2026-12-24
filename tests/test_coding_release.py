@@ -1,0 +1,564 @@
+"""Coding v7.0.0: the new rules are in the pages they belong to, in the words that matter, and
+the examples in those pages work. The new scripts' own tests are in playbooks/coding/CONTROL/tests.
+
+Run: python3 -I -m unittest discover -s tests -v   (from the repository root)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PLAYBOOK = ROOT / "playbooks" / "coding"
+GUARDS = PLAYBOOK / "CONTROL" / "scripts"
+
+
+def part(name: str, heading: str) -> str:
+    """One section of a page, whatever the heading's level."""
+    text = (PLAYBOOK / name).read_text(encoding="utf-8")
+    found = re.findall(r"(?ms)^#{2,3} (?:\d+\. )?%s\n(.*?)(?=^#{2,3} |\Z)" % re.escape(heading), text)
+    if len(found) != 1:
+        raise AssertionError("%s: %d sections named %r" % (name, len(found), heading))
+    return found[0]
+
+
+class Words(unittest.TestCase):
+    def has(self, text, *words):
+        for w in words:
+            self.assertIn(w, text)
+
+
+class EverySectionIsThere(Words):
+    def test_each_accepted_section_is_in_the_page_it_names(self):
+        for name, headings in {
+            "BOOTSTRAP/QUALITY_BASELINE.md": ("Tests that meet the real thing", "Manual and exploratory testing", "Performance and scale", "Browsers, devices and languages"),
+            "MASTER_PLAYBOOK.md": ("Reviews that find the gaps",),
+            "CONTROL/RELEASE_ENFORCEMENT.md": ("Releases that ship what was tested",),
+            "CONTROL/WATCHDOG_SETUP.md": ("Housekeeping probe",),
+            "CONTROL/README.md": ("Guards on a shared machine", "Every tool that can start work"),
+            "OPERATIONS/DISK.md": ("Where a job's temporary folder is", "Shared hosts"),
+            "BOOTSTRAP/FIRST_HOUR.md": ("Every agent starts from the playbook",),
+            "AGENTS/lead.md": ("A lead that keeps moving",),
+            "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md": ("Owner alerts use fixed wording", "Watchers that do not hide alerts", "Databases", "On call"),
+            "BOOTSTRAP/AGENT_HOST_AND_CI.md": ("Containers",),
+            "BOOTSTRAP/TECHNOLOGY_DEFAULTS.md": ("Choosing a technology",),
+            "OPERATIONS/LESSONS_AND_IMPROVEMENT.md": ("Debt has a share", "Weekly self-improvement retro"),
+            "OPERATIONS/ELEVATED_MODE.md": ("Elevated mode: mechanisms that exist",),
+            "OPERATIONS/AGENT_TEAM_CONVENTIONS.md": ("Small traps",),
+            "SECURITY/CONTINUOUS_SECURITY.md": ("Every project keeps its own secret guard", "What both checks must do", "Prove it with a realistic fake",
+                                                "If the session cannot be guarded", "Limits of the two checks"),
+        }.items():
+            for heading in headings:
+                body = part(name, heading)
+                self.assertGreater(len(body.split()), 25, (name, heading))
+                self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
+
+    def test_the_numbered_rules_are_whole(self):
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 13),
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
+                                            ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
+            self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
+
+    def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
+        for page in PLAYBOOK.rglob("*.md"):
+            text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", page.read_text(encoding="utf-8"))     # the recipe table states each recipe's own version
+            text = text.replace("8.1.0-rc.1", "8.1.0")                              # the playbook's own release candidate
+            self.assertNotRegex(text, r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md", page.name)
+
+    def test_every_file_the_changed_pages_name_exists(self):
+        seen = 0
+        for page in (p for p in PLAYBOOK.rglob("*.md") if p.name != "CHANGELOG.md"):    # the change log keeps old names as history
+            for path in re.findall(r"`((?:AGENTS|BOOTSTRAP|CONTROL|OPERATIONS|ROUTES|SECURITY|TEMPLATES)/[\w/]+\.(?:md|py|json|yml))`", page.read_text(encoding="utf-8")):
+                self.assertTrue((PLAYBOOK / path).is_file(), (page.name, path))
+                seen += 1
+        self.assertGreater(seen, 100)
+
+
+class SecretsFromDayOne(Words):
+    def test_the_first_hour_asks_for_both_checks_before_work_starts(self):
+        text = (PLAYBOOK / "BOOTSTRAP/FIRST_HOUR.md").read_text(encoding="utf-8")
+        day_one = text.split("## First-hour checklist")[1].split("\n## ")[0]
+        self.has(day_one, "own secret guard is installed in project-level settings", "own CI secret scan is a required check",
+                 "refused when the scanner was missing", "belongs to another project", "**not qualified**")
+        self.assertIn("both are there on day one", text)
+
+    def test_no_other_page_puts_the_secret_scan_off(self):
+        self.assertIn("scanners other than the secret guard and the CI secret scan", (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8"))
+
+    def test_the_checks_fail_closed_and_an_unguarded_session_is_restricted(self):
+        self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "What both checks must do"), "**Fail closed.**", "**Never show the match.**", "**Use exact allowances only.**", "T1 change")
+        self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "If the session cannot be guarded"), "**not qualified**", "no access to real credentials", "a person checks any text")
+        self.has(part("SECURITY/CONTINUOUS_SECURITY.md", "Prove it with a realistic fake"), "without pushing a key-shaped text", "that refusal stands")
+
+
+class Reviews(Words):
+    def test_two_rounds_and_who_may_accept_what(self):
+        text = (PLAYBOOK / "OPERATIONS/AGENT_TEAM_CONVENTIONS.md").read_text(encoding="utf-8")
+        rule, = re.findall(r"(?m)^17\. \*\*Two review rounds, then an exit:\*\* .+$", text)
+        self.has(rule, "at most two rounds", "OPEN, CLOSED_WITH_EVIDENCE, MITIGATED or DISPROVEN", "a T1 finding or a critical finding needs the owner",
+                 "the changed tree is still rechecked", "a critical DA finding still blocks its release")
+        self.assertEqual([int(n) for n in re.findall(r"(?m)^(\d+)\. ", text)], list(range(1, 28)))
+
+    def test_every_reviewer_is_pointed_at_the_rules(self):
+        for name in ("independent-verifier", "combined-reviewer", "devils-advocate"):
+            self.has((PLAYBOOK / "AGENTS" / (name + ".md")).read_text(encoding="utf-8"), "**Reviews that find the gaps:**", "convention 17")
+
+
+class NotMoreThanNeeded(Words):
+    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_two_of_the_leads_lines_are_duties(self):
+        self.has(part("MASTER_PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
+        self.has(part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested"), "Only where there is a support team")
+        text = part("AGENTS/lead.md", "A lead that keeps moving")
+        duty, advice = text.split("Advice, not a duty")
+        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker.", "Stop a silent agent."])
+        self.has(duty, "a written queue", "has started the next item")
+        self.assertNotIn("- [ ]", advice)
+        self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 4)
+
+
+class WeeklyRetro(Words):
+    def test_the_duty_waits_for_approval_and_never_makes_a_second_weekly_review(self):
+        text = part("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", "Weekly self-improvement retro")
+        self.has(text, "This duty starts when they are approved", "not a second one", "hold that review as it is written", "**Failure signals:**", "**Metric:**")
+        self.assertNotRegex(text, r"\]\(|[0-9a-f]{64}")
+
+
+class OwnersQueue(Words):
+    def test_every_ask_is_complete_and_names_a_further_approval(self):
+        text = part("MASTER_PLAYBOOK.md", "Owner interface and state")
+        self.has(text, "**since**", "**recommend**", "**if no answer**", '"yes (then one approval)"', "check_asks.py")
+
+
+class StartAndAlert(Words):
+    def test_start_up_instructions_cover_four_points_in_the_teams_own_words(self):
+        text = part("BOOTSTRAP/FIRST_HOUR.md", "Every agent starts from the playbook")
+        self.assertEqual(re.findall(r"(?m)^(\d)\. ", text), ["1", "2", "3", "4"])
+        self.has(text, "in the team's own words", "Never idle", "Lead helpers", "retro", "a person has checked", "what does it instead",
+                 "it reads the change and gives the verdict itself")
+
+    def test_every_way_to_start_work_gets_the_same_guard_and_the_same_test(self):
+        text = part("CONTROL/README.md", "Every tool that can start work")
+        self.assertEqual(text.count("- [ ] "), 3)
+        self.has(text, "scheduler, task board", "the same guard on the same fields", "through each tool, and each refused it")
+
+    def test_an_owner_alert_carries_no_chosen_text(self):
+        self.has(part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Owner alerts use fixed wording"),
+                 "only with counts, times and names from a fixed list", "never through the alert sender")
+
+
+class ModelChoice(Words):
+    RULE = (
+        "**Model choice.** The lead chooses a model for every agent it starts, and names it when it starts the agent. "
+        "Use a smaller model for bounded work that is easy to check, and a stronger one for hard judgement, design, "
+        "security or anything costly to get wrong. An agent never gets the lead's model only because the lead runs on "
+        "it. Use the most expensive model only for a stated reason, recorded with the task. The Devil's Advocate and "
+        "the verifier run on a model at least as capable as the one that did the work they check. Use only models the "
+        "business has approved for the data, follow any model or spending limit the owner has set, and change a choice "
+        "on measured quality and cost. In Claude Code, an agent started without a named model normally runs on the "
+        "lead's model, so always name one. If the platform cannot set a model for each agent, tell the owner. "
+        "Managed settings can override the choice, so check which model an agent actually ran on before you rely on its "
+        "review.")
+
+    def test_the_lead_chooses_and_names_the_model(self):
+        self.has((PLAYBOOK / "AGENTS/lead.md").read_text(encoding="utf-8"), self.RULE + "\n", "**The lead's own model:**")
+
+    def test_no_role_file_sets_a_model(self):
+        roles = sorted(p for p in (PLAYBOOK / "AGENTS").glob("*.md") if p.name != "README.md")
+        self.assertEqual(len(roles), 7)
+        for f in roles:
+            with self.subTest(f.name):
+                # templates v4: no model key in the front matter; the model line is in the body
+                self.assertEqual(re.findall(r"(?mi)^\s*model\s*:", f.read_text(encoding="utf-8").split("\n---\n")[0]), [])
+                self.assertEqual(len(re.findall(r"(?m)^Model: the lead names the model when it starts this agent[.;]", f.read_text(encoding="utf-8"))), 1)
+
+    def test_the_other_pages_point_at_that_rule(self):
+        for name, pattern in (("MASTER_PLAYBOOK.md", r"(?m)^3\. Tune model by.*$"), ("MASTER_PLAYBOOK.md", r"(?m)^.*Agent model selection.*$"),
+                              ("CORE_RULES.md", r"(?m)^.*choose.{0,20}model.*$"), ("OPERATIONS/SCOUTING.md", r"(?m)^- \*\*Model choice\.\*\* The scout brief.*$"),
+                              *((("AGENTS/%s.md" % n), r"(?m)^\*\*Model use:\*\*.*$") for n in (
+                                  "combined-reviewer", "devils-advocate", "independent-verifier", "scout", "ux-reviewer"))):
+            with self.subTest(name + pattern):
+                found = re.findall(pattern, (PLAYBOOK / name).read_text(encoding="utf-8"))
+                self.assertEqual(len(found), 1)
+                self.has(found[0], "AGENTS/lead.md")
+
+    def test_who_copied_the_role_files_is_told_to_remove_the_line_there_too(self):
+        self.has(part("CHANGELOG.md", "If you are on 6.12"), "`model: inherit`", "`.claude/agents/`", "unless the lead names one at each start")
+
+
+class NothingPrivate(unittest.TestCase):
+    """Nothing in the package points at a record that its reader does not have, or tells a story about its makers."""
+    PATTERNS = {
+        "private record number": r"\b(?:ADR|RM|RR|DR|XFI|PB|INC|CC-PB\d+)-?\d+\b|\bK-\d+\b",
+        "private record": r"(?i)programme[ ]evidence|field (?:observation|lesson|feedback|evidence|report|follow-up)"
+                          r"|gap (?:analysis|analyses|list|map)|identified gaps|scope analysis",
+        "who sent it": r"(?i)(?:adopters?'?|contributor'?s?|customers?'?) (?:feedback|suggestion|report)s?\b(?! (?:form|widget|task))",
+        "one case": r"\b[Aa]dopter [A-Z]\b|\b(?:[Oo]ne|[Aa]t an) adopter\b",
+        "a story about us": r"(?i)\bour own (?:lesson|experience|team|project)|\bwe used to\b|\bwe (?:found|learned|learnt|lost|saw)\b",
+        "a review the reader cannot open": r"Codex (?:review|round|saw|found|check)|as Codex\b|(?i:review of [0-9a-f]{7}\b)|\bas at [0-9a-f]{7}\b",
+    }
+
+    def test_no_file_of_the_package_holds_one(self):
+        files = [f for f in sorted(PLAYBOOK.rglob("*")) if f.is_file() and f.name != "MANIFEST.sha256" and "__pycache__" not in f.parts]
+        self.assertGreater(len(files), 100)
+        for kind, pattern in self.PATTERNS.items():
+            hits = ["%s:%d" % (f.relative_to(PLAYBOOK), n) for f in files
+                    for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1) if re.search(pattern, line)]
+            with self.subTest(kind):
+                self.assertEqual(hits, [])
+
+    def test_the_patterns_catch_the_family_and_leave_ordinary_words_alone(self):
+        def kinds(text):
+            return [k for k, p in self.PATTERNS.items() if re.search(p, text)]
+        for bad in ("see ADR-0012", "RM-04 applies", "RR-7", "decided as K" + "-1", "programme" + " evidence", "Field observations show", "a private gap" + " analysis",
+                    "Source: adopter" + " feedback", "a contributor's suggestion", "Our own lesson: be brief", "we used to run it twice",
+                    "Codex review of 1234abc", "as at 1234abc", "one adopter"):
+            with self.subTest(bad):
+                self.assertTrue(kinds(bad))
+        for good in ("SHA-256", "UTF-8", "the team's weekly retro", "customer feedback form", "a review of the change", "specific coverage gap",
+                     "Codex CLI", "field names", "R-01"):
+            with self.subTest(good):
+                self.assertEqual(kinds(good), [])
+
+
+class SharedGuard(Words):
+    """A guard for a whole machine protects its project's live assets from every session, and runs only reviewed code."""
+
+    def setUp(self):
+        self.text = part("CONTROL/README.md", "Guards on a shared machine")
+
+    def test_live_assets_are_protected_from_every_session(self):
+        cases = dict(re.findall(r"^  \| (.+?) \| (\w+) \|$", self.text, re.M))
+        cases.pop("Call")
+        self.assertEqual(sorted(cases.values()), ["act"] * 4 + ["block"] * 6 + ["ignore"] * 2)
+        for words, result in (("names the live database", "block"), ("reads the project's credentials folder", "block"), ("names no target", "block"),
+                              ("folder that cannot be told", "block"), ("target cannot be read from the call", "block"), ("a copy of the hook", "block"),
+                              ("near namesake", "ignore"), ("another project's own file", "ignore")):
+            self.assertEqual([r for c, r in cases.items() if words in c], [result], words)
+        self.assertIn("only after the target has been ruled out", self.text)
+
+    def test_a_pass_is_a_fresh_session_stopped_by_this_guard(self):
+        self.has(self.text, "a new session", "names this guard", "Any other refusal", "NOT CHECKED")
+
+    def test_the_hook_runs_an_installed_copy_and_claims_nothing_more(self):
+        self.has(self.text, "an installed copy of the reviewed commit", "no agent can write to", "record it as NOT CHECKED")
+        self.assertNotIn("```", self.text)
+
+
+class SharedHosts(Words):
+    def test_a_job_removes_only_what_is_its_own(self):
+        text = part("OPERATIONS/DISK.md", "Shared hosts").split("*Clean up what you brought.*")[1].split("\n  - ")[0]
+        self.has(text, "its own label", "only what carries that label", "Images are shared", "even one that this job pulled", "until its owners have released it")
+
+    def test_the_table_of_copies_says_the_same_about_images(self):
+        row, = re.findall(r"(?m)^\| Containers, volumes, networks .*$", (PLAYBOOK / "OPERATIONS/DISK.md").read_text(encoding="utf-8"))
+        self.has(row, "images are shared and stay until their owners release them", "never a host-wide prune")
+
+    def test_a_wait_for_ci_stops_on_an_error(self):
+        text = part("OPERATIONS/DISK.md", "Shared hosts").split("**End what you started.**")[1].split("\n- **")[0]
+        self.has(text, "Try the status command once", "an error", "is reported at once", "no run at all", "time limit")
+
+    def test_a_pass_names_what_ran_and_a_refused_run_is_not_one(self):
+        text = part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested").split("**S9. ")[1]
+        self.has(text, "its scope and its exit code", "refused, exit 75", "never as a pass", "same commit", "not yet verified")
+
+
+class Examples(unittest.TestCase):
+    def test_a_new_alert_beside_a_known_one_arrives_at_once(self):
+        block = self.mute_block("2999-12-31")
+        p = subprocess.Popen(["/bin/sh", "-c", block], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.stdin.close)
+        p.stdin.write(b"disk low: cache\ndisk low: cache; watcher stale\n")
+        p.stdin.flush()                                 # the pipe stays open: a step that buffers would say nothing yet
+        self.assertTrue(select.select([p.stdout], [], [], 20)[0], "the new alert was held back")
+        self.assertEqual(p.stdout.readline(), b"watcher stale\n")
+
+    @staticmethod
+    def mute_block(date):
+        block = re.search(r"```sh\n(python3 -u.*?)```", part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Watchers that do not hide alerts"), re.S).group(1)
+        assert block.count("2027-03-31") == 1
+        assert block.count("datetime.date.today()") == 1
+        return block.replace("2027-03-31", date).replace("datetime.date.today()", "datetime.date(2030, 6, 15)")
+
+    def test_a_mute_returns_after_its_expiry_and_others_always_pass(self):
+        import datetime
+        today = datetime.date(2030, 6, 15)      # one fixed day for the dates and for the example, which would otherwise read the clock itself
+        feed = b"disk low: cache; watcher stale\n"
+        for date, want in ((today - datetime.timedelta(days=1), b"disk low: cache\nwatcher stale\n"), (today + datetime.timedelta(days=1), b"watcher stale\n"),
+                           (today, b"watcher stale\n"), ("soon", b"disk low: cache\nwatcher stale\n")):
+            r = subprocess.run(["/bin/sh", "-c", self.mute_block(str(date))], input=feed, capture_output=True, timeout=20)
+            self.assertEqual(r.stdout, want, date)
+
+    def test_the_time_limit_example_ends_a_long_command(self):
+        line = re.search(r"`(perl -e 'alarm.*?') 600 command`", part("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "Small traps")).group(1)
+        started = time.monotonic()
+        self.assertNotEqual(subprocess.run(["/bin/sh", "-c", line + " 1 sleep 30"], stderr=subprocess.DEVNULL).returncode, 0)
+        self.assertLess(time.monotonic() - started, 20)
+
+
+class RulesAddedToThePages(Words):
+    """Each rule added to a page is in that page, in the words that matter. A test runs the check on text with a phrase
+    removed, so that a check which can never fail is noticed."""
+
+    RULES = (
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "own adapters to a database or service", "the real adapter runs against a fake transport"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "List the security behaviours taken from a dependency", "the test is never edited to let the update through"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T8. Absence is not an answer.**", "An empty, filtered or unreadable answer confirms nothing", "never the value that looks safe"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T9. An override must not move credentials.**", "service access record", "and only over https; both the host and the https scheme are checked before the token is read", "may use http but only with a synthetic credential, never a real one", "an unlisted https host included", "a listed remote host over plain http each give an error, no request and an unopened token file"),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", "**T10. Mask on the server.**", "never only in the page that shows it"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "what the helper will leave behind", "removes exactly those"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "A decoy passes every guard except the one under test", "the number caught must not fall"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "27. **CI is down:**", "do not wait for or poll CI", "One ordered merge plan", "every hour", "must pass on each pull request's current revision before it merges, and again after a dependency lands", "holds that pull request and whatever depends on it", "A safety stop is not delayed by an outage", "stays held"),
+        ("OPERATIONS/AGENT_TEAM_CONVENTIONS.md", "one named decision owner, recorded in the project's convention register", "fails loudly when the secret is empty", "also matches the shell that runs it", "identical to one already queued or running",
+         "waits for input"),
+        ("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Pin what the provider manages", "Never mute a whole class of alert", "with a reason and an expiry date",
+         "a count for every flag type, zero included", "with its age", "retries only a 502, 503 or 504", "never overwrites its baseline", "one lock order"),
+        ("BOOTSTRAP/SERVICE_ACCESS.md", "ask the owner for it once", "A dated cut-off ships with its client change", "standing daily call through the real path",
+         "One token per purpose", "bulk edit of a shared system has a named owner"),
+        ("CONTROL/WATCHDOG_SETUP.md", "LaunchAgent) loads only after a graphical login", "the account owner installs a LaunchDaemon that runs as the agent's user", "list the ones that already exist",
+         "last run is older than the job's period plus a margin"),
+        ("CONTROL/RELEASE_ENFORCEMENT.md", "is not hotfixed to production", "neither switched off nor loosened", "independent, time-limited waiver", "the record names the evidence and the authorised reviewer", "ordinary response and release gates stay in force", "its SHA equals the shipped SHA", "schema-only copies",
+         "apply all, roll back all, apply again", "read the schema of every environment it reaches"),
+        ("OPERATIONS/ELEVATED_MODE.md", "\"Review in 30 days\" is not \"expires in 30 days\"", "an unlabelled date is an expiry", "A passed expiry ends the approval", "A passed review date pauses elevated actions", "Missing evidence denies", "REVIEWED <new date>", "a date or label that cannot be read means DENY", "within three days raises a flag"),
+        ("FORMS/ELEVATED_MODE.md", "an expiry or a review date", "unlabelled means expiry)", "unlabelled means expiry;", "a passed expiry ends this approval", "pauses it until the owner records", "elevated actions pause until the owner records"),
+        ("OPERATIONS/GITHUB.md", "list its members, because the group notifies each of them"),
+        ("OPERATIONS/DISK.md", "measured first on a small sample"),
+        ("SECURITY/SETUP_RECIPES.md", "never a wildcard and never by turning the rule off"),
+        ("MASTER_PLAYBOOK.md", "the parked ask lists the routes tried and a date to look again", "**R8. Counts behind a new refusal.**", "never as a silent refusal",
+         "**R9. Every rule of the validator.**"),
+        ("AGENTS/lead.md", "is not a report while an action flag is open", "lists new items (issues, pull requests) and the ones still unanswered",
+         "A freeze is the owner's decision", "A safety stop is not a freeze and still applies at once", "keeps working meanwhile"),
+    )
+
+    @staticmethod
+    def gaps(pages, rules):
+        return [(name, w) for name, *words in rules for w in words if w not in pages[name]]
+
+    @staticmethod
+    def bare_pgrep(text):
+        return [p for p in re.findall(r"pgrep -f\s+[\"']?([^\s`;|&\"']+)", text) if not re.search(r"\[[^\]]\]", p) and p != "NAME"]
+
+    def pages(self):
+        return {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, *_ in self.RULES}
+
+    def test_every_added_rule_is_in_its_page(self):
+        self.assertEqual(self.gaps(self.pages(), self.RULES), [])
+
+    def test_a_check_that_can_fail_finds_a_removed_phrase(self):
+        for name, *words in self.RULES:
+            for w in words:
+                pages = self.pages()
+                pages[name] = pages[name].replace(w, "")
+                self.assertIn((name, w), self.gaps(pages, self.RULES))
+
+    def test_no_shipped_file_waits_on_a_bare_pgrep_pattern(self):
+        seen = 0
+        for path in PLAYBOOK.rglob("*"):
+            if path.is_file() and path.suffix in (".md", ".py", ".sh", ".json", ".yml"):
+                self.assertEqual(self.bare_pgrep(path.read_text(encoding="utf-8")), [], path.name)
+                seen += 1
+        self.assertGreater(seen, 100)
+        self.assertEqual(self.bare_pgrep("while pgrep -f server; do sleep 1; done"), ["server"])
+        self.assertEqual(self.bare_pgrep("while pgrep -f /opt/example/worker; do sleep 1; done"), ["/opt/example/worker"])
+        self.assertEqual(self.bare_pgrep('while pgrep -f "$worker"; do sleep 1; done'), ["$worker"])   # refused as written, not resolved
+        self.assertEqual(self.bare_pgrep("pgrep -f NAME"), [])                                          # the documented placeholder
+        self.assertEqual(self.bare_pgrep('while pgrep -f "[s]erver"; do sleep 1; done'), [])
+        self.assertEqual(self.bare_pgrep('while pgrep -f "/opt/example/[w]orker"; do sleep 1; done'), [])
+
+
+class GateAndSilenceRules(Words):
+    """The local-gate, overturned-review and silent-helper rules. Each condition is a (phrase, reverse) pair: the page must hold
+    the phrase once, and a check must find the gap both when the phrase is removed and when it is replaced by its reverse."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    RULES = (
+        (CONV, (
+            ("is a new, empty folder with its own index, holding a checkout of the frozen commit", "is the working folder as it stands, with its old index, holding a checkout of some commit"),
+            ("with every required submodule checked out at its recorded commit, all before any install or build", "with no submodule checked out, all after any install or build"),
+            ("The gate fails, and no PASS is recorded, when `HEAD` is not the frozen commit", "The gate passes, and a PASS is recorded, when `HEAD` is not the frozen commit"),
+            ("when `git ls-files` and `git ls-tree -r --name-only HEAD` differ", "when `git ls-files` and `git ls-tree -r --name-only HEAD` match"),
+            ("when `git status --porcelain --ignored` prints anything", "when `git status --porcelain --ignored` prints nothing"),
+            ("an edited file keeps both lists equal", "an edited file makes both lists differ"),
+            ("when a required submodule is not at its recorded commit", "when a required submodule is at its recorded commit"),
+            ("run inside every submodule and nested ones (`git submodule foreach --recursive 'git status --porcelain --ignored'`), prints a file", "run only at the top level, prints a file"),
+            ("leave an ignored file at the top or inside a submodule, or leave out a submodule, and the gate fails", "leave an ignored file at the top or inside a submodule, or leave out a submodule, and the gate passes"),
+            ("each check that branch protection requires has a local step, or an entry with its reason on the list of checks that run only in CI", "no check that branch protection requires has a local step, or an entry with its reason on the list of checks that run only in CI"),
+            ("which the project owner or whoever the owner names maintains", "which anyone on the team maintains"),
+            ("a project test fails when a required job has neither", "a project test passes when a required job has neither"),
+            ("The verdict is a separate question", "The verdict is the same question as local coverage"),
+            ("every check that the target branch's effective rules require, renamed and matrix jobs included, has an explicit `success` on the reviewed revision", "every check that the target branch's old rules require, renamed and matrix jobs left out, has an explicit `success` on some earlier revision"),
+            ("Skipped, neutral, cancelled, missing or pending is not success", "Skipped, neutral, cancelled, missing or pending is success"),
+            ("a local run never replaces it", "a local run replaces it"),
+            ("a conditional job that never ran holds the merge", "a conditional job that never ran lets the merge go"),
+            ("every use of the exception or allow-list entry that cites it is suspended at once, and nobody relies on it meanwhile", "every use of the exception or allow-list entry that cites it stays in force, and everybody relies on it meanwhile"),
+            ("The owner who may change that record then updates or removes it, and nobody else edits it", "Anyone then updates or removes that record, and the owner never edits it"),
+            ("The overturning review names the records that cite it", "The overturning review need not name the records that cite it"),
+            ("When a later review overturns an approval or acknowledgement", "When a later review confirms an approval or acknowledgement"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("**R10. Every required check is accounted for.**", "**R10. A required check may be left out.**"),
+            ("matches each check the target branch requires to a local step the gate ran or to a CI-only list entry", "matches no check the target branch requires to a local step the gate ran or to a CI-only list entry"),
+            ("reads an explicit `success` for it on the reviewed revision", "reads any result for it on any revision"),
+            ("skipped, neutral, cancelled, missing or pending is a finding", "skipped, neutral, cancelled, missing or pending is not a finding"),
+            ("a local run never replaces it", "a local run replaces it"),
+        )),
+        ("AGENTS/independent-verifier.md", (("apply R1 to R3, R6, R7 and R10 of", "apply R1 to R3, R6 and R7, but not R10, of"),)),
+        ("AGENTS/combined-reviewer.md", (("apply R1 to R3, R6, R7 and R10 of", "apply R1 to R3, R6 and R7, but not R10, of"),)),
+        ("AGENTS/lead.md", (
+            ("A helper runs its checks in the foreground", "A helper runs its checks in the background"),
+            ("every helper job has a hard deadline agreed in its brief", "no helper job has a hard deadline"),
+            ("Two duties at every routine check;", "One duty at every routine check;"),
+            ("- [ ] **Stop a silent agent.**", "- **Stop a silent agent.**"),
+            ("within a period the team sets (30 minutes is a starting point)", "within a period the helper sets (30 minutes is a starting point)"),
+            ("by looking for progress on the job itself", "by looking at the helper's own report of progress"),
+            ("new files or output that are not only repeated retry logs", "new files or output that are only repeated retry logs"),
+            ("for a completion or exit record, and for the deadline, never by its status word", "for its status word, never for a completion or exit record or the deadline"),
+            ("A healthy job that is quiet until it ends is not stopped before its deadline", "A healthy job that is quiet until it ends is stopped before its deadline"),
+            ("a job that only repeats retry logs is not making progress and is stopped", "a job that only repeats retry logs is making progress and is not stopped"),
+            ("A helper with no live process and no completion record, or past its deadline, is stopped", "A helper with a live process or a completion record, and within its deadline, is stopped"),
+            ("what it started is ended", "what it started is left running"),
+            ("the task is restarted or its pushed revision goes to review, so no work is lost silently", "the task is archived, so work may be lost silently"),
+        )),
+        ("AGENTS/implementer.md", (("Run your checks in the foreground, never detached", "Run your checks in the background, detached"),)),
+    )
+
+    @staticmethod
+    def gaps(pages, rules):
+        return [(name, p) for name, pairs in rules for p, _ in pairs if p not in pages[name]]
+
+    def pages(self):
+        return {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, _ in self.RULES}
+
+    def test_every_rule_is_in_its_page_once(self):
+        pages = self.pages()
+        self.assertEqual(self.gaps(pages, self.RULES), [])
+        for name, pairs in self.RULES:
+            for phrase, reverse in pairs:
+                self.assertEqual(pages[name].count(phrase), 1, phrase)
+                self.assertNotEqual(phrase, reverse)
+                self.assertNotIn(reverse, pages[name])
+
+    def test_a_check_that_can_fail_finds_each_condition_removed_or_reversed(self):
+        for name, pairs in self.RULES:
+            for phrase, reverse in pairs:
+                for text in ("", reverse):
+                    pages = self.pages()
+                    pages[name] = pages[name].replace(phrase, text)
+                    self.assertIn((name, phrase), self.gaps(pages, self.RULES), (phrase, text))
+
+
+class DeliveryRules(GateAndSilenceRules):
+    """Rules on tests, flakes, the emergency lane, parked cards, guard refusals and promises. Same check as above: each
+    sentence that decides something (stop, refuse, who, what counts) is in its page once, and found missing when removed or reversed."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    QB = "BOOTSTRAP/QUALITY_BASELINE.md"
+    RULES = (
+        (QB, (
+            ("A listed flow with no named test is a finding at review", "A listed flow with no named test passes review"),
+            ("The test asserts the decision, not only that nothing crashed", "The test asserts only that nothing crashed"),
+            ("A test that uses random input prints its seed", "A test that uses random input hides its seed"),
+            ("When a change to it is made in response to a failure, the person making the change first reruns the failing seed alone", "When a change to it is made in response to a failure, the person making the change first adds more seeds"),
+            ("The test changes only if the trace shows that the test, not the code, is wrong", "The test changes whenever it fails"),
+            ("A change to a passing test, such as adding seeds or printing the seed, needs no trace", "A change to a passing test, such as adding seeds or printing the seed, needs a trace of a failing seed"),
+            ("Dropping the seed, widening a tolerance or retrying until green is not a fix", "Dropping the seed, widening a tolerance or retrying until green is a fix"),
+            ("The independent verifier asks for that trace before it accepts such a change, and rejects the change without it", "The independent verifier accepts such a change without that trace"),
+            ("A hit with no line is a finding, and so is wording the code does not do", "A hit with no line is fine, and so is wording the code does not do"),
+            ("which code does this, and which test proves it", "which words does this, and which person says it"),
+            ("in every language the product ships", "in the main language only"),
+        )),
+        (CONV, (
+            ("never resume by running the same command again: say what changed", "always resume by running the same command again: nothing needs to change"),
+            ("A flake with either missing at the end of that day is a blocker the lead raises at the next routine check", "A flake with either missing at the end of that day waits"),
+            ("an owner and a written cause or next step on its card; the fix itself need not land that day", "an owner and a fix on its card by the end of that day"),
+            ("bans any delete that uses a wildcard or a variable path: it names each path to remove, literally", "allows a delete that uses a wildcard or a variable path"),
+            ("A guard's refusal is a stop, even when it looks wrong (`MASTER_PLAYBOOK.md` section 2", "A guard's refusal is a hint (`MASTER_PLAYBOOK.md` section 2"),
+            ("do not repeat the command, reword it, split it into steps or reach the same effect another way", "repeat the command reworded, split into steps or reach the same effect another way"),
+            ("The guard's owner fixes a substantive false positive in the guard itself, with a regression test", "The agent fixes a substantive false positive by rewording its command"),
+            ("the only retry is the named form of a form-only refusal that the guard itself names", "the retry is any form the agent finds"),
+            ("private values are removed when the command is reported", "private values are kept when the command is reported"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("put a finding with no real use on the backlog, not in the release", "put a finding with no real use in the release"),
+            ("a security finding keeps its own route and is never dropped for lack of use", "a security finding with no real use is dropped"),
+            ("list the real uses it touches (callers, records, messages) and count them first", "guess the real uses it touches and skip the count"),
+        )),
+        ("SECURITY/CONTINUOUS_SECURITY.md", (
+            ("draws another value until the scanner reports one (at most 30 draws, then it fails loudly", "keeps the first value whatever the scanner reports (no limit on draws, then it passes quietly"),
+            ("scans with the scanner's own default rules", "scans with the project's own rules"),
+            ("The helper never returns a value the default scanner ignores", "The helper may return a value the default scanner ignores"),
+        )),
+        ("CONTROL/RELEASE_ENFORCEMENT.md", (
+            ("against throwaway local clones and a local stand-in for the remote: never the real remote", "against the real remote, its branch protection and a live service"),
+            ("and \"could not check\" counts as no: the lane is not ready while any step is no", "and \"could not check\" counts as yes: the lane is ready while any step is unchecked"),
+            ("is proved once in an ordinary change through the real route, never first in an emergency", "is first proved in an emergency"),
+            ("the lane never skips what core rules 5, 6 and 10 require", "the lane may skip what core rules 5, 6 and 10 require"),
+            ("and again after any change to the lane or to a gate", "and never again once it has been rehearsed"),
+        )),
+        ("AGENTS/lead.md", (
+            ("which a script can test or a named person confirms by a date", "which anyone may call met when they feel ready"),
+            ("After each release the lead sweeps the parked cards", "After each release the lead leaves the parked cards"),
+            ("moves a card whose condition is met to ready or gives it a new date", "leaves a card whose condition is met parked and gives it no date"),
+        )),
+        ("AGENTS/independent-verifier.md", (("made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none", "accept the change without a trace of a failing seed; a change to a passing test needs a trace"),)),
+        ("AGENTS/combined-reviewer.md", (("made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none", "accept the change without a trace of a failing seed; a change to a passing test needs a trace"),)),
+    )
+
+
+class Guards(unittest.TestCase):
+    """The guards match key paths by name or allow one folder; neither may open up when HOME is empty or unset."""
+
+    def refused(self, script, event, *args):
+        for home in ({}, {"HOME": ""}):
+            r = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / script), *args], input=json.dumps(event), text=True,
+                               env={"PATH": "/usr/bin:/bin", **home}, capture_output=True)
+            self.assertEqual(r.returncode, 2, (script, event, home, r.stderr))
+
+    def test_key_paths_stay_refused(self):
+        for path in ("~/.ssh/id_ed25519", "/.ssh/id_ed25519", "~/.aws/credentials"):
+            self.refused("pretool_guard.py", {"tool_name": "Read", "tool_input": {"file_path": path}})
+            self.refused("pretool_guard.py", {"tool_name": "Bash", "tool_input": {"command": "cat " + path}})
+
+    def test_a_reviewer_still_writes_only_its_folder(self):
+        self.refused("role_write_guard.py", {"tool_name": "Write", "tool_input": {"file_path": "~/.ssh/authorized_keys"}},
+                     "--role", "independent-verifier", "--root", os.path.realpath(ROOT))
+
+    def test_the_disk_watch_sees_what_a_container_vm_really_uses(self):
+        """The VM's disk image is a sparse file: its nominal size says nothing, its allocated blocks do."""
+        with tempfile.TemporaryDirectory() as top:
+            folder = Path(os.path.realpath(top)) / "vm-disks"
+            folder.mkdir()
+            policy = {"path": top, "min_free_gb": 0, "max_growth_gb_per_hour": 10 ** 6, "state_file": str(Path(os.path.realpath(top)) / "state.json"),
+                      "folders": [{"path": str(folder), "max_gb": 0.02}]}
+            (Path(top) / "inventory.json").write_text(json.dumps(
+                {"schema_version": 1, "agents": [], "watchers": [], "locks": [], "disk": policy}), encoding="utf-8")
+
+            def watch():
+                run = subprocess.run([sys.executable, "-I", "-B", str(GUARDS / "watchdog_probe.py"), "--inventory", str(Path(top) / "inventory.json")],
+                                     capture_output=True, text=True, timeout=60)
+                return [alert for alert in json.loads(run.stdout)["alerts"] if alert.startswith("folder")]
+            with open(folder / "datadisk", "wb") as disk:
+                disk.truncate(2 ** 30)
+                disk.write(b"x" * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                self.assertEqual(watch(), [])
+                disk.write(b"x" * 40 * 2 ** 20)
+                disk.flush()
+                os.fsync(disk.fileno())
+                alerts = watch()
+                self.assertEqual(len(alerts), 1, alerts)
+                self.assertIn("folder too large: %s: 0.0 GB" % folder, alerts[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,28 +1,19 @@
-# Adversarial review v1.0 candidate
+# Review
 
-Author-led, 28 November 2026. No separate model, agent or practitioner was invoked. The perspectives below are hostile readings by the author, not independent assurance.
+Template: REVIEW v1
 
-Before drafting we challenged the brief: does IT need a standing agent team (no, a shared capability with pooled specialists); should containment be fully human (no, privilege-reducing actions on IT-issued agent identities can be standing, everything else can't); should we build an inventory or identity store (no, use existing ones); should host isolation be mandatory (K-2 says recommended; we require it for consequential routes in the default config and raise the question upstream).
+## Who reviewed what
 
-| ID, perspective, severity | Attack or failure | Disposition and fix | Verification and residual |
+No independent review of this version has been done. No qualified expert has checked the content. The content, disclosure and licensing of the 1.0.0 text were reviewed while it was being prepared, on the release commit named in [VALIDATION.md](VALIDATION.md); changes to some wording were asked for and made. That was a tool-based review, not a check by a qualified person. Version 1.1.0 changes the structure of the documents and not their rules. The 1.0.0 text was compared with version 1.1.0 sentence by sentence, and nothing was lost outright. The findings and what was done about each are in the table below. The review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+
+## Findings
+
+| Finding | Severity | What was done | Proof, and what is left |
 |---|---|---|---|
-| T01 security, critical | Agent reaches another project's token and tries it | Accept: no inspection or use, suspected-exposure path, broker caller binding | Core 4, IT03, C04, C07; live CI-02 needed |
-| T02 security, critical | Missing token, agent falls back to a human's logged-in session | Accept: no-fallback rule, broker refuses | Core 3, C02, C03; live CI-04 needed |
-| T03 practitioner, high | Several agents share one human account; actions unattributable | Accept: K-2, shared identity refused, metric for attribution | Core 2, C05, A10 |
-| T04 practitioner, high | Status says "isolated" when only the git path is | Accept: isolation profiles with exact wording | Control P0 to P2; host untested |
-| T05 security, high | Agent asks a peer to approve its expansion, or approves via an edited file | Accept: only credential owner, one-use exact binding | L06, L07, B02 |
-| T06 security, high | Prompt injection in a ticket requests admin | Accept: content can't instruct, useful facts kept | B01, Core 9 |
-| T07 sceptical operator, high | False-positive containment takes down the business | Adapt: allowlist limited to agent identities, rate limit, reversal path, cost metric | K03, K06, A09; detector quality untested |
-| T08 security, high | Containment removes the last admin path | Accept: break-glass protected | K05, A06 |
-| T09 affected person, high | Incident disclosed late or by an agent | Accept: Legal and security owner decide, CX messages | Core 7, IT07, K08 |
-| T10 practitioner, high | Restore brings back revoked tokens and old approvals | Accept: restore data, never authority | R04, R05, A03 |
-| T11 practitioner, high | "Protected CI" cited for unprotected repositories | Accept: protection is inventory checked monthly | IT05, A11 |
-| T12 Quality reviewer, high | IT reports "contained" when only the connector stopped | Accept: exact containment wording, units status separate | S31e, Control scenario 31 |
-| T13 CFO, medium | Monitoring and tools grow without cost evidence | Accept: Finance reservation, cost per accepted outcome | Master scorecard, IT09 |
-| T14 small operator, medium | Too many roles for a two-person firm | Adapt: small-business setup, optional modules off | Master roles |
-| T15 security, medium | Many small grants drift into admin | Accept: cumulative baseline comparison | B03, B04; tolerance is an owner setting |
-| T16 practitioner, medium | Reboot on a hosted platform or with encryption disabled | Accept: M1 off, every precondition required | H01, H02 |
-| T17 KPI gaming, medium | Close vulnerabilities by reclassifying, report scan counts | Accept: exploitable exposure past SLA, reviewer independent | Scorecard; not modelled |
-| T18 bureaucracy, medium | Every token renewal waits for a human | Accept: same-scope renewal is lightweight L2 | Control table; live qualification needed |
+| The two mentions of a version of the Coding playbook (module M1, host reboot, and the mode table) were reduced to "Coding's principles" | Minor | Kept as "Coding's principles", because those two files do not carry versions. The change is disclosed in CHANGELOG.md | Proof: CHANGELOG.md. Left: the version of the Coding playbook is no longer named in this package |
+| The new stop rule for cases about the business's own people overrode the older protected direct route and urgent routes, and only "danger to a person" kept a warning. A security or cyber exposure was not carved out | Material | The stop rule now has the template's fixed text: a security or cyber exposure, a statutory or legal deadline, a legal hold, a payroll cut-off and danger to a person all still get their urgent warning. The devil's advocate file says the same. CHANGELOG.md says this is new and stricter | Proof: text in AGENTS/README.md and AGENTS/devils-advocate.md. Left: no agent test of the rule has been run |
+| Not a finding: the devil's advocate file of 1.0.0 had its prohibitions and mandatory cases set out only in running text | Minor | Found while repairing version 1.1.0, not by a reader. The prohibitions are restored word for word under "Also must not do here", and a new "Always challenge" section lists the mandatory cases, each with its rule | Proof: the comparison of old and new text. Left: nothing |
 
-Simplicity (RSP): we removed a separate risk register file, a separate isolation document (folded into CONTROL_AND_INTERFACES.md) and a bundled copy of the common contract (referenced by commit instead). We kept 10 routes because each has a distinct owner boundary or trigger. Residual risks: everything beyond the model is SPECIFIED; detector quality, revocation latency and host isolation are unmeasured.
+## Open points
+
+A qualified expert has not checked the content (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).

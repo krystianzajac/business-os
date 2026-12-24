@@ -1,6 +1,6 @@
 # Proposed upstream improvements and interface decisions
 
-No shared architecture or other functional package changed. Candidate pin revision 2026-11-30 (section 10 read, CHANGELOG; before it revision 2026-11-28, reconciled from the frozen commissioning revision); v0.1 remains main baseline for existing releases. Source comparisons: Coding v6.10 protected release and exact-tree verification vs GTM v1.2 local tier/one-use approval and control-plane rules. Map semantic consequence, not tier numbers; keep both existing stronger gates.
+No shared architecture or other functional package changed. Candidate pin revision 2026-11-30 (section 10 read, CHANGELOG; before it revision 2026-11-28); v0.1 remains main baseline for existing releases. Source comparisons: Coding v6.10 protected release and exact-tree verification vs GTM v1.2 local tier/one-use approval and control-plane rules. Map semantic consequence, not tier numbers; keep both existing stronger gates.
 
 | Proposal | Rationale / affected interfaces | Suggested owner and migration | Status at revision 2026-11-28 |
 |---|---|---|---|

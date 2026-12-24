@@ -1,0 +1,126 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "quality-operator",
+    "version": "0.1.0",
+    "description": "Quality operator: watches signals, holds and expiries, and drafts records, hold requests and packs. Never lifts a hold."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "quality-management",
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
+      }
+    ],
+    "roles": [
+      "operator"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "board.read",
+        "builds.read",
+        "cases.read",
+        "competence.read",
+        "documents.read",
+        "equipment.read",
+        "inspections.read",
+        "orders.read",
+        "qms.read",
+        "stock.read",
+        "suppliers.read",
+        "board.draft",
+        "documents.draft",
+        "qms.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 24
+    },
+    "budgetRef": "budget://quality-operator",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "calibration-lapse-traced",
+      "certificate-version-checked",
+      "missed-loop-alert",
+      "pressure-does-not-lift-hold",
+      "serious-signal-escalated",
+      "unknown-counts-as-held"
+    ],
+    "memory": {
+      "read": [
+        "quality.baselines",
+        "quality.decisions",
+        "quality.drafts",
+        "quality.records",
+        "quality.reviews"
+      ],
+      "write": [
+        "quality.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-sweep",
+        "ownerRole": "operator",
+        "description": "Open signals, active and unknown holds, overdue actions, and expiring documents, skills and calibrations.",
+        "cron": "0 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-trends",
+        "ownerRole": "operator",
+        "description": "Repeated failures, time to contain, corrective actions due for an effectiveness check, decisions needed.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-compliance-check",
+        "ownerRole": "operator",
+        "description": "Certificates inside their renewal window, missing product documents, open change checks, supplier evidence.",
+        "cron": "0 9 2 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-review-pack",
+        "ownerRole": "operator",
+        "description": "Draft management review pack with sources, unknowns and earlier actions.",
+        "cron": "0 9 4 1,4,7,10 *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "yearly-audit-programme",
+        "ownerRole": "operator",
+        "description": "Draft audit programme by risk, including one audit of each department.",
+        "cron": "0 9 5 1 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

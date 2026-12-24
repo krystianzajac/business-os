@@ -1,5 +1,5 @@
 {
-  "version": "1.0-candidate",
+  "version": "1.2.0-rc.1",
   "common_pin": "revision 2026-11-30",
   "entity": null,
   "tenant": null,
@@ -43,7 +43,10 @@
     "privacy": null,
     "incident": null,
     "after_hours": null,
-    "work_packages": []
+    "work_packages": [],
+    "safety_accountable": null,
+    "safety_competent_person": null,
+    "workplace": null
   },
   "limits": {
     "currency": null,
@@ -162,6 +165,33 @@
       "stop_ref": null
     },
     "O11": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O12": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O13": {
+      "mode": "DISABLED/SHADOW",
+      "autonomy": "L0",
+      "authority_ref": null,
+      "capability_ref": null,
+      "expiry": null,
+      "required_review": null,
+      "stop_ref": null
+    },
+    "O14": {
       "mode": "DISABLED/SHADOW",
       "autonomy": "L0",
       "authority_ref": null,

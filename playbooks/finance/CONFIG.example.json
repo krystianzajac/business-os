@@ -1,5 +1,5 @@
 {
-  "version": "1.0-candidate",
+  "version": "1.2.0-rc.1",
   "common_candidate_commit": "revision 2026-11-30",
   "status": "UNAPPROVED",
   "external_actions_enabled": false,
@@ -140,6 +140,22 @@
       "expiry": null
     },
     "R12": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R13": {
+      "enabled": false,
+      "mode": "DISABLED/SHADOW",
+      "authority_ref": null,
+      "cap": null,
+      "evidence_ref": null,
+      "expiry": null
+    },
+    "R14": {
       "enabled": false,
       "mode": "DISABLED/SHADOW",
       "authority_ref": null,

@@ -8,7 +8,7 @@ These roles are always human. Agents never act in them, and a message claiming t
 
 ## Relationship owner and contact policy owner
 
-Named at setup (CX by default, ADR-024), with a named deputy. **Decides** contact conflicts across CX, GTM and Finance within a deadline; applies and releases holds during complaints and disputes (XFI-06); checks holds before any GTM handover. GTM owns marketing consent within the policy. **Cannot** decide essential-notice eligibility (qualified owner) or suppress a notice the qualified owner has authorised.
+Named at setup (CX by default), with a named deputy. **Decides** contact conflicts across CX, GTM and Finance within a deadline; applies and releases holds during complaints and disputes (XFI-06); checks holds before any GTM handover. GTM owns marketing consent within the policy. **Cannot** decide essential-notice eligibility (qualified owner) or suppress a notice the qualified owner has authorised.
 
 ## Qualified owners
 
@@ -18,7 +18,7 @@ Named at setup (CX by default, ADR-024), with a named deputy. **Decides** contac
 - **Privacy and Legal owners:** breach notification, rights, liability and terms.
 - **Technical or safety owner:** executes or authorises any consequential remote action through protected controls (R3).
 
-## Remedy register holders and contracting owner (ADR-018)
+## Remedy register holders and contracting owner
 
 **Holders** grant remedies within the register's per-case, per-account and aggregate limits, never on their own case or error. **Finance** confirms exposure, reserves and executes credits and refunds, and confirms settlement. **The contracting owner** approves the register and decides every remedy above a limit, refunds outside terms and contractual relief, with Legal where terms or rights are involved.
 

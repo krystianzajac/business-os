@@ -62,7 +62,7 @@ class Contract(unittest.TestCase):
         pk = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "brief-and-scope"]
         self.assertEqual(len(pk), 1)
         self.assertEqual((pk[0]["type"], pk[0]["path"], pk[0]["entry"], pk[0]["version"]),
-                         ("recipe", "recipes/brief-and-scope", "RECIPE.md", "0.1-candidate"))
+                         ("recipe", "recipes/brief-and-scope", "RECIPE.md", "0.2.0-rc.1"))
         self.assertIn("recipe-contract", pk[0]["requires"])
         self.assertIn("(brief-and-scope/RECIPE.md)", (ROOT / "recipes/README.md").read_text(encoding="utf-8"))
 
@@ -206,12 +206,15 @@ class CandidateLinks(unittest.TestCase):
     def test_each_candidate_links_it_as_optional_and_adds_no_gate(self):
         for p in CANDIDATES:
             t = (ROOT / "playbooks" / p / "START_HERE.md").read_text(encoding="utf-8")
-            lines = [l for l in t.splitlines() if "brief-and-scope" in l]
-            self.assertEqual(len(lines), 1, p)
+            named = [l for l in t.splitlines() if "brief-and-scope" in l]
+            rows = [l for l in named if l.startswith("| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) |")]
+            lines = [l for l in named if l not in rows]
+            self.assertEqual((len(rows), len(lines)), (1, 1), p)
+            self.assertTrue(rows[0].endswith("| Draft only: prepare and show |"), p)
             self.assertTrue(lines[0].startswith("**Briefs and scoping (optional reference):**"), p)
             self.assertIn("It adds no gate, step or requirement to this playbook", lines[0])
             for bad in ("before starting", "must", "agree a"):
-                self.assertNotIn(bad, lines[0], (p, bad))
+                self.assertNotIn(bad, lines[0] + rows[0], (p, bad))
             self.assertIn("It is not required: no intake step or gate is added.", (ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"))
 
 

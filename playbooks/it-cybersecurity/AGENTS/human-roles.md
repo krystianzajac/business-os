@@ -11,7 +11,7 @@ These roles in MASTER_PLAYBOOK are held by humans. The card tells agents what to
 ## Credential owner (person or contracted provider)
 
 **Decides or does.** Holds issuer and signing custody; sets and changes credential issuance policy (issuer, scopes, lifetimes, approvers) with the security owner; approves and provisions agent identities against that policy; revokes identities.
-**Receives.** Issuance requests and test results (`templates/AGENT_CREDENTIAL_ISSUANCE_RECORD.md`); suspected exposures at once.
+**Receives.** Issuance requests and test results (`FORMS/AGENT_CREDENTIAL_ISSUANCE_RECORD.md`); suspected exposures at once.
 **Cannot.** Be the requester or verifier for the same identity; hand signing or root material to an agent.
 
 ## Incident commander and deputy

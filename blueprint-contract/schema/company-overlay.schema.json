@@ -64,6 +64,7 @@
             "externalWrite": {"type": "boolean"}
           }
         },
+        "model": {"$ref": "common.schema.json#/$defs/model"},
         "limits": {"$ref": "common.schema.json#/$defs/limits"},
         "recovery": {"$ref": "common.schema.json#/$defs/recovery"},
         "memory": {"$ref": "common.schema.json#/$defs/memory"},
@@ -99,7 +100,7 @@
           }
         },
         "resolutions": {
-          "description": "Explicit, recorded resolutions of rules that are not comparable, such as a different memory retention period.",
+          "description": "Explicit, recorded resolutions of rules that are not comparable, such as a different memory retention period or AI model.",
           "type": "array",
           "maxItems": 16,
           "uniqueItems": true,
@@ -108,7 +109,7 @@
             "additionalProperties": false,
             "required": ["field", "decisionRef"],
             "properties": {
-              "field": {"enum": ["memory.retentionDays"]},
+              "field": {"enum": ["memory.retentionDays", "model"]},
               "decisionRef": {"$ref": "common.schema.json#/$defs/ref"}
             }
           }

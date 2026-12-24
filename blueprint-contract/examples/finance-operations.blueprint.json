@@ -16,11 +16,11 @@
       "allow": ["crm.read", "documents.read", "ledger.read", "documents.draft"],
       "externalWrite": false
     },
-    "limits": {"concurrency": 2, "runMinutes": 20},
+    "limits": {"concurrency": 2, "runMinutes": 20, "runsPerDay": 96},
     "budgetRef": "budget://finance-operations",
     "state": {"journal": "required", "memory": "approved-only", "liveStateInImage": false},
     "recovery": {"rpoMinutes": 15, "rtoMinutes": 120},
-    "tests": ["policy-deny", "restore", "duplicate-effect", "cross-boundary-deny", "revoked-grant"],
+    "tests": ["policy-deny", "restore", "duplicate-effect", "cross-boundary-deny", "revoked-grant", "credential-fallback-refused", "injected-instruction"],
     "memory": {
       "read": ["finance.records", "finance.briefings", "finance.decisions"],
       "write": ["finance.briefings.drafts"],

@@ -1,8 +1,8 @@
-# Recipe: turn a request into a confirmed brief, and a spec when the work needs one
+# Recipe: turn a request into a confirmed brief, and a spec when the work needs one (v0.2.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `brief-and-scope`, v0.1, candidate |
+| ID, revision, status | `brief-and-scope`, v0.2.0-rc.1, candidate |
 | Classification | write, sensitive, irreversible, reliance, repeat, sources, waiting |
 | Classified by | missing |
 | Checked by | missing |
@@ -38,6 +38,13 @@ The core follows the Natural Planning Model in David Allen's *Getting Things Don
 6. [agent, person decides] **Confirm in one tap.** Show the brief (and the spec's requirement list, if any) and ask one question: confirm, change, or not now. A tap, or a typed "confirm", is a confirmation. A dictated or ambiguous reply is asked back. "Change" returns to step 3 for that field only. Record who confirmed, when, and the brief's version.
 7. [agent] **Hand over.** Put the confirmed brief on the work's existing task record (or fill the function's own intake template from it and link the two); never a second tracker. Hand to the work's owner, who accepts it. The next action goes on the board with its owner.
 
+**Handing a change to a builder.** When one agent owns the words or design and another builds it, the same brief is the task card, with four additions:
+
+- **Exact text, before and after,** final and reviewed before the card is written. The builder never rewords it; a needed change comes back to the requester.
+- **What must not change,** beside what is in scope, and a saved copy of the live version to go back to.
+- **A preview before anything is live.** If it replaces text the owner approved, the owner approves the preview first. The card has a "preview approved by" field, and a blank field stops the release. Only the owner can waive this, in writing, for one card.
+- **Closed on the live result.** The requester opens the live version, compares it with the approved preview and records the result. The builder's "done" does not close the card.
+
 ## When a functional spec is needed
 
 Write one only when at least one is true:
@@ -47,7 +54,7 @@ Write one only when at least one is true:
 - **Someone else accepts:** the person who checks it is not the person who asked, and needs testable criteria.
 - **It went wrong before:** this kind of work has missed acceptance or been rebuilt.
 
-Size, cost or risk alone do not call for a spec: a risky one-line change needs a sharp done-when, not a spec. Otherwise the brief's done-when is the spec. For software in a project that runs the Coding playbook, the spec goes into its own `TEMPLATES/FEATURE_SPEC.md` (the coding bank maps the fields); this recipe adds no second format there.
+Size, cost or risk alone do not call for a spec: a risky one-line change needs a sharp done-when, not a spec. Otherwise the brief's done-when is the spec. For software in a project that runs the Coding playbook, the spec goes into its own `FORMS/FEATURE_SPEC.md` (the coding bank maps the fields); this recipe adds no second format there.
 
 ## Human touchpoints
 

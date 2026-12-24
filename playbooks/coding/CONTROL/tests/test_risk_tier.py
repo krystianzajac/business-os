@@ -42,7 +42,7 @@ class RiskTierTests(unittest.TestCase):
 
     def check(self, head=None, base=None, mode="pull_request"):
         return subprocess.run(
-            [sys.executable, str(CHECKER), "--base", base or self.base,
+            [sys.executable, "-B", str(CHECKER), "--base", base or self.base,
              "--head", head or self.git("rev-parse", "HEAD").strip(), "--mode", mode],
             cwd=self.repo, capture_output=True, text=True, timeout=60,
         )

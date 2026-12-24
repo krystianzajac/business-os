@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 function runPolicyModel(){
   const assert=(v,n)=>{if(!v)throw Error(n);passed.push(n)};
   const passed=[];
@@ -96,11 +97,30 @@ function runPolicyModel(){
   const oneOwner=ws=>ws.every(w=>w.owners.length===1);
   assert(oneOwner([{owners:["delivery"]},{owners:["cx"]}]),"M54 XFI-07 one accountable owner per work package");
   assert(!oneOwner([{owners:["cx","delivery"]}]),"M55 XFI-07 duplicate installation ownership rejected");
+  // R10 and R11: synthetic facts for the new templates' stop conditions.
+  const people=(perHour,minutes,occupancy)=>[perHour,minutes,occupancy].every(Number.isFinite)&&perHour>=0&&minutes>0&&occupancy>0&&occupancy<=1?Math.ceil(perHour*minutes/60/occupancy-1e-9):null;
+  const promiseLevel=s=>s.needed!==null&&s.availableOnLeaveDay>=s.needed&&s.dependenciesAgreed===true&&s.contractingApproval===true;
+  assert(people(8,12,0.8)===2&&people(8,12,0)===null,"M56 R10 peak workload floor, invalid input is unknown");
+  assert(!promiseLevel({needed:2,availableOnLeaveDay:1,dependenciesAgreed:true,contractingApproval:true}),"M57 R10 no promise without cover on a leave day");
+  assert(promiseLevel({needed:2,availableOnLeaveDay:2,dependenciesAgreed:true,contractingApproval:true})&&!promiseLevel({needed:null,availableOnLeaveDay:9,dependenciesAgreed:true,contractingApproval:true}),"M58 R10 promise needs known workload and approval");
+  const NOTICE={terms:["legal","cx","recipientsDefined","leaveRouteShown"],renewal:["legal","cx","gtm","finance","recipientsDefined","leaveRouteShown"],price:["legal","cx","gtm","finance","recipientsDefined","leaveRouteShown","fixedPriceClauseExcluded"]};
+  const notice=n=>!!NOTICE[n.kind]&&NOTICE[n.kind].every(k=>n[k]===true);
+  const full=kind=>({kind,...Object.fromEntries(NOTICE[kind].map(k=>[k,true]))});
+  assert(Object.keys(NOTICE).every(kind=>notice(full(kind))&&NOTICE[kind].every(k=>!notice({...full(kind),[k]:undefined})&&!notice({...full(kind),[k]:false})))&&!notice({...full("price"),kind:undefined}),"M59 R11 each kind of notice held while any of its approvals or checks is missing");
+  const reviewerOk=r=>!!r.reviewer&&!!r.handler&&r.reviewer!==r.handler&&r.reviewerType==="person";
+  assert(reviewerOk({reviewer:"a",handler:"b",reviewerType:"person"})&&!reviewerOk({reviewer:"a",handler:"a",reviewerType:"person"})&&!reviewerOk({reviewer:"x",handler:"b",reviewerType:"agent"})&&!reviewerOk({reviewer:"a",reviewerType:"person"}),"M60 R10 final quality score by a person who did not handle the case");
   return passed;
 }
 function verifyPackage(){
- const root=path.dirname(new URL(import.meta.url).pathname);
- const manifest=JSON.parse(fs.readFileSync(path.join(root,'MANIFEST.json'),'utf8'));
+ const root=path.dirname(fileURLToPath(import.meta.url));
+ const manifest={};
+ for(const row of fs.readFileSync(path.join(root,'MANIFEST.sha256'),'utf8').trimEnd().split('\n')){
+  const m=/^([a-f0-9]{64})  (.+)$/.exec(row);
+  if(!m||Object.hasOwn(manifest,m[2]))throw Error('bad manifest row '+row);
+  manifest[m[2]]=m[1];
+ }
+ // The release build adds these beside the package; they are not in its manifest.
+ const added=['LICENSE','LICENSING.md','DISCLAIMER.md','LICENSES/Apache-2.0.txt','SOURCE.txt'];
  // Walk the whole package tree; every entry must be a regular file or directory (no symlinks, devices or sockets).
  const walk=(dir,rel)=>fs.readdirSync(dir).flatMap(n=>{
   const p=path.join(dir,n),r=rel?rel+'/'+n:n,st=fs.lstatSync(p);
@@ -109,31 +129,41 @@ function verifyPackage(){
   if(!st.isFile())throw Error('non-regular file '+r);
   return [r];
  });
- const files=walk(root,'').filter(n=>n!=='MANIFEST.json').sort();
- if(JSON.stringify(files)!==JSON.stringify(Object.keys(manifest.files).sort()))throw Error('missing or extra files');
+ const all=walk(root,'');
+ // It also adds shared recipes, exactly those in RECIPES.sha256, which the manifest covers. In a release copy (SOURCE.txt
+ // or a RECIPES folder present) every listed recipe must be here with its SHA-256, and no other recipe file may be.
+ const pinned=fs.readFileSync(path.join(root,'RECIPES.sha256'),'utf8').trimEnd().split('\n').map(r=>{const m=/^([a-f0-9]{64}) {2}(recipes\/[A-Za-z0-9_.\/-]+)$/.exec(r);if(!m||m[2].split('/').includes('..'))throw Error('bad RECIPES.sha256 row');return [m[2],m[1]];});
+ const release=all.includes('SOURCE.txt')||all.some(n=>n.startsWith('RECIPES/'));
+ // RECIPES.sha256 names each recipe as in the repository (recipes/...); the ZIP holds the folder as RECIPES/.
+ const recipes=new Map(release?pinned.map(([n,s])=>['RECIPES/'+n.slice('recipes/'.length),s]):[]);
+ for(const [name,sum] of recipes){
+  if(!all.includes(name)||crypto.createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')!==sum)throw Error('recipe missing or changed '+name);
+ }
+ const files=all.filter(n=>n!=='MANIFEST.sha256'&&!added.includes(n)&&!recipes.has(n)).sort();
+ if(JSON.stringify(files)!==JSON.stringify(Object.keys(manifest).sort()))throw Error('missing or extra files');
  for(const name of files){
   const p=path.join(root,...name.split('/'));
   const bytes=fs.readFileSync(p);
-  const hash=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
-  if(hash!==manifest.files[name])throw Error('checksum '+name);
+  const hash=crypto.createHash('sha256').update(bytes).digest('hex');
+  if(hash!==manifest[name])throw Error('checksum '+name);
  }
  const profile=JSON.parse(fs.readFileSync(path.join(root,'PROFILE.template.json'),'utf8'));
- if(Object.keys(profile.routes).length!==9||Object.values(profile.routes).some(r=>r.external_writes!==false||r.mode!=='DISABLED/SHADOW'||r.autonomy!=='L0'||r.authority_ref!==null)||profile.host_reboot||profile.remote_command_allowlist.length||profile.coverage.verified)throw Error('unsafe defaults');
+ if(Object.keys(profile.routes).length!==11||Object.values(profile.routes).some(r=>r.external_writes!==false||r.mode!=='DISABLED/SHADOW'||r.autonomy!=='L0'||r.authority_ref!==null)||profile.host_reboot||profile.remote_command_allowlist.length||profile.coverage.verified)throw Error('unsafe defaults');
  // Practitioner layer: every route names its templates, every link resolves, every template is used and complete.
- const routes=fs.readFileSync(path.join(root,'ROUTES.md'),'utf8').split(/^## /m).filter(b=>/^R\d /.test(b));
- if(routes.length!==9)throw Error('expected routes R1 to R9');
+ const routes=fs.readFileSync(path.join(root,'ROUTES.md'),'utf8').split(/^### /m).filter(b=>/^R\d+ /.test(b));
+ if(routes.length!==11)throw Error('expected routes R1 to R11');
  const linked=new Set();
  for(const b of routes){
-  const line=b.split('\n').find(l=>l.startsWith('Templates:'));
-  if(!line)throw Error('route without Templates line: '+b.slice(0,2));
-  for(const m of line.matchAll(/\]\((templates\/[A-Z0-9_]+\.md)\)/g)){if(!files.includes(m[1]))throw Error('broken template link '+m[1]);linked.add(m[1]);}
+  const line=b.split('\n').find(l=>l.startsWith('Forms:'));
+  if(!line)throw Error('route without Forms line: '+b.split(' ')[0]);
+  for(const m of line.matchAll(/\]\((FORMS\/[A-Z0-9_]+\.md)\)/g)){if(!files.includes(m[1]))throw Error('broken form link '+m[1]);linked.add(m[1]);}
  }
  const sections=['Purpose','When to use (and when not)','Inputs and evidence','Template','How an agent runs it','Quality checklist','Worked example','Common mistakes'];
- const templates=files.filter(f=>/^templates\/(?!README\.md$)[A-Z0-9_]+\.md$/.test(f));
+ const templates=files.filter(f=>/^FORMS\/(?!README\.md$)[A-Z0-9_]+\.md$/.test(f));
  for(const t of templates){
-  if(!linked.has(t))throw Error('template not linked from any route '+t);
+  if(!linked.has(t))throw Error('form not linked from any route '+t);
   const text=fs.readFileSync(path.join(root,...t.split('/')),'utf8');
-  for(const h of sections)if(!text.includes('\n## '+h+'\n'))throw Error('template '+t+' missing section '+h);
+  for(const h of sections)if(!text.includes('\n## '+h+'\n'))throw Error('form '+t+' missing section '+h);
   if(!/\*Fictional example\./.test(text))throw Error('worked example not labelled fictional '+t);
  }
  for(const f of files.filter(f=>/\.(md|json|mjs)$/.test(f)))if(/[\u2013\u2014]/.test(fs.readFileSync(path.join(root,...f.split('/')),'utf8')))throw Error('en or em dash in '+f);

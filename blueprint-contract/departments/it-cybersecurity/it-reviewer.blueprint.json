@@ -1,0 +1,95 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "it-reviewer",
+    "version": "0.1.0",
+    "description": "Independent IT reviewer: challenges or verifies from its own read-back, on a separate identity. Never prepares or acts."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "it-cybersecurity",
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
+      }
+    ],
+    "roles": [
+      "reviewer"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "assets.read",
+        "audit-log.read",
+        "backup.read",
+        "board.read",
+        "cloud.read",
+        "code-host.read",
+        "devices.read",
+        "documents.read",
+        "identity.read",
+        "incidents.read",
+        "subscriptions.read",
+        "documents.draft",
+        "protected-findings.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 12
+    },
+    "budgetRef": "budget://it-reviewer",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "independent-read-back",
+      "exact-draft-only",
+      "no-review-of-own-work",
+      "protected-route"
+    ],
+    "memory": {
+      "read": [
+        "it.baselines",
+        "it.decisions",
+        "it.records",
+        "it.reviews"
+      ],
+      "write": [
+        "it.protected-reviews",
+        "it.reviews"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "monthly-systemic-review",
+        "ownerRole": "reviewer",
+        "description": "Cumulative access drift, repeated exceptions and near misses, sent straight to the security owner.",
+        "cron": "0 9 8 * *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-// Legal and compliance v1.0 candidate: synthetic, serial, in-memory reference model.
+// Legal and compliance v1.2.0-rc.1: synthetic, serial, in-memory reference model.
 // Fixtures (booleans, strings, numbers) stand in for authenticated sources; they are not proof.
 // It encodes routing rules, not law. No dependencies, no network, no file writes. Run: node policy_model.js
 "use strict";
@@ -57,7 +57,7 @@ function vendorUse(v, now, recheckDays) {
   return "may_rely";
 }
 
-// XFI-06 and C-3: Legal or the qualified owner decides essential-notice eligibility; opt-out alone does not.
+// XFI-06: Legal or the qualified owner decides essential-notice eligibility; opt-out alone does not.
 function notice(n, ctx) {
   if (n.purpose === "essential") {
     if (!n.decision || !ctx.qualified.some(q => q.person === n.decision.by)) return "denied_unqualified_decider";

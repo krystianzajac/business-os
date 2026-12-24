@@ -22,6 +22,21 @@ This policy is **universally usable by any company**. It sets preferred options,
 4. Record a brief ADR with chosen default, version/pin policy, known compromises and exception approval where needed. Do not repeatedly re-open a ratified architecture on ordinary tasks.
 5. Build a real minimal vertical slice including test, CI and (where applicable) deploy. Upgrade deliberately with release notes and regression evidence, not via blanket dependency updates on every agent start.
 
+## Choosing a technology
+
+Compare at most two options and doing nothing, once. Hold your own design to the same questions as a vendor's, mark a question that does not apply "not applicable" instead of scoring it, and settle the cheap unknowns before deciding:
+
+| Question | Option A | Option B | Do nothing |
+|---|---|---|---|
+| What need does it meet, and whose? | | | |
+| Security, data location and licence | | | |
+| Cost over two years, including running it | | | |
+| What a small real trial showed | | | |
+| How we would leave, and what that costs | | | |
+| Who maintains it | | | |
+
+Decide, record why and set one date to check that it did what was hoped. If it did not, remove it.
+
 ## Quality guarantees that travel across companies
 
 - Secret minimisation, least privilege and no production keys in coding-worker context; no customer data in test fixtures without an approved sanitisation route.

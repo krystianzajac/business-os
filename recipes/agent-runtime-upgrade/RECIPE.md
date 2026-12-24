@@ -1,8 +1,8 @@
-# Recipe: upgrade a long-lived agent's runtime and prove it came back
+# Recipe: upgrade a long-lived agent's runtime and prove it came back (v0.1.0-rc.1)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `agent-runtime-upgrade`, v0.1, candidate |
+| ID, revision, status | `agent-runtime-upgrade`, v0.1.0-rc.1, candidate |
 | Classification | missing |
 | Classified by | missing |
 | Checked by | missing |
@@ -10,7 +10,7 @@
 | Status | draft-only |
 | Owner, approver | The agent's operator or doctor runs it; the owner of the agent's mandate approves any upgrade that widens what the agent can do |
 | Capabilities | read the host's process and service-manager state; an external restart mechanism set up before the upgrade; write to a checkpoint store outside the installation |
-| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0 candidate [ROUTES.md](../../playbooks/it-cybersecurity/ROUTES.md) IT05 (patching with rollback) and IT06 (the watchdog runs outside the agents it watches) |
+| Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; IT playbook v1.0.0 [ROUTES.md](../../playbooks/it-cybersecurity/ROUTES.md) IT05 (patching with rollback) and IT06 (the watchdog runs outside the agents it watches) |
 
 **First step: if Status says draft-only, prepare and show, and stop before any effect.**
 
@@ -72,4 +72,4 @@ Synthetic cases. Each fails against a procedure that treats a successful install
 
 ## Evidence level
 
-SPECIFIED. The reference gate has offline tests on synthetic records; no live upgrade has been checked against this recipe. Credit: adopter feedback.
+SPECIFIED. The reference gate has offline tests on synthetic records; no live upgrade has been checked against this recipe.

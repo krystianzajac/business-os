@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
 import blueprint  # noqa: E402
 
 BASE, BP, OV, IB = "base.json", "finance-operations.blueprint.json", "example-ltd.overlay.json", "example-ltd-finance.binding.json"
+TEST_BP, TEST_OV, TEST_IB = "checked-actions-test.blueprint.json", "example-ltd-test.overlay.json", "example-ltd-test.binding.json"
 
 
 def fake(prefix: str) -> str:
@@ -404,6 +405,207 @@ class ReviewFindings(Examples):
         self.assertIn("Resolved at provisioning", text)
 
 
+class TestMode(Examples):
+    """Test mode reaches the test connector and nothing else; every other mode never reaches it."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="blueprints-test-mode-"))
+        shutil.copy2(EXAMPLES / BASE, self.tmp / BASE)
+        for f in (EXAMPLES / "test-mode").glob("*.json"):
+            shutil.copy2(f, self.tmp / f.name)
+
+    def rebind(self):
+        self.edit(TEST_IB, lambda d: d["spec"].__setitem__("blueprintRef", "checked-actions-test@" + blueprint.digest(self.doc(TEST_BP))))
+
+    def allow(self, name, capability):
+        self.edit(name, lambda d: d["spec"]["permissions"]["allow"].append(capability))
+
+    def test_the_example_passes_and_needs_no_mandate(self):
+        self.assertEqual(self.errors(), [])
+        self.assertNotIn("mandateRef", self.doc(TEST_IB)["spec"])
+
+    def test_render_may_write_to_the_test_connector_only(self):
+        out = json.loads(blueprint.render(self.files()))
+        self.assertEqual(out["instance"]["mode"], "test")
+        self.assertEqual(out["permissions"], {"default": "deny", "allow": ["test-connector.read", "test-connector.write"], "externalWrite": True})
+        self.assertEqual([s["id"] for s in out["company"]["systems"]], ["test-connector"])
+        self.assertEqual((out["instance"]["secretRefs"], out["company"]["credentialRefs"]), ([], []))
+
+    def test_no_live_memory_scope_is_read_or_written(self):
+        memory = json.loads(blueprint.render(self.files()))["memory"]
+        self.assertEqual((memory["read"], memory["write"]), ([], []))
+        self.assertEqual(memory["shadowWrite"], ["checked-actions.notes"])
+
+    def test_external_write_off_still_removes_the_write(self):
+        self.edit(TEST_OV, lambda d: d["spec"]["permissions"].__setitem__("externalWrite", False))
+        self.assertEqual(json.loads(blueprint.render(self.files()))["permissions"], {"default": "deny", "allow": ["test-connector.read"], "externalWrite": False})
+
+    def test_a_blueprint_never_mixes_the_test_connector_with_a_real_system(self):
+        self.allow(TEST_BP, "crm.read")
+        self.rebind()
+        self.assertRejected("test-mode:", "crm.read")
+
+    def test_a_lookalike_system_is_not_the_test_connector(self):
+        for capability in ("test-connector-2.read", "crm.test-connector.read"):
+            with self.subTest(capability=capability):
+                self.tearDown()
+                self.setUp()
+                self.allow(TEST_BP, capability)
+                self.rebind()
+                self.assertRejected("test-mode:", capability)
+
+    def test_every_other_mode_refuses_a_test_blueprint(self):
+        for mode in ("shadow", "read-only", "live"):
+            with self.subTest(mode=mode):
+                self.edit(TEST_IB, lambda d: d["spec"].update(mode=mode, mandateRef="mandate://example-ltd/finance-0001"))
+                self.assertRejected("test-mode:", f"mode {mode}")
+
+    def test_a_real_system_or_endpoint_is_refused(self):
+        real = {"id": "crm", "kind": "crm", "endpointRef": "system://example-ltd/crm"}
+        test = self.doc(TEST_OV)["spec"]["systems"][0]
+        for systems in ([test, real], [real], [], [dict(test, endpointRef=real["endpointRef"])], [dict(test, kind="crm")]):
+            with self.subTest(systems=systems):
+                self.edit(TEST_OV, lambda d: d["spec"].__setitem__("systems", systems))
+                self.assertRejected("test-mode:", "systems")
+
+    def test_a_credential_is_refused(self):
+        self.edit(TEST_OV, lambda d: d["spec"]["credentialRefs"].append({"system": "test-connector", "ref": "secretref://example-ltd/finance/crm-read"}))
+        self.assertRejected("test-mode:", "credential")
+
+
+class TestModeOnARealBlueprint(Examples):
+    """Test mode takes a real Blueprint and overlay unchanged, and swaps every system for the test connector itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.edit(IB, lambda d: d["spec"].update(mode="test", secretRefs=[]))
+
+    def out(self):
+        return json.loads(blueprint.render(self.files()))
+
+    def test_the_real_documents_pass_unchanged(self):
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.doc(IB)["spec"]["blueprintRef"], json.loads((EXAMPLES / IB).read_text())["spec"]["blueprintRef"])
+        for name in (BP, OV):
+            self.assertEqual((self.tmp / name).read_bytes(), (EXAMPLES / name).read_bytes())
+
+    def test_the_access_list_per_system_survives(self):
+        live = json.loads(blueprint.render([EXAMPLES / n for n in (BASE, BP, OV, IB)]))["permissions"]["allow"]
+        self.assertEqual(live, ["crm.read", "documents.draft", "documents.read"])
+        self.assertEqual(self.out()["permissions"]["allow"], ["test-connector." + c for c in live])
+
+    def test_no_real_system_endpoint_or_credential_is_left(self):
+        out = self.out()
+        self.assertEqual(out["company"]["systems"], [{"id": "test-connector", "kind": "test-connector", "endpointRef": "test://example-ltd/connector"}])
+        self.assertEqual((out["company"]["credentialRefs"], out["instance"]["secretRefs"]), ([], []))
+        text = json.dumps(out)
+        for real in ("system://", "secretref://"):
+            self.assertNotIn(real, text)
+
+    def test_no_live_memory_scope_is_read_or_written(self):
+        memory = self.out()["memory"]
+        self.assertEqual((memory["read"], memory["write"]), ([], []))
+        self.assertEqual(memory["shadowWrite"], ["finance.briefings.drafts"])
+
+    def test_a_write_is_kept_only_where_every_layer_allows_it(self):
+        def writes(d):
+            d["spec"]["permissions"]["allow"].append("crm.update")
+            d["spec"]["permissions"]["externalWrite"] = True
+        self.edit(BP, writes)
+        self.rebind()
+        self.assertNotIn("test-connector.crm.update", self.out()["permissions"]["allow"])
+        self.edit(OV, writes)
+        self.assertIn("test-connector.crm.update", self.out()["permissions"]["allow"])
+        self.assertNotIn("crm.update", self.out()["permissions"]["allow"])
+
+    def test_a_secret_in_the_binding_is_refused(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("secretRefs", ["secretref://example-ltd/finance/crm-read"]))
+        self.assertRejected("test-mode:", "secretRefs")
+
+    def test_every_other_mode_still_names_the_real_systems(self):
+        self.edit(IB, lambda d: d["spec"].__setitem__("mode", "shadow"))
+        out = self.out()
+        self.assertEqual([s["id"] for s in out["company"]["systems"]], ["crm", "documents"])
+        self.assertNotIn("test-connector", json.dumps(out))
+
+    def test_the_overlay_cannot_name_the_test_connector(self):
+        for system in ({"id": "test-connector", "kind": "crm", "endpointRef": "system://example-ltd/crm"},
+                       {"id": "crm-2", "kind": "test-connector", "endpointRef": "system://example-ltd/crm"},
+                       {"id": "crm-2", "kind": "crm", "endpointRef": "test://example-ltd/connector"}):
+            with self.subTest(system=system):
+                self.tearDown()
+                self.setUp()
+                self.edit(OV, lambda d: d["spec"]["systems"].append(system))
+                self.assertRejected("test-mode:", "systems")
+
+
+class StartTextAndModel(Examples):
+    """What the agent is told, and the model it was tested with."""
+    TEXT = ["You are the operator. You prepare; people decide.", "Read CORE_RULES.md first.", "A second line with a \u00a3 sign."]
+    MODEL = {"provider": "example-provider", "id": "example-model-1.2"}
+
+    def blueprint_with(self, **fields):
+        self.edit(BP, lambda d: d["spec"].update(fields))
+        self.rebind()
+
+    def out(self):
+        return json.loads(blueprint.render(self.files()))
+
+    def test_both_reach_the_rendered_file_in_the_order_written(self):
+        self.blueprint_with(startText=self.TEXT, model=self.MODEL)
+        self.assertEqual(self.errors(), [])
+        self.assertEqual((self.out()["startText"], self.out()["model"]), (self.TEXT, self.MODEL))
+
+    def test_both_reach_it_in_test_mode_too(self):
+        self.blueprint_with(startText=self.TEXT, model=self.MODEL)
+        self.edit(IB, lambda d: d["spec"].update(mode="test", secretRefs=[]))
+        self.assertEqual((self.out()["startText"], self.out()["model"]), (self.TEXT, self.MODEL))
+
+    def test_a_blueprint_without_them_is_valid_noted_and_renders_without_the_keys(self):
+        self.assertEqual(self.errors(), [])
+        self.assertFalse({"startText", "model"} & set(self.out()))
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(blueprint.main(["validate", str(self.tmp)]), 0)
+        self.assertIn("NOTE Blueprint finance-operations: names no startText", buf.getvalue())
+        self.assertIn("NOTE Blueprint finance-operations: names no model", buf.getvalue())
+
+    def test_bad_values_are_refused(self):
+        for field, value in (("startText", []), ("startText", [""]), ("startText", ["two\nlines"]), ("startText", ["x" * 1001]), ("startText", "text"),
+                             ("model", {"provider": "example-provider"}), ("model", {"provider": "example-provider", "id": "latest"}),
+                             ("model", {"provider": "example-provider", "id": "example-model-latest"}), ("model", dict(self.MODEL, key="x"))):
+            with self.subTest(field=field, value=str(value)[:40]):
+                self.tearDown()
+                self.setUp()
+                self.blueprint_with(**{field: value})
+                self.assertRejected("schema:" if "latest" not in str(value) else "unresolved:", field)
+
+    def test_a_secret_in_the_start_text_is_refused(self):
+        self.blueprint_with(startText=["Use " + fake("gh" + "p_")])
+        self.assertRejected("secret:", "startText")
+
+    def test_another_model_in_the_overlay_needs_a_recorded_decision(self):
+        other = {"provider": "example-provider", "id": "example-model-2.0"}
+        self.blueprint_with(model=self.MODEL)
+        self.edit(OV, lambda d: d["spec"].__setitem__("model", other))
+        self.assertRejected("conflict:", "model")
+        self.edit(OV, lambda d: d["spec"].__setitem__("resolutions", [{"field": "model", "decisionRef": "decision://example-ltd/model-0001"}]))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.out()["model"], other)
+
+    def test_the_same_model_needs_no_decision_and_a_needless_one_is_refused(self):
+        self.blueprint_with(model=self.MODEL)
+        self.edit(OV, lambda d: d["spec"].__setitem__("model", self.MODEL))
+        self.assertEqual(self.errors(), [])
+        self.edit(OV, lambda d: d["spec"].__setitem__("resolutions", [{"field": "model", "decisionRef": "decision://example-ltd/model-0001"}]))
+        self.assertRejected("conflict:", "model")
+
+    def test_the_overlay_may_name_the_model_when_the_blueprint_names_none(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("model", self.MODEL))
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.out()["model"], self.MODEL)
+
+
 class SecondReview(Examples):
     """The second cross-vendor review: a rendered configuration in a release, and inexact integers."""
 
@@ -559,6 +761,152 @@ class SecondReview(Examples):
         for bad in (b"2.0000000000000001", b"1e400", b"1e-400"):
             with self.subTest(bad=bad), self.assertRaises(blueprint.LoadError):
                 blueprint.parse_json(bad, "x")
+
+
+class SecurityFloor(Examples):
+    """A Blueprint may tighten the contract's minimum controls, never loosen one. Each case weakens one control."""
+
+    def weaken(self, fn):
+        self.edit(BP, fn)
+        self.rebind()
+
+    def test_dropping_any_required_safety_test_is_refused(self):
+        self.assertEqual(self.errors(), [])
+        good = self.doc(BP)
+        self.assertGreaterEqual(len(blueprint.FLOOR_TESTS), 7)
+        for name in sorted(blueprint.FLOOR_TESTS):
+            with self.subTest(test=name):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["tests"].remove(name))
+                self.assertRejected("floor:", name)
+
+    def test_a_limit_above_the_floor_or_not_stated_is_refused(self):
+        good = self.doc(BP)
+        for key, highest in blueprint.FLOOR_LIMITS.items():
+            with self.subTest(limit=key):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["limits"].pop(key))
+                self.assertTrue(any(key in e for e in self.errors()), self.errors())
+                if highest is not None:
+                    top = highest * len(good["spec"]["roles"]) if key in blueprint.PER_ROLE else highest
+                    self.put(BP, good)
+                    self.weaken(lambda d: d["spec"]["limits"].__setitem__(key, top + 1))
+                    self.assertRejected("floor:", key)
+                    self.put(BP, good)
+                    self.weaken(lambda d: d["spec"]["limits"].__setitem__(key, top))
+                    self.assertEqual(self.errors(), [])
+
+    @property
+    def good(self):
+        return self.__dict__.setdefault("_good", self.doc(BP))
+
+    def team_file(self, roles, concurrency, name="finance-operations"):
+        """A copy of the example Blueprint with the given roles, obligations owned by the first role, and one limit changed."""
+        d = json.loads(json.dumps(self.good))
+        d["metadata"]["name"] = name
+        d["spec"]["roles"] = roles
+        for o in d["spec"]["obligations"]:
+            o["ownerRole"] = roles[0]
+        d["spec"]["limits"]["concurrency"] = concurrency
+        return d
+
+    def errors_for(self, *docs):
+        paths = []
+        for d in docs:
+            fn = f"{d['metadata']['name']}.blueprint.json"
+            self.put(fn, d)
+            paths.append(self.tmp / fn)
+        return blueprint.validate_files([self.tmp / BASE, *paths])[1]
+
+    def test_concurrency_is_per_agent_so_a_team_file_scales_with_its_roles(self):
+        self.assertEqual(blueprint.FLOOR_LIMITS["concurrency"], 2)
+        three = ["lead", "analyst", "reviewer"]
+        # passes: the complete error list is empty
+        singles = [self.team_file([n], 1, f"finance-{n}") for n in ("one", "two", "three")]
+        self.assertEqual(self.errors_for(*singles), [])
+        self.assertEqual(self.errors_for(self.team_file(three, 3)), [])
+        self.assertEqual(self.errors_for(self.team_file(three, 6)), [])
+        self.assertEqual(self.errors_for(self.team_file(["lead"], 2)), [])
+        # refused: only concurrency differs, and the one error is the limit
+        self.assertEqual(self.errors_for(self.team_file(["lead"], 3)),
+                         ["floor: Blueprint finance-operations: concurrency 3 is above the floor's 2 (2 for each of its 1 roles)"])
+        self.assertEqual(self.errors_for(self.team_file(three, 7)),
+                         ["floor: Blueprint finance-operations: concurrency 7 is above the floor's 6 (2 for each of its 3 roles)"])
+
+    def test_reading_protected_findings_is_refused(self):
+        good = self.doc(BP)
+        for scope in ("finance.protected-reviews", "finance.protected-reviews.open"):
+            with self.subTest(scope=scope):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["memory"]["read"].append(scope))
+                self.assertRejected("floor:", scope)
+
+    def test_a_whole_team_read_is_refused_for_one_agent_checked_alone(self):
+        """No reviewer is in the set: validate, render and manifest must refuse it without knowing who writes findings."""
+        self.weaken(lambda d: d["spec"]["memory"]["read"].append("finance"))
+        self.assertRejected("floor: Blueprint finance-operations", "'finance'")
+        for fn in (lambda: blueprint.render(self.files()), lambda: blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp)):
+            with self.assertRaises(ValueError) as cm:
+                fn()
+            self.assertIn("floor:", str(cm.exception))
+
+    def test_protected_findings_have_one_place_so_no_wider_named_scope_can_reach_them(self):
+        good = self.doc(BP)
+        for scope in ("protected-reviews", "finance.audit.protected-reviews", "finance.protected-reviews.open", "protected-reviews.finance"):
+            with self.subTest(scope=scope):
+                self.put(BP, good)
+                self.weaken(lambda d: d["spec"]["memory"]["write"].append(scope))
+                self.assertRejected("floor:", scope)
+
+    def test_writing_protected_findings_is_allowed(self):
+        self.weaken(lambda d: d["spec"]["memory"]["write"].append("finance.protected-reviews"))
+        self.assertEqual(self.errors(), [])
+
+    def test_the_controls_fixed_by_the_schema_cannot_be_weakened(self):
+        good = self.doc(BP)
+        for path, value in ((("permissions", "default"), "allow"), (("state", "journal"), "optional"), (("state", "memory"), "everything"),
+                            (("state", "liveStateInImage"), True), (("floor",), "none"), (("securityFloor",), {"tests": []})):
+            with self.subTest(path=path):
+                self.put(BP, good)
+
+                def change(d):
+                    node = d["spec"]
+                    for k in path[:-1]:
+                        node = node[k]
+                    node[path[-1]] = value
+                self.weaken(change)
+                self.assertRejected("schema:", path[-1])
+
+    def test_tighter_than_the_floor_passes(self):
+        self.weaken(lambda d: (d["spec"]["tests"].append("extra-check"), d["spec"]["limits"].update(concurrency=1, runMinutes=5, runsPerDay=1)))
+        self.assertEqual(self.errors(), [])
+
+    def test_an_overlay_cannot_lift_a_limit(self):
+        self.edit(OV, lambda d: d["spec"].__setitem__("limits", {"concurrency": 64, "runMinutes": 1440, "runsPerDay": 10000}))
+        got = json.loads(blueprint.render(self.files()))["limits"]
+        self.assertEqual(got, self.doc(BP)["spec"]["limits"])
+
+    def test_a_weakened_blueprint_is_neither_rendered_nor_released(self):
+        self.weaken(lambda d: d["spec"]["tests"].remove("policy-deny"))
+        for fn in (lambda: blueprint.render(self.files()), lambda: blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp)):
+            with self.assertRaises(ValueError) as cm:
+                fn()
+            self.assertIn("floor:", str(cm.exception))
+
+    def test_the_manifest_records_the_floor_it_was_checked_against(self):
+        got = json.loads(blueprint.manifest([self.tmp / BASE, self.tmp / BP], self.tmp))
+        floor = got["validatedWith"]["securityFloor"]
+        self.assertEqual(floor, blueprint.security_floor())
+        self.assertEqual(floor["limits"]["concurrency"]["max"], 2)
+        self.assertEqual(floor["limits"]["concurrency"]["per"], "role")
+        self.assertEqual(floor["limits"]["runMinutes"], 60)
+
+    def test_the_readme_states_the_floor_in_full(self):
+        text = (ROOT / "blueprint-contract/README.md").read_text(encoding="utf-8").split("## The security floor", 1)[1].split("\n## ", 1)[0]
+        for name in blueprint.FLOOR_TESTS:
+            self.assertIn(f"`{name}`", text)
+        for key, highest in blueprint.FLOOR_LIMITS.items():
+            self.assertIn(f"`{key}`" + (f" at most {highest}" if highest is not None else " stated"), text)
 
 
 class SchemaSubset(unittest.TestCase):

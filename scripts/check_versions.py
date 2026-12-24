@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Check that every package and candidate declares a valid version (core/VERSIONING.md).
+
+Standard library only, read-only, no credentials. Rules:
+  1. Every version in releases.json (the core and each package) and packages.json is MAJOR.MINOR.PATCH in
+     ASCII digits with no leading zero, with -rc.N (N from 1) only for a candidate or draft.
+  2. Status: candidate or draft carries -rc.N; "released" carries none; "release prepared" may carry one, for a
+     release candidate that is open for field testing (core/VERSIONING.md, "Candidates"). A package in
+     releases.json has the same version in packages.json (6.11 equals 6.11.0), is "released" in both when
+     published and "release prepared" in both when not. Each release is in both files: one that is missing
+     from either fails. The core is the one exception: releases.json lists it under "core".
+  3. Releases published before the rule keep their two-part numbers until their next release. Only the
+     pairs listed in LEGACY, and only while still released (and published, for releases.json entries), are
+     exempt, and they are exempt only from the form check: never from the status rules.
+  4. Every other package states its version where core/VERSIONING.md says: the first line of its entry file
+     (START_HERE.md, README.md, RECIPE.md, CONTRACT.md) names vX.Y.Z[-rc.N]; NOTICE.md exists in its folder
+     and names it; a recipe's "ID, revision, status" row names exactly one version, its own. Inside the
+     package, any Markdown file whose first line names a version, and any JSON file whose
+     top-level "version" is set, names the package's own (CHANGELOG.md, which keeps history, is exempt).
+  5. A tag in releases.json is <id>-v<version>.
+  5a. An entry that is not published may keep a "last_published" record: the last published version of the package,
+     with its tag, release URL, release date and asset (name and SHA-256), so that an installation on it still
+     finds its upgrade path while the next version is a candidate (recipes/stay-current). The record is a final
+     version, older than the entry's own, with its own tag; a published entry holds none, because it is the record.
+  6. No package ships a review or evidence record for a different version. A file whose name contains
+     REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
+     every package, if it names any version anywhere, it carries the line
+     "Reviewed: <package id> <version>" naming this package and version, so cited dependencies are allowed.
+     Blank forms under a templates/ or FORMS/ folder (for example a management review agenda) are not records.
+
+  7. Every packages.json entry names this repository in "repo".
+
+Usage: python3 -I scripts/check_versions.py [--root PATH]
+Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+N = r"(?:0|[1-9][0-9]*)"
+FULL = re.compile(rf"{N}\.{N}\.{N}(?:-rc\.[1-9][0-9]*)?")
+# Published before core/VERSIONING.md, under their original tags; each moves to the full form at its next release.
+LEGACY = {("coding", "6.11"), ("gtm", "1.2"), ("design-kit", "1.0"), ("core-v0.1", "0.1")}
+# The one release that releases.json lists under "core", not under "packages".
+CORE_ID = "core-v0.1"
+# Every package lives in this repository; the registry's "repo" field says so.
+REPO = "business-os"
+CANDIDATE_STATES = {"candidate", "draft"}
+RELEASE_STATES = {"released", "release prepared"}
+ENTRY_NAMES = ("START_HERE.md", "README.md", "RECIPE.md", "CONTRACT.md")
+# A version as written in prose: v1.2, v1.2.3, v1.2.3-rc.4 (ASCII digits only).
+MENTION = re.compile(r"(?<![\w.])v([0-9]+(?:\.[0-9]+){1,3}(?:-rc\.[0-9]+)?)(?![\w]|\.[0-9])")
+REVIEWED = re.compile(r"^Reviewed: ([a-z0-9-]+) v?(\S+)$", re.M)
+# Titles that declare a version. A script's first-line comment often names the release a feature came in, so it is not read.
+SCRIPT_SUFFIXES = {".md"}
+
+
+def full(v: str) -> str:
+    return v + ".0" if re.fullmatch(rf"{N}\.{N}", v) else v
+
+
+def named(version: str) -> re.Pattern:
+    return re.compile(rf"(?<![\w.])v{re.escape(version)}(?![\w.]|\.[0-9]|-rc)")
+
+
+def is_record(f: Path, base: Path) -> bool:
+    """A review or evidence record. A blank form under a templates or FORMS folder is not a record of this package."""
+    up = f.name.upper()
+    in_templates = any(part.lower() in ("templates", "forms") for part in f.relative_to(base).parts[:-1])
+    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up) and not in_templates
+
+
+def review_errors(base: Path, version: str, shown: str, pid: str) -> list[str]:
+    """Rule 6, also run by package_release.py, so a release fails on it."""
+    errs = []
+    for f in sorted(p for p in base.rglob("*") if p.is_file() and is_record(p, base)):
+        rel = f"{shown}/{f.relative_to(base).as_posix()}"
+        text = f.read_text(encoding="utf-8")
+        titles = [l for l in text.splitlines() if l.startswith("# ")]
+        wrong = sorted({v for v in MENTION.findall(titles[0] if titles else "") if full(v) != full(version)})
+        if wrong:
+            errs.append(f"{rel}: a review record for v{', v'.join(wrong)} in a package at {version} (review records live under docs/reviews/)")
+            continue
+        if not MENTION.search(text):
+            continue
+        decl = REVIEWED.findall(text)
+        if len(decl) != 1:
+            errs.append(f"{rel}: names a version but does not declare exactly one 'Reviewed: {pid} {version}' line")
+        elif decl[0][0] != pid or full(decl[0][1]) != full(version):
+            errs.append(f"{rel}: declares 'Reviewed: {decl[0][0]} {decl[0][1]}', not this package ({pid} {version})")
+    return errs
+
+
+def form_errors(where: str, pid: str, version: object, status: object, legacy: bool) -> list[str]:
+    if not isinstance(version, str) or not version:
+        return [f"{where} {pid}: version is missing"]
+    if status not in CANDIDATE_STATES | RELEASE_STATES:
+        return [f"{where} {pid}: status {status!r} is not one of {sorted(CANDIDATE_STATES | RELEASE_STATES)}"]
+    if legacy:
+        return []
+    if not version.isascii() or not FULL.fullmatch(version):
+        return [f"{where} {pid}: version {version!r} is not MAJOR.MINOR.PATCH (ASCII digits, no leading zero; -rc.N for a candidate)"]
+    rc = "-rc." in version
+    if status in CANDIDATE_STATES and not rc:
+        return [f"{where} {pid}: a {status} must be X.Y.Z-rc.N, not {version!r}"]
+    if status == "released" and rc:
+        return [f"{where} {pid}: status {status!r} cannot carry a candidate version {version!r}"]
+    return []
+
+
+def number(v: str) -> tuple:
+    return tuple(int(x) for x in full(v).split("-")[0].split("."))
+
+
+def last_published_errors(pid: str, entry: dict) -> list[str]:
+    """Rule 5a. Only a package that is not published may hold the record."""
+    rec = entry.get("last_published")
+    where = f"releases.json {pid}: last_published"
+    if rec is None:
+        return []
+    if entry.get("published") is True:
+        return [f"{where} on a published entry; the entry is the published record"]
+    if not isinstance(rec, dict):
+        return [f"{where} is not an object"]
+    version = rec.get("version")
+    if not isinstance(version, str) or not version.isascii() or not FULL.fullmatch(full(version)) or "-rc." in version:
+        return [f"{where} version {version!r} is not a final MAJOR.MINOR.PATCH"]
+    errs = []
+    if rec.get("tag") != f"{pid}-v{version}":
+        errs.append(f"{where} tag {rec.get('tag')!r} is not {pid}-v{version}")
+    asset = rec.get("asset")
+    if not isinstance(asset, dict) or not asset.get("name") or not re.fullmatch(r"[0-9a-f]{64}", str(asset.get("sha256"))):
+        errs.append(f"{where} needs an asset with a name and a 64-character SHA-256")
+    if not isinstance(rec.get("release_url"), str) or not rec["release_url"].startswith("https://"):
+        errs.append(f"{where} needs the https release address")
+    if not rec.get("release_date"):
+        errs.append(f"{where} needs its release date")
+    try:
+        if number(version) >= number(str(entry.get("version"))):
+            errs.append(f"{where} version {version} is not older than the entry's {entry.get('version')}")
+    except ValueError:
+        pass
+    return errs
+
+
+def package_file_errors(base: Path, shown: str, version: str) -> list[str]:
+    errs = []
+    want = named(version)
+    for f in sorted(p for p in base.rglob("*") if p.is_file()):
+        rel = f"{shown}/{f.relative_to(base).as_posix()}"
+        if f.name == "CHANGELOG.md":
+            continue
+        if f.suffix in SCRIPT_SUFFIXES:
+            try:
+                first = f.read_text(encoding="utf-8").split("\n", 1)[0]
+            except UnicodeDecodeError:
+                continue
+            if MENTION.search(first) and not want.search(first) and not is_dependency(first):
+                errs.append(f"{rel}: first line names {', '.join('v' + v for v in MENTION.findall(first))}, not v{version}")
+        elif f.suffix == ".json":
+            try:
+                data = json.loads(f.read_text(encoding="utf-8"))
+            except (UnicodeDecodeError, ValueError):
+                continue
+            if isinstance(data, dict) and "version" in data and data["version"] != version:
+                errs.append(f"{rel}: top-level version {data['version']!r} is not {version!r}")
+    return errs
+
+
+def is_dependency(line: str) -> bool:
+    """A title about another package's version, such as the pinned common architecture, is not a declaration."""
+    return bool(re.search(r"(?i)common architecture|contract|pin\b|requires|compatib", line))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    root = ap.parse_args(argv).root.resolve()
+    try:
+        rel = json.loads((root / "releases.json").read_text(encoding="utf-8"))
+        reg = json.loads((root / "packages.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: cannot read the registries: {exc}")
+        return 2
+    errs: list[str] = []
+    core = rel.get("core", {})
+    errs += form_errors("releases.json", "core", core.get("version"), "released", False)
+    released: dict[str, dict] = {}
+    for p in rel.get("packages", []):
+        pid, version = p.get("id"), p.get("version")
+        status = "released" if p.get("published") is True else "release prepared"
+        if p.get("status") != status:
+            errs.append(f"releases.json {pid}: status {p.get('status')!r} with published {p.get('published')!r}; expected {status!r}")
+        errs += form_errors("releases.json", pid, version, status, (pid, version) in LEGACY and status == "released")
+        released[pid] = {"version": version, "status": status}
+        errs += last_published_errors(pid, p)
+        tag = p.get("tag")
+        if tag is not None and tag != f"{pid}-v{version}":
+            errs.append(f"releases.json {pid}: tag {tag!r} is not {pid}-v{version}")
+    registered = {p.get("id") for p in reg.get("packages", [])}
+    errs += [f"{pid}: released, but missing from packages.json" for pid in [CORE_ID, *released] if pid not in registered]
+    for p in reg.get("packages", []):
+        pid, version, status = p.get("id"), p.get("version"), p.get("status")
+        r = released.get(pid)
+        legacy = (pid, version) in LEGACY and status == "released" and (r is None or r["status"] == "released")
+        errs += form_errors("packages.json", pid, version, status, legacy)
+        if p.get("repo") != REPO:
+            errs.append(f"packages.json {pid}: repo {p.get('repo')!r} is not {REPO!r}, the repository that holds the package")
+        if r is not None:
+            if not isinstance(version, str) or full(version) != full(str(r["version"])):
+                errs.append(f"packages.json {pid}: version {version!r} differs from releases.json {r['version']!r}")
+            if status != r["status"]:
+                errs.append(f"packages.json {pid}: status {status!r}, but releases.json says {r['status']!r}")
+        elif status in RELEASE_STATES and pid != CORE_ID:
+            errs.append(f"packages.json {pid}: status {status!r} but no releases.json entry")
+        if not isinstance(version, str) or not p.get("path"):
+            continue
+        base = root / p["path"]
+        if not base.is_dir():
+            continue
+        errs += review_errors(base, version, p["path"], pid)
+        if legacy:
+            continue
+        want = named(version)
+        entry = base / p.get("entry", "") if p.get("entry") else next((base / n for n in ENTRY_NAMES if (base / n).is_file()), None)
+        if entry is None or not entry.is_file():
+            errs.append(f"packages.json {pid}: no entry file to carry the version")
+        else:
+            lines = entry.read_text(encoding="utf-8").splitlines()
+            if not lines or not want.search(lines[0]):
+                errs.append(f"{entry.relative_to(root).as_posix()}: first line does not name v{version}")
+            if p.get("type") == "recipe":
+                rows = [l for l in lines if l.startswith("| ID, revision, status |")]
+                found = MENTION.findall(rows[0]) if len(rows) == 1 else []
+                if len(rows) != 1 or [full(v) for v in found] != [version]:
+                    errs.append(f"{entry.relative_to(root).as_posix()}: the revision row must name exactly one version, v{version} (found {found or 'none'})")
+        notice = base / "NOTICE.md"
+        if not notice.is_file():
+            errs.append(f"{p['path']}/NOTICE.md: missing")
+        elif not want.search(notice.read_text(encoding="utf-8")):
+            errs.append(f"{p['path']}/NOTICE.md: does not name v{version}")
+        if p.get("type") in ("playbook", "contract", "overlay"):
+            errs += package_file_errors(base, p["path"], version)
+    for e in errs:
+        print(f"FAIL {e}")
+    print("RESULT", "FAIL" if errs else "PASS", f"({len(errs)} problem(s))")
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

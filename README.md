@@ -8,7 +8,7 @@
 
 **What it does not do.** It does not run your business for you, it is not certified, and most of it has not been tested in a real company yet.
 
-**Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). You pay only for your own AI subscription.
+**Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). What an AI assistant costs depends on your own arrangement with its provider.
 
 - **Run a business? [Try it in ten minutes](docs/TRY_IT.md).**
 - **Want to help build it? [Start here](#start-here-new-contributors).**

@@ -9,6 +9,8 @@
     "path": "/example/project",
     "min_free_gb": 70,
     "max_growth_gb_per_hour": 10,
+    "swap_warn_gb": 4,
+    "process_warn_gb": 8,
     "state_file": "/example/watchdog/disk-state.json",
     "folders": [
       {"path": "/example/temp", "max_gb": 10},

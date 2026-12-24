@@ -74,7 +74,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 | Monthly and quarterly review | Monthly/quarterly | Budget versus actual/commitment, supplier and subscription costs, margin, forecast error, autonomy and access review. Quarterly scenario/going concern/covenants and recovery drill; Intangible Assets Register cost-to-rebuild figures against time and spend records; money access, fees and deposit protection; control calendar. Yearly policies, insurance renewal, auditor need and research relief evidence. | Findings go to the finance owner. Recovery drill evidence is recorded with owner and date. | NOT AUTOMATED. The Lead starts it by hand |
 | Statutory and contractual calendar | Statutory or contractual calendar | Named qualified owner and backup verify dates by entity and jurisdiction; reminders ahead, escalate missed dependencies; evidence of submission/receipt. | Reminders go out ahead of each date, missed dependencies are escalated, and evidence of submission and receipt is kept. | NOT AUTOMATED. The named qualified owner and the backup start it |
 | Investor reporting (optional) | Optional investor reporting cycle | Approved investor audience, update factual metrics/risks, cap table reconciliation, follow-ups and access expiry. Never use unsigned funding in base cash. | Only the approved investor audience receives anything, and the cap table is reconciled first. | NOT AUTOMATED. The Lead starts it by hand, and only when R10 is mandated |
-| Weekly self-improvement retro | Weekly | The failure signals and the metric below | Findings go to the Lead and the finance owner | NOT AUTOMATED. The duty has not started: it begins when the shared rule and recipe are approved |
+| Weekly self-improvement retro | Weekly | The failure signals and the metric below | Findings go to the Lead and the finance owner | NOT AUTOMATED. The Lead starts it, with the recipe `weekly-retro` |
 
 ### Loop rules
 
@@ -149,7 +149,7 @@ Owner sets source, denominator, as-of period, segmentation, confidence, target a
 
 ### Retro duty
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.
 
 ## Autonomy and learning
 

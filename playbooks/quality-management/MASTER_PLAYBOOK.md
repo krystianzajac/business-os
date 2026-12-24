@@ -83,7 +83,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 | Weekly review | Weekly | Trends, CAPA verification, audit schedule and capacity | Findings go to the Quality Lead and the accountable Quality human | NOT AUTOMATED. The Quality Lead starts it |
 | Monthly review | Monthly | Management review input, supplier performance and cost of poor quality | The accountable Quality human and the Executive owner | NOT AUTOMATED. The Quality Lead starts it |
 | Quarterly review | Quarterly | Controls, competencies, recovery and autonomy | The accountable Quality human and the Executive owner | NOT AUTOMATED. The Quality Lead starts it |
-| Weekly self-improvement retro | Weekly, once the shared rule and recipe are approved (see below) | This function's failure signals and its metric | The Quality Lead and the accountable Quality human | NOT AUTOMATED. The Quality Lead starts it |
+| Weekly self-improvement retro | Weekly, with the recipe `weekly-retro` (see below) | This function's failure signals and its metric | The Quality Lead and the accountable Quality human | NOT AUTOMATED. The Quality Lead starts it |
 
 ### Loop rules
 
@@ -154,7 +154,7 @@ Review weekly exceptions and monthly trends, management review at locally mandat
 
 ### Retro duty
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.
 
 ## Learning and adaptation
 

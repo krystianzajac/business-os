@@ -33,18 +33,18 @@ COPY = ["releases.json", "packages.json", "core", "design-kit", "playbooks", "re
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
-# Written out by name on purpose: the eighteen that GTM declares, then what they link to or name, then the contract.
+# Written out by name on purpose: the nineteen that GTM declares, then what they link to or name, then the contract.
 GTM_RECIPES = {
     "brief-and-scope", "buyer-lens-check", "ask-for-public-reviews", "ai-ready-website", "book-a-meeting", "choose-follow-up-route", "cold-email-send-watch-and-resume", "durable-memory-and-resume",
     "edit-cms-draft-safely", "kpi-dashboard-and-review", "public-review-monitoring-and-reply",
     "register-recurring-responsibility", "render-brand-graphics-from-html", "shared-enquiry-triage",
-    "verify-contact-and-pipeline-history", "versioning", "stay-current", "copywriting",
+    "verify-contact-and-pipeline-history", "versioning", "stay-current", "copywriting", "weekly-retro",
     "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "recipe-contract",
 }
-# Coding declares seven; the ZIP also holds the two that they link to, and the contract.
+# Coding declares eight; the ZIP also holds the two that they link to, and the contract.
 CODING_RECIPES = {
     "agent-teams", "brief-and-scope", "durable-memory-and-resume", "independent-parallel-verification", "onboard-agent-identity",
-    "qualify-agent-for-role", "versioning", "stay-current", "agent-runtime-upgrade", "register-recurring-responsibility", "recipe-contract",
+    "qualify-agent-for-role", "versioning", "stay-current", "weekly-retro", "agent-runtime-upgrade", "register-recurring-responsibility", "recipe-contract",
 }
 
 

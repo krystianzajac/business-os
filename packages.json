@@ -872,6 +872,32 @@
         "versioning",
         "weekly-retro"
       ]
+    },
+    {
+      "id": "hardware-firmware",
+      "type": "playbook",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "candidates/hardware-firmware",
+      "entry": "START_HERE.md",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "ed0cf14173bd36b1060d878c101d51f1143135ef9160da8cc0ed9411ba5001e3",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      },
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "independent-parallel-verification",
+        "register-recurring-responsibility",
+        "versioning"
+      ]
     }
   ],
   "profiles": {

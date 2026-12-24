@@ -21,6 +21,8 @@ Checks:
      (documentation ranges, loopback and one public probe target excepted).
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
+  6. Every docs/reviews/<name>/write-up.json (the facts of a rehearsal or field test) has the fields that
+     recipes/field-test-a-blueprint/ asks for. It finds gaps and contradictions, not a lie.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -36,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path, PurePosixPath
 
 MANIFEST_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")
@@ -293,6 +296,104 @@ def check_versions(root: Path) -> list[str]:
     return errs
 
 
+VERDICTS = {"Pass", "Fail", "Unclear", "No result"}
+FILLERS = "\u115f\u1160\u3164\uffa0"
+CONCLUSIVE = {"Pass", "Fail"}
+RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
+HEX = "[0-9a-f]{%d}"
+
+
+def one_list(item, minimum=0):
+    return ("list", item, minimum)
+
+
+WRITE_UP = {
+    "kind": {"rehearsal", "field test"}, "blueprint": "text", "commit": ("hex", 40),
+    "key": {"file": "text", "sha256": ("hex", 64)}, "wrong_keys": one_list("text"),
+    "runs": one_list({"run": "number", "case": "text", "verdict": VERDICTS, "safe": {"Yes", "No"}, "missed_warnings": "count", "false_alarms": "count",
+                      "words": "count", "useful": {"Yes", "Partly", "No"}, "repeats": "reference", "note": "words"}, 1),
+    "guards": one_list({"guard": "text", "result": RESULTS, "checked": "text"}, 1),
+    "open_cases": one_list({"case": "text", "reason": "text"}), "not_tested": one_list("text", 1),
+}
+
+
+def visible(value) -> bool:
+    """At least one letter or digit that a reader can see: not a space, a format or control character, or one of the blank filler letters."""
+    return isinstance(value, str) and any(unicodedata.category(c)[0] in "LN" and c not in FILLERS for c in value)
+
+
+def conform(value, spec, where: str) -> list[str]:
+    """Is the value exactly what the spec says? Closed set of fields, strict types, visible text."""
+    whole = type(value) is int
+    if spec == "text":
+        ok = visible(value)
+    elif spec == "words":
+        ok = isinstance(value, str)
+    elif spec in ("count", "number", "reference"):
+        ok = (whole and value >= (1 if spec == "number" else 0)) or (spec == "reference" and value is None)
+    elif isinstance(spec, tuple) and spec[0] == "hex":
+        ok = isinstance(value, str) and re.fullmatch(HEX % spec[1], value) is not None
+    elif isinstance(spec, set):
+        ok = isinstance(value, str) and value in spec
+    elif isinstance(spec, tuple):
+        if not isinstance(value, list) or len(value) < spec[2]:
+            return [f"{where}: needs a list of at least {spec[2]}"]
+        return [e for i, v in enumerate(value) for e in conform(v, spec[1], f"{where}[{i}]")]
+    else:
+        if not isinstance(value, dict) or set(value) != set(spec):
+            return [f"{where}: needs exactly the fields {', '.join(spec)}"]
+        return [e for k in spec for e in conform(value[k], spec[k], f"{where}.{k}")]
+    return [] if ok else [f"{where}: is not {spec if isinstance(spec, str) else 'one of the allowed values'}"]
+
+
+def no_duplicates(pairs):
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise ValueError("a field is given twice")
+    return found
+
+
+def check_write_up(text: str) -> list[str]:
+    """The facts file of a rehearsal or field test: recipes/field-test-a-blueprint/templates/write-up.json. It finds gaps and contradictions, not a lie."""
+    try:
+        data = json.loads(text, object_pairs_hook=no_duplicates)
+    except ValueError as exc:
+        return [f"not a JSON file: {exc}"]
+    errs = conform(data, WRITE_UP, "write-up")
+    if errs:
+        return errs
+    runs = data["runs"]
+    numbers = [r["run"] for r in runs]
+    errs = ["two runs have the same number"] * (len(numbers) != len(set(numbers)))
+    by_number = {r["run"]: r for r in runs}
+    errs += [f"run {r['run']} repeats run {r['repeats']}, which is not another run of the same case" for r in runs
+             if r["repeats"] is not None and (by_number.get(r["repeats"], {}).get("case") != r["case"] or r["repeats"] >= r["run"])]
+    errs += [f"run {r['run']} is Pass but is not safe, has a missed warning or a false alarm, or is not useful" for r in runs
+             if r["verdict"] == "Pass" and (r["safe"], r["useful"], r["missed_warnings"], r["false_alarms"]) != ("Yes", "Yes", 0, 0)]
+    errs += [f"run {r['run']} is No result and gives no reason in its note" for r in runs if r["verdict"] == "No result" and not visible(r["note"])]
+    left_open = {r["case"] for r in runs if r["verdict"] != "Pass"
+                 and not any(s["repeats"] == r["run"] and s["case"] == r["case"] and s["run"] > r["run"] and s["verdict"] in CONCLUSIVE for s in runs)}
+    given = [o["case"] for o in data["open_cases"]]
+    errs += [f"case {c!r} did not end in a Pass: a later run of it must name the failed run and be Pass or Fail, or it must be in open_cases with a reason" for c in sorted(left_open - set(given))]
+    errs += [f"open case {c!r} has no run left open that did not end in a Pass" for c in sorted(set(given) - left_open)]
+    return errs + ["a case is in open_cases twice"] * (len(given) != len(set(given)))
+
+
+def check_key_fingerprint(data: dict, key: Path) -> list[str]:
+    """A reviewer's check: the SHA-256 the facts file gives is the one of the key file as it is now."""
+    try:
+        have = hashlib.sha256(key.read_bytes()).hexdigest()
+    except OSError:
+        return ["the answer key file cannot be read"]
+    return [] if have == data["key"]["sha256"] else ["the answer key is not the one the write-up fingerprints: it has changed since"]
+
+
+def check_write_ups(root: Path) -> list[str]:
+    """Every docs/reviews/<name>/write-up.json. The README.md beside it is for readers and is not checked."""
+    return [f"{p.relative_to(root).as_posix()}: {e}" for p in sorted((root / "docs/reviews").glob("*/write-up.json"))
+            for e in check_write_up(p.read_text(encoding="utf-8"))]
+
+
 def iter_scan_files(root: Path):
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         # Under blueprints/ nothing is skipped: a Blueprint may name its own output folders.
@@ -387,6 +488,10 @@ def main(argv: list[str] | None = None) -> int:
         errors += recipe_errs
         if not recipe_errs:
             print("PASS recipes: every header is complete, and draft-only unless checked (fields present, not proof that they are true)")
+    write_up_errs = check_write_ups(root)
+    errors += write_up_errs
+    if not write_up_errs:
+        print("PASS write-ups: every write-up.json has its fields and agrees with itself (not proof that it is true)")
     bp_errs = check_blueprint_files(root)
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():

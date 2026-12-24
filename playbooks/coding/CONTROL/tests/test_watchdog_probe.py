@@ -202,6 +202,16 @@ class MemoryTests(unittest.TestCase):
     def test_impossible_swap_figures_are_not_a_reading(self):
         for text,mac in (('SwapTotal: 100 kB\nSwapFree: 200 kB\n',False),('total = 1.00M  used = 2.00M  free = 0.00M',True)):
             with self.assertRaises(ValueError): wd.swap_used(text,mac)
+    def test_the_free_figure_of_macos_must_agree_with_the_other_two(self):
+        line='total = 8192.00M  used = 1024.00M  free = %s  (encrypted)'
+        for free,ok in (('7168.00M',True),('12288.00M',False),('-1024.00M',False),('100.00M',False)):
+            swap=wd.swap_used(line%free,True) if ok else None
+            if not ok:
+                with self.assertRaises(ValueError) as caught: wd.swap_used(line%free,True)
+                swap=caught.exception
+            alerts,notes=self.run_check(swap,swap_warn_gb=2)
+            self.assertEqual(any(a.startswith('swap not checked') for a in alerts),not ok,free); self.assertEqual('swap in use: 1.0 GB' in notes,ok,free)
+        with self.assertRaises(AttributeError): wd.swap_used('total = 8192.00M  used = 1024.00M',True)
     def test_an_empty_or_impossible_process_list_is_not_checked_and_raises_the_alert(self):
         for rows in ([],[(-1,5,'x')],[(G,0,'x')],[(65*G,5,'x')]):
             alerts,notes=self.run_check(0,rows,swap_warn_gb=8)

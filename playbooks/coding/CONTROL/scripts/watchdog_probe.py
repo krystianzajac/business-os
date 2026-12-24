@@ -112,8 +112,10 @@ def growth(path, free, now, limit):
 def swap_used(text, mac):
     """Bytes of swap in use, from `sysctl -n vm.swapusage` (macOS) or /proc/meminfo (Linux) text."""
     if mac:
-        m = re.search(r'total = ([\d.]+)([KMGT]).*?used = ([\d.]+)([KMGT])', text)
-        total, used = (float(m.group(i)) * 1024 ** ('KMGT'.index(m.group(i + 1)) + 1) for i in (1, 3))
+        m = re.search(r'total = (-?[\d.]+)([KMGT])\s+used = (-?[\d.]+)([KMGT])\s+free = (-?[\d.]+)([KMGT])', text)
+        total, used, free = (float(m.group(i)) * 1024 ** ('KMGT'.index(m.group(i + 1)) + 1) for i in (1, 3, 5))
+        if not 0 <= free <= total or abs(used + free - total) > max(total / 100, 1024 ** 2):   # the three figures are rounded
+            raise ValueError(f'impossible swap figures: {used} used and {free} free of {total}')
     else:
         kb = {k: int(v) * 1024 for k, v in re.findall(r'^(SwapTotal|SwapFree):\s+(\d+) kB', text, re.M)}
         total, used = kb['SwapTotal'], kb['SwapTotal'] - kb['SwapFree']

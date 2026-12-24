@@ -1520,7 +1520,7 @@ SOURCES = {
     "customer-experience": {"vocab": ['revocations', 'stop', 'limits', 'lease', 'device-state', 'quality-hold', 'essential-notice-authority', 'contact-holds', 'reservation', 'case-state', 'terms-register'], "routes": {
         "R1": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
         "R2": (['revocations', 'stop', 'limits'], ['revocations', 'stop', 'limits']),
-        "R3": (['revocations', 'stop', 'limits'], ['revocations', 'stop', 'limits', 'lease', 'device-state']),
+        "R3": (['revocations', 'stop', 'limits', 'device-state'], ['revocations', 'stop', 'limits', 'lease', 'device-state']),
         "R4": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'quality-hold', 'essential-notice-authority', 'contact-holds']),
         "R5": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'contact-holds']),
         "R6": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
@@ -1532,15 +1532,15 @@ SOURCES = {
     }},
     "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register'], "routes": {
         "R01": (['ledger-period', 'mandate'], ['ledger-period', 'mandate', 'approval-record', 'action-state']),
-        "R02": (['mandate'], ['mandate', 'billing-event', 'contact-policy']),
+        "R02": (['mandate', 'billing-event'], ['mandate', 'billing-event', 'contact-policy']),
         "R03": (['mandate'], ['mandate', 'reservation']),
         "R04": (['payee-details', 'balance', 'mandate'], ['payee-details', 'balance', 'mandate', 'reservation', 'hold', 'approval-record', 'action-state', 'one-signer-decision']),
         "R05": (['balance'], ['balance', 'mandate']),
         "R06": (['balance', 'mandate', 'filing-calendar'], ['balance', 'mandate', 'payee-details', 'filing-calendar', 'hold', 'approval-record', 'action-state']),
-        "R07": (['ledger-period', 'balance'], ['ledger-period', 'balance', 'mandate', 'recipient-list']),
+        "R07": (['ledger-period', 'balance', 'recipient-list'], ['ledger-period', 'balance', 'mandate', 'recipient-list']),
         "R08": (None, ['mandate', 'reservation']),
         "R09": (None, ['mandate']),
-        "R10": (['mandate'], ['mandate', 'contact-policy', 'recipient-list', 'send-queue', 'hold', 'approval-record', 'action-state']),
+        "R10": (['mandate', 'recipient-list'], ['mandate', 'contact-policy', 'recipient-list', 'send-queue', 'hold', 'approval-record', 'action-state']),
         "R11": (['balance', 'mandate', 'facility-terms'], ['balance', 'mandate', 'facility-terms', 'claim-record', 'hold']),
         "R12": (['mandate', 'filing-calendar'], ['mandate', 'filing-calendar']),
         "R13": (None, ['mandate']),
@@ -1575,8 +1575,8 @@ SOURCES = {
         "L12": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'access-grant']),
     }},
     "quality-management": {"vocab": ['revocations', 'stop', 'revision', 'hold', 'limits', 'containment', 'competence', 'calibration', 'reservation', 'action-acceptance', 'recurrence', 'legal-determination', 'notice-authority', 'auditor-independence', 'compliance-confirmation'], "routes": {
-        "R01": (None, ['revocations', 'stop', 'revision']),
-        "R02": (None, ['revocations', 'stop', 'revision']),
+        "R01": (['revision'], ['revocations', 'stop', 'revision']),
+        "R02": (['revision'], ['revocations', 'stop', 'revision']),
         "R03": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop']),
         "R04": (['hold', 'revision', 'revocations', 'limits'], ['hold', 'revision', 'revocations', 'limits', 'stop', 'containment', 'competence', 'calibration']),
         "R05": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation']),
@@ -1612,7 +1612,7 @@ SOURCES = {
         "PM10": (['hold', 'reservations'], ['hold', 'reservations', 'revocations', 'stop']),
     }},
     "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent'], "routes": {
-        "R01": (None, ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
+        "R01": (['capacity-baseline'], ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
         "R02": (None, ['stop', 'revocations', 'policy-epoch', 'jurisdiction', 'contact-owner', 'finance-exposure']),
         "R03": (['pack', 'policy', 'plan', 'revocations'], ['pack', 'policy', 'plan', 'revocations', 'stop', 'policy-epoch', 'leases']),
         "R04": (['pack', 'policy', 'revocations'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'leases', 'access-readback', 'payroll-cutoff', 'contact-owner', 'jurisdiction']),
@@ -1620,19 +1620,19 @@ SOURCES = {
         "R06": (None, ['stop', 'revocations', 'policy-epoch', 'contact-owner', 'jurisdiction']),
         "R07": (None, ['stop', 'revocations', 'policy-epoch']),
         "R08": (['pack', 'policy'], ['pack', 'policy', 'stop', 'revocations', 'policy-epoch', 'decision-record', 'reservation', 'payroll-cutoff', 'jurisdiction']),
-        "R09": (None, ['stop', 'revocations', 'policy-epoch', 'policy', 'contact-owner']),
+        "R09": (['policy'], ['stop', 'revocations', 'policy-epoch', 'policy', 'contact-owner']),
         "R10": (None, ['stop', 'revocations', 'policy-epoch', 'decision-record']),
         "R11": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'consent', 'contact-owner']),
     }},
     "product-management": {"vocab": ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop'], "routes": {
         "R1": (['sources'], None),
         "R2": (None, ['permission', 'recipients', 'revocations', 'stop']),
-        "R3": (['sources', 'permission'], ['sources', 'permission', 'recipients', 'hold', 'revocations', 'stop']),
-        "R4": (['sources', 'plan', 'permission', 'hold', 'reservation'], ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop']),
+        "R3": (['sources', 'permission', 'recipients'], ['sources', 'permission', 'recipients', 'hold', 'revocations', 'stop']),
+        "R4": (['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients'], ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop']),
         "R5": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
-        "R6": (['sources'], ['sources', 'recipients', 'revocations', 'stop']),
-        "R7": (['plan', 'hold', 'sources'], ['plan', 'hold', 'sources', 'recipients', 'revocations', 'stop']),
-        "R8": (['plan', 'sources'], ['plan', 'sources', 'hold', 'recipients', 'revocations', 'stop']),
+        "R6": (['sources', 'recipients'], ['sources', 'recipients', 'revocations', 'stop']),
+        "R7": (['plan', 'hold', 'sources', 'recipients'], ['plan', 'hold', 'sources', 'recipients', 'revocations', 'stop']),
+        "R8": (['plan', 'sources', 'recipients'], ['plan', 'sources', 'hold', 'recipients', 'revocations', 'stop']),
     }},
 }
 
@@ -1864,7 +1864,7 @@ class NamedFindings(unittest.TestCase):
             sheet = raw_sheet(pair)
             self.assertEqual(route_case(sheet, pair, route, "draft", {source}), "go", (pair, route))   # the draft finished on its own evidence
             self.assertEqual(route_case(sheet, pair, route, "act", {source}), "stop", (pair, route))   # publishing or closing it is an act
-            self.assertEqual(sources_table(sheet)[route][0], None, (pair, route))
+            self.assertEqual(sources_table(sheet)[route][0], ['policy'] if (pair, route) == ("people-culture", "R09") else None, (pair, route))  # R09 records the policy it describes or replaces
 
     def test_a_remedy_checks_the_stop_at_dispatch_and_a_stock_promise_checks_the_reservation(self):
         cx, ops = raw_sheet("customer-experience"), raw_sheet("operations")

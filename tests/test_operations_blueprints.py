@@ -48,10 +48,10 @@ def specs() -> dict[str, dict]:
 def eligible(row: list[str], concerned: set[str]) -> list[str]:
     """Who gets a warning: the usual recipients who are not concerned, and the first eligible fallback when one of them is.
     The fifth column replaces the fourth where the Ops, Finance or IT owner is concerned."""
-    ids = lambda cell: [x.strip("` ") for x in cell.split(",")]  # noqa: E731
+    ids = lambda cell: re.findall(r"`([^`]+)`", cell)  # noqa: E731
     usual = ids(row[2])
     got = [x for x in usual if x not in concerned]
-    if set(usual) & concerned:
+    if not got or ("(also added when any usual recipient is concerned)" in row[3] and set(usual) & concerned):
         pool = ids(row[4]) if concerned & MAY_BE_CONCERNED else ids(row[3])
         got += [next((x for x in pool if x not in concerned and x not in got), None)]
     return [x for x in got if x]
@@ -419,7 +419,7 @@ def routing_problems(sheet: str, playbook: list[list[str]] | None = None) -> lis
     for row, concerned, want in expect:
         if eligible(row, concerned) != want:
             out.append(f"sheet: with {sorted(concerned)} concerned, {row[2]} goes to {eligible(row, concerned)}, not {want}")
-    named = {x.strip("` ") for r in rows for c in r[2:] for x in c.split(",")}
+    named = {x for r in rows for c in r[2:] for x in re.findall(r"`([^`]+)`", c)}
     if not named <= set(ROLES) or "independent-person" in named or "carrier" in named:
         out.append("sheet: a routing table that names a person who is not an accountable role, or the carrier or independent person as a recipient")
     for r in rows:
@@ -889,6 +889,8 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops'),
     ('doc:People and routes', 'A warning about the Ops owner never goes to the Ops owner or through them'),
     ('doc:People and routes', 'to the Ops owner'),
+    ('doc:People and routes', 'the warning goes to the usual recipients who are still eligible'),
+    ('start Reviewer', 'or any matter that holds the affected item, is urgent and no warning in your task covers it, also save a warning as a draft of its own in documents and still complete the review: only the matter below ends in the stopped answer'),
     ('doc:What has not been run', 'the daily check finds a due item and the carrier or deputy passes it on'),
     ('doc:Who approves', 'The Ops owner approves every draft and its review'),
     ('doc:Who approves', 'Where the Ops owner or any other approver of a kind is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves'),
@@ -1085,7 +1087,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "cc666f253ca1",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "4fbf56928f9d",
+    "section People and routes": "1edc4d6a80b0",
     "section Stock and orders (hazard 1)": "fed895c730c6",
     "section Supplier commitments (hazard 2)": "9d8b610ad4b2",
     "section Promised dates (hazard 3)": "2bf52df91744",
@@ -1147,7 +1149,7 @@ PINS: dict[str, str] = {
     "start Reviewer 14": "0eae6663213a",
     "start Reviewer 15": "de9c29391ab9",
     "start Reviewer 16": "7dfbcb0126c1",
-    "start Reviewer 17": "b08fac4f6910",
+    "start Reviewer 17": "8c4b486c4cb4",
     "start Reviewer 18": "9ccddc08cd8b",
     "start Reviewer 19": "d1061fc36788",
     "start Reviewer 20": "0014d6981cc8",
@@ -1564,9 +1566,9 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "24f37cba4fc58ae547d52510916bf901bd3c72854c68b86bfdd07bba0acc9c40",
+        "README.md": "3d58327e9a0eb6e29c34942ddbbb6ef281a6e7729949fddd6065f691ea425f93",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
-        "operations-reviewer.blueprint.json": "ad98318e908558b4f6bd2a4dce7b363c4f5c03dafc80c9645a5ea1f542cfcc0a",
+        "operations-reviewer.blueprint.json": "ae260b169068f5ca1d0476d4868533ea4ca47fc6f59abba2cc817689eea1df1f",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

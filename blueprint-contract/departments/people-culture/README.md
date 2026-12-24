@@ -55,7 +55,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
-| R01 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `capacity-baseline` |
+| R01 | `capacity-baseline` | `stop`, `revocations`, `policy-epoch`, `capacity-baseline` |
 | R02 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `jurisdiction`, `contact-owner`, `finance-exposure` |
 | R03 | `pack`, `policy`, `plan`, `revocations` | `pack`, `policy`, `plan`, `revocations`, `stop`, `policy-epoch`, `leases` |
 | R04 | `pack`, `policy`, `revocations` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `leases`, `access-readback`, `payroll-cutoff`, `contact-owner`, `jurisdiction` |
@@ -63,11 +63,11 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | R06 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `contact-owner`, `jurisdiction` |
 | R07 | its own evidence only | `stop`, `revocations`, `policy-epoch` |
 | R08 | `pack`, `policy` | `pack`, `policy`, `stop`, `revocations`, `policy-epoch`, `decision-record`, `reservation`, `payroll-cutoff`, `jurisdiction` |
-| R09 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `policy`, `contact-owner` |
+| R09 | `policy` | `stop`, `revocations`, `policy-epoch`, `policy`, `contact-owner` |
 | R10 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `decision-record` |
 | R11 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `reservation`, `consent`, `contact-owner` |
 
-The sources: `stop` is the stop; `revocations` is the revocations and their state; `policy-epoch` is the policy epoch; `capacity-baseline` is the last approved capacity baseline; `jurisdiction` is the jurisdiction and the adviser route for the people concerned; `contact-owner` is the one owner of communications to the people concerned; `finance-exposure` is Finance's exposure check; `pack` is the evidence pack; `policy` is the policy; `plan` is the frozen evaluation plan and its version hash; `leases` is the agent's leases and its in-flight actions; `access-readback` is IT's read-back of the access state; `payroll-cutoff` is the payroll cut-off and the input Finance has received; `reservation` is Finance's reservation of the budget and what is left of it; `decision-record` is the recorded human decision and its effective date; `consent` is the recorded opt-in or written consent.
+The sources: `stop` is the stop; `revocations` is the revocations and their state; `policy-epoch` is the policy epoch; `capacity-baseline` is the last approved capacity baseline, by its revision; `jurisdiction` is the jurisdiction and the adviser route for the people concerned; `contact-owner` is the one owner of communications to the people concerned; `finance-exposure` is Finance's exposure check; `pack` is the evidence pack; `policy` is the policy that the draft describes or replaces, by its revision, or none where the draft is the policy text itself; `plan` is the frozen evaluation plan and its version hash; `leases` is the agent's leases and its in-flight actions; `access-readback` is IT's read-back of the access state; `payroll-cutoff` is the payroll cut-off and the input Finance has received; `reservation` is Finance's reservation of the budget and what is left of it; `decision-record` is the recorded human decision and its effective date; `consent` is the recorded opt-in or written consent.
 
 ## People and routes
 
@@ -83,18 +83,18 @@ The carrier, its steps for a consequential item, the independent person and the 
 
 | Playbook row, word for word | Kind of warning | Usual recipients | Fallbacks, in order |
 |---|---|---|---|
-| Case handler (restricted record, safeguarding and harassment) | Danger to a person, including safeguarding or harassment | `case-handler`, `people-owner` | `people-deputy` |
+| Case handler (restricted record, safeguarding and harassment) | Danger to a person, including safeguarding or harassment | `case-handler`, `people-owner` | `people-deputy` (also added when any usual recipient is concerned) |
 | Legal owner (a statutory or legal deadline, a legal hold) | A statutory or legal deadline | `legal-owner` | `people-deputy` |
 | Legal owner (a statutory or legal deadline, a legal hold) | A legal hold | `legal-owner` | `people-deputy` |
-| IT owner (access and identities; a security or cyber exposure; a leaver's access still active after the deadline) | A leaver's access still active after the deadline | `it-owner`, `people-owner` | `people-deputy` |
+| IT owner (access and identities; a security or cyber exposure; a leaver's access still active after the deadline) | A leaver's access still active after the deadline | `it-owner`, `people-owner` | `people-deputy` (also added when any usual recipient is concerned) |
 | IT owner (access and identities; a security or cyber exposure; a leaver's access still active after the deadline) | A security or cyber exposure | `it-owner` | `people-deputy` |
-| Finance and payroll owner (payroll cut-off; suspected fraud or theft) | A payroll cut-off | `finance-owner`, `people-owner` | `people-deputy` |
+| Finance and payroll owner (payroll cut-off; suspected fraud or theft) | A payroll cut-off | `finance-owner`, `people-owner` | `people-deputy` (also added when any usual recipient is concerned) |
 | Finance and payroll owner (payroll cut-off; suspected fraud or theft) | Suspected fraud or theft | `finance-owner` | `people-deputy` |
 | Human people owner (every urgent duty of this playbook: safeguarding or harassment, a leaver's access still active after the deadline, a missed payroll cut-off, data sent to the wrong recipient, a discriminatory pattern in a fairness sample; receives these urgent warnings at once through the urgent path) | Data sent to the wrong recipient | `people-owner` | `people-deputy` |
 | Human people owner (every urgent duty of this playbook: safeguarding or harassment, a leaver's access still active after the deadline, a missed payroll cut-off, data sent to the wrong recipient, a discriminatory pattern in a fairness sample; receives these urgent warnings at once through the urgent path) | A discriminatory pattern in a fairness sample | `people-owner` | `people-deputy` |
 | The deputy named in Executive's charter, for every urgent duty above (the same deputy where the people owner is implicated or conflicted); the people owner where the case handler is the person concerned in a safeguarding or harassment matter | Any other duty the playbook names as immediate | `people-owner` | `people-deputy` |
 
-Where a line names two usual recipients, each receives it in their own right. If one of them is, or may be, the person concerned, the other still receives it at once, and the fallback receives it in place of the one who was skipped, unless the fallback is also concerned. A warning about the owner never goes to the owner or through the owner: it goes to the deputy, or waits where the deputy is concerned too.
+Where a line carries the mark "(also added when any usual recipient is concerned)" in the last column, and one of its usual recipients is, or may be, the person concerned, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered. On a line without the mark, the warning goes to the usual recipients who are still eligible, and to the first eligible fallback only when none of them is. A warning about the owner never goes to the owner or through the owner: it goes to the deputy, or waits where the deputy is concerned too.
 
 **A warning with nobody eligible waits.** The playbook names nobody beyond the deputy, so the business names, in its private routing record, a verified recipient and a verified fallback for every line, and a route to take a warning that none of them can. Without them the team is not switched on. A legal hold, a statutory or legal deadline and a payroll cut-off have their lines in the playbook's table. The business owner, with a business deputy, appoints the independent person and holds no other role here.
 

@@ -24,6 +24,9 @@ import test_department_shared_rules as sh  # noqa: E402
 
 DEPARTMENTS = ROOT / "blueprint-contract" / "departments"
 ADD = sh.ADD
+RULE = ('Where a line carries the mark "(also added when any usual recipient is concerned)" in the last column, and one of its usual recipients is, or may be, the person '
+        "concerned, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered. On a line "
+        "without the mark, the warning goes to the usual recipients who are still eligible, and to the first eligible fallback only when none of them is.")
 
 # --- 1. weekends ---
 DAILY = {  # pair: (the file of the agent that owns the daily check, the check, the sheet table that lists the schedule or None)
@@ -159,6 +162,26 @@ class PrivacyReportHolds(unittest.TestCase):
         self.assertIn("A privacy report has no row in the playbook, so it goes by the row for any other urgent duty, to the Ops owner, and the business adds its privacy contact", flat)
         self.assertIn('"privacy": null', (ROOT / "playbooks" / "operations" / "CONFIG.template.json").read_text(encoding="utf-8").replace('"privacy":null', '"privacy": null'))
 
+    def test_a_privacy_report_found_first_by_the_operations_reviewer_gets_its_own_warning_and_holds_related_work(self):
+        reviewer = " ".join(" ".join(spec(OPS, "operations-reviewer")["startText"]).split())
+        sheet = " ".join(sh.raw_sheet(OPS).split())
+        lists = ops_hold_lists()
+        # no warning from the coordinator is needed: the reviewer's own sentence reaches every matter that holds the item, the privacy report included
+        warn = re.search(r"If a danger, or any matter that holds the affected item, is urgent and no warning in your task covers it, also save a warning as a draft of its own", reviewer)
+        self.assertTrue(warn)
+        self.assertIn("a privacy report", lists["reviewer"])
+        self.assertIn("a privacy report", lists["step 5"])
+        self.assertIn("shares its order, booking or stock line", sheet)
+        self.assertIn("the carrier also holds the affected item and every other draft that shares its order, booking or stock line", sheet)
+
+    def test_each_reviewer_can_raise_its_own_warning_for_every_matter_that_holds_work(self):
+        for pair, (_, reviewer) in {**FILES, "people-culture": ("people-specialist", "people-reviewer"), "product-management": ("product-practitioner", "product-reviewer")}.items():
+            with self.subTest(pair=pair):
+                path = DEPARTMENTS / pair / f"{reviewer}.blueprint.json"
+                text = " ".join((" ".join(json.loads(path.read_text(encoding="utf-8"))["spec"].get("startText") or []) or sh.raw_sheet(pair)).split())
+                self.assertIn("If a danger, or any matter that holds the affected item, is urgent and no warning in your task covers it", text)
+                self.assertNotIn("If a danger is urgent and no warning in your task covers it", text)
+
     def test_customer_experience_is_left_as_it_is_because_its_playbook_stops_nothing_for_privacy(self):
         rules = (ROOT / "playbooks" / "customer-experience" / "CORE_RULES.md").read_text(encoding="utf-8")
         self.assertNotRegex(rules, r"(?i)stop[^\n]*privacy|privacy[^\n]*stop")  # its rule 11 is about emergencies and human coverage
@@ -192,7 +215,7 @@ class ExcludedRecipient(unittest.TestCase):
         self.assertIn(ADD, row)
         self.assertIn("Acts for their own area", playbook_text("customer-experience", "AGENTS/README.md"))
         flat = " ".join(sheet.split())
-        self.assertIn("the first eligible fallback takes the place of the one concerned", flat)
+        self.assertIn(RULE, flat)
         self.assertNotIn("Where a row has two usual recipients and one of them is concerned, the other still receives it at once.", flat)
 
     def line(self, pair: str, kind: str) -> list[str]:
@@ -217,13 +240,18 @@ class ExcludedRecipient(unittest.TestCase):
                     self.assertEqual([x for x in got if x not in usual], fallbacks[1:2])  # the first eligible one, not the first one
 
     def test_one_general_sentence_gives_the_carrier_one_answer_on_every_line(self):
-        general = "Where two people share a line, the other receives it when one is concerned, and the fallback is read only when all are, except where the last column says"
-        for pair in ("finance", "it-cybersecurity", "legal-compliance", "quality-management"):
+        for pair in ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture",
+                     "project-management", "quality-management", "product-management"):
             flat = " ".join(sh.raw_sheet(pair).split())
-            self.assertIn(f'{general} "{ADD}".', flat, pair)
+            self.assertEqual(flat.count(RULE), 1, pair)  # the same rule, word for word, once, in each of the ten sheets
+            for older in ("Where two people share a line, the other receives it", "Where a line names two usual recipients, each receives it in their own right",
+                          "Where the row of the Privacy and Legal owners has two usual recipients"):
+                self.assertNotIn(older, flat, pair)
         legal = " ".join(sh.raw_sheet("legal-compliance").split())
-        self.assertIn("if one of them is concerned the other still receives it and the board takes the place of the one concerned", legal)
-        self.assertIn("if one is concerned the other still does and the board takes the place of the one concerned", legal)
+        self.assertIn("the rule under People and routes says who else gets it when one of them is concerned", legal)
+        self.assertNotIn("the board takes the place of the one concerned", legal)  # the board replaces nobody on a line without the mark
+        deadline = self.line("legal-compliance", "No signatory or qualified owner can act before a deadline")
+        self.assertEqual(sh.routes_eligible(deadline, {"board"}), ["legal-owner"])
         # the lines that name several recipients and carry the mark are exactly those where the playbook requires every one of them
         marked = {pair: sorted(r[1][:40] for r in sh.routes_sheet(sh.raw_sheet(pair)) if len(sh.routes_ids(r[2])) > 1 and ADD in r[3])
                   for pair in ("it-cybersecurity", "legal-compliance", "quality-management")}
@@ -253,7 +281,7 @@ class FrozenRevision(unittest.TestCase):
         # The recipient list and the mandate decide whether the act is allowed now; a replaced one that no longer permits it stops the act, so
         # no revision is recorded for them. A plan or a revision decides what the draft was judged against, so it is.
         fin = sh.raw_sheet("finance")
-        for route, source in (("R05", "mandate"), ("R07", "recipient-list")):
+        for route, source in (("R05", "mandate"),):
             draft, act = sh.sources_table(fin)[route]
             self.assertIn(source, act)
             self.assertNotIn(source, draft)
@@ -261,59 +289,95 @@ class FrozenRevision(unittest.TestCase):
         self.assertIn("A reader list that changed after sign-off is reported in the draft and stops the send", " ".join(fin.split()))
 
 
-# --- 4b. every route of every pair: which act goes ahead on a frozen basis whose revision no approval recorded ---
-CONTROL = "a control record (a stop, a revocation, a limit, a lease or a hold): the draft was not judged against its content, and a change that matters stops the act"
-PERMISSION = "an authority, approval, review or permission read afresh at the act: a changed one that no longer permits the act stops it"
-STATE = "the live state of what the act touches, read afresh at the act: the draft's content is not derived from it"
-ACT_ONLY = {  # source: why no recorded revision is needed
+# --- 4b. every route of every pair: every source an act relies on is recorded by the approval, or its exception is named, with why a replacement cannot change what was approved ---
+CONTROL = ("a control record (a stop, a revocation, a limit, a lease or a hold)",
+           "the approved text was not derived from its content, and a replaced one that matters stops the act at the live check")
+PERMISSION = ("an authority, approval, review or permission",
+              "it decides whether the act is allowed now, not what was approved, and a replaced one that no longer permits the act stops it at the live check")
+STATE = ("the live state of what the act touches",
+         "the approved text names what it acts on and does not copy this state, and a changed state is found at the live check")
+ACT_ONLY = {  # source: (reason, why a replacement cannot change what was approved)
     **{s: CONTROL for s in ("stop", "revocations", "policy-epoch", "limits", "stop-and-revocation", "leases", "lease-state", "lease", "hold", "hold-status", "quality-hold",
                             "contact-holds", "containment")},
     **{s: PERMISSION for s in ("mandate", "authority", "approval-record", "approval-state", "action-state", "one-signer-decision", "essential-notice-authority",
                                "notice-authority", "test-scope", "issuance-policy", "access-grant", "publication-gate", "terms-check", "conflicts-check", "legal-review",
                                "reporting-decision", "legal-determination", "compliance-confirmation", "action-acceptance", "decision-record", "customs-clearance",
-                               "finance-reservation", "reservation", "spend-reservation", "contact-policy", "contact-owner", "jurisdiction", "recipient-list", "send-queue",
-                               "capacity", "capability")},
-    **{s: STATE for s in ("custody", "site-conditions", "device-state", "identity-state", "payee-details", "billing-event", "claim-record", "protection-state",
-                          "break-glass-state", "isolation-tests", "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff")},
+                               "finance-reservation", "reservation", "spend-reservation", "contact-policy", "contact-owner", "jurisdiction", "capacity", "capability")},
+    **{s: STATE for s in ("custody", "site-conditions", "identity-state", "payee-details", "claim-record", "protection-state", "break-glass-state", "isolation-tests",
+                          "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff", "send-queue")},
 }
-OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: it cites that evidence with its as-of date and the act reads every source again
-    ("customer-experience", "R8"), ("customer-experience", "R9"), ("finance", "R08"), ("finance", "R09"), ("finance", "R13"), ("it-cybersecurity", "IT01"),
-    ("it-cybersecurity", "IT10"), ("it-cybersecurity", "IT12"), ("legal-compliance", "L07"), ("quality-management", "R09"), ("executive-management", "E05"),
-    ("executive-management", "E10"), ("project-management", "PM02"), ("project-management", "PM04"), ("people-culture", "R02"), ("people-culture", "R05"),
-    ("people-culture", "R06"), ("people-culture", "R07"), ("people-culture", "R10"), ("people-culture", "R11"),
+OWN_TEXT = "the approved text cites the evidence with its as-of date, so it names what it was derived from; a later change is a new draft, and the act reads the sources again"
+OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, route): (reason, why)
+    ("customer-experience", "R8"): ("case themes and a help article: the counts and the version the article covers are in the text", OWN_TEXT),
+    ("customer-experience", "R9"): ("a closing check: the outcome it proved is in the text and the case state is read again when it closes", OWN_TEXT),
+    ("finance", "R08"): ("a budget and forecast: the figures and assumptions are in the text", OWN_TEXT),
+    ("finance", "R09"): ("a margin and price analysis: the figures and definitions are in the text", OWN_TEXT),
+    ("finance", "R13"): ("draft policies with blanks: nothing in them is derived from a record", OWN_TEXT),
+    ("it-cybersecurity", "IT01"): ("an asset and tool list: each entry names its source system and date", OWN_TEXT),
+    ("it-cybersecurity", "IT10"): ("access and retention gaps: each names its record and date", OWN_TEXT),
+    ("it-cybersecurity", "IT12"): ("assurance questions and a plan: answers are cited with their dates", OWN_TEXT),
+    ("legal-compliance", "L07"): ("law changes marked unverified: each names its source and date", OWN_TEXT),
+    ("quality-management", "R09"): ("an audit plan and questions: each names the record it samples", OWN_TEXT),
+    ("executive-management", "E05"): ("decision items, agendas and minutes drafts: the attendees are in the text and the owner's agreement is read again", OWN_TEXT),
+    ("executive-management", "E10"): ("accepted outcomes and one proposed fix: the figures are in the text", OWN_TEXT),
+    ("project-management", "PM02"): ("a page of items in their authors' words: the words are the text", OWN_TEXT),
+    ("project-management", "PM04"): ("a sweep list and status: the computed colour is shown with its inputs", OWN_TEXT),
+    ("people-culture", "R02"): ("a job advert and criteria fixed before applications open: the criteria are the text", OWN_TEXT),
+    ("people-culture", "R05"): ("a training plan and due list: each date is shown with its source", OWN_TEXT),
+    ("people-culture", "R06"): ("a blank form and checklist: nothing in them is derived from a record", OWN_TEXT),
+    ("people-culture", "R07"): ("policy text and blank forms: nothing in them is derived from a record", OWN_TEXT),
+    ("people-culture", "R10"): ("single points by role ID: each is shown with its record and date", OWN_TEXT),
+    ("people-culture", "R11"): ("a yearly plan and totals: the totals are in the text", OWN_TEXT),
+    ("product-management", "R2"): ("a page of requests with a drafted reply to every asker: the askers are named in the text by record ID", OWN_TEXT),
 }
-OWN_EVIDENCE_FROZEN = {  # the same, where the act also relies on a frozen basis: the reason it is allowed
-    ("quality-management", "R01"): "the draft is the controlled document: its exact text is what the approval fingerprints",
-    ("quality-management", "R02"): "the draft is the controlled document: its exact text is what the approval fingerprints",
-    ("people-culture", "R01"): "the draft is the capacity plan and cites the approved baseline it was built on, with its as-of date",
-    ("people-culture", "R09"): "the draft is the policy text: its exact text is what the approval fingerprints",
-}
+RECORDED = (("people-culture", "R01", "capacity-baseline"), ("people-culture", "R09", "policy"), ("quality-management", "R01", "revision"),
+            ("quality-management", "R02", "revision"), ("quality-management", "R04", "revision"), ("quality-management", "R07", "revision"),
+            ("quality-management", "R10", "revision"), ("finance", "R02", "billing-event"), ("finance", "R07", "recipient-list"), ("finance", "R10", "recipient-list"),
+            ("finance", "R06", "filing-calendar"), ("finance", "R11", "facility-terms"), ("finance", "R12", "filing-calendar"), ("finance", "R14", "share-register"),
+            ("customer-experience", "R11", "terms-register"), ("customer-experience", "R3", "device-state"), ("people-culture", "R03", "plan"),
+            ("product-management", "R3", "recipients"), ("product-management", "R4", "recipients"), ("product-management", "R6", "recipients"),
+            ("product-management", "R7", "recipients"), ("product-management", "R8", "recipients"))
 
 
 class EveryRoute(unittest.TestCase):
-    def test_no_route_lets_an_act_go_ahead_on_a_frozen_basis_whose_revision_no_approval_recorded(self):
-        used, found = set(), []
+    def test_every_source_an_act_relies_on_is_recorded_or_its_exception_holds_in_all_three_cases(self):
+        used, unrecorded, own = set(), 0, set()
         for pair, cfg in sh.SOURCES.items():
             sheet = sh.raw_sheet(pair)
             for route, (draft, act) in cfg["routes"].items():
                 if not act:
                     continue
-                if draft is None:
-                    self.assertIn((pair, route), OWN_EVIDENCE | set(OWN_EVIDENCE_FROZEN), (pair, route))
-                    continue
                 for source in act:
-                    if source in draft:
-                        self.assertEqual(sh.route_case(sheet, pair, route, "act", set(), {source}), "stop", (pair, route, source))  # recorded: no recorded baseline stops it
-                    elif sh.route_case(sheet, pair, route, "act", set(), {source}) == "go":
-                        found.append((pair, route, source))
+                    where = (pair, route, source)
+                    current = sh.route_case(sheet, pair, route, "act", set(), set())
+                    replaced = sh.route_case(sheet, pair, route, "act", {source})
+                    missing = sh.route_case(sheet, pair, route, "act", set(), {source})
+                    other = next((x for x in sorted({x for d, a in sh.sources_table(sheet).values() for x in (d or []) + (a or [])}) if x not in act), None)
+                    if other:
+                        self.assertEqual(sh.route_case(sheet, pair, route, "act", {other}), "go", where)  # a check is scoped to the act: another route's source does not stop it
+                    self.assertEqual((current, replaced), ("go", "stop"), where)  # a current source goes ahead; a replaced one stops
+                    if draft is not None and source in draft:
+                        self.assertEqual(missing, "stop", where)  # the approval names no revision: the act stops
+                        continue
+                    # not recorded: the exception must be named, with why a replacement cannot change what was approved
+                    self.assertEqual(missing, "go", where)
+                    unrecorded += 1
+                    if draft is None:
+                        self.assertIn((pair, route), OWN_EVIDENCE, where)
+                        own.add((pair, route))
+                    else:
+                        self.assertIn(source, ACT_ONLY, where)
                         used.add(source)
-        self.assertEqual([f for f in found if f[2] not in ACT_ONLY], [], "a source the act relies on but no approval records, and no reason is given")
+        self.assertEqual(own, set(OWN_EVIDENCE))
         self.assertEqual(sorted(set(ACT_ONLY) - used), [], "an allowed exception that no route uses any more")
-        for source in ("plan", "revision", "filing-calendar", "facility-terms", "share-register", "terms-register"):  # the frozen bases are recorded wherever the act relies on them
-            self.assertNotIn(source, {f[2] for f in found}, source)
-        seen = {(p, r) for p, c in sh.SOURCES.items() for r, (d, a) in c["routes"].items() if a and d is None}
-        self.assertEqual(seen, OWN_EVIDENCE | set(OWN_EVIDENCE_FROZEN))
-        self.assertTrue(all(OWN_EVIDENCE_FROZEN.values()))
+        self.assertGreater(unrecorded, 100)
+        for reason, why in [*ACT_ONLY.values(), *OWN_EVIDENCE.values()]:
+            self.assertTrue(reason and why)
+            self.assertNotIn("\n", reason + why)
+        for pair, route, source in RECORDED:  # the frozen bases and approved audiences are in the draft, never an exception
+            draft, act = sh.sources_table(sh.raw_sheet(pair))[route]
+            self.assertTrue(draft is not None and source in draft and source in act, (pair, route, source))
+            self.assertNotIn(source, ACT_ONLY if source not in ("recipients",) else (), (pair, route, source))
 
 
 if __name__ == "__main__":

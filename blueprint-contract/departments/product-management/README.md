@@ -56,14 +56,14 @@ Each route has two entries. **The draft relies on** the sources that its review 
 |---|---|---|
 | R1 | `sources` | no act |
 | R2 | its own evidence only | `permission`, `recipients`, `revocations`, `stop` |
-| R3 | `sources`, `permission` | `sources`, `permission`, `recipients`, `hold`, `revocations`, `stop` |
-| R4 | `sources`, `plan`, `permission`, `hold`, `reservation` | `sources`, `plan`, `permission`, `hold`, `reservation`, `recipients`, `revocations`, `stop` |
+| R3 | `sources`, `permission`, `recipients` | `sources`, `permission`, `recipients`, `hold`, `revocations`, `stop` |
+| R4 | `sources`, `plan`, `permission`, `hold`, `reservation`, `recipients` | `sources`, `plan`, `permission`, `hold`, `reservation`, `recipients`, `revocations`, `stop` |
 | R5 | `hold`, `sources` | `hold`, `sources`, `revocations`, `stop` |
-| R6 | `sources` | `sources`, `recipients`, `revocations`, `stop` |
-| R7 | `plan`, `hold`, `sources` | `plan`, `hold`, `sources`, `recipients`, `revocations`, `stop` |
-| R8 | `plan`, `sources` | `plan`, `sources`, `hold`, `recipients`, `revocations`, `stop` |
+| R6 | `sources`, `recipients` | `sources`, `recipients`, `revocations`, `stop` |
+| R7 | `plan`, `hold`, `sources`, `recipients` | `plan`, `hold`, `sources`, `recipients`, `revocations`, `stop` |
+| R8 | `plan`, `sources`, `recipients` | `plan`, `sources`, `hold`, `recipients`, `revocations`, `stop` |
 
-The sources: `sources` is the sources the draft cites, each with its as-of date; `plan` is the frozen plan or requirements revision with its pass rule and stop rule, or the gate's frozen list of required rows and its named decider; `permission` is the relationship owner's record of who may be contacted, for what, with its revision; `hold` is the hold record and its revision; `reservation` is Finance's current reservation for the spend a bet needs, with its expiry; `recipients` is the exact list of the people a message goes to; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds.
+The sources: `sources` is the sources the draft cites, each with its as-of date; `plan` is the frozen plan or requirements revision with its pass rule and stop rule, or the gate's frozen list of required rows and its named decider; `permission` is the relationship owner's record of who may be contacted, for what, with its revision; `hold` is the hold record and its revision; `reservation` is Finance's current reservation for the spend a bet needs, with its expiry; `recipients` is the exact list of the people a message goes to, or its revision, which the owner approves with the text; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds.
 
 For R4 the approval records the revision of the frozen plan. A live bet whose approval names no plan revision, or whose plan was replaced under the same approval text, stops at step 8: the plan is read again at the act and compared with the revision the approval recorded.
 

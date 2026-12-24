@@ -54,7 +54,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 |---|---|---|
 | R1 | `revocations`, `stop` | `revocations`, `stop`, `limits` |
 | R2 | `revocations`, `stop`, `limits` | `revocations`, `stop`, `limits` |
-| R3 | `revocations`, `stop`, `limits` | `revocations`, `stop`, `limits`, `lease`, `device-state` |
+| R3 | `revocations`, `stop`, `limits`, `device-state` | `revocations`, `stop`, `limits`, `lease`, `device-state` |
 | R4 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `quality-hold`, `essential-notice-authority`, `contact-holds` |
 | R5 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `contact-holds` |
 | R6 | `revocations`, `stop` | `revocations`, `stop`, `limits` |
@@ -76,7 +76,7 @@ The carrier, its steps for a consequential item, the independent person and the 
 | Carrier, with a deputy | Every draft except `protected-findings`, to read and pass on. Neither is the CX owner or the CX deputy |
 | Independent person (`independent-person`) | The item ID and "Stopped: a matter for the independent person.", and a copy of a stopped item's warning unless the agent said only "Stopped." |
 
-**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where the row of the Privacy and Legal owners has two usual recipients and one of them is concerned, the other still receives it at once and, as the last column says, the first eligible fallback takes the place of the one concerned, because the playbook names both owners for each of its kinds and says each acts for their own area. Every other row has one usual recipient. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
+**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where a line carries the mark "(also added when any usual recipient is concerned)" in the last column, and one of its usual recipients is, or may be, the person concerned, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered. On a line without the mark, the warning goes to the usual recipients who are still eligible, and to the first eligible fallback only when none of them is. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
 
 | Playbook row, word for word | Usual recipients | Fallbacks, in order |
 |---|---|---|

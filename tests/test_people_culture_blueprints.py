@@ -39,9 +39,9 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
-    "README.md": "4c8fad1651030f61df105279d9a060557978f6e98eb393c9484ac63f09dc33a8",
+    "README.md": "dfb9bff4792443e6ba3483e42882d6271e0959d85565ac5562717b84f3404a84",
     "people-specialist.blueprint.json": "d6187ef6a568867ee9a659c1f7462300d2ff7d08cfec4f8b9d9006a7923bc41e",
-    "people-reviewer.blueprint.json": "43d32294da8e91fc886678cef01ab0826d987efef9087998b1cc12a527a75e6b",
+    "people-reviewer.blueprint.json": "4c955c5e4c47a2bc83b7decf2fb786dc166c494506ba11a2489836387281b8a1",
 }
 
 
@@ -93,14 +93,14 @@ def routing_rows(sheet: str) -> list[list[str]]:
 
 
 def ids(cell: str) -> list[str]:
-    return [x.strip("` ") for x in cell.split(",")]
+    return re.findall(r"`([^`]+)`", cell)
 
 
 def eligible(row: list[str], concerned: set[str]) -> list[str]:
     """Who gets a warning: the usual recipients who are not concerned, and the first eligible fallback when one of them is."""
     usual = ids(row[2])
     got = [x for x in usual if x not in concerned]
-    if set(usual) & concerned:
+    if not got or ("(also added when any usual recipient is concerned)" in row[3] and set(usual) & concerned):  # the mark: the fallback also takes the excluded one's place
         got += [next((x for x in ids(row[3]) if x not in concerned and x not in got), None)]
     return [x for x in got if x]
 

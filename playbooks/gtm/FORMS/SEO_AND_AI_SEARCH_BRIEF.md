@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This brief plans how the business becomes findable, and accurately described, when its customers search: in traditional search results and in AI assistants and answer engines that summarise the web. It covers what people are trying to do when they search (intent), the entities that define the business and its topic (the product, the category, the problems, the people behind it), the pages that should answer each question, and the technical and trust signals that help search systems understand and cite those pages.
+This brief plans how the business becomes findable, and accurately described, when its customers search: in traditional search results and in AI assistants and answer engines that summarise the web. It covers what people are trying to do when they search (intent), the entities that define the business and its topic (the product, the category, the problems, the people behind it), the pages that should answer each question, and the technical and trust signals that help search systems understand those pages. Nobody can promise that a search system finds, ranks or quotes them.
 
 The principle is simple: be the most useful, accurate and clearly structured answer to questions your best-fit customers actually ask. No keyword stuffing, no fabricated expertise, no fake reviews or citations, no manipulative tactics. The playbook's website and search route forbids fake citations and manipulative search tactics; this brief puts that into practice.
 
@@ -75,7 +75,8 @@ For each target page:
 
 - Clear organisation details: legal name, address, contact, company information where required.
 - Author pages for named authors, describing real roles and experience only.
-- Structured data that matches visible content; no markup for content that is not on the page.
+- Structured data that matches visible content; no markup for content that is not on the page. It is optional for Google's AI search. Do not promise citations on the strength of markup; the recipe below holds the evidence.
+- Crawler settings, the page's words in the HTML as served, `llms.txt` and the other technical checks: use the shared recipe [ai-ready-website](../../../recipes/ai-ready-website/RECIPE.md), which holds what the makers say (read on 24 December 2026), and re-read it before relying on it. The owner decides which crawlers may visit.
 - Accessible, fast, mobile-friendly pages; correct canonical tags and redirects.
 - Consent-based analytics and tracking.
 - A help centre and pricing page that state facts plainly, so assistants can quote them correctly.
@@ -178,7 +179,7 @@ Grow trial starts from organic search by best-fit firms (ICP score 22 or more) f
 | Claims | FH-C-003 (APPROVED), qualifier in the direct answer |
 | Author and reviewer | Product owner (author, real role); CX lead (reviewer) |
 | Links | From the heating and plumbing page and the trial checklist; to the help article on sync |
-| Structured data | FAQ markup only for questions visible on the page |
+| Structured data | None needed for this page. If any: Organization markup on the about page, repeating only what the page shows |
 | Must not say | "Works anywhere", "never lose data", or anything about compliance |
 
 ### 5. Answer-engine check (extract, 4 December 2026)
@@ -202,7 +203,7 @@ Offline page and heating and plumbing page by 31 January 2027 (staging, approval
 - **Writing for crawlers.** Repeating a phrase ten times makes a page worse for people and is treated as manipulation.
 - **Town and trade doorway pages.** Hundreds of near-identical pages add nothing and can harm the whole site.
 - **Invented authority.** Fake authors, inflated credentials and "studies show" without a source are fabrication.
-- **Markup that lies.** Ratings, prices or FAQs in structured data must match what is visible and true.
+- **Markup that lies.** Ratings, prices or any other fact in structured data must match what is visible and true.
 - **Ignoring inconsistency.** If your own listings disagree, assistants will repeat the wrong version.
 - **Treating one answer-engine response as a ranking.** Responses vary; log them with dates and act on patterns.
 - **Targeting topics you cannot serve truthfully.** Ranking for "compliance software" when you are not one invites misleading claims.

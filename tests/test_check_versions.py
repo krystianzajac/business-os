@@ -93,6 +93,20 @@ class Versions(unittest.TestCase):
         self.edit("packages.json", "coding", version="6.11.1")
         self.refused("differs from releases.json")
 
+    def test_a_manifest_pin_in_packages_json_must_match_the_file(self):
+        for pid in ("gtm", "finance", "code-health"):  # two playbooks, and a candidate that only packages.json lists
+            self.edit("packages.json", pid, manifest_sha256="0" * 64)
+            self.refused(f"packages.json {pid}: manifest_sha256 is not the SHA-256 of")
+            self.reset()
+
+    def test_a_manifest_pin_without_a_manifest_file_is_refused(self):
+        self.edit("packages.json", "code-health", manifest="MISSING.txt")
+        self.refused("packages.json code-health: manifest_sha256 is set, but no manifest file is named or found")
+        for fields in ({"path": "playbooks/gtm-typo"}, {"path": None}):  # a missing folder never skips the check
+            self.reset()
+            self.edit("packages.json", "gtm", **fields)
+            self.refused("packages.json gtm: manifest_sha256 is set, but no manifest file is named or found")
+
     def test_entry_and_notice_must_name_the_version(self):
         self.edit("packages.json", "finance", version="1.0.0-rc.2")
         rc, out = self.run_check()

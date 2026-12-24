@@ -832,7 +832,7 @@
       "path": "candidates/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "c9dfe02ec68b8dcd4e99f62ffebb141dd456d528cab15bb2c2884a5df72725c4",
+      "manifest_sha256": "c78ab8e59cb02fdce38e60993af43389a892d0c8a56573f4f5e5232d4be1b747",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

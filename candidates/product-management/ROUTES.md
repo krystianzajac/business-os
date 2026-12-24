@@ -59,7 +59,7 @@ Eight routes. Each says its trigger, inputs, steps, what counts as accepted, wha
 
 1. Pick the cheapest test that tells the options apart: a mock service, a paper or bench prototype, a hand-run version of the service. Freeze the change, the comparison, who is included, the pass rule, the cap on time and money, the stop rule and the date, before anyone is exposed. The two-arm numbers in [policy_model.py](policy_model.py) show one fixed pass rule.
 2. For real exposure, whoever runs it checks rule 9 and again at the last reversible step.
-3. Record every assignment, missing outcome, breach and confounder. The verifier recomputes the frozen comparison. Stop on harm, park a failed bet, repeat an inconclusive one only as a new bounded plan. The model gives the numbers only (met or not met); moving on needs three yes answers, each with its source (stopped on the planned date, no harm limit reached, plan unchanged since its fingerprint), and the owner decides.
+3. Record every assignment, missing outcome, breach and confounder. The verifier recomputes the frozen comparison. Stop on harm, park a failed bet, repeat an inconclusive one only as a new bounded plan. The model only calculates (met, not met or cannot be calculated); the form holds three checks, each yes with its source: stopped on the planned date, no harm limit reached (against the original limit), and the verifier's line-by-line comparison of the original and final forms shows no difference. The owner decides.
 
 **Accepted** when the decision can be reproduced and the leftover doubt travels with it. **Stops** on harm, a breach of the cap or a stale plan. **Needs a person:** the owner approves each live bet. **Next:** R5, or back to R2.
 

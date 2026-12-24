@@ -12,7 +12,7 @@ To make the decision to continue, change, hold or stop explicit at each gate and
 |---|---|---|---|---|
 | [gate] | [person] | [evidence rows] | [CX, GTM, support, others] | [condition] |
 
-Frozen at admission: revision [id], the required rows [list], the named decider [person]. A row removed, an exemption for an older revision or without a reason, an extra unknown row or another decider means hold.
+Frozen at admission: revision [id], the required rows [list], the named decider [person]. A row removed, an exemption for an older revision or without a reason, an extra unknown row, another decider, or a blank (empty, spaces or invisible characters) decider, revision or row name means hold.
 
 | Evidence row (from the frozen list) | State: met, missing, not applicable with reason | Revision seen | Reason, if not applicable |
 |---|---|---|---|

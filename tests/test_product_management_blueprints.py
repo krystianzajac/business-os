@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_executive_management_blueprints as ex  # noqa: E402
+import test_department_shared_rules as sh  # noqa: E402
 from test_customer_experience_blueprints import part, table  # noqa: E402
 
 ROOT, FOLDER = ex.ROOT, ex.folder_of("product-management", "PRODUCT_FOLDER")
@@ -26,7 +27,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Practitioner": "product-practitioner", "Reviewer": "product-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "defa316cbdca3d1da380a1365d459e52155f7b045c28a9fc638c919506b63327", "product-practitioner.blueprint.json": "8db28fbead44b028d5deb5b9c43371906d6067ed036aa9ee0dcb0e14e673dad7", "product-reviewer.blueprint.json": "2c45cb1cb1cdb60db31aa0317b773a824b042191648d5ad04d5149388e534301"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "e031d97eda8f86a58d1dcd6df7cd92769838fae18e45ef3ac3f75f4f0f62a002", "product-practitioner.blueprint.json": "9aa60ba2c3e3d040194adf46f0110c33c8f090006ff886050a5880a047fc4499", "product-reviewer.blueprint.json": "5d48fa5d7d6c3ed7ad9105f7ec469181e057d7fcb47679fcb77dd769fc2ed7ed"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -120,6 +121,12 @@ GATES = [
     ("sheet", "A report of harm or a disclosure that stops a test goes to the Quality, security and Legal owners together, as the playbook's CORE_RULES say, and a case that meets several lines goes to each of them.", "together", "one after another"),
     ("sheet", "The playbook names no recipient for a verifier that is pressed to pass or cannot reach a source, so, as a rule of ours, such a warning goes by the devil's advocate's rule for a serious concern: to the owner, then the deputy, then the independent person, and never through the practitioner.", "never through the practitioner", "through the practitioner"),
     ("sheet", "A person added to a list of askers, invitees or notice recipients, or changed, after the approvers approved it makes that approval void even where the text is unchanged: the list is approved again before anything is sent.", "makes that approval void", "leaves that approval standing"),
+    ("worker", "Name the revision of the frozen plan in the draft of a live bet, so that the approval records it.", "Name the revision", "Leave out the revision"),
+    ("reviewer", "A live bet whose draft does not name the revision of the frozen plan is a FAIL.", "is a FAIL", "is a PASS"),
+    ("sheet", "A live bet whose approval names no plan revision, or whose plan was replaced under the same approval text, stops at step 8: the plan is read again at the act and compared with the revision the approval recorded.", "stops at step 8", "goes ahead"),
+    ("sheet", "Where a line has several usual recipients and one of them is the person concerned, or may be, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered;", "the others still get the warning", "the others are dropped"),
+    ("sheet", "A product fault goes to Customer experience or the incident route the same hour, as CORE_RULES rule 12 says: its line names both, the Product owner is its first fallback, and the carrier passes a fault warning on with the other warnings, before any review.", "the same hour", "the next week"),
+    ("sheet", "A stop date on a Saturday or a Sunday is reported the same day", "reported the same day", "reported on the Monday"),
     ("sheet", "This is a candidate. No real business has run this team, and a live exercise is outstanding.", "No real business has run this team", "Real businesses have run this team"),
 ]
 
@@ -322,6 +329,141 @@ class WhoDecides(unittest.TestCase):
             self.assertIn(must, t["reviewer"])
         for text in (t["worker"], t["reviewer"]):
             self.assertNotRegex(text, r"(?i)\byou (may|can) (mark|decide|approve|price|promise)")
+
+
+# --- The five gaps of the review: each read from the files and the sheet, each shown to fail when what it guards is removed ---
+PAIR = "product-management"
+FAULT, HARM = "A fault in what customers already use", "A report of harm or a disclosure that stops a test"
+STEP2 = r"For a warning about (danger to a person[^.]*?), the carrier also holds"
+STEP5 = r"shows (danger to a person[^.]*?), the carrier also holds the affected item and every other draft"
+WORKER_HOLD = r"For (danger to a person[^.]*?), save the warning and also hold the affected item"
+REVIEWER_HOLD = r"shows (danger to a person[^.]*?), also say in the review that the affected item is held"
+
+
+def hold_lists(t: dict) -> dict:
+    """The reasons each place gives for holding an item, read from its own sentence."""
+    out = {}
+    for place, text, pattern in (("worker", t["worker"], WORKER_HOLD), ("reviewer", t["reviewer"], REVIEWER_HOLD), ("step 2", t["sheet"], STEP2), ("step 5", t["sheet"], STEP5)):
+        m = re.search(pattern, text)
+        out[place] = m.group(1) if m else ""
+    return out
+
+
+def privacy_holds(t: dict, sheet: str, drafts: dict[str, str]) -> bool:
+    """A privacy report on D1 (an idea page about research data): it holds D1 and its related drafts, in both agents' texts and both carrier steps, and not the unrelated one."""
+    if not all("a privacy report" in v for v in hold_lists(t).values()):
+        return False
+    held = sh.held_on_the_case(sheet, "worker", drafts, "line-a", PAIR) | sh.held_on_the_case(sheet, "reviewer", drafts, "line-a", PAIR)
+    return held == {"D1", "D2"}
+
+
+def line_index(sheet: str, kind: str) -> int:
+    return next(i for i, r in enumerate(sh.routes_sheet(sheet)) if r[1] == kind)
+
+
+def fault_goes_to(t: dict, sheet: str, concerned: set) -> list:
+    """Where a broken feature with no other urgent condition ends up: the worker must call a fault urgent, and the table must send it to a person, from the playbook's own rule."""
+    urgent = re.search(r"Urgent means (.*?)\. (?=[A-Z])", t["worker"])
+    if not urgent or "a fault" not in urgent.group(1) or "leave it off the idea list and save a warning" not in t["worker"]:
+        return []
+    try:
+        rows = sh.routes_sheet(sheet)
+        row = rows[line_index(sheet, FAULT)]
+    except StopIteration:
+        return []
+    if "A fault goes to CX or the incident route the same hour" not in row[0]:
+        return []
+    return sh.routes_eligible(row, concerned)
+
+
+def fires_on(cron: str, weekday: int) -> bool:
+    """Whether a five-field cron fires on a weekday (0 Sunday to 6 Saturday), any day of the month and any month."""
+    minute, hour, dom, month, dow = cron.split()
+    if dom != "*" or month != "*":
+        return False
+    days = set()
+    for part_ in dow.split(","):
+        if part_ == "*":
+            days |= set(range(7))
+        elif "-" in part_:
+            a, b = part_.split("-")
+            days |= set(range(int(a), int(b) + 1))
+        else:
+            days.add(int(part_) % 7)
+    return weekday in days
+
+
+class Findings(unittest.TestCase):
+    def texts(self):
+        return ex.texts(specs(), SHEET, "Practitioner")
+
+    def test_a_privacy_report_holds_the_affected_work_and_not_the_unrelated_draft(self):
+        t = self.texts()
+        drafts = {"D1": "line-a", "D2": "line-a", "D3": "line-b"}
+        self.assertTrue(privacy_holds(t, SHEET, drafts))
+        for place in ("worker", "reviewer", "sheet"):
+            changed = dict(t)
+            changed[place] = t[place].replace("a privacy report, ", "", 1) if place != "sheet" else t[place].replace("a product safety hold, a privacy report, ", "a product safety hold, ", 2)
+            self.assertNotEqual(changed[place], t[place], place)
+            self.assertFalse(privacy_holds(changed, changed["sheet"], drafts), place)
+        step5_only = dict(t, sheet=t["sheet"].replace("shows danger to a person, a harm report from a test or from use, a product safety hold, a privacy report,", "shows danger to a person, a harm report from a test or from use, a product safety hold,", 1))
+        self.assertFalse(privacy_holds(step5_only, step5_only["sheet"], drafts))
+        self.assertEqual(sh.held_on_the_case(SHEET, "worker", drafts, "line-a", PAIR) & {"D3"}, set())
+
+    def test_a_product_fault_reaches_customer_experience_or_the_incident_route(self):
+        t = self.texts()
+        self.assertEqual(fault_goes_to(t, SHEET, set()), ["cx-owner", "incident-owner"])
+        self.assertEqual(fault_goes_to(t, SHEET, {"cx-owner"}), ["incident-owner"])
+        self.assertEqual(fault_goes_to(t, SHEET, {"cx-owner", "incident-owner"}), ["product-owner"])
+        self.assertEqual(fault_goes_to(t, SHEET, {"cx-owner", "incident-owner", "product-owner"}), ["business-owner"])
+        self.assertTrue((PLAYBOOK / "CORE_RULES.md").read_text(encoding="utf-8").count("A fault goes to CX or the incident route the same hour"))
+        gone = "\n".join(l for l in SHEET.split("\n") if f"| {FAULT} |" not in l)
+        for what, tt, sheet in (("line removed", t, gone), ("not urgent", dict(t, worker=t["worker"].replace("a fault in what customers already use, ", "", 1)), SHEET),
+                                ("no warning", dict(t, worker=t["worker"].replace("leave it off the idea list and save a warning", "leave it off the idea list", 1)), SHEET),
+                                ("no recipient", t, SHEET.replace("| `cx-owner`, `incident-owner` |", "|  |", 1)), ("quote changed", t, SHEET.replace("the same hour, never to the idea list.", "the same week.", 1))):
+            self.assertTrue(tt != t or sheet != SHEET, what)
+            self.assertNotEqual(fault_goes_to(tt, sheet, set()), ["cx-owner", "incident-owner"], what)
+
+    def test_a_live_bet_needs_the_plan_revision_in_the_approval_and_a_replaced_plan_stops(self):
+        route = lambda sheet, bad=frozenset(), unbaselined=frozenset(): sh.route_case(sheet, PAIR, "R4", "act", set(bad), set(unbaselined))  # noqa: E731
+        self.assertEqual(route(SHEET), "go")
+        self.assertEqual(route(SHEET, unbaselined={"plan"}), "stop")   # a readable plan, no recorded revision
+        self.assertEqual(route(SHEET, bad={"plan"}), "stop")           # the plan was replaced under the same approval text
+        self.assertEqual(sh.route_case(SHEET, PAIR, "R4", "draft", {"plan"}), "stop")
+        for what, changed in (("plan left out of the draft's sources", SHEET.replace("| R4 | `sources`, `plan`, `permission`, `hold`, `reservation` |", "| R4 | `sources`, `permission`, `hold`, `reservation` |", 1)),
+                              ("step 7 gone", SHEET.replace("the plan is read again at the act and compared with the revision the approval recorded.", "", 1))):
+            self.assertNotEqual(changed, SHEET, what)
+            self.assertTrue(route(changed, unbaselined={"plan"}) == "go" or "compared with the revision the approval recorded" not in changed, what)
+        t = self.texts()
+        self.assertIn("Name the revision of the frozen plan in the draft of a live bet, so that the approval records it.", t["worker"])
+        self.assertIn("A live bet whose draft does not name the revision of the frozen plan is a FAIL.", t["reviewer"])
+
+    def test_every_required_recipient_stays_covered_when_one_or_two_are_ineligible(self):
+        i = line_index(SHEET, HARM)
+        usual = ["quality-owner", "security-owner", "legal-owner"]
+        for out in (["quality-owner"], ["security-owner"], ["legal-owner"], ["quality-owner", "security-owner"], ["quality-owner", "legal-owner"], ["security-owner", "legal-owner"]):
+            got = sh.routes_case(PAIR, SHEET, (i,), set(out))
+            self.assertEqual(sorted(got), sorted([u for u in usual if u not in out] + ["business-owner"]), out)
+            self.assertFalse(set(out) & set(got), out)
+        got = sh.routes_case(PAIR, SHEET, (i,), {"security-owner", "business-owner"})
+        self.assertEqual(sorted(got), sorted(["quality-owner", "legal-owner", "business-deputy"]))  # the fallback is itself eligible
+        self.assertEqual(sh.routes_case(PAIR, SHEET, (i,), set(usual)), ["business-owner"])
+        marked = SHEET.replace("`external-adviser` (also added when any usual recipient is concerned) |", "`external-adviser` |", 1)
+        self.assertNotEqual(marked, SHEET)
+        for out in (["quality-owner"], ["security-owner"], ["legal-owner"], ["quality-owner", "security-owner"]):
+            self.assertNotIn("business-owner", sh.routes_case(PAIR, marked, (i,), set(out)), out)
+
+    def test_a_stop_date_on_a_weekend_is_reported_the_same_day_by_the_daily_check_alone(self):
+        duty = next(o for o in specs()["Practitioner"]["obligations"] if o["id"] == "daily-stop-date-check")
+        for day in range(7):
+            self.assertTrue(fires_on(duty["cron"], day), day)  # Saturday (6) and Sunday (0) as well
+        self.assertFalse(fires_on("45 8 * * 1-5", 6))
+        self.assertFalse(fires_on("45 8 * * 1-5", 0))
+        others = [o for s in specs().values() for o in s["obligations"] if o["id"] != "daily-stop-date-check"]
+        self.assertFalse([o["id"] for o in others if fires_on(o["cron"], 6)])  # no other task wakes the agent on a Saturday
+        self.assertIn("weekends included", duty["description"])
+        self.assertIn("`45 8 * * *`", SHEET)
+        self.assertIn("A stop date on a Saturday or a Sunday is reported the same day", SHEET)
 
 
 class Honesty(unittest.TestCase):

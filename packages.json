@@ -855,7 +855,7 @@
       "path": "candidates/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "b612d743201c433a07df8a01d5eb3bcfce3e6fe6d22cae27e280498b38e44ff2",
+      "manifest_sha256": "bc14502a2adc1de81b68081def05453ee008d9624ac070a84c5b2970aa08258b",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -869,7 +869,8 @@
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
         "register-recurring-responsibility",
-        "versioning"
+        "versioning",
+        "weekly-retro"
       ]
     }
   ],

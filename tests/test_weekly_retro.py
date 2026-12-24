@@ -123,16 +123,17 @@ class Recipe(unittest.TestCase):
 
 class Playbooks(unittest.TestCase):
     WITH = ("coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
-            "operations", "people-culture", "project-management", "quality-management")
+            "operations", "people-culture", "project-management", "quality-management", "product-management")
 
     def test_each_playbook_points_to_the_recipe_and_to_no_core_rule(self):
         import json
         registered = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text())["packages"]}
         for pid in self.WITH:
             with self.subTest(playbook=pid):
-                base = ROOT / "playbooks" / pid
+                base = ROOT / ("candidates" if pid == "product-management" else "playbooks") / pid
                 self.assertIn("weekly-retro", registered[pid]["recipes"])
-                self.assertIn("recipes/weekly-retro/RECIPE.md", (base / "START_HERE.md").read_text())
+                if pid != "product-management":  # its first page has no recipe table; the cookbook says which route uses which
+                    self.assertIn("recipes/weekly-retro/RECIPE.md", (base / "START_HERE.md").read_text())
                 self.assertIn("recipes/weekly-retro/RECIPE.md", (base / "COOKBOOK.md").read_text())
                 text = "\n".join(f.read_text() for f in sorted(base.rglob("*.md")) if f.name != "CHANGELOG.md")
                 self.assertIn("Hold one every week with the recipe", text)

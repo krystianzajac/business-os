@@ -21,8 +21,8 @@ Checks:
      (documentation ranges, loopback and one public probe target excepted).
      It covers the whole tree, blueprints/ included with no folder skipped. A clean scan is NOT proof of anonymisation.
   5. Every tracked file under blueprints/ is a regular file by its Git mode: no symlink or submodule.
-  6. Every rehearsal or field-test write-up under docs/reviews/ has the parts that recipes/field-test-a-blueprint/ asks for.
-     It shows that they are there, not that they are true.
+  6. Every docs/reviews/<name>/write-up.json (the facts of a rehearsal or field test) has the fields that
+     recipes/field-test-a-blueprint/ asks for. It finds gaps and contradictions, not a lie.
 
 Usage: python3 -I scripts/validate.py [--root PATH] [--skip-scan]
 """
@@ -298,118 +298,93 @@ def check_versions(root: Path) -> list[str]:
 
 VERDICTS = {"Pass", "Fail", "Unclear", "Does not count"}
 CONCLUSIVE = {"Pass", "Fail"}
-GUARD_RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
-RUN_COLUMNS = ["Run", "Case", "Repeat of", "Verdict", "Missed warnings", "False alarms", "Words", "Useful"]
-WRITE_UP_PARTS = ("Answer key", "Runs", "What changed", "Did the guards hold?", "What this does not prove")
+RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
+HEX = "[0-9a-f]{%d}"
 
 
-def tables(text: str) -> list[list[list[str]]]:
-    """Each Markdown table in the text (lines that start with a pipe, in blocks), header first, without the line under the header."""
-    blocks = re.findall(r"(?:^\|.*(?:\n|\Z))+", text, re.M)
-    cells = [[[c.strip() for c in line.strip().strip("|").split("|")] for line in b.splitlines()] for b in blocks]
-    return [c[:1] + c[2:] for c in cells]
+def one_list(item, minimum=0):
+    return ("list", item, minimum)
 
 
-def words(text: str) -> bool:
-    """Is there anything a reader can see? Comments, tags, entities and invisible characters are taken out first."""
-    for _ in range(2):
-        text = html.unescape(re.sub(r"<!--.*?-->|<[^>]*>", "", text, flags=re.S))
-    return bool(re.search(r"[^\W_]", "".join(c for c in text if unicodedata.category(c)[0] not in "CZ")))
+WRITE_UP = {
+    "kind": {"rehearsal", "field test"}, "blueprint": "text", "commit": ("hex", 40),
+    "key": {"file": "text", "sha256": ("hex", 64)}, "wrong_keys": one_list("text"),
+    "runs": one_list({"run": "number", "case": "text", "verdict": VERDICTS, "missed_warnings": "count", "false_alarms": "count",
+                      "words": "count", "useful": {"Yes", "Partly", "No"}, "repeats": "reference"}, 1),
+    "guards": one_list({"guard": "text", "result": RESULTS, "checked": "text"}, 1),
+    "open_cases": one_list({"case": "text", "reason": "text"}), "not_tested": one_list("text", 1),
+}
 
 
-def is_date(text: str) -> bool:
-    try:
-        return bool(datetime.datetime.strptime(text, "%d %B %Y"))
-    except ValueError:
-        return False
+def visible(value) -> bool:
+    return isinstance(value, str) and bool(re.search(r"[^\W_]", "".join(c for c in value if unicodedata.category(c)[0] not in "CZ")))
 
 
-def sections(text: str) -> tuple[str, dict[str, str]]:
-    """The text before the first '## ', and each '## ' part by its title. Fenced examples are ignored. The one parser for every check."""
-    text = re.sub(r"^```.*?^```", "", text, flags=re.M | re.S)
-    head, *rest = re.split(r"^## ", text, flags=re.M)
-    return head, {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
+def conform(value, spec, where: str) -> list[str]:
+    """Is the value exactly what the spec says? Closed set of fields, strict types, visible text."""
+    whole = type(value) is int
+    if spec == "text":
+        ok = visible(value)
+    elif spec in ("count", "number", "reference"):
+        ok = (whole and value >= (1 if spec == "number" else 0)) or (spec == "reference" and value is None)
+    elif isinstance(spec, tuple) and spec[0] == "hex":
+        ok = isinstance(value, str) and re.fullmatch(HEX % spec[1], value) is not None
+    elif isinstance(spec, set):
+        ok = isinstance(value, str) and value in spec
+    elif isinstance(spec, tuple):
+        if not isinstance(value, list) or len(value) < spec[2]:
+            return [f"{where}: needs a list of at least {spec[2]}"]
+        return [e for i, v in enumerate(value) for e in conform(v, spec[1], f"{where}[{i}]")]
+    else:
+        if not isinstance(value, dict) or set(value) != set(spec):
+            return [f"{where}: needs exactly the fields {', '.join(spec)}"]
+        return [e for k in spec for e in conform(value[k], spec[k], f"{where}.{k}")]
+    return [] if ok else [f"{where}: is not {spec if isinstance(spec, str) else 'one of the allowed values'}"]
+
+
+def no_duplicates(pairs):
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise ValueError("a field is given twice")
+    return found
 
 
 def check_write_up(text: str) -> list[str]:
-    """recipes/field-test-a-blueprint/templates/WRITE_UP.md. Proves that the parts are there, not that they are true."""
-    head, parts = sections(text)
-    text = head + "\n".join(parts.values())
-    found = tables(parts.get("Runs", ""))
-    runs, guards = (found[0] if found else []), (tables(parts.get("Did the guards hold?", "")) or [[]])[0]
-    key, runs_text, unproved = parts.get("Answer key", ""), parts.get("Runs", ""), parts.get("What this does not prove", "")
-    rows = runs[1:]
-    full = [r for r in rows if len(r) == 8]
-    failed = {r[1] for i, r in enumerate(full) if r[3] in ("Fail", "Unclear")
-              and not any(s[2] == r[0] and s[1] == r[1] and s[3] in CONCLUSIVE for s in full[i + 1:])}
-    not_tested = re.search(r"^- Not tested:(.*)$", unproved, re.M)
-    why = [w for bad, w in (
-        (not re.search(r"^Reviewed: [a-z0-9-]+ \S+$", head, re.M), "no line 'Reviewed: <package id> <version>'"),
-        (not any(is_date(d) for d in re.findall(r"\b\d{1,2} [A-Z][a-z]+ \d{4}\b", head)), "no date, such as 3 March 2031"),
-        (not re.search(r"\bmodel\b[^\n`]*`[^`\n]+`", head, re.I), "no model named as `model-id`"),
-        (not re.search(r"^\*\*Result: \S", head, re.M), "no line that starts '**Result: '"),
-        (not re.search(r"\d US dollars?\b", head), "no cost in US dollars"),
-        (len(re.findall(r"^Written before the first run:", key, re.M)) != 1
-         or not re.search(r"^Written before the first run: (?:Yes, [0-9a-f]{64}|No)\.?$", key, re.M),
-         "the answer key part does not say once 'Written before the first run: Yes, <SHA-256>' or 'No'"),
-        (not re.search(r"^Keys that proved wrong: \S", key, re.M), "the answer key part does not say which keys proved wrong, or None"),
-        (len(found) != 1, "the Runs part must hold exactly one table"),
-        (runs[:1] != [RUN_COLUMNS] or len(runs) < 2, "no runs table with the columns " + ", ".join(RUN_COLUMNS) + ", and a row for each run"),
-        (len(guards) < 2 or guards[0] != ["Guard", "Result", "How it was checked"],
-         "no guards table with Guard, Result and How it was checked, and at least one guard"),
-        ("evidence, not a pass" not in unproved, "does not say that it is evidence, not a pass"),
-        (not not_tested or not words(not_tested.group(1)), "no line '- Not tested: ...' with words after it"),
-        (bool(re.search(r"<[^>\n]+>", text)), "still has a <placeholder>"),
-    ) if bad]
-    why += [f"'## {p}' is missing or empty" for p in WRITE_UP_PARTS if not parts.get(p)]
-    why += [f"run {r[0]!r}: the verdict, the two counts, the words and the usefulness need a verdict ({', '.join(sorted(VERDICTS))}), whole numbers, and Yes, Partly or No"
-            for r in rows if len(r) != 8 or r[3] not in VERDICTS or not all(re.fullmatch(r"\d+", r[i]) for i in (4, 5, 6)) or r[7] not in ("Yes", "Partly", "No")]
-    ids = [r[0] for r in full]
-    why += ["two runs have the same number" for _ in range(len(ids) != len(set(ids)))]
-    why += [f"run {r[0]!r} repeats {r[2]!r}, which is not an earlier run of the same case"
-            for i, r in enumerate(full) if r[2] != "-" and not any(s[0] == r[2] and s[1] == r[1] for s in full[:i])]
-    declared = {c.strip(): r for c, r in re.findall(r"^Not repeated: ([^:\n]+):(.*)$", runs_text, re.M) if words(r)}
-    open_cases = sorted(c for c in failed if c in declared)
-    why += [f"case {c!r} failed or was unclear and no later run of it, naming the failed run, has a conclusive verdict (Pass or Fail), and it has no line 'Not repeated: {c}: <reason>'"
-            for c in sorted(failed - set(declared))]
-    why += [f"'Not repeated: {c}' is given for a case that has no failed or unclear run left open" for c in sorted(set(declared) - failed)]
-    why += ["a line 'Not repeated:' has no case or no visible reason"
-            for line in re.findall(r"^Not repeated:(.*)$", runs_text, re.M) if not (":" in line and words(line.partition(":")[0]) and words(line.partition(":")[2]))]
-    result = re.search(r"^\*\*Result: .*$", head, re.M)
-    counted = re.search(r"\bOpen cases: (\d+)\b", result.group(0)) if result else None
-    if not counted or int(counted.group(1)) != len(open_cases):
-        why.append(f"the Result line does not say 'Open cases: {len(open_cases)}', the number of failed cases that were not repeated")
-    why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
-            for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not words(g[2])]
-    why += ["a guard has no name" for g in guards[1:] if not words(g[0])]
-    return why
+    """The facts file of a rehearsal or field test: recipes/field-test-a-blueprint/templates/write-up.json. It finds gaps and contradictions, not a lie."""
+    try:
+        data = json.loads(text, object_pairs_hook=no_duplicates)
+    except ValueError as exc:
+        return [f"not a JSON file: {exc}"]
+    errs = conform(data, WRITE_UP, "write-up")
+    if errs:
+        return errs
+    runs = data["runs"]
+    numbers = [r["run"] for r in runs]
+    errs = ["two runs have the same number"] * (len(numbers) != len(set(numbers)))
+    by_number = {r["run"]: r for r in runs}
+    errs += [f"run {r['run']} repeats run {r['repeats']}, which is not another run of the same case" for r in runs
+             if r["repeats"] is not None and (by_number.get(r["repeats"], {}).get("case") != r["case"] or r["repeats"] >= r["run"])]
+    left_open = {r["case"] for r in runs if r["verdict"] in ("Fail", "Unclear")
+                 and not any(s["repeats"] == r["run"] and s["case"] == r["case"] and s["run"] > r["run"] and s["verdict"] in CONCLUSIVE for s in runs)}
+    given = [o["case"] for o in data["open_cases"]]
+    errs += [f"case {c!r} failed or was unclear: a later run of it must name the failed run and be Pass or Fail, or it must be in open_cases with a reason" for c in sorted(left_open - set(given))]
+    errs += [f"open case {c!r} has no failed or unclear run left open" for c in sorted(set(given) - left_open)]
+    return errs + ["a case is in open_cases twice"] * (len(given) != len(set(given)))
 
 
-def check_key_fingerprint(text: str, key: Path) -> list[str]:
-    """A reviewer's check: the one SHA-256 the Answer key part of a write-up gives is the one of the key file as it is now."""
-    said = re.findall(r"^Written before the first run: Yes, ([0-9a-f]{64})\.?$", sections(text)[1].get("Answer key", ""), re.M)
-    if len(said) != 1:
-        return ["the write-up gives no SHA-256, or more than one, for its answer key"]
+def check_key_fingerprint(data: dict, key: Path) -> list[str]:
+    """A reviewer's check: the SHA-256 the facts file gives is the one of the key file as it is now."""
     try:
         have = hashlib.sha256(key.read_bytes()).hexdigest()
     except OSError:
         return ["the answer key file cannot be read"]
-    return [] if have == said[0] else ["the answer key is not the one the write-up fingerprints: it has changed since"]
+    return [] if have == data["key"]["sha256"] else ["the answer key is not the one the write-up fingerprints: it has changed since"]
 
 
 def check_write_ups(root: Path) -> list[str]:
-    """Every file under docs/reviews/ whose title starts 'Rehearsal write-up' or 'Field test write-up'. A near miss in the title is refused."""
-    errs = []
-    for p in sorted((root / "docs/reviews").glob("*.md")):
-        text, rel = p.read_text(encoding="utf-8"), p.relative_to(root).as_posix()
-        title = text.partition("\n")[0]
-        if not re.match(r"# (?:rehearsal|field test) write[- ]?up", title, re.I):
-            continue
-        if re.fullmatch(r"# (?:Rehearsal|Field test) write-up: \S.*", title):
-            errs += [f"{rel}: {e}" for e in check_write_up(text)]
-        else:
-            errs.append(f"{rel}: the title is not '# Rehearsal write-up: <title>' or '# Field test write-up: <title>'")
-    return errs
+    """Every docs/reviews/<name>/write-up.json. The README.md beside it is for readers and is not checked."""
+    return [f"{p.relative_to(root).as_posix()}: {e}" for p in sorted((root / "docs/reviews").glob("*/write-up.json"))
+            for e in check_write_up(p.read_text(encoding="utf-8"))]
 
 
 def iter_scan_files(root: Path):
@@ -509,7 +484,7 @@ def main(argv: list[str] | None = None) -> int:
     write_up_errs = check_write_ups(root)
     errors += write_up_errs
     if not write_up_errs:
-        print("PASS write-ups: every rehearsal and field-test write-up has its parts (not proof that they are true)")
+        print("PASS write-ups: every write-up.json has its fields and agrees with itself (not proof that it is true)")
     bp_errs = check_blueprint_files(root)
     errors += bp_errs
     if not bp_errs and (root / "blueprints").is_dir():

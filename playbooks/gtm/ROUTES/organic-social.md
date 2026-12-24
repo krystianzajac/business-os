@@ -15,7 +15,7 @@ Say no to every extra the publish screen offers, such as emailing subscribers or
 
 Before this route acts, run the preflight check `public_action` and `comments` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 
-**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [public-review-monitoring-and-reply](../../../recipes/public-review-monitoring-and-reply/RECIPE.md) for public reviews and mentions of the business; [ask-for-public-reviews](../../../recipes/ask-for-public-reviews/RECIPE.md) to ask for them, every customer alike. Drafts only: prepare and show, and stop before any effect.
+**Recipes that help here** (in the ZIP, in `RECIPES/` beside START_HERE.md): [public-review-monitoring-and-reply](../../../recipes/public-review-monitoring-and-reply/RECIPE.md) for public reviews and mentions of the business; [ask-for-public-reviews](../../../recipes/ask-for-public-reviews/RECIPE.md) to ask for them, every customer alike. Drafts only: prepare and show, and stop before any effect.
 
 ## Acceptance criteria
 Verified live post or draft status, link, response owner, tracked outcome; no accidental personal profile action.

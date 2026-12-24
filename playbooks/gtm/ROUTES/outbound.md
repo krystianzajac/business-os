@@ -15,7 +15,7 @@ Before this route acts, run the preflight checks `outbound_send`, `prospects` an
 
 **Buying signals.** A weekly log of businesses showing a trigger from the ideal customer profile is in [SALES_METHODS.md](../OPERATIONS/SALES_METHODS.md), "Buying-signal log". It is input to this route, never a list to send to.
 
-**Recipes that help here** (in the ZIP, in `recipes/` beside START_HERE.md): [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone is new or was contacted; [cold-email-send-watch-and-resume](../../../recipes/cold-email-send-watch-and-resume/RECIPE.md) for cold business email. Its numbers are examples; the approved limits apply. Drafts only: prepare and show, and stop before any effect.
+**Recipes that help here** (in the ZIP, in `RECIPES/` beside START_HERE.md): [verify-contact-and-pipeline-history](../../../recipes/verify-contact-and-pipeline-history/RECIPE.md) before you say that someone is new or was contacted; [cold-email-send-watch-and-resume](../../../recipes/cold-email-send-watch-and-resume/RECIPE.md) for cold business email. Its numbers are examples; the approved limits apply. Drafts only: prepare and show, and stop before any effect.
 
 ## Acceptance criteria
 Verified send counts, CRM outcomes, suppression and handovers; campaign monitored through response window.

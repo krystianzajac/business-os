@@ -55,19 +55,19 @@ Each route has two entries. **The draft relies on** the sources that its review 
 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
-| R01 | `capacity-baseline` | `stop`, `revocations`, `policy-epoch`, `capacity-baseline` |
+| R01 | `capacity-baseline` | `stop`, `revocations`, `policy-epoch`, `capacity-baseline`, `decision-record` |
 | R02 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `jurisdiction`, `contact-owner`, `finance-exposure` |
-| R03 | `pack`, `policy`, `plan`, `revocations` | `pack`, `policy`, `plan`, `revocations`, `stop`, `policy-epoch`, `leases` |
-| R04 | `pack`, `policy`, `revocations` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `leases`, `access-readback`, `payroll-cutoff`, `contact-owner`, `jurisdiction` |
+| R03 | `pack`, `policy`, `plan`, `revocations` | `pack`, `policy`, `plan`, `revocations`, `stop`, `policy-epoch`, `leases`, `decision-record` |
+| R04 | `pack`, `policy`, `revocations`, `role-record` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `leases`, `access-readback`, `payroll-cutoff`, `contact-owner`, `jurisdiction`, `role-record` |
 | R05 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `reservation`, `contact-owner` |
 | R06 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `contact-owner`, `jurisdiction` |
-| R07 | its own evidence only | `stop`, `revocations`, `policy-epoch` |
+| R07 | `request-receipt` | `stop`, `revocations`, `policy-epoch`, `request-receipt` |
 | R08 | `pack`, `policy` | `pack`, `policy`, `stop`, `revocations`, `policy-epoch`, `decision-record`, `reservation`, `payroll-cutoff`, `jurisdiction` |
-| R09 | `policy` | `stop`, `revocations`, `policy-epoch`, `policy`, `contact-owner` |
+| R09 | `policy` | `stop`, `revocations`, `policy-epoch`, `policy`, `contact-owner`, `adviser-review` |
 | R10 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `decision-record` |
 | R11 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `reservation`, `consent`, `contact-owner` |
 
-The sources: `stop` is the stop; `revocations` is the revocations and their state; `policy-epoch` is the policy epoch; `capacity-baseline` is the last approved capacity baseline, by its revision; `jurisdiction` is the jurisdiction and the adviser route for the people concerned; `contact-owner` is the one owner of communications to the people concerned; `finance-exposure` is Finance's exposure check; `pack` is the evidence pack; `policy` is the policy that the draft describes or replaces, by its revision, or none where the draft is the policy text itself; `plan` is the frozen evaluation plan and its version hash; `leases` is the agent's leases and its in-flight actions; `access-readback` is IT's read-back of the access state; `payroll-cutoff` is the payroll cut-off and the input Finance has received; `reservation` is Finance's reservation of the budget and what is left of it; `decision-record` is the recorded human decision and its effective date; `consent` is the recorded opt-in or written consent.
+The sources: `stop` is the stop; `revocations` is the revocations and their state; `policy-epoch` is the policy epoch; `capacity-baseline` is the last approved capacity baseline, by its revision; `jurisdiction` is the jurisdiction and the adviser route for the people concerned; `contact-owner` is the one owner of communications to the people concerned; `finance-exposure` is Finance's exposure check; `pack` is the evidence pack; `policy` is the policy that the draft describes or replaces, by its revision, or none where the draft is the policy text itself; `plan` is the frozen evaluation plan and its version hash; `leases` is the agent's leases and its in-flight actions; `access-readback` is IT's read-back of the access state; `payroll-cutoff` is the payroll cut-off and the input Finance has received; `reservation` is Finance's reservation of the budget and what is left of it; `decision-record` is the recorded human decision and its effective date; `consent` is the recorded opt-in or written consent; `role-record` is the approved role register entry that the onboarding or offboarding is for, by its revision; `request-receipt` is the receipt of a personal data request: its request ID and arrival date, and nothing about the case; `adviser-review` is the adviser's review of the legal content of the exact text.
 
 ## People and routes
 

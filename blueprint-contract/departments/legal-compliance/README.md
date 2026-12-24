@@ -57,14 +57,14 @@ The playbook names no record for the authority of an authorised negotiator who s
 | L04 | `approved-version`, `signatory-authority` | `approved-version`, `signatory-authority`, `stop-and-revocation`, `terms-check` |
 | L05 | `approved-version`, `signatory-authority` | `approved-version`, `signatory-authority`, `stop-and-revocation`, `publication-gate` |
 | L06 | `confirmed-date`, `approved-version`, `signatory-authority` | `confirmed-date`, `approved-version`, `signatory-authority`, `stop-and-revocation` |
-| L07 | its own evidence only | `stop-and-revocation` |
+| L07 | its own evidence only | `stop-and-revocation`, `confirmed-date` |
 | L08 | `confirmed-date`, `approved-version` | `confirmed-date`, `approved-version`, `stop-and-revocation`, `hold-status` |
-| L09 | `confirmed-date`, `approved-version` | `confirmed-date`, `approved-version`, `stop-and-revocation` |
+| L09 | `confirmed-date`, `approved-version` | `confirmed-date`, `approved-version`, `stop-and-revocation`, `reporting-decision` |
 | L10 | `confirmed-date`, `approved-version`, `signatory-authority` | `confirmed-date`, `approved-version`, `signatory-authority`, `stop-and-revocation`, `hold-status`, `conflicts-check` |
 | L11 | its own evidence only | no act |
 | L12 | `approved-version`, `signatory-authority` | `approved-version`, `signatory-authority`, `stop-and-revocation`, `access-grant` |
 
-The sources: `approved-version` is the approved version and its hash; `stop-and-revocation` is the stop, the policy epoch and any revocation, all held outside the agent; `confirmed-date` is the date the qualified owner confirmed; `signatory-authority` is the signatory's authority; `finance-reservation` is Finance's reservation of the exposure, where the act commits spend; `terms-check` is the recorded check of the current terms against the intended use, by whom and when; `publication-gate` is the ownership review, the licence decision, the notices, the secrets and personal data check and the maintainer's approval; `hold-status` is the current legal hold scope and status, with each system owner's confirmation; `conflicts-check` is the recorded conflicts check for the counsel or reviewer; `access-grant` is the named, scoped and expiring data room access that Finance and IT set.
+The sources: `approved-version` is the approved version and its hash; `stop-and-revocation` is the stop, the policy epoch and any revocation, all held outside the agent; `confirmed-date` is the date the qualified owner confirmed; `signatory-authority` is the signatory's authority; `finance-reservation` is Finance's reservation of the exposure, where the act commits spend; `terms-check` is the recorded check of the current terms against the intended use, by whom and when; `publication-gate` is the ownership review, the licence decision, the notices, the secrets and personal data check and the maintainer's approval; `hold-status` is the current legal hold scope and status, with each system owner's confirmation; `conflicts-check` is the recorded conflicts check for the counsel or reviewer; `access-grant` is the named, scoped and expiring data room access that Finance and IT set; `reporting-decision` is the decision of Legal and the security owner on reporting and disclosure, and Legal's on essential-notice eligibility.
 
 ## What each agent is told at the start
 

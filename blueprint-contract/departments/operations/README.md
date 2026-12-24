@@ -45,7 +45,7 @@ The coordinator prepares every route. Every route starts in shadow mode and stay
 | O06 | Available-to-promise check, count plan and transfer record | The custodian counts; the owner approves corrections and Finance is told of material ones | Held, reserved, unknown and inbound stock left out; no adjustment to fit a promise | stock, quality-status |
 | O07 | Dispatch pack and delivery exceptions | The custodian picks, packs and hands over; a person books the carrier; a competent owner clears customs | Hold read at the last reversible step; a booking not shown as pickup | shipments, stock, quality-status |
 | O08 | Readiness checks, survey and proof pack; visit request | A qualified crew works and signs; the customer acknowledges; an authorised person makes the site safe | Every readiness row has evidence; nothing closed from a booking, attendance or photo | capacity, equipment, documents, quality-status |
-| O09 | Return record and replacement reservation request | Quality grades the return; Finance and CX decide credit or refund | One replacement and one refund at most; no sale before grading | shipments, stock, quality-status |
+| O09 | Return record and replacement reservation request | Quality grades the return; Finance and CX decide credit or refund; CX checks the case entitlement, which no reader here holds, before any replacement is promised | One replacement and one refund at most; no sale before grading | shipments, stock, quality-status |
 | O10 | Affected and unknown units, containment steps and continuity actions | Quality decides scope and release; an authorised person contains; the owner approves notices | Every unit accounted for, unknown shown as unknown; no hold lifted or reinterpreted | stock, shipments, purchasing, quality-status, lessons |
 | O11 | Cost-to-serve, supplier and continuity review with a bounded proposal | The owner decides changes, write-offs and renewals | Figures recalculated with their denominators; nothing renewed or disposed of by default | purchasing, shipments, stock, exposure, lessons |
 | O12 | Safety file, due list and incident record from what the competent person has signed | The competent person assesses and signs; a person makes an incident safe first; a person decides what is reportable | Nothing overdue shown as in date; no risk rated by an agent | documents, equipment |
@@ -59,21 +59,21 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
 | O01 | `reservation`, `authority` | `reservation`, `authority` |
-| O02 | `authority` | `authority` |
-| O03 | `reservation`, `authority` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations` |
-| O04 | `hold`, `authority` | `hold`, `authority`, `reservation` |
-| O05 | `hold` | `hold` |
+| O02 | `authority`, `vendor-record` | `authority`, `vendor-record` |
+| O03 | `reservation`, `authority`, `vendor-record` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record` |
+| O04 | `hold`, `authority`, `spec-revision` | `hold`, `authority`, `reservation`, `spec-revision` |
+| O05 | `hold`, `po-revision` | `hold`, `po-revision` |
 | O06 | `hold`, `authority`, `reservation` | `hold`, `authority`, `reservation`, `custody` |
 | O07 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody`, `limits`, `policy-epoch`, `customs-clearance`, `stop`, `revocations` |
 | O08 | `hold`, `authority` | `hold`, `authority`, `site-conditions` |
 | O09 | `hold`, `reservation` | `hold`, `reservation`, `authority` |
-| O10 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
-| O11 | `reservation`, `authority` | `reservation`, `authority` |
-| O12 | `hold`, `authority` | `hold`, `authority` |
-| O13 | `hold` | `hold` |
-| O14 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
+| O10 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody` |
+| O11 | `reservation`, `authority` | `reservation`, `authority`, `custody` |
+| O12 | `hold`, `authority` | `hold`, `authority`, `site-conditions` |
+| O13 | `hold` | `hold`, `equipment-checks` |
+| O14 | `hold`, `reservation`, `authority`, `spec-revision` | `hold`, `reservation`, `authority`, `spec-revision` |
 
-The sources: `reservation` is the reservation; `authority` is the authority record; `limits` is the limits; `policy-epoch` is the policy epoch; `stop` is the stop; `revocations` is the revocations; `hold` is the hold; `custody` is the custody state of the stock; `customs-clearance` is the competent owner's clearance of the customs data, for an international shipment; `site-conditions` is the site access, permits, signed risk assessment and any stop-work for the visit.
+The sources: `reservation` is the reservation; `authority` is the authority record; `limits` is the limits; `policy-epoch` is the policy epoch; `stop` is the stop; `revocations` is the revocations; `hold` is the hold; `custody` is the custody state of the stock; `customs-clearance` is the competent owner's clearance of the customs data, for an international shipment; `site-conditions` is the site access, permits, signed risk assessment and any stop-work for the visit; `vendor-record` is the vendor master entry, with its revision, scope, evidence and expiry; `spec-revision` is the approved bill of materials, specification and revision that the work follows; `po-revision` is the purchase order line and its current revision; `equipment-checks` is the equipment's required safety and calibration checks, with their dates.
 
 A source that only the act relies on is not in the draft's baseline, and no review or approval records it. It needs the fresh read at step 8.
 

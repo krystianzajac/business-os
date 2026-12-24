@@ -60,12 +60,12 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | PM04 | its own evidence only | `revocations`, `stop` |
 | PM05 | `baseline`, `reservations` | `baseline`, `reservations`, `revocations`, `stop` |
 | PM06 | `hold`, `sources` | `hold`, `sources`, `revocations`, `stop` |
-| PM07 | `hold`, `sources`, `recipients` | `hold`, `sources`, `recipients`, `revocations`, `stop` |
+| PM07 | `hold`, `sources`, `recipients`, `contract-clauses` | `hold`, `sources`, `recipients`, `revocations`, `stop`, `contract-clauses`, `site-readiness` |
 | PM08 | `baseline`, `reservations` | `baseline`, `reservations`, `revocations`, `stop` |
-| PM09 | `reservations`, `sources` | `reservations`, `sources`, `revocations`, `stop` |
+| PM09 | `reservations`, `sources` | `reservations`, `sources`, `revocations`, `stop`, `hold` |
 | PM10 | `hold`, `reservations` | `hold`, `reservations`, `revocations`, `stop` |
 
-The sources: `sources` is the sources the draft cites, each with its as-of date; `baseline` is the approved baseline revision; `hold` is the hold record and its revision; `reservations` is the capacity reservations with their expiry; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds; `recipients` is the exact recipient list of a customer report, or its revision, which the relationship owner approves with the report.
+The sources: `sources` is the sources the draft cites, each with its as-of date; `baseline` is the approved baseline revision; `hold` is the hold record and its revision; `reservations` is the capacity reservations with their expiry; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds; `recipients` is the exact recipient list of a customer report, or its revision, which the relationship owner approves with the report; `contract-clauses` is Legal's confirmation of the contract clauses that the report states; `site-readiness` is the survey, permit, site-ready and proof records that the gate relies on.
 
 A reader added to a customer report's recipient list, or changed, after the relationship owner approved it makes that approval void even where the report text is unchanged: the list is approved again before anything is sent.
 

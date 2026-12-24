@@ -71,7 +71,7 @@ def recipients_decision(pair: str, route: str):
 
 # (a) E05: a booking reads the calendar and the attendee list again at the booking step; the draft finishes without either.
 BOOKING = "A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking."
-CALENDAR_DEF = "`calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees."
+CALENDAR_DEF = "`calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees"
 
 
 MATCH = "The proposed attendees must match the owner's recorded agreement: an added or missing attendee, or no recorded agreement, stops the booking, and the agenda draft goes on."
@@ -235,10 +235,10 @@ def sheet_points_once(sheet: str) -> bool:
 class Recipients(unittest.TestCase):
     def test_the_exact_recipient_list_is_approved_with_the_text_and_read_again_at_the_send(self):
         for pair, route, row, draft, own, act in (
-                (EX, "E07", "| E07 | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients` |",
-                 ("`sources`, `recipients` | `baseline`", "`sources` | `baseline`"), ("| E07 | `baseline`, `authority`, `sources`, `recipients` | ", "| E07 | its own evidence only | "), ("`stop`, `recipients` |", "`stop` |")),
-                (PM, "PM07", "| PM07 | `hold`, `sources`, `recipients` | `hold`, `sources`, `recipients`, `revocations`, `stop` |",
-                 ("| PM07 | `hold`, `sources`, `recipients` | ", "| PM07 | `hold`, `sources` | "), ("| PM07 | `hold`, `sources`, `recipients` | ", "| PM07 | its own evidence only | "), ("`sources`, `recipients`, `revocations`, `stop` |", "`sources`, `revocations`, `stop` |"))):
+                (EX, "E07", "| E07 | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances` |",
+                 ("`sources`, `recipients` | `baseline`", "`sources` | `baseline`"), ("| E07 | `baseline`, `authority`, `sources`, `recipients` | ", "| E07 | its own evidence only | "), ("`stop`, `recipients`, `clearances` |", "`stop`, `clearances` |")),
+                (PM, "PM07", "| PM07 | `hold`, `sources`, `recipients`, `contract-clauses` | `hold`, `sources`, `recipients`, `revocations`, `stop`, `contract-clauses`, `site-readiness` |",
+                 ("| PM07 | `hold`, `sources`, `recipients`, `contract-clauses` | ", "| PM07 | `hold`, `sources`, `contract-clauses` | "), ("| PM07 | `hold`, `sources`, `recipients`, `contract-clauses` | ", "| PM07 | its own evidence only | "), ("`sources`, `recipients`, `revocations`, `stop`, `contract-clauses`, `site-readiness` |", "`sources`, `revocations`, `stop`, `contract-clauses`, `site-readiness` |"))):
             sheet = sh.raw_sheet(pair)
             self.assertIn(row, sheet)
             caught(f"{route} recipient list", recipients_decision(pair, route), sheet, [

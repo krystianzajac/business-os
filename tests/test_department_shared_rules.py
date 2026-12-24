@@ -1501,44 +1501,44 @@ SRC_SENTENCES = {
 OWN, NOACT = "its own evidence only", "no act"
 # What each sheet's table must say, as reviewed. A route is (draft sources or None for its own evidence, act sources or None for no act).
 SOURCES = {
-    "operations": {"vocab": ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations', 'hold', 'custody', 'customs-clearance', 'site-conditions'], "routes": {
+    "operations": {"vocab": ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations', 'hold', 'custody', 'customs-clearance', 'site-conditions', 'vendor-record', 'spec-revision', 'po-revision', 'equipment-checks'], "routes": {
         "O01": (['reservation', 'authority'], ['reservation', 'authority']),
-        "O02": (['authority'], ['authority']),
-        "O03": (['reservation', 'authority'], ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations']),
-        "O04": (['hold', 'authority'], ['hold', 'authority', 'reservation']),
-        "O05": (['hold'], ['hold']),
+        "O02": (['authority', 'vendor-record'], ['authority', 'vendor-record']),
+        "O03": (['reservation', 'authority', 'vendor-record'], ['reservation', 'authority', 'limits', 'policy-epoch', 'stop', 'revocations', 'vendor-record']),
+        "O04": (['hold', 'authority', 'spec-revision'], ['hold', 'authority', 'reservation', 'spec-revision']),
+        "O05": (['hold', 'po-revision'], ['hold', 'po-revision']),
         "O06": (['hold', 'authority', 'reservation'], ['hold', 'authority', 'reservation', 'custody']),
         "O07": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority', 'custody', 'limits', 'policy-epoch', 'customs-clearance', 'stop', 'revocations']),
         "O08": (['hold', 'authority'], ['hold', 'authority', 'site-conditions']),
         "O09": (['hold', 'reservation'], ['hold', 'reservation', 'authority']),
-        "O10": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority']),
-        "O11": (['reservation', 'authority'], ['reservation', 'authority']),
-        "O12": (['hold', 'authority'], ['hold', 'authority']),
-        "O13": (['hold'], ['hold']),
-        "O14": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority']),
+        "O10": (['hold', 'reservation', 'authority'], ['hold', 'reservation', 'authority', 'custody']),
+        "O11": (['reservation', 'authority'], ['reservation', 'authority', 'custody']),
+        "O12": (['hold', 'authority'], ['hold', 'authority', 'site-conditions']),
+        "O13": (['hold'], ['hold', 'equipment-checks']),
+        "O14": (['hold', 'reservation', 'authority', 'spec-revision'], ['hold', 'reservation', 'authority', 'spec-revision']),
     }},
-    "customer-experience": {"vocab": ['revocations', 'stop', 'limits', 'lease', 'device-state', 'quality-hold', 'essential-notice-authority', 'contact-holds', 'reservation', 'case-state', 'terms-register'], "routes": {
-        "R1": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
-        "R2": (['revocations', 'stop', 'limits'], ['revocations', 'stop', 'limits']),
+    "customer-experience": {"vocab": ['revocations', 'stop', 'limits', 'lease', 'device-state', 'quality-hold', 'essential-notice-authority', 'contact-holds', 'reservation', 'case-state', 'terms-register', 'article-basis', 'entitlement'], "routes": {
+        "R1": (['revocations', 'stop', 'article-basis', 'entitlement'], ['revocations', 'stop', 'limits', 'article-basis', 'entitlement', 'contact-holds']),
+        "R2": (['revocations', 'stop', 'limits', 'device-state'], ['revocations', 'stop', 'limits', 'device-state']),
         "R3": (['revocations', 'stop', 'limits', 'device-state'], ['revocations', 'stop', 'limits', 'lease', 'device-state']),
         "R4": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'quality-hold', 'essential-notice-authority', 'contact-holds']),
-        "R5": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'contact-holds']),
-        "R6": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
-        "R7": (['revocations', 'limits'], ['revocations', 'stop', 'limits', 'reservation', 'quality-hold']),
-        "R8": (None, ['revocations', 'stop', 'limits']),
+        "R5": (['revocations', 'stop', 'entitlement'], ['revocations', 'stop', 'limits', 'contact-holds', 'entitlement']),
+        "R6": (['revocations', 'stop'], ['revocations', 'stop', 'limits', 'contact-holds']),
+        "R7": (['revocations', 'limits', 'terms-register', 'entitlement'], ['revocations', 'stop', 'limits', 'reservation', 'quality-hold', 'terms-register', 'entitlement', 'case-state']),
+        "R8": (['article-basis'], ['revocations', 'stop', 'limits', 'article-basis']),
         "R9": (None, ['revocations', 'stop', 'limits', 'case-state', 'contact-holds']),
         "R10": (None, None),
         "R11": (['revocations', 'stop', 'terms-register'], ['revocations', 'stop', 'limits', 'terms-register']),
     }},
-    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register'], "routes": {
+    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register', 'payroll-input', 'budget-baseline'], "routes": {
         "R01": (['ledger-period', 'mandate'], ['ledger-period', 'mandate', 'approval-record', 'action-state']),
         "R02": (['mandate', 'billing-event'], ['mandate', 'billing-event', 'contact-policy']),
         "R03": (['mandate'], ['mandate', 'reservation']),
         "R04": (['payee-details', 'balance', 'mandate'], ['payee-details', 'balance', 'mandate', 'reservation', 'hold', 'approval-record', 'action-state', 'one-signer-decision']),
         "R05": (['balance'], ['balance', 'mandate']),
-        "R06": (['balance', 'mandate', 'filing-calendar'], ['balance', 'mandate', 'payee-details', 'filing-calendar', 'hold', 'approval-record', 'action-state']),
+        "R06": (['balance', 'mandate', 'filing-calendar', 'payroll-input'], ['balance', 'mandate', 'payee-details', 'filing-calendar', 'hold', 'approval-record', 'action-state', 'payroll-input']),
         "R07": (['ledger-period', 'balance', 'recipient-list'], ['ledger-period', 'balance', 'mandate', 'recipient-list']),
-        "R08": (None, ['mandate', 'reservation']),
+        "R08": (['budget-baseline'], ['mandate', 'reservation', 'budget-baseline']),
         "R09": (None, ['mandate']),
         "R10": (['mandate', 'recipient-list'], ['mandate', 'contact-policy', 'recipient-list', 'send-queue', 'hold', 'approval-record', 'action-state']),
         "R11": (['balance', 'mandate', 'facility-terms'], ['balance', 'mandate', 'facility-terms', 'claim-record', 'hold']),
@@ -1546,87 +1546,87 @@ SOURCES = {
         "R13": (None, ['mandate']),
         "R14": (['mandate', 'share-register'], ['mandate', 'share-register', 'approval-record']),
     }},
-    "it-cybersecurity": {"vocab": ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state', 'issuance-policy', 'isolation-tests', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state', 'break-glass-state', 'reporting-decision', 'lease-state'], "routes": {
+    "it-cybersecurity": {"vocab": ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state', 'issuance-policy', 'isolation-tests', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state', 'break-glass-state', 'reporting-decision', 'lease-state', 'provider-list', 'legal-hold', 'consent'], "routes": {
         "IT01": (None, ['identity-state', 'policy-epoch', 'revocations']),
         "IT02": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state']),
         "IT03": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'approval-state', 'issuance-policy', 'isolation-tests']),
         "IT04": (['identity-state', 'revocations'], ['identity-state', 'revocations', 'policy-epoch']),
         "IT05": (['identity-state', 'policy-epoch'], ['identity-state', 'policy-epoch', 'revocations', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state']),
-        "IT06": (['policy-epoch', 'revocations'], ['policy-epoch', 'revocations', 'identity-state']),
+        "IT06": (['policy-epoch', 'revocations'], ['policy-epoch', 'revocations', 'identity-state', 'provider-list']),
         "IT07": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'break-glass-state', 'approval-state', 'reporting-decision']),
         "IT08": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'lease-state', 'approval-state']),
-        "IT09": (['policy-epoch'], ['policy-epoch', 'identity-state', 'revocations', 'spend-reservation', 'legal-review']),
-        "IT10": (None, ['identity-state', 'policy-epoch', 'revocations']),
-        "IT11": (['identity-state', 'revocations'], ['identity-state', 'revocations', 'policy-epoch', 'legal-review']),
+        "IT09": (['policy-epoch'], ['policy-epoch', 'identity-state', 'revocations', 'spend-reservation', 'legal-review', 'approval-state']),
+        "IT10": (None, ['identity-state', 'policy-epoch', 'revocations', 'legal-hold']),
+        "IT11": (['identity-state', 'revocations'], ['identity-state', 'revocations', 'policy-epoch', 'legal-review', 'consent']),
         "IT12": (None, ['identity-state', 'policy-epoch', 'revocations', 'spend-reservation']),
     }},
-    "legal-compliance": {"vocab": ['approved-version', 'stop-and-revocation', 'confirmed-date', 'signatory-authority', 'finance-reservation', 'terms-check', 'publication-gate', 'hold-status', 'conflicts-check', 'access-grant'], "routes": {
+    "legal-compliance": {"vocab": ['approved-version', 'stop-and-revocation', 'confirmed-date', 'signatory-authority', 'finance-reservation', 'terms-check', 'publication-gate', 'hold-status', 'conflicts-check', 'access-grant', 'reporting-decision'], "routes": {
         "L01": (['approved-version'], ['approved-version', 'stop-and-revocation']),
         "L02": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation', 'finance-reservation']),
         "L03": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation']),
         "L04": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'terms-check']),
         "L05": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'publication-gate']),
         "L06": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation']),
-        "L07": (None, ['stop-and-revocation']),
+        "L07": (None, ['stop-and-revocation', 'confirmed-date']),
         "L08": (['confirmed-date', 'approved-version'], ['confirmed-date', 'approved-version', 'stop-and-revocation', 'hold-status']),
-        "L09": (['confirmed-date', 'approved-version'], ['confirmed-date', 'approved-version', 'stop-and-revocation']),
+        "L09": (['confirmed-date', 'approved-version'], ['confirmed-date', 'approved-version', 'stop-and-revocation', 'reporting-decision']),
         "L10": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation', 'hold-status', 'conflicts-check']),
         "L11": (None, None),
         "L12": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'access-grant']),
     }},
-    "quality-management": {"vocab": ['revocations', 'stop', 'revision', 'hold', 'limits', 'containment', 'competence', 'calibration', 'reservation', 'action-acceptance', 'recurrence', 'legal-determination', 'notice-authority', 'auditor-independence', 'compliance-confirmation'], "routes": {
-        "R01": (['revision'], ['revocations', 'stop', 'revision']),
+    "quality-management": {"vocab": ['revocations', 'stop', 'revision', 'hold', 'limits', 'containment', 'competence', 'calibration', 'reservation', 'action-acceptance', 'recurrence', 'legal-determination', 'notice-authority', 'auditor-independence', 'compliance-confirmation', 'supplier-approval', 'disposition-record'], "routes": {
+        "R01": (['revision'], ['revocations', 'stop', 'revision', 'competence']),
         "R02": (['revision'], ['revocations', 'stop', 'revision']),
-        "R03": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop']),
+        "R03": (['hold', 'revocations', 'limits', 'supplier-approval'], ['hold', 'revocations', 'limits', 'stop', 'supplier-approval']),
         "R04": (['hold', 'revision', 'revocations', 'limits'], ['hold', 'revision', 'revocations', 'limits', 'stop', 'containment', 'competence', 'calibration']),
-        "R05": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation']),
+        "R05": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation', 'disposition-record']),
         "R06": (['hold'], ['hold', 'revocations', 'stop', 'action-acceptance', 'recurrence']),
         "R07": (['hold', 'revocations', 'limits', 'revision'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'reservation', 'legal-determination', 'notice-authority']),
-        "R08": (['hold', 'limits'], ['hold', 'limits', 'revocations', 'stop', 'calibration']),
+        "R08": (['hold', 'limits'], ['hold', 'limits', 'revocations', 'stop', 'calibration', 'containment']),
         "R09": (None, ['revocations', 'stop', 'auditor-independence', 'action-acceptance']),
         "R10": (['revocations', 'limits', 'revision'], ['revocations', 'limits', 'stop', 'revision', 'compliance-confirmation']),
     }},
-    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients', 'calendar', 'attendees'], "routes": {
+    "executive-management": {"vocab": ['authority', 'stop', 'baseline', 'capacity', 'sources', 'reservation', 'capability', 'recipients', 'calendar', 'attendees', 'criteria', 'clearances'], "routes": {
         "E01": (['authority'], ['authority', 'stop']),
         "E02": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
         "E03": (['baseline', 'authority'], ['baseline', 'authority', 'stop', 'capacity']),
         "E04": (['authority', 'sources'], ['authority', 'sources', 'stop', 'capacity', 'reservation']),
         "E05": (None, ['authority', 'stop', 'calendar', 'attendees']),
-        "E06": (['authority'], ['authority', 'stop', 'capability']),
-        "E07": (['baseline', 'authority', 'sources', 'recipients'], ['baseline', 'authority', 'sources', 'stop', 'recipients']),
+        "E06": (['authority', 'criteria'], ['authority', 'stop', 'capability', 'criteria']),
+        "E07": (['baseline', 'authority', 'sources', 'recipients'], ['baseline', 'authority', 'sources', 'stop', 'recipients', 'clearances']),
         "E08": (['baseline', 'authority'], ['baseline', 'authority', 'stop']),
         "E09": (['authority'], ['authority', 'stop']),
         "E10": (None, ['authority', 'stop']),
-        "E11": (['authority', 'sources'], ['authority', 'sources', 'stop']),
+        "E11": (['authority', 'sources'], ['authority', 'sources', 'stop', 'clearances']),
     }},
-    "project-management": {"vocab": ['sources', 'revocations', 'stop', 'baseline', 'hold', 'reservations', 'recipients'], "routes": {
+    "project-management": {"vocab": ['sources', 'revocations', 'stop', 'baseline', 'hold', 'reservations', 'recipients', 'contract-clauses', 'site-readiness'], "routes": {
         "PM01": (['sources'], ['sources', 'revocations', 'stop']),
         "PM02": (None, ['revocations', 'stop']),
         "PM03": (['baseline', 'hold', 'reservations'], ['baseline', 'hold', 'reservations', 'revocations', 'stop']),
         "PM04": (None, ['revocations', 'stop']),
         "PM05": (['baseline', 'reservations'], ['baseline', 'reservations', 'revocations', 'stop']),
         "PM06": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
-        "PM07": (['hold', 'sources', 'recipients'], ['hold', 'sources', 'recipients', 'revocations', 'stop']),
+        "PM07": (['hold', 'sources', 'recipients', 'contract-clauses'], ['hold', 'sources', 'recipients', 'revocations', 'stop', 'contract-clauses', 'site-readiness']),
         "PM08": (['baseline', 'reservations'], ['baseline', 'reservations', 'revocations', 'stop']),
-        "PM09": (['reservations', 'sources'], ['reservations', 'sources', 'revocations', 'stop']),
+        "PM09": (['reservations', 'sources'], ['reservations', 'sources', 'revocations', 'stop', 'hold']),
         "PM10": (['hold', 'reservations'], ['hold', 'reservations', 'revocations', 'stop']),
     }},
-    "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent'], "routes": {
-        "R01": (['capacity-baseline'], ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
+    "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent', 'role-record', 'request-receipt', 'adviser-review'], "routes": {
+        "R01": (['capacity-baseline'], ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'decision-record']),
         "R02": (None, ['stop', 'revocations', 'policy-epoch', 'jurisdiction', 'contact-owner', 'finance-exposure']),
-        "R03": (['pack', 'policy', 'plan', 'revocations'], ['pack', 'policy', 'plan', 'revocations', 'stop', 'policy-epoch', 'leases']),
-        "R04": (['pack', 'policy', 'revocations'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'leases', 'access-readback', 'payroll-cutoff', 'contact-owner', 'jurisdiction']),
+        "R03": (['pack', 'policy', 'plan', 'revocations'], ['pack', 'policy', 'plan', 'revocations', 'stop', 'policy-epoch', 'leases', 'decision-record']),
+        "R04": (['pack', 'policy', 'revocations', 'role-record'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'leases', 'access-readback', 'payroll-cutoff', 'contact-owner', 'jurisdiction', 'role-record']),
         "R05": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'contact-owner']),
         "R06": (None, ['stop', 'revocations', 'policy-epoch', 'contact-owner', 'jurisdiction']),
-        "R07": (None, ['stop', 'revocations', 'policy-epoch']),
+        "R07": (['request-receipt'], ['stop', 'revocations', 'policy-epoch', 'request-receipt']),
         "R08": (['pack', 'policy'], ['pack', 'policy', 'stop', 'revocations', 'policy-epoch', 'decision-record', 'reservation', 'payroll-cutoff', 'jurisdiction']),
-        "R09": (['policy'], ['stop', 'revocations', 'policy-epoch', 'policy', 'contact-owner']),
+        "R09": (['policy'], ['stop', 'revocations', 'policy-epoch', 'policy', 'contact-owner', 'adviser-review']),
         "R10": (None, ['stop', 'revocations', 'policy-epoch', 'decision-record']),
         "R11": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'consent', 'contact-owner']),
     }},
     "product-management": {"vocab": ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop'], "routes": {
         "R1": (['sources'], None),
-        "R2": (None, ['permission', 'recipients', 'revocations', 'stop']),
+        "R2": (['recipients'], ['permission', 'recipients', 'revocations', 'stop']),
         "R3": (['sources', 'permission', 'recipients'], ['sources', 'permission', 'recipients', 'hold', 'revocations', 'stop']),
         "R4": (['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients'], ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop']),
         "R5": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
@@ -1864,12 +1864,12 @@ class NamedFindings(unittest.TestCase):
             sheet = raw_sheet(pair)
             self.assertEqual(route_case(sheet, pair, route, "draft", {source}), "go", (pair, route))   # the draft finished on its own evidence
             self.assertEqual(route_case(sheet, pair, route, "act", {source}), "stop", (pair, route))   # publishing or closing it is an act
-            self.assertEqual(sources_table(sheet)[route][0], ['policy'] if (pair, route) == ("people-culture", "R09") else None, (pair, route))  # R09 records the policy it describes or replaces
+            self.assertEqual(sources_table(sheet)[route][0], {("people-culture", "R09"): ['policy'], ("customer-experience", "R8"): ['article-basis']}.get((pair, route)), (pair, route))  # these two record the policy or the article basis
 
     def test_a_remedy_checks_the_stop_at_dispatch_and_a_stock_promise_checks_the_reservation(self):
         cx, ops = raw_sheet("customer-experience"), raw_sheet("operations")
         self.assertEqual(route_case(cx, "customer-experience", "R7", "act", {"stop"}), "stop")
-        self.assertEqual(route_case(cx.replace("| R7 | `revocations`, `limits` | `revocations`, `stop`,", "| R7 | `revocations`, `limits` | `revocations`,"), "customer-experience", "R7", "act", {"stop"}), "go")
+        self.assertEqual(route_case(cx.replace("| `revocations`, `limits`, `terms-register`, `entitlement` | `revocations`, `stop`,", "| `revocations`, `limits`, `terms-register`, `entitlement` | `revocations`,"), "customer-experience", "R7", "act", {"stop"}), "go")
         self.assertEqual(route_case(ops, "operations", "O06", "act", {"reservation"}), "stop")
         self.assertIn("a current reservation ID", " ".join(ops.split()))
         self.assertIn("an explicit finding that none is available", " ".join(ops.split()))

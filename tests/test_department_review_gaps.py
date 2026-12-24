@@ -302,15 +302,13 @@ ACT_ONLY = {  # source: (reason, why a replacement cannot change what was approv
     **{s: PERMISSION for s in ("mandate", "authority", "approval-record", "approval-state", "action-state", "one-signer-decision", "essential-notice-authority",
                                "notice-authority", "test-scope", "issuance-policy", "access-grant", "publication-gate", "terms-check", "conflicts-check", "legal-review",
                                "reporting-decision", "legal-determination", "compliance-confirmation", "action-acceptance", "decision-record", "customs-clearance",
-                               "finance-reservation", "reservation", "spend-reservation", "contact-policy", "contact-owner", "jurisdiction", "capacity", "capability")},
+                               "finance-reservation", "reservation", "spend-reservation", "contact-policy", "contact-owner", "jurisdiction", "capacity", "capability", "clearances", "provider-list", "consent", "adviser-review", "disposition-record", "permission")},
     **{s: STATE for s in ("custody", "site-conditions", "identity-state", "payee-details", "claim-record", "protection-state", "break-glass-state", "isolation-tests",
-                          "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff", "send-queue")},
+                          "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff", "send-queue", "equipment-checks", "case-state", "site-readiness")},
 }
 OWN_TEXT = "the approved text cites the evidence with its as-of date, so it names what it was derived from; a later change is a new draft, and the act reads the sources again"
 OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, route): (reason, why)
-    ("customer-experience", "R8"): ("case themes and a help article: the counts and the version the article covers are in the text", OWN_TEXT),
     ("customer-experience", "R9"): ("a closing check: the outcome it proved is in the text and the case state is read again when it closes", OWN_TEXT),
-    ("finance", "R08"): ("a budget and forecast: the figures and assumptions are in the text", OWN_TEXT),
     ("finance", "R09"): ("a margin and price analysis: the figures and definitions are in the text", OWN_TEXT),
     ("finance", "R13"): ("draft policies with blanks: nothing in them is derived from a record", OWN_TEXT),
     ("it-cybersecurity", "IT01"): ("an asset and tool list: each entry names its source system and date", OWN_TEXT),
@@ -325,10 +323,8 @@ OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, 
     ("people-culture", "R02"): ("a job advert and criteria fixed before applications open: the criteria are the text", OWN_TEXT),
     ("people-culture", "R05"): ("a training plan and due list: each date is shown with its source", OWN_TEXT),
     ("people-culture", "R06"): ("a blank form and checklist: nothing in them is derived from a record", OWN_TEXT),
-    ("people-culture", "R07"): ("policy text and blank forms: nothing in them is derived from a record", OWN_TEXT),
     ("people-culture", "R10"): ("single points by role ID: each is shown with its record and date", OWN_TEXT),
     ("people-culture", "R11"): ("a yearly plan and totals: the totals are in the text", OWN_TEXT),
-    ("product-management", "R2"): ("a page of requests with a drafted reply to every asker: the askers are named in the text by record ID", OWN_TEXT),
 }
 RECORDED = (("people-culture", "R01", "capacity-baseline"), ("people-culture", "R09", "policy"), ("quality-management", "R01", "revision"),
             ("quality-management", "R02", "revision"), ("quality-management", "R04", "revision"), ("quality-management", "R07", "revision"),
@@ -336,7 +332,13 @@ RECORDED = (("people-culture", "R01", "capacity-baseline"), ("people-culture", "
             ("finance", "R06", "filing-calendar"), ("finance", "R11", "facility-terms"), ("finance", "R12", "filing-calendar"), ("finance", "R14", "share-register"),
             ("customer-experience", "R11", "terms-register"), ("customer-experience", "R3", "device-state"), ("people-culture", "R03", "plan"),
             ("product-management", "R3", "recipients"), ("product-management", "R4", "recipients"), ("product-management", "R6", "recipients"),
-            ("product-management", "R7", "recipients"), ("product-management", "R8", "recipients"))
+            ("product-management", "R7", "recipients"), ("product-management", "R8", "recipients"), ("product-management", "R2", "recipients"),
+            ("customer-experience", "R8", "article-basis"), ("customer-experience", "R1", "article-basis"), ("customer-experience", "R1", "entitlement"),
+            ("customer-experience", "R2", "device-state"), ("customer-experience", "R5", "entitlement"), ("customer-experience", "R7", "terms-register"),
+            ("customer-experience", "R7", "entitlement"), ("people-culture", "R07", "request-receipt"), ("people-culture", "R04", "role-record"),
+            ("executive-management", "E06", "criteria"), ("finance", "R06", "payroll-input"), ("finance", "R08", "budget-baseline"),
+            ("operations", "O02", "vendor-record"), ("operations", "O03", "vendor-record"), ("operations", "O04", "spec-revision"), ("operations", "O05", "po-revision"),
+            ("operations", "O14", "spec-revision"), ("project-management", "PM07", "contract-clauses"), ("quality-management", "R03", "supplier-approval"))
 
 
 class EveryRoute(unittest.TestCase):
@@ -378,6 +380,226 @@ class EveryRoute(unittest.TestCase):
             draft, act = sh.sources_table(sh.raw_sheet(pair))[route]
             self.assertTrue(draft is not None and source in draft and source in act, (pair, route, source))
             self.assertNotIn(source, ACT_ONLY if source not in ("recipients",) else (), (pair, route, source))
+
+
+# --- 5. the missing direction: what must be true or current at the moment of the act, from the playbook's own words, route by route ---
+# (pair, route, source, file, the playbook's words). A source stands in the act column of the sheet. A source of None says the route has nothing to require beyond the controls
+# (a stop, a revocation, a limit or an authority), and the words give the reason. Every route of every pair is here at least once.
+P = "playbooks/"
+REQUIRED = [
+    ("product-management", "R1", None, "candidates/product-management/ROUTES.md", "Accepted** when the owner approves the page."),
+    ("product-management", "R2", "recipients", "candidates/product-management/ROUTES.md", "every asker is told the outcome with the reason"),
+    ("product-management", "R3", "permission", "candidates/product-management/ROUTES.md", "The relationship owner confirms permission, data use, retention and withdrawal."),
+    ("product-management", "R3", "recipients", "candidates/product-management/ROUTES.md", "It sets who is asked, who is missing, the window"),
+    ("product-management", "R4", "plan", "candidates/product-management/ROUTES.md", "Freeze the change, the comparison, who is included, the pass rule, the cap on time and money, the stop rule and the date, before anyone is exposed."),
+    ("product-management", "R4", "reservation", "candidates/product-management/ROUTES.md", "the cap on time and money"),
+    ("product-management", "R5", "hold", "candidates/product-management/ROUTES.md", "Quality and Operations name any hold or support limit."),
+    ("product-management", "R6", "recipients", "candidates/product-management/ROUTES.md", "A person tells GTM and CX the same day a date slips"),
+    ("product-management", "R6", "sources", "candidates/product-management/ROUTES.md", "the function supplying the people confirms capacity"),
+    ("product-management", "R7", "plan", "candidates/product-management/ROUTES.md", "the one frozen at admission, with the frozen list of required rows"),
+    ("product-management", "R7", "hold", "candidates/product-management/ROUTES.md", "Missing evidence is a hold, not a pass with a note."),
+    ("product-management", "R8", "hold", "candidates/product-management/ROUTES.md", "Retirement closes only after verified withdrawal"),
+    ("product-management", "R8", "recipients", "candidates/product-management/ROUTES.md", "CX and GTM the notice to users"),
+    ("customer-experience", "R1", "entitlement", P + "customer-experience/ROUTES.md", "Authenticate contact and check relationship/entitlement through trusted source"),
+    ("customer-experience", "R1", "contact-holds", P + "customer-experience/ROUTES.md", "recipient, purpose, content, suppression, accessibility, claim and frequency checks pass"),
+    ("customer-experience", "R1", "article-basis", P + "customer-experience/ROUTES.md", "Use currently approved version-matched KB"),
+    ("customer-experience", "R2", "device-state", P + "customer-experience/ROUTES.md", "Confirm product/version, legal entity, customer/site/device binding from inventory and current identity"),
+    ("customer-experience", "R3", "lease", P + "customer-experience/ROUTES.md", "device-scoped lease and idempotency"),
+    ("customer-experience", "R3", "device-state", P + "customer-experience/ROUTES.md", "Preflight: match current device/customer/tenant and target state"),
+    ("customer-experience", "R4", "quality-hold", P + "customer-experience/ROUTES.md", "block affected replacement/return handoffs while the hold source is stale, conflicting or unavailable"),
+    ("customer-experience", "R5", "entitlement", P + "customer-experience/ROUTES.md", "GTM provides accepted scope, entitlement, promises, relationship owner, contacts/preferences"),
+    ("customer-experience", "R5", "contact-holds", P + "customer-experience/ROUTES.md", "deduplicated with shared contact policy"),
+    ("customer-experience", "R6", "contact-holds", P + "customer-experience/ROUTES.md", "conflicting discretionary chasing and marketing are held under XFI-06 while unresolved"),
+    ("customer-experience", "R6", "limits", P + "customer-experience/ROUTES.md", "check Finance/Ops/Legal and authority"),
+    ("customer-experience", "R7", "reservation", P + "customer-experience/ROUTES.md", "Reserve aggregate worst-case exposure through Finance before binding promise"),
+    ("customer-experience", "R7", "quality-hold", P + "customer-experience/ROUTES.md", "open authorisations and Quality holds"),
+    ("customer-experience", "R7", "terms-register", P + "customer-experience/ROUTES.md", "Validate contract/policy version, transaction"),
+    ("customer-experience", "R7", "entitlement", P + "customer-experience/ROUTES.md", "item/serial, jurisdiction, dates, eligibility, identity and requested remedy"),
+    ("customer-experience", "R7", "case-state", P + "customer-experience/ROUTES.md", "Identify duplicate claims, fraud indicators without accusation, open authorisations"),
+    ("customer-experience", "R8", "article-basis", P + "customer-experience/FORMS/KNOWLEDGE_BASE_ARTICLE.md", "material change to a specification or contract affecting the article, mark it under review and block linked macros until re-tested"),
+    ("customer-experience", "R9", "case-state", P + "customer-experience/ROUTES.md", "Check all obligations, incident restrictions, open action states, accepted dependencies and downstream evidence."),
+    ("customer-experience", "R9", "contact-holds", P + "customer-experience/ROUTES.md", "Audit automatic closure rules and any closure-triggered surveys"),
+    ("customer-experience", "R10", None, P + "customer-experience/ROUTES.md", "The release owner decides; Quality may stop."),
+    ("customer-experience", "R11", "terms-register", P + "customer-experience/ROUTES.md", "Legal keeps the one register of customer terms, with versions and review dates."),
+    ("executive-management", "E01", "authority", P + "executive-management/ROUTES.md", "Acceptance: owner-authenticated charter revision"),
+    ("executive-management", "E02", "baseline", P + "executive-management/ROUTES.md", "Acceptance: authenticated owner decision, new baseline revision"),
+    ("executive-management", "E03", "capacity", P + "executive-management/ROUTES.md", "Read the PM board and resource owners' confirmed capacity."),
+    ("executive-management", "E03", "baseline", P + "executive-management/ROUTES.md", "against the last approved baseline"),
+    ("executive-management", "E04", "reservation", P + "executive-management/ROUTES.md", "Acceptance: Finance reservation IDs and owner confirmations referenced, not copied."),
+    ("executive-management", "E05", "attendees", "recipes/book-a-meeting/RECIPE.md", "They must be exactly the ones the person agreed."),
+    ("executive-management", "E05", "calendar", "recipes/book-a-meeting/RECIPE.md", "Compare the time with the organiser's own calendar."),
+    ("executive-management", "E06", "capability", P + "executive-management/ROUTES.md", "Assign only to a runtime whose verified capability fits."),
+    ("executive-management", "E06", "criteria", P + "executive-management/ROUTES.md", "improvement period with criteria frozen at its start"),
+    ("executive-management", "E07", "recipients", P + "executive-management/ROUTES.md", "Acceptance: verified pack revision and authenticated recipient list."),
+    ("executive-management", "E07", "clearances", P + "executive-management/ROUTES.md", "External distribution needs owner sign-off and Legal where required."),
+    ("executive-management", "E08", "authority", P + "executive-management/ROUTES.md", "The owner may accept business risk within appetite, with scope, expiry and review date."),
+    ("executive-management", "E09", "authority", P + "executive-management/ROUTES.md", "the deputy acts within written scope and expiry"),
+    ("executive-management", "E10", None, P + "executive-management/ROUTES.md", "Propose the smallest fix (RSP)"),
+    ("executive-management", "E11", "clearances", P + "executive-management/ROUTES.md", "No public claim without dated evidence and approval from the evidence owner, GTM and Legal."),
+    ("finance", "R01", "ledger-period", P + "finance/ROUTES.md", "No posting to closed period"),
+    ("finance", "R01", "approval-record", P + "finance/ROUTES.md", "novel/material, related-party and manual journals need exact approval"),
+    ("finance", "R02", "billing-event", P + "finance/ROUTES.md", "Trigger only the verified contract-specific billing event"),
+    ("finance", "R02", "contact-policy", P + "finance/ROUTES.md", "check relationship owner and current CX complaint, lawful purpose/suppression and cadence before any reminder"),
+    ("finance", "R03", "reservation", P + "finance/ROUTES.md", "If no approved reservation, report unrecorded obligation and escalate"),
+    ("finance", "R04", "payee-details", P + "finance/ROUTES.md", "independent verification of beneficiary changes"),
+    ("finance", "R04", "reservation", P + "finance/ROUTES.md", "existing liabilities/reservation, no duplicates, approval, balances and current policy"),
+    ("finance", "R05", "balance", P + "finance/ROUTES.md", "Match cleared bank/provider balances to ledger by account/currency"),
+    ("finance", "R06", "payroll-input", P + "finance/ROUTES.md", "People owns authorised employee changes and payroll inputs"),
+    ("finance", "R06", "filing-calendar", P + "finance/ROUTES.md", "maintain jurisdiction/entity calendar with verified sources, due dates, backups and dependencies"),
+    ("finance", "R06", "payee-details", P + "finance/ROUTES.md", "flag new bank accounts, ghosts and anomalies"),
+    ("finance", "R07", "ledger-period", P + "finance/ROUTES.md", "Freeze cutoff and version"),
+    ("finance", "R07", "recipient-list", P + "finance/ROUTES.md", "Version, restrict and verify audience"),
+    ("finance", "R08", "budget-baseline", P + "finance/ROUTES.md", "Report cumulative planned and actual cost against the last approved budget baseline"),
+    ("finance", "R08", "reservation", P + "finance/ROUTES.md", "Reserve before commitment via shared protocol"),
+    ("finance", "R09", None, P + "finance/ROUTES.md", "no independent price, employment, investment or supplier cancellation decision"),
+    ("finance", "R10", "contact-policy", P + "finance/ROUTES.md", "under lawful contact policy, permission and suppression"),
+    ("finance", "R10", "recipient-list", P + "finance/ROUTES.md", "external send only under eligible verified route/authority"),
+    ("finance", "R10", "send-queue", P + "finance/ROUTES.md", "The authorised queue owner first confirms the hold or cancellation of each queued item"),
+    ("finance", "R11", "facility-terms", P + "finance/ROUTES.md", "Track lender/grant eligibility, covenants, security, conditions precedent"),
+    ("finance", "R11", "claim-record", P + "finance/ROUTES.md", "Grant claims tie to eligible evidence and avoid double funding."),
+    ("finance", "R12", "filing-calendar", P + "finance/ROUTES.md", "a local adviser confirms every duty in writing before it goes on the calendar"),
+    ("finance", "R13", "mandate", P + "finance/ROUTES.md", "The owner decides every limit"),
+    ("finance", "R14", "share-register", P + "finance/ROUTES.md", "Acceptance: register, certificates, filings, option records and cap table agree"),
+    ("it-cybersecurity", "IT01", None, P + "it-cybersecurity/ROUTES.md", "I0 to I1; read scopes only."),
+    ("it-cybersecurity", "IT02", "people-event", P + "it-cybersecurity/ROUTES.md", "Trigger: authenticated People event (joiner, mover, leaver) or access request."),
+    ("it-cybersecurity", "IT02", "approval-state", P + "it-cybersecurity/ROUTES.md", "the requester's manager or record owner approves business need"),
+    ("it-cybersecurity", "IT03", "issuance-policy", P + "it-cybersecurity/ROUTES.md", "the credential owner approves against issuance policy"),
+    ("it-cybersecurity", "IT03", "isolation-tests", P + "it-cybersecurity/ROUTES.md", "Before first use run the ten credential isolation tests, CI-01 to CI-10, in the actual execution context"),
+    ("it-cybersecurity", "IT04", None, P + "it-cybersecurity/ROUTES.md", "Signing and root keys stay with the credential owner or an isolated issuer."),
+    ("it-cybersecurity", "IT05", "test-scope", P + "it-cybersecurity/ROUTES.md", "Authorised testing only, under an exact scope (targets, window, techniques, stop contact, data handling)"),
+    ("it-cybersecurity", "IT05", "protection-state", P + "it-cybersecurity/ROUTES.md", "missing protection blocks any route that cites it as a boundary"),
+    ("it-cybersecurity", "IT06", "provider-list", P + "it-cybersecurity/ROUTES.md", "Provider failover only between approved providers whose terms, data policy and capability were checked"),
+    ("it-cybersecurity", "IT07", "break-glass-state", P + "it-cybersecurity/ROUTES.md", "must not remove the last break-glass path"),
+    ("it-cybersecurity", "IT07", "reporting-decision", P + "it-cybersecurity/ROUTES.md", "Legal decides reporting and d"),
+    ("it-cybersecurity", "IT08", "lease-state", P + "it-cybersecurity/ROUTES.md", "apply current revocations, policy epoch and leases before anything resumes"),
+    ("it-cybersecurity", "IT09", "legal-review", P + "it-cybersecurity/ROUTES.md", "Legal reviews terms; Finance reserves spend; the security owner approves providers for sensitive data."),
+    ("it-cybersecurity", "IT09", "approval-state", P + "it-cybersecurity/ROUTES.md", "the security owner approves providers for sensitive data"),
+    ("it-cybersecurity", "IT10", "identity-state", P + "it-cybersecurity/ROUTES.md", "Knowledge search must enforce the source system's access rights at query time"),
+    ("it-cybersecurity", "IT10", "legal-hold", P + "it-cybersecurity/ROUTES.md", "Retention and deletion follow the schedule, with legal holds from Legal"),
+    ("it-cybersecurity", "IT11", "identity-state", P + "it-cybersecurity/ROUTES.md", "Verify the requester through the identity provider before anything touching access"),
+    ("it-cybersecurity", "IT11", "consent", P + "it-cybersecurity/ROUTES.md", "Remote help needs the user's consent in each session."),
+    ("it-cybersecurity", "IT12", "spend-reservation", P + "it-cybersecurity/ROUTES.md", "become a costed one-year plan for the owner"),
+    ("legal-compliance", "L01", "approved-version", P + "legal-compliance/ROUTES.md", "compare counterparty drafts clause by clause against the approved positions record"),
+    ("legal-compliance", "L02", "finance-reservation", P + "legal-compliance/ROUTES.md", "Check Finance has reserved the exposure where the contract commits spend (XFI-01)"),
+    ("legal-compliance", "L02", "signatory-authority", P + "legal-compliance/ROUTES.md", "the signatory is authorised for the entity, document class and value"),
+    ("legal-compliance", "L03", "confirmed-date", P + "legal-compliance/ROUTES.md", "computed response deadlines are confirmed by the qualified owner"),
+    ("legal-compliance", "L04", "terms-check", P + "legal-compliance/ROUTES.md", "Retrieve current terms, acceptable use and data terms; record version, retrieval date and the intended use."),
+    ("legal-compliance", "L05", "publication-gate", P + "legal-compliance/ROUTES.md", "ownership review complete, licence decision recorded, notices present, secrets and personal data scan clean, maintainer approval"),
+    ("legal-compliance", "L06", "confirmed-date", P + "legal-compliance/ROUTES.md", "Filing calendar per entity and jurisdiction, verified by the qualified owner"),
+    ("legal-compliance", "L07", "confirmed-date", P + "legal-compliance/ROUTES.md", "the qualified owner confirms applicability and effective date"),
+    ("legal-compliance", "L08", "hold-status", P + "legal-compliance/ROUTES.md", "Retention and deletion follow the schedule; legal holds win."),
+    ("legal-compliance", "L09", "reporting-decision", P + "legal-compliance/ROUTES.md", "Legal and the security owner decide reporting and disclosure"),
+    ("legal-compliance", "L09", "confirmed-date", P + "legal-compliance/ROUTES.md", "its deadline from the moment of awareness as the qualified owner determines it"),
+    ("legal-compliance", "L10", "hold-status", P + "legal-compliance/ROUTES.md", "apply a legal hold on request of the qualified owner across affected systems and confirm with owners"),
+    ("legal-compliance", "L10", "conflicts-check", P + "legal-compliance/ROUTES.md", "Run a conflicts check before instructing counsel"),
+    ("legal-compliance", "L11", None, P + "legal-compliance/ROUTES.md", "Legal never decides the employment outcome."),
+    ("legal-compliance", "L12", "access-grant", P + "legal-compliance/ROUTES.md", "Data room access is named, scoped and expiring with Finance and IT"),
+    ("operations", "O01", "authority", P + "operations/ROUTES.md", "Calculate safety stock/reorder by policy, not arbitrary service targets."),
+    ("operations", "O02", "vendor-record", P + "operations/ROUTES.md", "Approved vendor + revision/scope in authoritative vendor master"),
+    ("operations", "O03", "vendor-record", P + "operations/ROUTES.md", "Approved need, vendor/catalogue/terms, quotation"),
+    ("operations", "O03", "reservation", P + "operations/ROUTES.md", "Finance reservation incl. taxes, FX, freight, duties, fees, recurring/minimum order liabilities"),
+    ("operations", "O03", "limits", P + "operations/ROUTES.md", "Missing cap/terms or unknown outcome blocks repeat."),
+    ("operations", "O04", "spec-revision", P + "operations/ROUTES.md", "Approved BOM/spec/revision, routings, available parts, qualified resources"),
+    ("operations", "O04", "hold", P + "operations/ROUTES.md", "no substitute, rework or process change without approved engineering/Quality decision"),
+    ("operations", "O05", "po-revision", P + "operations/ROUTES.md", "Match receipt to PO line/version"),
+    ("operations", "O05", "hold", P + "operations/ROUTES.md", "initial pending/hold if Quality acceptance required, no ATP before eligibility"),
+    ("operations", "O06", "reservation", P + "operations/ROUTES.md", "Current reservation ID or explicit no availability"),
+    ("operations", "O06", "custody", P + "operations/ROUTES.md", "Transfers require destination receipt, unknown custody blocks."),
+    ("operations", "O07", "customs-clearance", P + "operations/ROUTES.md", "Missing customs data blocks international shipment."),
+    ("operations", "O07", "hold", P + "operations/ROUTES.md", "recheck hold at actual dispatch/handoff"),
+    ("operations", "O08", "site-conditions", P + "operations/ROUTES.md", "Preflight before work and changed site conditions."),
+    ("operations", "O09", None, P + "operations/ROUTES.md", "CX case/entitlement and serial/lot, existing replacement/return IDs, custody and condition"),
+    ("operations", "O09", "hold", P + "operations/ROUTES.md", "Returned goods isolated until Quality disposition"),
+    ("operations", "O10", "hold", P + "operations/ROUTES.md", "use Quality's current hold revision/epoch"),
+    ("operations", "O10", "custody", P + "operations/ROUTES.md", "Transferred or unknown-custody units are recorded not confirmed contained"),
+    ("operations", "O11", "custody", P + "operations/ROUTES.md", "custody/disposition evidence required"),
+    ("operations", "O12", "site-conditions", P + "operations/ROUTES.md", "In-date assessment signed by the named competent person, permits confirmed, required training complete before work starts."),
+    ("operations", "O13", "equipment-checks", P + "operations/ROUTES.md", "An item overdue for a required safety or calibration check is out of use and out of the plan"),
+    ("operations", "O14", "spec-revision", P + "operations/ROUTES.md", "Unknown revision, tooling ownership or substances evidence blocks the run."),
+    ("operations", "O14", "hold", P + "operations/ROUTES.md", "Pre-run checks all passed by their owners"),
+    ("people-culture", "R01", "capacity-baseline", P + "people-culture/ROUTES.md", "against the last approved capacity baseline (XFI-04)"),
+    ("people-culture", "R01", "decision-record", P + "people-culture/ROUTES.md", "Executive approves headcount and new accountable roles."),
+    ("people-culture", "R02", "finance-exposure", P + "people-culture/ROUTES.md", "Offers and pay are human decisions with Finance exposure check."),
+    ("people-culture", "R02", "jurisdiction", P + "people-culture/ROUTES.md", "check with adviser for jurisdiction"),
+    ("people-culture", "R03", "plan", P + "people-culture/ROUTES.md", "Before the period starts, freeze an evaluation plan"),
+    ("people-culture", "R03", "decision-record", P + "people-culture/ROUTES.md", "the role owner decides. Never automatic."),
+    ("people-culture", "R03", "leases", P + "people-culture/ROUTES.md", "revoke identities and leases via IT"),
+    ("people-culture", "R04", "access-readback", P + "people-culture/ROUTES.md", "Read back access state from IT; an open grant after the deadline is an incident."),
+    ("people-culture", "R04", "payroll-cutoff", P + "people-culture/ROUTES.md", "final payroll input to Finance"),
+    ("people-culture", "R04", "role-record", P + "people-culture/ROUTES.md", "IT access request for exactly the approved role"),
+    ("people-culture", "R05", "reservation", P + "people-culture/ROUTES.md", "no spend commitment without reservation"),
+    ("people-culture", "R06", None, P + "people-culture/ROUTES.md", "Agents never rate, rank or score a person"),
+    ("people-culture", "R07", "request-receipt", P + "people-culture/ROUTES.md", "Log it the same day, name a human owner, and ask Legal for the deadline and exemptions"),
+    ("people-culture", "R08", "decision-record", P + "people-culture/ROUTES.md", "Any pay, bonus or benefit change needs a recorded human decision within an approved budget."),
+    ("people-culture", "R08", "payroll-cutoff", P + "people-culture/ROUTES.md", "Missed cut-off goes to the urgent path."),
+    ("people-culture", "R09", "policy", P + "people-culture/ROUTES.md", "publish only the approved version with effective date and supersession"),
+    ("people-culture", "R09", "adviser-review", P + "people-culture/ROUTES.md", "adviser reviews legal content"),
+    ("people-culture", "R10", "decision-record", P + "people-culture/ROUTES.md", "Emergency cover is a human decision recorded with expiry."),
+    ("people-culture", "R11", "consent", P + "people-culture/ROUTES.md", "staff stories need written consent"),
+    ("people-culture", "R11", "reservation", P + "people-culture/ROUTES.md", "inside a reserved budget"),
+    ("project-management", "PM01", "sources", P + "project-management/ROUTES.md", "link goal, outcome, business case/options"),
+    ("project-management", "PM02", None, P + "project-management/ROUTES.md", "Owner marks each do, later, merge or drop"),
+    ("project-management", "PM03", "reservations", P + "project-management/ROUTES.md", "Confirm ID/expiry and prerequisites before ready"),
+    ("project-management", "PM04", None, P + "project-management/ROUTES.md", "no unapproved external reminder"),
+    ("project-management", "PM05", "baseline", P + "project-management/ROUTES.md", "invalidate stale approvals, recheck capacity"),
+    ("project-management", "PM06", "hold", P + "project-management/ROUTES.md", "hold blocks acceptance"),
+    ("project-management", "PM06", "sources", P + "project-management/ROUTES.md", "Exact artifact/revision and evidence against original agreed criteria"),
+    ("project-management", "PM07", "recipients", P + "project-management/ROUTES.md", "relationship owner approves report and recipients (XFI-06)"),
+    ("project-management", "PM07", "contract-clauses", P + "project-management/ROUTES.md", "Legal confirms clauses"),
+    ("project-management", "PM07", "site-readiness", P + "project-management/ROUTES.md", "Gates met before people travel"),
+    ("project-management", "PM08", "baseline", P + "project-management/ROUTES.md", "against the last approved baseline (XFI-04)"),
+    ("project-management", "PM09", "hold", P + "project-management/ROUTES.md", "Sponsor accepts closure, cannot waive protected gates"),
+    ("project-management", "PM09", "reservations", P + "project-management/ROUTES.md", "reconciled release of unused capacity"),
+    ("project-management", "PM10", "hold", P + "project-management/ROUTES.md", "stale, conflicting or missing hold source blocks affected nodes"),
+    ("quality-management", "R01", "revision", P + "quality-management/ROUTES.md", "verify revision in use before work"),
+    ("quality-management", "R01", "competence", P + "quality-management/ROUTES.md", "Process owner verifies actual competency"),
+    ("quality-management", "R02", "revision", P + "quality-management/ROUTES.md", "Freeze exact revisions"),
+    ("quality-management", "R03", "supplier-approval", P + "quality-management/ROUTES.md", "Quality defines evidence/acceptance and approved supplier quality scope"),
+    ("quality-management", "R03", "hold", P + "quality-management/ROUTES.md", "hold affected receipt and investigate"),
+    ("quality-management", "R04", "revision", P + "quality-management/ROUTES.md", "Confirm current revision, scope, acceptance plan, identity, valid method, equipment calibration at time of measurement"),
+    ("quality-management", "R04", "competence", P + "quality-management/ROUTES.md", "measurement uncertainty where relevant, competence, environmental conditions"),
+    ("quality-management", "R05", "containment", P + "quality-management/ROUTES.md", "Quality confirms actual digital and physical containment receipts"),
+    ("quality-management", "R05", "hold", P + "quality-management/ROUTES.md", "Gates recheck the current hold at that boundary, not only at preflight"),
+    ("quality-management", "R05", "disposition-record", P + "quality-management/ROUTES.md", "Independent Qualified Quality human decides"),
+    ("quality-management", "R06", "action-acceptance", P + "quality-management/ROUTES.md", "Independent Quality verifies implementation"),
+    ("quality-management", "R06", "recurrence", P + "quality-management/ROUTES.md", "define effectiveness cohort, time window, denominator, leading indicators and recurrence test before closure"),
+    ("quality-management", "R07", "legal-determination", P + "quality-management/ROUTES.md", "qualified Legal/regulatory owner to determine actual jurisdictions, deadlines and reporting/recall obligations"),
+    ("quality-management", "R07", "notice-authority", P + "quality-management/ROUTES.md", "Use approved emergency plan with backups"),
+    ("quality-management", "R08", "calibration", P + "quality-management/ROUTES.md", "check at measurement and release"),
+    ("quality-management", "R08", "containment", P + "quality-management/ROUTES.md", "Trace from inputs/supplier lots through transformations"),
+    ("quality-management", "R09", "auditor-independence", P + "quality-management/ROUTES.md", "Approve audit scope, criteria, auditor independence and competence"),
+    ("quality-management", "R09", "action-acceptance", P + "quality-management/ROUTES.md", "An action moves to another function only when that function accepts it."),
+    ("quality-management", "R10", "compliance-confirmation", P + "quality-management/ROUTES.md", "confirmed in writing by a qualified person"),
+    ("quality-management", "R10", "revision", P + "quality-management/ROUTES.md", "Any change to design, component, supplier, factory, label, brand or market gets a change check before release."),
+]
+CONTROLS = {"stop", "revocations", "policy-epoch", "limits", "stop-and-revocation", "leases", "authority", "mandate", "identity-state", "reservation", "hold"}
+
+
+def flat(path: str) -> str:
+    return " ".join((ROOT / path).read_text(encoding="utf-8").split())
+
+
+class MissingDirection(unittest.TestCase):
+    def test_each_quote_is_still_in_its_playbook_and_each_required_source_stands_in_the_act_column(self):
+        texts = {}
+        for pair, route, source, path, quote in REQUIRED:
+            where = (pair, route, source)
+            texts.setdefault(path, flat(path))
+            self.assertIn(" ".join(quote.split()), texts[path], where)  # word for word
+            table = sh.sources_table(sh.raw_sheet(pair))
+            self.assertIn(route, table, where)
+            act = table[route][1]
+            if source is None:
+                self.assertTrue(act is None or set(act) <= CONTROLS | set(ACT_ONLY), where)  # nothing to require beyond the controls and the named exceptions
+            else:
+                self.assertTrue(act and source in act, where)
+
+    def test_every_route_of_every_pair_is_in_the_table(self):
+        listed = {(p, r) for p, r, *_ in REQUIRED}
+        routes = {(pair, route) for pair, cfg in sh.SOURCES.items() for route in cfg["routes"]}
+        self.assertEqual(sorted(routes - listed), [])
+        self.assertEqual(sorted(listed - routes), [])
+        self.assertGreater(len(REQUIRED), 150)
 
 
 if __name__ == "__main__":

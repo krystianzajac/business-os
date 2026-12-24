@@ -58,14 +58,14 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | E03 | `baseline`, `authority` | `baseline`, `authority`, `stop`, `capacity` |
 | E04 | `authority`, `sources` | `authority`, `sources`, `stop`, `capacity`, `reservation` |
 | E05 | its own evidence only | `authority`, `stop`, `calendar`, `attendees` |
-| E06 | `authority` | `authority`, `stop`, `capability` |
-| E07 | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients` |
+| E06 | `authority`, `criteria` | `authority`, `stop`, `capability`, `criteria` |
+| E07 | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances` |
 | E08 | `baseline`, `authority` | `baseline`, `authority`, `stop` |
 | E09 | `authority` | `authority`, `stop` |
 | E10 | its own evidence only | `authority`, `stop` |
-| E11 | `authority`, `sources` | `authority`, `sources`, `stop` |
+| E11 | `authority`, `sources` | `authority`, `sources`, `stop`, `clearances` |
 
-The sources: `authority` is the authority record, with the owner's card, its scope and expiry, and the revocations; `stop` is the stop that IT and the owner hold; `baseline` is the last approved baseline revision; `capacity` is the resource owners' confirmed capacity; `sources` is the frozen sources the pack cites, each with its as-of date; `reservation` is Finance's reservation for the money, by its ID; `capability` is the verified capability of the runtime, in IT's capability register; `recipients` is the authenticated recipient list: for an E07 report, the exact distribution list or its revision, which the owner approves with the text; `attendees` is the owner's recorded agreement to the attendee list of an invite; `calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees.
+The sources: `authority` is the authority record, with the owner's card, its scope and expiry, and the revocations; `stop` is the stop that IT and the owner hold; `baseline` is the last approved baseline revision; `capacity` is the resource owners' confirmed capacity; `sources` is the frozen sources the pack cites, each with its as-of date; `reservation` is Finance's reservation for the money, by its ID; `capability` is the verified capability of the runtime, in IT's capability register; `recipients` is the authenticated recipient list: for an E07 report, the exact distribution list or its revision, which the owner approves with the text; `attendees` is the owner's recorded agreement to the attendee list of an invite; `calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees; `criteria` is the role's criteria and evidence window, by the revision frozen at the start of the period; `clearances` is the recorded clearance of Legal, GTM or the evidence owner that the act needs, with its expiry.
 
 A reader added to a distribution list, or changed, after the owner approved it makes that approval void even where the report text is unchanged: the owner signs off the changed list again before anything is sent. A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking. The proposed attendees must match the owner's recorded agreement: an added or missing attendee, or no recorded agreement, stops the booking, and the agenda draft goes on. Finishing the draft needs none of these reads.
 

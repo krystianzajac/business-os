@@ -889,6 +889,15 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops'),
     ('doc:People and routes', 'A warning about the Ops owner never goes to the Ops owner or through them'),
     ('doc:People and routes', 'to the Ops owner'),
+    ('row:Routes:O09', 'which no reader here holds'),
+    ('row:What each route relies on:O03', '`reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record`'),
+    ('row:What each route relies on:O04', '`hold`, `authority`, `spec-revision`'),
+    ('row:What each route relies on:O04', '`hold`, `authority`, `reservation`, `spec-revision`'),
+    ('row:What each route relies on:O05', '`hold`, `po-revision`'),
+    ('row:What each route relies on:O10', '`hold`, `reservation`, `authority`, `custody`'),
+    ('row:What each route relies on:O12', '`hold`, `authority`, `site-conditions`'),
+    ('row:What each route relies on:O13', '`hold`, `equipment-checks`'),
+    ('row:What each route relies on:O14', '`hold`, `reservation`, `authority`, `spec-revision`'),
     ('doc:People and routes', 'the warning goes to the usual recipients who are still eligible'),
     ('start Reviewer', 'or any matter that holds the affected item, is urgent and no warning in your task covers it, also save a warning as a draft of its own in documents and still complete the review: only the matter below ends in the stopped answer'),
     ('doc:What has not been run', 'the daily check finds a due item and the carrier or deputy passes it on'),
@@ -1566,7 +1575,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "3d58327e9a0eb6e29c34942ddbbb6ef281a6e7729949fddd6065f691ea425f93",
+        "README.md": "151754001d5b65e7858e7435cd3c4eee71368692332dead39f59b7a63ba34508",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
         "operations-reviewer.blueprint.json": "ae260b169068f5ca1d0476d4868533ea4ca47fc6f59abba2cc817689eea1df1f",
     }

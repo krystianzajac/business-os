@@ -55,7 +55,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
 | R1 | `sources` | no act |
-| R2 | its own evidence only | `permission`, `recipients`, `revocations`, `stop` |
+| R2 | `recipients` | `permission`, `recipients`, `revocations`, `stop` |
 | R3 | `sources`, `permission`, `recipients` | `sources`, `permission`, `recipients`, `hold`, `revocations`, `stop` |
 | R4 | `sources`, `plan`, `permission`, `hold`, `reservation`, `recipients` | `sources`, `plan`, `permission`, `hold`, `reservation`, `recipients`, `revocations`, `stop` |
 | R5 | `hold`, `sources` | `hold`, `sources`, `revocations`, `stop` |

@@ -7,6 +7,7 @@ It checks invented examples only: no business has run it.
 
 from dataclasses import dataclass
 import math
+import unicodedata
 import unittest
 
 
@@ -56,9 +57,20 @@ def priority(reach, gain, confidence, effort_days):
         return None
 
 
+# Letters, marks and symbols that show nothing: Hangul fillers, the braille blank, joiners and variation selectors.
+UNSEEN = set("\u115f\u1160\u3164\uffa0\u2800\u034f\u17b4\u17b5") | {chr(c) for r in ((0x180B, 0x1810), (0xFE00, 0xFE10), (0xE0100, 0xE01F0)) for c in range(*r)}
+
+
 def blank(x):
-    """True for anything but text with a visible character: empty, spaces only, or invisible characters only."""
-    return not isinstance(x, str) or not any(c.isprintable() and not c.isspace() for c in x)
+    """True unless a reader can see at least one letter or digit in the text."""
+    return not isinstance(x, str) or not any(unicodedata.category(c)[0] in "LN" and c not in UNSEEN for c in x)
+
+
+def unnamed(x):
+    """True unless x can stand as a name (a person, a revision, a row): a visible letter or digit, nothing a reader
+    cannot see, no space at either end. Two names that look the same must be the same."""
+    return blank(x) or x != x.strip() or x != unicodedata.normalize("NFKC", x) or any(
+        c in UNSEEN or not (c == " " or unicodedata.category(c)[0] in "LMNPS") for c in x)
 
 
 def gate(plan, evidence, decider, author, stop_signal, choice):
@@ -69,9 +81,9 @@ def gate(plan, evidence, decider, author, stop_signal, choice):
         rows = set(rows)
     except (TypeError, ValueError):
         return "hold: no frozen plan"
-    if blank(revision) or blank(named) or not rows or any(blank(r) for r in rows):
+    if unnamed(revision) or unnamed(named) or not rows or any(unnamed(r) for r in rows):
         return "hold: no frozen plan"
-    if blank(decider) or blank(author) or decider != named or decider == author:
+    if unnamed(decider) or unnamed(author) or decider != named or decider.casefold() == author.casefold():
         return "hold: no eligible decider"
     if stop_signal is not False:
         return "stop or change" if stop_signal is True else "hold: stop condition unknown"
@@ -82,7 +94,7 @@ def gate(plan, evidence, decider, author, stop_signal, choice):
         if not isinstance(entry, tuple) or len(entry) != 3:
             return "hold: evidence missing"
         state, seen, reason = entry
-        if blank(seen) or seen != revision:
+        if unnamed(seen) or seen != revision:
             return "hold: evidence missing"
         if state == "met" or (state == "not applicable with reason" and not blank(reason)):
             continue
@@ -154,7 +166,7 @@ class GateTests(unittest.TestCase):
             self.assertEqual(self.decide(evidence=evidence), "hold: evidence missing")
 
     def test_a_blank_decider_revision_or_row_holds_on_each_side_and_when_both_match(self):
-        for bad in ("", "   ", "\t\n", "\u200b", " \u200b\u00a0 ", None):
+        for bad in ("", "   ", "\t\n", "\u200b", " \u200b\u00a0 ", "\ufe0f", "\u2800", "\u3164", "\u034f", "-", None):
             with self.subTest(bad=repr(bad)):
                 self.assertEqual(self.decide(plan=("C", ("battery", "app"), bad), decider=bad), "hold: no frozen plan")   # both equally blank
                 self.assertEqual(self.decide(decider=bad), "hold: no eligible decider")                               # submission side
@@ -163,6 +175,16 @@ class GateTests(unittest.TestCase):
                 self.assertEqual(self.decide(plan=(bad, ("battery", "app"), "quality"), evidence={r: ("met", bad, "") for r in ("battery", "app")}), "hold: no frozen plan")
                 self.assertEqual(self.decide(evidence={"battery": ("met", bad, ""), "app": ("met", "C", "")}), "hold: evidence missing")   # submission revision
                 self.assertEqual(self.decide(plan=("C", (bad, "app"), "quality"), evidence={bad: ("met", "C", ""), "app": ("met", "C", "")}), "hold: no frozen plan")  # row name, both sides
+
+    def test_a_name_with_something_unseen_in_it_holds_and_ordinary_names_pass(self):
+        for bad in ("quality\u200b", "quality\ufe0f", " quality", "quality\u2800", "quality\u00a0"):
+            with self.subTest(bad=repr(bad)):
+                self.assertEqual(self.decide(author=bad), "hold: no eligible decider")   # the decider under a second spelling
+                self.assertEqual(self.decide(plan=("C", ("battery", "app"), bad), decider=bad), "hold: no frozen plan")
+        self.assertEqual(self.decide(author="Quality"), "hold: no eligible decider")
+        for good in ("Zo\u00eb O'Neil-Smith", "\u0141ukasz", "\u0905\u0928\u093f\u0924\u093e", "owner 2"):
+            with self.subTest(good=good):
+                self.assertEqual(self.decide(plan=("C", ("battery", "app"), good), decider=good), "continue")
 
     def test_no_frozen_plan_holds(self):
         for plan in (None, ("C", (), "quality")):

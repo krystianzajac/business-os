@@ -20,7 +20,7 @@ Freeze every field marked * before anyone is exposed. A change after that is a n
 | Revision of the frozen plan | [id, date; keep the original form unchanged] |
 | Result | [counts per group: assigned, observed, succeeded; breaches; missing] |
 | Numbers: met or not met | [the model's arithmetic only] |
-| Three further answers, each yes with its source | [stopped on the date in the plan; no harm limit reached, judged against the ORIGINAL limit; plan unchanged: the verifier compares the whole original form with the final one, line by line, and names every difference] |
+| Three further answers, each yes with its source | [stopped on the date in the plan; no harm limit reached, judged against the ORIGINAL limit; plan unchanged: the verifier compares the whole original form with the final one, line by line, and names every difference; every field frozen at the start is the same, and only the result and decision fields were filled in] |
 | Decision | [advance, park, repeat as a new plan, or stop; decided by the owner, date] |
 
 ## Worked example (invented: Pennywhistle Bakery)

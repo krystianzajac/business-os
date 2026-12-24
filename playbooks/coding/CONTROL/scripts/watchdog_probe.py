@@ -12,8 +12,10 @@ import difflib
 import json
 import math
 import os
+import re
 import shutil
 import stat
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -32,7 +34,7 @@ def alive(pid):
 
 GB = 1024 ** 3
 # Provisional defaults, used for every limit the inventory does not name.
-DISK_KEYS = ('path', 'min_free_mb', 'min_free_gb', 'min_free_share', 'max_growth_gb_per_hour', 'state_file', 'folders')
+DISK_KEYS = ('path', 'min_free_mb', 'min_free_gb', 'min_free_share', 'max_growth_gb_per_hour', 'state_file', 'folders', 'swap_warn_gb', 'process_warn_gb')
 # Names an inventory from before 6.11 may carry beside the old ones: close to a real key, and not a misspelling of it.
 DISK_NOTES = ('warn_free_mb', 'max_free_mb', 'min_free', 'min_free_pct', 'min_free_percent', 'min_free_mb_note', 'min_free_bytes',
               'min_free_kb', 'min_free_tb', 'min_free_gib', 'min_free_mib', 'description')
@@ -107,7 +109,65 @@ def growth(path, free, now, limit):
     return alerts
 
 
-def disk_alerts(disk, now):
+def swap_used(text, mac):
+    """Bytes of swap in use, from `sysctl -n vm.swapusage` (macOS) or /proc/meminfo (Linux) text."""
+    if mac:
+        m = re.search(r'total = (-?[\d.]+)([KMGT])\s+used = (-?[\d.]+)([KMGT])\s+free = (-?[\d.]+)([KMGT])', text)
+        total, used, free = (float(m.group(i)) * 1024 ** ('KMGT'.index(m.group(i + 1)) + 1) for i in (1, 3, 5))
+        if not 0 <= free <= total or abs(used + free - total) > max(total / 100, 1024 ** 2):   # the three figures are rounded
+            raise ValueError(f'impossible swap figures: {used} used and {free} free of {total}')
+    else:
+        kb = {k: int(v) * 1024 for k, v in re.findall(r'^(SwapTotal|SwapFree):\s+(\d+) kB', text, re.M)}
+        total, used = kb['SwapTotal'], kb['SwapTotal'] - kb['SwapFree']
+    if not 0 <= used <= total: raise ValueError(f'impossible swap figures: {used} used of {total}')   # e.g. free above total
+    return used
+
+
+def read_swap():
+    """read_swap and read_processes are the only places that ask the system; a test replaces them."""
+    mac = sys.platform == 'darwin'
+    if mac: text = subprocess.run(['/usr/sbin/sysctl', '-n', 'vm.swapusage'], capture_output=True, text=True, timeout=10, check=True).stdout
+    else: text = Path('/proc/meminfo').read_text()
+    return swap_used(text, mac)
+
+
+def read_processes():
+    """(bytes in memory, pid, command name) per process, from ps: names only, never arguments."""
+    out = subprocess.run(['/bin/ps', '-axo', 'rss=,pid=,comm='], capture_output=True, text=True, timeout=20, check=True).stdout
+    return [(int(r) * 1024, int(p), os.path.basename(c)) for r, p, c in (line.split(None, 2) for line in out.splitlines())]
+
+
+def read_ram():
+    return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
+
+
+def sane(rows, ram):
+    """A process list with nothing in it, or a figure that cannot be true, is not a reading."""
+    if not rows: raise ValueError('the process list is empty')
+    if any(r < 0 or p < 1 or r > ram for r, p, _ in rows): raise ValueError('the process list holds an impossible figure')
+    return rows
+
+
+def memory_alerts(disk, notes):
+    """Only when the policy names swap_warn_gb or process_warn_gb. A reading that cannot be taken is 'not checked', never fine."""
+    swap_limit, proc_limit = disk.get('swap_warn_gb'), disk.get('process_warn_gb')
+    if not all(v is None or number(v) for v in (swap_limit, proc_limit)): raise ValueError('invalid swap or process limit')
+    if swap_limit is None and proc_limit is None: return []
+    alerts = []
+    try: used = read_swap()
+    except (OSError, ValueError, KeyError, AttributeError, subprocess.SubprocessError) as exc: alerts.append(f'swap not checked: {exc!r}')
+    else:
+        notes.append(f'swap in use: {used / GB:.1f} GB')
+        if swap_limit is not None and used > swap_limit * GB: alerts.append(f'swap high: {used / GB:.1f} GB in use, over {swap_limit} GB (this warns before the disk floor is reached)')
+    try: top = sorted(sane(read_processes(), read_ram()), reverse=True)[:5]
+    except (OSError, ValueError, subprocess.SubprocessError) as exc: alerts.append(f'processes not checked: {exc!r}')
+    else:
+        notes.append('largest processes: ' + '; '.join(f'{c} (pid {p}): {r / GB:.1f} GB' for r, p, c in top))
+        alerts += [f'process above {proc_limit} GB: {c} (pid {p}): {r / GB:.1f} GB' for r, p, c in top if proc_limit is not None and r > proc_limit * GB]
+    return alerts
+
+
+def disk_alerts(disk, now, notes=None):
     if not isinstance(disk,dict) or not isinstance(disk.get('path'),str):
         raise ValueError('invalid disk policy')
     if 'min_free_mb' in disk and (type(disk['min_free_mb']) is not int or disk['min_free_mb'] < 0):
@@ -131,11 +191,11 @@ def disk_alerts(disk, now):
     for v in folders:
         if not isinstance(v,dict) or set(v) != {'path','max_gb'} or not isinstance(v['path'],str) or not os.path.isabs(v['path']) or not number(v['max_gb']):
             raise ValueError('invalid disk folder')
-    alerts=[]
+    alerts=memory_alerts(disk, [] if notes is None else notes)
     try:
         space=shutil.disk_usage(disk['path'])
     except OSError as exc:
-        return [f'disk unreadable: {exc}']
+        return alerts + [f'disk unreadable: {exc}']
     named = set(disk) & {'min_free_gb', 'min_free_share', 'min_free_mb'}
     pick = max if named else min   # named limits: the stricter; the defaults: a share of the disk, up to a number of GB
     low = space.free < pick(limit['min_free_gb'] * GB, limit['min_free_share'] * space.total)
@@ -163,7 +223,7 @@ def probe(data, now=None):
         raise ValueError('invalid watchdog inventory')
     if not isinstance(data.get('agents'), list) or not isinstance(data.get('watchers'), list) or not isinstance(data.get('locks'), list):
         raise ValueError('agents, watchers, locks must be arrays')
-    alerts=[]
+    alerts, notes = [], []
     if not data['agents']: alerts.append('No registered agents: liveness unverified')
     for key in ('agents','watchers'):
         for v in data[key]:
@@ -186,9 +246,9 @@ def probe(data, now=None):
         p=Path(v['path'])
         if p.exists() and now-p.stat().st_mtime > v['max_age_seconds']:
             alerts.append(f'lock stale: {p.name}')
-    if data.get('disk') is not None: alerts += disk_alerts(data['disk'], now)
+    if data.get('disk') is not None: alerts += disk_alerts(data['disk'], now, notes)
     return {'status':'WATCHDOG_ALERT' if alerts else 'WATCHDOG_CLEAR_LOCAL',
-            'alerts':alerts, 'limits':['local OS evidence only','no restart or release authorisation','PID may be reused','transcript activity is not proof of useful progress']}
+            'alerts':alerts, 'notes':notes, 'limits':['local OS evidence only','no restart or release authorisation','PID may be reused','transcript activity is not proof of useful progress']}
 
 
 def main():

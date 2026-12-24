@@ -197,15 +197,30 @@ class Connector:
         """One line, on disk before the caller gets an answer. If it cannot be written, the program stops."""
         now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
         line = json.dumps({"at": now, "event": event, "instance": self.instance, "role": self.role, **fields}) + "\n"
-        fd = os.open(self.log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        fd = os.open(self.log, os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
+            if event == "start":
+                self.complete_log(fd)
             data = line.encode("ascii")
             while data:
                 data = data[os.write(fd, data):]
             os.fsync(fd)
         finally:
             os.close(fd)
+
+    def complete_log(self, fd):
+        """At start, under the log's lock: the log must end in one whole line that can be read. A cut-off line is left as it is, and a person decides."""
+        tail = os.pread(fd, os.fstat(fd).st_size, 0).rpartition(b"\n")
+        if tail[0] == b"" and tail[1] == b"" and tail[2] == b"":
+            return
+        try:
+            ok = tail[2] == b"" and isinstance(json.loads(tail[0].rpartition(b"\n")[2]), dict)
+        except ValueError:
+            ok = False
+        if not ok:
+            raise StartError(f"{self.log} does not end in a complete line, probably because an earlier run was cut off while it wrote. "
+                             "It was left as it is. Copy it away, have a person remove the last line or move the folder, and start again")
 
     @contextlib.contextmanager
     def alone(self, how):

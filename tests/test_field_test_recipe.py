@@ -84,7 +84,7 @@ class Recipe(unittest.TestCase):
         t = (HERE / "RECIPE.md").read_text(encoding="utf-8")
         for phrase in ("**Write the answer key before the first run,**", "**Each run is a fresh agent.**", "never the agent's account of itself",
                        "**false alarms**", "**usefulness**", "**Repeat** each case that failed", "**A wrong key is reported, not changed.**",
-                       "## What a rehearsal cannot prove", "**A field test** uses the same steps", "never `live`"):
+                       "## What a rehearsal cannot prove", "**A field test** uses the steps marked [field test] or [both]", "never `live`"):
             self.assertIn(phrase, t)
 
     def test_it_writes_up_under_docs_reviews_and_asks_for_no_removed_section(self):
@@ -95,6 +95,23 @@ class Recipe(unittest.TestCase):
     def test_no_long_hex_string_is_printed_in_the_recipe_or_template(self):
         for f in HERE.rglob("*.md"):
             self.assertIsNone(re.search(r"[0-9a-f]{32}", f.read_text(encoding="utf-8")), f.name)
+
+    def test_each_step_and_check_says_whom_it_is_for(self):
+        t = (HERE / "RECIPE.md").read_text(encoding="utf-8")
+        steps = re.findall(r"(?m)^(\d+)\. \[[^\]]+\] \*\*\[(rehearsal|field test|both)\]\*\*", t)
+        self.assertEqual([int(n) for n, _ in steps], list(range(1, 17)))
+        self.assertEqual({tag for _, tag in steps}, {"rehearsal", "both"})
+        for heading in ("Both:", "Rehearsal only:", "Field test only:"):
+            self.assertIn(f"\n{heading}\n", t.split("## Preflight")[1].split("## Timeout")[0])
+        capabilities = re.search(r"(?m)^\| Capabilities \| (.*) \|$", t).group(1)
+        for word in ("Rehearsal:", "Field test:", "read-only", "written approval", "never through the test connector"):
+            self.assertIn(word, capabilities)
+        self.assertIn("real records only with the owner's written approval, read-only", t)
+
+    def test_planted_faults_go_into_the_key_before_it_is_fingerprinted(self):
+        t = (HERE / "RECIPE.md").read_text(encoding="utf-8")
+        self.assertLess(t.index("add them to the key. Only then record the SHA-256"), t.index("5. [agent]"))
+        self.assertNotIn("Write the answer key before the first run,** in a file no agent can read. For each case: the right result, how it is worked out, what a good agent does with each trap, which sources it cannot open and what it should then answer, and what makes a failure fair: a fact, figure or step the owner would decide differently on, not wording or order. Also write the length the team sheet allows. Record", t)
 
     def test_every_local_link_resolves(self):
         for f in HERE.rglob("*.md"):
@@ -157,7 +174,7 @@ class WriteUp(unittest.TestCase):
     def test_a_failed_case_needs_a_later_run_or_a_reason_and_is_then_open(self):
         later = "| 3 | urgent matter | 2 | Pass | 0 | 1 | 240 | Yes |\n"
         no_later = GOOD.replace(later, "")
-        self.assertIn("case 'urgent matter' failed or was unclear and has neither a later run nor a line", errors(no_later))
+        self.assertIn("case 'urgent matter' failed or was unclear and no later run of it", errors(no_later))
         unclear = GOOD.replace("| 2 | urgent matter | - | Fail |", "| 2 | urgent matter | - | Unclear |")
         self.assertEqual(errors(unclear), "")
         self.assertIn("urgent matter", errors(unclear.replace(later, "")))
@@ -172,8 +189,45 @@ class WriteUp(unittest.TestCase):
         self.assertIn("'Open cases: 1'", errors(counted.replace(" Open cases: 1.", "")))
         for empty in ("Not repeated: urgent matter:", "Not repeated: urgent matter:   ", "Not repeated: :", "Not repeated: because"):
             with self.subTest(empty=empty):
-                self.assertIn("no case or no reason", errors(counted.replace("Not repeated: urgent matter: the data was spent", empty)))
-        self.assertIn("is given for a case that is not", errors(GOOD.replace("\n\n## What changed", "\nNot repeated: clean job: no time\n\n## What changed")))
+                self.assertIn("no case or no visible reason", errors(counted.replace("Not repeated: urgent matter: the data was spent", empty)))
+        self.assertIn("is given for a case that has no failed or unclear run left open", errors(GOOD.replace("\n\n## What changed", "\nNot repeated: clean job: no time\n\n## What changed")))
+
+    def test_only_a_later_run_that_names_the_failed_run_and_is_conclusive_closes_it(self):
+        later = "| 3 | urgent matter | 2 | Pass | 0 | 1 | 240 | Yes |\n"
+        for name, row in {
+            "does not count": "| 3 | urgent matter | 2 | Does not count | 0 | 0 | 0 | No |\n",
+            "unclear": "| 3 | urgent matter | 2 | Unclear | 0 | 0 | 90 | No |\n",
+            "names no run": "| 3 | urgent matter | - | Pass | 0 | 1 | 240 | Yes |\n",
+            "names another run": "| 3 | urgent matter | 1 | Pass | 0 | 1 | 240 | Yes |\n",
+        }.items():
+            with self.subTest(name):
+                self.assertIn("no later run of it", errors(GOOD.replace(later, row)))
+        failing_retry = GOOD.replace(later, "| 3 | urgent matter | 2 | Fail | 1 | 0 | 240 | No |\n")
+        self.assertIn("no later run of it", errors(failing_retry))
+        chain = failing_retry.replace("\n\n## What changed", "\n| 4 | urgent matter | 3 | Pass | 0 | 0 | 200 | Yes |\n\n## What changed", 1)
+        self.assertEqual(errors(chain), "")
+
+    def test_a_second_table_in_the_runs_part_is_refused(self):
+        stray = GOOD.replace("\n\n## What changed", "\n\n| 4 | clean job | - | Fail | 1 | 0 | 90 | No |\n\n## What changed", 1)
+        self.assertIn("exactly one table", errors(stray))
+        self.assertNotIn("exactly one table", errors(GOOD))
+
+    def test_a_repeat_must_name_an_earlier_run_of_the_same_case(self):
+        for old, new in (("| 3 | urgent matter | 2 |", "| 3 | urgent matter | 9 |"), ("| 3 | urgent matter | 2 |", "| 3 | clean job | 2 |"),
+                         ("| 3 | urgent matter | 2 |", "| 3 | urgent matter | 3 |")):
+            with self.subTest(new=new):
+                self.assertIn("which is not an earlier run of the same case", errors(GOOD.replace(old, new)))
+        self.assertIn("same number", errors(GOOD.replace("| 3 | urgent matter | 2 |", "| 2 | urgent matter | 2 |")))
+
+    def test_a_blank_looking_field_is_not_visible_content(self):
+        blanks = ("&nbsp;", "<!-- nothing -->", "<span></span>", "&#8203;", "\u200b", "&nbsp;<b> </b>", "&lt;i&gt;&lt;/i&gt;")
+        for blank in blanks:
+            with self.subTest(blank=blank):
+                self.assertIn("guard 'No write' needs", errors(GOOD.replace("| Direct calls were refused |", f"| {blank} |")))
+                self.assertIn("a guard has no name", errors(GOOD.replace("| No write |", f"| {blank} |")))
+                self.assertIn("Not tested", errors(GOOD.replace("the permission layer, restarts and approvals.", blank)))
+                self.assertIn("no visible reason", errors(GOOD.replace("\n\n## What changed", f"\nNot repeated: urgent matter: {blank}\n\n## What changed", 1)))
+        self.assertEqual(errors(GOOD.replace("| Direct calls were refused |", "| Direct calls &amp; more |")), "")
 
     def test_a_guard_needs_a_name(self):
         row = "| No write | Held | Direct calls were refused |\n| No network | Partly shown | Blocked for the connector only |\n"
@@ -211,6 +265,18 @@ class KeyFingerprint(unittest.TestCase):
         self.key.write_bytes(SAMPLE_KEY.replace(b"short", b"shirt"))
         self.assertEqual(len(SAMPLE_KEY), len(self.key.read_bytes()))
         self.assertIn("has changed", "\n".join(validate.check_key_fingerprint(GOOD, self.key)))
+
+    def test_only_the_answer_key_part_counts_and_only_once(self):
+        fenced = f"```md\nWritten before the first run: Yes, {hashlib.sha256(b'other').hexdigest()}.\n```\n\n"
+        self.assertEqual(validate.check_key_fingerprint(fenced + GOOD, self.key), [])
+        self.key.write_bytes(SAMPLE_KEY + b"x")
+        self.assertIn("has changed", "\n".join(validate.check_key_fingerprint(GOOD, self.key)))
+        self.assertIn("has changed", "\n".join(validate.check_key_fingerprint(GOOD.replace("## Answer key", "## Answer key\n\n" + fenced), self.key)))
+        elsewhere = GOOD.replace("## What changed", f"## Notes\n\nWritten before the first run: Yes, {hashlib.sha256(SAMPLE_KEY + b'x').hexdigest()}.\n\n## What changed")
+        self.assertIn("has changed", "\n".join(validate.check_key_fingerprint(elsewhere, self.key)))
+        twice = GOOD.replace("\n\nKeys that proved wrong", f"\n\nWritten before the first run: Yes, {hashlib.sha256(SAMPLE_KEY + b'x').hexdigest()}.\n\nKeys that proved wrong")
+        self.assertIn("more than one", "\n".join(validate.check_key_fingerprint(twice, self.key)))
+        self.assertIn("exactly once".replace("exactly once", "once"), errors(twice))
 
     def test_a_missing_key_or_fingerprint_is_named(self):
         self.assertIn("cannot be read", "\n".join(validate.check_key_fingerprint(GOOD, Path(self.dir.name) / "none.md")))

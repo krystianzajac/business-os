@@ -323,6 +323,28 @@ class StartUp(Case):
             with self.subTest(name):
                 self.refused(conf)
 
+    def test_a_log_that_ends_in_a_cut_off_line_stops_the_start_and_is_left_alone(self):
+        good = self.calls(config(OPERATOR), ("list", {}))
+        self.assertFalse(good[0][0])
+        log = self.out / "audit.jsonl"
+        whole = log.read_bytes()
+        for name, damaged in {
+            "cut off in the middle": whole + b'{"at": "2031-03-03T00:00:00.000+00:00", "event": "call", "tool": "re',
+            "unreadable line": whole + b"not json\n",
+            "whole line without its end": whole + b'{"event": "call"}',
+            "a line that is not an object": whole + b"[1]\n",
+        }.items():
+            with self.subTest(name):
+                log.write_bytes(damaged)
+                done = self.start(config(OPERATOR), [{"jsonrpc": "2.0", "id": 1, "method": "ping"}])
+                self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+                self.assertIn("refusing to start", done.stderr)
+                self.assertIn("left as it is", done.stderr)
+                self.assertEqual(log.read_bytes(), damaged)
+        log.write_bytes(whole)
+        self.assertEqual(self.calls(config(OPERATOR), ("list", {}))[0][0], False)
+        self.assertEqual([x["event"] for x in map(json.loads, log.read_text(encoding="ascii").splitlines())].count("start"), 2)
+
     def test_fixtures_must_be_marked_as_invented(self):
         (self.fixtures / "INVENTED-DATA").unlink()
         self.refused(config(OPERATOR))

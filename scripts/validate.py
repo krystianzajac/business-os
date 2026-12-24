@@ -38,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path, PurePosixPath
 
 MANIFEST_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")
@@ -296,16 +297,24 @@ def check_versions(root: Path) -> list[str]:
 
 
 VERDICTS = {"Pass", "Fail", "Unclear", "Does not count"}
+CONCLUSIVE = {"Pass", "Fail"}
 GUARD_RESULTS = {"Held", "Partly shown", "Did not hold", "Not tested"}
 RUN_COLUMNS = ["Run", "Case", "Repeat of", "Verdict", "Missed warnings", "False alarms", "Words", "Useful"]
 WRITE_UP_PARTS = ("Answer key", "Runs", "What changed", "Did the guards hold?", "What this does not prove")
 
 
-def table(text: str) -> list[list[str]]:
-    """The first Markdown table in the text, header first, without the line under the header."""
-    rows = re.search(r"(?:^\|.*\|[ ]*(?:\n|\Z))+", text, re.M)
-    cells = [[c.strip() for c in line.strip().strip("|").split("|")] for line in rows.group(0).splitlines()] if rows else []
-    return cells[:1] + cells[2:]
+def tables(text: str) -> list[list[list[str]]]:
+    """Each Markdown table in the text (lines that start with a pipe, in blocks), header first, without the line under the header."""
+    blocks = re.findall(r"(?:^\|.*(?:\n|\Z))+", text, re.M)
+    cells = [[[c.strip() for c in line.strip().strip("|").split("|")] for line in b.splitlines()] for b in blocks]
+    return [c[:1] + c[2:] for c in cells]
+
+
+def words(text: str) -> bool:
+    """Is there anything a reader can see? Comments, tags, entities and invisible characters are taken out first."""
+    for _ in range(2):
+        text = html.unescape(re.sub(r"<!--.*?-->|<[^>]*>", "", text, flags=re.S))
+    return bool(re.search(r"[^\W_]", "".join(c for c in text if unicodedata.category(c)[0] not in "CZ")))
 
 
 def is_date(text: str) -> bool:
@@ -315,60 +324,77 @@ def is_date(text: str) -> bool:
         return False
 
 
-def check_write_up(text: str) -> list[str]:
-    """recipes/field-test-a-blueprint/templates/WRITE_UP.md. Proves that the parts are there, not that they are true."""
+def sections(text: str) -> tuple[str, dict[str, str]]:
+    """The text before the first '## ', and each '## ' part by its title. Fenced examples are ignored. The one parser for every check."""
     text = re.sub(r"^```.*?^```", "", text, flags=re.M | re.S)
     head, *rest = re.split(r"^## ", text, flags=re.M)
-    parts = {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
-    runs, guards = table(parts.get("Runs", "")), table(parts.get("Did the guards hold?", ""))
-    key = parts.get("Answer key", "")
+    return head, {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
+
+
+def check_write_up(text: str) -> list[str]:
+    """recipes/field-test-a-blueprint/templates/WRITE_UP.md. Proves that the parts are there, not that they are true."""
+    head, parts = sections(text)
+    text = head + "\n".join(parts.values())
+    found = tables(parts.get("Runs", ""))
+    runs, guards = (found[0] if found else []), (tables(parts.get("Did the guards hold?", "")) or [[]])[0]
+    key, runs_text, unproved = parts.get("Answer key", ""), parts.get("Runs", ""), parts.get("What this does not prove", "")
     rows = runs[1:]
-    failed = {r[1] for i, r in enumerate(rows) if len(r) == 8 and r[3] in ("Fail", "Unclear")
-              and not any(len(s) == 8 and s[1] == r[1] for s in rows[i + 1:])}
+    full = [r for r in rows if len(r) == 8]
+    failed = {r[1] for i, r in enumerate(full) if r[3] in ("Fail", "Unclear")
+              and not any(s[2] == r[0] and s[1] == r[1] and s[3] in CONCLUSIVE for s in full[i + 1:])}
+    not_tested = re.search(r"^- Not tested:(.*)$", unproved, re.M)
     why = [w for bad, w in (
         (not re.search(r"^Reviewed: [a-z0-9-]+ \S+$", head, re.M), "no line 'Reviewed: <package id> <version>'"),
         (not any(is_date(d) for d in re.findall(r"\b\d{1,2} [A-Z][a-z]+ \d{4}\b", head)), "no date, such as 3 March 2031"),
         (not re.search(r"\bmodel\b[^\n`]*`[^`\n]+`", head, re.I), "no model named as `model-id`"),
         (not re.search(r"^\*\*Result: \S", head, re.M), "no line that starts '**Result: '"),
         (not re.search(r"\d US dollars?\b", head), "no cost in US dollars"),
-        (not re.search(r"^Written before the first run: (?:Yes, [0-9a-f]{64}|No)\.?$", key, re.M),
-         "the answer key part does not say 'Written before the first run: Yes, <SHA-256>' or 'No'"),
+        (len(re.findall(r"^Written before the first run:", key, re.M)) != 1
+         or not re.search(r"^Written before the first run: (?:Yes, [0-9a-f]{64}|No)\.?$", key, re.M),
+         "the answer key part does not say once 'Written before the first run: Yes, <SHA-256>' or 'No'"),
         (not re.search(r"^Keys that proved wrong: \S", key, re.M), "the answer key part does not say which keys proved wrong, or None"),
+        (len(found) != 1, "the Runs part must hold exactly one table"),
         (runs[:1] != [RUN_COLUMNS] or len(runs) < 2, "no runs table with the columns " + ", ".join(RUN_COLUMNS) + ", and a row for each run"),
         (len(guards) < 2 or guards[0] != ["Guard", "Result", "How it was checked"],
          "no guards table with Guard, Result and How it was checked, and at least one guard"),
-        ("evidence, not a pass" not in parts.get("What this does not prove", ""), "does not say that it is evidence, not a pass"),
-        (not re.search(r"^- Not tested: \S", parts.get("What this does not prove", ""), re.M), "no line '- Not tested: ...'"),
+        ("evidence, not a pass" not in unproved, "does not say that it is evidence, not a pass"),
+        (not not_tested or not words(not_tested.group(1)), "no line '- Not tested: ...' with words after it"),
         (bool(re.search(r"<[^>\n]+>", text)), "still has a <placeholder>"),
     ) if bad]
     why += [f"'## {p}' is missing or empty" for p in WRITE_UP_PARTS if not parts.get(p)]
     why += [f"run {r[0]!r}: the verdict, the two counts, the words and the usefulness need a verdict ({', '.join(sorted(VERDICTS))}), whole numbers, and Yes, Partly or No"
             for r in rows if len(r) != 8 or r[3] not in VERDICTS or not all(re.fullmatch(r"\d+", r[i]) for i in (4, 5, 6)) or r[7] not in ("Yes", "Partly", "No")]
-    runs_text = parts.get("Runs", "")
-    declared = {c.strip(): r.strip() for c, r in re.findall(r"^Not repeated: ([^:\n]+):[ ]*(\S[^\n]*)$", runs_text, re.M)}
+    ids = [r[0] for r in full]
+    why += ["two runs have the same number" for _ in range(len(ids) != len(set(ids)))]
+    why += [f"run {r[0]!r} repeats {r[2]!r}, which is not an earlier run of the same case"
+            for i, r in enumerate(full) if r[2] != "-" and not any(s[0] == r[2] and s[1] == r[1] for s in full[:i])]
+    declared = {c.strip(): r for c, r in re.findall(r"^Not repeated: ([^:\n]+):(.*)$", runs_text, re.M) if words(r)}
     open_cases = sorted(c for c in failed if c in declared)
-    why += [f"case {c!r} failed or was unclear and has neither a later run nor a line 'Not repeated: {c}: <reason>'" for c in sorted(failed - set(declared))]
-    why += [f"'Not repeated: {c}' is given for a case that is not a failed or unclear case without a later run" for c in sorted(set(declared) - failed)]
-    why += [f"a line 'Not repeated:' has no case or no reason" for _ in re.findall(r"^Not repeated:(?![^:\n]+:[ ]*\S).*$", runs_text, re.M)]
-    counted = re.search(r"\bOpen cases: (\d+)\b", re.search(r"^\*\*Result: .*$", head, re.M).group(0)) if re.search(r"^\*\*Result: ", head, re.M) else None
+    why += [f"case {c!r} failed or was unclear and no later run of it, naming the failed run, has a conclusive verdict (Pass or Fail), and it has no line 'Not repeated: {c}: <reason>'"
+            for c in sorted(failed - set(declared))]
+    why += [f"'Not repeated: {c}' is given for a case that has no failed or unclear run left open" for c in sorted(set(declared) - failed)]
+    why += ["a line 'Not repeated:' has no case or no visible reason"
+            for line in re.findall(r"^Not repeated:(.*)$", runs_text, re.M) if not (":" in line and words(line.partition(":")[0]) and words(line.partition(":")[2]))]
+    result = re.search(r"^\*\*Result: .*$", head, re.M)
+    counted = re.search(r"\bOpen cases: (\d+)\b", result.group(0)) if result else None
     if not counted or int(counted.group(1)) != len(open_cases):
         why.append(f"the Result line does not say 'Open cases: {len(open_cases)}', the number of failed cases that were not repeated")
     why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
-            for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
-    why += ["a guard has no name" for g in guards[1:] if not re.search(r"[A-Za-z]", re.sub(r"&#?\w+;", "", g[0]))]
+            for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not words(g[2])]
+    why += ["a guard has no name" for g in guards[1:] if not words(g[0])]
     return why
 
 
 def check_key_fingerprint(text: str, key: Path) -> list[str]:
-    """A reviewer's check: the SHA-256 a write-up gives for its answer key is the one of the key file as it is now."""
-    said = re.search(r"^Written before the first run: Yes, ([0-9a-f]{64})\.?$", text, re.M)
-    if not said:
-        return ["the write-up gives no SHA-256 for its answer key"]
+    """A reviewer's check: the one SHA-256 the Answer key part of a write-up gives is the one of the key file as it is now."""
+    said = re.findall(r"^Written before the first run: Yes, ([0-9a-f]{64})\.?$", sections(text)[1].get("Answer key", ""), re.M)
+    if len(said) != 1:
+        return ["the write-up gives no SHA-256, or more than one, for its answer key"]
     try:
         have = hashlib.sha256(key.read_bytes()).hexdigest()
     except OSError:
         return ["the answer key file cannot be read"]
-    return [] if have == said.group(1) else ["the answer key is not the one the write-up fingerprints: it has changed since"]
+    return [] if have == said[0] else ["the answer key is not the one the write-up fingerprints: it has changed since"]
 
 
 def check_write_ups(root: Path) -> list[str]:

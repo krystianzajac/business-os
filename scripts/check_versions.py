@@ -220,8 +220,8 @@ def main(argv: list[str] | None = None) -> int:
                 errs.append(f"packages.json {pid}: status {status!r}, but releases.json says {r['status']!r}")
         elif status in RELEASE_STATES and pid != CORE_ID:
             errs.append(f"packages.json {pid}: status {status!r} but no releases.json entry")
-        if p.get("path") and p.get("manifest_sha256") is not None and (root / p["path"]).is_dir():
-            manifest = root / p["path"] / str((r or {}).get("manifest") or p.get("manifest") or "")
+        if p.get("manifest_sha256") is not None:
+            manifest = root / str(p.get("path") or "") / str((r or {}).get("manifest") or p.get("manifest") or "")
             if not manifest.is_file():
                 errs.append(f"packages.json {pid}: manifest_sha256 is set, but no manifest file is named or found")
             elif hashlib.sha256(manifest.read_bytes()).hexdigest() != p["manifest_sha256"]:

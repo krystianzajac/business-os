@@ -102,6 +102,10 @@ class Versions(unittest.TestCase):
     def test_a_manifest_pin_without_a_manifest_file_is_refused(self):
         self.edit("packages.json", "code-health", manifest="MISSING.txt")
         self.refused("packages.json code-health: manifest_sha256 is set, but no manifest file is named or found")
+        for fields in ({"path": "playbooks/gtm-typo"}, {"path": None}):  # a missing folder never skips the check
+            self.reset()
+            self.edit("packages.json", "gtm", **fields)
+            self.refused("packages.json gtm: manifest_sha256 is set, but no manifest file is named or found")
 
     def test_entry_and_notice_must_name_the_version(self):
         self.edit("packages.json", "finance", version="1.0.0-rc.2")

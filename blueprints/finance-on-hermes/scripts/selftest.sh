@@ -22,7 +22,7 @@ fresh() { # fresh <name>: a new test root with stubs; sets T, S (state), LG (led
   mk sudo <<'EOF'
 #!/bin/sh
 S=$FA_TEST_ROOT/state
-while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "sudo-as $2" >> "$S/log"; as=$2; shift 2;; *) break;; esac; done
+while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "sudo-as $2" >> "$S/log"; [ -f "$S/no-user-$2" ] && exit 1; as=$2; shift 2;; *) break;; esac; done
 # As "nobody", a test is decided by the other-users permission bits of the path, as for a real stranger.
 if [ "${as:-}" = nobody ] && [ "$1" = sh ] && [ "${2:-}" = -c ]; then
   eval "f=\${$(($# - 1))} p=\${$#}"; m=$(stat -f %Lp "$p"); m=${m#${m%?}}
@@ -781,13 +781,13 @@ check "26c a dry run removes nothing" test -e "$B/etc/egress-proof"
 
 # 27. Repairs: every check fails closed when it cannot run.
 fresh quality; mkdir -p "$T/q"; Q=$T/q
-echo x > "$Q/rw"; echo x > "$Q/ro"; chmod 444 "$Q/ro"
+echo x > "$Q/rw"; echo x > "$Q/ro"; chmod 755 "$Q/rw"; chmod 555 "$Q/ro"
 envsh cannot H3 finance-agent -w "$Q/rw" > "$T/out" 2>&1
 check "27a a user that can write the file is a FAIL" grep -q 'RESULT H3 FAIL' "$T/out"
 envsh cannot H3 finance-agent -w "$Q/ro" > "$T/out" 2>&1
 check "27b a user that really ran and cannot write it is a PASS" grep -q 'RESULT H3 PASS' "$T/out"
 touch "$S/nosudo"; envsh cannot H3 finance-agent -w "$Q/ro" > "$T/out" 2>&1
-check "27c a refused sudo is a FAIL, never a PASS" grep -q 'RESULT H3 FAIL.*could not run' "$T/out"
+check "27c a refused sudo is NOT-CHECKED, never a PASS" grep -q 'RESULT H3 NOT-CHECKED.*could not be checked' "$T/out"
 envsh nowrite H1 "$Q" > "$T/out" 2>&1; rm -f "$S/nosudo"
 check "27d a refused find is a FAIL, never 'no write'" grep -q 'RESULT H1 FAIL.*could not run' "$T/out"
 chmod 644 "$Q/rw"; envsh nowrite H1 "$Q" > "$T/out" 2>&1
@@ -908,10 +908,49 @@ rm -rf "$B/roles/lead/records/lead"; k verify-existing.sh; r=$?
 check "27ah a role whose records are not there is NOT TRUSTED, never skipped" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60-records' '$T/out'"
 fresh nothing; k verify-existing.sh; r=$?
 check "27ai no installation at all: all three NOT TRUSTED, exit 1" \
-  sh -c "[ $r = 1 ] && [ \$(grep -c '^NOT TRUSTED' '$T/out') = 3 ]"
+  sh -c "[ $r = 1 ] && [ \$(grep -c '^NOT TRUSTED step-[a-z0-9-]*:' '$T/out') = 3 ]"
 fresh records30; mkdir -p "$B/bm/cache"; touch "$B/bm/cache/f"; touch "$S/find-partial"
 envsh verify_bm > "$T/out" 2>&1; rm -f "$S/find-partial"
 check "27aj step 30's model-file check fails when the listing fails part way" grep -q 'RESULT B3-model-seeded FAIL' "$T/out"
+
+# 27 (continued). The verifier counts nothing it has not first shown to be there, and no probe ends it early.
+vfy() { k verify-existing.sh; r=$?; }
+healthy() { fresh "$1"; _H=$B/hermes/v0.23.6/.venv/bin; mkdir -p "$_H" "$B/python" "$B/bm/venv/bin" "$B/bm/cache/hf" "$OPS/evidence"
+  printf '#!/bin/sh\ncase "$*" in *"import mcp"*) exit 0;; *) echo 3.14.2;; esac\n' > "$_H/python"; chmod 0555 "$_H/python"
+  echo x > "$_H/hermes"; chmod 0550 "$_H/hermes"; echo x > "$B/bm/venv/bin/bm"; chmod 0550 "$B/bm/venv/bin/bm"; echo m > "$B/bm/cache/hf/model"
+  for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r"; echo "# INVENTED" > "$B/roles/$r/records/$r/one.md"; done; chmod 0750 "$B"; }
+healthy v1; rm "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
+check "27ak step 20: a missing launcher is NOT TRUSTED (a refusal of a file that is not there proves nothing); steps 30 and 60 still reported" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out' && grep -q '^TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-60' '$T/out'"
+healthy v2; chmod 0440 "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
+check "27al step 20: a launcher the role may not execute is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out'"
+healthy v3; rm "$B/bm/venv/bin/bm"; vfy
+check "27am step 30: a missing program is not installed, so NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-20' '$T/out'"
+healthy v4; for r in lead analyst reviewer; do rm "$B/roles/$r/records/$r/one.md"; mkdir "$B/roles/$r/records/$r/empty.md"; done; vfy
+check "27an step 60: a folder named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'empty.md' '$T/out'"
+healthy v5; for r in lead analyst reviewer; do rm "$B/roles/$r/records/$r/one.md"; : > "$B/roles/$r/records/$r/blank.md"; done; vfy
+check "27ao step 60: an empty file named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'blank.md' '$T/out'"
+healthy v6; for r in lead analyst reviewer; do mv "$B/roles/$r/records/$r/one.md" "$T/elsewhere-$r"; ln -s "$T/elsewhere-$r" "$B/roles/$r/records/$r/link.md"; done; vfy
+check "27ap step 60: a link named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'link.md' '$T/out'"
+healthy v7; for r in lead analyst reviewer; do : > "$B/roles/$r/records/$r/blank.md"; done; vfy
+check "27aq step 60: one real record is enough, and the one that does not count is still named" sh -c "[ $r = 0 ] && grep -q '^TRUSTED step-60' '$T/out' && grep -q 'blank.md' '$T/out'"
+healthy v8; touch "$S/nosudo"; vfy
+check "27ar sudo refused everywhere: no early end, three verdicts, all NOT TRUSTED, exit 1" sh -c "[ $r = 1 ] && [ \$(grep -c '^NOT TRUSTED step-[a-z0-9-]*:' '$T/out') = 3 ] && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'NOT TRUSTED step-' | grep -qx 3"
+healthy v9; touch "$S/no-user-finance-agent"; vfy
+check "27as the finance-agent account missing: steps 20 and 30 NOT TRUSTED, step 60 still checked, three verdicts, exit 1" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20' '$T/out' && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-60' '$T/out' && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'TRUSTED step-' | grep -qx 3 && grep -q 'RESULT H4-other-users' '$T/out'"
+healthy v10; touch "$S/no-user-nobody"; vfy
+check "27at the nobody account missing: the two checks that need it are NOT-CHECKED, the script still ends with three verdicts" \
+  sh -c "[ $r = 1 ] && grep -q 'RESULT H4-other-users NOT-CHECKED' '$T/out' && grep -q 'RESULT B2-closed NOT-CHECKED' '$T/out' && grep -q '^TRUSTED step-60' '$T/out' && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'TRUSTED step-' | grep -qx 3"
+healthy v11; touch "$S/find-partial" "$S/stat-partial"; vfy; rm -f "$S/find-partial" "$S/stat-partial"
+check "27au a listing that fails part way still ends with three verdicts" sh -c "[ $r = 1 ] && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'TRUSTED step-' | grep -qx 3"
+healthy v12; vfy
+check "27av a healthy installation is TRUSTED in all three steps with the stricter checks" sh -c "[ $r = 0 ] && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c '^TRUSTED step-' | grep -qx 3"
+fresh records60b; mkdir -p "${LG%/*}"; : > "$LG"
+for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r" "$B/kit/records/$r"; echo "# INVENTED" > "$B/kit/records/$r/one.md"; done
+mkdir -p "$B/etc" "$B/bm/venv/bin"; echo '(version 1)(allow default)' > "$B/etc/nonet.sb"; printf '#!/bin/sh\nexit 0\n' > "$B/bm/venv/bin/bm"; chmod +x "$B/bm/venv/bin/bm"
+k 60-load-records.sh; r=$?
+check "27aw step 60 itself: a healthy load of real records still passes (exit 0, one record per role)" sh -c "[ $r = 0 ] && grep -q 'RESULT L1-loaded-lead INFO 1 records' '$T/out'"
 
 # 28. The hand-off checks the whole file set and every file before it shows or offers anything.
 # A python3 stand-in runs the real one, then, after the scan of the offered folder, changes it as a state file says.

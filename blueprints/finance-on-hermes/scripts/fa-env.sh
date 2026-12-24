@@ -222,14 +222,23 @@ route_verdict() { # route_verdict <check> <label> <admin comparison exit> <probe
   case $_codes in *" $_prc "*) ;; *) result "$_c" FAIL "$_l: a tool error, not a block (admin exit $_ctl, finance-agent exit $_prc)"; return;; esac
   if [ "$_ctl" = 0 ]; then result "$_c" PASS "$_l blocked (finance-agent exit $_prc); the same route works for the admin (exit 0)"
   else result "$_c" NOT-CHECKED "$_l: inconclusive, the same route fails for the admin too (admin exit $_ctl, finance-agent exit $_prc)"; fi; }
-cannot() { # cannot <check> <user> <test flag> <path>: PASS only if a shell really ran as the user and the test
-  # said no. A refused sudo or a missing user prints nothing: a check that could not run is a FAIL, never a PASS.
-  _a=$($SUDO -u "$2" sh -c 'if test "$1" "$2"; then echo CAN; else echo CANNOT; fi' _ "$3" "$4" 2> /dev/null)
+cannot() { # cannot <check> <user> <test flag> <path>: PASS only if a shell really ran as the user and the test said no,
+  # and only after the same path was shown to be there and usable by the intended role ($FA): a regular file it may
+  # execute, or a folder it may enter. A refusal of something that is not there proves nothing. A probe that could not
+  # run (a refused sudo, a missing account) is NOT-CHECKED, never a PASS, and never ends the script.
+  _c=$1; _u=$2; _f=$3; _x=$4
+  _q=$($SUDO -u "$FA" sh -c 'if { [ -f "$1" ] || [ -d "$1" ]; } && [ -x "$1" ]; then echo YES; else echo NO; fi' _ "$_x" 2> /dev/null) || _q=
+  case $_q in
+    YES) ;;
+    NO) result "$_c" FAIL "$_x is not a regular file or folder that $FA can run or enter: a refusal would prove nothing"; return 0;;
+    *) result "$_c" NOT-CHECKED "could not be checked: $FA's own access to $_x could not be read"; return 0;;
+  esac
+  _a=$($SUDO -u "$_u" sh -c 'if test "$1" "$2"; then echo CAN; else echo CANNOT; fi' _ "$_f" "$_x" 2> /dev/null) || _a=
   case $_a in
-    CANNOT) result "$1" PASS "$2 cannot test $3 $4";;
-    CAN) result "$1" FAIL "$2 can: test $3 $4";;
-    *) result "$1" FAIL "the check as $2 could not run";;
-  esac; }
+    CANNOT) result "$_c" PASS "$_u cannot test $_f $_x";;
+    CAN) result "$_c" FAIL "$_u can: test $_f $_x";;
+    *) result "$_c" NOT-CHECKED "could not be checked: the probe as $_u could not run";;
+  esac; return 0; }
 nowrite() { # nowrite <check> <path...>: PASS only if find ran to the end and found nothing group- or world-writable
   _c=$1; shift
   if _w=$($SUDO find "$@" \( -perm -g+w -o -perm -o+w \) ! -type l -print 2> /dev/null); then
@@ -260,11 +269,14 @@ verify_bm() { # B1 to B3 on the installed basic-memory
     if [ "$_n" -gt 0 ]; then result B3-model-seeded PASS "$_n cache files"; else result B3-model-seeded FAIL "no model files"; fi
   else result B3-model-seeded FAIL "the listing of $B/bm/cache failed: a cut-short listing is never counted"; fi
 }
-records_check() { # records_check <role> <what it shows>: L1 for one role's records folder
-  if _n=$(fcount "$B/roles/$1/records/$1" -name '*.md'); then
-    if [ "$_n" -gt 0 ]; then result "L1-loaded-$1" INFO "$_n records, $2"
-    else result "L1-loaded-$1" FAIL "no records in $B/roles/$1/records/$1"; fi
-  else result "L1-loaded-$1" FAIL "the listing of $B/roles/$1/records/$1 failed: a cut-short listing is never counted"; fi
+records_check() { # records_check <role> <what it shows>: L1 for one role's records folder. Only regular files named
+  # .md with content count; a folder, a link or an empty file named .md does not, and is named.
+  _d=$B/roles/$1/records/$1
+  if _n=$(fcount "$_d" -type f -name '*.md' -size +0c) && _x=$($SUDO find "$_d" -name '*.md' ! \( -type f -size +0c \) -print 2> /dev/null); then
+    _nm=; [ -z "$_x" ] || _nm=" (not counted: $(printf '%s\n' "$_x" | sed -n '1,3p' | sed "s|^$B/||" | tr '\n' ' ')as it is not a regular file with content)"
+    if [ "$_n" -gt 0 ]; then result "L1-loaded-$1" INFO "$_n records, $2$_nm"
+    else result "L1-loaded-$1" FAIL "no regular Markdown file with content in $_d$_nm"; fi
+  else result "L1-loaded-$1" FAIL "the listing of $_d failed: a cut-short listing is never counted"; fi
 }
 blocked() { # blocked <check> <label> "<expected exit codes>" <command...>: e.g. curl 7 or 28, dig 9
   _c=$1; _l=$2; _codes=" $3 "; shift 3

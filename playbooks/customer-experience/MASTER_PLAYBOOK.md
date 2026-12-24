@@ -78,7 +78,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 | Weekly review | Weekly | Scorecard, repeat clusters, KB expiry, DA sample and learning | The weekly exceptions digest goes to the accountable CX owner | NOT AUTOMATED. The Lead starts it |
 | Monthly review | Monthly | Entitlement and service quality, costs and autonomy evidence | The accountable CX owner | NOT AUTOMATED. The Lead starts it |
 | Quarterly drill and strategy | Quarterly | The recovery and access drill, and strategy | The accountable CX owner | NOT AUTOMATED. The Lead starts it |
-| Weekly self-improvement retro | Weekly, once the shared rule and recipe are approved | The failure signals and the metric below | The Lead and the accountable CX owner | NOT AUTOMATED. The duty starts only when the shared rule and recipe are approved |
+| Weekly self-improvement retro | Weekly, with the recipe `weekly-retro` | The failure signals and the metric below | The Lead and the accountable CX owner | NOT AUTOMATED. The Lead starts it |
 
 ### Cadence defaults
 
@@ -142,7 +142,7 @@ Weekly Lead reports exceptions, root causes and next actions, not dashboard dupl
 
 ### Retro duty
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.
 
 ## Learning and knowledge
 

@@ -78,7 +78,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 | Monthly loop | Monthly | Access review with IT, payroll input reconciliation with Finance, capacity versus last approved baseline, fairness sample of recruitment and evaluation records | Findings go to the people owner, with IT and Finance for their parts | NOT AUTOMATED. The People Lead starts it |
 | Quarterly loop | Quarterly | Succession and single-point-of-knowledge review, policy currency check with adviser, engagement or feedback cycle where adopted, recovery drill | Findings go to the people owner and the adviser | NOT AUTOMATED. The People Lead starts it |
 | Evaluation loop | End of agent evaluation period | Evaluate against frozen criteria, prepare pack, independent verification, human decision | The frozen pack goes to the role owner to decide | NOT AUTOMATED. The People Lead starts it |
-| Weekly self-improvement retro | Weekly, once the shared rule and recipe are approved | The failure signals and the metric named below | The people owner | Does not start until the shared rule and recipe are approved. Then the People Lead starts it |
+| Weekly self-improvement retro | Weekly, with the recipe `weekly-retro` | The failure signals and the metric named below | The people owner | NOT AUTOMATED. The People Lead starts it |
 
 ### BAU rhythms (suggested; configure actual triggers)
 
@@ -137,4 +137,4 @@ Take a baseline before setting any target. An unknown is shown as Unknown. Count
 
 ### Retro duty
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.

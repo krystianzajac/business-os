@@ -48,9 +48,9 @@ The owner sets what share of each cycle goes to bugs and technical debt. The cyc
 
 ## Weekly self-improvement retro
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../../recipes/weekly-retro/RECIPE.md), which has its own check.
 
-This is the "Weekly per active project" review above, not a second one. Until the shared rule and recipe are approved, hold that review as it is written: it is the team's retro that every agent's start-up instructions cover. Once they are approved, it follows them.
+This is the "Weekly per active project" review above, not a second one. It is the team's retro that every agent's start-up instructions cover, and it follows the recipe.
 
 - **Failure signals:** "tests pass" claims the verifier could not reproduce; reviews waiting too long; defects that reached users; rollbacks; a broken main branch; corrections the owner had to repeat.
 - **Metric:** pass claims checked that week that the verifier could not reproduce, out of all pass claims checked that week.

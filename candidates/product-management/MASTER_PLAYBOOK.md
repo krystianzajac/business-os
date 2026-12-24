@@ -102,4 +102,4 @@ For each action outside the workspace: freeze the exact intent (what, to whom, w
 
 ### Retro duty
 
-Hold one every week. For each failure signal seen, record one change to this team's own process, and check whether last week's change held. The shared weekly retro rule and recipe are proposed separately; this duty follows them once they are approved.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.

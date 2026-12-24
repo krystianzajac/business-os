@@ -286,11 +286,12 @@ class Examples(unittest.TestCase):
     def mute_block(date):
         block = re.search(r"```sh\n(python3 -u.*?)```", part("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", "Watchers that do not hide alerts"), re.S).group(1)
         assert block.count("2027-03-31") == 1
-        return block.replace("2027-03-31", date)
+        assert block.count("datetime.date.today()") == 1
+        return block.replace("2027-03-31", date).replace("datetime.date.today()", "datetime.date(2030, 6, 15)")
 
     def test_a_mute_returns_after_its_expiry_and_others_always_pass(self):
         import datetime
-        today = datetime.date.today()
+        today = datetime.date(2030, 6, 15)      # one fixed day for the dates and for the example, which would otherwise read the clock itself
         feed = b"disk low: cache; watcher stale\n"
         for date, want in ((today - datetime.timedelta(days=1), b"disk low: cache\nwatcher stale\n"), (today + datetime.timedelta(days=1), b"watcher stale\n"),
                            (today, b"watcher stale\n"), ("soon", b"disk low: cache\nwatcher stale\n")):

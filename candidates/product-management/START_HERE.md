@@ -46,8 +46,8 @@ Read the route and the form in hand, not the whole package. Always read in full,
 Each line says who decides in an overlap, following the text of the other playbooks.
 
 - **GTM** owns market research, positioning, claims and the proposal of a price; this playbook owns the customer problem and confirms what is true and shipping. In an overlap the owner decides a price, and GTM's named approver decides a claim once Product has confirmed the fact.
-- **Project management** owns the delivery plan, dates, capacity and risks of admitted work; this playbook owns what and why, requirements and acceptance. In an overlap the executive owner decides (the owner, in a small business).
-- **Customer experience** owns cases, remedies and the feedback record; this playbook decides what to do with the themes, and a fault goes to Customer experience at once. In an overlap Customer experience decides the case and the owner decides a change.
+- **Project management** coordinates the plan, dates and risks of admitted work, and the function that supplies the people confirms capacity; this playbook owns what and why, requirements and acceptance. In an overlap the executive owner decides (the owner, in a small business).
+- **Customer experience** runs the case and keeps the feedback record, Finance carries out refunds and Operations the replacement; this playbook decides what to do with the themes, and a fault goes to Customer experience at once. In an overlap Customer experience decides the case and the owner decides a change.
 - **Coding** makes one change, from the what and why to a release; this playbook supplies the what and why. In an overlap the owner decides whether the change meets the requirement, and the project's release gate decides whether it ships.
 
 ## Recipes in this playbook

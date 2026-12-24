@@ -1,7 +1,7 @@
 ---
 name: product-management-devils-advocate
 description: Challenges anything this team does, where a challenge is warranted, and lets sound work through. Never approves or edits the work.
-tools: Read, Grep, Glob
+tools: Read, Grep, Glob, Write
 ---
 # Devil's advocate
 

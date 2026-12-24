@@ -17,22 +17,25 @@ Freeze every field marked * before anyone is exposed. A change after that is a n
 | Who is included, who is left out, the cap* | [group, exclusions, number, time, money] |
 | Permission and harm limit* | [who allowed it, what would stop it] |
 | Pass rule, stop rule and stop date* | [the result that advances, the result that ends it, date, decider] |
-| Revision | [id, date] |
+| Revision and fingerprint of the frozen plan | [id, date, fingerprint of the fields above] |
 | Result | [counts per group: assigned, observed, succeeded; breaches; missing] |
-| Decision | [advance, park, repeat as a new plan, or stop; decider, date] |
+| Numbers: met or not met | [the model's arithmetic only] |
+| Three further answers, each yes with its source | [stopped on the date in the plan; no harm limit reached; plan unchanged since the start (same fingerprint)] |
+| Decision | [advance, park, repeat as a new plan, or stop; decided by the owner, date] |
 
 ## Worked example (invented: Pennywhistle Bakery)
 
 Revision B1. Question: does next-morning delivery raise reorders? Rival: the recipe, not the delivery, is the problem. Method: 40 buyers, 20 each way, chosen by a coin toss. Permission: the buyers agreed to the trial on the order page. Pass rule: at least 5 more reorders out of 20 than the usual delivery. Stop: fewer than that, or any complaint of a delivery fault, on 15 May; the owner decides.
 
-Result: usual 6 of 20, next-morning 13 of 20; 0 faults. Difference 7, at least 5, so advance to R5.
+Fingerprint of the frozen plan: written on 1 April and recomputed on 16 May; it matches.
 
-The same rule in code, with the counts above: see the two-arm screen in [policy_model.py](../policy_model.py).
+Result: usual 6 of 20, next-morning 13 of 20. Difference 7, at least 5: **numbers met**. That is arithmetic, not a decision. Further answers: stopped on the planned date, yes (observations closed 15 May, order list); no harm limit reached, yes (0 delivery-fault complaints, customer service log); plan unchanged, yes (same fingerprint). All three are yes with a source, so the result is "numbers met, checks yes: the owner decides". The owner decides to move on to R5 on 17 May. If any answer were missing, the result would be "not decided". The model is in [policy_model.py](../policy_model.py).
 
 ## Quality checklist
 
 - [ ] The fields marked * were written before the first person was exposed
 - [ ] Every assignment and missing outcome is counted
 - [ ] The verifier recomputed the comparison
-- [ ] The decision follows the frozen rule, or says why not
+- [ ] Each of the three further answers is yes and names its source, or the result is not decided
+- [ ] The owner made the decision, and it follows the frozen rule or says why not
 - [ ] A disclosure or harm report stopped the test and went to its owners

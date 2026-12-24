@@ -25,7 +25,7 @@ The one-page plan, the idea list with every asker told, recommendations to the o
 
 - Read the owner's records; capture, merge and draft; score items marked do.
 - Run the weekly idea review and the stop-date check, and put each decision in the owner's queue.
-- Tell GTM and CX of a slip the day it is recorded.
+- Draft the slip notice to GTM and CX the day it is recorded, for a person to send.
 - Raise an urgent warning at once without asking anyone.
 
 ## Must not do

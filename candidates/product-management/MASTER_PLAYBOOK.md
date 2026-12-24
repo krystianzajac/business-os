@@ -31,7 +31,7 @@ Local classes are always written by name and map to the common classes. Risk is 
 | OWNER_DECISION | CONSEQUENTIAL | A change of strategy, stopping a product, price, spend, a customer promise, sensitive data, safety, a launch. The owner, with the qualified owner for law, safety or money |
 | PROHIBITED | PROHIBITED | Contacting people without permission, hiding or editing a result, calling a prototype certified. Never executed |
 
-Every route starts DISABLED or SHADOW, in which agents draft, simulate or read only. SUPERVISED means a person confirms each effect. No route in this playbook is proposed for unattended customer-facing use. **Owner decides**, as named fields in the private profile ([FORMS/PRIVATE_PROFILE.md](FORMS/PRIVATE_PROFILE.md)): who signs off a design, who decides each gate, the share of time for defects and technical debt, how much the owner will spend on a bet, and how long a bet may run. Until the owner answers, the starting points in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) are used in SHADOW only.
+Every route starts DISABLED or SHADOW, in which agents draft, simulate or read only. SUPERVISED means a person carries out each effect: a person sends, publishes and spends, always. No route in this playbook is proposed for unattended customer-facing use. **Owner decides**, as named fields in the private profile ([FORMS/PRIVATE_PROFILE.md](FORMS/PRIVATE_PROFILE.md)): who signs off a design, who decides each gate, the share of time for defects and technical debt, how much the owner will spend on a bet, and how long a bet may run. Until the owner answers, the starting points in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) are used in SHADOW only.
 
 ## GOALS, LOOPS and GRAPHS
 

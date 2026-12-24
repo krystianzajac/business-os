@@ -57,9 +57,9 @@ Eight routes. Each says its trigger, inputs, steps, what counts as accepted, wha
 
 **Trigger:** a plausible cause and a cheap comparison that could change a decision. **Inputs:** the question from R3.
 
-1. Pick the cheapest test that tells the options apart: a mock service, a paper or bench prototype, a hand-run version of the service. Freeze the change, the comparison, who is included, the pass rule, the cap on time and money, the stop rule and the date, before anyone is exposed. The two-arm screen in [policy_model.py](policy_model.py) shows one fixed pass rule.
+1. Pick the cheapest test that tells the options apart: a mock service, a paper or bench prototype, a hand-run version of the service. Freeze the change, the comparison, who is included, the pass rule, the cap on time and money, the stop rule and the date, before anyone is exposed. The two-arm numbers in [policy_model.py](policy_model.py) show one fixed pass rule.
 2. For real exposure, whoever runs it checks rule 9 and again at the last reversible step.
-3. Record every assignment, missing outcome, breach and confounder. The verifier recomputes the frozen comparison. Stop on harm, park a failed bet, repeat an inconclusive one only as a new bounded plan, or advance a pass to the next decision.
+3. Record every assignment, missing outcome, breach and confounder. The verifier recomputes the frozen comparison. Stop on harm, park a failed bet, repeat an inconclusive one only as a new bounded plan. The model gives the numbers only (met or not met); moving on needs three yes answers, each with its source (stopped on the planned date, no harm limit reached, plan unchanged since its fingerprint), and the owner decides.
 
 **Accepted** when the decision can be reproduced and the leftover doubt travels with it. **Stops** on harm, a breach of the cap or a stale plan. **Needs a person:** the owner approves each live bet. **Next:** R5, or back to R2.
 
@@ -79,7 +79,7 @@ Eight routes. Each says its trigger, inputs, steps, what counts as accepted, wha
 
 1. Compare the admitted items with real capacity, including time for faults and the owner's share for defects and debt.
 2. Order by score, cost of delay and what the next piece of evidence could change. Record now, next and later with confidence and dates, and name the work each would displace.
-3. Tell GTM and CX the same day a date slips, with the new forecast. Send dates to Project management for the delivery plan. Escalate a drift in the sum of commitments to the owner.
+3. A person tells GTM and CX the same day a date slips, with the new forecast. Send dates to Project management to coordinate the plan; the function supplying the people confirms capacity. Escalate a drift in the sum of commitments to the owner.
 
 **Accepted** when the plan fits confirmed capacity or the exception has an owner and a deadline. **Next:** R7 or Project management.
 
@@ -88,7 +88,7 @@ Eight routes. Each says its trigger, inputs, steps, what counts as accepted, wha
 **Trigger:** a change reaches a gate the owner set. **Inputs:** the frozen requirements and their evidence.
 
 1. At admission the owner sets who decides each gate, the evidence it needs and who is told at it (CX, GTM, anyone supporting the product). The stop condition for the next stage is written before the stage starts.
-2. At the gate the practitioner links evidence for the exact revision and a separate reader checks it. Missing evidence is a hold, not a pass with a note. The named decider records continue, change, hold or stop.
+2. At the gate the practitioner links evidence for the exact revision and a separate reader checks it. Missing evidence is a hold, not a pass with a note. The named decider (the one frozen at admission, with the frozen list of required rows) records continue, change, hold or stop.
 3. For launch, the owner's go or no-go comes with Legal, privacy and IT receipts or an owned hold. The builder rechecks at release. Start the R8 clock from actual exposure.
 
 **Accepted** when the decision, decider, evidence revision and next gate date are recorded and those told have acknowledged. **Needs a person:** the named decider and the owner's go. **Next:** R8.

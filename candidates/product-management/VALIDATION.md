@@ -6,7 +6,7 @@ Template: VALIDATION v1
 
 | Check | Date | Result | Run by | What it proves |
 |---|---|---|---|---|
-| `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 27 tests | The agent that prepared this revision, not independent | The arithmetic of the experiment pass rule, the idea score and the gate decision on invented counts, including a score refused when finite inputs give an infinite result, and the worked examples in the forms |
+| `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 31 tests | The agent that prepared this revision, not independent | The arithmetic of the experiment numbers (never an advance), the idea score and the gate decision on invented counts, including a score refused when finite inputs give an infinite result, and the worked examples in the forms |
 | `python3 -I scripts/check_playbook_templates.py` | 24 December 2026 | exit 0 | The same agent | Structure only: headings, fixed text, versions, links and empty fields. It cannot tell whether the text is true or safe |
 
 ## What was not tested
@@ -19,8 +19,8 @@ NOT RUN: any agent working from these files, any acceptance scenario below, any 
 |---|---|---|---|
 | Nothing starts on an idea until the owner marks it do (rule 14) | SPECIFIED | Product Lead | Written in rules, routes and forms; scenario A01 not run |
 | An Unknown input gives no score, and a score that is not finite is refused (rule 17) | TESTED LOCALLY | Product Lead | Offline tests of the model with invented numbers; not run on a real list |
-| Pass rule and stop rule frozen before exposure (rules 3 and 8) | TESTED LOCALLY | Verifier | Offline tests of the two-arm screen; the freeze itself is SPECIFIED |
-| A gate holds when evidence is missing or from another revision, and the author cannot decide it | TESTED LOCALLY | Named decider | Offline tests of the gate decision; no real gate |
+| Pass rule and stop rule frozen before exposure (rules 3 and 8) | TESTED LOCALLY | Verifier | Offline tests of the two-arm numbers and the plan fingerprint; the freeze itself is SPECIFIED |
+| A gate holds when evidence is missing or from another revision, and the author cannot decide it | TESTED LOCALLY | Named decider | Offline tests of the gate decision against a frozen list and decider; no real gate |
 | Contact only with the relationship owner's permission (rule 7) | SPECIFIED | Relationship owner | No contact channel tested |
 | Urgent warnings go to the named recipient and fallback (rule 12) | SPECIFIED | Product owner | No warning sent |
 | Matters about the business's own people stop the agents (rule 13) | SPECIFIED | Independent person | Not run |

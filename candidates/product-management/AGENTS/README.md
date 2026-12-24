@@ -21,9 +21,10 @@ Each adopter names a person for every row before the first live draft:
 | Owner, with a deputy | Answers for this team and decides what is reserved for a person |
 | Carrier, with a deputy | Reads every draft on the normal route and passes it on. Never the team's owner or the owner's deputy |
 | Business owner, with a business deputy | Appoints the independent person |
-| Product owner, with a deputy (danger to a person from a product, a safety hold, any other urgent product matter) | Acts for their own area |
-| Security owner (a security or cyber exposure in a product or in research data) | Acts for their own area |
-| Legal owner (a statutory or legal deadline, a legal hold, a recall or notice duty) | Acts for their own area |
+| Product owner, with a deputy (danger to a person from a product, any other urgent product matter) | Acts for their own area |
+| Quality owner (a product safety hold, a harm report from a test or from use) | Acts for their own area |
+| Security owner, or IT (a security or cyber exposure, a disclosure of data in a product, a test or research data) | Acts for their own area |
+| Legal owner (a statutory or legal deadline, a legal hold, a recall or notice duty, a privacy report) | Acts for their own area |
 | Finance owner (suspected fraud or theft, and a payroll cut-off if one is seen) | Acts for their own area |
 | Independent fallback for each urgent duty above: the business owner or business deputy, or an external adviser the business names, when the usual recipient is, or may be, the person concerned or cannot be reached | Receives an urgent warning when the usual recipient is, or may be, the person concerned. Never that person |
 | Independent person | Takes every matter about the business's own people out of the agent team. Holds no other role here. Someone outside the daily business, such as an external adviser, an accountant or a board member |
@@ -50,6 +51,6 @@ The other roles this playbook depends on are the person who signs off a design, 
 
 ## Small team and scaling up
 
-**Small team.** One owner, one agent as Product Lead and practitioner, and one shared independent reviewer identity that is both verifier and devil's advocate, never on its own work. In a one-person business the owner is also the product owner and business owner, and names an outside adviser or friend as the independent person. If no independent reviewer is available, nothing is tested on real customers, gated or launched, and drafting carries on.
+**Small team.** In a small business the owner may hold several of these duties, but the independent person is always somebody else. One owner, one agent as Product Lead and practitioner, and one shared independent reviewer identity that is both verifier and devil's advocate, never on its own work. In a one-person business the owner is also the product owner and business owner, and names an outside adviser or friend as the independent person. If no independent reviewer is available, nothing is tested on real customers, gated or launched, and drafting carries on.
 
 **Scale up** in this order: a separate practitioner, then a separate verifier, then a devil's advocate on another model, then a second Lead for a second product.

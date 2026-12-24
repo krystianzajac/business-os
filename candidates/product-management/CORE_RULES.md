@@ -21,12 +21,12 @@ Template: CORE_RULES v2
 ## Checks and separate duties
 
 - **8.** Freeze the question, who is included, the outcome, the harm limit, the spending cap and the decision rule before anyone is exposed. A changed plan is a new revision with its own check, and the original is kept. The verifier checks the exact revision that will be used. The devil's advocate challenges a material assumption before resources are committed. Nobody checks what they wrote, and one identity never combines author, challenger, verifier and approver.
-- **9.** Before a real test on people, check: lawful purpose and permission, who is protected or excluded, who runs it, the spending cap, how it is watched, how it stops and how it is undone. Check again at the last reversible step. A Quality hold blocks the affected exposure and only its qualified owner lifts it. A report of harm or a disclosure stops the test and goes to Quality, IT/Security and Legal/privacy.
+- **9.** Before a real test on people, check: lawful purpose and permission, who is protected or excluded, who runs it, the spending cap, how it is watched, how it stops and how it is undone. Check again at the last reversible step. A Quality hold blocks the affected exposure and only its qualified owner lifts it. A report of harm or a disclosure stops the test and goes, as an urgent warning, to the Quality, security and Legal owners named in [AGENTS/README.md](AGENTS/README.md), with their fallback.
 - **10.** Say what was checked and how: SPECIFIED, TESTED LOCALLY, INTEGRATED or OBSERVED. Anything not run is written NOT RUN or NOT CHECKED. Never invent a test result, a customer result or a review.
 
 ## Actions and unknown results
 
-- **11.** Before an action outside the workspace (contacting customers, publishing, spending, changing a live product), freeze the exact intent, confirm authority and limits, act once, read the result back from the destination and reconcile. Wording review, publishing, and sending or spending are separate gates; a yes on one is never a yes on another. An unknown result keeps its exposure and authority reserved, is reconciled before another try and is never retried blindly.
+- **11.** Before an action outside the workspace (contacting customers, publishing, spending, changing a live product), freeze the exact intent, confirm authority and limits, have a person act once (a person sends, publishes and spends, always; agents use their own read-only identity, never the owner's access), read the result back from the destination and reconcile. Wording review, publishing, and sending or spending are separate gates; a yes on one is never a yes on another. An unknown result keeps its exposure and authority reserved, is reconciled before another try and is never retried blindly.
 
 ## Stop and escalate
 

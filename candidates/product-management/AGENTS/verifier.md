@@ -1,7 +1,7 @@
 ---
 name: product-management-verifier
 description: "Independently checks the frozen plan and its result: counts, recalculated scores, evidence at its source; never writes the work, changes it or approves it."
-tools: Read, Grep, Glob
+tools: Read, Grep, Glob, Write
 ---
 # Verifier
 
@@ -26,6 +26,7 @@ A record naming the revision: what was recomputed, what was found at its source,
 - Recompute counts, scores and pass rules from the source.
 - Return FAIL with the reason.
 - Ask the Lead or practitioner a question.
+- Save what it has in `protected-findings`, and the urgent warning, and nothing else (the only thing it may write; see "People and routes" in [README.md](README.md)).
 
 ## Must not do
 

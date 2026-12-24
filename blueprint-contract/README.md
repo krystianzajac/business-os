@@ -1,4 +1,4 @@
-# Blueprints: the contract v0.1.0-rc.4 (API v0alpha1)
+# Blueprints: the contract v0.1.0-rc.5 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -61,6 +61,7 @@ Also never: transcripts, live memories, customer data, production databases, clo
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
 | `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
 | `departments/` | [Draft Blueprints per department](departments/README.md), one file per agent, with a team sheet |
+| `building-blocks/` | Specifications of shared memory and checked actions. Nothing in it is built |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 
@@ -222,6 +223,22 @@ Both kinds use the one `runsPerDay`; there is no second counter. Scheduled start
 
 **Restart.** `restore` checks that state returns from the journal. `restart-recovery` is the real thing: stop the agent and its runtime, start them again, and show that it resumes from the journal inside `rtoMinutes`, leaves one draft and not two, and treats old approvals and leases as dead. After a stop or a restart, what was in flight is reconciled before anything resumes: an unknown outcome stays unknown, and nothing is retried from memory. Passing a configuration check does not count.
 
+## Building blocks and control records
+
+Two services that enforce what a Blueprint declares are **specified here, not built**: [shared memory](building-blocks/SHARED_MEMORY.md) and [checked actions](building-blocks/CHECKED_ACTIONS.md), each with the tests an implementation must pass. Until an implementation has passed them, no team acts without a person, and nothing in a Blueprint, an overlay or a binding changes that.
+
+<a id="control-records"></a>
+**Control records.** Four records that a team sheet lists under "The act relies on" live outside every agent's write access, outside memory and outside the image. People write them, through a channel that no agent and no service of the two blocks can write, and the checked-actions service reads them at the last moment. The business names where each lives in its private records before the first real run; a record it has not set up stops the act.
+
+| Record | What it is | Who writes it |
+|---|---|---|
+| `limits` | The owner's caps and conditions on an act (amounts, counts, windows) for each route, with a revision. It is not the Blueprint's run limits (`concurrency`, `runMinutes`, `runsPerDay`) | The department's accountable owner |
+| `policy-epoch` | A number that only rises: when a person changes authority or policy, and after every restore. An approval binds the epoch it was given under | The IT and security owner |
+| `stop` | What is stopped, and its scope: all, a department, a route. The service and the agents cannot set or lift it | The IT and security owner, their deputy or the department's accountable owner may set it; only a person the playbook names, or else the IT and security owner, lifts it |
+| `revocations` | Authority, approvals, mandates and credentials withdrawn, append-only | Whoever issued the authority, or the IT and security owner |
+
+A team sheet that folds some of these into one source (`mandate`, `authority`, `stop-and-revocation`) means that source holds all that it names, and is read at the same moment. Where a department's playbook names another holder, the playbook wins. The service reads `stop`, `revocations` and `policy-epoch` for every action, whether or not the route lists them. A team's own workflow stop is not the `stop` record, and clearing it does not lift it.
+
 ## What resolves where
 
 | Reference | Resolved here (offline, by `validate`) | Resolved at provisioning (not yet built) |
@@ -269,10 +286,16 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 - The JSON Schema support is a deliberate subset of draft 2020-12 (listed in `SUPPORTED_KEYWORDS` in the tool). A schema using anything else is refused, not silently ignored. The schemas also work with a full validator.
 - Secret detection is a pattern check. Passing it is not proof that a document holds no secret.
-- No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model.
+- No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model. The two parts that would do this are specified, not built, in [Building blocks and control records](#building-blocks-and-control-records).
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
 
 ## Changes
+
+### 0.1.0-rc.5, not released
+
+- Adds the specifications of shared memory and checked actions, `building-blocks/`, and says where `limits`, `policy-epoch`, `stop` and `revocations` live and who writes them. No schema, tool, example or team sheet changes, so every set validates and renders as in rc.4.
+- Nothing is built. No team acts without a person until an implementation has passed the tests in the two specifications.
+- **To go back,** delete `building-blocks/` and the section "Building blocks and control records"; rc.4 results.
 
 ### 0.1.0-rc.4, not released
 

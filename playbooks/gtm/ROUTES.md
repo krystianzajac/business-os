@@ -24,7 +24,7 @@ Every route inherits [CORE_RULES.md](CORE_RULES.md), the gates in [MASTER_PLAYBO
 | GTM-12 | [Positioning, offer and GTM planning](ROUTES/positioning-offer.md) | [research-strategy](AGENTS/research-strategy.md) | SHADOW | [buyer-lens-check](../../recipes/buyer-lens-check/RECIPE.md) | [GTM_PLAN_ONE_PAGE](FORMS/GTM_PLAN_ONE_PAGE.md), [RECORDS](FORMS/RECORDS.md) |
 | GTM-13 | [Product-led growth and activation](ROUTES/product-led.md) | [lifecycle](AGENTS/lifecycle.md) | SHADOW | none | [RECORDS](FORMS/RECORDS.md) |
 | GTM-14 | [Retention, expansion and customer advocacy](ROUTES/retention-expansion.md) | [lifecycle](AGENTS/lifecycle.md) | SHADOW | none | [RECORDS](FORMS/RECORDS.md) |
-| GTM-15 | [Website, SEO, AI search and conversion](ROUTES/website-search.md) | [web-search](AGENTS/web-search.md) | SHADOW | [edit-cms-draft-safely](../../recipes/edit-cms-draft-safely/RECIPE.md) | [RECORDS](FORMS/RECORDS.md) |
+| GTM-15 | [Website, SEO, AI search and conversion](ROUTES/website-search.md) | [web-search](AGENTS/web-search.md) | SHADOW | [edit-cms-draft-safely](../../recipes/edit-cms-draft-safely/RECIPE.md), [ai-ready-website](../../recipes/ai-ready-website/RECIPE.md) | [RECORDS](FORMS/RECORDS.md) |
 
 ## Routes
 

@@ -15,6 +15,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [buyer-lens-check](../../recipes/buyer-lens-check/RECIPE.md) | GTM-12 | Advice only. A simulated buyer reaction is an assumption, never evidence, and the Devil's Advocate review still follows. |
 | [cold-email-send-watch-and-resume](../../recipes/cold-email-send-watch-and-resume/RECIPE.md) | GTM-09 | The limits and checks of [FORMS/OUTBOUND_SEQUENCES.md](FORMS/OUTBOUND_SEQUENCES.md) and `outbound_send` apply first. |
 | [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | every route, and the Lead | Memory is a hint, never authority. |
+| [ai-ready-website](../../recipes/ai-ready-website/RECIPE.md) | GTM-15 | Read-only checks and a change list. The owner decides every crawler setting and approves every live change. No promise of being found or quoted. A draft recipe: prepare and show |
 | [edit-cms-draft-safely](../../recipes/edit-cms-draft-safely/RECIPE.md) | GTM-15 | Draft only. Publishing needs its own approval. |
 | [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | GTM-01 | Figures follow [OPERATIONS/MEASUREMENT.md](OPERATIONS/MEASUREMENT.md): a result counts only when it matches the business's own record. |
 | [public-review-monitoring-and-reply](../../recipes/public-review-monitoring-and-reply/RECIPE.md) | GTM-08 | Replies are drafts. A public reply needs its own approval. |

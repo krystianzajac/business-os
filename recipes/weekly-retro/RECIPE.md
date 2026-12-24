@@ -24,14 +24,14 @@ Use it weekly, for the whole business or for one function. Do not use it for an 
 
 ## Steps
 
-1. **Prepare (agent).** From the week's records, list what went wrong or nearly did, what was late, and what an agent was corrected on. Take the open changes in the register. Copy the [template](templates/RETRO.md). Leave out every name of a person: say "the reviewer" or "the owner of the task".
+1. **Prepare (agent).** First compare the register with last week's signed note: the date and the last number must be the same. If not, stop and tell the person; nothing is added until it is put right. Then, from the week's records, list what went wrong or nearly did, what was late, and what an agent was corrected on. Take the open changes in the register. Copy the [template](templates/RETRO.md). Leave out every name of a person: say "the reviewer" or "the owner of the task".
 2. **Close last week (agent, person decides).** The business keeps one small register of changes, `changes.json` ([template](templates/changes.json)), and every retro carries it on. Each change has a number (1, 2, 3 and so on, no gaps), the date it was opened, the change, an owner who is a role, a due date, a sign, a status (`open`, `held` or `dropped`), the date of the last retro that looked at it and, as needed, the evidence that it held or the reason and the role that dropped it. Look at every open change. Mark it `held` with one line of evidence, or leave it open. Only a person may mark a change `dropped`. Nothing is ever deleted: closed changes stay in the register.
 3. **Find the cause (agent drafts, person confirms).** For each item: one cause, stated as a fact about the work and not about a person. Several items with one cause are one finding.
 4. **Choose the change (person decides).** One change to the way of working for each finding: a checklist step, a required field, a check that runs, a time limit, a handover. "Be more careful" and "remind people" are not changes. Each change has an owner, a date, and a sign: something that will be seen in the records, and that would look different if the change did not work. The agent adds it to the register under the next number.
-5. **A quiet week.** If there is nothing to report, write the one line `Nothing to report this week.` and still close last week's changes.
-6. **Check.** Run `python3 -I -B scripts/check_retro.py changes.json`. It reads only the register, never the retro text: it fails on a gap or a doubled number, a change not looked at in this retro, a held change without evidence, a dropped change without a reason and a role, a date that is not real or not in order, a wrong type, an unknown or doubled field. A new register simply has `last_id` 0. The check cannot see whether the evidence is true, or whether someone reset `last_id` together with the last change: a person compares the numbers and the date with last week's note and checks the evidence.
+5. **A quiet week.** If there is nothing to report, write the one line `Nothing to report this week.` and still compare the register, look at every open change and write the closing date and number into the note.
+6. **Check.** Run `python3 -I -B scripts/check_retro.py changes.json`. It reads only the register, never the retro text: it fails on a gap or a doubled number, a change not looked at in this retro, a held change without evidence, a dropped change without a reason and a role, a date that is not real or not in order, a wrong type, an unknown or doubled field. A new register simply has `last_id` 0. The check cannot see whether the evidence is true, or whether someone reset `last_id` together with the last change: that is why every signed note, a quiet one too, records the date and the last number, and step 1 compares them. A person checks the evidence.
 7. **Repeats (agent proposes, person decides).** A point that comes back in three retros becomes a written proposal to the playbook's owner. The agent never edits a playbook, a control or an instruction file itself.
-8. **File it.** The person who decided signs it off by name in the business's own records, outside the public text of any playbook.
+8. **File it.** The person who decided signs the note off by name in the business's own records, outside the public text of any playbook. A copy of that week's `changes.json` is kept with it.
 
 ## Human touchpoints
 
@@ -51,7 +51,7 @@ Where the retro is kept, who the independent person is, and the day it is held a
 
 ## Acceptance evidence
 
-Three consecutive weekly retros that pass the check, where at least one change was closed HELD or NOT HELD with evidence from the records, and the owner confirms the fifteen minutes were enough.
+Three consecutive weekly retros that pass the check, where at least one change was closed as `held` with evidence from the records or as `dropped` with a reason, and the owner confirms the fifteen minutes were enough.
 
 ## Evidence level
 

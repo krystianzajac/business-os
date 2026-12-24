@@ -122,13 +122,13 @@ class Recipe(unittest.TestCase):
         ("an owner, a date, and a sign", "a change needs no owner, date or sign"),
         ("The person decides each change", "an agent decides a change"),
         ("The agent never edits a playbook, a control or an instruction file itself.", "an agent may edit a playbook"),
-        ("`Nothing to report this week.` and still close last week's changes", "a quiet week skips last week's changes"),
+        ("`Nothing to report this week.` and still compare the register, look at every open change and write the closing date and number into the note", "a quiet week skips last week's changes"),
         ("A point that comes back in three retros becomes a written proposal", "a repeated point stays in the retro"),
         ("Only a person may mark a change `dropped`.", "an agent may drop a change"),
         ("Nothing is ever deleted: closed changes stay in the register.", "a change may be deleted"),
         ("It reads only the register, never the retro text", "the check reads the retro text"),
         ("A new register simply has `last_id` 0.", "a first week needs a special case"),
-        ("whether someone reset `last_id` together with the last change: a person compares the numbers and the date with last week's note and checks the evidence", "the check is taken for proof"),
+        ("whether someone reset `last_id` together with the last change: that is why every signed note, a quiet one too, records the date and the last number, and step 1 compares them. A person checks the evidence", "the check is taken for proof"),
         ("This recipe grants no authority.", "the recipe grants authority"),
         ("Nothing is sent to anyone outside the business", "the recipe may send"),
     )
@@ -174,6 +174,19 @@ class Playbooks(unittest.TestCase):
                 self.assertIn("which has its own check", text)
                 self.assertNotIn("WEEKLY_RETRO", text)
                 self.assertNotIn("proposed separately", text)
+
+
+class TheNoteCarriesTheNumber(unittest.TestCase):
+    """The register alone cannot show that its last change was removed and last_id lowered; the signed notes can."""
+
+    def test_the_note_keeps_the_table_in_a_quiet_week_and_compares_before_adding(self):
+        note = (FOLDER / "templates" / "RETRO.md").read_text(encoding="utf-8")
+        recipe = (FOLDER / "RECIPE.md").read_text(encoding="utf-8")
+        for words in ("The other sections stay every week", "copied from last week's signed note", "before anything is added", "At the end of this retro", "the first two rows must be the same", "In the very first retro there is no earlier note", "keep a copy of `changes.json` with this note"):
+            self.assertIn(words, note)
+        for words in ("First compare the register with last week's signed note", "nothing is added until it is put right", "write the closing date and number into the note", "A copy of that week's `changes.json` is kept with it"):
+            self.assertIn(words, recipe)
+        self.assertNotIn("NOT HELD", recipe)
 
 
 if __name__ == "__main__":

@@ -159,4 +159,45 @@ class DiskTests(WatchdogProbeTests):
         with self.space(1): self.assertEqual(wd.probe(self.data)['status'],'WATCHDOG_ALERT')
         with self.space(500): self.assertIn('transcript stale',wd.probe(self.data,now=time.time()+90000)['alerts'][0])
 
+PS=[(9*G,41,'indexer'),(2*G,7,'browser'),(G//2,3,'shell')]
+class MemoryTests(unittest.TestCase):
+    """Every reading of the system is replaced here; the parsers get sample text."""
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup); self.state=str(Path(self.temp.name)/'state')
+    def run_check(self, swap, procs=PS, **limits):
+        notes=[]
+        readings=(mock.patch.object(wd,'read_swap',side_effect=swap) if isinstance(swap,BaseException) else mock.patch.object(wd,'read_swap',return_value=swap),
+                  mock.patch.object(wd,'read_processes',return_value=procs), mock.patch.object(wd.shutil,'disk_usage',return_value=mock.Mock(free=500*G,total=1000*G)))
+        with readings[0],readings[1],readings[2]:
+            return wd.disk_alerts(dict({'path':'/','state_file':self.state},**limits),1e6,notes),notes
+    def test_large_swap_warns_while_the_disk_is_still_above_its_floor(self):
+        alerts,notes=self.run_check(30*G,swap_warn_gb=8)
+        self.assertTrue(any(a.startswith('swap high: 30.0 GB') for a in alerts)); self.assertFalse(any('disk low' in a for a in alerts))
+        self.assertIn('swap in use: 30.0 GB',notes); self.assertIn('indexer (pid 41): 9.0 GB',notes[1])
+    def test_small_swap_is_printed_and_does_not_warn(self):
+        alerts,notes=self.run_check(G,swap_warn_gb=8)
+        self.assertEqual([a for a in alerts if 'swap' in a],[]); self.assertEqual(notes[0],'swap in use: 1.0 GB')
+    def test_a_swap_that_cannot_be_read_is_not_checked_and_never_fine(self):
+        alerts,notes=self.run_check(OSError('no access'),swap_warn_gb=8)
+        self.assertTrue(any(a.startswith('swap not checked') for a in alerts)); self.assertFalse(any('swap in use' in n for n in notes))
+    def test_a_process_over_its_limit_is_named(self):
+        alerts,_=self.run_check(0,process_warn_gb=8)
+        self.assertEqual([a for a in alerts if a.startswith('process above')],['process above 8 GB: indexer (pid 41): 9.0 GB'])
+    def test_nothing_is_read_unless_the_policy_names_a_limit(self):
+        with mock.patch.object(wd,'read_swap',side_effect=AssertionError),mock.patch.object(wd,'read_processes',side_effect=AssertionError),\
+             mock.patch.object(wd.shutil,'disk_usage',return_value=mock.Mock(free=500*G,total=1000*G)):
+            self.assertEqual(wd.disk_alerts({'path':'/','state_file':self.state},1e6),[])
+        with self.assertRaises(ValueError): self.run_check(0,swap_warn_gb='big')
+    def test_only_the_five_largest_processes_are_printed_and_a_missing_list_is_not_checked(self):
+        many=[(i*G//10,i,f'p{i}') for i in range(1,9)]
+        _,notes=self.run_check(0,many,swap_warn_gb=8); self.assertTrue(notes[1].startswith('largest processes: p8 (pid 8)')); self.assertNotIn('p3 ',notes[1])
+        with mock.patch.object(wd,'read_swap',return_value=0),mock.patch.object(wd,'read_processes',side_effect=OSError('no ps')),\
+             mock.patch.object(wd.shutil,'disk_usage',side_effect=OSError('gone')):
+            alerts=wd.disk_alerts({'path':'/','state_file':self.state,'swap_warn_gb':8},1e6,[])
+        self.assertTrue(any(a.startswith('processes not checked') for a in alerts)); self.assertTrue(any(a.startswith('disk unreadable') for a in alerts))
+    def test_sample_text_of_both_systems(self):
+        self.assertEqual(wd.swap_used('total = 4096.00M  used = 1536.00M  free = 2560.00M  (encrypted)',True),1.5*G)
+        self.assertEqual(wd.swap_used('MemTotal: 1 kB\nSwapTotal:  4194304 kB\nSwapFree:   2097152 kB\n',False),2*G)
+        with self.assertRaises(KeyError): wd.swap_used('SwapTotal: 4 kB\n',False)
+
 if __name__=='__main__':unittest.main()

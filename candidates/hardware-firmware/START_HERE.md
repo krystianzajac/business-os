@@ -6,9 +6,9 @@ Hardware and firmware playbook v0.1.0-rc.1, from AI Business OS, created by Krys
 
 **Candidate: not released, not certified.** It helps a small company that builds or changes devices keep a record of what it changed and, above all, keep control of the moment a file is written to a device. It grants no operational authority, and every route starts DISABLED or in shadow mode. No agent acceptance test, bench, device or live business has used it, and nobody independent has reviewed it ([VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md)). It pins the Common Architecture v0.2 candidate, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. That contract is still a candidate, so compatibility is not asserted ([COMMON_PIN.md](COMMON_PIN.md)). See the [repository's known limits](https://github.com/krystianzajac/business-os/blob/main/KNOWN_LIMITS.md).
 
-**What it does for an owner.** An agent can prepare a firmware change, check it and write it to a device, and a wrong write can leave a device that will not start. So the agent writes nothing until a person has approved one exact file (by its digest), for one device or a named small batch, in one time window, with a way back that was tested beforehand. It stops on any reading outside the limits you set. A person is at the bench for the first unit, and for every unit when mains voltage, a battery, heat, movement or radio is involved. After the first unit comes a small batch, and then a person decides whether to go wider. A device at a customer is a matter of its own: consent, safety and a way back first.
+**What it does for an owner.** An agent can prepare a firmware change, check it and write it to a device, and a wrong write can leave a device that will not start. So the agent writes nothing until a person has approved one exact file (by its digest), for one device or a named small batch, in one time window, with a way back that was tested beforehand. It stops on any reading outside the limits you set. A named person who did not write the change is at the bench for every write, and a verifier has passed both the bench test of that file and the recovery test. After the first unit comes a small batch, and then a person decides whether to go wider. A device at a customer is a matter of its own: consent, safety and a way back first.
 
-**Try one job first: one change, one of your own boards (R1 to R3 in [ROUTES.md](ROUTES.md)).** Write down what the change must do, test it on the bench, fill in one [flash approval](FORMS/FLASH_APPROVAL.md), and have a person at the bench watch the agent write it to one board of yours and read it back. Then restore the old file from the tested way back, to prove it works.
+**Try one job first: one change, one of your own boards (R1 to R3 in [ROUTES.md](ROUTES.md)).** Write down what the change must do, test it on the bench, and prove the way back with its own small approval (the old file, on a board you can afford to lose). Then fill in one [flash approval](FORMS/FLASH_APPROVAL.md) and have a named person at the bench watch the agent write the change to one board of yours and read it back.
 
 **Never start with** a device at a customer, an update of many devices, an over-the-air rollout, anything with mains voltage or a battery pack that nobody qualified has assessed, a production line, or a certificate file.
 
@@ -30,12 +30,12 @@ Before any write to a device, also read the flash approval in hand.
 
 ## What is in this package
 
-- **Rules and control:** [CORE_RULES.md](CORE_RULES.md) (mandatory), [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) (roles, risk and modes, loops, measures), [ROUTES.md](ROUTES.md) (six routes), [COOKBOOK.md](COOKBOOK.md) (recipes used), [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md) (control boundary, records, handoffs, who decides conflicts).
+- **Rules and control:** [CORE_RULES.md](CORE_RULES.md) (mandatory), [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md), [ROUTES.md](ROUTES.md) (six routes), [COOKBOOK.md](COOKBOOK.md), [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md).
 - **Roles:** [AGENTS/](AGENTS/README.md): the [Hardware Lead](AGENTS/lead.md), [engineer](AGENTS/engineer.md), [verifier](AGENTS/verifier.md), the standing [devil's advocate](AGENTS/devils-advocate.md) and the [human cards](AGENTS/human-roles.md).
-- **Set-up:** [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) (the owner's questions, with safe defaults), then [DEPLOYMENT.md](DEPLOYMENT.md).
+- **Set-up:** [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md), then [DEPLOYMENT.md](DEPLOYMENT.md).
 - **Forms:** the [flash approval](FORMS/FLASH_APPROVAL.md), with an invented worked example, and the [private profile](FORMS/PRIVATE_PROFILE.md). Forms grant no authority.
-- **Check:** [policy_model.py](policy_model.py), a small offline model of the flash gate, the watch during a write and the decision to go wider, with its tests. Standard library only; it reads no device and no record.
-- **Evidence and housekeeping:** [VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md), [KNOWN_LIMITS.md](KNOWN_LIMITS.md), [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md), [COMMON_PIN.md](COMMON_PIN.md), [CHANGELOG.md](CHANGELOG.md), [NOTICE.md](NOTICE.md) and [SHA256SUMS.txt](SHA256SUMS.txt) (every file of the playbook except itself).
+- **Check:** [policy_model.py](policy_model.py), a small offline model of the flash gate, the watch during a write and the decision to go wider, with its tests. It reads no device and no record.
+- **Evidence and housekeeping:** [VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md), [KNOWN_LIMITS.md](KNOWN_LIMITS.md), [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md), [COMMON_PIN.md](COMMON_PIN.md), [CHANGELOG.md](CHANGELOG.md), [NOTICE.md](NOTICE.md) and [SHA256SUMS.txt](SHA256SUMS.txt).
 
 ## Spend fewer tokens
 
@@ -50,7 +50,7 @@ Each line says who decides in an overlap, following the text of the other playbo
 - **Operations** decides purchasing, stock, suppliers and the line; this playbook owns the specification, the part list revision and the technical change. A part change is a change notice from here and a purchasing decision there.
 - **Legal** decides the standards interpretation, the certification route, who may sign and the notification duties. A qualified person signs; shipment to a market waits for the answer, and no agent here states that a product is compliant.
 - **Product management** supplies what the device must do and why; this playbook returns what is feasible and how it will be checked on a real device. In an overlap the owner decides whether the change meets the requirement.
-- **IT and cybersecurity** decides who holds the keys and runs the signing service and the test-rig network, and confirms before any signing and before any update of a customer's device. **Customer experience** never writes firmware or runs a hazardous command; it sends a device fault here at once.
+- **IT and cybersecurity** decides who holds the keys and runs the signing service and the test-rig network, and confirms before any signing and before any update of a device in the field, the business's own included. **Customer experience** never writes firmware or runs a hazardous command; it sends a device fault here at once.
 
 ## Recipes in this playbook
 

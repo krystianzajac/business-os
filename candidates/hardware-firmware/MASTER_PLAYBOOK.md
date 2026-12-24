@@ -13,9 +13,9 @@ Hardware and firmware owns the design change to a device, its firmware file, the
 | Owner (a person) | What is reserved in rule 4 of [CORE_RULES.md](CORE_RULES.md) and each *owner decides* field | Be replaced by an agent decision or by silence |
 | Hardware Lead (agent) | The register of devices and revisions, the change record, flash approvals prepared for a decider, the weekly review | Write to a device without an approval, approve its own work, or decide a flash |
 | Engineer (agent) | The change itself, the bench tests, the way-back test, the write when approved, the readings | Check its own work, decide a flash, or change a frozen approval |
-| Verifier (agent) | Checks the frozen approval, the file digest, the readings and the read-back | Write or change what it checks, or approve it |
+| Verifier (agent) | Records the bench test and the recovery test, and checks the frozen approval, the file digest, the readings and the read-back | Write or change what it checks, or approve it |
 | Decider (a person the owner names for each approval) | Whether this file may be written to these devices in this window | Decide a change they wrote |
-| Bench person (a person) | Being at the bench, removing power, stopping at once | Be replaced by a camera or an alert |
+| Bench person (a person named in the approval) | Being at the bench at every write, removing power, stopping at once | Be the author, or be replaced by a camera or an alert |
 | Devil's advocate | Challenges anything the team does, where a challenge is warranted | Approve or edit the work, or hold up sound work |
 
 One person can be the owner, and one agent can be Lead and engineer. The decider and the bench person may be the same person, and may be the owner, but never the author of the change. Never combined: author and verifier, author and decider, challenger and approver, and any agent with the owner's reserved decisions.
@@ -56,7 +56,6 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 |---|---|---|---|---|
 | Weekly review | Weekly, on the day the owner sets | Open changes, lapsed approvals, devices with Unknown revision, stale rigs and way-back tests | A short list to the owner | NOT AUTOMATED; the Lead starts it |
 | Approval expiry check | The end of each approval's window | That nothing was written outside it and every device written was read back | Recommendation to the decider; an unread device is reported at once | NOT AUTOMATED; the Lead starts it |
-| Way-back test check | Before each approval | That the tested way back is for this file and revision | A hold on the approval if it is stale | NOT AUTOMATED; the Lead starts it |
 | Fault or harm report | Any report of harm, smoke, heat, a stranded device or a disclosure, at any time | Whether it is urgent (rule 15) | The urgent warning to the recipient in [AGENTS/README.md](AGENTS/README.md), at once, and Customer experience and Quality for a fault | Event-driven; NOT AUTOMATED until a tested trigger exists. Whoever sees it raises it |
 
 ### GRAPHS
@@ -73,7 +72,7 @@ requirement from Product -> change record with revision and file digest (R1) -> 
 4. **Dry run.** Take one real item through the whole sequence in SHADOW, with the challenge, the check and the read-back. Change nothing outside the workspace.
 5. **Review.** The Lead shows the owner the goals, the loop states, the board and the dry run. The owner decides what may start.
 
-This function starts with one goal for one device type, on one of the business's own boards. The first loops are the way-back test check and the approval expiry check. The dry run takes one change, built and simulated, through a filled flash approval with a person as decider, and ends before any write.
+This function starts with one goal for one device type, on one of the business's own boards. The first loop is the approval expiry check. The dry run takes one change, built and simulated, through a filled flash approval with a person as decider, and ends before any write.
 
 ## Priorities and decision queue
 

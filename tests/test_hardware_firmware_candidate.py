@@ -24,24 +24,37 @@ GUARDS = {
     "a device written twice": ('device in written', "False"),
     "an earlier write not confirmed": ('not written <= confirmed', "False"),
     "the first unit not confirmed": ('approval["devices"][0] not in confirmed', "False"),
-    "the same person on both sides": ('approval["decider"].casefold() == approval["author"].casefold()', "False"),
-    "no person at the bench": ('unnamed(person)', "False"),
-    "a hazard needs a person for every unit": ('or approval["hazards"]) and', "or False) and"),
-    "no way back tested for this file": ('way_back[0] == "tested"', "True"),
-    "a way back for another revision": ('way_back[2] == approval["revision"]', "True"),
+    "the author as decider, verifier or bench person": ('approval[a].casefold() == approval[b].casefold()', "False"),
+    "a bench person who is not the named one": ('person != approval["bench_person"]', "False"),
+    "a recovery test that is not PASS": ('record[0] == "PASS"', "True"),
+    "a record for another file": ('record[1] == file', "True"),
+    "a record for another revision": ('record[2] == approval["revision"]', "True"),
+    "a record that is too old or from the future": ('approval["tested_since"] <= record[3] <= now', "True"),
+    "a record by anyone but the verifier": ('record[4] == approval["verifier"]', "True"),
+    "no bench test of the new file": ('if not passed(bench_test, approval["file"], approval, now):', "if False:"),
+    "no recovery test": ('if not passed(way_back, approval["way_back"], approval, now):', "if False:"),
     "the file as its own way back": ('and approval["way_back"] != approval["file"]', ""),
+    "no IT confirmation in the field": ('approval["it_confirmed"] != approval["file"]', "False"),
+    "a first unit in the field": ('devices[0] not in field', "True"),
+    "a customer's device outside the field": ('set(customer) <= set(field)', "True"),
     "a customer's device with no own unit": ('own_unit_confirmed is not True', "False"),
-    "a customer's device as the first unit": ('devices[0] not in customer', "True"),
+    "a recovery test on a board the business cannot lose": ('approval["expendable"] == devices[0]', "True"),
+    "a recovery test on more than one board": ('len(devices) == 1', "True"),
+    "a recovery test with a way back of its own": ('approval["way_back"] is None', "True"),
     "a reading outside the limits": ('low <= volts <= high and temp <= approval["temp_max"]', "True"),
     "heat": (' and temp <= approval["temp_max"])', ")"),
-    "a gap in the readings": ('t - last > max_gap or ', ""),
-    "readings that end early": ('end - last > max_gap', "False"),
+    "no reading before, inside or after the write": ('if not before or not inside or not after', "if False"),
+    "a reading too long after the write": ('after[0] - end > gap', "False"),
+    "a gap inside the write": ('any(b - a > gap for a, b in zip([before[-1]] + inside, inside + [end]))', "False"),
+    "a gap that is not the approval's": ('approval["max_gap"] >= 1', "True"),
     "a name with something unseen in it": ('x != unicodedata.normalize("NFKC", x) or ', ""),
     "a digest in two spellings": ('[0-9a-f]{64}', '[0-9a-fA-F]{64}'),
     "more than a small batch": ('1 <= len(devices) <= SMALL_BATCH', '1 <= len(devices)'),
     "two devices that differ in case": ('len({d.casefold() for d in devices}) == len(devices)', "True"),
+    "a hazard the model does not know": ('set(approval["hazards"]) <= HAZARDS', "True"),
     "a silent device counted as a success": ('batch[1:] != (batch[0], 0, 0)', "False"),
     "a wider step with no named decider": ('decider != named_decider or ', ""),
+    "a wider step that is not wider": ('size <= batch[0]', "False"),
 }
 
 
@@ -90,8 +103,10 @@ class FirstPage(unittest.TestCase):
 class Rules(unittest.TestCase):
     def test_the_flash_gate_names_each_condition(self):
         rule = [l for l in (HW / "CORE_RULES.md").read_text(encoding="utf-8").splitlines() if l.startswith("- **9.**")][0]
-        for words in ("digest", "named small batch (at most five)", "time window", "way back that has already been tested", "mains voltage, a battery, heat, movement or radio",
-                      "a person who did not write the change", "stops at once", "never try again blindly", "never says that a write is safe"):
+        for words in ("digest", "named small batch (at most five)", "time window", "bench record for exactly this file and hardware revision",
+                      "recovery test of the way back that the verifier has passed", "The first recovery test is itself a write", "its own small approval",
+                      "the bench person named in the approval present at every write", "a decider, a verifier and a bench person who did not write the change",
+                      "FAIL, NOT CHECKED", "stops at once", "never try again blindly", "never says that a write is safe"):
             self.assertIn(words, rule)
 
     def test_a_mass_update_and_a_customer_device_have_their_own_rules(self):

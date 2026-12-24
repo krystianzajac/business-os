@@ -12,7 +12,7 @@ A file written to a device is the one step in software work that can leave an ob
 - A way back nobody tested is a hope, so it is tested on the same revision first, and a file is never its own way back.
 - A reading nobody takes cannot stop anything, so a missing reading, or a gap, is a stop.
 - Whoever wrote the change should not decide it, and a name that looks the same must be the same.
-- A first unit shows what a hundred will do, so it comes first, with a person at the bench, then a small batch, then a person decides.
+- One unit shows only what happened to that unit, so it comes first, with a person at the bench, then a small batch, and then a named person decides whether to go wider.
 - A device that did not answer may be stranded, so it is never counted as a success.
 
 ## Design choices and trade-offs

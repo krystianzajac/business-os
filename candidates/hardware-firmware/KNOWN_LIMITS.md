@@ -13,7 +13,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
-Everything. No device, bench, programmer or power stop has used this revision, and no agent test, live business or independent review either, so each control is SPECIFIED at most, apart from the offline model, TESTED LOCALLY on invented values ([VALIDATION.md](VALIDATION.md)). The model checks numbers and names, not that a reading came from an instrument, that a consent record is true, that a person is who the name says, or that the way back works on a real board. The limit of five devices and the other starting points are ours and not measured.
+Everything. No device, bench, programmer or power stop has used this revision, and no agent test, live business or independent review either, so each control is SPECIFIED at most, apart from the offline model, TESTED LOCALLY on invented values ([VALIDATION.md](VALIDATION.md)). The model checks numbers and names, not that a reading came from an instrument, that a consent record is true, that a person is who the name says, or that the way back works on a real board. The limit of five devices and the other starting points are not measured.
 
 ## What must be in place before live use
 

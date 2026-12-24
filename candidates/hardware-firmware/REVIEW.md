@@ -10,9 +10,8 @@ No independent review of this revision has been done. It has been checked only b
 
 | Finding | Severity | What was done | Proof, and what is left |
 |---|---|---|---|
-| In an earlier draft the gate took a bare "PASS" for the way back and the tests, tied to no file, device or revision, and checked no way back | High | The gate takes the way-back record with its file digest and revision and compares both with the approval | Offline tests for a stale, foreign, missing and self-referring way back; no independent re-review yet |
-| Names were compared as typed, so an invisible character or another case gave another device, or a decider who was also the author | High | Names must be visible, normalised and unpadded; a device differing only in case is refused; decider and author are compared without case | Offline tests with names that hold something unseen |
-| The file was a free label, the window had no start, a rig board was exempt, nothing watched supply or temperature, and a silent device in a batch was allowed within a percentage | High | A digest, a window with a start, no exemption, a watch that stops on a missing reading or a gap, and one silent device blocks going wider | Offline tests, including a brown-out that also silences the logger |
+| An earlier draft's gate took a bare "PASS" tied to no file, device or revision, compared names as typed, named the file by a free label, gave the window no start, exempted rig boards, watched no supply or temperature, and allowed silent devices within a percentage | High | The gate compares the verifier's records, digests, normalised names, a full window, the readings and one silent device blocks going wider | Offline tests for each; no independent re-review yet |
+| A review of the first candidate found: the first recovery test, a write, had no approval of its own; supervision did not follow the named bench person; the monitoring gap came from the caller and no reading had to fall inside the write; field updates needed IT only for a customer; one clean unit was read as more than that unit; and the bench test of the new file itself was not required | High | Each is now a field of the approval and a refusal in the model | Offline tests for each; no independent re-review yet |
 
 ## Open points
 

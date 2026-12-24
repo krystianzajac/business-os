@@ -497,6 +497,18 @@
       ]
     },
     {
+      "id": "research-notebook",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/research-notebook",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "update-local-overlay",
       "type": "recipe",
       "version": "0.1.0-rc.1",

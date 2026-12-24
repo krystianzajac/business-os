@@ -261,17 +261,6 @@ class Redirects(unittest.TestCase):
         stops(self, f, text="does not allow")
         self.assertNotIn(SITE + "/private/page", web.calls)
 
-    def test_http_to_https_on_the_same_host_is_followed_with_every_hop_counted_and_spaced(self):
-        f, web, sleeps = build(extra={"http://www.example.com/": self.moved(SITE + "/"),
-                                      "http://www.example.com/robots.txt": (200, TEXT, ROBOTS)})
-        rep = A.run("http://www.example.com/", f)
-        self.assertEqual(rep["final_url"], SITE + "/")
-        urls = [r["url"] for r in rep["requests"]]
-        self.assertIn("http://www.example.com/", urls)
-        self.assertIn(SITE + "/", urls)
-        self.assertEqual(len(sleeps), len(urls) - 1)
-        self.assertTrue(all(s >= 0.9 for s in sleeps), sleeps)
-
     def test_too_many_redirects_stop_the_audit(self):
         loop = {SITE + f"/{i}": self.moved(SITE + f"/{i + 1}") for i in range(10)}
         f, web, _ = build(extra={**loop, SITE + "/": self.moved(SITE + "/0")})
@@ -451,7 +440,7 @@ class RealConnection(unittest.TestCase):
             for _ in range(50):
                 h.wfile.write(b"x")
                 h.wfile.flush()
-                time.sleep(0.2)
+                time.sleep(0.9)
 
         s, base = self.serve(answer)
         f = self.fetcher(s, read_limit=0.7)
@@ -576,6 +565,48 @@ class UnreadableAnswers(unittest.TestCase):
         self.assertNotIn(SITE + "/sitemap.xml", web.calls)
 
 
+class IncompleteBodies(unittest.TestCase):
+    """An answer that ends before its declared end is unreadable, however it is declared."""
+
+    def serve(self, body_for):
+        def answer(h):
+            body = body_for(h.path)
+            if body is None:
+                return reply(h, 200, {"Content-Type": "text/plain"}, b"User-agent: *\nAllow: /\n")
+            h.send_response(200)
+            for k, v in body[0].items():
+                h.send_header(k, v)
+            h.end_headers()
+            h.wfile.write(body[1])
+
+        s = Local(answer)
+        self.addCleanup(s.close)
+        return s, f"http://127.0.0.1:{s.port}"
+
+    SHORT = ({"Content-Type": "text/html", "Content-Length": "40"}, b"<html>short")
+    BROKEN_CHUNKS = ({"Content-Type": "text/html", "Transfer-Encoding": "chunked"}, b"5\r\nhello\r\n")
+
+    def test_a_robots_file_that_ends_early_stops_the_audit_before_the_page(self):
+        for broken in (self.SHORT, self.BROKEN_CHUNKS):
+            s, base = self.serve(lambda path, b=broken: b if path == "/robots.txt" else None)
+            with self.assertRaises(A.AuditStopped) as cm:
+                A.run(base + "/", A.Fetcher(allow_private=True, sleep=lambda x: None))
+            self.assertIn("never a policy", str(cm.exception))
+            self.assertEqual([h["path"] for h in s.hits], ["/robots.txt"])
+
+    def test_a_page_that_ends_early_is_reported_as_unreadable(self):
+        for broken in (self.SHORT, self.BROKEN_CHUNKS):
+            s, base = self.serve(lambda path, b=broken: b if path == "/" else None)
+            rep = A.run(base + "/", A.Fetcher(allow_private=True, sleep=lambda x: None))
+            self.assertIn("ended before its declared end", rep["page_read"])
+            self.assertEqual(sorted(ids(rep)), ["S1", "S2"])
+
+    def test_a_complete_answer_is_read_and_a_cut_answer_is_not_mistaken_for_an_early_end(self):
+        s, base = self.serve(lambda path: ({"Content-Type": "text/plain", "Content-Length": "5000"}, b"x" * 5000))
+        r = A.Fetcher(allow_private=True, sleep=lambda x: None, max_bytes=1000).fetch(base + "/big")
+        self.assertEqual((r.error, r.truncated, len(r.body)), ("", True, 1000))
+
+
 class OneOrigin(unittest.TestCase):
     def moved(self, to):
         return (301, {"location": to}, "")
@@ -590,50 +621,22 @@ class OneOrigin(unittest.TestCase):
         stops(self, f, text="another origin")
         self.assertNotIn("https://www.example.com:8443/", web.calls)
 
-    def test_http_to_https_on_another_port_is_another_origin(self):
-        f, web, _ = build(extra={"http://www.example.com/": self.moved("https://www.example.com:8443/"),
-                                 "http://www.example.com/robots.txt": (200, TEXT, ROBOTS)})
-        stops(self, f, url="http://www.example.com/", text="another origin")
-
-    def test_the_message_says_which_address_to_start_with(self):
+    def test_the_message_says_which_address_to_start_again_with(self):
         f, web, _ = build(extra={SITE + "/": self.moved("https://www.example.com:8443/")})
-        stops(self, f, text="start it with the address you mean")
+        stops(self, f, text="Start again with https://www.example.com:8443/ as the address")
+
+    def test_http_to_https_is_another_origin_too_for_the_page_and_for_robots_txt(self):
+        f, web, _ = build(extra={"http://www.example.com/robots.txt": (200, TEXT, ROBOTS), "http://www.example.com/": self.moved(SITE + "/")})
+        stops(self, f, url="http://www.example.com/", text="Start again with https://www.example.com/ as the address")
+        self.assertEqual(web.calls, ["http://www.example.com/robots.txt", "http://www.example.com/"])
+        f, web, _ = build(extra={"http://www.example.com/robots.txt": self.moved(SITE + "/robots.txt")})
+        stops(self, f, url="http://www.example.com/", text="another origin")
+        self.assertEqual(web.calls, ["http://www.example.com/robots.txt"])
 
     def test_a_sitemap_on_another_scheme_is_not_requested(self):
         f, web, _ = build(robots="User-agent: *\nSitemap: http://www.example.com/sitemap.xml\n")
         A.run(SITE + "/", f)
         self.assertNotIn("http://www.example.com/sitemap.xml", web.calls)
-
-    def test_http_to_https_reads_the_https_robots_file_first_and_stays_in_the_budget(self):
-        f, web, _ = build(extra={"http://www.example.com/robots.txt": self.moved(SITE + "/robots.txt"),
-                                 "http://www.example.com/": self.moved(SITE + "/")})
-        rep = A.run("http://www.example.com/", f)
-        self.assertLessEqual(len(rep["requests"]), A.MAX_REQUESTS)
-        self.assertLess(web.calls.index(SITE + "/robots.txt"), web.calls.index(SITE + "/"))
-        self.assertEqual(rep["final_url"], SITE + "/")
-
-    def test_when_only_the_page_moves_to_https_the_https_robots_file_is_read_before_the_page(self):
-        f, web, _ = build(extra={"http://www.example.com/robots.txt": (200, TEXT, "User-agent: *\nAllow: /\n"),
-                                 "http://www.example.com/": self.moved(SITE + "/")})
-        A.run("http://www.example.com/", f)
-        self.assertLess(web.calls.index(SITE + "/robots.txt"), web.calls.index(SITE + "/"))
-
-    def test_the_https_robots_file_decides_even_when_the_http_one_allowed_everything(self):
-        f, web, _ = build(robots="User-agent: *\nDisallow: /\n", extra={
-            "http://www.example.com/robots.txt": (200, TEXT, "User-agent: *\nAllow: /\n"), "http://www.example.com/": self.moved(SITE + "/")})
-        stops(self, f, url="http://www.example.com/", text="does not allow")
-        self.assertNotIn(SITE + "/", web.calls)
-
-    def test_the_https_robots_file_read_counts_against_the_request_limit(self):
-        f, web, _ = build(max_requests=2, extra={"http://www.example.com/robots.txt": (200, TEXT, ROBOTS),
-                                                 "http://www.example.com/": self.moved(SITE + "/")})
-        stops(self, f, url="http://www.example.com/", text="request limit")
-        self.assertNotIn(SITE + "/", web.calls)
-
-    def test_only_http_to_https_on_the_same_host_is_allowed(self):
-        f, web, _ = build(extra={"http://www.example.com/robots.txt": (200, TEXT, ROBOTS),
-                                 "http://www.example.com/": self.moved("https://example.com/")})
-        stops(self, f, url="http://www.example.com/", text="another origin")
 
 
 class OneDeadline(unittest.TestCase):
@@ -688,6 +691,119 @@ class OneDeadline(unittest.TestCase):
         started = time.monotonic()
         stops(self, f, text="looking up")
         self.assertLess(time.monotonic() - started, 2.5)
+
+    def test_connecting_that_uses_up_the_budget_means_no_request_is_sent(self):
+        now = [0.0]
+        sent, timeouts = [], []
+
+        class Sock:
+            def settimeout(self, t):
+                timeouts.append(t)
+
+            def sendall(self, data):
+                sent.append(data)
+
+            def makefile(self, *a, **k):
+                return io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")
+
+            def shutdown(self, how):
+                pass
+
+            def close(self):
+                pass
+
+        def connect(address, timeout=None):
+            now[0] += 1.0  # connecting takes the whole budget
+            return Sock()
+
+        r = A.http_transport("http://www.example.com/", PUBLIC, 1.0, 1000, clock=lambda: now[0], connect=connect)
+        self.assertEqual((r.status, sent), (0, []))
+        self.assertIn("time limit", r.error)
+
+    def test_no_request_is_sent_when_the_budget_runs_out_just_before_sending(self):
+        ticks, sent = [0], []
+
+        def clock():  # every look at the clock costs a third of a second
+            ticks[0] += 1
+            return (ticks[0] - 1) * 0.34
+
+        class Sock:
+            def settimeout(self, t):
+                pass
+
+            def sendall(self, data):
+                sent.append(data)
+
+            def makefile(self, *a, **k):
+                return io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")
+
+            def shutdown(self, how):
+                pass
+
+            def close(self):
+                pass
+
+        r = A.http_transport("http://www.example.com/", PUBLIC, 1.0, 1000, clock=clock, connect=lambda address, timeout=None: Sock())
+        self.assertEqual((r.status, sent), (0, []))
+
+    def test_an_answer_ended_by_the_deadline_is_a_time_limit_and_not_a_short_body(self):
+        now = [0.0]
+
+        class Stream(io.BytesIO):
+            def read1(self, n=-1):
+                data = super().read1(n)
+                if not data:
+                    now[0] = 99.0  # the deadline passes while the last read waits
+                return data
+
+        class Sock:
+            def settimeout(self, t):
+                pass
+
+            def sendall(self, data):
+                pass
+
+            def makefile(self, *a, **k):
+                return Stream(b"HTTP/1.1 200 OK\r\nContent-Length: 20\r\n\r\nhalf")
+
+            def shutdown(self, how):
+                pass
+
+            def close(self):
+                pass
+
+        r = A.http_transport("http://www.example.com/", PUBLIC, 5.0, 1000, clock=lambda: now[0], connect=lambda address, timeout=None: Sock())
+        self.assertEqual(r.status, 0)
+        self.assertIn("time limit", r.error)
+
+    def test_no_step_is_given_more_time_than_is_left(self):
+        now = [0.0]
+        timeouts = []
+
+        class Sock:
+            def settimeout(self, t):
+                timeouts.append(t)
+
+            def sendall(self, data):
+                pass
+
+            def makefile(self, *a, **k):
+                return io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")
+
+            def shutdown(self, how):
+                pass
+
+            def close(self):
+                pass
+
+        def connect(address, timeout=None):
+            timeouts.append(timeout)
+            now[0] += 0.9
+            return Sock()
+
+        r = A.http_transport("http://www.example.com/", PUBLIC, 1.0, 1000, clock=lambda: now[0], connect=connect)
+        self.assertEqual((r.status, r.body), (200, "hi"))
+        self.assertTrue(timeouts[0] <= 1.0 and all(0 < t <= 0.1 + 1e-9 for t in timeouts[1:]), timeouts)
 
     def test_headers_that_arrive_too_slowly_are_given_up_on_too(self):
         def answer(h):
@@ -804,8 +920,20 @@ class IndexingDirectives(unittest.TestCase):
                              h.send_header("Content-Length", "0"), h.end_headers()))
         self.addCleanup(s.close)
         r = A.Fetcher(allow_private=True, sleep=lambda x: None).fetch(f"http://127.0.0.1:{s.port}/")
-        self.assertEqual(r.headers["x-robots-tag"], "nofollow, noindex")
+        self.assertEqual(r.headers["x-robots-tag"], "nofollow\nnoindex")
         self.assertEqual(self.s3(header=r.headers["x-robots-tag"])["result"], "look")
+
+    def test_each_header_field_starts_with_all_crawlers_again(self):
+        s = Local(lambda h: (h.send_response(200), h.send_header("Content-Type", "text/html"), h.send_header("X-Robots-Tag", "otherbot: nofollow"),
+                             h.send_header("X-Robots-Tag", "noindex"), h.send_header("Content-Length", str(len(page("good.html").encode()))),
+                             h.end_headers(), h.wfile.write(page("good.html").encode())) if h.path != "/robots.txt"
+                    else reply(h, 200, {"Content-Type": "text/plain"}, b"User-agent: *\nAllow: /\n"))
+        self.addCleanup(s.close)
+        rep = A.run(f"http://127.0.0.1:{s.port}/", A.Fetcher(allow_private=True, sleep=lambda x: None))
+        self.assertEqual(ids(rep)["S3"]["result"], "look")
+        self.assertIn("all crawlers", ids(rep)["S3"]["detail"])
+        self.assertEqual(self.s3(header="otherbot: nofollow\nnoindex")["result"], "look")
+        self.assertEqual(self.s3(header="googlebot: nofollow\nindex")["result"], "ok")
 
     def test_rules_for_a_named_crawler_are_read_in_tags_and_headers(self):
         r = self.s3('<meta name="googlebot" content="noindex">')

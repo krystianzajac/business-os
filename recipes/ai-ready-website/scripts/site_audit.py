@@ -7,8 +7,7 @@ will find, rank or quote the site.
 
 Politeness, all enforced for every request, redirects included:
   - one origin (scheme, host and port): every request goes to the origin of the URL given. A redirect to another
-    origin stops the audit and says which address to start with; the one exception is http to https on the default
-    ports of the same host, with the https robots.txt read first, inside the same request budget;
+    origin, http to https included, stops the audit and says which address to start again with;
   - robots.txt is read first and obeyed for every page and every redirect hop; a robots.txt that cannot be read
     because of a server error, a rate limit or a redirect to another host stops the audit;
   - at most MAX_REQUESTS requests, MIN_DELAY seconds apart (or the Crawl-delay of robots.txt, up to MAX_CRAWL_DELAY);
@@ -17,8 +16,8 @@ Politeness, all enforced for every request, redirects included:
   - only public internet addresses: the host name is resolved before every request, every address it resolves to
     must be public, and the connection goes to the address that was checked;
   - an address with a sign-in part (an at sign before the host) is refused as a whole;
-  - one deadline, TIME_LIMIT seconds from the start, for name lookup, waits, connection, headers and body; nothing starts
-    once it has passed. MAX_BYTES per response and READ_TIME_LIMIT seconds per response as well;
+  - one deadline, TIME_LIMIT seconds from the start, for name lookup, waits, connection, headers and body; the time left
+    is checked immediately before each blocking step, and nothing starts once it has passed. MAX_BYTES per response and READ_TIME_LIMIT seconds per response as well;
   - everything that comes from the site is shown with control characters, escape sequences and direction marks
     written out (see `safe`), on screen, on the error output and in the JSON.
 
@@ -143,11 +142,15 @@ def hang_up(sock) -> None:
         pass
 
 
-def http_transport(url: str, ip: str, remaining: float, max_bytes: int) -> Response:
-    """One GET to an address that has already been checked, in at most `remaining` seconds in all: connection,
-    handshake, headers and body. No redirect is followed here."""
-    started = time.monotonic()
-    limit = started + remaining
+class TimeUp(Exception):
+    pass
+
+
+def http_transport(url: str, ip: str, remaining: float, max_bytes: int, clock=time.monotonic, connect=socket.create_connection) -> Response:
+    """One GET to an address that has already been checked, in at most `remaining` seconds in all. The time left is
+    checked immediately before each blocking step (connect, handshake, send, headers, every read) and each step is given
+    no more than that. No redirect is followed here."""
+    limit = clock() + remaining
     p = urllib.parse.urlsplit(url)
     host, https = p.hostname, p.scheme == "https"
     port = p.port or (443 if https else 80)
@@ -155,44 +158,61 @@ def http_transport(url: str, ip: str, remaining: float, max_bytes: int) -> Respo
     held: list = []
     timer = None
     conn = None
+
+    def left() -> float:
+        t = limit - clock()
+        if t <= 0:
+            raise TimeUp()
+        return t
+
     try:
-        sock = socket.create_connection((ip, port), timeout=max(0.05, min(CONNECT_TIMEOUT, remaining)))
+        sock = connect((ip, port), timeout=min(CONNECT_TIMEOUT, left()))
         held.append(sock)
-        timer = threading.Timer(max(0.05, limit - time.monotonic()), lambda: [hang_up(x) for x in held])
+        timer = threading.Timer(left(), lambda: [hang_up(x) for x in held])
         timer.daemon = True
         timer.start()
         if https:
-            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)
+            context = ssl.create_default_context()
+            sock = context.wrap_socket(sock, server_hostname=host, do_handshake_on_connect=False)
             held.append(sock)
+            sock.settimeout(min(CONNECT_TIMEOUT, left()))
+            sock.do_handshake()
         conn = http.client.HTTPConnection(host, port)
         conn.sock = sock
         shown = host if port == (443 if https else 80) else f"{host}:{port}"
+        sock.settimeout(min(CONNECT_TIMEOUT, left()))
         conn.request("GET", path, headers={"Host": shown, "User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*;q=0.5",
                                            "Accept-Encoding": "identity", "Connection": "close"})
+        sock.settimeout(min(CONNECT_TIMEOUT, left()))
         r = conn.getresponse()
         headers: dict = {}
-        for name, value in r.getheaders():  # a header sent more than once is joined, as HTTP allows
+        for name, value in r.getheaders():  # a header sent more than once is joined; X-Robots-Tag fields stay apart
             name = name.lower()
-            headers[name] = f"{headers[name]}, {value}" if name in headers else value
+            headers[name] = f"{headers[name]}{chr(10) if name == 'x-robots-tag' else ', '}{value}" if name in headers else value
         raw, truncated = b"", False
-        while not r.isclosed():
-            if conn.sock is not None:
-                conn.sock.settimeout(max(0.05, min(CONNECT_TIMEOUT, limit - time.monotonic())))
-            chunk = r.read1(min(16384, max_bytes + 1 - len(raw)))
-            if not chunk:
-                break
-            raw += chunk
-            if len(raw) > max_bytes:
-                raw, truncated = raw[:max_bytes], True
-                break
-        if time.monotonic() >= limit - 0.05:  # the timer closed the connection, which reads as the end of the answer
-            return Response(url, 0, headers, "", "time limit reached while reading the response")
+        try:
+            while not r.isclosed():
+                sock.settimeout(min(CONNECT_TIMEOUT, left()))
+                chunk = r.read1(min(16384, max_bytes + 1 - len(raw)))
+                if not chunk:
+                    break
+                raw += chunk
+                if len(raw) > max_bytes:
+                    raw, truncated = raw[:max_bytes], True
+                    break
+        except http.client.IncompleteRead:
+            return Response(url, r.status, headers, "", "the body ended before its declared end")
+        left()  # a connection ended by the timer reads as the end of the answer
+        if r.length and not truncated:
+            return Response(url, r.status, headers, "", "the body ended before its declared end")
         enc = headers.get("content-encoding", "identity").lower()
         if enc not in ("identity", ""):
             return Response(url, r.status, headers, "", f"content-encoding {enc} not read")
         return Response(url, r.status, headers, decode(raw, r.headers.get_content_charset()), "", truncated)
+    except TimeUp:
+        return Response(url, 0, {}, "", "time limit reached")
     except (http.client.HTTPException, OSError, ValueError) as e:
-        if time.monotonic() >= limit - 0.05:
+        if limit - clock() <= 0:
             return Response(url, 0, {}, "", "time limit reached")
         return Response(url, 0, {}, "", f"{type(e).__name__}: {e}")
     finally:
@@ -200,9 +220,9 @@ def http_transport(url: str, ip: str, remaining: float, max_bytes: int) -> Respo
             timer.cancel()
         if conn is not None:
             conn.close()
-        for s in held:
+        for x in held:
             try:
-                s.close()
+                x.close()
             except OSError:
                 pass
 
@@ -249,7 +269,6 @@ class Fetcher:
         self._last = None
         self._started = clock()
         self._waited = False
-        self._upgraded_from = None
 
     @property
     def requests(self) -> list:
@@ -317,24 +336,16 @@ class Fetcher:
             raise box["failed"]
         return box["found"]
 
-    def _check_origin(self, url: str, origin: tuple, is_robots: bool) -> None:
+    def _check_origin(self, url: str, origin: tuple) -> None:
         if self.origin is None:
             self.origin = origin
-        elif origin == self.origin or origin == self._upgraded_from:
-            pass
-        elif self.origin == ("http", origin[1], 80) and origin == ("https", origin[1], 443) and self._upgraded_from is None:
-            # The one exception: http to https on the default ports of the same host. The https robots.txt is read
-            # first (or is the file being read), and every request counts against the same budget.
-            self._upgraded_from, self.origin, self.robots = self.origin, origin, None
-            if not is_robots:
-                self.use_robots(load_robots(self, origin_text(origin))[0])
-        else:
+        elif origin != self.origin:
             raise AuditStopped(f"{url} is on another origin than {origin_text(self.origin)} (host, scheme or port differs); "
-                               f"the audit covers one origin: start it with the address you mean")
+                               f"the audit covers one origin. Start again with {url} as the address")
 
     def _one(self, url: str, is_robots: bool) -> Response:
         origin = check_address(url)
-        self._check_origin(url, origin, is_robots)
+        self._check_origin(url, origin)
         if self.robots is not None and not is_robots and not self.robots.allowed(CRAWLER_NAME, url):
             raise AuditStopped(f"robots.txt does not allow {CRAWLER_NAME} to fetch {url}; the audit stops")
         if len(self.log) >= self.max_requests:
@@ -673,12 +684,13 @@ def directive_rules(page: Page, headers: dict) -> dict:
         if name == "robots" or name in SEARCH_NAMES or name.endswith("bot") or name == CRAWLER_NAME.lower():
             for part in content.split(","):
                 add("*" if name == "robots" else name, part)
-    scope = "*"
-    for part in headers.get("x-robots-tag", "").split(","):
-        m = re.match(r"\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$", part)
-        if m and m.group(1).lower() not in VALUE_DIRECTIVES:
-            scope, part = m.group(1).lower(), m.group(2)
-        add(scope, part)
+    for field in headers.get("x-robots-tag", "").split("\n"):  # each field starts again with "all crawlers"
+        scope = "*"
+        for part in field.split(","):
+            m = re.match(r"\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$", part)
+            if m and m.group(1).lower() not in VALUE_DIRECTIVES:
+                scope, part = m.group(1).lower(), m.group(2)
+            add(scope, part)
     return found
 
 

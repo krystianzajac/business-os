@@ -6,7 +6,7 @@ Template: VALIDATION v1
 
 | Check | Date | Result | Run by | What it proves |
 |---|---|---|---|---|
-| `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 19 tests | The agent that prepared this revision, not independent | The arithmetic of a two-arm bet (never an advance), the idea score and the gate decision on invented counts, including a score refused when finite inputs give an infinite result, and the worked examples in the forms |
+| `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 20 tests | The agent that prepared this revision, not independent | The arithmetic of a two-arm bet (never an advance), the idea score and the gate decision on invented counts, including a score refused when finite inputs give an infinite result, and the worked examples in the forms |
 | `python3 -I scripts/check_playbook_templates.py` | 24 December 2026 | exit 0 | The same agent | Structure only: headings, fixed text, versions, links and empty fields. It cannot tell whether the text is true or safe |
 
 ## What was not tested

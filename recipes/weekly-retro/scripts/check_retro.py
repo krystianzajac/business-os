@@ -1,125 +1,97 @@
 #!/usr/bin/env python3
-"""Check a weekly retro against the form in recipes/weekly-retro/templates/RETRO.md.
+"""Check the register of changes that every weekly retro carries on: changes.json (see templates/changes.json).
 
-    python3 -I -B check_retro.py THIS.md PREVIOUS.md
-    python3 -I -B check_retro.py --first THIS.md      (only for the very first retro)
+    python3 -I -B check_retro.py changes.json
 
-Exit 0 when every rule holds, 1 with one line per problem. It reads the form, not whether a cause is right, a sign
-is a good one or the evidence is true: a person checks that. Standard library only; it sends nothing.
+Exit 0 when every rule holds, 1 with one line per problem. It reads only this file, never the retro text. It cannot
+see whether the evidence is true, or whether someone reset last_id together with the last change: a person
+compares the numbers with last week's note. Standard library only; it sends nothing.
 """
 import datetime
-import re
+import json
 import sys
+import unicodedata
 
-QUIET = "Nothing to report this week."
-RESULTS = {"HELD", "NOT HELD", "NOT DONE", "DROPPED"}
-STILL_OPEN = {"NOT HELD", "NOT DONE"}
+TOP = {"last_id", "last_retro", "changes"}
+FIELDS = {"id", "opened", "change", "owner", "due", "sign", "status", "looked_at", "evidence", "reason", "by"}
+DATES = ("opened", "due", "looked_at")
+TEXT = ("change", "owner", "sign")
+STATUS = {"open", "held", "dropped"}
+FILLERS = "ᅟᅠㅤﾠ"
 
 
-def day(text):
+def visible(value):
+    """At least one letter or digit a reader can see: not a space, a format or control character, or a blank filler letter."""
+    return isinstance(value, str) and any(unicodedata.category(c)[0] in "LN" and c not in FILLERS for c in value)
+
+
+def day(value):
     try:
-        return datetime.date.fromisoformat(text) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
+        return datetime.date.fromisoformat(value) if isinstance(value, str) and len(value) == 10 else None
     except ValueError:
         return None
 
 
-def parse(text):
-    """The week, the quiet line, and the rows of the two tables (header row dropped)."""
-    week = re.search(r"^# Weekly retro, week of (\S+)\s*$", text, re.M)
-    tables, name = {}, None
-    for line in text.splitlines():
-        if line.startswith("## "):
-            name = line[3:].strip().lower()
-        elif name and line.startswith("|"):
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if not all(re.fullmatch(r":?-+:?", c) for c in cells):
-                tables.setdefault(name, []).append(cells)
-    rows = lambda key: tables.get(key, [])[1:]
-    return {"week": day(week.group(1)) if week else None, "quiet": QUIET in text.splitlines(),
-            "new": rows("new findings"), "open": rows("open changes")}
+def whole(value):
+    return type(value) is int and value >= 0
 
 
-def still_open(retro):
-    """What this retro leaves open: its new changes, and its listed changes that are not HELD or DROPPED. ID -> change."""
-    return {**{r[0]: r[3] for r in retro["new"] if len(r) == 7}, **{r[0]: r[1] for r in retro["open"] if len(r) == 4 and r[2] in STILL_OPEN}}
+def pairs(items):
+    found = dict(items)
+    if len(found) != len(items):
+        raise ValueError("a field is given twice")
+    return found
 
 
-def rule_week(this, prev, first):
-    return [] if this["week"] else ["the title is not '# Weekly retro, week of YYYY-MM-DD' with a real date"]
+def refuse(constant):
+    raise ValueError(f"{constant} is not a number")
 
 
-def rule_quiet_or_findings(this, prev, first):
-    if this["quiet"] and this["new"]:
-        return ["it says nothing to report and also lists new findings"]
-    return [] if this["quiet"] or this["new"] else ["it has no new findings and does not say 'Nothing to report this week.'"]
-
-
-def rule_finding_complete(this, prev, first):
-    errs, seen = [], set()
-    for row in this["new"]:
-        cid = row[0]
-        if len(row) != 7 or not all(row):
-            errs.append(f"finding {cid or '(no ID)'} is missing a cell: ID, what happened, cause, change, owner, date and sign are all needed")
-            continue
-        n = re.fullmatch(r"(\d{4}-\d{2}-\d{2})-[1-9]\d*", cid)
-        if not n or not this["week"] or day(n.group(1)) != this["week"]:
-            errs.append(f"finding {cid}: the ID is not the date of this retro, a dash and a number")
-        if cid in seen:
-            errs.append(f"finding {cid}: the ID is used twice")
-        seen.add(cid)
-        if not day(row[5]) or (this["week"] and day(row[5]) < this["week"]):
-            errs.append(f"finding {cid}: the date is not a real date on or after the week")
+def check_change(c, last):
+    """Problems of one change, given the date of the last retro."""
+    if not isinstance(c, dict) or set(c) != FIELDS:
+        return ["needs exactly the fields " + ", ".join(sorted(FIELDS))]
+    errs = [f"{k} is not text" for k in TEXT + ("evidence", "reason", "by") if not isinstance(c[k], str)]
+    errs += [f"{k} is not a real date YYYY-MM-DD" for k in DATES if not day(c[k])]
+    errs += [f"{k} is not visible text" for k in TEXT if isinstance(c[k], str) and not visible(c[k])]
+    if c["status"] not in STATUS:
+        return errs + ["status is not open, held or dropped"]
+    needs = {"held": ("evidence",), "dropped": ("reason", "by"), "open": ()}[c["status"]]
+    errs += [f"a {c['status']} change needs {k}" for k in needs if not visible(c[k])]
+    d = [day(c[k]) for k in DATES]
+    if all(d) and last and not (d[0] <= d[2] <= last and d[0] <= d[1]):
+        errs.append("the dates are not in order: opened, then looked_at, then last_retro; due not before opened")
+    if c["status"] == "open" and day(c["looked_at"]) != last:
+        errs.append("an open change was not looked at in the last retro")
     return errs
 
 
-def rule_predecessor(this, prev, first):
-    if prev is None:
-        return [] if first else ["there is no previous retro; --first is only for the very first one, and later weeks need last week's file"]
-    if first:
-        return ["--first was given with a previous retro"]
-    return ["the previous retro is not from an earlier week"] if this["week"] and not (prev["week"] and prev["week"] < this["week"]) else []
-
-
-def rule_open_changes_listed(this, prev, first):
-    """Exactly one row for each change the previous retro left open: no missing, doubled, unknown or renamed ID."""
-    expected = still_open(prev) if prev else {}
-    ids = [r[0] for r in this["open"]]
-    errs = [f"{i}: listed twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
-    errs += [f"{i}: left open last week and not listed: {expected[i]}" for i in sorted(set(expected) - set(ids))]
-    errs += [f"{i}: not an open change of the previous retro" for i in sorted(set(ids) - set(expected))]
-    for row in this["open"]:
-        if row[0] not in expected:
-            continue
-        if len(row) != 4 or not all(row) or row[2] not in RESULTS:
-            errs.append(f"{row[0]}: it needs the change, a result (HELD, NOT HELD, NOT DONE or DROPPED) and evidence")
-        elif row[1] != expected[row[0]]:
-            errs.append(f"{row[0]}: the change is not copied exactly from the previous retro")
-        elif row[2] == "DROPPED" and not re.match(r"[^:]+:\s*\S", row[3]):
-            errs.append(f"{row[0]}: a dropped change needs 'role: reason' as its evidence")
-    return errs
-
-
-RULES = (rule_week, rule_quiet_or_findings, rule_finding_complete, rule_predecessor, rule_open_changes_listed)
-
-
-def check(this_text, prev_text=None, first=False, rules=RULES):
-    this, prev = parse(this_text), parse(prev_text) if prev_text and prev_text.strip() else None
-    return [e for rule in rules for e in rule(this, prev, first)]
+def check(text):
+    try:
+        reg = json.loads(text, object_pairs_hook=pairs, parse_constant=refuse)
+    except ValueError as e:
+        return [f"not strict JSON: {e}"]
+    if not isinstance(reg, dict) or set(reg) != TOP or not whole(reg["last_id"]) or not isinstance(reg["changes"], list):
+        return ["needs exactly last_id (a whole number), last_retro (a date) and changes (a list)"]
+    last = day(reg["last_retro"])
+    errs = [] if last else ["last_retro is not a real date YYYY-MM-DD"]
+    ids = [c["id"] if isinstance(c, dict) and type(c.get("id")) is int else None for c in reg["changes"]]
+    if ids != list(range(1, reg["last_id"] + 1)):
+        errs.append("the IDs are not exactly 1 to last_id, each once, in order: nothing may be removed or reused")
+    return errs + [f"change {i + 1}: {e}" for i, c in enumerate(reg["changes"]) for e in check_change(c, last)]
 
 
 def main(argv):
-    first = "--first" in argv
-    files = [a for a in argv[1:] if a != "--first"]
-    if len(files) != (1 if first else 2):
+    if len(argv) != 2:
         print(__doc__)
         return 2
     try:
-        texts = [open(f, encoding="utf-8").read() for f in files]
+        text = open(argv[1], encoding="utf-8").read()
     except OSError as e:
-        print(f"cannot read {e.filename}: a later week needs last week's file; --first is only for the very first retro")
+        print(f"cannot read {e.filename}")
         return 1
-    problems = check(*texts, first=first)
-    print("\n".join(problems) if problems else "PASS: the retro has the form")
+    problems = check(text)
+    print("\n".join(problems) if problems else "PASS: the register has the form")
     return 1 if problems else 0
 
 

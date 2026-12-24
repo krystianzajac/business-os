@@ -5,6 +5,7 @@ passes while the rule is missing. This proves the form is checked, not that a ca
 Run: python3 -I -B -m unittest discover -s tests -p test_weekly_retro.py
 """
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -18,115 +19,96 @@ spec = importlib.util.spec_from_file_location("check_retro_under_test", FOLDER /
 C = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(C)
 
-NEW = "## New findings\n\n| ID | What happened | Cause | Change | Owner | By | Sign |\n|---|---|---|---|---|---|---|\n"
-OPEN = "## Open changes\n\n| ID | Change | Result | Evidence |\n|---|---|---|---|\n"
-CHANGE = "Every quote gets a second read before it is sent"
-OTHER = "Every invoice is matched to its order before it is sent"
+def change(**kw):
+    c = {"id": 1, "opened": "2026-11-30", "change": "Every quote gets a second read before it is sent", "owner": "Office owner", "due": "2026-12-14",
+         "sign": "No quote corrected after sending", "status": "open", "looked_at": "2026-12-07", "evidence": "", "reason": "", "by": ""}
+    c.update(kw)
+    return c
 
 
-def finding(week, n, change=CHANGE, owner="Office owner", by=None):
-    return f"| {week}-{n} | A quote went out with the wrong total | The total was typed by hand | {change} | {owner} | {by or week} | No quote corrected after sending |\n"
+def register(*changes, last_retro="2026-12-07", last_id=None):
+    return json.dumps({"last_id": len(changes) if last_id is None else last_id, "last_retro": last_retro, "changes": list(changes)})
 
 
-def listed(cid, change=CHANGE, result="HELD", evidence="No corrected quotes this week"):
-    return f"| {cid} | {change} | {result} | {evidence} |\n"
-
-
-def retro(week, new="", open_="", quiet=False):
-    return f"# Weekly retro, week of {week}\n\n" + ((C.QUIET + "\n\n") if quiet else "") + NEW + new + "\n" + OPEN + open_
-
-
-W1 = retro("2026-11-30", new=finding("2026-11-30", 1))
-W2 = retro("2026-12-07", open_=listed("2026-11-30-1", result="NOT DONE", evidence="Not started; raised again"), quiet=True)
-W3 = retro("2026-12-14", open_=listed("2026-11-30-1"), quiet=True)
-TWO = retro("2026-11-30", new=finding("2026-11-30", 1) + finding("2026-11-30", 2, owner="Sales owner"))
-CASES = {  # rule: a retro that breaks only that rule, its previous retro (or None), and whether --first is given
-    "rule_week": (W2.replace("week of 2026-12-07", "last week"), W1, False),
-    "rule_quiet_or_findings": (retro("2026-12-07", open_=listed("2026-11-30-1")), W1, False),
-    "rule_finding_complete": (retro("2026-12-07", new=finding("2026-12-07", 1, owner=""), open_=listed("2026-11-30-1")), W1, False),
-    "rule_predecessor": (W1, None, False),
-    "rule_open_changes_listed": (retro("2026-12-07", quiet=True), W1, False),
-}
+HELD = change(id=2, status="held", evidence="No corrected quotes in two weeks")
+DROPPED = change(id=3, status="dropped", reason="The supplier stopped sending quotes", by="Office owner")
+GOOD = register(change(), HELD, DROPPED)
 
 
 class Check(unittest.TestCase):
-    def check(self, this, prev=None, first=False):
-        return C.check(this, prev, first)
+    def rejects(self, text, why):
+        self.assertTrue(C.check(text), why)
 
-    def test_a_first_week_with_a_finding_passes_with_first(self):
-        self.assertEqual(self.check(W1, first=True), [])
+    def test_a_new_register_and_a_full_one_pass(self):
+        self.assertEqual(C.check(register(last_id=0)), [])
+        self.assertEqual(C.check(GOOD), [])
+        self.assertEqual(C.check((FOLDER / "templates" / "changes.json").read_text()), [])
 
-    def test_three_weeks_with_a_quiet_one_in_the_middle(self):
-        self.assertEqual(self.check(W2, W1), [])
-        self.assertEqual(self.check(W3, W2), [])  # the quiet week carried the open change on, and it is now held
-        self.assertEqual(self.check(retro("2026-12-21", quiet=True), W3), [])  # nothing is open after HELD
+    def test_a_gap_a_doubled_id_and_a_wrong_last_id_fail(self):
+        self.rejects(register(change(id=1), change(id=3)), "gap")
+        self.rejects(register(change(id=1), change(id=1)), "doubled")
+        self.rejects(register(change(id=2), change(id=1)), "out of order")
+        self.rejects(register(change(), last_id=2), "last_id above the list: a change was removed")
+        self.rejects(register(change(), change(id=2), last_id=1), "last_id below the list")
+        self.rejects(register(change(id=True)), "true is not the number 1")
+        self.rejects(register(change(id="1")), "an ID that is text")
 
-    def test_an_open_change_cannot_disappear_in_a_quiet_week(self):
-        self.assertTrue(self.check(retro("2026-12-14", quiet=True), W2))
+    def test_an_open_change_not_looked_at_in_the_last_retro_fails(self):
+        self.rejects(register(change(looked_at="2026-11-30")), "stale")
+        self.assertEqual(C.check(register(change(status="held", evidence="Held", looked_at="2026-11-30"))), [], "a closed change need not be looked at again")
 
-    def test_two_changes_with_the_same_text_and_different_owners_need_two_rows(self):
-        both = listed("2026-11-30-1") + listed("2026-11-30-2")
-        self.assertEqual(self.check(retro("2026-12-07", open_=both, quiet=True), TWO), [])
-        self.assertTrue(self.check(retro("2026-12-07", open_=listed("2026-11-30-1"), quiet=True), TWO), "one row settled both")
-        self.assertTrue(self.check(retro("2026-12-07", open_=listed("2026-11-30-1") * 2, quiet=True), TWO), "one ID twice")
+    def test_held_needs_evidence_and_dropped_needs_a_reason_and_a_role(self):
+        self.rejects(register(change(status="held")), "held without evidence")
+        self.rejects(register(change(status="held", evidence=" \u3164 ")), "evidence that cannot be seen")
+        self.rejects(register(change(status="dropped", by="Office owner")), "dropped without a reason")
+        self.rejects(register(change(status="dropped", reason="No longer needed")), "dropped without a role")
+        self.rejects(register(change(status="paused")), "unknown status")
 
-    def test_a_dropped_change_needs_a_role_and_a_reason(self):
-        for evidence, ok in (("Office owner: the supplier stopped sending quotes", True), ("dropped", False), ("Office owner:", False), ("", False)):
-            with self.subTest(evidence=evidence):
-                this = retro("2026-12-07", open_=listed("2026-11-30-1", result="DROPPED", evidence=evidence), quiet=True)
-                self.assertEqual(not self.check(this, W1), ok)
+    def test_wrong_types_unknown_fields_and_bad_dates_fail(self):
+        self.rejects(register(change(due=20261214)), "a date as a number")
+        self.rejects(register(change(due="2026-02-30")), "a date that does not exist")
+        self.rejects(register(change(owner=7)), "a number as text")
+        self.rejects(register(change(owner="   ")), "an owner nobody can see")
+        self.rejects(register(change(extra="x")), "a field that is not in the set")
+        self.rejects(register({k: v for k, v in change().items() if k != "sign"}), "a missing field")
+        self.rejects(register(change(), last_retro="soon"), "last_retro is not a date")
+        self.rejects(json.dumps({"last_id": 0, "last_retro": "2026-12-07", "changes": [], "more": 1}), "an extra top field")
+        self.rejects(json.dumps({"last_id": 1.0, "last_retro": "2026-12-07", "changes": []}), "last_id that is not a whole number")
 
-    def test_a_dropped_change_is_closed(self):
-        dropped = retro("2026-12-07", open_=listed("2026-11-30-1", result="DROPPED", evidence="Office owner: no longer needed"), quiet=True)
-        self.assertEqual(self.check(retro("2026-12-14", quiet=True), dropped), [])
+    def test_dates_must_be_in_order(self):
+        self.rejects(register(change(opened="2026-12-08")), "opened after the last retro")
+        self.rejects(register(change(due="2026-11-01")), "due before opened")
+        self.rejects(register(change(opened="2026-12-01", looked_at="2026-11-30", status="held", evidence="x")), "looked at before it was opened")
 
-    def test_a_new_finding_and_a_still_open_change_are_both_carried_to_the_next_week(self):
-        w2 = retro("2026-12-07", new=finding("2026-12-07", 1, change=OTHER), open_=listed("2026-11-30-1", result="NOT HELD", evidence="Two quotes still corrected"))
-        self.assertEqual(self.check(w2, W1), [])
-        self.assertEqual(self.check(retro("2026-12-14", open_=listed("2026-11-30-1") + listed("2026-12-07-1", OTHER), quiet=True), w2), [])
-        self.assertTrue(self.check(retro("2026-12-14", open_=listed("2026-11-30-1"), quiet=True), w2), "the new change of week two was left out")
+    def test_strict_json(self):
+        self.rejects(GOOD.replace('"last_id": 3', '"last_id": 3, "last_id": 3'), "a duplicate key")
+        self.rejects(GOOD.replace('"last_retro"', '"last_retro": "2026-12-07", "last_retro"'), "a duplicate key, other field")
+        self.rejects('{"last_id": NaN, "last_retro": "2026-12-07", "changes": []}', "NaN")
+        self.rejects("", "an empty file")
+        self.rejects("[]", "not an object")
+        self.rejects(GOOD[:-1], "cut off")
 
-    def test_missing_doubled_unknown_and_renamed_ids_and_a_changed_text_fail(self):
-        for name, this in (("unknown", listed("2026-11-30-1") + listed("2026-11-30-9")), ("renamed", listed("2026-11-30-2")),
-                           ("other text", listed("2026-11-30-1", change=OTHER)), ("bad result", listed("2026-11-30-1", result="Probably"))):
-            with self.subTest(case=name):
-                self.assertTrue(self.check(retro("2026-12-07", open_=this, quiet=True), W1))
-
-    def test_a_finding_needs_an_id_of_its_own_week_and_no_twin(self):
-        for bad in (finding("2026-11-30", 1), finding("2026-12-07", 0), finding("2026-12-07", 1) * 2):
-            with self.subTest(row=bad[:14]):
-                self.assertTrue(self.check(retro("2026-12-07", new=bad, open_=listed("2026-11-30-1")), W1))
-
-    def test_every_rule_has_a_case(self):
-        self.assertEqual({r.__name__ for r in C.RULES}, set(CASES))
-
-    def test_each_rule_rejects_and_the_test_depends_on_it(self):
-        for name, (bad, prev, first) in CASES.items():
-            with self.subTest(rule=name):
-                self.assertTrue(C.check(bad, prev, first), "the broken retro was accepted")
-                rest = tuple(r for r in C.RULES if r.__name__ != name)
-                self.assertEqual(C.check(bad, prev, first, rest), [], "another rule also rejects it, so this test does not show the rule")
-
-    def test_without_first_a_missing_or_empty_previous_file_is_an_error(self):
-        self.assertTrue(self.check(W1))
-        self.assertTrue(self.check(W1, ""))
-        self.assertTrue(self.check(W1, "  \n"))
-        self.assertTrue(self.check(W2, W1, first=True), "--first with a previous retro")
+    def test_the_three_ways_to_lose_a_change_in_the_old_form_cannot_arise(self):
+        # A stale or incomplete predecessor, and an indented row that was not read, all came from comparing two Markdown
+        # retros. There is no predecessor and no Markdown now: the register holds every change, is read as strict JSON,
+        # and a change can only leave it by being removed, which a gap or a lower last_id then shows.
+        self.assertTrue(C.check(register(change(id=2), last_id=2)), "the first change is missing from the list")
+        self.assertTrue(C.check(register(last_id=1)), "the only change is missing from the list")
 
     def test_command_line_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
-            files = {}
-            for name, text in (("w1", W1), ("w2", W2), ("bad", CASES["rule_open_changes_listed"][0]), ("empty", "")):
-                files[name] = Path(d) / f"{name}.md"
-                files[name].write_text(text, encoding="utf-8")
+            good, bad = Path(d) / "good.json", Path(d) / "bad.json"
+            good.write_text(GOOD, encoding="utf-8")
+            bad.write_text(register(change(id=2), last_id=2), encoding="utf-8")
             run = lambda *a: subprocess.run([sys.executable, "-I", "-B", str(FOLDER / "scripts" / "check_retro.py"), *map(str, a)], capture_output=True, text=True)
-            self.assertEqual(run(files["w2"], files["w1"]).returncode, 0)
-            self.assertEqual(run(files["bad"], files["w1"]).returncode, 1)
-            self.assertEqual(run("--first", files["w1"]).returncode, 0)
-            self.assertEqual(run(files["w1"], files["empty"]).returncode, 1)
-            self.assertEqual(run(files["w1"], Path(d) / "missing.md").returncode, 1)
-            self.assertEqual(run(files["w1"]).returncode, 2)
+            self.assertEqual(run(good).returncode, 0)
+            self.assertEqual(run(bad).returncode, 1)
+            self.assertEqual(run(Path(d) / "missing.json").returncode, 1)
             self.assertEqual(run().returncode, 2)
+            self.assertEqual(run(good, good).returncode, 2)
+
+    def test_the_script_reads_no_markdown(self):
+        self.assertNotIn(".md", (FOLDER / "scripts" / "check_retro.py").read_text())
 
 
 class Recipe(unittest.TestCase):
@@ -142,10 +124,11 @@ class Recipe(unittest.TestCase):
         ("The agent never edits a playbook, a control or an instruction file itself.", "an agent may edit a playbook"),
         ("`Nothing to report this week.` and still close last week's changes", "a quiet week skips last week's changes"),
         ("A point that comes back in three retros becomes a written proposal", "a repeated point stays in the retro"),
-        ("Only a person may write DROPPED", "an agent may drop a change"),
-        ("`2027-01-08-1`", "a change has no ID"),
-        ("later weeks without a previous file are an error", "a later week may skip the previous file"),
-        ("a person checks that each cause is right and each piece of evidence is true", "the check is taken for proof"),
+        ("Only a person may mark a change `dropped`.", "an agent may drop a change"),
+        ("Nothing is ever deleted: closed changes stay in the register.", "a change may be deleted"),
+        ("It reads only the register, never the retro text", "the check reads the retro text"),
+        ("A new register simply has `last_id` 0.", "a first week needs a special case"),
+        ("whether someone reset `last_id` together with the last change: a person compares the numbers and the date with last week's note and checks the evidence", "the check is taken for proof"),
         ("This recipe grants no authority.", "the recipe grants authority"),
         ("Nothing is sent to anyone outside the business", "the recipe may send"),
     )
@@ -159,13 +142,10 @@ class Recipe(unittest.TestCase):
     def test_it_is_at_most_two_pages(self):
         self.assertLess(len(self.TEXT.split()), 1100)
 
-    def test_the_template_names_the_columns_the_check_reads(self):
+    def test_the_template_names_the_register(self):
         t = (FOLDER / "templates" / "RETRO.md").read_text(encoding="utf-8")
-        self.assertIn("| ID | What happened | Cause | Change to the way of working | Owner | By | Sign it worked |", t)
-        self.assertIn("## New findings", t)
-        self.assertIn("## Open changes", t)
-        self.assertIn("| ID | Change | Result | Evidence |", t)
-        self.assertIn(C.QUIET, t)
+        self.assertIn("`changes.json`", t)
+        self.assertIn("Nothing to report this week.", t)
 
     def test_the_recipe_is_registered_once_and_listed(self):
         import json

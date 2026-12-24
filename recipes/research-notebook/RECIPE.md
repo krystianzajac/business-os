@@ -88,7 +88,7 @@ It never edits or deletes an entry, drops a failed run, adds a result before its
 
 ## Acceptance evidence
 
-How to check it: open one notebook. Entry 1 is the plan and is dated before the first result. The number of runs in the result equals the plan, each missed run has a dated entry, and each change to the plan names the results already seen. Where runs failed or gave a negative result, they are there; where there are corrections, each points at what it corrects. The key figure was recalculated, or the test repeated, by a named checker who is not the author. Each outside showing has the material and its revision, Legal's answer and the owner's decision. A study that met its rule with no failure and no correction passes. To see that the notebook would show the other cases, try them once in an invented one.
+How to check it: open one notebook. Entry 1 is the plan and is dated before the first result. Every run in the approved plan is accounted for: carried out, failed, dropped or missing, with a dated entry for each that was not carried out in full. The result says how many runs were planned and how many took place, and a missed run is never counted as a measurement. Each change to the plan names the results already seen. Where runs failed or gave a negative result, they are there; where there are corrections, each points at what it corrects. The key figure was recalculated, or the test repeated, by a named checker who is not the author. Each outside showing has the material and its revision, Legal's answer and the owner's decision. A study that met its rule with no failure and no correction passes. To see that the notebook would show the other cases, try them once in an invented one.
 
 ## Evidence level
 

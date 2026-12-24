@@ -125,10 +125,12 @@ class NotMoreThanNeeded(Words):
 
 
 class WeeklyRetro(Words):
-    def test_the_duty_waits_for_approval_and_never_makes_a_second_weekly_review(self):
+    def test_the_duty_follows_the_recipe_and_never_makes_a_second_weekly_review(self):
         text = part("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", "Weekly self-improvement retro")
-        self.has(text, "This duty starts when they are approved", "not a second one", "hold that review as it is written", "**Failure signals:**", "**Metric:**")
-        self.assertNotRegex(text, r"\]\(|[0-9a-f]{64}")
+        self.has(text, "Hold one every week with the recipe", "`weekly-retro`", "which has its own check", "not a second one", "**Failure signals:**", "**Metric:**")
+        for gone in ("WEEKLY_RETRO", "proposed separately", "are approved", "SHA-256"):
+            self.assertNotIn(gone, text)
+        self.assertNotRegex(text, r"[0-9a-f]{64}")
 
 
 class OwnersQueue(Words):

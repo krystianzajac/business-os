@@ -13,6 +13,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [kpi-dashboard-and-review](../../recipes/kpi-dashboard-and-review/RECIPE.md) | R8 | The harm measure and the Unknown rule stay in every report |
 | [register-recurring-responsibility](../../recipes/register-recurring-responsibility/RECIPE.md) | R2, R4, R8 | Each loop is NOT AUTOMATED until a scheduler is tested |
 | [versioning](../../recipes/versioning/RECIPE.md) | R5 | A frozen requirement revision uses the same MAJOR.MINOR.PATCH scheme |
+| [weekly-retro](../../recipes/weekly-retro/RECIPE.md) | The weekly retro | It adds no gate and grants no authority. It never sends; a person decides every change |
 
 ## Jobs without a recipe
 

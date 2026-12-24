@@ -141,6 +141,6 @@ Promotion: the Lead proposes scope-specific autonomy with clean representative c
 - **Failure signals:** access not removed on time; credentials that expired unnoticed; failed or untested backups; controls reported as on but found off; incidents and near misses.
 - **Metric:** accounts and agent identities still live past their agreed removal time.
 
-### Shared rule and recipe
+### Retro duty
 
-Hold one every week under the shared core rule `core/WEEKLY_RETRO.md`, with the shared recipe `weekly-retro`. Both are proposed separately. This duty starts when they are approved; the links and the rule's SHA-256 are added here then.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.

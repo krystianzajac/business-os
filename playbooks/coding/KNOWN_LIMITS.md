@@ -30,5 +30,5 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## Open proposals
 
-- The shared weekly retro rule and recipe are proposed separately; the owner is the repository maintainer. Until they are approved the existing weekly review stands ([OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md)).
+- The shared recipe `weekly-retro` and its check are specified and tested offline only; no business has run them yet ([OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md)).
 - Migration to the common contract is a separate task, owned by the repository maintainer. Its open findings (C-1 to C-4) are in the repository's compatibility matrix.

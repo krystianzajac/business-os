@@ -145,8 +145,8 @@
     "obligations": [
       {
         "id": "daily-exception-sweep",
-        "description": "Stalled roles, finished work with no next owner, work over the limit, the review queue and decisions near their deadline, each as one decision-ready item. Nothing when clean.",
-        "cron": "0 8 * * 1-5",
+        "description": "Every day, weekends too: stalled roles, finished work with no next owner, work over the limit, the review queue and decisions near their deadline, each as one decision-ready item. Nothing when clean.",
+        "cron": "0 8 * * *",
         "ownerRole": "analyst",
         "timezone": "Europe/London"
       },

@@ -57,7 +57,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 |---|---|---|
 | R01 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `capacity-baseline` |
 | R02 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `jurisdiction`, `contact-owner`, `finance-exposure` |
-| R03 | `pack`, `policy`, `revocations` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `plan`, `leases` |
+| R03 | `pack`, `policy`, `plan`, `revocations` | `pack`, `policy`, `plan`, `revocations`, `stop`, `policy-epoch`, `leases` |
 | R04 | `pack`, `policy`, `revocations` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `leases`, `access-readback`, `payroll-cutoff`, `contact-owner`, `jurisdiction` |
 | R05 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `reservation`, `contact-owner` |
 | R06 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `contact-owner`, `jurisdiction` |

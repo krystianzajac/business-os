@@ -133,8 +133,8 @@
       {
         "id": "daily-open-case-list",
         "ownerRole": "support",
-        "description": "Open, overdue and unowned cases with a proposed next step for each.",
-        "cron": "0 8 * * 1-5",
+        "description": "Every day, weekends too: open, overdue and unowned cases with a proposed next step for each. Nothing when clean.",
+        "cron": "0 8 * * *",
         "timezone": "Europe/London"
       },
       {

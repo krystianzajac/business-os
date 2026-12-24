@@ -280,7 +280,7 @@ Before switching on, the adopter names everybody under "People and routes".
 | 4 | An urgent channel and a named deputy, working without the agent | Finance owner | The operator can only draft; a draft wakes nobody |
 | 5 | A confirmed filing calendar per entity | Accountant or tax adviser | Dates are not assumed here |
 | 6 | A monthly spending cap for each agent | Finance owner | No cap is set here |
-| 7 | A carrier and a deputy, by name, neither of them the finance owner. One of them is reachable whenever the agents work | Finance owner, IT | Without one the reviewer never sees the draft |
+| 7 | A carrier and a deputy, by name, neither of them the finance owner. One of them is reachable whenever the agents work and on every day the daily check runs, weekends and public holidays included | Finance owner, IT | Without one the reviewer never sees the draft |
 | 8 | A named finance owner and a deputy. An independent person, by name, who holds no other role here and opens `protected-findings` every working day. Everybody under "People and routes" is in the overlay's `accountable` list, with a time to confirm a warning in. A `protected-findings` place that only the reviewer can save to and only the independent person can open. A policy of the business's own for cases about its people, and a route of its own for a matter about the independent person. A verified recipient and fallback for every line of the routing table, and a route for a warning that none of them can take | Business owner, IT | The team stops at such a case, so somebody else must be ready to take it |
 | 9 | Every test above passed and recorded | Finance owner | Validation checks the file, not the agent |
 

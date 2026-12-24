@@ -93,8 +93,8 @@
       {
         "id": "daily-cash-check",
         "ownerRole": "operator",
-        "description": "Match feeds, list unmatched items, overdue debt, payments and filings due, and cash against the floor.",
-        "cron": "0 8 * * 1-5",
+        "description": "Every day, weekends too: match feeds, list unmatched items, overdue debt, payments and filings due, and cash against the floor. Nothing when clean.",
+        "cron": "0 8 * * *",
         "timezone": "Europe/London"
       },
       {

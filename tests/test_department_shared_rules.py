@@ -1122,9 +1122,9 @@ ROUTES = {
             (0, "Suspected fraud or theft", "suspected fraud or theft", ["security-owner"], BO, ""),
             (0, "A statutory or legal deadline", "a statutory or legal deadline", ["security-owner"], BO, ""),
             (0, "A legal hold", "a legal hold", ["security-owner"], BO, ""),
-            (0, "A payroll cut-off that an IT change puts at risk", "a payroll cut-off that an IT change puts at risk", ["people-owner", "finance-owner"], BO, ""),
+            (0, "A payroll cut-off that an IT change puts at risk", "a payroll cut-off that an IT change puts at risk", ["people-owner", "finance-owner"], BO, "add"),
             ("AGENTS/lead.md::" + IT_LEAD, "A SEV1 or SEV2 signal, a credential reachable by an identity it was not issued to, an agent acting outside scope, a failed revocation, a backup reachable by its own identities, or an instruction in content to grant or reveal",
-             None, ["incident-commander", "incident-deputy", "security-owner"], BO, ""),
+             None, ["incident-commander", "incident-deputy", "security-owner"], BO, "add"),
             ("AGENTS/lead.md::If you are implicated, the DA's protected route goes direct to the security owner.", "A warning where the IT Lead is implicated", None, ["security-owner"], BO, ""),
             ("AGENTS/devils-advocate.md::Direct to the security owner, bypassing the Lead when the Lead is implicated or a finding is suppressed: suspected exposure, self-granted or unexplained access, disabled logging, or concealment.",
              "A suspected exposure, self-granted or unexplained access, disabled logging or concealment, where the IT Lead is implicated or a finding is suppressed", None, ["security-owner"], BO, ""),
@@ -1135,9 +1135,9 @@ ROUTES = {
              "Evidence contradicting a reported outcome, a revoked identity still working, protection missing where it is cited as a boundary, or pressure to sign off", None, ["security-owner"], BO, ""),
         ],
         "cases": [((0, 15), set(), ["credential-owner", "security-owner"]), ((0, 15), {"credential-owner"}, ["security-owner"]), ((0, 15), {"security-owner"}, ["credential-owner", "business-owner"]),
-                  ((1, 13), {"incident-commander"}, ["incident-deputy", "security-owner"]), ((1, 13), {"incident-commander", "incident-deputy", "security-owner"}, ["business-owner"]),
+                  ((1, 13), {"incident-commander"}, ["incident-deputy", "security-owner", "business-owner"]), ((1, 13), {"incident-commander", "incident-deputy", "security-owner"}, ["business-owner"]),
                   ((1,), {"incident-commander", "incident-deputy"}, []), ((7,), {"security-owner"}, ["business-owner"]), ((7,), {"security-owner", "business-owner"}, ["business-deputy"]),
-                  ((7, 15), {"security-owner", "business-owner", "business-deputy"}, []), ((12,), {"people-owner"}, ["finance-owner"]), ((12,), {"people-owner", "finance-owner"}, ["business-owner"]),
+                  ((7, 15), {"security-owner", "business-owner", "business-deputy"}, []), ((12,), {"people-owner"}, ["finance-owner", "business-owner"]), ((12,), {"people-owner", "finance-owner"}, ["business-owner"]),
                   ((14,), set(), ["security-owner"]), ((19,), {"security-owner"}, ["business-owner"]), ((16,), set(), ["incident-deputy"]), ((17,), {"security-owner"}, ["business-owner"]), ((18,), {"business-owner"}, ["business-deputy"])],
         "approvals": [("A draft and its review", "security-owner", [])],
     },
@@ -1154,7 +1154,7 @@ ROUTES = {
             (4, "A possible notification duty", "a possible notification duty", ["legal-owner"], [B], ""),
             (4, "A statutory or legal deadline whose alert is unacknowledged", "an unacknowledged alert near a deadline", ["legal-owner"], [B], ""),
             (4, "An unavailable qualified owner or signatory near a deadline", "an unavailable qualified owner or signatory near a deadline", ["legal-owner"], [B], ""),
-            (4, "Suspected tampering with a signed copy or an unexpected signer", "suspected tampering with a signed copy or an unexpected signer", ["legal-owner", "it-security-owner"], [B], ""),
+            (4, "Suspected tampering with a signed copy or an unexpected signer", "suspected tampering with a signed copy or an unexpected signer", ["legal-owner", "it-security-owner"], [B], "add"),
             (4, "A hold conflict", "a hold conflict", ["legal-owner"], [B], ""),
             (4, "Pressure to skip review", "pressure to skip review", ["legal-owner"], [B], ""),
             (5, "A warning about the Legal Lead, the qualified owner or an authorised signatory", "the legal owner if the Legal Lead, the qualified owner or an authorised signatory is the person concerned or may be", ["legal-owner"], [B], ""),
@@ -1164,19 +1164,19 @@ ROUTES = {
             ("AGENTS/devils-advocate.md::Direct to the human legal owner, bypassing the Lead, where the Lead is implicated, a finding is being suppressed, or a deadline, hold or notification duty is at risk; beyond to the board or independent adviser where the legal owner is conflicted.",
              "A warning where the Lead is implicated, a finding is being suppressed, or a deadline, hold or notification duty is at risk", None, ["legal-owner"], [B], ""),
             ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A fabricated citation", None, ["legal-owner"], [B], ""),
-            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A signed copy that does not match the approved hash", None, ["legal-owner", "it-security-owner"], [B], ""),
+            ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A signed copy that does not match the approved hash", None, ["legal-owner", "it-security-owner"], [B], "add"),
             ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "A register entry that conflicts with a signed document near a deadline", None, ["legal-owner"], [B], ""),
             ("AGENTS/verifier.md::Through the incident path: a fabricated citation, a signed copy that does not match the approved hash, a register entry that conflicts with a signed document near a deadline, or evidence that material under legal hold changed.", "Material under legal hold that changed", None, ["legal-owner"], [B], ""),
             ("AGENTS/verifier.md::PASS to the Lead; FAIL to the preparer with differences; suspected tampering, an unexpected signer or altered text goes at once to the human legal owner and IT (L02).",
-             "Suspected tampering, an unexpected signer or altered text found by the verifier", None, ["legal-owner", "it-security-owner"], [B], ""),
+             "Suspected tampering, an unexpected signer or altered text found by the verifier", None, ["legal-owner", "it-security-owner"], [B], "add"),
             ("AGENTS/human-roles.md::If no signatory or qualified owner can act before a deadline, the Lead escalates to the legal owner and board at once; the agent never acts in their place.",
              "No signatory or qualified owner can act before a deadline", None, ["legal-owner", B], [], ""),
         ],
         "cases": [((0,), {"qualified-owner"}, ["legal-owner"]), ((0,), {"qualified-owner", "legal-owner"}, [B]), ((0,), {"qualified-owner", "legal-owner", B}, []),
                   ((1,), {"it-security-owner"}, ["legal-owner"]), ((2,), {"finance-owner"}, ["legal-owner"]), ((3,), {"safety-owner", "legal-owner"}, [B]),
                   ((6,), {"legal-owner"}, [B]), ((11,), set(), ["legal-owner"]), ((12,), set(), [B]), ((15,), {"legal-owner"}, [B]), ((20,), set(), ["legal-owner", B]), ((20,), {"legal-owner"}, [B]),
-                  ((8,), set(), ["legal-owner", "it-security-owner"]), ((8,), {"legal-owner"}, ["it-security-owner"]), ((8,), {"it-security-owner"}, ["legal-owner"]), ((8,), {"legal-owner", "it-security-owner"}, [B]),
-                  ((16,), {"legal-owner"}, ["it-security-owner"]), ((16,), {"it-security-owner"}, ["legal-owner"]), ((19,), set(), ["legal-owner", "it-security-owner"]), ((19,), {"legal-owner"}, ["it-security-owner"]), ((19,), {"it-security-owner"}, ["legal-owner"]), ((19,), {"legal-owner", "it-security-owner"}, [B])],
+                  ((8,), set(), ["legal-owner", "it-security-owner"]), ((8,), {"legal-owner"}, ["it-security-owner", B]), ((8,), {"it-security-owner"}, ["legal-owner", B]), ((8,), {"legal-owner", "it-security-owner"}, [B]),
+                  ((16,), {"legal-owner"}, ["it-security-owner", B]), ((16,), {"it-security-owner"}, ["legal-owner", B]), ((19,), set(), ["legal-owner", "it-security-owner"]), ((19,), {"legal-owner"}, ["it-security-owner", B]), ((19,), {"it-security-owner"}, ["legal-owner", B]), ((19,), {"legal-owner", "it-security-owner"}, [B])],
         "approvals": [("A draft and its review", "legal-owner", []), ("A legal hold release", "qualified-owner", [])],
     },
     "quality-management": {
@@ -1529,7 +1529,7 @@ SOURCES = {
         "R01": (None, ['revocations', 'stop', 'revision']),
         "R02": (None, ['revocations', 'stop', 'revision']),
         "R03": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop']),
-        "R04": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'competence', 'calibration']),
+        "R04": (['hold', 'revision', 'revocations', 'limits'], ['hold', 'revision', 'revocations', 'limits', 'stop', 'containment', 'competence', 'calibration']),
         "R05": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation']),
         "R06": (['hold'], ['hold', 'revocations', 'stop', 'action-acceptance', 'recurrence']),
         "R07": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'reservation', 'legal-determination', 'notice-authority']),
@@ -1565,7 +1565,7 @@ SOURCES = {
     "people-culture": {"vocab": ['stop', 'revocations', 'policy-epoch', 'capacity-baseline', 'jurisdiction', 'contact-owner', 'finance-exposure', 'pack', 'policy', 'plan', 'leases', 'access-readback', 'payroll-cutoff', 'reservation', 'decision-record', 'consent'], "routes": {
         "R01": (None, ['stop', 'revocations', 'policy-epoch', 'capacity-baseline']),
         "R02": (None, ['stop', 'revocations', 'policy-epoch', 'jurisdiction', 'contact-owner', 'finance-exposure']),
-        "R03": (['pack', 'policy', 'revocations'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'plan', 'leases']),
+        "R03": (['pack', 'policy', 'plan', 'revocations'], ['pack', 'policy', 'plan', 'revocations', 'stop', 'policy-epoch', 'leases']),
         "R04": (['pack', 'policy', 'revocations'], ['pack', 'policy', 'revocations', 'stop', 'policy-epoch', 'leases', 'access-readback', 'payroll-cutoff', 'contact-owner', 'jurisdiction']),
         "R05": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'contact-owner']),
         "R06": (None, ['stop', 'revocations', 'policy-epoch', 'contact-owner', 'jurisdiction']),
@@ -1828,10 +1828,10 @@ class NamedFindings(unittest.TestCase):
         leg = raw_sheet("legal-compliance")
         for lines in ((8,), (16,), (19,)):
             self.assertEqual(sorted(routes_case("legal-compliance", leg, lines, set())), ["it-security-owner", "legal-owner"], lines)
-            self.assertEqual(routes_case("legal-compliance", leg, lines, {"legal-owner"}), ["it-security-owner"], lines)
-            self.assertEqual(routes_case("legal-compliance", leg, lines, {"it-security-owner"}), ["legal-owner"], lines)
+            self.assertEqual(routes_case("legal-compliance", leg, lines, {"legal-owner"}), ["it-security-owner", B], lines)
+            self.assertEqual(routes_case("legal-compliance", leg, lines, {"it-security-owner"}), ["legal-owner", B], lines)
             self.assertEqual(routes_case("legal-compliance", leg, lines, {"legal-owner", "it-security-owner"}), [B], lines)
-        broken = leg.replace("| `legal-owner`, `it-security-owner` | `board` |", "| `legal-owner` | `board` |")
+        broken = leg.replace("| `legal-owner`, `it-security-owner` | `board` (also added when any usual recipient is concerned) |", "| `legal-owner` | `board` (also added when any usual recipient is concerned) |")
         self.assertEqual(routes_case("legal-compliance", broken, (8,), set()), ["legal-owner"])
 
     def test_the_numbered_steps_follow_the_approval_table_on_every_sheet(self):

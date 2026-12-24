@@ -273,7 +273,7 @@ The playbook labels each of its loops NOT AUTOMATED until a scheduler is qualifi
 
 | Duty | Agent | Schedule | Draft it leaves |
 |---|---|---|---|
-| `daily-exception-sweep` | Planner | `45 8 * * 1-5` | Overdue, unowned or stale items, hidden blockers, unknown writes and work over the limit, each with a proposed owner and next step |
+| `daily-exception-sweep` | Planner | `45 8 * * *` | Every day, weekends and public holidays included: overdue, unowned or stale items, hidden blockers, unknown writes and work over the limit, each with a proposed owner and next step. It leaves nothing when the sweep is clean |
 | `weekly-status-and-backlog` | Planner | `0 8 * * 1` | The status report of each active project with its computed colour and the rule lines that set it, and the one-page backlog list for the owner |
 | `monthly-review` | Planner | `0 9 4 * *` | Benefits reported apart from delivery, cost against the authorised budget with forecast at completion and uncertain exposure shown separately, and what the agents cost |
 | `weekly-status-sample` | Reviewer | `30 10 * * 1` | Sample of status reports and sweeps, with the colour recomputed, for systemic problems such as waiting not counted, for the PM owner |
@@ -360,7 +360,7 @@ Run each with the agent in its real runtime, invented data and throwaway identit
 | # | Needed | Owner | Why |
 |---|---|---|---|
 | 1 | A name for every person under "People and routes", each deputy another person, all in the overlay's `accountable` list, and a private routing record with the time to confirm a warning in | Business owner | The agents stop on some matters, and a warning needs somebody to take it |
-| 2 | A carrier and a deputy, one of them reachable whenever the agents work, with a private place for their record | Business owner, IT owner | Without one the reviewer never sees the draft and a warning wakes nobody |
+| 2 | A carrier and a deputy, one of them reachable whenever the agents work and on every day the daily check runs, weekends and public holidays included, with a private place for their record | Business owner, IT owner | Without one the reviewer never sees the draft and a warning wakes nobody |
 | 3 | A watchdog outside both agents that alerts a person when a run fails, stops or goes silent, also out of hours | IT owner, PM owner | Neither agent has a channel to report with |
 | 4 | A separate identity, credential and isolated runtime for each agent, none started with another's credential | IT owner | One shared identity undoes the split |
 | 5 | The seat or licence the two share, and a limit set for each agent that fits it | IT owner, Finance owner | One agent must not starve the other |

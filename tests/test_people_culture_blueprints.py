@@ -39,7 +39,7 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
-    "README.md": "4c3721961a0e9c2db27f1d53422834e80ad9544e32d2e59af449611b8480d722",
+    "README.md": "4c8fad1651030f61df105279d9a060557978f6e98eb393c9484ac63f09dc33a8",
     "people-specialist.blueprint.json": "d6187ef6a568867ee9a659c1f7462300d2ff7d08cfec4f8b9d9006a7923bc41e",
     "people-reviewer.blueprint.json": "43d32294da8e91fc886678cef01ab0826d987efef9087998b1cc12a527a75e6b",
 }

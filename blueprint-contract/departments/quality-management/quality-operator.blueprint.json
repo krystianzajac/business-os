@@ -89,8 +89,8 @@
       {
         "id": "daily-sweep",
         "ownerRole": "operator",
-        "description": "Open signals, active and unknown holds, overdue actions, and expiring documents, skills and calibrations.",
-        "cron": "0 8 * * 1-5",
+        "description": "Every day, weekends too: open signals, active and unknown holds, overdue actions, and expiring documents, skills and calibrations. Nothing when clean.",
+        "cron": "0 8 * * *",
         "timezone": "Europe/London"
       },
       {

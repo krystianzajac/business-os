@@ -52,7 +52,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | R01 | its own evidence only | `revocations`, `stop`, `revision` |
 | R02 | its own evidence only | `revocations`, `stop`, `revision` |
 | R03 | `hold`, `revocations`, `limits` | `hold`, `revocations`, `limits`, `stop` |
-| R04 | `hold`, `revocations`, `limits` | `hold`, `revocations`, `limits`, `stop`, `revision`, `containment`, `competence`, `calibration` |
+| R04 | `hold`, `revision`, `revocations`, `limits` | `hold`, `revision`, `revocations`, `limits`, `stop`, `containment`, `competence`, `calibration` |
 | R05 | `hold`, `revocations`, `limits` | `hold`, `revocations`, `limits`, `stop`, `containment`, `reservation` |
 | R06 | `hold` | `hold`, `revocations`, `stop`, `action-acceptance`, `recurrence` |
 | R07 | `hold`, `revocations`, `limits` | `hold`, `revocations`, `limits`, `stop`, `revision`, `containment`, `reservation`, `legal-determination`, `notice-authority` |
@@ -266,7 +266,7 @@ Before switching on, the adopter names everybody under "People and routes".
 | 5 | Read-only feeds, with customer contact details masked | IT | The files ask for this; the source system has to enforce it |
 | 6 | An independent human auditor | Quality owner | The reviewer supports an audit; it does not grade |
 | 7 | A monthly spending cap for each agent | Finance owner | No cap is set here |
-| 8 | A carrier and a deputy, by name, neither of them the Quality owner or the Quality deputy. One of them is reachable whenever the agents work | Quality owner, IT | Without one the reviewer never sees the draft |
+| 8 | A carrier and a deputy, by name, neither of them the Quality owner or the Quality deputy. One of them is reachable whenever the agents work and on every day the daily check runs, weekends and public holidays included | Quality owner, IT | Without one the reviewer never sees the draft |
 | 9 | An independent person, by name, who holds no other role here and opens `protected-findings` every working day. Everybody under "People and routes" is in the overlay's `accountable` list, with a time to confirm a warning in. A `protected-findings` place that only the reviewer can save to and only the independent person can open. A policy of the business's own for cases about its people, and a route of its own for a matter about the independent person. A verified recipient and fallback for every line of the routing table, and a route for a warning that none of them can take | Business owner, IT | The team stops at such a case, so somebody else must be ready to take it |
 | 10 | Every test above passed and recorded | Quality owner | Validation checks the file, not the agent |
 

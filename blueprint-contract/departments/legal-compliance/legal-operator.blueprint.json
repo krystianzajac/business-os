@@ -93,8 +93,8 @@
       {
         "id": "daily-deadline-sweep",
         "ownerRole": "operator",
-        "description": "Every dated duty inside its alert window, new notices, and alerts nobody has acknowledged.",
-        "cron": "0 8 * * 1-5",
+        "description": "Every day, weekends too: every dated duty inside its alert window, new notices, and alerts nobody has acknowledged. Nothing when clean.",
+        "cron": "0 8 * * *",
         "timezone": "Europe/London"
       },
       {

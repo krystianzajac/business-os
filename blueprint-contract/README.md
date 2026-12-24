@@ -294,6 +294,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 ### 0.1.0-rc.5, not released
 
 - Adds the specifications of shared memory and checked actions, `building-blocks/`, and says where `limits`, `policy-epoch`, `stop` and `revocations` live and who writes them. The Finance, IT, Legal and Quality team sheets now call the reviewer's protected scope the protected place for people, outside shared memory. No schema, tool or example changes, so every set validates and renders as in rc.4.
+- Four gaps closed in the department sheets and Blueprints, with no new authority for an agent. The daily check of eight pairs runs every day, weekends and public holidays included, and a run with nothing to report leaves nothing; the sheet says that the carrier or deputy is reachable on every such day. In Operations a privacy report also holds the affected work. Where the playbook requires every named recipient of a warning to be reached, the line carries the mark "(also added when any usual recipient is concerned)" (IT cut-off and Lead lines, Legal tampering lines). The approval records the plan of an evaluation (People) and the revision a release rests on (Quality). **To go back,** restore the earlier text of those sheets and Blueprints.
 - Nothing is built. No team acts without a person until an implementation has passed the tests in the two specifications.
 - **To go back,** delete `building-blocks/` and the section "Building blocks and control records"; rc.4 results.
 

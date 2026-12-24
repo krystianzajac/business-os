@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares sixteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates open for field testing: status release prepared here and in releases.json, not published; their released versions 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares eighteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and the nine department playbooks 1.2.0-rc.1 are release candidates open for field testing: status release prepared here and in releases.json, not published; their released versions 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -61,6 +61,7 @@
         "brief-and-scope",
         "buyer-lens-check",
         "ask-for-public-reviews",
+        "ai-ready-website",
         "book-a-meeting",
         "choose-follow-up-route",
         "cold-email-send-watch-and-resume",
@@ -103,7 +104,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "58b45dbaf04e1843608cb0c81382d9042329ee7ec7bad4ce7d20f648b16c7f73"
+      "manifest_sha256": "05adc244118cf1b2e32288b4e42f9317d417471309c3d42b1948e97b54e3888a"
     },
     {
       "id": "design-kit",

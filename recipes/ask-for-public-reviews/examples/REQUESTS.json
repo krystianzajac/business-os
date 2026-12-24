@@ -1,0 +1,18 @@
+{
+  "about": "Fictional. Fernhill Software Ltd, the customers and every figure here are invented.",
+  "finished_total": 6,
+  "longest_wait_days": 30,
+  "waiting_rule_confirmed_by": "Legal adviser",
+  "customers": [
+    {"customer": "Customer A", "order": "1001", "staff_or_family": "no", "contact_allowed": "yes", "opted_out": "no", "open_problem": "no", "asked_before": "no", "decision": "ask", "waiting_since": "", "look_again": ""},
+    {"customer": "Customer B", "order": "1002", "staff_or_family": "no", "contact_allowed": "yes", "opted_out": "no", "open_problem": "yes", "asked_before": "no", "decision": "wait", "waiting_since": "2027-01-04", "look_again": "2027-01-15"},
+    {"customer": "Customer C", "order": "1003", "staff_or_family": "no", "contact_allowed": "unknown", "opted_out": "no", "open_problem": "no", "asked_before": "no", "decision": "hold", "waiting_since": "", "look_again": "2027-01-12"},
+    {"customer": "Customer D", "order": "1004", "staff_or_family": "no", "contact_allowed": "yes", "opted_out": "yes", "open_problem": "no", "asked_before": "no", "decision": "never", "waiting_since": "", "look_again": ""},
+    {"customer": "Customer E", "order": "1005", "staff_or_family": "yes", "contact_allowed": "yes", "opted_out": "no", "open_problem": "no", "asked_before": "no", "decision": "never", "waiting_since": "", "look_again": ""},
+    {"customer": "Customer F", "order": "1006", "staff_or_family": "no", "contact_allowed": "yes", "opted_out": "no", "open_problem": "no", "asked_before": "yes", "decision": "done", "waiting_since": "", "look_again": ""}
+  ],
+  "message": {
+    "text": "Hello, this is Fernhill Software. You finished your set-up with us on order {order}. If you have a moment, please write an honest review, good or bad: https://example.com/review. Reply STOP and we will not ask again.",
+    "says_how_to_stop": true
+  }
+}

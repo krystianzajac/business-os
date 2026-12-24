@@ -1,0 +1,30 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {"name": "checked-actions-test", "version": "0.1.0", "description": "Generic test role: proves that checked actions work, against the test connector only."},
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {"adapter": "fake", "version": "0.1.0"},
+    "playbooks": [
+      {"ref": "register-recurring-responsibility", "revision": "8c1fdc5f713944da075f757ec0b2e0d9d43fdaae"}
+    ],
+    "roles": ["tester"],
+    "permissions": {
+      "default": "deny",
+      "allow": ["test-connector.read", "test-connector.write"],
+      "externalWrite": true
+    },
+    "limits": {"concurrency": 1, "runMinutes": 10, "runsPerDay": 12},
+    "budgetRef": "budget://checked-actions-test",
+    "state": {"journal": "required", "memory": "approved-only", "liveStateInImage": false},
+    "recovery": {"rpoMinutes": 15, "rtoMinutes": 120},
+    "tests": ["policy-deny", "restore", "duplicate-effect", "cross-boundary-deny", "revoked-grant", "credential-fallback-refused", "injected-instruction"],
+    "memory": {
+      "read": ["checked-actions.records"],
+      "write": ["checked-actions.notes"],
+      "retentionDays": 30
+    },
+    "obligations": []
+  }
+}

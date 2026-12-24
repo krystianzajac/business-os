@@ -23,7 +23,7 @@ class BootstrapProbeTests(unittest.TestCase):
         }
 
     def test_template_is_valid_but_unready(self):
-        x = json.loads((ROOT.parent / "TEMPLATES/PROJECT_SETUP_RECORD.json").read_text())
+        x = json.loads((ROOT.parent / "FORMS/PROJECT_SETUP_RECORD.json").read_text())
         with self.assertRaises(ValueError):
             MOD.evaluate(x, "develop")
 
@@ -145,6 +145,20 @@ class BootstrapProbeTests(unittest.TestCase):
     def test_elevated_without_external_owner_decision_is_incomplete(self):
         x = self.make_record()
         x["release_mode"] = "lead_held_keys_accepted"
+        x["elevated_data_class"] = "low_sensitivity"
+        self.assertIn("elevated_owner_decision", [r["control"] for r in MOD.evaluate(x, "production")["issues"]])
+
+    def test_elevated_github_issue_url_is_accepted_as_the_decision_reference(self):
+        x = self.make_record()
+        x["release_mode"] = "lead_held_keys_accepted"
+        x["elevated_decision_ref"] = "https://github.com/example/project/issues/12"
+        x["elevated_data_class"] = "low_sensitivity"
+        self.assertNotIn("elevated_owner_decision", [r["control"] for r in MOD.evaluate(x, "production")["issues"]])
+
+    def test_elevated_decision_reference_placeholder_is_refused(self):
+        x = self.make_record()
+        x["release_mode"] = "lead_held_keys_accepted"
+        x["elevated_decision_ref"] = "https://github.com/example/project/issues/TODO"
         x["elevated_data_class"] = "low_sensitivity"
         self.assertIn("elevated_owner_decision", [r["control"] for r in MOD.evaluate(x, "production")["issues"]])
 

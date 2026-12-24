@@ -19,6 +19,8 @@ Keep one shared scanner cache per host, not one per checkout (`OPERATIONS/DISK.m
 
 A language-aware SAST step is separate: for supported sources, evaluate Semgrep CE or CodeQL (private-repo licensing must be checked). Prefer built-in language/compiler analysis and source-specific negative tests as an additional control, not a replacement for SAST. For secrets, choose a scanner with adequate Git history coverage and verified blocking behaviour; a simple filesystem scan may miss previously committed credentials. Test with disposable non-functional canary values and prove the scanner fails as expected.
 
+A secret rule that matches commit hashes in bot text is tuned with an exact allowance (one text, one file, with its reason), never a wildcard and never by turning the rule off.
+
 **Adversarial scan test:** change a test project so a known vulnerable fixture, fake test secret or insecure config is detected; record scanner exit status and immutable report. Do not commit real credentials or secrets as fixtures. Test that a PR cannot disable security jobs or loosen thresholds to merge itself.
 
 ## 2. Secure the continuous-integration boundary

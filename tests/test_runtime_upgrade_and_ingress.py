@@ -641,20 +641,21 @@ class AgentExperienceReport(unittest.TestCase):
     def test_linked_from_the_lessons_recipe_and_the_incident_runbook(self):
         recipe = (MEMORY / "RECIPE.md").read_text(encoding="utf-8")
         lesson = (MEMORY / "templates" / "LESSON_ENTRY.md").read_text(encoding="utf-8")
-        runbook = (ROOT / "playbooks" / "it-cybersecurity" / "templates" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
+        runbook = (ROOT / "playbooks" / "it-cybersecurity" / "FORMS" / "SECURITY_INCIDENT_RUNBOOK.md").read_text(encoding="utf-8")
         self.assertIn("(templates/AGENT_EXPERIENCE_REPORT.md)", recipe)
         self.assertIn("AGENT_EXPERIENCE_REPORT.md", lesson)
         self.assertIn("(../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md)", runbook)
-        self.assertTrue((ROOT / "playbooks" / "it-cybersecurity" / "templates" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
+        self.assertTrue((ROOT / "playbooks" / "it-cybersecurity" / "FORMS" / "../../../recipes/durable-memory-and-resume/templates/AGENT_EXPERIENCE_REPORT.md").resolve().is_file())
 
 
 class Registry(unittest.TestCase):
     def test_versions_index_and_links(self):
         packages = {p["id"]: p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]}
-        self.assertEqual(packages["agent-runtime-upgrade"]["version"], "0.1-candidate")
-        self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.2-candidate")
-        self.assertIn("`durable-memory-and-resume`, v0.2, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
-        self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "durable-memory-and-resume"])
+        self.assertEqual(packages["agent-runtime-upgrade"]["version"], "0.1.0-rc.1")
+        self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.3.0-rc.1")
+        self.assertIn("`durable-memory-and-resume`, v0.3.0-rc.1, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
+        self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "brief-and-scope", "copywriting", "durable-memory-and-resume",
+                                                                      "onboard-agent-identity", "qualify-agent-for-role", "stay-current", "versioning"])
         self.assertIn("(agent-runtime-upgrade/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
         self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "playbooks" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))
         recipe = (UPGRADE / "RECIPE.md").read_text(encoding="utf-8")

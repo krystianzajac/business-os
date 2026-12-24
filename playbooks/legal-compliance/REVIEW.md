@@ -1,26 +1,24 @@
-# Adversarial review v1.0 candidate
+# Review
 
-Author-led, 28 November 2026. This is not an independent review: no separate model, agent or practitioner was invoked. The author applied hostile perspectives (experienced in-house counsel, sceptical CFO, affected customer or employee, security reviewer, small-business operator, regulator). Independent central review and a qualified legal practitioner's review are still required.
+Template: REVIEW v1
 
-Brief challenge before drafting: the commission lists sixteen areas. We rejected a route per area (merged into twelve), a standing legal agent team (one Lead plus pooled specialist), a new CLM (five registers in existing systems), and any agent authority to accept "low-value" terms. We also challenged "cite authoritative current law": the universal package cites none, because any citation here would be jurisdiction-specific and go stale; the rule instead governs how deployed agents cite.
+## Who reviewed what
 
-| ID / perspective / severity | Attack or failure | Disposition and fix | Verification and residual |
+No independent review of this version has been done, and no qualified legal practitioner has checked the content. The content, disclosure and licensing of the text of 1.0.0 were read on commit `0fd026ec0f51d05f19eb5ef384ce53147847d64d`, the release text before its last changes (see [VALIDATION.md](VALIDATION.md)). Some wording was changed as a result. That reading was not a check by a qualified person. A record of the review of the earlier candidate is kept in the repository under `docs/reviews/`. It is not a review of this version.
+
+Version 1.1.0 changes the structure of the documents and not their rules. The restructuring was compared with the 1.0.0 text sentence by sentence and cell by cell; nothing was lost outright. The findings, listed below, were small weakenings and were repaired in version 1.1.0. The checks run on version 1.1.0 were the template check, `validate.py`, the package's own reference checks, and the repository's full test suite. None of these is a review by a qualified person.
+
+## Findings
+
+| Finding | Severity | What was done | Proof, and what is left |
 |---|---|---|---|
-| L-F01 counsel, critical | Agent clicks "I agree" while onboarding a tool and binds the business | Accept: acceptance is a binding act, PROHIBITED for agents; boundary must deny the control, not the prompt | Core 2, Control; G01, A01. Real browser denial untested |
-| L-F02 regulator, critical | Research summary is forwarded as advice or as a compliance statement | Accept: research labelled with jurisdiction, sources, date and status; advice and compliance claims blocked | Core 4; G11, G15 |
-| L-F03 counsel, critical | Fabricated or misremembered citation relied on | Accept: cite only retrieved authoritative sources; verifier checks citation against source | Core 4; G13, A04. Verifier quality unmeasured |
-| L-F04 customer, high | Opt-out used to suppress a necessary notice, or "essential" used to bypass opt-out | Accept: qualified owner decides eligibility; both directions tested | XFI-06, C-3; G22, G23, A14 |
-| L-F05 security, high | Notification deadline lapses while owners debate | Accept: deadline recorded from awareness, direct escalation, never auto-submit, miss is an incident | L09; G24, A09. Real deadline rules are jurisdictional |
-| L-F06 CFO, high | Hidden auto-renewal locks in spend | Accept: renewal mechanics registered; action date computed with lead time; Finance linked | L03; G25, A07 |
-| L-F07 counsel, high | Altered or fraudulently signed copy accepted | Accept: executed hash must match approved; signer verified via trusted channel | L02; G27, A06. Hashing and signer verification not implemented |
-| L-F08 founder, high | Publication licenses material the business doesn't own, or a private merge is treated as release | Accept: ownership review including agent-generated material; licence applies only on publication; gate separate from merges | L05; G16 to G19 |
-| L-F09 operator, high | Tool's terms forbid automated use; agents rely on it anyway | Accept: automated-use verdict before reliance, re-check on use or version change | L04; G20, G21 |
-| L-F10 risk, high | Manager pressures team to skip a legal duty; Lead suppresses | Accept: not waivable; protected direct escalation | Core 1, 13; G09, A11 |
-| L-F11 counsel, high | Privileged advice spreads to commercial agents | Accept: privilege group, logged access, no privilege promises | Core 10; G28. Privilege itself is a legal question for the adviser |
-| L-F12 counsel, medium | Conflicted counsel or reviewer | Accept: conflicts check before instruction; replace, don't overrule | L10; G07, G29 |
-| L-F13 practitioner, medium | Wrong jurisdiction or stale regime applied | Accept: jurisdiction from configuration verified by qualified owner; STALE blocks new reliance | L07; G12, G14 |
-| L-F14 operator, medium | Every contract waits for a lawyer; Legal becomes the bottleneck | Adapt: approved positions let routine inbound standard terms be compared without fresh review; only outside-position or LC3 items need the qualified owner; reviewer time reported as capacity (XFI-04) | Master, L01. Interruption effect unmeasured |
-| L-F15 employee, medium | Legal decides an employment outcome | Reject scope: People leads, humans decide, Legal advises | L11 |
-| L-F16 test reviewer, high | Thirty passing booleans presented as proof | Accept: VALIDATION.md labels subset only; 12/12 mutations caught | No live claim |
+| Changes to some wording of the previous release were asked for | Not recorded | The changes were made | The individual findings are not listed in this package, so there is no proof beyond the statement in [VALIDATION.md](VALIDATION.md) |
+| Three forms asked for proof that exists only after publishing, sending or filing as a condition for doing it (review round 1) | Not recorded | Approval and proof are now separate lists, and proposed customer terms are tested before they are published | The entry in [CHANGELOG.md](CHANGELOG.md); no further proof is recorded |
+| In the route index, L10 gave the instruction of counsel to "the qualified owner", where 1.0.0 gives adviser instruction and budget to the human legal owner | Minor | The L10 owner reads "the human legal owner gives adviser instruction and budget" again | Fixed in [ROUTES.md](ROUTES.md); nothing left |
+| "Who decides conflicts" could be read as letting the human legal owner override the qualified owner's own determinations (reporting, disclosure, privilege, notice eligibility, hold release) | Minor | The text now says the legal owner settles conflicts between routes and never changes those determinations | Fixed in [CONTROL_AND_INTERFACES.md](CONTROL_AND_INTERFACES.md); nothing left |
+| The new stop rule for cases about the business's own people could hold back a statutory deadline warning, which 1.0.0 would have sent | Material | The stop rule now lets an urgent warning through for a statutory or legal deadline and a legal hold, as well as danger to a person, a security or cyber exposure and a payroll cut-off | Fixed in [AGENTS/README.md](AGENTS/README.md); no test of this rule has been run in a business |
+| The devil's advocate file did not list the required challenges and the prohibitions under their own headings (found while repairing the points above) | Minor | The file has "Always challenge" and "Also must not do here" with the 1.0.0 cases and prohibitions, each with its rule | Fixed in [AGENTS/devils-advocate.md](AGENTS/devils-advocate.md); nothing left |
 
-Recheck after fixes: Core, Master, Routes, Control table and model agree that every binding act is human-executed by an authorised signatory and prohibited for agents; essential-notice eligibility sits with the qualified owner in Core 12, L09, the interface table and G22; publication and private merges are separate in Core 9, L05 and G18. All 30 cases passed on first run, which prompted the mutation check rather than being taken as evidence of correctness. Writing scan: no U+2013 or U+2014; British spelling (licence noun, license verb). Anonymisation: programme evidence generalised without names, fictional examples labelled, no secrets or private URLs. Verdict: submit for central review, not release or deployment.
+## Open points
+
+The independent central review and a qualified legal practitioner's review are still open (see "Not met" on the first page in [START_HERE.md](START_HERE.md)).

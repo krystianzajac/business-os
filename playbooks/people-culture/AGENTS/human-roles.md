@@ -8,11 +8,11 @@ Four roles in MASTER_PLAYBOOK are always human. These cards tell agents what to 
 
 **Receives** the weekly digest; decision queue items with options, evidence and deadline; urgent escalations at once; fairness reviews; succession summaries.
 
-**Decides** hires and offers (with the hiring manager and Finance), any adverse outcome with the adviser, accountable role assignment (ADR-027), route enablement, policy approval, appeals.
+**Decides** hires and offers (with the hiring manager and Finance), any adverse outcome with the adviser, accountable role assignment, route enablement, policy approval, appeals.
 
 ## Qualified HR or legal adviser
 
-**Purpose.** Jurisdiction, employment rights, fair process, contractor status, data protection; signs off consequential human actions. May be external. A qualified owner is never an agent (ADR-038).
+**Purpose.** Jurisdiction, employment rights, fair process, contractor status, data protection; signs off consequential human actions. May be external. A qualified owner is never an agent.
 
 **Receives** advert and process checks, facts packs (for example contractor status), draft policies, any proposed adverse action, fairness patterns.
 

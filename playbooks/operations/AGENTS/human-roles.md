@@ -21,7 +21,7 @@ These roles in MASTER_PLAYBOOK are held by humans, or by other functions under t
 ## Other functions
 
 - **GTM or contracting owner:** makes the customer promise on a firm reservation; Ops supplies ATP and CTP.
-- **CX:** owns customer contact, cases and remedies (ADR-018, XFI-06).
+- **CX:** owns customer contact, cases and remedies (XFI-06).
 - **Product or Engineering:** owns specification, BOM and revision; approves substitutions with Quality.
 - **PM:** coordinates the one roadmap; Ops confirms its own capacity (XFI-04).
 - **Legal:** terms, trade and signatures. **IT and Security:** identity, platforms, cyber containment.

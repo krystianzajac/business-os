@@ -3,6 +3,8 @@ import fcntl
 import importlib.util
 import json
 import os
+import random
+import shutil
 import signal
 import subprocess
 import sys
@@ -18,7 +20,7 @@ hr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hr)
 # The real command line has no way to choose a folder; tests pass one in code. The volume is judged in its own tests.
 START = ("import importlib.util as u,sys;s=u.spec_from_file_location('h',%r);m=u.module_from_spec(s);s.loader.exec_module(m);"
-         "m.LIMITS['floor_share']=0.0;m.volume_is_supported=lambda p:('yes','');%s;sys.exit(m.main(sys.argv[2:],root=sys.argv[1]))")
+         "m.LIMITS['floor_share']=0.0;m.temp_area=lambda:sys.argv[1];m.volume_is_supported=lambda p:('yes','');%s;sys.exit(m.main(sys.argv[2:],root=sys.argv[1]))")
 
 
 def alive(pid):
@@ -122,6 +124,15 @@ class Base(unittest.TestCase):
 
     def hold(self, who='lead', why='disk alert', **kw):
         return self.go('--hold', '--who', who, '--why', why, **kw)
+
+    def line_with(self, p, word):
+        """The first line p says that holds word; the lines before it are kept in self.before."""
+        self.before = []
+        for line in iter(p.stderr.readline, ''):
+            if word in line:
+                return line
+            self.before.append(line)
+        self.fail('%r was never said: %r' % (word, self.before))
 
     def assertGone(self):
         self.assertFalse(os.path.lexists(str(self.run_dir)))
@@ -318,7 +329,7 @@ class Exits(Base):
 
     def test_no_command_is_printed_for_a_person_to_paste(self):
         d = self.root / ('run-' + 'a' * 16)
-        self.store()
+        self.store().write(d.name + '.json', {'closed': False, 'child': None})     # its runner died before its job started
         (d / 'locked').mkdir(parents=True)
         os.chmod(d / 'locked', 0)
         texts = [self.sh('true').stderr, self.accept(d.name).stderr, self.stop().stderr]
@@ -337,8 +348,9 @@ class Exits(Base):
             self.assertNotIn(word, source)
 
     def test_it_deletes_one_thing(self):
-        source = SCRIPT.read_text()                     # its folder; its closed record; the hold somebody lifts; entries of its folder
-        self.assertEqual((source.count('os.rmdir('), source.count('os.unlink(')), (2, 3))
+        source = SCRIPT.read_text()                     # its folder; its closed record; the hold somebody lifts; entries of its folder;
+        self.assertEqual((source.count('os.rmdir('), source.count('os.unlink(')), (2, 7))   # its own ticket; a ticket nobody holds; its own holder record;
+        # a draft ticket nobody holds (B37: left by a process that died before renaming it)
         self.assertEqual(source.count('empty('), 3)     # defined, called for the folder, calling itself
 
     def test_a_suite_that_unlocks_what_it_locked_is_unaffected(self):
@@ -384,8 +396,8 @@ class Exits(Base):
             self.assertEqual(r.returncode, 0 if can else 75)
             self.assertIn('only its record is left', r.stderr)
             self.assertEqual('it can go' in r.stderr, can, record)
-        store.write(name + '.json', {'closed': False})
-        self.assertIn('it can go too', self.accept(name).stderr)    # closed by now
+        store.write(name + '.json', {'closed': False, 'child': None})
+        self.assertIn('it can go too', self.accept(name).stderr)    # closed by now: its job never started
 
     def test_what_was_seen_is_named(self):
         self.store()
@@ -445,14 +457,16 @@ class Exits(Base):
                 self.assertEqual((self.run_dir / 'f').exists(), text != 'true')
                 self.assertTrue(self.run_dir.is_dir())
                 self.assertIs(self.record()['closed'], False)
-                self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 75)
+                look = 'm.job_lives=lambda c,t,s:%r' % state              # what a later look sees, as the runner saw it
+                self.assertEqual(self.sh('touch %s' % (self.top / 'ran'), patch=look).returncode, 75)
                 s = self.stop()
                 self.assertEqual(s.returncode, 76)
                 self.assertIn('UNKNOWN', s.stderr)
                 self.assertNotIn('STOPPED', s.stderr)
                 self.go('--release')
                 self.assertFalse((self.top / 'ran').exists())
-                self.assertEqual(self.accept().returncode, 0)
+                self.assertEqual(self.go('--accept', self.run_dir.name, '--who', 'lead', patch=look).returncode, 0)
+                self.assertIs(self.record()['closed'], False)              # accepted, but not proven ended
                 self.assertTrue(self.run_dir.is_dir())
 
     def test_a_running_stop_is_unknown_when_the_group_did_not_end(self):
@@ -467,7 +481,9 @@ class Exits(Base):
         patch = "m.group_lives=lambda c,s:(m.say('look %.3f' % s),m.time.sleep(0.5),'yes')[2]"
         r = self.sh('true', patch=patch)
         looks = [float(x) for x in __import__('re').findall(r'look ([0-9.]+)', r.stderr)]
-        self.assertLessEqual(looks[0], 2)
+        self.assertEqual(looks[0], hr.LISTING)                       # no list has answered yet: its own limit
+        looks = looks[1:]                                            # a group seen alive: only the time that is left of its 2 seconds
+        self.assertLessEqual(looks[0], hr.SEEN_ALIVE)
         self.assertEqual(looks, sorted(looks, reverse=True))
         self.assertLessEqual(len(looks), 5)
         self.assertLess(looks[-1], 0.6)
@@ -551,13 +567,13 @@ class Limits(Base):
         store.write(d.name + '.json', {'closed': True})
         r = self.sh('dd if=/dev/zero of="$TMPDIR/f" bs=1048576 count=3 2>/dev/null; mkdir -p "$PWTEST_CACHE_DIR"; dd if=/dev/zero of="$PWTEST_CACHE_DIR/f" bs=1048576 count=3 2>/dev/null; sleep 1.5; rm "$TMPDIR/f"', '--ceiling-gb', '0.00390625')
         self.assertEqual(r.returncode, 0, r.stderr)
-        for text in (self.go('--help').stdout, (SCRIPT.parents[2] / 'OPERATIONS/DISK.md').read_text()):
+        for text in (self.go('--help').stdout, (SCRIPT.parents[2] / "OPERATIONS/DISK.md").read_text()):
             text = ' '.join(text.split())
             for word in ('retained folders together', 'the live folder', 'the tool cache', '1 GiB', 'not a total'):
                 self.assertIn(word, text)
 
     def test_numbers(self):
-        self.assertEqual(hr.LIMITS, {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0})
+        self.assertEqual(hr.LIMITS, {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0, 'memory_share': 0.1})
 
     def test_a_limits_file_that_is_not_right_is_unknown(self):
         self.store()
@@ -656,7 +672,7 @@ class YesNoUnknown(Base):
             self.assertEqual(hr.space_is_low(fd, (0, 0, 0))[0], 'unknown')
 
     def test_space_is_measured_on_the_run_folder(self):
-        r = self.sh('true', patch="m.space_is_low=lambda fd,f,o=m.os:('no','') if o.fstat(fd).st_ino in [p.stat().st_ino for p in __import__('pathlib').Path(%r).glob('run-*[0-9a-f]')] else ('yes','another folder')" % str(self.root))
+        r = self.sh('true', patch="m.space_is_low=lambda fd,f,o=m.os:('no','') if o.fstat(fd).st_ino in [o.stat(sys.argv[1]).st_ino] + [p.stat().st_ino for p in __import__('pathlib').Path(%r).glob('run-*[0-9a-f]')] else ('yes','another folder')" % str(self.root))
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_size(self):
@@ -742,38 +758,156 @@ class YesNoUnknown(Base):
 
 
 class Crash(Base):
-    def test_a_run_without_a_recorded_end_refuses_until_somebody_accepts_it(self):
+    def test_a_dead_runner_s_live_job_refuses_and_its_proven_end_closes_the_record(self):
         pid = self.crashed('printf x > "$TMPDIR/f"; exec sleep 60')
         until(lambda: (self.run_dir / 'f').exists())
         name = self.run_dir.name
-        for alive_ in (True, False):
-            for _ in range(2):
-                r = self.sh('touch %s' % (self.top / 'ran'))
-                self.assertEqual(r.returncode, 75)
-                self.assertIn('left over: %s: 0.00 GB' % self.run_dir, r.stderr)
-                self.assertIn('still be alive: %s. Look, then give --accept' % name, r.stderr)
-            r = self.stop()
-            self.assertEqual(r.returncode, 76)
-            self.assertIn(name, r.stderr)
-            self.assertNotIn('STOPPED', r.stderr)
-            self.go('--release')
-            self.assertEqual(alive(pid), alive_)        # nothing signals it
-            self.end(pid)
+        for _ in range(2):
+            r = self.sh('touch %s' % (self.top / 'ran'))
+            self.assertEqual(r.returncode, 75)
+            self.assertIn('left over: %s: 0.00 GB' % self.run_dir, r.stderr)
+            self.assertIn('may still be alive: %s (its job (process %d or its group) is alive). Look, then give --accept' % (name, pid), r.stderr)
+        r = self.stop()
+        self.assertEqual(r.returncode, 76)
+        self.assertIn(name, r.stderr)
+        self.assertNotIn('STOPPED', r.stderr)
+        self.go('--release')
+        self.assertTrue(alive(pid))                     # nothing signals it
+        self.end(pid)
         self.assertFalse((self.top / 'ran').exists())
+        off = "m.Store.close_if_ended=lambda s,n,t:('unnamed','off',None)"   # without the look, it still refuses
+        self.assertEqual(self.sh('touch %s' % (self.top / 'ran'), patch=off).returncode, 75)
+        self.assertIs(self.record()['closed'], False)
+        r = self.sh('touch %s' % (self.top / 'ran'))
+        self.assertEqual(r.returncode, 0, r.stderr)     # no --accept: the end was proven
+        record = self.record()
+        self.assertEqual((record['closed'], record['ended'], record['how']), (True, 'proven', 'no process of its job (%d) is alive' % pid))
+        self.assertNotIn('looked_at_by', record)
+        self.assertTrue((self.run_dir / 'f').exists())  # the folder stays
+        self.assertEqual(self.sh('true').returncode, 0)
+        self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
+
+    OLD_ACCEPT = ("m.Store.accept=lambda s,n,w:(s.write(n+'.json',{'closed':True,'outcome':'accepted, outcome unknown',"
+                  "'looked_at_by':w,'when':m.now()}),(0,'closed'))[1]")    # what the v6.11 --accept wrote
+
+    def test_a_v611_acceptance_holds_every_start_until_a_person_reconciles_it(self):
+        # An upgrade leaves v6.11 records that name no process.
+        for sabotage in (True, False):                  # without the hold, a job starts beside a live one
+            self.root = self.top / ('upgrade%d' % sabotage)
+            (self.top / 'beside').unlink() if (self.top / 'beside').exists() else None
+            other = self.crashed()
+            name = self.run_dir.name
+            self.assertEqual(self.go('--accept', name, '--who', 'lead', patch=self.OLD_ACCEPT).returncode, 0)
+            r = self.sh('touch %s' % (self.top / 'beside'), patch="m.Store.legacy=lambda s:[]" if sabotage else 'pass')
+            self.assertEqual(r.returncode, 0 if sabotage else 75, r.stderr)
+            self.assertEqual((self.top / 'beside').exists(), sabotage)
+            self.assertTrue(alive(other))
+            if sabotage:
+                self.end(other)
+                continue
+            self.assertIn('closed by a v6.11 --accept, which recorded no process, so their jobs may still be alive: %s' % name, r.stderr)
+            self.assertIn('give --reconcile RUNID --who NAME', r.stderr)
+            r = self.accept(name)
+            self.assertEqual(r.returncode, 75)
+            self.assertIn('give --reconcile', r.stderr)
+            self.assertEqual(self.go('--reconcile', name).returncode, 2)            # --who is required
+            self.assertEqual(self.go('--reconcile', 'run-' + 'b' * 16, '--who', 'lead').returncode, 75)
+            self.end(other)
+            r = self.go('--reconcile', name, '--who', 'lead')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('reconciled: lead states that the job of run %s has ended. Nothing was checked, removed or signalled' % name, r.stderr)
+            self.assertEqual(self.record()['reconciled']['who'], 'lead')
+            self.assertEqual(self.go('--reconcile', name, '--who', 'lead').returncode, 75)  # once only
+            self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 0)    # the first admission after it
+            self.assertTrue((self.top / 'ran').exists())
+
+    def test_accepting_a_live_job_keeps_every_start_waiting_until_it_ends(self):
+        pid = self.crashed()
+        name = self.run_dir.name
+        r = self.accept()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('accepted, still open: its job (process %d or its group) is alive. Nothing new starts until it has ended' % pid, r.stderr)
+        record = self.record()
+        self.assertEqual((record['closed'], record['accepted']['who']), (False, 'lead'))
+        self.assertEqual(self.accept(who='other').returncode, 75)
+        self.assertEqual(self.record(), record)
+        began = time.monotonic()
+        r = self.sh('touch %s' % (self.top / 'ran'), '--wait-minutes', '0.03')
+        self.assertEqual(r.returncode, 75)
+        self.assertLess(time.monotonic() - began, 10)
+        self.assertIn('waiting for the end of an accepted job: %s' % name, r.stderr)
+        self.assertTrue(r.stderr.rstrip().endswith(hr.EXPIRED), r.stderr)      # the last line names no job
+        r = self.sh('true', '--priority', 'low', '--wait-minutes', '0.0005')  # expires inside the look at the accepted job
+        self.assertEqual(r.returncode, 75)
+        self.assertTrue(r.stderr.rstrip().endswith(hr.EXPIRED), r.stderr)
+        waiter = self.spawn('--', '/bin/sh', '-c', 'touch %s' % (self.top / 'ran'))
+        self.line_with(waiter, 'waiting for the end of an accepted job')
+        time.sleep(1)
+        self.assertIsNone(waiter.poll())
+        self.assertFalse((self.top / 'ran').exists())
+        self.assertTrue(alive(pid))                     # nothing signals it
+        self.end(pid)
+        self.assertEqual(waiter.wait(30), 0)
+        self.assertTrue((self.top / 'ran').exists())
+        record = self.record()
+        self.assertEqual((record['closed'], record['ended'], record['accepted']['who']), (True, 'proven', 'lead'))
+
+    def test_accept_closes_only_on_a_proven_end(self):
+        pid = self.crashed()
+        self.end(pid)
         r = self.accept()
         self.assertEqual(r.returncode, 0)
-        self.assertIn('Nothing was removed or signalled, and nobody looked here whether its job is alive', r.stderr)
-        self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
-        self.go('--release')
+        self.assertIn('closed: no process of its job (%d) is alive. Nothing was removed or signalled' % pid, r.stderr)
         record = self.record()
-        self.assertEqual((record['closed'], record['looked_at_by']), (True, 'lead'))
+        self.assertEqual((record['closed'], record['ended'], record['looked_at_by']), (True, 'proven', 'lead'))
         self.assertRegex(record['when'], r'^\d{4}-\d\d-\d\dT')
-        self.assertTrue((self.run_dir / 'f').exists())
-        r = self.sh('touch %s' % (self.top / 'ran'))
+        self.root = self.top / 'unknown'
+        pid = self.crashed()
+        self.end(pid)
+        r = self.go('--accept', self.run_dir.name, '--who', 'lead', patch="m.job_lives=lambda c,t,s:'unknown'")
         self.assertEqual(r.returncode, 0)
-        self.assertIn('left over: %s: 0.00 GB' % self.run_dir, r.stderr)
-        self.assertTrue((self.run_dir / 'f').exists())
-        self.assertEqual(self.stop().returncode, 0)
+        self.assertIn('accepted, still open: whether its job (process %d) is alive is unknown' % pid, r.stderr)
+        self.assertEqual(self.sh('true', '--wait-minutes', '0.01', patch="m.job_lives=lambda c,t,s:'unknown'").returncode, 75)
+        self.assertEqual(self.sh('true').returncode, 0)
+
+    def test_a_job_whose_runner_dies_before_its_word_never_runs(self):
+        die = "m.started_at=lambda p:m.os.kill(m.os.getpid(),9)"  # the runner dies after it forked, before it said go
+        skip = ";m.job=lambda c,e,g,j=m.job:(lambda p:(m.os.write(p[1],b'g'),j(c,e,p)))(m.os.pipe())"
+        mark = self.top / 'ran'
+        for sabotage in (False, True):                  # a child that does not wait for the word runs without its runner
+            self.root = self.top / ('r%d' % sabotage)
+            r = self.sh('touch %s' % mark, patch=die + (skip if sabotage else ''))
+            self.assertEqual(r.returncode, -9)
+            child = self.record()['child']
+            self.assertIsInstance(child, int)
+            self.assertTrue(until(lambda: hr.job_lives(child, None, 10) == 'no'))
+            time.sleep(0.5)
+            self.assertEqual(mark.exists(), sabotage)
+            if not sabotage:
+                self.assertEqual(self.sh('true').returncode, 0)
+                self.assertEqual(self.record()['ended'], 'proven')
+
+    def test_a_job_is_alive_by_number_start_time_and_group(self):
+        me, at, other = os.getpid(), 'Mon Dec  7 10:00:00 2026', 'Tue Dec  8 11:00:00 2026'
+        mine = '%d 1 S %s\n' % (me, other)
+        for text, start, want in (('', at, 'unknown'), ('9 9 S %s\n' % at, at, 'unknown'), (mine + '9 9\n', at, 'unknown'),
+                                  (mine + '9 9 S %s\n' % at, at, 'yes'), (mine + '9 9 Z %s\n' % at, at, 'no'),
+                                  (mine + '9 3 S %s\n' % at, ' '.join(at.split()), 'yes'), (mine + '9 3 S %s\n' % other, ' '.join(at.split()), 'no'),
+                                  (mine + '9 3 S %s\n' % other, None, 'yes'), (mine + '12 9 R %s\n' % other, at, 'yes'),
+                                  (mine + '12 9 Z %s\n' % other, at, 'no'), (mine + '19 3 S %s\n' % at, at, 'no')):
+            with mock.patch.object(hr, 'output', return_value=text):
+                self.assertEqual(hr.job_lives(9, start, 1), want, (text, start))
+        for record, want in (({'child': None}, 'no'), ({}, 'unnamed'), ({'child': 'x'}, 'unnamed'), ({'child': 1}, 'unnamed'), ({'child': True}, 'unnamed'),
+                             ({'child': 9, 'start': 3}, 'unnamed'), ({'child': None, 'start': None}, 'unnamed')):
+            self.assertEqual(hr.inspect(record, 1)[0], want, record)
+        p = subprocess.Popen(['sleep', '60'], start_new_session=True)
+        self.pids.append(p.pid)
+        start = hr.started_at(p.pid)
+        self.assertTrue(start)
+        self.assertEqual((hr.job_lives(p.pid, start, 10), hr.job_lives(p.pid, 'never', 10)), ('yes', 'yes'))   # its group lives
+        p.kill()
+        p.wait()
+        self.assertEqual(hr.job_lives(p.pid, start, 10), 'no')
 
     def test_background_work_of_a_dead_runner(self):
         # The direct command has ended, its group lives, the runner is dead and every lock is free.
@@ -829,9 +963,12 @@ class Crash(Base):
             self.assertEqual(self.sh('true', timeout=30).returncode, 75, text)
             self.assertEqual(self.stop().returncode, 76, text)
             self.go('--release')
-            if text not in ('folder',):
-                self.assertEqual(self.accept(name).returncode, 0, text)
-                self.assertEqual(self.sh('true').returncode, 0, text)
+            r = self.accept(name)                       # it names no process: its end cannot be proven, so it stays open
+            self.assertEqual(r.returncode, 76, text)
+            self.assertIn('stays open', r.stderr)
+            for word in ('by hand', 'remove it', 'rm -'):
+                self.assertNotIn(word, r.stderr)
+            self.assertEqual(self.sh('true').returncode, 75, text)
             self.assertTrue((self.root / name).exists())
 
     def test_leftovers_together_over_the_ceiling_refuse(self):
@@ -857,28 +994,24 @@ class Crash(Base):
                  "  return f(*a,**b)\n"
                  " return g\n"
                  "for n in ('mkdir','rename','open','fork','unlink','rmdir','killpg','waitpid'): setattr(os,n,w(getattr(os,n)))\n")
-        steps = opened = 0
+        steps = 0
         for n in range(1, 80):
             self.root = self.top / ('r%d' % n)
             first = self.sh('true', patch='exec(%r)' % (patch % n))
-            before = sorted(os.listdir(self.root)) if self.root.exists() else []
+            records = [p for p in self.root.glob('run-*.json')] if self.root.exists() else []
+            for child in [json.loads(p.read_text()).get('child') for p in records]:
+                self.assertTrue(child is None or until(lambda: hr.job_lives(child, None, 10) == 'no'))
             again = self.sh('touch %s' % (self.top / 'ran'))
-            runs = {p[:20] for p in before if p.startswith('run-') and '.new' not in p}
-            if again.returncode == 75:
-                opened += 1
-                self.assertFalse((self.top / 'ran').exists())
-                for name in runs:
-                    self.assertEqual(self.accept(name).returncode, 0)
-                self.assertLessEqual(set(p for p in before if p.startswith('run-') and '.new' not in p), set(os.listdir(self.root)))
-                self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 0)
+            self.assertEqual(again.returncode, 0, (n, again.stderr))     # every crash is reclaimed without --accept
             self.assertTrue((self.top / 'ran').exists(), (n, again.stderr))
             (self.top / 'ran').unlink()
+            for p in records:
+                self.assertFalse(p.exists() and json.loads(p.read_text()).get('closed') is not True, (n, p.name))
             steps += first.returncode == -9
             if first.returncode == 0:
                 break
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertGreater(steps, 12)
-        self.assertGreater(opened, 8)
 
     def test_nothing_is_signalled_on_the_word_of_a_file(self):
         p = subprocess.Popen(['sleep', '60'], start_new_session=True)
@@ -943,7 +1076,7 @@ class HoldAndStop(Base):
         self.assertEqual(run.wait(20), 75)
         self.assertFalse((self.top / 'ran').exists())
         self.go('--release')
-        slow = self.spawn('--', '/bin/sh', '-c', 'touch %s; sleep 5' % (self.top / 'ran'), patch="m.os.fork=lambda f=m.os.fork:[c for c in [f()] if c==0 or not m.time.sleep(2)][0]")
+        slow = self.spawn('--', '/bin/sh', '-c', 'touch %s; sleep 5' % (self.top / 'ran'), patch="m.os.write=lambda fd,b,w=m.os.write:(w(fd,b),b==b'g' and m.time.sleep(2))[0]")   # slow after its word, still in the gate
         self.assertTrue(until(lambda: (self.top / 'ran').exists()))
         began = time.monotonic()
         self.assertEqual(self.hold().returncode, 0)
@@ -1007,15 +1140,14 @@ class HoldAndStop(Base):
         self.go('--release')
         # stop first, then accept: stop is unknown, accept then closes, and nothing says the job ended
         other = 'run-' + 'b' * 16
-        store.write(other + '.json', {'closed': False})
+        store.write(other + '.json', {'closed': False, 'child': None})
         r = self.stop()
         self.assertEqual(r.returncode, 76)
         self.assertNotIn('STOPPED', r.stderr)
         self.go('--release')
         self.assertEqual(self.accept(other).returncode, 0)
         record = json.loads((self.root / (other + '.json')).read_text())
-        self.assertEqual(record['outcome'], 'accepted, outcome unknown')
-        self.assertNotIn('ended', record)
+        self.assertEqual((record['ended'], record['looked_at_by']), ('proven', 'lead'))       # proven by a look, never 'confirmed' by its runner
         self.assertIn('Earlier accepted jobs: not known', self.stop().stderr)
 
     def test_stopped_only_on_a_confirmed_end(self):
@@ -1171,7 +1303,7 @@ class RepeatedCopies(Base):
         self.assertGone()
 
     def test_without_the_private_folder_they_stay(self):
-        r = self.loop(patch="m.job=lambda c,e,g=m.job:g(c,m.os.environ)")
+        r = self.loop(patch="m.job=lambda c,e,w,g=m.job:g(c,m.os.environ,w)")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.copies(self.out()), 60)
 
@@ -1206,6 +1338,185 @@ class RepeatedCopies(Base):
     def test_what_is_written_elsewhere_escapes(self):
         self.sh('mkdir %s/elsewhere' % self.out())
         self.assertTrue((self.out() / 'elsewhere').exists())
+
+
+class SlowListing(Base):
+    """The check of the job's group asks for the process list, which can answer slowly when a machine is busy. The delays
+    here are made up: a fake list that waits a set number of seconds."""
+
+    def listing(self, delay, limit=None, reply=None):
+        """A patch: the group check's process list takes `delay` seconds, as long as the runner will wait for it, then
+        answers with the real list, or with `reply`. Any other command is not touched."""
+        answer = 'o(*c,seconds=seconds)' if reply is None else repr(reply)
+        if reply == 'alive':                                                         # the real list, and a live process in the child's group
+            answer = ("(lambda t:t+''.join('999999 %s S\\n'%r.split()[1] for r in t.splitlines() if r.split()[2][0]=='Z' and r.split()[0]==r.split()[1]))"
+                      "(o(*c,seconds=seconds))")
+        return ('%sm.output=lambda *c,seconds=30,o=m.output:((m.time.sleep(min(%r,seconds)),%s if %r<=seconds else "")[1]'
+                ' if c[1:3]==("-axo","pid=,pgid=,stat=") else o(*c,seconds=seconds))'
+                % ('m.LISTING=%r;' % limit if limit else '', delay, answer, delay))
+
+    def unfinished(self, r, state='unknown', code=76):
+        """The runner said unknown, kept the folder and left its record open: the next start refuses."""
+        self.assertEqual(r.returncode, code, r.stderr)
+        self.assertIn('LEFT OVER, look before you remove anything', r.stderr)
+        self.assertTrue(self.run_dir.is_dir())
+        self.assertIs(self.record()['closed'], False)
+        look = 'm.job_lives=lambda c,t,s:%r' % state                   # what a later look sees, as the runner saw it
+        self.assertEqual(self.sh('touch %s' % (self.top / 'ran'), patch=look).returncode, 75)
+        self.assertFalse((self.top / 'ran').exists())
+
+    def fresh(self):
+        shutil.rmtree(str(self.root))
+
+    def test_a_slow_but_complete_list_does_not_make_an_ended_job_unknown(self):
+        began = time.monotonic()
+        r = self.sh('echo x > "$TMPDIR/f"; rm "$TMPDIR/f"', patch=self.listing(3))
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        self.assertGone()
+        self.assertTrue(3 <= time.monotonic() - began < 15)
+        self.assertEqual(self.sh('exit 5', patch=self.listing(3)).returncode, 5)      # the job's own code is kept
+        self.assertGone()
+
+    def test_a_list_that_never_answers_stays_unknown_after_its_own_limit(self):
+        began = time.monotonic()
+        r = self.sh('echo x > "$TMPDIR/f"', patch=self.listing(1000, limit=4))
+        took = time.monotonic() - began
+        self.assertTrue(4 <= took < 12, took)
+        self.assertIn('is unknown', r.stderr)
+        self.assertTrue((self.run_dir / 'f').exists())
+        self.unfinished(r)
+
+    def test_the_two_limits_have_different_meanings(self):
+        self.assertEqual(hr.SEEN_ALIVE, 2)                                             # a group seen alive: as before
+        self.assertGreater(hr.LISTING, 5 * hr.SEEN_ALIVE)                              # an unanswered list may take much longer
+
+    def test_an_incomplete_or_failed_list_is_never_read_as_no(self):
+        for reply in ('', '1 1 S\n', '1 1 S\n2\n', 'x\n'):                          # failed, without the child, torn, nonsense
+            for delay in (0, 3):
+                r = self.sh('echo x > "$TMPDIR/f"', patch=self.listing(delay, reply=reply))
+                self.assertIn('is unknown', r.stderr, (reply, delay))
+                self.assertTrue((self.run_dir / 'f').exists())
+                self.unfinished(r)
+                self.fresh()
+
+    def test_a_group_that_is_really_alive_is_never_reported_as_ended(self):
+        for delay in (0, 3):
+            r = self.sh('echo x > "$TMPDIR/f"', patch=self.listing(delay, reply='alive'))
+            self.assertRegex(r.stderr, 'still has a live process|is unknown', delay)   # never 'ended': a later look that times out in its short window says unknown
+            self.assertTrue((self.run_dir / 'f').exists())
+            self.unfinished(r, 'yes')
+            self.fresh()
+
+    def test_a_signal_is_kept_during_the_longer_wait(self):
+        run, pid = self.running(patch=self.listing(4))
+        os.kill(run.pid, signal.SIGTERM)
+        self.assertEqual(run.wait(40), 143)
+        self.assertFalse(alive(pid))
+        self.assertGone()
+
+    def listed(self, text, delay, *opts, patch=None, signum=signal.SIGTERM, after=1.0):
+        """Starts a runner whose process list takes `delay` seconds, sends `signum` once it is inside that list, and returns it."""
+        marker = self.top / 'inside'
+        look = self.listing(delay, **(patch or {}))
+        patch_text = look + ';m.group_lives=lambda c,s,g=m.group_lives:(open(%r,"w").close(),g(c,s))[1]' % str(marker)
+        run = self.spawn(*opts, '--', '/bin/sh', '-c', text, patch=patch_text)
+        self.assertTrue(until(marker.exists), 'the runner never reached the list')
+        time.sleep(after)
+        os.kill(run.pid, signum)
+        return run
+
+    def test_a_signal_sent_inside_the_final_list_is_not_lost(self):
+        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            self.fresh() if self.root.exists() else None
+            (self.top / 'inside').unlink() if (self.top / 'inside').exists() else None
+            run = self.listed('true', 4, signum=signum)
+            self.assertEqual(run.wait(40), 128 + signum, signum)         # the clean-up is finished first, then the signal's code
+            self.assertGone()
+            self.assertEqual(self.sh('true').returncode, 0)              # nothing is left open
+
+    def test_a_signal_inside_the_list_does_not_hide_an_unknown_group(self):
+        run = self.listed('echo x > "$TMPDIR/f"', 1000, patch={'limit': 4})
+        self.assertEqual(run.wait(40), 76)                               # unknown stays 76, the record open, the folder kept
+        self.assertTrue((self.run_dir / 'f').exists())
+        self.assertIs(self.record()['closed'], False)
+
+    def test_a_signal_does_not_turn_a_stricter_outcome_into_a_signal_code(self):
+        run = self.listed('echo x > "$TMPDIR/f"; echo y > "$TMPDIR/g"', 3)       # the job leaves two files: 74
+        self.assertEqual(run.wait(40), 74)
+
+    def test_a_jobs_own_failure_code_is_kept_beside_an_unknown_group_and_beside_left_files(self):
+        run = self.listed('echo x > "$TMPDIR/f"; exit 5', 1000, patch={'limit': 4})
+        self.assertEqual(run.wait(40), 5)                                # the open record and the folder say that the group is unknown
+        self.assertTrue((self.run_dir / 'f').exists())
+        self.assertIs(self.record()['closed'], False)
+        self.fresh()
+        (self.top / 'inside').unlink()
+        run = self.listed('echo x > "$TMPDIR/g"; exit 5', 3)
+        self.assertEqual(run.wait(40), 5)
+        self.assertIn('left 1 things in its temporary folder', run.stderr.read())
+
+    def test_a_stop_works_during_the_longer_wait(self):
+        run, pid = self.running(patch=self.listing(4))
+        r = self.stop(timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('STOPPED', r.stderr + r.stdout)
+        self.assertEqual(run.wait(20), 75)
+        self.assertFalse(alive(pid))
+        self.assertGone()
+
+    def test_a_hold_is_still_kept_during_the_longer_wait(self):
+        run, pid = self.running('exec sleep 2', patch=self.listing(4))
+        self.assertEqual(self.hold().returncode, 0)
+        self.assertEqual(run.wait(40), 0)
+        self.assertEqual(self.sh('touch %s' % (self.top / 'ran')).returncode, 75)
+        self.assertFalse((self.top / 'ran').exists())
+
+
+class OuterDeadline(unittest.TestCase):
+    """The group check has one budget for its waits and sleeps; a fake clock and a fake list show that it asks for no more."""
+    MAX = hr.SEEN_ALIVE + hr.LISTING + hr.SEEN_ALIVE
+
+    def check(self, looks):
+        """looks: (seconds the list takes, its answer) in order, the last one repeated. Returns (answer, fake seconds, calls)."""
+        clock, calls = [0.0], []
+
+        def look(child, seconds):
+            takes, answer = looks[min(len(calls), len(looks) - 1)]
+            calls.append((clock[0], seconds))
+            clock[0] += min(takes, seconds)
+            return answer if takes <= seconds else 'unknown'
+        with mock.patch.object(hr.time, 'monotonic', lambda: clock[0]), mock.patch.object(hr.time, 'sleep', lambda t: clock.__setitem__(0, clock[0] + t)), \
+                mock.patch.object(hr, 'group_lives', look):
+            return hr.group_ended(1), clock[0], calls
+
+    def test_the_longest_case_ends_at_the_deadline_and_not_after(self):
+        for looks in ([(1000, 'yes')], [(0, 'unknown'), (1000, 'yes')], [(1.97, 'unknown'), (14.9, 'yes'), (1000, 'yes')],
+                      [(1.97, 'unknown'), (15, 'yes'), (3, 'yes')], [(16, 'yes')], [(0, 'yes')] * 5, [(0.5, 'yes'), (1.4, 'yes'), (1000, 'no')]):
+            answer, took, calls = self.check(looks)
+            self.assertLessEqual(took, self.MAX, looks)
+            self.assertNotEqual(answer, 'no' if looks[-1][1] != 'no' else 'yes', looks)
+
+    def test_the_seen_alive_window_keeps_its_two_seconds(self):
+        answer, took, calls = self.check([(0, 'yes')])
+        self.assertEqual(answer, 'yes')
+        self.assertTrue(hr.SEEN_ALIVE <= took < hr.SEEN_ALIVE + 0.1, took)
+        answer, took, _ = self.check([(5, 'yes'), (0, 'yes')])          # seen only after a slow list: 2 more seconds, no more
+        self.assertEqual(answer, 'yes')
+        self.assertTrue(5 + hr.SEEN_ALIVE <= took < 5 + hr.SEEN_ALIVE + 0.1, took)
+
+    def test_an_unanswered_list_is_unknown_after_its_own_limit(self):
+        answer, took, calls = self.check([(1000, 'no')])
+        self.assertEqual((answer, took), ('unknown', hr.LISTING))
+        self.assertEqual(calls, [(0.0, hr.LISTING)])
+
+    def test_a_no_is_given_only_when_a_list_says_no(self):
+        for seed in range(3000):                                          # the seed names the case when one fails
+            rng = random.Random(seed)
+            looks = [(rng.choice((0, 0.01, 0.03, 0.04, 1, 1.99, 2, 5, 14.9, 14.97, 14.99, 15, 20)), rng.choice(('yes', 'unknown', 'no', 'unknown'))) for _ in range(rng.randint(1, 6))]
+            answer, took, calls = self.check(looks)
+            self.assertLessEqual(took, self.MAX, (seed, looks))
+            self.assertTrue(answer != 'no' or any(a == 'no' and t <= s for (t, a), (_, s) in zip(looks, calls)), (seed, looks, answer))
+            self.assertTrue(all(seconds > 0 for _, seconds in calls), (seed, calls))
 
 
 if __name__ == '__main__':

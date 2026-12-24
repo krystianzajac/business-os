@@ -5,10 +5,14 @@ Complete only the relevant service rows. Record **credential location and scope,
 ## Cross-service checklist
 
 - [ ] Account/organisation belongs to the correct legal entity, billing owner and data controller. Establish GDPR region/subprocessor constraints before provisioning customer data.
-- [ ] Delegate the least-privileged role using an organisation app/service account, deploy key or short-lived OIDC federation where supported. Separate **coding**, **CI test**, **deploy** and **billing read-only** identities.
+- [ ] Delegate the least-privileged role using an organisation app/service account, deploy key or short-lived OIDC federation where supported. Separate **coding**, **CI test**, **deploy** and **billing read-only** identities. Map the whole set of permissions each integration needs before the first request, and ask the owner for it once.
 - [ ] Create credentials in the trusted provider UI/vault. Record name, secret-store reference, issuer, exact resources/actions, environment, expiry/rotation, audit path and revocation owner. Never paste tokens into instructions, tickets or chat.
 - [ ] Test **positive** authorised access and **negative** denied cross-project/production access, with a disposable canary. Use separate secrets and databases for staging and production.
 - [ ] Configure actual budget hard stops/notifications, webhook/usage observer, disabled unneeded preview environments and data egress/retention limits.
+- [ ] **Re-probe every consumer after a credential change:** the access record lists each consumer of the credential (the main app, every server-side relay, scheduled jobs). After a key rotation or auth change, probe each one, not just the main app, and record a dated result per consumer after the change. The rotation is not complete while any probe is missing or failed, and the record shows which. A blank checklist with a consumer list and a probe step is not proof; the dated results are.
+- [ ] **A dated cut-off ships with its client change:** a server-side sunset or credential cut-off is in the same release plan as the change to every client of it. Each integration, and each access that CI depends on (a deploy key, a private dependency), has a standing daily call through the real path, even when real traffic is zero; it turns red the day the access is lost.
+- [ ] **One token per purpose:** a monitor and a release step never share a provider token, and a token that reaches every project of an account is not a monitor's token. The access record lists the projects each token reaches.
+- [ ] **A bulk edit of a shared system has a named owner and a change note first:** what changes, how many records, and how to undo it.
 - [ ] Demonstrate API/CLI operation without a person clicking Deploy each time. Production still requires protected CI checks and a distinct release identity.
 
 ## Provider-by-provider provisioning reference

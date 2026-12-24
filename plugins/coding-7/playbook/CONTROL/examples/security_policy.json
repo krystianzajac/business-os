@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "project_id": "example-project",
+  "checks": [
+    {
+      "id": "pr-secrets",
+      "mode": "pr",
+      "max_age_hours": 168
+    },
+    {
+      "id": "pr-source-and-deps",
+      "mode": "pr",
+      "max_age_hours": 168
+    },
+    {
+      "id": "daily-deployed-advisories",
+      "mode": "scheduled",
+      "max_age_hours": 30
+    },
+    {
+      "id": "weekly-full-inventory",
+      "mode": "scheduled",
+      "max_age_hours": 192
+    }
+  ]
+}

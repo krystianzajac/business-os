@@ -38,6 +38,17 @@
     },
     "scope": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31}){0,4}$"},
     "text": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f]+$"},
+    "startLine": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "^[^\\u0000-\\u001f]+$"},
+    "model": {
+      "description": "One AI model by provider and exact ID. A moving name such as 'latest' is refused by the tool.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "id"],
+      "properties": {
+        "provider": {"$ref": "#/$defs/id"},
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._:/-]{0,99}$"}
+      }
+    },
     "capabilityList": {"type": "array", "items": {"$ref": "#/$defs/capability"}, "uniqueItems": true, "maxItems": 64},
     "scopeList": {"type": "array", "items": {"$ref": "#/$defs/scope"}, "uniqueItems": true, "maxItems": 64},
     "metadata": {

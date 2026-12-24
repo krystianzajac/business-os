@@ -13,7 +13,8 @@ Both profiles can **merge and ship unattended**. Standard mode is not manual-rel
 
 ## Eligibility and non-negotiable prerequisites
 
-- An authenticated project owner or authorised company officer records the decision **outside agent-writable materials**, with project identity, effective date, expiry/review date, acceptable data classes and revocation. Examples of acceptable evidence include an email sent from the owner's own authenticated mailbox to a project mailbox the lead cannot send as or alter; a commit or PR approval from the owner's own Git identity on a protected branch/path with lead bypass rights removed; or a decision page in a workspace the lead's integration cannot edit. Confirm effective access, not merely the name of the account or workspace. A project file named `ELEVATED_MODE.md` is a pointer to that decision, not proof of it.
+- An authenticated project owner or authorised company officer records the decision **outside agent-writable materials**, with project identity, effective date, expiry/review date, acceptable data classes and revocation. **The first acceptable form is a one-click GitHub record** (below). Other examples of acceptable evidence include an email sent from the owner's own authenticated mailbox to a project mailbox the lead cannot send as or alter; a commit or PR approval from the owner's own Git identity on a protected branch/path with lead bypass rights removed; or a decision page in a workspace the lead's integration cannot edit. Confirm effective access, not merely the name of the account or workspace. A project file named `ELEVATED_MODE.md` is a pointer to that decision, not proof of it.
+- Quote the approval in the owner's own words. "Review in 30 days" is not "expires in 30 days": when the decision is recorded the owner says whether its date is a review or an expiry; an unlabelled date is an expiry. A passed expiry ends the approval, and a new decision is needed. A passed review date pauses elevated actions (standard mode applies) until the owner records the review with its new date, which resumes the same approval. Missing evidence denies. The lead adds each approval date to the routine health check and to the release plan: a date within three days raises a flag, and the release plan shows each beside the planned release date.
 - Suitable only for the owner-approved low-sensitivity, low-blast-radius project scope. **No default eligibility** for regulated health data, payment-card handling beyond a hosted checkout, children's data, critical infrastructure, important production customer data or contracts requiring separation of duties. **An authenticated owner can exceptionally opt in a specifically named class of ordinary production customer data** (not the other excluded classes), only with an externally recorded scope and explicit risk acceptance; this is not blanket production eligibility. The minimum is: an exact class and allowed customers/environments; named protected customers/accounts expressly excluded and enforced outside agent control; least-privilege **read-only production data access** for the lead (release credentials must not grant general data writes); backups outside lead-writable infrastructure with a recent evidenced restore drill; a trusted owner-held decision, expiry/revocation and independent checks of these restrictions. Any data mutation or schema/cutover outside the mandate still needs separate approval. If any condition cannot be proven, or a contract requires separation of duties, use protected CI or refuse elevated release for that scope. In uncertain cases, do not use elevated release for that environment.
 - The same DA, separate T1 verifier, bounded T2 combined review, acceptance proof, negative tests, relevant security scanners, required CI and provenance checks remain mandatory. Do not add a human approval for routine tasks.
 - Merge only through a PR with required checks actually passing for the exact candidate/merge revision; never push directly to the protected branch, bypass checks as admin, ignore a failing check, or waive a DA critical issue.
@@ -29,6 +30,27 @@ Read `CAPABILITIES.md` on each session start and before every owner request. Wit
 
 Treat the owner's product/design/marketing direction as the intent, not as a topic for recurring debate. The DA still challenges technical feasibility, security, user harm, acceptance coverage and contradictory evidence. It may provide one concise decision-relevant concern. It must not silently weaken the implementation to satisfy a preference.
 
+## The one-click GitHub record
+
+A chat message alone does not switch elevated mode on: text in a chat can be injected or misread, and a later session cannot prove who wrote it.
+
+1. The agent gives the owner ONE link that opens a pre-filled issue in the owner's decision repository (template in [FORMS/ELEVATED_MODE.md](../FORMS/ELEVATED_MODE.md)). The owner submits it from their OWN GitHub account. Record the issue URL in the setup record as `elevated_decision_ref`.
+2. The decision issue lives in an owner-controlled repository (for example `OWNER/decisions`, private) that the agent can only read. App permissions apply to every repository of an installation, so one App cannot be write on the project and read-only here. The owner therefore creates a second GitHub App, the "decision reader", with Metadata read and Issues read only, and installs it on the decision repository alone; its token is used only for this check, and one reader App can serve several agents of the same owner. The agent's working App must NOT be installed on the decision repository. This is required, because an App that can write issues could edit or delete a `REVOKE` comment. The repository must never be public, because the risk terms would be public. The decision counts only if ALL of these hold, read through the API:
+   - (a) the issue author (`gh api repos/OWNER/REPO/issues/N --jq .user.login`) is the owner account recorded in setup, and the agent acts under a DIFFERENT identity (its App);
+   - (b) the body was never edited by anyone but the owner: in GraphQL, every `issue.userContentEdits` node has the owner as `editor`;
+   - (c) the issue is open, and every closed or reopened event in the timeline has the owner as its `actor`; a closure by anyone counts as revoked, and a reopen by anyone but the owner voids the decision;
+   - (d) there is no `REVOKE` comment by the owner;
+   - (e) the terms in the body match what the agent is about to do: the project, the approved actions and environments, the data class and scope, and today is within the effective date and the date the owner labelled: past an expiry, or past an unlabelled date, the approval has ended and DENY applies; past a review date DENY applies until the owner's comment `REVIEWED <new date>` is on the issue and today is within that new date, which resumes the same approval; a date or label that cannot be read means DENY;
+   - (f) the installation records show all of these, read through the API (`GET /app/installations/{id}` and the installation's repository list, not the token's own scope, because a token can be narrower than its installation); any failure means DENY:
+     - the reader installation's permissions are EXACTLY `{metadata: read, issues: read}`; anything more (for example contents read) is a denial;
+     - the reader installation has `repository_selection` "selected", and its repository list, read across ALL pages, is exactly the one intended decision repository;
+     - that repository is private, read now;
+     - the working App's installation does not include it: `repository_selection` "all" is a denial, otherwise read its repository list across ALL pages and confirm the decision repository is absent;
+   - (g) all of this could be read. An API error, rate limit or missing field means DENY.
+3. Run this check at session start and before EVERY elevated action (any merge, deploy or other use of the elevated authority). Deny, and use the standard mode, in these cases: amended terms (edited by another account), revoked (closed, or a `REVOKE` comment), expired, project or scope mismatch, evidence unavailable, and owner and agent on the same identity.
+
+This does not replace the eligibility rules or technical prerequisites on this page (data class, branch ruleset, required CI, base-controlled risk check, rollback).
+
 ## The risk record the owner must actually accept
 
 1. A lead-held service identity may reach production, and a compromise or prompt injection may misuse it.
@@ -41,10 +63,18 @@ Never treat acceptance of these risks as a blanket security waiver. Ineligible d
 
 ## Activation and operation
 
-1. Populate `TEMPLATES/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
+1. Populate `FORMS/ELEVATED_MODE.md` as a request, with the owner-controlled approval reference (not a fabricated signature). No approval means `protected_ci` and *no elevated release*.
 2. Verify the defined capabilities, least-privilege credential access, exact permitted environments, CI and security gates, DNS boundaries, rollback and spend. Run denial tests: unapproved deployment, failed CI, wrong SHA, unauthorised DNS change, forged decision and separate reviewer attempting to read a signing key.
 3. Record the remaining assurance gaps as `RELEASE_NOT_ENFORCED (ELEVATED_ACCEPTED: <trusted decision reference>)`; report successful releases with exact SHA, deployed build ID, smoke result and cost impact.
 4. Create a migration task **on day one** to move deployment keys into a protected release identity; review the mode monthly. Continue work while migration is underway, within accepted scope.
 5. An owner revocation immediately stops future elevated releases. An agent-editable file cannot override it. Rotate compromised credentials as required. Ordinary read-only and already approved tasks may continue.
 
 **Never automatically enter elevated mode because a project lacks CI, a budget or service access.** No setup record, owner request or local test can self-authorise it. The goal is delivery without repetitive human clicks, not release without evidence.
+
+## Elevated mode: mechanisms that exist
+
+This makes the prerequisites clearer; it removes none of them.
+
+- **Protected accounts.** "Excluded outside agent control" must name a mechanism that the provider's own documentation shows, with its link. Payment providers commonly limit a key by type of resource, not by customer, so a key that "cannot write to those customers" may not exist. **Where it does not exist, the condition is not proven, and elevated mode is refused for that scope,** as today. A read-only key for the lead, with the write key held only in the hosting environment, reduces the risk and is worth doing. It does not meet the condition for a lead that can deploy code or read that environment. Record it as a remaining gap.
+- **Backups.** The lock period is not shorter than the time before the backup expires, or there is a window in which it can be deleted. No storage credential within an agent's reach can delete backups or change the lock. "Recent" restore drill means within its period in the drill log.
+- **Only the owner can do these; ask for them together:** create restricted keys, set lock periods, issue storage credentials limited to one bucket.

@@ -2,11 +2,11 @@
 
 The repository owner is the initial human maintainer. The lead architect coordinates ecosystem contracts and review; package and software owners own their deliverables. Repository access is not business authority. Use dedicated branches and PRs, no overwrite, force-push, bypass or unauthorised merge.
 
-One authoritative record per task. This repository is the home of cross-product decisions, the common architecture, playbooks, recipes and packaging. Software work stays in the Business Connect and Mission Control repositories.
+One authoritative record per task. This repository is the home of cross-product decisions, the common architecture, playbooks, recipes and packaging. Software work stays in the Mission Control repository.
 
 Version pins, compatibility, evidence, owners, migration and rollback accompany contract changes. Recheck live evidence before escalating decisions. Material closure records outcome, evidence, lesson or reason none, canonical reference or N/A, accountable function. Stable finding IDs prevent repeated reviews.
 
-Independent review and maintainer approval are required for protected governance, authority and release. Routine reversible work uses proportionate review. Avoid unnecessary human interruptions. No secrets or private business records in universal Git. Isolated CI and least privilege.
+Independent review is required for consequential changes; who approves what follows the approval rule in the root GOVERNANCE.md, "Change control". Routine reversible work uses proportionate review. Avoid unnecessary human interruptions. No secrets or private business records in universal Git. Isolated CI and least privilege.
 
 Branch protection must be configured and tested separately. Require PR review and relevant checks where available; no force-push or deletion. Record limitations and preserve human reserved decisions. Instructions alone are not enforcement.
 

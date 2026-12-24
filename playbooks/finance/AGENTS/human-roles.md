@@ -31,7 +31,7 @@ At least two eligible humans for bank maker and checker, and a separate reconcil
 1. **Someone else prepares.** An agent or the second human prepares the proposal; never the owner.
 2. **Someone else keys.** The second human is the bank maker under their own bank user (create-only rights where the bank offers them); the owner checks and releases under the owner's own user. With only one bank identity, nothing is released through this playbook.
 3. **Independent verification.** A verifier who did not prepare the proposal (agent or human) re-performs the checks before release.
-4. **Approval on record first.** The owner's spend approval for each line is recorded, with its evidence, before the run.
+4. **Approval on record first.** The owner's spend approval for each line is on record, written by the owner through the business's own route, with its evidence, before the run. An agent never writes it.
 5. **Bank details keep two humans.** Changes follow supplier set-up in full: the second human enters them after a trusted-channel callback; the owner approves.
 6. **Reconciliation by a deadline.** A reconciler who is neither the owner nor the maker (the external accountant with read-only access, or the verifier-reconciler agent) matches every line to the bank statement within `reconciliation_deadline_business_days` business days of release (for example 5). No one-signer run is prepared for release while any line of an earlier one-signer run is unreconciled. A line unmatched or unreconciled at the deadline is held as an exception under condition 10.
 7. **Independent enablement, with expiry.** The route is enabled only by a recorded decision of someone independent of the owner: an independent board member, a qualified finance owner other than the owner, or the external adviser (`allowed_enabler_roles`); never the owner, the maker or anyone who reports to the owner. The decision fixes scope (entity, bank account, payment types), the four caps below, the rolling period, the deadlines, an expiry date at most `max_term_months` (3) after issue, and the named owner, preparer, maker, verifier, reconciler and exception reviewer. Each run names the decision reference. On expiry, or on any change of scope, caps or people, the route is disabled until a new decision by an eligible enabler, made after reviewing the reconciliation and exception record of the expiring period. The owner cannot enable, extend or widen it.
@@ -42,3 +42,7 @@ At least two eligible humans for bank maker and checker, and a separate reconcil
 If any condition fails, the affected lines are held and the owner is told; if a run-level condition (6, 7 or 10) fails, the whole run is held.
 
 Release stays human under every route; no agent initiates, approves or releases a payment. Where a second eligible signatory exists, the full route applies and the owner never checks a payment they approved.
+
+## People and routes
+
+The people who must be named before the first live draft, and the routes for urgent warnings and for cases about the business's own people, are in "People and routes" in [README.md](README.md). Agents never act in these roles.

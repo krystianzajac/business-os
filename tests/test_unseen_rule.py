@@ -20,7 +20,7 @@ class UnseenAnswerRule(unittest.TestCase):
         self.rule = m.group(1)
 
     def test_logs_only_what_may_not_have_landed(self) -> None:
-        for words in ("non-trivial question", "may not have reached them", "person's own words", "unseen-answer.schema.json"):
+        for words in ("non-trivial question", "may not have reached them", "person's own words", "unseen-answer record"):
             self.assertIn(words, self.rule)
 
     def test_never_logs_trivial_or_acknowledged(self) -> None:

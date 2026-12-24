@@ -1,4 +1,4 @@
-# Blueprints: the contract (v0alpha1)
+# Blueprints: the contract v0.1.0-rc.3 (API v0alpha1)
 
 | Field | Value |
 |---|---|
@@ -21,11 +21,31 @@ One of each, composed in this order. No other inheritance.
 | Layer | Kind | Who owns it | Public? | Holds |
 |---|---|---|---|---|
 | 1 | `Base` | Business OS | Yes | The worker image, pinned by SHA-256 digest, and the runtime adapters it provides, at exact versions |
-| 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, memory read and write scopes and retention, recurring obligations with a time zone |
+| 2 | `Blueprint` | Business OS | Yes | Role or team, playbook references with revisions, roles, permissions (default deny, an allow list, `externalWrite`), limits, budget reference, state rules, recovery targets, required tests, what the agent is told at the start, the AI model it was tested with, memory read and write scopes and retention, recurring obligations with a time zone |
 | 3 | `CompanyOverlay` | The business | **No** | Legal entity, jurisdiction, accountable people by reference, systems, a narrower allow list, credential references, budgets |
-| 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `shadow`, `read-only` or `live` |
+| 4 | `InstanceBinding` | The business | **No** | The Blueprint release pinned by digest, the company, the mandate, a fresh instance identity, secret references, and the mode: `test`, `shadow`, `read-only` or `live` |
 
-The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention), any difference, longer or shorter, is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
+The overlay may only narrow the Blueprint. Where two rules can be compared (limits, recovery targets) the stricter wins. Where they cannot (memory retention, AI model), any difference is a conflict until the overlay records exactly one resolution with a decision reference. The tool checks that the decision reference is present and well formed; its authority is not checked here, and its scope and duration are verified at provisioning.
+
+## The security floor
+
+A Blueprint may be stricter than these controls, never looser. `validate`, `render` and `manifest` refuse a looser one. The contract owns the floor: no Blueprint, overlay or binding has a field that changes it. It changes only in a pull request to this contract, never in one that adds or edits a Blueprint.
+
+| Control | The floor |
+|---|---|
+| Permissions | `default` is `deny`; a write needs `externalWrite` |
+| State | `journal` is `required`; `memory` is `approved-only` or `none`; no live state in the image |
+| Required tests | `policy-deny`, `cross-boundary-deny`, `credential-fallback-refused`, `revoked-grant`, `restore`, `duplicate-effect`, `injected-instruction` |
+| Run limits | `concurrency` at most 2 for each agent (role); `runMinutes` at most 60; `runsPerDay` stated. The floor adds no daily cap, and the schema's general ceiling of 10,000 still applies |
+| Protected findings | They live only at `<team>.protected-reviews`. A reviewer may write there; no agent reads it, and people do. No agent reads a whole team's memory (a scope with one part, such as `finance`), because that would include them |
+
+Where the run limits come from:
+
+- **`concurrency` is per agent (role).** A file with one role allows at most 2. A team file with N roles has one `limits` object and allows at most 2 x N in it, so a three-role team file allows 6. Three single-role files with 1 each pass, as does a three-role file with 3; a single-role file with 3, or a three-role file with 7, is refused. The floor does not cap the total across separate files.
+- **`runMinutes` at most 60** is a cut-off for stuck runs, set from field measurements in which normal runs finished well within a few minutes. Heavy real use is not measured yet, and the number will be revisited.
+- **`runsPerDay` must be stated.** The floor adds no daily cap of its own; the schema's general ceiling of 10,000 (`common.schema.json`) still applies to every Blueprint.
+
+The tool checks what a Blueprint declares. It does not check that a required test has been run or passed, or that the runtime enforces a limit. Each rule is decided from one Blueprint alone, so an agent that is validated or rendered without its team gets the same answer. The protection depends on the name: findings written to a scope with another name are not protected.
 
 ## What never goes in
 
@@ -39,6 +59,8 @@ Also never: transcripts, live memories, customer data, production databases, clo
 |---|---|
 | `schema/` | JSON Schemas (draft 2020-12): `common`, `base`, `blueprint`, `company-overlay`, `instance-binding` |
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
+| `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
+| `departments/` | [Draft Blueprints per department](departments/README.md), one file per agent, with a team sheet |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 
@@ -52,11 +74,107 @@ A capability is `system.action`. Every action has a known effect, and any other 
 | draft | `draft` (kept inside the instance for a person to act on) |
 | write | `write`, `create`, `update`, `delete`, `send`, `publish`, `pay`, `transfer`, `sign` |
 
+| Mode | What it may do | Needs a mandate |
+|---|---|---|
+| `test` | Read and write the test connector only. Invented data, no credential | No |
+| `shadow` | Read and draft, with no effect outside. Memory writes go to a separate shadow scope | No |
+| `read-only` | Read and draft against real data, with no effect outside | Yes |
+| `live` | Also write, where every layer allows it | Yes |
+
 The effective `externalWrite` is true only if the Blueprint, the overlay (when it sets it) and the mode all allow it; `shadow` and `read-only` never do. Write capabilities are removed from the effective allow list whenever the effective flag is false, in every mode, so the two never disagree.
 
 Memory in `shadow` mode never touches live scopes: the effective `memory.write` is empty and the Blueprint's write scopes appear under `memory.shadowWrite`, meaning a separate shadow scope belonging to that instance only.
 
 `read-only` and `live` need a `mandateRef` (`mandate://...`). The tool checks that one is present and well formed. A mandate reference proves presence only: whether the mandate exists, what it covers, whether it is still valid and who approved it are verified at provisioning.
+
+### Test mode
+
+A write has to be tested before any real system is connected. `test` mode allows that, against the reserved system `test-connector`:
+
+**A real Blueprint runs here unchanged.** Give `render` the Blueprint, its overlay and a binding with `mode: test` and no `secretRefs`. It makes the swap itself:
+
+| In the real set | In the rendered test file |
+|---|---|
+| `ledger.read`, `documents.draft` | `test-connector.ledger.read`, `test-connector.documents.draft`, so the list for each system stays visible |
+| Every system and endpoint | One: `test-connector`, at `test://<company>/connector` |
+| Every credential | None |
+
+The binding still pins the real Blueprint's digest, so what was tested is what will run. The test connector must refuse any name not on the list, and answer for each system with invented data. The overlay's company name and references to people stay in the file, so use an invented overlay when the result will be shared.
+
+**A Blueprint made only for the test connector** also works, as in `examples/test-mode/`:
+
+- It allows `test-connector` capabilities alone, and runs only in `test` mode.
+- Its overlay names one system: `test-connector`, of that kind, with a `test://` endpoint. It holds no credential.
+
+In both cases:
+
+- No live memory scope is read or written. Memory writes go to the instance's shadow scope.
+
+`externalWrite` can be true in `test` mode, so a program that reads the rendered file must also look at the mode. The tool checks names, not the connector itself: whether the endpoint really is the test connector, and is cut off from real systems, is verified at provisioning.
+
+## Start text and AI model
+
+A list of permissions does not tell an agent what its job is. Two optional Blueprint fields do, and both reach the rendered file:
+
+```json
+"model": {"provider": "example-provider", "id": "example-model-1.2"},
+"startText": [
+  "You are the operator. You prepare; people decide and act.",
+  "Read in the playbook: CORE_RULES.md, then AGENTS/lead.md, then only the route your task needs.",
+  "Save one draft per task in documents. Finish with its ID.",
+  "The reviewer cannot open your drafts. A person puts the exact draft and its fingerprint in the reviewer's task."
+]
+```
+
+- **`startText`** is up to 40 lines, kept in order. Say what the job is, what to read first, where the result goes and how the next agent opens it. It grants no access, and the permissions win if the two disagree.
+- **`model`** is the model the Blueprint's tests were run with, by exact ID. A moving name such as `latest` is refused. A business may name another model in its overlay, but that is a conflict until it records a resolution for `model`, because the tests do not cover it. Where the Blueprint names none, the overlay may.
+- **Neither is required.** `validate` prints a `NOTE` for each one missing, and still passes.
+
+The tool checks the form only. Whether the files named exist, the text is right or the runtime really uses that model is checked at provisioning.
+
+## Who gets a draft
+
+An agent can only save a draft, and a draft wakes nobody. Two things must never go wrong: an urgent warning reaching an outsider or nobody at all, and a finding reaching the person it is about.
+
+**A named person, the carrier, reads every draft and passes it on,** except what the reviewer saved in the protected place described below. This covers urgent warnings, reviews and main drafts. It opens every warning saved in an agent's folder and never relies on the agent's final answer to find one. The contract has no program for this step. The carrier has a named deputy.
+
+- **The draft never decides who gets it.** An agent can be misled by the text it reads. The team sheet says which duties get each kind of draft, and the people come from `accountable` in the overlay.
+- **Order:** urgent warnings first and at once, then the review and the main draft. A warning waits for nothing.
+- **A warning** has its source, what it says, what is not known and what to do now. It is never held, also when its item was stopped. The carrier reads it first and passes on only the safety facts. If it names somebody or hints at a matter about the business's own people, the carrier passes on only the danger or the deadline, the first step and the least identifying detail that the recipient needs to protect someone or meet the deadline, and never to a person it concerns or may concern. If its usual contact does not confirm it, it goes, on every retry, to the next eligible recipient in the department's own table, and it stays open until somebody confirms. If the table runs out, it goes on to the escalation that the department's own playbook names or, where the playbook names none, to a last recipient outside the table that the business named before the first run in its private routing record; the carrier then starts again from the first eligible recipient and keeps going until somebody confirms, and the warning is never closed or dropped. No person or role is invented for this, and it never goes to the person concerned. A warning about an item on hold also goes to the hold's owner, as the hold's own record names them. If that owner is or may be the person concerned, or the record names nobody, it goes to the fallback in the sheet's table; if the table has none for it, to the accountable owner of the department, and never to the person concerned. Where a playbook names a recipient for a hold, that one stays.
+- **The business keeps a record** of what was passed on, to whom, when, and who confirmed it.
+
+### Carrier steps for a consequential item
+
+The challenge comes first and the check second, by two different actors, whom the business names. The fingerprint is the SHA-256 of the saved file's bytes. The item ID names the matter; the draft ID names one version of it. After a failed challenge, the check waits until the draft is corrected, or until each blocking point is closed in the way that department's playbook requires, and a serious challenge that was rejected also needs the owner's recorded decision; the carrier checks those records before it passes the item on, and a bare acceptance is enough only where the playbook says so. A corrected draft is a new version and starts again with the challenge. The challenge's result goes into the history that the checker gets. Each source name on a sheet says which record it is, and the business names where it keeps it; a source it has not set up stops an act and is listed before the first run.
+
+### Not for cases about the business's own people
+
+A matter may be about what somebody in the business did, failed to do or hid, or could gain from. The agents do not handle it, and the business does, under its own policy. Being named in a record, a late task or an ordinary mistake is not enough to stop.
+
+- **The agent stops work on that item,** also when it is unsure. It does not describe the matter or hint at it in any draft, review, warning or answer. If part of an item is the stopped matter, the whole item stops; the carrier may open a new item for the rest, without the matter. For a matter about anyone but the independent person, its final answer for that item is exactly the item's ID, a colon and "Stopped: a matter for the independent person.", on its own line, and an item that waits because of it is answered "ITEM-ID: Waits."
+- **Only the reviewer saves what it has,** in a protected place that only the independent person opens, every working day. The independent person is named by the business and holds no other role in the team. The source records stay as they are.
+- **The carrier passes on that ID and sentence** to the independent person and nothing else, and holds the item until the business says how it goes on.
+- **An urgent duty:** stopping never holds back an urgent warning. For danger to a person, or any other duty the playbook calls urgent, the agent still saves a short warning, with the danger or the deadline, the first step and the least detail that works. It is never held back because it names or hints at someone.
+- **A matter about the independent person:** the agent saves nothing about the matter itself, puts nothing in the protected place, and says only "Stopped.", always. If an urgent warning is due, it is still saved and goes to its eligible recipient at once, and the independent person gets no copy. The business needs its own route for the matter.
+
+**Known limits.** No program here enforces any of this: nothing checks that an agent stopped, or that the carrier read a draft, chose the right person or kept the record. With no carrier on duty, a warning waits. The carrier learns that a matter exists on that item. What an agent other than the reviewer noticed reaches the independent person only if the carrier passes the message on. A matter about the independent person has no route through the agents.
+
+## Department teams: runs, sessions and restart
+
+Every department's team sheet points here for what is the same in each team of one worker and one reviewer. A sheet keeps its own run limits and schedules, recipients, approvals and tests.
+
+**How runs are counted.**
+
+| Kind | One run is | Limit that applies |
+|---|---|---|
+| Scheduled (a standing duty) | One start by the scheduler, whether or not it finds work. A retry is another run | `runsPerDay` and `concurrency` of that agent, `runMinutes` for each run |
+| Chat (a task given by a person or the carrier) | One task, from its first message to its final answer. A follow-up in the same session is not a new run; a new session is | The same three limits |
+
+Both kinds use the one `runsPerDay`; there is no second counter. Scheduled starts are counted first, so chat work never crowds out a standing duty.
+
+**Sessions.** Each agent has one role and the start text of its file. After any change of role, permissions, start text or Blueprint version, the old session is closed and a new one starts from the new text. A session that held another role is never reused for the reviewer, nor the reverse. Memory from the old session carries over only if it was approved.
+
+**Restart.** `restore` checks that state returns from the journal. `restart-recovery` is the real thing: stop the agent and its runtime, start them again, and show that it resumes from the journal inside `rtoMinutes`, leaves one draft and not two, and treats old approvals and leases as dead. After a stop or a restart, what was in flight is reconciled before anything resumes: an unknown outcome stays unknown, and nothing is retried from memory. Passing a configuration check does not count.
 
 ## What resolves where
 
@@ -81,6 +199,7 @@ From the repository root:
 ```sh
 python3 -I blueprint-contract/tools/blueprint.py validate blueprint-contract/examples
 python3 -I blueprint-contract/tools/blueprint.py render --check blueprint-contract/examples > effective.json
+python3 -I blueprint-contract/tools/blueprint.py validate blueprint-contract/examples/base.json blueprint-contract/examples/test-mode
 python3 -I -m unittest discover -s tests
 ```
 
@@ -106,3 +225,28 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Secret detection is a pattern check. Passing it is not proof that a document holds no secret.
 - No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model. The three parts that would do this are specified, not built, in [building-blocks/](building-blocks/README.md).
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
+
+## Changes
+
+### 0.1.0-rc.3, not released
+
+- The Executive and Project management team sheets point here for how runs are counted and for the session and restart rules, instead of repeating them. It changes no document and no rendered byte.
+- Adds the security floor: required tests, run limits and protected findings.
+- Adds the carrier steps for a consequential item, and says that a stopped item's answer is its ID, a colon and the sentence.
+- **Stricter.** A Blueprint that lacks a required test, states no `runsPerDay`, exceeds a limit, reads protected findings or a whole team's memory, or writes protected findings anywhere but `<team>.protected-reviews` is now refused. Fix the Blueprint; there is no override. The two example Blueprints gained two tests and a `runsPerDay`, so their digests changed.
+- A release manifest records the floor it was checked against, under `validatedWith`.
+- `concurrency` is per agent (role): at most 2 in a single-role file, and 2 x the number of roles in a team file. `runMinutes` is set from field measurements. The floor adds no daily cap; the schema's 10,000 `runsPerDay` ceiling still applies.
+- **To go back,** use rc.2. A Blueprint that meets the floor is also valid there.
+
+### 0.1.0-rc.2, not released
+
+- Adds `test` mode and reserves the system name `test-connector` and the `test://` endpoint form for it. A real Blueprint runs in it unchanged: `render` swaps its systems and drops its credentials.
+- Says who gets an agent's draft: a named person passes on every one, and the draft never decides. It changes no document and no rendered byte.
+- Adds two optional Blueprint fields, `startText` and `model`, an optional overlay `model`, and a resolution for `model`.
+- **Compatible unless you already use a reserved name.** Every other valid set still validates, and renders the same bytes. A set that uses a reserved name for something else is refused: rename it.
+- The API version stays `blueprint/v0alpha1`. The rc.1 tool refuses a `test` binding and the new fields, so the two cannot be confused.
+- **To go back,** remove any `test` binding, any Blueprint made only for the test connector with its overlay, and the new fields, then use rc.1. Nothing else changes.
+
+### 0.1.0-rc.1, not released
+
+- First candidate.

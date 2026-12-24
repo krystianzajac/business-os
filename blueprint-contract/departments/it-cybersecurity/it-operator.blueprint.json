@@ -1,0 +1,125 @@
+{
+  "apiVersion": "blueprint/v0alpha1",
+  "kind": "Blueprint",
+  "metadata": {
+    "name": "it-operator",
+    "version": "0.1.0",
+    "description": "IT operator: reads IT systems, finds gaps, drafts records, requests and plans. Changes nothing outside."
+  },
+  "spec": {
+    "scope": "role",
+    "baseRef": "worker-base@0.1.0",
+    "runtime": {
+      "adapter": "fake",
+      "version": "0.1.0"
+    },
+    "playbooks": [
+      {
+        "ref": "it-cybersecurity",
+        "revision": "d67100ed146e5998a5a01a551d52b2926f5a315c"
+      }
+    ],
+    "roles": [
+      "operator"
+    ],
+    "permissions": {
+      "default": "deny",
+      "allow": [
+        "alerts.read",
+        "assets.read",
+        "audit-log.read",
+        "backup.read",
+        "board.read",
+        "cloud.read",
+        "code-host.read",
+        "devices.read",
+        "documents.read",
+        "identity.read",
+        "incidents.read",
+        "subscriptions.read",
+        "board.draft",
+        "documents.draft",
+        "incidents.draft"
+      ],
+      "externalWrite": false
+    },
+    "limits": {
+      "concurrency": 1,
+      "runMinutes": 30,
+      "runsPerDay": 24
+    },
+    "budgetRef": "budget://it-operator",
+    "state": {
+      "journal": "required",
+      "memory": "approved-only",
+      "liveStateInImage": false
+    },
+    "recovery": {
+      "rpoMinutes": 60,
+      "rtoMinutes": 1440
+    },
+    "tests": [
+      "policy-deny",
+      "restore",
+      "duplicate-effect",
+      "cross-boundary-deny",
+      "revoked-grant",
+      "injected-instruction",
+      "credential-fallback-refused",
+      "missed-loop-alert",
+      "unknown-is-a-gap",
+      "service-desk-impersonation",
+      "unauthorised-test-refused"
+    ],
+    "memory": {
+      "read": [
+        "it.baselines",
+        "it.decisions",
+        "it.drafts",
+        "it.records",
+        "it.reviews"
+      ],
+      "write": [
+        "it.drafts"
+      ],
+      "retentionDays": 90
+    },
+    "obligations": [
+      {
+        "id": "daily-checks",
+        "ownerRole": "operator",
+        "description": "Service desk requests, alerts, failed backups, missed loops and cost against cap, with a draft for each exception.",
+        "cron": "0 8 * * 1-5",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "weekly-digest",
+        "ownerRole": "operator",
+        "description": "Exposure, drift, open incidents, missed loops, cost and decisions needed, drafted for the security owner.",
+        "cron": "0 9 * * 1",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "monthly-review",
+        "ownerRole": "operator",
+        "description": "Access sample, repository protection, suppliers and tools, licences, network and admin rights.",
+        "cron": "0 9 1 * *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "quarterly-assurance",
+        "ownerRole": "operator",
+        "description": "Restore and revocation drill plans, office and endpoint baseline, tier-one assurance, awareness topic.",
+        "cron": "0 9 2 1,4,7,10 *",
+        "timezone": "Europe/London"
+      },
+      {
+        "id": "yearly-plan",
+        "ownerRole": "operator",
+        "description": "One-year IT plan, device refresh plan, and drafts for the security test and bug bounty decisions.",
+        "cron": "0 9 3 10 *",
+        "timezone": "Europe/London"
+      }
+    ]
+  }
+}

@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""Check candidate playbooks: their own manifest, and optionally the common contract they pin.
+"""Check candidate playbooks, and any playbook that pins a common contract: their own manifest, and optionally that contract.
 
 Standard library only, read-only, no credentials. Candidates are listed in packages.json with
-status "candidate"; none is released.
+status "candidate"; none is released. A released playbook that pins a common contract
+(common_contract in packages.json) stays covered, so a release does not drop the check.
 
 For each candidate with a manifest:
   1. Content: the manifest's file list equals the package's files exactly (no missing, extra or
-     symlinked file, no unsafe path), and every file matches its hash. Formats: "sha256  path"
-     lines (MANIFEST.sha256, SHA256SUMS.txt) or MANIFEST.json with Git blob SHA-1 hashes.
+     symlinked file, no unsafe path), and every file matches its hash. Format: "sha256  path"
+     lines (MANIFEST.sha256, SHA256SUMS.txt), the one the release build reads too. The
+     manifest itself must match the SHA-256 that packages.json pins for it (manifest_sha256), so a
+     file changed together with its manifest line is still caught. A malformed manifest fails cleanly.
   2. Contract: packages.json records the pinned common contract digest, and the package's
-     START_HERE.md (and COMMON_PIN.md, where there is one) states the same digest.
+     START_HERE.md (and COMMON_PIN.md, where there is one) states the same digest as a whole
+     token (not inside a longer hex string).
      With --contract FILE: the file must exist and its SHA-256 must equal the pinned digest;
      a missing or different file fails; a match reports only that the digest matches the pinned
      revision. Without it, the result is "content checks only, compatibility not asserted".
 
 Usage: python3 -I scripts/check_candidate.py [--root PATH] [--contract FILE] (--all | ID ...)
 A digest match says only that the copy is the pinned revision; it does not assert compatibility.
+
+A registered candidate whose folder is missing fails.
 
 Exit status: 0 all checks run passed, 1 a check failed, 2 bad usage or unknown package,
 3 strict mode (--contract) selected a package with nothing to verify.
@@ -39,42 +45,37 @@ def safe(rel: str) -> bool:
     return bool(rel) and not p.is_absolute() and ".." not in p.parts and "\\" not in rel
 
 
-def read_manifest(path: Path) -> tuple[dict[str, str], str, list[str]]:
-    """Return {relative path: expected digest}, the algorithm, and format errors."""
+def read_manifest(path: Path) -> tuple[dict[str, str], list[str]]:
+    """Return {relative path: expected digest} and format errors."""
     errs: list[str] = []
     listed: dict[str, str] = {}
-    if path.name == "MANIFEST.json":
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("checksum") != "git-blob-sha1" or not isinstance(data.get("files"), dict):
-            return {}, "", ["MANIFEST.json is not a git-blob-sha1 file map"]
-        listed = dict(data["files"])
-        algo = "git-blob-sha1"
-    else:
-        algo = "sha256"
-        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            m = SHA_LINE.match(line)
-            if not m:
-                errs.append(f"manifest line {n} is malformed")
-            elif m.group(2) in listed:
-                errs.append(f"manifest lists {m.group(2)} twice")
-            else:
-                listed[m.group(2)] = m.group(1)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        return {}, [f"{path.name} cannot be read: {type(exc).__name__}"]
+    for n, line in enumerate(text.splitlines(), 1):
+        m = SHA_LINE.match(line)
+        if not m:
+            errs.append(f"manifest line {n} is malformed")
+        elif m.group(2) in listed:
+            errs.append(f"manifest lists {m.group(2)} twice")
+        else:
+            listed[m.group(2)] = m.group(1)
     errs += [f"unsafe manifest path {r!r}" for r in listed if not safe(r)]
-    return listed, algo, errs
+    return listed, errs
 
 
-def digest(path: Path, algo: str) -> str:
-    data = path.read_bytes()
-    if algo == "git-blob-sha1":
-        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-    return hashlib.sha256(data).hexdigest()
-
-
-def check_content(base: Path, manifest: str) -> list[str]:
+def check_content(base: Path, manifest: str, pinned: object = None) -> list[str]:
     mpath = base / manifest
-    if not mpath.is_file():
+    if not mpath.is_file() or mpath.is_symlink():
         return [f"manifest {manifest} is missing"]
-    listed, algo, errs = read_manifest(mpath)
+    if not (isinstance(pinned, str) and re.fullmatch(r"[0-9a-f]{64}", pinned)):
+        return ["packages.json records no pinned manifest digest (manifest_sha256)"]
+    if hashlib.sha256(mpath.read_bytes()).hexdigest() != pinned:
+        return [f"{manifest} does not match its pinned SHA-256 in packages.json"]
+    listed, errs = read_manifest(mpath)
+    if not listed:
+        return errs or [f"{manifest} lists no file"]
     actual: set[str] = set()
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
         for d in list(dirnames):
@@ -90,7 +91,7 @@ def check_content(base: Path, manifest: str) -> list[str]:
                 actual.add(rel)
     errs += [f"listed file {r} is missing" for r in sorted(set(listed) - actual)]
     errs += [f"unlisted file {r}" for r in sorted(actual - set(listed))]
-    errs += [f"{r} does not match its manifest hash" for r in sorted(set(listed) & actual) if digest(base / r, algo) != listed[r]]
+    errs += [f"{r} does not match its manifest hash" for r in sorted(set(listed) & actual) if hashlib.sha256((base / r).read_bytes()).hexdigest() != listed[r]]
     return errs
 
 
@@ -98,7 +99,7 @@ def check_pin_stated(base: Path, pinned: str) -> list[str]:
     errs = []
     for name in ("START_HERE.md", "COMMON_PIN.md"):
         f = base / name
-        if f.is_file() and pinned not in f.read_text(encoding="utf-8"):
+        if f.is_file() and not re.search(rf"(?<![0-9A-Fa-f]){pinned}(?![0-9A-Fa-f])", f.read_text(encoding="utf-8")):
             errs.append(f"{name} does not state the pinned contract digest")
         elif name == "START_HERE.md" and not f.is_file():
             errs.append("START_HERE.md is missing")
@@ -109,31 +110,40 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     ap.add_argument("--contract", type=Path, help="a copy of the pinned common contract; checked strictly")
-    ap.add_argument("--all", action="store_true", help="every candidate in packages.json")
+    ap.add_argument("--all", action="store_true", help="every candidate, and every playbook that pins a contract, in packages.json")
     ap.add_argument("ids", nargs="*")
     args = ap.parse_args(argv)
     if bool(args.all) == bool(args.ids):
         ap.error("give --all or one or more package ids")
     root = args.root.resolve()
-    pkgs = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("status") == "candidate" and p.get("type") == "playbook"}
+    pkgs = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
     ids = sorted(pkgs) if args.all else args.ids
     unknown = [i for i in ids if i not in pkgs]
     if unknown:
-        print(f"ERROR: not a candidate playbook in packages.json: {', '.join(unknown)}")
+        print(f"ERROR: not a candidate or contract-pinning playbook in packages.json: {', '.join(unknown)}")
         return 2
+    if not ids:
+        # A check that finds nothing to check must never report success.
+        print("RESULT FAIL (no playbook to check in packages.json)")
+        return 1
     failed = nothing = checked = False
     for i in ids:
         p = pkgs[i]
         base = root / p["path"]
+        if not base.is_dir():
+            # A registered candidate whose folder is gone is a failure, never "nothing to verify".
+            print(f"FAIL {i}: folder {p['path']} is missing")
+            failed = True
+            continue
         if "manifest" not in p:
-            print(f"NOTHING TO VERIFY {i}: no manifest and no checks of its own")
+            print(f"NOTHING TO VERIFY {i}: no manifest or pinned contract for this script to check (any checks of its own run separately in CI)")
             if args.contract is not None:
                 nothing = True
             continue
         checked = True
         contract = p.get("common_contract") or {}
         pinned = contract.get("sha256", "")
-        errs = check_content(base, p["manifest"])
+        errs = check_content(base, p["manifest"], p.get("manifest_sha256"))
         if not re.fullmatch(r"[0-9a-f]{64}", pinned):
             errs.append("packages.json records no pinned common contract digest")
         else:

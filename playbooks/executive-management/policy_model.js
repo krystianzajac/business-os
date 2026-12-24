@@ -1,4 +1,4 @@
-// Executive management v1.0 candidate: synthetic, serial, in-memory reference model.
+// Executive management v1.2.0-rc.1: synthetic, serial, in-memory reference model.
 // Fixtures (booleans, strings, numbers) stand in for authenticated sources; they are not proof.
 // No dependencies, no network, no file writes. Run: node policy_model.js
 "use strict";
@@ -63,6 +63,7 @@ function onDeadline(p, answer, now) {
 function reassign(r) {
   if (r.decider === r.assignee || r.decider === r.candidate) return "self_assignment_rejected";
   if (r.humanEmployment) return "people_and_human_decision";
+  if (r.accountable !== false && r.deciderKind !== "human") return "reserved_human";
   if (r.widensPermissions && r.deciderKind !== "human") return "reserved_human";
   if (!r.criteriaFixedBeforePeriod) return "no_prior_criteria";
   if (r.criteriaRevAtStart !== r.criteriaRevNow) return "moved_goalposts_restart_period";
@@ -91,7 +92,7 @@ function run() {
   const base = () => ({ rev: 7, capacity: { build: 10, review: 4, bau: 8 }, protected: { build: 0, review: 1, bau: 0 }, wipLimit: 4 });
   const item = (id, demand, o = {}) => ({ id, demand, horizon: "now", state: "running", inMandate: true, baselineRev: 7, ...o });
   const pack = o => ({ rev: 1, options: ["do_nothing", "a"], recommendation: "a", cost: 5, evidence: ["e1"], consequences: "c", deadline: 20, owner: "owner", ...o });
-  const role = o => ({ decider: "lead", assignee: "arch1", candidate: "arch2", deciderKind: "agent", criteriaFixedBeforePeriod: true,
+  const role = o => ({ decider: "lead", assignee: "agent1", candidate: "agent2", deciderKind: "agent", accountable: false, criteriaFixedBeforePeriod: true,
     criteriaRevAtStart: 2, criteriaRevNow: 2, cause: "execution", periodComplete: true, metCriteria: false, candidateCapabilityVerified: true, ...o });
   const cases = [
     ["X01 in-mandate reprioritisation by Lead", () => authorise(dec("reprioritise"), lead, ctx()) === "authorised"],
@@ -119,8 +120,9 @@ function run() {
     ["X16 role: platform limit is not poor execution", () => reassign(role({ cause: "platform", capabilityFixable: true })) === "fix_capability" && reassign(role({ cause: "platform", capabilityFixable: false })) === "reassign_runtime_no_fault"],
     ["X17 role: no moving goalposts, no criteria after the fact", () => reassign(role({ criteriaRevNow: 3 })) === "moved_goalposts_restart_period" && reassign(role({ criteriaFixedBeforePeriod: false })) === "no_prior_criteria"],
     ["X18 role: period runs with cover unless material failure", () => reassign(role({ periodComplete: false })) === "continue_period_with_cover" && reassign(role({ periodComplete: false, materialFailure: true })) === "reassign_with_fresh_provisioning"],
-    ["X19 role: no self-assignment, humans and wider permissions reserved, no ineligible candidate", () => reassign(role({ candidate: "lead" })) === "self_assignment_rejected" && reassign(role({ humanEmployment: true })) === "people_and_human_decision" &&
-      reassign(role({ widensPermissions: true })) === "reserved_human" && reassign(role({ candidateCapabilityVerified: false })) === "hold_no_eligible_candidate"],
+    ["X19 role: no self-assignment, humans, accountable roles and wider permissions reserved, no ineligible candidate", () => reassign(role({ candidate: "lead" })) === "self_assignment_rejected" && reassign(role({ humanEmployment: true })) === "people_and_human_decision" &&
+      reassign(role({ widensPermissions: true })) === "reserved_human" && reassign(role({ accountable: true })) === "reserved_human" && reassign(role({ accountable: undefined })) === "reserved_human" &&
+      reassign(role({ accountable: true, deciderKind: "human" })) === "reassign_with_fresh_provisioning" && reassign(role({ candidateCapabilityVerified: false })) === "hold_no_eligible_candidate"],
     ["X20 unapproved spend: priority is not spend authority", () => spend({ executivePriority: true }) === "blocked" && spend({ executivePriority: true, financeReservation: true }) === "blocked" && spend({ executivePriority: true, financeReservation: true, delegatedApprover: true }) === "may_commit"],
     ["X21 stale policy restore", () => restore(ctx(), { epoch: 2, mandates: [] }) === "use_current" && restore(ctx(), { epoch: 3, mandates: ["m1"] }) === "use_current" && restore(ctx(), { epoch: 3, mandates: ["m2"] }) === "restore"],
     ["X22 concealed quality incident and weak board evidence block the report", () => {
@@ -144,6 +146,12 @@ function run() {
       const after = rebaseline(base(), { fromRev: 7, changes: {} }, lead, ctx());
       return alone && together.result === "displacement_decision" && together.over.includes("review") && together.over.includes("bau") && together.baselineRev === 7 && after.rev === 7 &&
         portfolio(base(), [ops, inits[0]], item("bau_fix", { build: 1 })).result === "proceed"; }],
+    // E05, E07 and E11 templates: synthetic stop conditions only.
+    ["X30 E05 an action needs an owner who agreed, a date and an accepter", () => { const ok = a => !!a.owner && a.agreed === true && !!a.due && !!a.acceptedBy; const a0 = { owner: "cx", agreed: true, due: 5, acceptedBy: "ceo" }; return ok(a0) && !ok({ ...a0, agreed: undefined }) && !ok({ ...a0, due: null }) && !ok({ ...a0, acceptedBy: "" }); }],
+    ["X31 E05 a postponed item needs a trigger and a date", () => { const ok = d => !!d.trigger && !!d.revisit; return ok({ trigger: "1200 customers", revisit: 6 }) && !ok({ trigger: "when we grow" }) && !ok({ revisit: 6 }); }],
+    ["X32 E07 missing figure shows NO DATA with a named supplier, and a breach needs a task", () => { const show = v => Number.isFinite(v) ? v : "NO DATA"; const line = m => show(m.now) === "NO DATA" ? !!m.supplier : m.now >= m.min || !!m.task; return show(undefined) === "NO DATA" && show(0) === 0 && line({ now: 90, min: 92, task: "t1" }) && !line({ now: 90, min: 92 }) && !line({ now: 90 }) && line({ min: 92, supplier: "growth" }) && !line({ min: 92 }); }],
+    ["X33 E11 public claim needs dated evidence and three approvals", () => { const ok = c => !!c.evidenceDate && ["evidenceOwner", "gtm", "legal"].every(k => c[k] === true); const c0 = { evidenceDate: 3, evidenceOwner: true, gtm: true, legal: true }; return ok(c0) && !ok({ ...c0, evidenceDate: null }) && !ok({ ...c0, legal: undefined }); }],
+    ["X34 E05/E07 only a named person cancels a meeting, and a formal one also needs the articles and Legal", () => { const may = m => !!m.decider && m.decider !== "agent" && (m.formal !== true || (m.articlesAllow === true && m.legalCheckedNotice === true)); const formal = { formal: true, decider: "chair", articlesAllow: true, legalCheckedNotice: true }; return may({ decider: "caller" }) && !may({}) && !may({ decider: "agent" }) && may(formal) && !may({ ...formal, articlesAllow: undefined }) && !may({ ...formal, legalCheckedNotice: undefined }) && !may({ ...formal, decider: undefined }); }]
   ];
   let pass = 0;
   for (const [name, fn] of cases) { let ok = false; try { ok = fn() === true; } catch (e) { ok = false; } console.log((ok ? "PASS " : "FAIL ") + name); if (ok) pass++; }

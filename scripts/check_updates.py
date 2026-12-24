@@ -4,7 +4,8 @@
 Standard library and git only, read-only, no credentials. Rules:
   1. Every entry is "## UPD-nnnn" followed by exactly these fields, once each, in this order:
      Date (YYYY-MM-DD), Blueprint (blueprints/<name>), Version, Status ("Ready to run" or "Not ready"),
-     Changed, Do, Tree (one full 40-character Git tree ID, and no other on the line).
+     Changed, Do, Tree (one full 40-character Git tree ID, and no other on the line). Version is a
+     pre-rule build number or MAJOR.MINOR.PATCH[-rc.N]; against --base, a new entry must use the full form.
   2. Ids are unique and strictly decreasing from the top: newest first.
   3. The newest entry for each Blueprint folder at HEAD names that folder's tree at HEAD.
   4. A Blueprint named in the feed whose folder is gone at HEAD has a newest entry "Not ready" (withdrawn).
@@ -30,10 +31,14 @@ FIELDS = ("Date", "Blueprint", "Version", "Status", "Changed", "Do", "Tree")
 HEAD_RE = re.compile(r"^## (UPD-\d{4})$")
 FIELD_RE = re.compile(r"^- \*\*([A-Za-z]+):\*\* (.+)$")
 TREE_RE = re.compile(r"\b[0-9a-f]{40}\b")
+N = r"(?:0|[1-9][0-9]*)"
+FULL_VERSION = rf"{N}\.{N}\.{N}(?:-rc\.[1-9][0-9]*)?"
 CHECKS = {
     "Date": re.compile(r"\d{4}-\d{2}-\d{2}"),
     "Blueprint": re.compile(r"`blueprints/[a-z0-9-]+`"),
-    "Version": re.compile(r"\d+(?:\.\d+)*"),
+    # A pre-rule build number ("13"), or MAJOR.MINOR.PATCH with -rc.N for a candidate (core/VERSIONING.md).
+    # Against a base, a new entry must use the full form: only entries already published keep a build number.
+    "Version": re.compile(r"[1-9][0-9]*|" + FULL_VERSION),
     "Status": re.compile(r"Ready to run|Not ready"),
     "Tree": re.compile(r"`[0-9a-f]{40}`"),
 }
@@ -67,7 +72,7 @@ def parse(text: str) -> tuple[list[dict], list[str]]:
                 errs.append(f"{uid}: {k} {vals[k]!r} is not valid")
         if len(TREE_RE.findall(block)) != 1:
             errs.append(f"{uid}: the entry must hold exactly one 40-character ID, its Tree")
-        entries.append({"id": uid, "n": int(uid[4:]), "raw": block, "bp": vals["Blueprint"].strip("`"),
+        entries.append({"id": uid, "n": int(uid[4:]), "raw": block, "bp": vals["Blueprint"].strip("`"), "version": vals["Version"],
                         "tree": vals["Tree"].strip("`"), "status": vals["Status"]})
     ns = [e["n"] for e in entries]
     if ns != sorted(set(ns), reverse=True):
@@ -110,6 +115,9 @@ def check(root: Path, base: str | None) -> list[str]:
         top = max((e["n"] for e in old), default=0)
         if any(e["n"] <= top for e in added):
             errs.append("a new entry reuses or goes below an id already on the base")
+        for e in added:
+            if not (e["version"].isascii() and re.fullmatch(FULL_VERSION, e["version"])):
+                errs.append(f"{e['id']}: a new entry's Version {e['version']!r} must be MAJOR.MINOR.PATCH (core/VERSIONING.md)")
         base_trees = trees(root, base)
         for bp, tree in sorted(head_trees.items()):
             if base_trees.get(bp) != tree and not any(e["bp"] == bp and e["tree"] == tree for e in added):

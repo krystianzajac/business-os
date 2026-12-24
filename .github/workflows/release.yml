@@ -1,24 +1,22 @@
 name: release
 
 # Builds a standalone ZIP for one package from a version tag:
-#   coding-v6.10, gtm-v1.2, design-kit-v1.0
+#   <id>-vX.Y.Z for any id in releases.json, such as coding-v6.12.0 (core/VERSIONING.md); tags made before the rule,
+#   such as coding-v6.11, gtm-v1.2 and design-kit-v1.0, stay valid and read as X.Y.0
 # The tag must point at a commit on main and its version must equal the pin in
-# releases.json. The GitHub release is created as a DRAFT: publishing it is the
-# maintainer's decision (GOVERNANCE.md, "Maintainer approval is required for
-# release publication"). A manual run builds the ZIP as a workflow artifact only.
+# releases.json. The GitHub release is created as a DRAFT: it is published under
+# the approval rule in GOVERNANCE.md, "Change control". A manual run builds the
+# ZIP as a workflow artifact only.
 on:
   push:
     tags:
-      - "coding-v*"
-      - "gtm-v*"
-      - "design-kit-v*"
+      - "*-v[0-9]*"
   workflow_dispatch:
     inputs:
       package:
-        description: "Package id (coding, gtm or design-kit)"
+        description: "Package id, for example coding or operations; a candidate builds as a dry run"
         required: true
-        type: choice
-        options: [coding, gtm, design-kit]
+        type: string
 
 permissions:
   contents: read
@@ -46,16 +44,13 @@ jobs:
           INPUT_PACKAGE: ${{ inputs.package }}
         run: |
           if [ "$EVENT" = "push" ]; then
-            case "$REF_NAME" in
-              design-kit-v*) pkg=design-kit; ver="${REF_NAME#design-kit-v}" ;;
-              coding-v*)     pkg=coding;     ver="${REF_NAME#coding-v}" ;;
-              gtm-v*)        pkg=gtm;        ver="${REF_NAME#gtm-v}" ;;
-              *) echo "unrecognised tag $REF_NAME"; exit 1 ;;
-            esac
+            pkg="${REF_NAME%-v[0-9]*}"; ver="${REF_NAME#"$pkg"-v}"
+            [[ "$ver" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "not a release tag: $REF_NAME"; exit 1; }
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag is not on main"; exit 1; }
           else
             pkg="$INPUT_PACKAGE"; ver=""
           fi
+          [[ "$pkg" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "not a package id"; exit 1; }
           echo "package=$pkg" >> "$GITHUB_OUTPUT"
           echo "version=$ver" >> "$GITHUB_OUTPUT"
 
@@ -70,7 +65,7 @@ jobs:
           if [ -n "$VER" ]; then
             python3 -I -B scripts/package_release.py "$PKG" --out dist --expect-version "$VER"
           else
-            python3 -I -B scripts/package_release.py "$PKG" --out dist
+            python3 -I -B scripts/package_release.py "$PKG" --out dist --dry-run
           fi
           ls -l dist
 
@@ -105,7 +100,7 @@ jobs:
           VER: ${{ needs.build.outputs.version }}
         run: |
           sum="$(cd dist && ls -- *.zip.sha256)"
-          case "$PKG" in gtm) man=SHA256SUMS.txt ;; *) man=MANIFEST.sha256 ;; esac
+          case "$PKG" in gtm|quality-management) man=SHA256SUMS.txt ;; *) man=MANIFEST.sha256 ;; esac
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "$PKG v$VER" \
-            --notes "Standalone $PKG v$VER package built from $GITHUB_SHA. To check it, download the ZIP and $sum into one folder and run: shasum -a 256 -c $sum. Then unpack the ZIP and, inside its folder, run: shasum -a 256 -c $man. Draft until a maintainer publishes it."
+            --notes "Standalone $PKG v$VER package built from $GITHUB_SHA. To check it, download the ZIP and $sum into one folder and run: shasum -a 256 -c $sum. Then unpack the ZIP and, inside its folder, run: shasum -a 256 -c $man. Draft until it is published under the approval rule in GOVERNANCE.md."

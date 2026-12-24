@@ -20,11 +20,11 @@ def load(name):
 
 class DiskContractTests(unittest.TestCase):
     def test_every_place_that_orders_a_copy_names_its_end(self):
-        for name in ('CORE_RULES.md', 'PLAYBOOK.md', 'AGENTS/lead.md', 'AGENTS/independent-verifier.md', 'AGENTS/combined-reviewer.md', 'BOOTSTRAP/FIRST_HOUR.md',
-                     'BOOTSTRAP/MOBILE_DELIVERY.md', 'BOOTSTRAP/AGENT_HOST_AND_CI.md', 'TEMPLATES/CLAUDE.md', 'TEMPLATES/FLUTTER_APP_PROFILE.md', 'SECURITY/SETUP_RECIPES.md'):
+        for name in ('CORE_RULES.md', 'MASTER_PLAYBOOK.md', 'AGENTS/lead.md', 'AGENTS/independent-verifier.md', 'AGENTS/combined-reviewer.md', 'BOOTSTRAP/FIRST_HOUR.md',
+                     'BOOTSTRAP/MOBILE_DELIVERY.md', 'BOOTSTRAP/AGENT_HOST_AND_CI.md', 'FORMS/CLAUDE.md', 'FORMS/FLUTTER_APP_PROFILE.md', 'SECURITY/SETUP_RECIPES.md'):
             self.assertIn('OPERATIONS/DISK.md', read(name), name)
         for name, words in (('AGENTS/implementer.md', 'remove it at task close'), ('AGENTS/independent-verifier.md', 'remove it at'), ('ROUTES/NEW_SOFT.md', 'removed when its task closes'),
-                            ('ROUTES/EXISTING_SOFT.md', 'Whoever made it discards it'), ('PLAYBOOK.md', 'remove their copies'), ('AGENTS/lead.md', 'same at session end')):
+                            ('ROUTES/EXISTING_SOFT.md', 'Whoever made it discards it'), ('MASTER_PLAYBOOK.md', 'remove their copies'), ('AGENTS/lead.md', 'same at session end')):
             self.assertIn(words, read(name), name)
 
     def test_the_end_rules(self):
@@ -53,17 +53,19 @@ class DiskContractTests(unittest.TestCase):
             self.assertIn('--stop', read(name))
         self.assertIn('needs a lane of the administrator', read('CONTROL/README.md'))
         self.assertIn('adversary of the same account', read('CONTROL/README.md'))
-        self.assertIn('`PLAYBOOK.md` section 9', read('OPERATIONS/DISK.md'))
+        self.assertIn('`MASTER_PLAYBOOK.md` section 9', read('OPERATIONS/DISK.md'))
 
     def test_what_escapes_is_said(self):
         for name in ('CONTROL/README.md', 'OPERATIONS/DISK.md'):
             self.assertIn('outside `TMPDIR` escapes', read(name))
         self.assertNotIn('--clean', ''.join(p.read_text(encoding='utf-8') for p in ROOT.rglob('*.md')))
+        self.assertNotIn('--clean', read('CONTROL/scripts/heavy_run.py'))
+        self.assertNotIn('--clean', read('CONTROL/scripts/copies_report.py'))
         self.assertIn('can write past the ceiling', read('CONTROL/README.md'))
         self.assertIn('sees the bytes but not the process', read('CONTROL/README.md'))
 
     def test_setup_record_asks_for_the_budget(self):
-        record = json.loads(read('TEMPLATES/PROJECT_SETUP_RECORD.json'))
+        record = json.loads(read('FORMS/PROJECT_SETUP_RECORD.json'))
         self.assertIn('temp_space_budget_gb', record)
         self.assertIn('disk_budget', record['controls'])
 

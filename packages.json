@@ -845,6 +845,32 @@
         "register-recurring-responsibility",
         "versioning"
       ]
+    },
+    {
+      "id": "product-management",
+      "type": "playbook",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "candidates/product-management",
+      "entry": "START_HERE.md",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "b612d743201c433a07df8a01d5eb3bcfce3e6fe6d22cae27e280498b38e44ff2",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      },
+      "recipes": [
+        "brief-and-scope",
+        "durable-memory-and-resume",
+        "kpi-dashboard-and-review",
+        "register-recurring-responsibility",
+        "versioning"
+      ]
     }
   ],
   "profiles": {

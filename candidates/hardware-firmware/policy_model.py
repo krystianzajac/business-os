@@ -44,13 +44,14 @@ def frozen(approval):
     try:
         devices, customer, field = approval["devices"], approval["customer"], approval["field"]
         low, high = approval["volts"]
-        recovery = approval["purpose"] == "recovery test"
+        recovery, narrow = approval["purpose"] == "recovery test", approval["purpose"] in ("recovery test", "bench test")
         checks = (
-            approval["purpose"] in ("update", "recovery test"),
+            approval["purpose"] in ("update", "bench test", "recovery test"),
             digest(approval["file"]),
-            # a recovery test restores the old file and has no way back of its own; an update has the digest of the one it restores
-            (approval["way_back"] is None and approval["expendable"] == devices[0] and len(devices) == 1 and not field) if recovery
-            else digest(approval["way_back"]) and approval["way_back"] != approval["file"],
+            # the recovery test and the bench test are narrow writes: one board the business can afford to lose, none in the field
+            (approval["expendable"] == devices[0] and len(devices) == 1) if narrow else True,
+            # a recovery test restores the old file and has no way back of its own; the others name the digest of the file they restore
+            approval["way_back"] is None if recovery else digest(approval["way_back"]) and approval["way_back"] != approval["file"],
             isinstance(devices, (tuple, list)) and 1 <= len(devices) <= SMALL_BATCH and not any(unnamed(d) for d in devices),
             len({d.casefold() for d in devices}) == len(devices),
             not unnamed(approval["revision"]), not any(unnamed(approval[k]) for k in ("decider", "author", "verifier", "bench_person")),
@@ -108,11 +109,10 @@ def flash_gate(approval, action, way_back, bench_test, halt):
         return "refused: an earlier write is not confirmed"
     if device != approval["devices"][0] and approval["devices"][0] not in confirmed:
         return "refused: the first unit is not confirmed"
-    if approval["purpose"] == "update":
-        if not passed(way_back, approval["way_back"], approval, now):
-            return "refused: no passing recovery test for this revision"
-        if not passed(bench_test, approval["file"], approval, now):
-            return "refused: no passing bench test for this file and revision"
+    if approval["purpose"] != "recovery test" and not passed(way_back, approval["way_back"], approval, now):
+        return "refused: no passing recovery test for this revision"
+    if approval["purpose"] == "update" and not passed(bench_test, approval["file"], approval, now):
+        return "refused: no passing bench test for this file and revision"
     if device in approval["field"] and approval["it_confirmed"] != approval["file"]:
         return "refused: no IT confirmation for this file"
     if device in approval["customer"] and own_unit_confirmed is not True:
@@ -126,9 +126,9 @@ def flash_gate(approval, action, way_back, bench_test, halt):
 
 
 def watch(approval, start, end, samples):
-    """During the write. Every sample is (time, volts, temperature). The largest gap is the approval's. One reading is needed at or
-    before the start, one strictly inside the write however short, and one at or after the end within the gap; no gap inside, up to the
-    end, may be longer, and a reading after the end fills none. A reading outside the limits or unusable is a stop."""
+    """During the write. Every sample is (time, volts, temperature). The largest gap is the approval's, and it is the distance between
+    two real consecutive readings, from the last at or before the start to the first at or after the end. The start and the end are
+    not readings. One reading must lie strictly inside the write, however short. A reading outside the limits or unusable is a stop."""
     if frozen(approval) or type(start) is not int or type(end) is not int or end <= start:
         return "stop: no frozen approval or no usable timing"
     low, high, gap = *approval["volts"], approval["max_gap"]
@@ -140,9 +140,10 @@ def watch(approval, start, end, samples):
         before, inside, after = [t for t, _, _ in samples if t <= start], [t for t, _, _ in samples if start < t < end], [t for t, _, _ in samples if t >= end]
     except (TypeError, ValueError):
         return "stop: a reading is missing, late or unusable"
-    if not before or not inside or not after or after[0] - end > gap:
+    if not before or not inside or not after:
         return "stop: no reading before, inside and after the write"
-    if any(b - a > gap for a, b in zip([before[-1]] + inside, inside + [end])):
+    chain = [before[-1]] + inside + [after[0]]
+    if any(b - a > gap for a, b in zip(chain, chain[1:])):
         return "stop: a gap in the readings during the write"
     return "no deviation seen: a person reads the device back"
 
@@ -315,6 +316,19 @@ class RecoveryTestTests(unittest.TestCase):
         self.assertEqual(flash_gate(recovery(), action(file=W), None, None, True), REFUSED + "halt set or unknown")
 
 
+class BenchTestTests(unittest.TestCase):
+    def go(self, a=None, **kw):
+        return flash_gate(approval(**{**dict(purpose="bench test", devices=("unit-1",), expendable="unit-1"), **(a or {})}), action(**kw), GOOD_WAY, None, False)
+
+    def test_the_bench_test_of_a_new_file_is_a_narrow_write_that_needs_the_recovery_test_but_no_bench_record_yet(self):
+        self.assertEqual(self.go(), MET)
+        self.assertEqual(flash_gate(approval(purpose="bench test", devices=("unit-1",), expendable="unit-1"), action(), None, None, False), REFUSED + "no passing recovery test for this revision")
+
+    def test_it_is_one_board_the_business_can_afford_to_lose_and_never_a_device_in_the_field(self):
+        for a in (dict(devices=("unit-1", "unit-2")), dict(expendable=None), dict(expendable="unit-2"), dict(field=("unit-2",))):
+            self.assertEqual(self.go(a), REFUSED + "no frozen approval", a)
+
+
 class WatchTests(unittest.TestCase):
     GOOD = [(98, 3.3, 30.0), (105, 3.3, 30.0), (115, 3.3, 31.0), (125, 3.2, 32.0), (131, 3.3, 32.0)]   # the write runs from 100 to 130, the largest gap is 10
     OK = "no deviation seen: a person reads the device back"
@@ -324,6 +338,12 @@ class WatchTests(unittest.TestCase):
 
     def test_readings_before_inside_and_after_with_no_gap_show_no_deviation_and_nothing_more(self):
         self.assertEqual(self.run_watch(self.GOOD), self.OK)
+
+    def test_the_distance_between_real_readings_counts_across_the_start_and_the_end(self):
+        self.assertEqual(self.run_watch([(100, 3.3, 30), (110, 3.3, 30), (120, 3.3, 30), (130, 3.3, 30)]), self.OK)   # exactly the largest gap
+        self.assertEqual(self.run_watch([(100, 3.3, 30), (110, 3.3, 30), (120, 3.3, 30), (140, 3.3, 30)]), "stop: a gap in the readings during the write")
+        self.assertEqual(self.run_watch([(90, 3.3, 30), (101, 3.3, 30), (111, 3.3, 30), (121, 3.3, 30), (131, 3.3, 30)]), "stop: a gap in the readings during the write")
+        self.assertEqual(self.run_watch([(91, 3.3, 30), (101, 3.3, 30), (111, 3.3, 30), (121, 3.3, 30), (131, 3.3, 30)]), self.OK)
 
     def test_the_largest_gap_is_the_approvals(self):
         self.assertEqual(self.run_watch(self.GOOD, a=dict(max_gap=5)), "stop: a gap in the readings during the write")

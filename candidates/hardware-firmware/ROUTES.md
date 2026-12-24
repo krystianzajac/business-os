@@ -33,13 +33,13 @@ Six routes. Each says its trigger, inputs, steps, what counts as accepted, what 
 
 ### R2 Test on the bench and prove the way back
 
-**Trigger:** a recorded change, or a revision that changed. **Inputs:** the file, the rig register and the way-back file.
+**Trigger:** a recorded change, or a revision that changed. **Inputs:** the file, the rig register, a spare bench board of this revision and a known-good file for it.
 
-1. The engineer runs the tests on the real target board, or labels them as simulator results (rule 3). A rig that is offline, out of calibration or at another revision gives NOT CHECKED.
-2. The first recovery test is a write, so it has its own small approval on the form (purpose: recovery test): one bench board the business can afford to lose, the old file, a named bench person and no device in the field. In SHADOW the agent only reads a device. The verifier records PASS, FAIL or NOT CHECKED with the file digest, the revision, the date and who tested. A test of another file or revision does not count, and the file is never its own way back.
-3. The verifier, in a separate identity, repeats the digest, reads the raw readings and records the bench test of the new file on the real board: PASS, FAIL or NOT CHECKED for this exact digest and revision, with date and tester. Where mains voltage, a battery, heat, movement or radio is involved, a risk assessment comes first, and the stop that works without the agent is tested first.
+1. In SHADOW only read: simulate, fill the approvals and run the model. The way back is a known-good file for this hardware revision (the last released one, or the factory image). A new revision with none has no way back and no update: record it as Unknown and return to R1.
+2. First, the recovery test. It is a write, so it has its own small approval on the form (purpose: recovery test): one spare board the business can afford to lose, the known-good file, a named bench person and no device in the field. The owner moves the route out of SHADOW for this write only. The board may hold a deliberately broken file; the test shows that the known-good file brings it back and it starts and works. The verifier records PASS, FAIL or NOT CHECKED with the digest, the revision, the date and who tested. A record for another file or revision does not count, and the file is never its own way back.
+3. Then, with that PASS, the bench test of the new file. It is a write too, with its own approval (purpose: bench test) on the same kind of spare board. The verifier repeats the digest, reads the raw readings and records PASS, FAIL or NOT CHECKED for this exact digest and revision, with date and tester. A changed file needs its own bench PASS. Where mains voltage, a battery, heat, movement or radio is involved, a risk assessment and a tested stop that works without the agent come first.
 
-**Accepted** only when the verifier has recorded PASS for the recovery test and for the bench test of this file and revision. FAIL or NOT CHECKED goes back to R1 or R2, and R3 does not start. **Stops** on a missing reading or a stale revision. **Needs a person:** the bench person at every write. **Next:** R3.
+**Accepted** only when the verifier has recorded PASS for the recovery test and for the bench test of this file and revision; only these open the way to an update. FAIL or NOT CHECKED goes back to R1 or R2, and R3 does not start. **Stops** on a missing reading or a stale revision. **Needs a person:** the bench person at every write. **Next:** R3.
 
 ### R3 Flash the first unit
 

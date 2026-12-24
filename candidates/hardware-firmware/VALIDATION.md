@@ -6,7 +6,7 @@ Template: VALIDATION v1
 
 | Check | Date | Result | Run by | What it proves |
 |---|---|---|---|---|
-| `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 33 tests | The agent that prepared this revision, not independent | The flash gate, the watch during a write and the decision to go wider, on invented values; each guard has a test that fails when it is removed. It proves nothing about a device |
+| `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 34 tests | The agent that prepared this revision, not independent | The flash gate, the watch during a write and the decision to go wider, on invented values; each guard has a test that fails when it is removed. It proves nothing about a device |
 | `python3 -I scripts/check_playbook_templates.py` | 24 December 2026 | exit 0 | The same agent | Structure only: headings, fixed text, versions, links and empty fields. It cannot tell whether the text is true or safe |
 
 ## What was not tested

@@ -858,7 +858,7 @@
       "path": "candidates/hardware-firmware",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "458683ad695a5feb8943c408fbfd82cb22e4219fd214a85db37be250b56b0468",
+      "manifest_sha256": "58ec0829430240c7896dd16a5f71726061f2f3d09848fbe1b1280d32dbc1a52d",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

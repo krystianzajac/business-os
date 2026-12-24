@@ -20,8 +20,8 @@ For each system and route record: the identity in use, what it can read and writ
 |---|---|---|---|
 | 0 DISABLED | Nothing | Profile and people named | Owner |
 | 1 SHADOW | Read, build, simulate, fill approvals and run the model with no write | The first-week setup in MASTER_PLAYBOOK.md is done with evidence | Owner |
-| 2 SUPERVISED bench | The recovery test on a spare board, then the first unit on one own board, each with the named bench person | A recovery test passed by the verifier and the flashing tool enforcing the approval | Owner |
-| 3 SUPERVISED batch | A small batch of own boards, one decision between stages | A first unit read back clean and a stop tested | Owner, with the decider |
+| 2 SUPERVISED narrow writes | Two writes, each under its own small approval and the named bench person, on one spare board of the revision: the recovery test, then the bench test of the new file. Nothing else | The owner approves this phase; people, limits, a known-good file and a tested stop are in place | Owner |
+| 3 SUPERVISED first unit and batch | The first unit on one own board, then a small batch, one decision between stages | The verifier's PASS for the recovery test and for the bench test of this file, and the flashing tool enforcing the approval | Owner, with the decider |
 | 4 SUPERVISED customer device | One customer's device with consent, safety check and way back | Three clean small batches and an own unit read back | Owner, with the relationship owner and the qualified person |
 
 Go back to SHADOW when a write is made outside an approval, a reading is missing, a device is stranded, the tool or rig changes, or the role, system or provider changes (qualify again). No phase gives unattended use.

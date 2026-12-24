@@ -888,6 +888,8 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', 'a result used for an act anyway stops the item'),
     ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops'),
     ('doc:People and routes', 'A warning about the Ops owner never goes to the Ops owner or through them'),
+    ('doc:People and routes', 'to the Ops owner'),
+    ('doc:What has not been run', 'the daily check finds a due item and the carrier or deputy passes it on'),
     ('doc:Who approves', 'The Ops owner approves every draft and its review'),
     ('doc:Who approves', 'Where the Ops owner or any other approver of a kind is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves'),
     ('doc:Who approves', "That the Ops owner's deputy does not approve is a rule of ours"),
@@ -1083,7 +1085,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "cc666f253ca1",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "91288c8feedc",
+    "section People and routes": "4fbf56928f9d",
     "section Stock and orders (hazard 1)": "fed895c730c6",
     "section Supplier commitments (hazard 2)": "9d8b610ad4b2",
     "section Promised dates (hazard 3)": "2bf52df91744",
@@ -1562,7 +1564,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "f7d1274a1c427b64f4ac06ea35895a3071596f1816e85542b349d8192b5497c0",
+        "README.md": "24f37cba4fc58ae547d52510916bf901bd3c72854c68b86bfdd07bba0acc9c40",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
         "operations-reviewer.blueprint.json": "ad98318e908558b4f6bd2a4dce7b363c4f5c03dafc80c9645a5ea1f542cfcc0a",
     }

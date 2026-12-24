@@ -110,6 +110,14 @@ class WeekendDeadlines(unittest.TestCase):
                     self.assertIn("Every day, weekends and public holidays included:", row)
                     self.assertRegex(row, r"leaves nothing when")
 
+    def test_each_sheet_lists_a_weekend_exercise_with_a_recorded_handover_among_what_is_outstanding(self):
+        core = "a Saturday or a Sunday with no other task, the daily check finds a due item and the carrier or deputy passes it on"
+        for pair in DAILY:
+            with self.subTest(pair=pair):
+                flat = " ".join(sh.raw_sheet(pair).split())
+                self.assertEqual(flat.count("A weekend exercise with a recorded handover to the owner"), 1)
+                self.assertIn(core, flat)
+
 
 # --- 2. a privacy report holds the affected work (Operations) ---
 OPS = "operations"
@@ -146,6 +154,11 @@ class PrivacyReportHolds(unittest.TestCase):
             changed = dict(lists, **{place: lists[place].replace("a privacy report", "")})
             self.assertFalse(all("a privacy report" in t for t in changed.values()), place)
 
+    def test_a_privacy_report_in_operations_goes_by_the_catch_all_row_and_the_business_adds_its_contact(self):
+        flat = " ".join(sh.raw_sheet(OPS).split())
+        self.assertIn("A privacy report has no row in the playbook, so it goes by the row for any other urgent duty, to the Ops owner, and the business adds its privacy contact", flat)
+        self.assertIn('"privacy": null', (ROOT / "playbooks" / "operations" / "CONFIG.template.json").read_text(encoding="utf-8").replace('"privacy":null', '"privacy": null'))
+
     def test_customer_experience_is_left_as_it_is_because_its_playbook_stops_nothing_for_privacy(self):
         rules = (ROOT / "playbooks" / "customer-experience" / "CORE_RULES.md").read_text(encoding="utf-8")
         self.assertNotRegex(rules, r"(?i)stop[^\n]*privacy|privacy[^\n]*stop")  # its rule 11 is about emergencies and human coverage
@@ -173,6 +186,15 @@ LINES = [
 
 
 class ExcludedRecipient(unittest.TestCase):
+    def test_customer_experience_gives_the_carrier_one_answer_for_the_privacy_and_legal_row(self):
+        sheet = sh.raw_sheet("customer-experience")
+        row = next(l for l in sheet.split("\n") if l.startswith("| Privacy and Legal owners"))
+        self.assertIn(ADD, row)
+        self.assertIn("Acts for their own area", playbook_text("customer-experience", "AGENTS/README.md"))
+        flat = " ".join(sheet.split())
+        self.assertIn("the first eligible fallback takes the place of the one concerned", flat)
+        self.assertNotIn("Where a row has two usual recipients and one of them is concerned, the other still receives it at once.", flat)
+
     def line(self, pair: str, kind: str) -> list[str]:
         return next(r for r in sh.routes_sheet(sh.raw_sheet(pair)) if r[1].startswith(kind))
 
@@ -237,6 +259,61 @@ class FrozenRevision(unittest.TestCase):
             self.assertNotIn(source, draft)
             self.assertEqual(sh.route_case(fin, "finance", route, "act", {source}), "stop")
         self.assertIn("A reader list that changed after sign-off is reported in the draft and stops the send", " ".join(fin.split()))
+
+
+# --- 4b. every route of every pair: which act goes ahead on a frozen basis whose revision no approval recorded ---
+CONTROL = "a control record (a stop, a revocation, a limit, a lease or a hold): the draft was not judged against its content, and a change that matters stops the act"
+PERMISSION = "an authority, approval, review or permission read afresh at the act: a changed one that no longer permits the act stops it"
+STATE = "the live state of what the act touches, read afresh at the act: the draft's content is not derived from it"
+ACT_ONLY = {  # source: why no recorded revision is needed
+    **{s: CONTROL for s in ("stop", "revocations", "policy-epoch", "limits", "stop-and-revocation", "leases", "lease-state", "lease", "hold", "hold-status", "quality-hold",
+                            "contact-holds", "containment")},
+    **{s: PERMISSION for s in ("mandate", "authority", "approval-record", "approval-state", "action-state", "one-signer-decision", "essential-notice-authority",
+                               "notice-authority", "test-scope", "issuance-policy", "access-grant", "publication-gate", "terms-check", "conflicts-check", "legal-review",
+                               "reporting-decision", "legal-determination", "compliance-confirmation", "action-acceptance", "decision-record", "customs-clearance",
+                               "finance-reservation", "reservation", "spend-reservation", "contact-policy", "contact-owner", "jurisdiction", "recipient-list", "send-queue",
+                               "capacity", "capability")},
+    **{s: STATE for s in ("custody", "site-conditions", "device-state", "identity-state", "payee-details", "billing-event", "claim-record", "protection-state",
+                          "break-glass-state", "isolation-tests", "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff")},
+}
+OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: it cites that evidence with its as-of date and the act reads every source again
+    ("customer-experience", "R8"), ("customer-experience", "R9"), ("finance", "R08"), ("finance", "R09"), ("finance", "R13"), ("it-cybersecurity", "IT01"),
+    ("it-cybersecurity", "IT10"), ("it-cybersecurity", "IT12"), ("legal-compliance", "L07"), ("quality-management", "R09"), ("executive-management", "E05"),
+    ("executive-management", "E10"), ("project-management", "PM02"), ("project-management", "PM04"), ("people-culture", "R02"), ("people-culture", "R05"),
+    ("people-culture", "R06"), ("people-culture", "R07"), ("people-culture", "R10"), ("people-culture", "R11"),
+}
+OWN_EVIDENCE_FROZEN = {  # the same, where the act also relies on a frozen basis: the reason it is allowed
+    ("quality-management", "R01"): "the draft is the controlled document: its exact text is what the approval fingerprints",
+    ("quality-management", "R02"): "the draft is the controlled document: its exact text is what the approval fingerprints",
+    ("people-culture", "R01"): "the draft is the capacity plan and cites the approved baseline it was built on, with its as-of date",
+    ("people-culture", "R09"): "the draft is the policy text: its exact text is what the approval fingerprints",
+}
+
+
+class EveryRoute(unittest.TestCase):
+    def test_no_route_lets_an_act_go_ahead_on_a_frozen_basis_whose_revision_no_approval_recorded(self):
+        used, found = set(), []
+        for pair, cfg in sh.SOURCES.items():
+            sheet = sh.raw_sheet(pair)
+            for route, (draft, act) in cfg["routes"].items():
+                if not act:
+                    continue
+                if draft is None:
+                    self.assertIn((pair, route), OWN_EVIDENCE | set(OWN_EVIDENCE_FROZEN), (pair, route))
+                    continue
+                for source in act:
+                    if source in draft:
+                        self.assertEqual(sh.route_case(sheet, pair, route, "act", set(), {source}), "stop", (pair, route, source))  # recorded: no recorded baseline stops it
+                    elif sh.route_case(sheet, pair, route, "act", set(), {source}) == "go":
+                        found.append((pair, route, source))
+                        used.add(source)
+        self.assertEqual([f for f in found if f[2] not in ACT_ONLY], [], "a source the act relies on but no approval records, and no reason is given")
+        self.assertEqual(sorted(set(ACT_ONLY) - used), [], "an allowed exception that no route uses any more")
+        for source in ("plan", "revision", "filing-calendar", "facility-terms", "share-register", "terms-register"):  # the frozen bases are recorded wherever the act relies on them
+            self.assertNotIn(source, {f[2] for f in found}, source)
+        seen = {(p, r) for p, c in sh.SOURCES.items() for r, (d, a) in c["routes"].items() if a and d is None}
+        self.assertEqual(seen, OWN_EVIDENCE | set(OWN_EVIDENCE_FROZEN))
+        self.assertTrue(all(OWN_EVIDENCE_FROZEN.values()))
 
 
 if __name__ == "__main__":

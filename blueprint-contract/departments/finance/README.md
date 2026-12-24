@@ -70,15 +70,15 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | R03 | `mandate` | `mandate`, `reservation` |
 | R04 | `payee-details`, `balance`, `mandate` | `payee-details`, `balance`, `mandate`, `reservation`, `hold`, `approval-record`, `action-state`, `one-signer-decision` |
 | R05 | `balance` | `balance`, `mandate` |
-| R06 | `balance`, `mandate` | `balance`, `mandate`, `payee-details`, `filing-calendar`, `hold`, `approval-record`, `action-state` |
+| R06 | `balance`, `mandate`, `filing-calendar` | `balance`, `mandate`, `payee-details`, `filing-calendar`, `hold`, `approval-record`, `action-state` |
 | R07 | `ledger-period`, `balance` | `ledger-period`, `balance`, `mandate`, `recipient-list` |
 | R08 | its own evidence only | `mandate`, `reservation` |
 | R09 | its own evidence only | `mandate` |
 | R10 | `mandate` | `mandate`, `contact-policy`, `recipient-list`, `send-queue`, `hold`, `approval-record`, `action-state` |
-| R11 | `balance`, `mandate` | `balance`, `mandate`, `facility-terms`, `claim-record`, `hold` |
-| R12 | `mandate` | `mandate`, `filing-calendar` |
+| R11 | `balance`, `mandate`, `facility-terms` | `balance`, `mandate`, `facility-terms`, `claim-record`, `hold` |
+| R12 | `mandate`, `filing-calendar` | `mandate`, `filing-calendar` |
 | R13 | its own evidence only | `mandate` |
-| R14 | `mandate` | `mandate`, `share-register`, `approval-record` |
+| R14 | `mandate`, `share-register` | `mandate`, `share-register`, `approval-record` |
 
 The sources: `ledger-period` is the open period and its lock; `mandate` is the mandate with its revocations, stop and caps; `approval-record` is the exact approval of this draft: who approved which fingerprint, its expiry, any withdrawal and whether it was already used; `action-state` is the action's state and unique key for this item: a duplicate, a lease or fence in doubt, or an unknown or partial outcome; `billing-event` is the verified contract billing event, with the approved contract and numbering it comes from; `contact-policy` is the contact's current relationship owner, lawful basis, suppression, active dispute and cadence; `reservation` is the reservation for this exposure: its ID, amount, window, expiry and remaining headroom; `payee-details` is the payee's verified details; `balance` is the balance, by its statement or feed version and as-of time; `hold` is every open hold on the item or on what it shares: the team's own hold, a legal hold, a Quality hold, a bank segregation or a one-signer condition; `one-signer-decision` is on a one-signer line only: the enablement decision, with its expiry, scope, caps and named people; `filing-calendar` is the entity's confirmed filing calendar, with its due dates and the adviser's confirmation; `recipient-list` is the verified named recipients, their purpose and the scope each may see; `send-queue` is whether the item is still queued, and any hold or cancellation that the queue owner has confirmed; `facility-terms` is the facility's or grant's terms: covenants, conditions precedent, undrawn amount and restricted use; `claim-record` is the costs already claimed, by claim; `share-register` is the legal share and option register, by its revision.
 
@@ -283,5 +283,6 @@ Before switching on, the adopter names everybody under "People and routes".
 | 7 | A carrier and a deputy, by name, neither of them the finance owner. One of them is reachable whenever the agents work and on every day the daily check runs, weekends and public holidays included | Finance owner, IT | Without one the reviewer never sees the draft |
 | 8 | A named finance owner and a deputy. An independent person, by name, who holds no other role here and opens `protected-findings` every working day. Everybody under "People and routes" is in the overlay's `accountable` list, with a time to confirm a warning in. A `protected-findings` place that only the reviewer can save to and only the independent person can open. A policy of the business's own for cases about its people, and a route of its own for a matter about the independent person. A verified recipient and fallback for every line of the routing table, and a route for a warning that none of them can take | Business owner, IT | The team stops at such a case, so somebody else must be ready to take it |
 | 9 | Every test above passed and recorded | Finance owner | Validation checks the file, not the agent |
+| 10 | A weekend exercise with a recorded handover to the owner: a Saturday or a Sunday with no other task, the daily check finds a due item and the carrier or deputy passes it on | Business owner, IT owner | A reachable carrier on every day the check runs is a requirement, and only an exercise shows it |
 
 Start in `shadow` mode. The playbook revision must be updated if the playbook changes.

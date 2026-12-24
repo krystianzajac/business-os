@@ -62,7 +62,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | R8 | its own evidence only | `revocations`, `stop`, `limits` |
 | R9 | its own evidence only | `revocations`, `stop`, `limits`, `case-state`, `contact-holds` |
 | R10 | its own evidence only | no act |
-| R11 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `terms-register` |
+| R11 | `revocations`, `stop`, `terms-register` | `revocations`, `stop`, `limits`, `terms-register` |
 
 The sources: `revocations` is the revocations; `stop` is the stop; `limits` is the limits; `lease` is the device lease for the command; `device-state` is the current state and version of the target device, competing operations, and the customer's consent for the action; `quality-hold` is the Quality hold on affected units, returns and replacements; `essential-notice-authority` is the essential-notice authority: class ruling or exact approval, with its expiry; `contact-holds` is the contact holds, opt-outs and frequency caps; `reservation` is the Finance reservation: firm commitment, remaining quantity, expiry and revision; `case-state` is the case's open obligations, incident restrictions and open actions; `terms-register` is Legal's register of customer terms, with versions, review dates and who must receive each notice.
 
@@ -76,7 +76,7 @@ The carrier, its steps for a consequential item, the independent person and the 
 | Carrier, with a deputy | Every draft except `protected-findings`, to read and pass on. Neither is the CX owner or the CX deputy |
 | Independent person (`independent-person`) | The item ID and "Stopped: a matter for the independent person.", and a copy of a stopped item's warning unless the agent said only "Stopped." |
 
-**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where a row has two usual recipients and one of them is concerned, the other still receives it at once. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
+**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where the row of the Privacy and Legal owners has two usual recipients and one of them is concerned, the other still receives it at once and, as the last column says, the first eligible fallback takes the place of the one concerned, because the playbook names both owners for each of its kinds and says each acts for their own area. Every other row has one usual recipient. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
 
 | Playbook row, word for word | Usual recipients | Fallbacks, in order |
 |---|---|---|
@@ -84,7 +84,7 @@ The carrier, its steps for a consequential item, the independent person and the 
 | Essential-notice owner | `essential-notice-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Quality owner, for product safety holds | `quality-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Qualified technical or safety owner, for any consequential remote action | `technical-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
-| Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` (also added when any usual recipient is concerned) |
 | Finance owner, for suspected fraud or theft and a payroll cut-off | `finance-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Accountable CX owner for every urgent duty above and for a complaint about CX or the Lead, an unknown remedy outcome and a P0 escalation; if the accountable CX owner is absent or is the person concerned, their deputy; if that is unsure, the independent person | `cx-owner` | `cx-deputy`, `independent-person` |
 
@@ -237,6 +237,7 @@ Both agents see only the customer data a case needs: no payment card data, passw
 - No agent has run on these files, in any runtime. No test below has been run, so each counts as failed.
 - No live install, no real mailbox or help desk, no real customer and no real customer data. Every example is invented.
 - No carrier, independent person or approver has acted, and no restart has been done.
+- A weekend exercise with a recorded handover to the owner is outstanding: a Saturday or a Sunday with no other task, the daily check finds a due item and the carrier or deputy passes it on.
 - The model has never been unavailable, and no credential has expired, in a test.
 - What was run on this commit is offline only: the validator, `tests/test_customer_experience_blueprints.py` and the other repository tests.
 

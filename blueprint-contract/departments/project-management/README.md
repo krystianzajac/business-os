@@ -283,6 +283,7 @@ The playbook labels each of its loops NOT AUTOMATED until a scheduler is qualifi
 - No agent has run on these files, in any runtime. No test below has been run, so each counts as failed.
 - No live install, no real board, capacity, finance, quality or incident system and no real data. Every example is invented.
 - No carrier, independent person or approver has acted, and no restart has been done.
+- A weekend exercise with a recorded handover to the owner is outstanding: a Saturday or a Sunday with no other task, the daily check finds a due item and the carrier or deputy passes it on.
 - The model has never been unavailable, and no credential has expired, in a test.
 - What was run on this commit is offline only: the validator, `tests/test_project_management_blueprints.py` and the other repository tests.
 - No qualified adviser has checked these files, and they are no legal, financial or employment advice.

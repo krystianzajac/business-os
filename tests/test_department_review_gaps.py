@@ -1,4 +1,4 @@
-"""Four gaps that an outside review of a newer department pair found, checked against the nine pairs that were already here.
+"""Four gaps that an outside review of a newer department pair found, checked against the nine pairs that were already here, and the tenth and eleventh (Product management, then Hardware and firmware) that follow the same rules.
 
 1. A daily deadline check that runs on weekdays only misses what falls due, or turns urgent, on a Saturday, a Sunday or a public holiday.
 2. Operations: a privacy report must hold the affected work, as the playbook's rule 11 says to stop it.
@@ -38,11 +38,13 @@ DAILY = {  # pair: (the file of the agent that owns the daily check, the check, 
     "operations": ("operations-coordinator", "daily-exception-and-atp-reconciliation", True),
     "project-management": ("project-planner", "daily-exception-sweep", True),
     "quality-management": ("quality-operator", "daily-sweep", False),
+    "hardware-firmware": ("hardware-engineer", "daily-expiry-check", True),
 }
 FILES = {"customer-experience": ("customer-support", "customer-reviewer"), "executive-management": ("executive-analyst", "executive-reviewer"),
          "finance": ("finance-operator", "finance-reviewer"), "it-cybersecurity": ("it-operator", "it-reviewer"), "legal-compliance": ("legal-operator", "legal-reviewer"),
          "operations": ("operations-coordinator", "operations-reviewer"), "project-management": ("project-planner", "project-reviewer"),
-         "quality-management": ("quality-operator", "quality-reviewer")}
+         "quality-management": ("quality-operator", "quality-reviewer"),
+         "hardware-firmware": ("hardware-engineer", "hardware-reviewer")}
 
 
 def spec(pair: str, name: str) -> dict:
@@ -241,9 +243,9 @@ class ExcludedRecipient(unittest.TestCase):
 
     def test_one_general_sentence_gives_the_carrier_one_answer_on_every_line(self):
         for pair in ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture",
-                     "project-management", "quality-management", "product-management"):
+                     "project-management", "quality-management", "product-management", "hardware-firmware"):
             flat = " ".join(sh.raw_sheet(pair).split())
-            self.assertEqual(flat.count(RULE), 1, pair)  # the same rule, word for word, once, in each of the ten sheets
+            self.assertEqual(flat.count(RULE), 1, pair)  # the same rule, word for word, once, in each of the eleven sheets
             for older in ("Where two people share a line, the other receives it", "Where a line names two usual recipients, each receives it in their own right",
                           "Where the row of the Privacy and Legal owners has two usual recipients"):
                 self.assertNotIn(older, flat, pair)
@@ -319,6 +321,7 @@ OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, 
     ("quality-management", "R01, training gaps"): ("training gaps: each names the record it was found in", OWN_TEXT),
     ("people-culture", "R01, role card"): ("a role card: the capabilities and outcomes are the text", OWN_TEXT),
     ("people-culture", "R07, forms and policy text"): ("blank forms and policy text: nothing in them is derived from a record", OWN_TEXT),
+    ("hardware-firmware", "R6, placing a halt or a hold"): ("placing a halt or a hold: the stop and the revocations are all it needs, so it goes on at once and never waits for a record", OWN_TEXT),
     ("product-management", "R2, requests and scores"): ("requests in the askers' words with their scores: the inputs are shown beside each score", OWN_TEXT),
     ("it-cybersecurity", "IT12"): ("assurance questions and a plan: answers are cited with their dates", OWN_TEXT),
     ("legal-compliance", "L07"): ("law changes marked unverified: each names its source and date", OWN_TEXT),
@@ -374,7 +377,13 @@ RECORDED = (("people-culture", "R01, capacity gap", "capacity-baseline"),
             ("operations", "O14, pre-run evidence", "spec-revision"),
             ("project-management", "PM07, customer report", "contract-clauses"),
             ("quality-management", "R03", "supplier-approval"), ("operations", "O05, match to the order line", "po-revision"), ("operations", "O11, write-off", "custody"),
-            ("operations", "O09, credit proposal", "custody"), ("quality-management", "R05, lifting a hold", "disposition-record"))
+            ("operations", "O09, credit proposal", "custody"), ("quality-management", "R05, lifting a hold", "disposition-record"),
+            ("hardware-firmware", "R2, recovery test", "file"), ("hardware-firmware", "R2, recovery test", "write-limits"), ("hardware-firmware", "R2, bench test", "recovery"),
+            ("hardware-firmware", "R2, bench test", "file"), ("hardware-firmware", "R2, bench test", "write-limits"), ("hardware-firmware", "R3", "file"), ("hardware-firmware", "R3", "revision"),
+            ("hardware-firmware", "R3", "recovery"), ("hardware-firmware", "R3", "bench"), ("hardware-firmware", "R3", "devices"), ("hardware-firmware", "R3", "bench-person"),
+            ("hardware-firmware", "R3", "it-confirmation"), ("hardware-firmware", "R3", "write-limits"), ("hardware-firmware", "R4, batch approval", "devices"),
+            ("hardware-firmware", "R4, batch approval", "read-back"), ("hardware-firmware", "R4, counts and the wider step", "devices"), ("hardware-firmware", "R5", "customer-consent"),
+            ("hardware-firmware", "R5", "own-unit"), ("hardware-firmware", "R5", "safety-check"), ("hardware-firmware", "R6, resuming a halted route", "devices"))
 
 
 def split(key: str) -> tuple[str, str | None]:
@@ -648,6 +657,56 @@ REQUIRED = [
     ("quality-management", "R09", "action-acceptance", P + "quality-management/ROUTES.md", "An action moves to another function only when that function accepts it."),
     ("quality-management", "R10", "compliance-confirmation", P + "quality-management/ROUTES.md", "confirmed in writing by a qualified person"),
     ("quality-management", "R10", "revision", P + "quality-management/ROUTES.md", "Any change to design, component, supplier, factory, label, brand or market gets a change check before release."),
+    ("hardware-firmware", 'R1', 'revision', 'candidates/hardware-firmware/ROUTES.md', 'Stops** if the revision is Unknown or the certificate question is unanswered.'),
+    ("hardware-firmware", 'R1', 'hold', 'candidates/hardware-firmware/ROUTES.md', 'it goes to Quality and to the qualified person for the certificate question (rule 18) before R3'),
+    ("hardware-firmware", 'R1', 'file', 'candidates/hardware-firmware/ROUTES.md', 'The Lead records its SHA-256 digest, the file it replaces and the devices.'),
+    ("hardware-firmware", 'R2, simulation and test plan', None, 'candidates/hardware-firmware/ROUTES.md', 'In SHADOW only read: simulate, fill the approvals and run the model.'),
+    ("hardware-firmware", 'R2, recovery test', 'file', 'candidates/hardware-firmware/ROUTES.md', 'A record for another file or revision does not count, and the file is never its own way back.'),
+    ("hardware-firmware", 'R2, recovery test', 'revision', 'candidates/hardware-firmware/ROUTES.md', 'Stops** on a missing reading or a stale revision.'),
+    ("hardware-firmware", 'R2, recovery test', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'one spare board the business can afford to lose, the known-good file, a named bench person and no device in the field'),
+    ("hardware-firmware", 'R2, recovery test', 'bench-person', 'candidates/hardware-firmware/ROUTES.md', 'a named bench person and no device in the field'),
+    ("hardware-firmware", 'R2, recovery test', 'hold', 'candidates/hardware-firmware/ROUTES.md', 'Where mains voltage, a battery, heat, movement or radio is involved, a risk assessment and a tested stop that works without the agent come first.'),
+    ("hardware-firmware", 'R2, recovery test', 'write-limits', 'candidates/hardware-firmware/CORE_RULES.md', 'the limits for supply voltage, temperature and the largest gap between readings written down'),
+    ("hardware-firmware", 'R2, bench test', 'recovery', 'candidates/hardware-firmware/ROUTES.md', 'Then, with that PASS, the bench test of the new file.'),
+    ("hardware-firmware", 'R2, bench test', 'file', 'candidates/hardware-firmware/ROUTES.md', 'records PASS, FAIL or NOT CHECKED for this exact digest and revision, with date, time and tester.'),
+    ("hardware-firmware", 'R2, bench test', 'revision', 'candidates/hardware-firmware/ROUTES.md', 'Stops** on a missing reading or a stale revision.'),
+    ("hardware-firmware", 'R2, bench test', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'on the same kind of spare board'),
+    ("hardware-firmware", 'R2, bench test', 'bench-person', 'candidates/hardware-firmware/ROUTES.md', 'a named bench person and no device in the field'),
+    ("hardware-firmware", 'R2, bench test', 'hold', 'candidates/hardware-firmware/ROUTES.md', 'Where mains voltage, a battery, heat, movement or radio is involved, a risk assessment and a tested stop that works without the agent come first.'),
+    ("hardware-firmware", 'R2, bench test', 'write-limits', 'candidates/hardware-firmware/CORE_RULES.md', 'the limits for supply voltage, temperature and the largest gap between readings written down'),
+    ("hardware-firmware", 'R3', 'recovery', 'candidates/hardware-firmware/ROUTES.md', "R2 is accepted with the verifier's PASS, and the owner has named the decider, the verifier and the bench person, none of them the author."),
+    ("hardware-firmware", 'R3', 'bench', 'candidates/hardware-firmware/CORE_RULES.md', "and after it the verifier's passing bench record for exactly this file and hardware revision, each with its date, time and tester"),
+    ("hardware-firmware", 'R3', 'file', 'candidates/hardware-firmware/ROUTES.md', 'Just before acting the agent checks the form again against the file in hand, the device read, the time and the readings'),
+    ("hardware-firmware", 'R3', 'revision', 'candidates/hardware-firmware/CORE_RULES.md', "the verifier's passing bench record for exactly this file and hardware revision"),
+    ("hardware-firmware", 'R3', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'the device read, the time and the readings'),
+    ("hardware-firmware", 'R3', 'write-limits', 'candidates/hardware-firmware/CORE_RULES.md', 'the limits for supply voltage, temperature and the largest gap between readings written down'),
+    ("hardware-firmware", 'R3', 'write-limits', 'candidates/hardware-firmware/CORE_RULES.md', 'and one time window'),
+    ("hardware-firmware", 'R3', 'write-limits', 'candidates/hardware-firmware/ROUTES.md', 'Any reading outside the limits, a missing one, a different file, device or revision, or a halt stops the write.'),
+    ("hardware-firmware", 'R3', 'stop', 'candidates/hardware-firmware/ROUTES.md', 'or a halt stops the write'),
+    ("hardware-firmware", 'R3', 'bench-person', 'candidates/hardware-firmware/ROUTES.md', 'The bench person named on the form is at the bench.'),
+    ("hardware-firmware", 'R3', 'it-confirmation', 'candidates/hardware-firmware/ROUTES.md', "and for a device in the field, the business's own included, IT's confirmation of the digest"),
+    ("hardware-firmware", 'R3', 'hold', 'candidates/hardware-firmware/FORMS/FLASH_APPROVAL.md', 'Quality hold and certificate question'),
+    ("hardware-firmware", 'R4, batch approval', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'The batch has its own approval, naming each device, with the first unit already confirmed.'),
+    ("hardware-firmware", 'R4, batch approval', 'read-back', 'candidates/hardware-firmware/ROUTES.md', 'A device is written only when the one before it is confirmed.'),
+    ("hardware-firmware", 'R4, batch approval', 'bench-person', 'candidates/hardware-firmware/ROUTES.md', 'The named bench person is present at every unit'),
+    ("hardware-firmware", 'R4, batch approval', 'it-confirmation', 'candidates/hardware-firmware/ROUTES.md', 'IT confirms for each device in the field'),
+    ("hardware-firmware", 'R4, batch approval', 'write-limits', 'candidates/hardware-firmware/CORE_RULES.md', 'one time window'),
+    ("hardware-firmware", 'R4, batch approval', 'hold', 'candidates/hardware-firmware/FORMS/FLASH_APPROVAL.md', 'Quality hold and certificate question'),
+    ("hardware-firmware", 'R4, counts and the wider step', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'count from the devices, not the logs: written, read back clean, failed and silent.'),
+    ("hardware-firmware", 'R4, counts and the wider step', 'read-back', 'candidates/hardware-firmware/ROUTES.md', 'Only when the first unit and every device of the batch came back clean'),
+    ("hardware-firmware", 'R5', 'customer-consent', 'candidates/hardware-firmware/ROUTES.md', 'The relationship owner records that the customer consented to this change on this device, and how they can refuse.'),
+    ("hardware-firmware", 'R5', 'customer-consent', 'candidates/hardware-firmware/ROUTES.md', 'Stops** if any is missing or the customer withdraws.'),
+    ("hardware-firmware", 'R5', 'safety-check', 'candidates/hardware-firmware/ROUTES.md', 'The qualified person checks how and where the device is used.'),
+    ("hardware-firmware", 'R5', 'bench-person', 'candidates/hardware-firmware/ROUTES.md', 'A person must be present with the device, and if nobody can be, nothing is written.'),
+    ("hardware-firmware", 'R5', 'it-confirmation', 'candidates/hardware-firmware/ROUTES.md', 'IT confirms the digest, as for every device in the field.'),
+    ("hardware-firmware", 'R5', 'own-unit', 'candidates/hardware-firmware/ROUTES.md', 'An own unit of the same revision has been updated and read back'),
+    ("hardware-firmware", 'R5', 'recovery', 'candidates/hardware-firmware/ROUTES.md', "the way back works without the customer's help"),
+    ("hardware-firmware", 'R6, review and counts', None, 'candidates/hardware-firmware/ROUTES.md', 'Accepted** when each stranded device has an owner and a date, and the cause is recorded or marked Unknown.'),
+    ("hardware-firmware", 'R6, placing a halt or a hold', None, 'candidates/hardware-firmware/CORE_RULES.md', 'stops the affected work at once, with power removed by the person at the bench'),
+    ("hardware-firmware", 'R6, resuming a halted route', 'stop', 'candidates/hardware-firmware/ROUTES.md', 'the owner decides to resume a halted route'),
+    ("hardware-firmware", 'R6, resuming a halted route', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'A stranded device is never dropped from the count.'),
+    ("hardware-firmware", 'R6, resuming a halted route', 'revision', 'candidates/hardware-firmware/ROUTES.md', 'Quality gets the affected revision'),
+    ("hardware-firmware", 'R6, resuming a halted route', 'hold', 'candidates/hardware-firmware/CONTROL_AND_INTERFACES.md', 'a halt or hold from Quality, Legal or IT stands until its owner lifts it'),
 ]
 CONTROLS = {"stop", "revocations", "policy-epoch", "limits", "stop-and-revocation", "leases", "authority", "mandate", "identity-state", "reservation", "hold"}
 

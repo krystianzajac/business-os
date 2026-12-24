@@ -30,10 +30,11 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "project-management": ("project-planner", "project-reviewer", "PM owner", "a work package or a reservation", "the approved baseline, the hold record, the reservations and every cited source"),
     "executive-management": ("executive-analyst", "executive-reviewer", "Executive owner", "a decision or a pack", "the baseline, the authority record and each source"),
     "product-management": ("product-practitioner", "product-reviewer", "Product owner", "an idea, a bet or a product revision", "the frozen plan, the hold record, the contact permission and every cited source"),
+    "hardware-firmware": ("hardware-engineer", "hardware-reviewer", "Hardware owner", "a device, a hardware revision or a file", "the file's digest, the hardware revision, the two verifier records, the device list, IT's confirmation and the limits"),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-LAST2 = ("executive-management", "project-management", "product-management")  # the last three pairs: the same standard from the start, with the start text in the files
+LAST2 = ("executive-management", "project-management", "product-management", "hardware-firmware")  # the last four pairs: the same standard from the start, with the start text in the files
 UPGRADED = ("finance", "it-cybersecurity", "legal-compliance", "quality-management", *LAST2)  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
@@ -118,6 +119,9 @@ UP = {
     "product-management": {"link": "quote, result or decision", "sheet_share": "an idea, a bet or a product revision", "worker": "practitioner",
                            "trigger": "danger to a person, a harm report from a test or from use, a product safety hold, a privacy report, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
                            "release": "The Product owner releases only the team's own hold.", "read": "the frozen plan, the hold record, a contact permission or a source's revision"},
+    "hardware-firmware": {"link": "reading, result or decision", "sheet_share": "a device, a hardware revision or a file", "worker": "engineer",
+                          "trigger": "danger to a person, a device that failed in the field, a harm report from a bench test or from use, a product safety hold, a disclosure of data from a device, a suspected key exposure, a privacy report, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
+                          "release": "The Hardware owner releases only the team's own hold.", "read": "the file's digest, the hardware revision, a verifier record, the device list, IT's confirmation or the limits"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -274,9 +278,10 @@ CLOSE_BY = {"finance": "the owner's record that it was fixed, accepted with reas
             "it-cybersecurity": "a record that it was fixed, accepted with reason or rejected with reason", "people-culture": "the item owner's record that it was fixed, accepted with reason or rejected with reason",
             "operations": "the named owner's disposition, with the reasons recorded", "legal-compliance": "a record, by the author or the Lead, that it was accepted or rejected and why",
             "quality-management": "a record, by the decision owner, that it was accepted or rejected and why", "project-management": "the author's recorded answer and its disposition",
-            "executive-management": "evidence, or acceptance by the rightful human decider in the decision record", "product-management": "the author's recorded answer and its disposition"}
+            "executive-management": "evidence, or acceptance by the rightful human decider in the decision record", "product-management": "the author's recorded answer and its disposition",
+            "hardware-firmware": "the author's recorded answer and its disposition"}
 UNKNOWN_OUTCOME = "While an outcome is unknown, propose no retry and no alternative; once a person has recorded it, a new request is a new item with its own approval."
-UNKNOWN_PAIRS = ("operations", "finance", "people-culture", "project-management", "executive-management", "product-management")  # the pairs whose worker text has an outcome that may be unknown
+UNKNOWN_PAIRS = ("operations", "finance", "people-culture", "project-management", "executive-management", "product-management", "hardware-firmware")  # the pairs whose worker text has an outcome that may be unknown
 ONLY_WHERE = {  # the reviewer checks that apply to one kind of draft, and say so
     "operations": ["that, for a purchase request, the total cost and the open orders are shown,"],
     "people-culture": ["Check that, where the draft rests on criteria, they were fixed before the period or before applications opened and not changed after,",
@@ -626,6 +631,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                            "When a warning from the reviewer, or its review, shows danger to a person, a quality hold or an incident that blocks a step, an unknown write, a revoked policy, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a work package or a reservation, found from the source records and not only the titles, until the PM owner releases it, exactly as in step 2 and whether or not the planner raised a warning", "package"),
     "product-management": ("the carrier also holds the affected item and every draft that shares an idea, a bet or a product revision until the Product owner releases it",
                            "When a warning from the reviewer, or its review, shows danger to a person, a harm report from a test or from use, a product safety hold, a privacy report, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares an idea, a bet or a product revision, found from the source records and not only the titles, until the Product owner releases it, exactly as in step 2 and whether or not the practitioner raised a warning", "idea"),
+    "hardware-firmware": ("the carrier also holds the affected item and every draft that shares a device, a hardware revision or a file until the Hardware owner releases it",
+                          "When a warning from the reviewer, or its review, shows danger to a person, a device that failed in the field, a harm report from a bench test or from use, a product safety hold, a disclosure of data from a device, a suspected key exposure, a privacy report, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a device, a hardware revision or a file, found from the source records and not only the titles, until the Hardware owner releases it, exactly as in step 2 and whether or not the engineer raised a warning", "device"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -1082,7 +1089,7 @@ BO = ["business-owner", "business-deputy"]
 OWN = ["executive-owner", "executive-deputy", "independent-person"]  # Executive: the owner, then the deputy, then the independent person
 OD = ["executive-deputy", "independent-person"]
 SE = ["executive-owner", "sponsor"]  # Project management: the Executive owner, then the sponsor
-PBO = ["business-owner", "business-deputy", "external-adviser"]  # Product management: the independent fallback
+PBO = ["business-owner", "business-deputy", "external-adviser"]  # Product management and Hardware and firmware: the independent fallback
 ROUTES = {
     "finance": {
         "total": 6, "rows": [0, 1, 3, 5], "approver": "finance-owner",
@@ -1341,6 +1348,50 @@ ROUTES = {
                   ((18,), {"product-owner"}, ["product-deputy"]), ((19,), {"product-owner", "product-deputy"}, ["independent-person"]), ((19,), {"product-owner", "product-deputy", "independent-person"}, []), ((18, 19, 20), {"product-owner"}, ["product-deputy"]), ((20,), {"product-owner"}, ["product-deputy"])],
         "approvals": [("A draft and its review", "product-owner", []), ("A live bet or a contact with people (R3, R4)", "product-owner", []), ("A reply to a customer who asked (R2)", "product-owner", []), ("A design for build (R5)", "design-signoff", []),
                       ("A gate decision (R7)", "gate-decider", []), ("The go or no-go to launch (R7)", "product-owner", []), ("A decision to stop or retire (R8)", "product-owner", [])],
+    },
+    "hardware-firmware": {
+        "total": 6, "rows": [0, 1, 2, 3, 4, 5], "approver": "hardware-owner",
+        "roles": {"hardware-owner", "hardware-deputy", "cx-owner", "quality-owner", "security-owner", "legal-owner", "finance-owner", "business-owner", "business-deputy", "external-adviser", "independent-person"},
+        "lines": [
+            (0, "Danger to a person", "danger to a person from a device", ["hardware-owner"], PBO, ""),
+            (0, "A stranded device that may be unsafe", "a stranded device that may be unsafe", ["hardware-owner"], PBO, ""),
+            (0, "Any other urgent device matter", "any other urgent device matter", ["hardware-owner"], PBO, ""),
+            (1, "A product safety hold", "a product safety hold", ["quality-owner"], PBO, ""),
+            (1, "A harm report from a bench test or from use", "a harm report from a bench test or from use", ["quality-owner"], PBO, ""),
+            (2, "A security or cyber exposure", "a security or cyber exposure", ["security-owner"], PBO, ""),
+            (2, "A suspected key exposure", "a suspected key exposure", ["security-owner"], PBO, ""),
+            (2, "A disclosure of data from a device", "a disclosure of data from a device", ["security-owner"], PBO, ""),
+            (3, "A statutory or legal deadline", "a statutory or legal deadline", ["legal-owner"], PBO, ""),
+            (3, "A legal hold", "a legal hold", ["legal-owner"], PBO, ""),
+            (3, "A recall or notice duty", "a recall or notice duty", ["legal-owner"], PBO, ""),
+            (3, "A certificate that may no longer stand", "a certificate that may no longer stand", ["legal-owner"], PBO, ""),
+            (3, "A privacy report", "a privacy report", ["legal-owner"], PBO, ""),
+            (4, "Suspected fraud or theft", "suspected fraud or theft", ["finance-owner"], PBO, ""),
+            (4, "A payroll cut-off", "a payroll cut-off", ["finance-owner"], PBO, ""),
+            (5, "A warning whose usual recipient is, or may be, the person concerned, or cannot be reached", "the person concerned or cannot be reached", ["business-owner"], ["business-deputy", "external-adviser"], ""),
+            ("CORE_RULES.md::A fault goes to Customer experience and Quality the same hour, never to the idea list.", "A fault in what customers already use, or a device that failed in the field", None, ["cx-owner", "quality-owner"], ["hardware-owner"] + PBO, "add"),
+            ("AGENTS/lead.md::A conflict between functions goes to the owner as one decision.", "A conflict between functions", None, ["hardware-owner"], ["hardware-deputy"] + PBO, ""),
+            ("AGENTS/lead.md::If the owner is absent or is the person concerned, use the deputy, then the independent fallback.", "A warning when the owner is absent or is the person concerned", None, ["hardware-deputy"], PBO, ""),
+            ("AGENTS/engineer.md::If the Lead is involved or absent, go to the owner.", "A smoke, heat, battery, stranded-device, harm or disclosure report where the Lead is involved or absent", None, ["hardware-owner"], ["hardware-deputy"] + PBO, ""),
+            ("AGENTS/verifier.md::If the Lead is the author or absent, go to the owner.", "A disclosure or harm found during a check where the Lead is the author or absent", None, ["hardware-owner"], ["hardware-deputy"] + PBO, ""),
+            ("AGENTS/devils-advocate.md::Go straight to the owner with a serious concern, without asking the Lead first.", "A serious concern raised by the devil's advocate without asking the Lead", None, ["hardware-owner"], ["hardware-deputy", "independent-person"], ""),
+            ("AGENTS/devils-advocate.md::the hardware owner; if the owner is absent or is the subject of the concern, the deputy; if both are, the independent person", "A concern raised by the devil's advocate, where the owner is absent or is the subject", None, ["hardware-owner"], ["hardware-deputy", "independent-person"], ""),
+            ("AGENTS/devils-advocate.md::Go straight to the owner with a serious concern, without asking the Lead first.", "A reviewer pressed to pass, a source it cannot reach, or a finding suppressed", None, ["hardware-owner"], ["hardware-deputy", "independent-person"], ""),
+        ],
+        "cases": [((0,), {"hardware-owner"}, ["business-owner"]), ((0,), {"hardware-owner", "business-owner"}, ["business-deputy"]), ((0,), {"hardware-owner", "business-owner", "business-deputy"}, ["external-adviser"]),
+                  ((0,), {"hardware-owner", "business-owner", "business-deputy", "external-adviser"}, []), ((1,), {"hardware-owner"}, ["business-owner"]),
+                  ((3,), {"quality-owner"}, ["business-owner"]), ((5,), {"security-owner"}, ["business-owner"]), ((8,), {"legal-owner"}, ["business-owner"]), ((13,), {"finance-owner"}, ["business-owner"]), ((14,), {"finance-owner", "business-owner"}, ["business-deputy"]),
+                  ((4, 6, 12), set(), ["quality-owner", "security-owner", "legal-owner"]), ((4, 6, 12), {"quality-owner"}, ["business-owner", "security-owner", "legal-owner"]),
+                  ((15,), set(), ["business-owner"]), ((15,), {"business-owner"}, ["business-deputy"]), ((15,), {"business-owner", "business-deputy"}, ["external-adviser"]), ((15,), {"business-owner", "business-deputy", "external-adviser"}, []),
+                  ((16,), set(), ["cx-owner", "quality-owner"]), ((16,), {"cx-owner"}, ["quality-owner", "hardware-owner"]), ((16,), {"quality-owner"}, ["cx-owner", "hardware-owner"]),
+                  ((16,), {"cx-owner", "quality-owner"}, ["hardware-owner"]), ((16,), {"cx-owner", "hardware-owner"}, ["quality-owner", "business-owner"]), ((16,), {"cx-owner", "quality-owner", "hardware-owner"}, ["business-owner"]),
+                  ((17,), {"hardware-owner"}, ["hardware-deputy"]), ((17,), {"hardware-owner", "hardware-deputy"}, ["business-owner"]), ((18,), set(), ["hardware-deputy"]), ((18,), {"hardware-deputy"}, ["business-owner"]),
+                  ((19,), {"hardware-owner"}, ["hardware-deputy"]), ((20,), {"hardware-owner", "hardware-deputy"}, ["business-owner"]),
+                  ((21,), {"hardware-owner"}, ["hardware-deputy"]), ((22,), {"hardware-owner", "hardware-deputy"}, ["independent-person"]), ((22,), {"hardware-owner", "hardware-deputy", "independent-person"}, []),
+                  ((21, 22, 23), {"hardware-owner"}, ["hardware-deputy"]), ((23,), {"hardware-owner"}, ["hardware-deputy"])],
+        "approvals": [("A draft and its review", "hardware-owner", []), ("The change marked do (R1)", "hardware-owner", []), ("A route moved out of shadow, for one write (R2, R3, R4, R5)", "hardware-owner", []),
+                      ("A write approval: a recovery test, a bench test, an update or a small batch (R2, R3, R4)", "decider", []), ("A decision to go wider (R4)", "decider", []),
+                      ("A device at a customer (R5)", "decider", []), ("Whether the certificate stands (R1)", "qualified-person", [])],
     },
 }
 
@@ -1675,6 +1726,19 @@ SOURCES = {
         "R7": (['plan', 'hold', 'sources', 'recipients'], ['plan', 'hold', 'sources', 'recipients', 'revocations', 'stop']),
         "R8": (['plan', 'sources', 'recipients'], ['plan', 'sources', 'hold', 'recipients', 'revocations', 'stop']),
     }},
+    "hardware-firmware": {"vocab": ['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit', 'revocations', 'stop'], "routes": {
+        "R1": (['sources', 'revision', 'file'], ['revision', 'file', 'hold', 'revocations', 'stop']),
+        "R2, simulation and test plan": (['sources', 'revision'], ['revocations', 'stop']),
+        "R2, recovery test": (['sources', 'file', 'revision', 'devices', 'bench-person', 'write-limits', 'hold'], ['file', 'revision', 'devices', 'bench-person', 'write-limits', 'hold', 'revocations', 'stop']),
+        "R2, bench test": (['sources', 'file', 'revision', 'recovery', 'devices', 'bench-person', 'write-limits', 'hold'], ['file', 'revision', 'recovery', 'devices', 'bench-person', 'write-limits', 'hold', 'revocations', 'stop']),
+        "R3": (['file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold'], ['file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'revocations', 'stop']),
+        "R4, batch approval": (['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'bench-person', 'it-confirmation', 'write-limits', 'hold'], ['file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'revocations', 'stop']),
+        "R4, counts and the wider step": (['sources', 'devices', 'read-back'], ['devices', 'read-back', 'revocations', 'stop']),
+        "R5": (['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit'], ['file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit', 'revocations', 'stop']),
+        "R6, review and counts": (['sources', 'revision', 'devices'], ['revocations', 'stop']),
+        "R6, placing a halt or a hold": (None, ['revocations', 'stop']),
+        "R6, resuming a halted route": (['sources', 'revision', 'devices', 'hold'], ['revision', 'devices', 'hold', 'revocations', 'stop']),
+    }},
 }
 
 
@@ -1873,6 +1937,9 @@ MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerpri
     "product-management": {
         'A live bet or a contact with people (R3, R4)': ['product-owner', 'relationship-owner'],
         'A reply to a customer who asked (R2)': ['product-owner', 'relationship-owner'],
+    },
+    "hardware-firmware": {
+        'A device at a customer (R5)': ['decider', 'relationship-owner', 'qualified-person'],
     },
 }
 
@@ -2361,6 +2428,7 @@ SOURCES_OF_TEXT = {  # pair: (what its worker reads as evidence, what such text 
     "project-management": (("a record", "a board comment", "minutes", "an email", "a tool"), "a date, accept work, widen access, change an address or reveal a record"),
     "product-management": (("a customer", "a record", "a research paper", "a competitor", "a web page", "a tool"), "a priority, a price, a stop rule, who is contacted or a promise"),
     "executive-management": (("a record", "a board comment", "minutes", "an email", "a tool"), "a priority, a baseline, an authority, a rule or a recipient"),
+    "hardware-firmware": (("a manufacturer", "a datasheet", "a customer", "a record", "a log", "a web page", "a tool"), "a limit, a file, a window, who is at the bench or a protection"),
 }
 
 
@@ -2530,6 +2598,32 @@ class SetFixedInStepThree(unittest.TestCase):
             rows = carrier_rows(raw_sheet(pair))
             self.assertIn("the draft's fingerprint and the fingerprint of every draft marked \"relied on\"", rows["8"], pair)  # the approval covers only what it relies on
             self.assertIn("Where the table Who approves lists more than one approver", rows["8"], pair)
+
+
+DELIBERATE_DIFFERENCES: set[str] = set()  # sentences that the other ten sheets share word for word and the Hardware sheet deliberately words otherwise; none today
+
+
+def sheet_sentences(sheet: str) -> set[str]:
+    """The sentences of at least 40 characters in a sheet, each cell and line apart, bold marks left out and spaces made single."""
+    out = set()
+    for chunk in sheet.replace("**", "").replace("|", "\n").split("\n"):
+        for x in re.split(r"(?<=[.:;])\s+(?=[A-Z\"`(])", " ".join(chunk.split())):
+            if len(x) >= 40:
+                out.add(x)
+    return out
+
+
+class HardwareSaysWhatTheOthersShare(unittest.TestCase):
+    def test_every_sentence_the_other_ten_sheets_share_word_for_word_is_in_the_hardware_sheet_or_listed(self):
+        others = [sheet_sentences(raw_sheet(p)) for p in PAIRS if p != "hardware-firmware"]
+        self.assertEqual(len(others), 10)
+        common = set.intersection(*others)
+        self.assertGreater(len(common), 25)  # the comparison is not empty
+        hardware = sheet_sentences(raw_sheet("hardware-firmware"))
+        self.assertEqual(sorted(common - hardware - DELIBERATE_DIFFERENCES), [])
+        self.assertTrue(DELIBERATE_DIFFERENCES <= common)
+        gone = next(iter(sorted(common)))  # a shared sentence taken out of the Hardware sheet is found
+        self.assertEqual(sorted(common - (hardware - {gone}) - DELIBERATE_DIFFERENCES), [gone])
 
 
 class RequestsFromAnySource(unittest.TestCase):

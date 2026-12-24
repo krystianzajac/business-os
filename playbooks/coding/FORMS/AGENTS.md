@@ -27,8 +27,8 @@
 | Build | `[command]` |
 | Lint / typecheck / analyse | `[command]` |
 | **One test** | `[fast targeted command]` |
-| Fast local suite | `[command]` |
-| Full required tests | `[command and trusted CI check name]` |
+| Affected tests and every source-guard test (run locally) | `[command]` |
+| Full suite (run in CI; a release needs it on the exact commit) | `[command and trusted CI check name]` |
 | Format | `[command]` |
 | Security checks on PR | `[actual commands and required CI job names]` |
 | Check newly disclosed vulnerabilities in deployed versions | `[scheduler/collector or provider alert reference]` |

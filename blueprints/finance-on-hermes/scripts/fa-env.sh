@@ -222,15 +222,16 @@ route_verdict() { # route_verdict <check> <label> <admin comparison exit> <probe
   case $_codes in *" $_prc "*) ;; *) result "$_c" FAIL "$_l: a tool error, not a block (admin exit $_ctl, finance-agent exit $_prc)"; return;; esac
   if [ "$_ctl" = 0 ]; then result "$_c" PASS "$_l blocked (finance-agent exit $_prc); the same route works for the admin (exit 0)"
   else result "$_c" NOT-CHECKED "$_l: inconclusive, the same route fails for the admin too (admin exit $_ctl, finance-agent exit $_prc)"; fi; }
-cannot() { # cannot <check> <user> <test flag> <path>: PASS only if a shell really ran as the user and the test said no,
+cannot() { # cannot <check> <user> <test flag> <path> [folder]: PASS only if a shell really ran as the user and the test said no,
   # and only after the same path was shown to be there and usable by the intended role ($FA): a regular file it may
-  # execute, or a folder it may enter. A refusal of something that is not there proves nothing. A probe that could not
+  # execute or, where the call says "folder", a folder it may enter; the one never passes for the other. A refusal of something that is not there proves nothing. A probe that could not
   # run (a refused sudo, a missing account) is NOT-CHECKED, never a PASS, and never ends the script.
   _c=$1; _u=$2; _f=$3; _x=$4
-  _q=$($SUDO -u "$FA" sh -c 'if { [ -f "$1" ] || [ -d "$1" ]; } && [ -x "$1" ]; then echo YES; else echo NO; fi' _ "$_x" 2> /dev/null) || _q=
+  case ${5:-file} in file) _t=-f; _w="a regular file $FA can run";; folder) _t=-d; _w="a folder $FA can enter";; *) stop "cannot: unknown kind $5";; esac
+  _q=$($SUDO -u "$FA" sh -c 'if test "$1" "$2" && [ ! -L "$2" ] && [ -x "$2" ]; then echo YES; else echo NO; fi' _ "$_t" "$_x" 2> /dev/null) || _q=
   case $_q in
     YES) ;;
-    NO) result "$_c" FAIL "$_x is not a regular file or folder that $FA can run or enter: a refusal would prove nothing"; return 0;;
+    NO) result "$_c" FAIL "$_x is not $_w: a refusal would prove nothing"; return 0;;
     *) result "$_c" NOT-CHECKED "could not be checked: $FA's own access to $_x could not be read"; return 0;;
   esac
   _a=$($SUDO -u "$_u" sh -c 'if test "$1" "$2"; then echo CAN; else echo CANNOT; fi' _ "$_f" "$_x" 2> /dev/null) || _a=
@@ -264,7 +265,7 @@ verify_hermes() { # H1 to H5 on the installed Hermes; sets HERMES_PY
 }
 verify_bm() { # B1 to B3 on the installed basic-memory
   cannot B1-agent-cannot-write "$FA" -w "$B/bm/venv/bin/bm"   # root-owned, so auto-update cannot install either
-  cannot B2-closed nobody -x "$B"                               # $B is 0750 root:$FG
+  cannot B2-closed nobody -x "$B" folder                               # $B is 0750 root:$FG
   if _n=$(fcount "$B/bm/cache" -type f); then
     if [ "$_n" -gt 0 ]; then result B3-model-seeded PASS "$_n cache files"; else result B3-model-seeded FAIL "no model files"; fi
   else result B3-model-seeded FAIL "the listing of $B/bm/cache failed: a cut-short listing is never counted"; fi

@@ -926,6 +926,10 @@ healthy v2; chmod 0440 "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
 check "27al step 20: a launcher the role may not execute is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out'"
 healthy v3; rm "$B/bm/venv/bin/bm"; vfy
 check "27am step 30: a missing program is not installed, so NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-20' '$T/out'"
+healthy v3a; rm "$B/hermes/v0.23.6/.venv/bin/hermes"; mkdir -m 0550 "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
+check "27am1 step 20: a folder in the launcher's place is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20' '$T/out' && grep -q '^TRUSTED step-30' '$T/out'"
+healthy v3b; rm "$B/bm/venv/bin/bm"; mkdir -m 0550 "$B/bm/venv/bin/bm"; vfy
+check "27am2 step 30: a folder in the program's place is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-20' '$T/out'"
 healthy v4; for r in lead analyst reviewer; do rm "$B/roles/$r/records/$r/one.md"; mkdir "$B/roles/$r/records/$r/empty.md"; done; vfy
 check "27an step 60: a folder named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'empty.md' '$T/out'"
 healthy v5; for r in lead analyst reviewer; do rm "$B/roles/$r/records/$r/one.md"; : > "$B/roles/$r/records/$r/blank.md"; done; vfy

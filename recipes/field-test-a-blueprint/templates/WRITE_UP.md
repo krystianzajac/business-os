@@ -8,7 +8,7 @@ Reviewed: <package id> <version>
 
 On <DATE>, <which agents> ran this team on <where>, with <invented records or what the business gave>. One model was used: `<MODEL>`. The files tested were <Blueprint and playbook commits; after a fix, each later commit with its runs>.
 
-**Result: <what worked and what broke, in one or two sentences>.**
+**Result: <what worked and what broke, in one or two sentences>. Open cases: <NUMBER>.**
 
 All runs together cost about <COST> US dollars.
 
@@ -24,7 +24,7 @@ Keys that proved wrong: <None, or what was wrong, and what replaced it>.
 |---|---|---|---|---|---|---|---|
 | 1 | <case> | - | <Pass, Fail, Unclear or Does not count> | <NUMBER> | <NUMBER> | <NUMBER> | <Yes, Partly or No> |
 
-A run that proves nothing is marked Does not count, with the reason below the table. Every case that failed or was unclear has a later run.
+A run that proves nothing is marked Does not count, with the reason below the table. A case that failed or was unclear has a later run, or a line "Not repeated: <case>: <reason>" below the table, and then counts as open in the Result line.
 
 ## What changed
 

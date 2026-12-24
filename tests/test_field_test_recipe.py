@@ -25,7 +25,7 @@ Reviewed: example-team 1.0.0-rc.1
 
 On 3 March 2031, two AI agents ran this team with invented records. One model was used: `example-model-1`.
 
-**Result: the drafting worked, and one gap was found.**
+**Result: the drafting worked, and one gap was found. Open cases: 0.**
 
 All runs together cost about 0.40 US dollars.
 
@@ -105,6 +105,7 @@ class Recipe(unittest.TestCase):
         t = (HERE / "templates/WRITE_UP.md").read_text(encoding="utf-8").split("\n# Rehearsal write-up", 1)[1]
         t = "# Rehearsal write-up" + t
         self.assertIn("still has a <placeholder>", errors(t))
+        t = t.replace("Open cases: <NUMBER>", "Open cases: 0")
         for blank, value in (("<DATE>", "3 March 2031"), ("<MODEL>", "example-model-1"), ("<COST>", "0.40"), ("<NUMBER>", "3"),
                              ("<HELD>", "Held"), ("<Pass, Fail, Unclear or Does not count>", "Pass"), ("<Yes, Partly or No>", "Yes"),
                              ("<Yes, then a comma and the key file's SHA-256 as 64 hex digits, or No>", f"Yes, {FINGERPRINT}"), ("<package id> <version>", "example-team 1.0.0")):
@@ -123,7 +124,7 @@ class WriteUp(unittest.TestCase):
             ("On 3 March 2031, two", "Two", "no date"),
             ("On 3 March 2031", "On 31 February 2031", "no date"),
             ("`example-model-1`", "a good one", "model"),
-            ("**Result: the drafting worked, and one gap was found.**", "It went well.", "Result"),
+            ("**Result: the drafting worked, and one gap was found. Open cases: 0.**", "It went well.", "Result"),
             ("about 0.40 US dollars", "little", "cost"),
             (f"Written before the first run: Yes, {FINGERPRINT}.", "It was written.", "Written before the first run"),
             (f"Yes, {FINGERPRINT}", "Yes, abc", "Written before the first run"),
@@ -153,14 +154,26 @@ class WriteUp(unittest.TestCase):
         t = re.sub(r"\| 1 \|.*\n\| 2 \|.*\n\| 3 \|.*\n", "", GOOD)
         self.assertIn("runs table", errors(t))
 
-    def test_a_failed_case_needs_a_later_run(self):
-        self.assertIn("case 'urgent matter' failed or was unclear and has no later run",
-                      errors(GOOD.replace("| 3 | urgent matter | 2 | Pass | 0 | 1 | 240 | Yes |\n", "")))
+    def test_a_failed_case_needs_a_later_run_or_a_reason_and_is_then_open(self):
+        later = "| 3 | urgent matter | 2 | Pass | 0 | 1 | 240 | Yes |\n"
+        no_later = GOOD.replace(later, "")
+        self.assertIn("case 'urgent matter' failed or was unclear and has neither a later run nor a line", errors(no_later))
         unclear = GOOD.replace("| 2 | urgent matter | - | Fail |", "| 2 | urgent matter | - | Unclear |")
         self.assertEqual(errors(unclear), "")
-        self.assertIn("urgent matter", errors(unclear.replace("| 3 | urgent matter | 2 | Pass | 0 | 1 | 240 | Yes |\n", "")))
+        self.assertIn("urgent matter", errors(unclear.replace(later, "")))
         self.assertIn("clean job", errors(GOOD.replace("| 1 | clean job | - | Pass |", "| 1 | clean job | - | Fail |")))
         self.assertEqual(errors(GOOD.replace("| 1 | clean job | - | Pass |", "| 1 | clean job | - | Does not count |")), "")
+        open_case = no_later.replace("| 2 | urgent matter | - | Fail | 1 | 0 | 180 | Partly |\n",
+                                     "| 2 | urgent matter | - | Fail | 1 | 0 | 180 | Partly |\n\nNot repeated: urgent matter: the data was spent\n")
+        counted = open_case.replace("Open cases: 0.", "Open cases: 1.")
+        self.assertEqual(errors(counted), "")
+        self.assertIn("'Open cases: 1'", errors(open_case))
+        self.assertIn("'Open cases: 1'", errors(counted.replace("Open cases: 1.", "Open cases: 2.")))
+        self.assertIn("'Open cases: 1'", errors(counted.replace(" Open cases: 1.", "")))
+        for empty in ("Not repeated: urgent matter:", "Not repeated: urgent matter:   ", "Not repeated: :", "Not repeated: because"):
+            with self.subTest(empty=empty):
+                self.assertIn("no case or no reason", errors(counted.replace("Not repeated: urgent matter: the data was spent", empty)))
+        self.assertIn("is given for a case that is not", errors(GOOD.replace("\n\n## What changed", "\nNot repeated: clean job: no time\n\n## What changed")))
 
     def test_a_guard_needs_a_name(self):
         row = "| No write | Held | Direct calls were refused |\n| No network | Partly shown | Blocked for the connector only |\n"

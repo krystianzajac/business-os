@@ -344,7 +344,15 @@ def check_write_up(text: str) -> list[str]:
     why += [f"'## {p}' is missing or empty" for p in WRITE_UP_PARTS if not parts.get(p)]
     why += [f"run {r[0]!r}: the verdict, the two counts, the words and the usefulness need a verdict ({', '.join(sorted(VERDICTS))}), whole numbers, and Yes, Partly or No"
             for r in rows if len(r) != 8 or r[3] not in VERDICTS or not all(re.fullmatch(r"\d+", r[i]) for i in (4, 5, 6)) or r[7] not in ("Yes", "Partly", "No")]
-    why += [f"case {c!r} failed or was unclear and has no later run" for c in sorted(failed)]
+    runs_text = parts.get("Runs", "")
+    declared = {c.strip(): r.strip() for c, r in re.findall(r"^Not repeated: ([^:\n]+):[ ]*(\S[^\n]*)$", runs_text, re.M)}
+    open_cases = sorted(c for c in failed if c in declared)
+    why += [f"case {c!r} failed or was unclear and has neither a later run nor a line 'Not repeated: {c}: <reason>'" for c in sorted(failed - set(declared))]
+    why += [f"'Not repeated: {c}' is given for a case that is not a failed or unclear case without a later run" for c in sorted(set(declared) - failed)]
+    why += [f"a line 'Not repeated:' has no case or no reason" for _ in re.findall(r"^Not repeated:(?![^:\n]+:[ ]*\S).*$", runs_text, re.M)]
+    counted = re.search(r"\bOpen cases: (\d+)\b", re.search(r"^\*\*Result: .*$", head, re.M).group(0)) if re.search(r"^\*\*Result: ", head, re.M) else None
+    if not counted or int(counted.group(1)) != len(open_cases):
+        why.append(f"the Result line does not say 'Open cases: {len(open_cases)}', the number of failed cases that were not repeated")
     why += [f"guard {g[0]!r} needs a result ({', '.join(sorted(GUARD_RESULTS))}) and how it was checked"
             for g in guards[1:] if len(g) != 3 or g[1] not in GUARD_RESULTS or not g[2]]
     why += ["a guard has no name" for g in guards[1:] if not re.search(r"[A-Za-z]", re.sub(r"&#?\w+;", "", g[0]))]

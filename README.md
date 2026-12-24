@@ -101,7 +101,7 @@ One folder under `candidates/`: [Code health and maintenance](candidates/code-he
 
 ## Blueprints (candidate)
 
-[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), pre-release 0.13.0 (build 13): a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
+[Finance on Hermes, stage 1](blueprints/finance-on-hermes/START-HERE.md), pre-release 0.13.1 (build 13, repaired): a Finance department set up on one Mac with invented records; not released, not certified, not yet proven on a real machine ([all Blueprints](blueprints/README.md), [updates feed](blueprints/UPDATES.md)).
 
 ## Shared recipes
 

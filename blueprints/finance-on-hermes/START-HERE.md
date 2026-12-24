@@ -2,7 +2,7 @@
 
 **Candidate: not released, not certified.** Published for review and for a first trial. It grants no authority. See [the Blueprints index](../README.md), [UPDATES.md](../UPDATES.md) and [KNOWN_LIMITS.md](../../KNOWN_LIMITS.md).
 
-Status: version 13. Cleared by an independent adversarial review for a first Stage 1 run, with invented records only. Not yet proven on a real machine. The report back (section 7) goes to the business's own owner only; nothing is sent to Business OS.
+Status: version 13, pre-release 0.13.1 (repaired scripts and checks). Cleared by an independent adversarial review for a first Stage 1 run, with invented records only. Not yet proven on a real machine. The report back (section 7) goes to the business's own owner only; nothing is sent to Business OS.
 
 Read this first. 4 December 2026, kit version 13 (subscription sign-in by default; fixes from eleven handover reviews).
 

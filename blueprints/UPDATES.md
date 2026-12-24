@@ -8,6 +8,16 @@ Only the newest entry for a Blueprint says whether it is **Ready to run** or **N
 
 **Tree** is the exact content to take: the Git tree ID of the Blueprint folder. A commit holds it when `git rev-parse <commit>:<Blueprint>` prints that ID.
 
+## UPD-0004
+
+- **Date:** 2026-12-24
+- **Blueprint:** `blueprints/finance-on-hermes`
+- **Version:** 0.13.1
+- **Status:** Ready to run
+- **Changed:** Repairs to the kit's scripts and their checks, with no change of purpose and no check made weaker. Who is affected: everyone who took UPD-0001, UPD-0002 or UPD-0003 (0.13.0). In 0.13.0 the permission checks of steps 20 and 30 could print PASS when the command behind them had failed or been refused; step 60 could take a records folder it could not read as empty, and a role left with no records only logged a note; the egress tunnel could stall on a large transfer in both directions and logged an allowed connection only when it closed; the report-back hand-off did not check the bundle again before showing its receipt; a stray test setting could point the selftest at a real folder; and a malformed inputs file ended in a traceback, not a message. All of these now fail with a clear message. The selftest has 27 more checks and the repository's secret scan is stricter. Two recipes, `agent-runtime-upgrade` and `agent-teams`, are repaired in the same change; they are not part of this tree.
+- **Do:** Take this tree instead of UPD-0003's. Run the selftest from a clean snapshot first; it must end `SELFTEST PASS 245/245`. If your machine is already set up with 0.13.0, ask your owner whether to repeat steps 20, 30 and 60 and the acceptance step from the new snapshot, so that their checks run again; nothing is changed on your machine by taking the tree. If you do nothing, you keep 0.13.0: it still works, but a PASS from those checks does not prove the step worked, and the hand-off receipt is not rechecked. Stage 1 only, invented records only; still not proven on a real machine.
+- **Tree:** `db141a34f3fc3bf43d70abddcf7dfbe6af08c8bb`
+
 ## UPD-0003
 
 - **Date:** 2026-12-06

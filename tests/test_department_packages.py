@@ -409,9 +409,12 @@ class TagBuild(Copy):
         self.assertIn("NOTE a tag build would refuse this: operations: NOTICE.md: ", out)
 
 
-@unittest.skipUnless(shutil.which("node"), "Node.js runs the departments' own checks")
 class OwnChecksInTheZip(Copy):
     """An adopter unpacks the ZIP and runs the package's own checks there, beside the licence files the build adds."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertIsNotNone(shutil.which("node"), "Node.js runs the departments' own checks; its absence is a failure, not a skip")
 
     CHECKS = {"reference_checks.js": [[]], "reference_checks.mjs": [[], ["--package"]], "policy_model.js": [[]],
               "policy-model.js": [[]], "check-package.js": [[]]}

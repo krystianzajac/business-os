@@ -2,6 +2,10 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Finance on Hermes pre-release 0.13.1 (repair; not released)
+
+Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. The kit's selftest now ends `SELFTEST PASS 245/245`. See `blueprints/UPDATES.md`, UPD-0004.
+
 ## Release candidates: Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and nine department playbooks 1.2.0-rc.1 (open for field testing, not released)
 
 | Package | Candidate | Released version it follows |

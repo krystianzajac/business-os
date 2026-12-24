@@ -27,7 +27,7 @@ One candidate playbook is published for review: `candidates/code-health` (Code h
 - `onboard-agent-identity` links to vendor detail on the `main` branch of another repository, so that detail can change after this release.
 - `ai-opportunity-review`, `kpi-dashboard-and-review` and `shared-enquiry-triage` still name the common architecture v0.1, while the department playbooks require v0.2.
 
-One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, pre-release 0.13.0, build 13; its next release will be 1.0.0), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
+One Blueprint is published as a candidate: Finance on Hermes, stage 1 (`blueprints/finance-on-hermes`, pre-release 0.13.1, build 13 repaired; its next release will be 1.0.0), **not released, not certified**, and no grant of authority. It is not in `releases.json` or `packages.json`. Its limits:
 
 - It was cleared by an independent adversarial review for a first Stage 1 run with invented records only. It has not yet run on a real machine: every live check (egress lock, sign-in, acceptance, teardown) is unproven until a business runs it.
 - It targets macOS only. CI runs its offline selftest on a macOS runner, where every system command is a stub; the selftest proves the scripts' safety logic, not the live system.

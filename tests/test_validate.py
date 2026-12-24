@@ -333,7 +333,7 @@ class RecipeControls(unittest.TestCase):
         class Clock(datetime.datetime):
             @classmethod
             def now(cls, tz=None):
-                return fixed if tz is None else fixed.astimezone(tz)
+                return fixed.astimezone().replace(tzinfo=None) if tz is None else fixed.astimezone(tz)      # like the real one: local time, no zone, when none is given
         shim = types.SimpleNamespace(date=datetime.date, timedelta=datetime.timedelta, timezone=datetime.timezone, datetime=Clock)
         patch = mock.patch.object(validate, "datetime", shim)
         patch.start()

@@ -75,7 +75,7 @@ For each target page:
 
 - Clear organisation details: legal name, address, contact, company information where required.
 - Author pages for named authors, describing real roles and experience only.
-- Structured data that matches visible content; no markup for content that is not on the page. It is optional for Google's AI search, and no maker's page says markup earns citations.
+- Structured data that matches visible content; no markup for content that is not on the page. It is optional for Google's AI search. Do not promise citations on the strength of markup; the recipe below holds the evidence.
 - Crawler settings, the page's words in the HTML as served, `llms.txt` and the other technical checks: use the shared recipe [ai-ready-website](../../../recipes/ai-ready-website/RECIPE.md), which holds what the makers say (read on 24 December 2026), and re-read it before relying on it. The owner decides which crawlers may visit.
 - Accessible, fast, mobile-friendly pages; correct canonical tags and redirects.
 - Consent-based analytics and tracking.

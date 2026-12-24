@@ -462,7 +462,7 @@
     {
       "id": "choose-and-prove-first-workflow",
       "type": "recipe",
-      "version": "0.1.0-rc.1",
+      "version": "0.1.0-rc.2",
       "status": "candidate",
       "repo": "business-os",
       "path": "recipes/choose-and-prove-first-workflow",

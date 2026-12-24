@@ -1,6 +1,12 @@
 # Getting started
 
-No integrated OS release exists yet. Review candidates only in safe environments.
+**New here, and run a business?** Start with [Try it in your business](../TRY_IT.md). It takes about ten minutes and needs only the AI assistant you already use.
+
+No single integrated OS release exists yet. The playbooks are released one by one: the [README table](../../README.md#the-playbooks) shows which versions are released. Review candidates only in safe environments.
+
+## For the person who sets it up
+
+The steps below are for the person who sets up Business OS for a whole business or team.
 
 1. Establish approved business mission, vision, values and objectives.
 2. Choose relevant functions and map accountable humans, agents and existing systems.

@@ -1,8 +1,8 @@
-# Recipe: choose and prove your first workflow (v0.1.0-rc.1)
+# Recipe: choose and prove your first workflow (v0.1.0-rc.2)
 
 | Field | Value |
 |---|---|
-| ID, revision, status | `choose-and-prove-first-workflow`, v0.1.0-rc.1, candidate |
+| ID, revision, status | `choose-and-prove-first-workflow`, v0.1.0-rc.2, candidate |
 | Classification | write, external, sensitive, control, repeat, sources, waiting, trial |
 | Classified by | missing |
 | Checked by | missing |
@@ -33,6 +33,10 @@ For a business that starts with AI agents, or whose first attempt stalled. Not f
 7. [agent] **Run in shadow.** The old way stays in charge. A person checks every case in the round, records each correction with its task and reason, and writes down for each success condition whether it held. Nothing the agent makes has an effect outside.
 8. [agent] Count the starting number again, in the same way. After each round run `check_first_workflow.py raise FILE.json`. A refusal means: stay at this level, find the cause and run another round.
 9. [person] **Decide:** stay, stop, or raise named tasks by one level, through the playbook's own approval. Look at two things first. Is the starting number no worse? While the old way is in charge it can hardly improve, so in shadow it only warns; it shows a gain after tasks are raised, so keep counting it. And which tasks did the corrections come from? A task that still needs correcting stays where it is. After one more full round at the new level, the named person ends the old way on the day the owner sets. It is not left running beside the new one.
+
+## Without a computer script
+
+You can ask and answer the twelve questions in a chat with an AI assistant, one at a time, and write the answers down yourself. The script check (`check_first_workflow.py`) is for a technical helper. The rules above do not change.
 
 ## The twelve questions
 

@@ -167,8 +167,8 @@ class MemoryTests(unittest.TestCase):
     def run_check(self, swap, procs=PS, **limits):
         notes=[]
         readings=(mock.patch.object(wd,'read_swap',side_effect=swap) if isinstance(swap,BaseException) else mock.patch.object(wd,'read_swap',return_value=swap),
-                  mock.patch.object(wd,'read_processes',return_value=procs), mock.patch.object(wd.shutil,'disk_usage',return_value=mock.Mock(free=500*G,total=1000*G)))
-        with readings[0],readings[1],readings[2]:
+                  mock.patch.object(wd,'read_processes',return_value=procs), mock.patch.object(wd,'read_ram',return_value=64*G), mock.patch.object(wd.shutil,'disk_usage',return_value=mock.Mock(free=500*G,total=1000*G)))
+        with readings[0],readings[1],readings[2],readings[3]:
             return wd.disk_alerts(dict({'path':'/','state_file':self.state},**limits),1e6,notes),notes
     def test_large_swap_warns_while_the_disk_is_still_above_its_floor(self):
         alerts,notes=self.run_check(30*G,swap_warn_gb=8)
@@ -199,5 +199,12 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(wd.swap_used('total = 4096.00M  used = 1536.00M  free = 2560.00M  (encrypted)',True),1.5*G)
         self.assertEqual(wd.swap_used('MemTotal: 1 kB\nSwapTotal:  4194304 kB\nSwapFree:   2097152 kB\n',False),2*G)
         with self.assertRaises(KeyError): wd.swap_used('SwapTotal: 4 kB\n',False)
+    def test_impossible_swap_figures_are_not_a_reading(self):
+        for text,mac in (('SwapTotal: 100 kB\nSwapFree: 200 kB\n',False),('total = 1.00M  used = 2.00M  free = 0.00M',True)):
+            with self.assertRaises(ValueError): wd.swap_used(text,mac)
+    def test_an_empty_or_impossible_process_list_is_not_checked_and_raises_the_alert(self):
+        for rows in ([],[(-1,5,'x')],[(G,0,'x')],[(65*G,5,'x')]):
+            alerts,notes=self.run_check(0,rows,swap_warn_gb=8)
+            self.assertTrue(any(a.startswith('processes not checked') for a in alerts),rows); self.assertEqual(len(notes),1,rows)
 
 if __name__=='__main__':unittest.main()

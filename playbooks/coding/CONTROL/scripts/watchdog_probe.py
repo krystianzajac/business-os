@@ -112,10 +112,13 @@ def growth(path, free, now, limit):
 def swap_used(text, mac):
     """Bytes of swap in use, from `sysctl -n vm.swapusage` (macOS) or /proc/meminfo (Linux) text."""
     if mac:
-        m = re.search(r'used = ([\d.]+)([KMGT])', text)
-        return float(m.group(1)) * 1024 ** ('KMGT'.index(m.group(2)) + 1)
-    kb = {k: int(v) for k, v in re.findall(r'^(SwapTotal|SwapFree):\s+(\d+) kB', text, re.M)}
-    return (kb['SwapTotal'] - kb['SwapFree']) * 1024
+        m = re.search(r'total = ([\d.]+)([KMGT]).*?used = ([\d.]+)([KMGT])', text)
+        total, used = (float(m.group(i)) * 1024 ** ('KMGT'.index(m.group(i + 1)) + 1) for i in (1, 3))
+    else:
+        kb = {k: int(v) * 1024 for k, v in re.findall(r'^(SwapTotal|SwapFree):\s+(\d+) kB', text, re.M)}
+        total, used = kb['SwapTotal'], kb['SwapTotal'] - kb['SwapFree']
+    if not 0 <= used <= total: raise ValueError(f'impossible swap figures: {used} used of {total}')   # e.g. free above total
+    return used
 
 
 def read_swap():
@@ -132,6 +135,17 @@ def read_processes():
     return [(int(r) * 1024, int(p), os.path.basename(c)) for r, p, c in (line.split(None, 2) for line in out.splitlines())]
 
 
+def read_ram():
+    return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
+
+
+def sane(rows, ram):
+    """A process list with nothing in it, or a figure that cannot be true, is not a reading."""
+    if not rows: raise ValueError('the process list is empty')
+    if any(r < 0 or p < 1 or r > ram for r, p, _ in rows): raise ValueError('the process list holds an impossible figure')
+    return rows
+
+
 def memory_alerts(disk, notes):
     """Only when the policy names swap_warn_gb or process_warn_gb. A reading that cannot be taken is 'not checked', never fine."""
     swap_limit, proc_limit = disk.get('swap_warn_gb'), disk.get('process_warn_gb')
@@ -143,7 +157,7 @@ def memory_alerts(disk, notes):
     else:
         notes.append(f'swap in use: {used / GB:.1f} GB')
         if swap_limit is not None and used > swap_limit * GB: alerts.append(f'swap high: {used / GB:.1f} GB in use, over {swap_limit} GB (this warns before the disk floor is reached)')
-    try: top = sorted(read_processes(), reverse=True)[:5]
+    try: top = sorted(sane(read_processes(), read_ram()), reverse=True)[:5]
     except (OSError, ValueError, subprocess.SubprocessError) as exc: alerts.append(f'processes not checked: {exc!r}')
     else:
         notes.append('largest processes: ' + '; '.join(f'{c} (pid {p}): {r / GB:.1f} GB' for r, p, c in top))

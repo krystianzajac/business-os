@@ -4,7 +4,7 @@ One line decides everything: **Business OS ships reusable, generic material. Eac
 
 ## What is usable today
 
-Available now: the [Coding v6.12.0](https://github.com/krystianzajac/business-os/releases/tag/coding-v6.12.0) and [GTM v1.3.0](https://github.com/krystianzajac/business-os/releases/tag/gtm-v1.3.0) playbooks (released 13 December 2026), the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) (released 5 December 2026), the shared recipes (all draft-only until independently checked), the Mission Control dashboard and Agent Chat code. In development, not yet released: Blueprints, the message service contract, the qualification test suite and the engine and memory evaluations as a maintained set. The table below describes what each kind of material is for, whatever its current status.
+Available now: the playbooks marked "Released" in the [README table](../../README.md#the-playbooks), which is kept current, the [design kit v1.0](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0) (released 5 December 2026), the shared recipes (all draft-only until independently checked), the Mission Control dashboard and Agent Chat code. In development, not yet released: Blueprints, the message service contract, the qualification test suite and the engine and memory evaluations as a maintained set. The table below describes what each kind of material is for, whatever its current status.
 
 ## The line
 

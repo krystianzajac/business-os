@@ -26,7 +26,7 @@ DEPARTMENTS = [
     (peo, "people-culture", ["people-specialist", "people-reviewer"]),
 ]
 NEWER = list(DEPARTMENTS)  # the three whose recipients changed after the revision below
-# The older pairs brought up to the standard of the newer ones, and the last two pairs built to it (Executive management and Project management, shared.LAST2): the same check, through the shared routing rules. Their playbooks' tables did not change after the revision below,
+# The older pairs brought up to the standard of the newer ones, and the last three pairs built to it (Executive management, Project management and Product management, shared.LAST2): the same check, through the shared routing rules. Their playbooks' tables did not change after the revision below,
 # so the negative case for them is a changed or removed row, in the shared test.
 DEPARTMENTS += [(shared.routing_module(p), p, [shared.PAIRS[p][0], shared.PAIRS[p][1]]) for p in shared.UPGRADED]
 
@@ -50,10 +50,16 @@ def at_revision(rev, playbook):
     if git("cat-file", "-e", f"{rev}^{{commit}}").returncode != 0:
         return None, (f"the pinned revision {rev} is not in this checkout's history (a shallow clone?). "
                       "Fetch the full history (CI uses fetch-depth: 0); this check does not pass without it")
-    shown = git("show", f"{rev}:playbooks/{playbook}/AGENTS/README.md")
+    shown = show(rev, playbook, "AGENTS/README.md")
     if shown.returncode != 0:
         return None, f"playbooks/{playbook}/AGENTS/README.md does not exist at {rev}"
     return shown.stdout, ""
+
+
+def show(rev, playbook, path):
+    """A file of the playbook at `rev`: where a released playbook lives, or else where a candidate does (a candidate moves when it is released)."""
+    shown = git("show", f"{rev}:playbooks/{playbook}/{path}")
+    return shown if shown.returncode == 0 else git("show", f"{rev}:candidates/{playbook}/{path}")
 
 
 class PinnedRevision(unittest.TestCase):
@@ -73,7 +79,7 @@ class PinnedRevision(unittest.TestCase):
                 continue
             with self.subTest(playbook=playbook):
                 (rev,) = pinned(playbook, names, playbook)
-                self.assertEqual(shared.card_problems(playbook, lambda path: (lambda r: r.stdout if r.returncode == 0 else None)(git("show", f"{rev}:playbooks/{playbook}/{path}"))), [])
+                self.assertEqual(shared.card_problems(playbook, lambda path: (lambda r: r.stdout if r.returncode == 0 else None)(show(rev, playbook, path))), [])
                 self.assertTrue(shared.card_problems(playbook, lambda path: None))
 
     def test_a_pinned_revision_whose_table_differs_from_the_sheet_is_found(self):

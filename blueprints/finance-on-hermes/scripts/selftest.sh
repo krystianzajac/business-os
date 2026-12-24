@@ -22,12 +22,18 @@ fresh() { # fresh <name>: a new test root with stubs; sets T, S (state), LG (led
   mk sudo <<'EOF'
 #!/bin/sh
 S=$FA_TEST_ROOT/state
-while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "sudo-as $2" >> "$S/log"; shift 2;; *) break;; esac; done
+while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "sudo-as $2" >> "$S/log"; as=$2; shift 2;; *) break;; esac; done
+# As "nobody", a test is decided by the other-users permission bits of the path, as for a real stranger.
+if [ "${as:-}" = nobody ] && [ "$1" = sh ] && [ "${2:-}" = -c ]; then
+  eval "f=\${$(($# - 1))} p=\${$#}"; m=$(stat -f %Lp "$p"); m=${m#${m%?}}
+  case $f in -x) [ $((m & 1)) = 1 ] && echo CAN || echo CANNOT;; -w) [ $((m & 2)) = 2 ] && echo CAN || echo CANNOT;; *) echo CAN;; esac; exit 0; fi
 [ -f "$S/nosudo" ] && exit 1
 echo "sudo $*" >> "$S/log"
 case $1 in
   chown|chflags) exit 0;;
   ls) [ -f "$S/fail-ls" ] && exit 1;;                               # fail-ls: a listing that cannot be read
+  find) [ -f "$S/find-partial" ] && { echo "$2/first"; exit 1; };;   # find-partial: one path, then a failure
+  stat) [ -f "$S/stat-partial" ] && { echo 700; exit 1; };;
   kill) grep -v "^$2 " "$S/ps" > "$S/ps.new"; mv "$S/ps.new" "$S/ps"; exit 0;;
   rm) case "$*" in *-rf*) [ -f "$S/fail-rm" ] && exit 1;; esac;;   # fail-rm: a folder that will not go
   mkdir) if [ -f "$S/race-mkdir" ]; then rm -f "$S/race-mkdir"; eval "t=\${$#}"; mkdir -p "$t"; echo other > "$t/other"; fi;;
@@ -125,6 +131,7 @@ exec /usr/sbin/sysctl "$@"
 EOF
   mk ps <<'EOF'
 #!/bin/sh
+[ -f "$FA_TEST_ROOT/state/fail-ps" ] && exit 1
 cat "$FA_TEST_ROOT/state/ps" 2> /dev/null
 EOF
   mk git <<'EOF'
@@ -863,6 +870,48 @@ want='["mcp__finance_memory__bm_read"]'
 printf '%s\n' "{\"path\":\"/v1/chat/completions\",\"tools\":$want}" "{\"path\":\"/v1/chat/completions?stream=1\",\"tools\":[\"terminal\"]}" > "$Q/standin.log"
 echo '{"data":[{"name":"terminal","enabled":false}]}' > "$Q/toolsets.json"
 check "27w a chat request with a query string is still checked" sh -c "python3 -I '$K/c6check.py' '$Q/standin.log' '$Q/toolsets.json' bm_read | grep -q 'RESULT C6-tools FAIL 1 of 2'"
+
+# 27 (continued). A listing or a table that fails part way is never a count or an absence.
+fresh listing; mkdir -p "$T/l"; touch "$T/l/a.md" "$T/l/b.md"
+check "27x a count of two files is two" test "$(envsh fcount "$T/l" -name '*.md')" = 2
+touch "$S/find-partial"; envsh fcount "$T/l" -name '*.md' > "$T/out" 2>&1; r=$?
+check "27y a listing that prints a path and then fails is not a count (exit 1, nothing printed)" sh -c "[ $r = 1 ] && [ ! -s '$T/out' ]"
+rm -f "$S/find-partial"; touch "$S/stat-partial"; envsh modes "$T/l" "$T/l/a.md" > "$T/out" 2>&1; r=$?
+check "27z stat that prints one mode and then fails is not a list of modes" sh -c "[ $r = 1 ] && [ ! -s '$T/out' ]"
+rm -f "$S/stat-partial"; printf '%s\n' '4101 9999 /x/hermes gateway run' > "$S/ps"; touch "$S/fail-ps"
+envsh findproc 9999 "/x/hermes gateway run" > "$T/out" 2>&1; r=$?
+check "27aa an unreadable process table is neither 'none' nor a match (exit 3)" sh -c "[ $r = 3 ] && [ ! -s '$T/out' ]"
+rm -f "$S/fail-ps"
+check "27ab no script counts or lists through a pipe that hides the status of find, stat, ps, grep or inputs.py" \
+  sh -c "! grep -nE '\\\$\\(.*(find|stat|ps -|inputs\\.py hosts)[^|)]*\\|' '$K'/[0-9][0-9]-*.sh '$K/fa-env.sh' '$K/report.sh' | grep -v 'printf'"
+# An existing 0.13.0 installation with records: verify-existing.sh reads, reports, and changes nothing.
+fresh existing; _H=$B/hermes/v0.23.6/.venv/bin; mkdir -p "$_H" "$B/python" "$B/bm/venv/bin" "$B/bm/cache/hf" "$OPS/evidence"
+printf '#!/bin/sh\ncase "$*" in *"import mcp"*) exit 0;; *) echo 3.14.2;; esac\n' > "$_H/python"; chmod 0555 "$_H/python"
+echo x > "$_H/hermes"; chmod 0550 "$_H/hermes"; echo x > "$B/bm/venv/bin/bm"; chmod 0550 "$B/bm/venv/bin/bm"; echo m > "$B/bm/cache/hf/model"
+for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r"; echo "# INVENTED" > "$B/roles/$r/records/$r/one.md"; echo "# INVENTED" > "$B/roles/$r/records/$r/two.md"; done
+chmod 0750 "$B"; echo "evidence" > "$OPS/evidence/steps.txt"
+contenthash() { (cd "$T" && find . -mindepth 1 \( -path ./state -o -path ./out \) -prune -o -print | sort | while read -r f; do stat -f '%N %p %z %m' "$f"; [ -f "$f" ] && shasum "$f"; done) | shasum | cut -c1-16; }
+h0=$(contenthash); k verify-existing.sh; r=$?; h1=$(contenthash)
+check "27ac an existing installation with records: all three steps are TRUSTED and the script exits 0" \
+  sh -c "[ $r = 0 ] && grep -q '^TRUSTED step-20-hermes' '$T/out' && grep -q '^TRUSTED step-30-basic-memory' '$T/out' && grep -q '^TRUSTED step-60-records' '$T/out' && grep -q '^OVERALL PASS' '$T/out'"
+check "27ad the check changed no file: names, modes, sizes, times and contents are the same, and no evidence line was added" \
+  sh -c "[ '$h0' = '$h1' ] && [ \"\$(cat '$OPS/evidence/steps.txt')\" = evidence ]"
+check "27ae it ran nothing but reads: no install, no write, no hermes or bm run" \
+  sh -c "! grep -E 'sudo (install|chown|chmod|mkdir|rm|mv|cp|tee)|sysadminctl|git ' '$S/log'"
+chmod 0775 "$B/hermes/v0.23.6/.venv/bin/hermes"; h0=$(contenthash); k verify-existing.sh; r=$?; h1=$(contenthash)
+check "27af a group-writable Hermes file: step 20 is NOT TRUSTED, 30 and 60 still TRUSTED, exit 1, nothing changed" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out' && grep -q '^TRUSTED step-30-basic-memory' '$T/out' && grep -q '^TRUSTED step-60-records' '$T/out' && [ '$h0' = '$h1' ]"
+chmod 0550 "$B/hermes/v0.23.6/.venv/bin/hermes"; touch "$S/find-partial"; k verify-existing.sh; r=$?; rm -f "$S/find-partial"
+check "27ag a listing that fails part way: model files and records are not counted, steps 30 and 60 are NOT TRUSTED" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30-basic-memory' '$T/out' && grep -q '^NOT TRUSTED step-60-records' '$T/out'"
+rm -rf "$B/roles/lead/records/lead"; k verify-existing.sh; r=$?
+check "27ah a role whose records are not there is NOT TRUSTED, never skipped" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60-records' '$T/out'"
+fresh nothing; k verify-existing.sh; r=$?
+check "27ai no installation at all: all three NOT TRUSTED, exit 1" \
+  sh -c "[ $r = 1 ] && [ \$(grep -c '^NOT TRUSTED' '$T/out') = 3 ]"
+fresh records30; mkdir -p "$B/bm/cache"; touch "$B/bm/cache/f"; touch "$S/find-partial"
+envsh verify_bm > "$T/out" 2>&1; rm -f "$S/find-partial"
+check "27aj step 30's model-file check fails when the listing fails part way" grep -q 'RESULT B3-model-seeded FAIL' "$T/out"
 
 # 28. The hand-off checks the whole file set and every file before it shows or offers anything.
 # A python3 stand-in runs the real one, then, after the scan of the offered folder, changes it as a state file says.

@@ -80,6 +80,10 @@ All scripts are in `scripts/`. Run them as `sh scripts/<name>` from the kit fold
 
 ## 5. Steps
 
+### Already installed with an earlier build
+
+Steps b, c and f (scripts 20, 30 and 60) stop when their folders already exist: they never adopt an existing installation, and you do not repeat them on one. To see whether steps b, c and f can be trusted on an installation made with 0.13.0, run `sh scripts/verify-existing.sh` as the operator's admin account. It only reads: it installs, creates, changes and removes nothing, writes no evidence file and does not run Hermes or basic-memory. It prints `TRUSTED` or `NOT TRUSTED` for each of the three steps and exits 0 only if all three can be trusted. It does not check that the records are indexed. Repeat the steps only on a new machine.
+
 ### Step 0. Preflight (read-only)
 
 **Run:** `sh scripts/00-preflight.sh`. The instance can run this itself.

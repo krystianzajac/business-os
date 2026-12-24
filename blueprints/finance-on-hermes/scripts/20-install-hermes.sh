@@ -34,11 +34,6 @@ run $SUDO chmod -R o-rwx "$B/hermes" "$B/python"
 [ "$DRY" = 1 ] && exit 0
 
 # Checks
-nowrite H1-readonly "$B/hermes" "$B/python"
-v=$($SUDO -u "$FA" "$H/.venv/bin/python" -c 'import sys; print(sys.version.split()[0])')
-case $v in 3.14.*) result H2-python PASS "$v";; *) result H2-python FAIL "$v";; esac
-$SUDO -u "$FA" "$H/.venv/bin/python" -c 'import mcp' && result H5-mcp-sdk PASS "mcp extra installed" || result H5-mcp-sdk FAIL "without it Hermes silently skips every MCP server"
-cannot H3-agent-cannot-write "$FA" -w "$H/.venv/bin/hermes"
-cannot H4-other-users nobody -x "$H/.venv/bin/hermes"       # only $FG members may run it
-{ echo "hermes_tag=$HERMES_TAG"; echo "hermes_commit=$HERMES_COMMIT"; echo "python=$v"; } | tee "$OPS/evidence/hermes.txt"
+verify_hermes
+{ echo "hermes_tag=$HERMES_TAG"; echo "hermes_commit=$HERMES_COMMIT"; echo "python=$HERMES_PY"; } | tee "$OPS/evidence/hermes.txt"
 step_end

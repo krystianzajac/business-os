@@ -16,8 +16,6 @@ for r in $ROLES; do
   run $SUDO -u "$FA" env -i $(bmenv "$r") /usr/bin/sandbox-exec -f "$B/etc/nonet.sb" \
     "$B/bm/venv/bin/bm" reindex --full --project "$r"
   [ "$DRY" = 1 ] && continue
-  n=$($SUDO find "$R/records/$r" -name '*.md' | wc -l | tr -d ' ')
-  if [ "$n" -gt 0 ]; then result L1-loaded-$r INFO "$n records, indexed with no network"
-  else result L1-loaded-$r FAIL "no records in $R/records/$r after the copy"; fi
+  records_check "$r" "indexed with no network"
 done
 step_end

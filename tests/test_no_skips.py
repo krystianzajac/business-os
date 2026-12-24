@@ -70,13 +70,22 @@ def loader_skips(start: Path, top: Path) -> list[str]:
 class NoSilentSkips(unittest.TestCase):
     def test_every_test_file_has_no_unlisted_skip(self):
         here = Path(__file__).resolve().relative_to(ROOT).as_posix()
-        every = [s for s in source_skips(ROOT) if s[0].startswith("tests/")]
+        every = [("tests/" + f, fn, n) for f, fn, n in source_skips(ROOT / "tests")]   # the scan starts inside tests/
         found = [f"{f}:{n} in {fn}" for f, fn, n in every if f != here and (f, fn) not in ALLOWED]
         self.assertEqual(found, [])
         self.assertLessEqual(set(ALLOWED), {(f, fn) for f, fn, _ in every}, "an allowed skip is gone: remove its entry")
 
     def test_the_loader_marks_no_test_as_skipped(self):
         self.assertEqual(loader_skips(ROOT / "tests", ROOT / "tests"), [])
+
+    def test_a_file_outside_the_scanned_folder_cannot_break_the_scan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "tests").mkdir()
+            (d / "tests" / "test_ok.py").write_text("import unittest\n")
+            (d / "playbook" / "tests").mkdir(parents=True)
+            (d / "playbook" / "tests" / "test_broken.py").write_text("def (:\n")
+            self.assertEqual(source_skips(d / "tests"), [])
 
     def test_a_planted_skip_is_found_however_it_is_imported(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -134,16 +134,17 @@ absent() { # absent <path>: nothing at all there, not even a link. Pre-existing 
 # Processes are identified from the system's process table by numeric user and exact command line,
 # never from a PID file that another account could write.
 findproc() { # findproc <uid> <exact command line>: prints the one PID. Exit 1 if none, 2 if ambiguous.
-  ps -axww -o pid= -o uid= -o command= | awk -v u="$1" -v c="$2" '
+  _t=$(ps -axww -o pid= -o uid= -o command=) || return 3     # an unreadable process table is never "none"
+  printf '%s\n' "$_t" | awk -v u="$1" -v c="$2" '
     { cmd = $0; sub(/^ *[0-9]+ +[0-9]+ /, "", cmd); if ($2 == u && cmd == c) { n++; p = $1 } }
     END { if (n == 1) print p; exit (n == 0 ? 1 : (n == 1 ? 0 : 2)) }'; }
 stopproc() { # stopproc <user> <exact command line> <label>: stop it as its own user, refuse if ambiguous, confirm exit
   _u=$(id -u "$1") || stop "no user $1"
   _rc=0; _p=$(findproc "$_u" "$2") || _rc=$?
-  case $_rc in 0) ;; 1) echo "$3: not running"; return 0;; *) stop "$3: more than one matching process; nothing was stopped";; esac
+  case $_rc in 0) ;; 1) echo "$3: not running"; return 0;; 2) stop "$3: more than one matching process; nothing was stopped";; *) stop "$3: the process table cannot be read; nothing was stopped";; esac
   if [ "$1" = "$(id -un)" ]; then run kill "$_p"; else run $SUDO -u "$1" kill "$_p"; fi
   [ "$DRY" = 1 ] && return 0
-  for _i in 1 2 3 4 5 6 7 8 9 10; do findproc "$_u" "$2" > /dev/null || return 0; sleep 1; done
+  for _i in 1 2 3 4 5 6 7 8 9 10; do _r=0; findproc "$_u" "$2" > /dev/null || _r=$?; [ "$_r" = 1 ] && return 0; sleep 1; done
   stop "$3 (PID $_p) did not exit"; }
 # C3 reads pf's own counters for the rules labelled $FA_RULE: they block only finance-agent's outbound traffic, so
 # a rise in their summed Packets counter is a blocked attempt by finance-agent. No capture and no background process.
@@ -235,6 +236,36 @@ nowrite() { # nowrite <check> <path...>: PASS only if find ran to the end and fo
     if [ -z "$_w" ]; then result "$_c" PASS "no group or world write"
     else result "$_c" FAIL "writable: $(printf '%s\n' "$_w" | sed -n 1p)"; fi
   else result "$_c" FAIL "the check could not run (find failed)"; fi; }
+fcount() { # fcount <find args...>: prints how many files are found. Exit 1 if find failed: a listing cut short is never a count.
+  _o=$($SUDO find "$@" -print 2> /dev/null) || return 1
+  if [ -z "$_o" ]; then echo 0; else printf '%s\n' "$_o" | wc -l | tr -d ' '; fi; }
+modes() { # modes <path...>: the distinct octal modes, on one line. Exit 1 if stat failed on any path.
+  _o=$($SUDO stat -f %Lp "$@" 2> /dev/null) || return 1
+  printf '%s\n' "$_o" | sort -u | tr '\n' ' '; }
+# The checks of steps 20, 30 and 60, shared by those steps and by verify-existing.sh. They only read.
+verify_hermes() { # H1 to H5 on the installed Hermes; sets HERMES_PY
+  _h=$B/hermes/$HERMES_TAG
+  nowrite H1-readonly "$B/hermes" "$B/python"
+  HERMES_PY=$($SUDO -u "$FA" "$_h/.venv/bin/python" -B -c 'import sys; print(sys.version.split()[0])' 2> /dev/null) || HERMES_PY=
+  case $HERMES_PY in 3.14.*) result H2-python PASS "$HERMES_PY";; *) result H2-python FAIL "${HERMES_PY:-could not run}";; esac
+  if $SUDO -u "$FA" "$_h/.venv/bin/python" -B -c 'import mcp' 2> /dev/null; then result H5-mcp-sdk PASS "mcp extra installed"
+  else result H5-mcp-sdk FAIL "without it Hermes silently skips every MCP server"; fi
+  cannot H3-agent-cannot-write "$FA" -w "$_h/.venv/bin/hermes"
+  cannot H4-other-users nobody -x "$_h/.venv/bin/hermes"       # only $FG members may run it
+}
+verify_bm() { # B1 to B3 on the installed basic-memory
+  cannot B1-agent-cannot-write "$FA" -w "$B/bm/venv/bin/bm"   # root-owned, so auto-update cannot install either
+  cannot B2-closed nobody -x "$B"                               # $B is 0750 root:$FG
+  if _n=$(fcount "$B/bm/cache" -type f); then
+    if [ "$_n" -gt 0 ]; then result B3-model-seeded PASS "$_n cache files"; else result B3-model-seeded FAIL "no model files"; fi
+  else result B3-model-seeded FAIL "the listing of $B/bm/cache failed: a cut-short listing is never counted"; fi
+}
+records_check() { # records_check <role> <what it shows>: L1 for one role's records folder
+  if _n=$(fcount "$B/roles/$1/records/$1" -name '*.md'); then
+    if [ "$_n" -gt 0 ]; then result "L1-loaded-$1" INFO "$_n records, $2"
+    else result "L1-loaded-$1" FAIL "no records in $B/roles/$1/records/$1"; fi
+  else result "L1-loaded-$1" FAIL "the listing of $B/roles/$1/records/$1 failed: a cut-short listing is never counted"; fi
+}
 blocked() { # blocked <check> <label> "<expected exit codes>" <command...>: e.g. curl 7 or 28, dig 9
   _c=$1; _l=$2; _codes=" $3 "; shift 3
   _rc=0; "$@" > /dev/null 2>&1 || _rc=$?
@@ -286,7 +317,8 @@ inputs() {  # inputs [--live]: read $OPS/inputs.env as data, never as shell, and
   python3 -I "$K/inputs.py" check "$_f" "$@" || stop "inputs.env failed its check"
   AUTH_MODE=$(python3 -I "$K/inputs.py" get "$_f" AUTH_MODE)
   PROVIDER_HOST=$(python3 -I "$K/inputs.py" get "$_f" PROVIDER_HOST)
-  ALLOW_HOSTS=$(python3 -I "$K/inputs.py" hosts "$_f" | tr '\n' ' ' | sed 's/ $//')
+  _hs=$(python3 -I "$K/inputs.py" hosts "$_f") || stop "inputs.env gives no readable proxy allowlist"
+  ALLOW_HOSTS=$(printf '%s\n' "$_hs" | tr '\n' ' ' | sed 's/ $//')
   [ -n "$ALLOW_HOSTS" ] || stop "inputs.env gives no proxy allowlist"
   INPUTS_FILE=$_f; }
 proxycount() { # proxycount <proxy log> "<hosts>": four counts: allowed CONNECTs to a listed host:443, listed hosts

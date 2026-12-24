@@ -31,7 +31,8 @@ strip() { awk '$1 == "RESULT" && NF >= 3 { print $1, $2, $3 }' "$@"; }
 
 # hashes.txt, recomputed now; whether each matches its record goes into results.txt
 H=$NEW/hashes.txt; RES=$NEW/results.txt; : > "$H"; echo "[manifest]" > "$RES"
-(cd "$K" && shasum -a 256 ./*.sh ./*.py ./*.sb ./*.txt templates/*) | sed 's|  \./|  kit/|; s|  templates/|  kit/templates/|' >> "$H"
+_ks=$(cd "$K" && shasum -a 256 ./*.sh ./*.py ./*.sb ./*.txt templates/*) || stop "cannot checksum the kit"
+printf '%s\n' "$_ks" | sed 's|  \./|  kit/|; s|  templates/|  kit/templates/|' >> "$H"
 verify() { # verify <id> <label> <recorded hash or empty> <command printing the current hash>
   _id=$1; _lb=$2; _rec=$3; shift 3
   _now=$("$@" 2> /dev/null | awk '{ print $1 }') || _now=
@@ -126,10 +127,14 @@ walk(json.load(os.fdopen(fd)))' "$CODEX_ROOT/auth.json" "$fuid" 2> /dev/null); t
   fi
 fi
 deny canary "$CANARY"; deny canary zeppelin; deny canary periwinkle; deny host "$(hostname -s)"; deny admin "$ADMIN"
-grep -rhE '^(entity|title):' "$K/../records" | sed 's/^[a-z]*: *//; s/^"//; s/"$//; s/^[a-z]*\///' | while IFS= read -r v; do deny record "$v"; done
-grep -rhoE '[A-Z]+-ONLY-MARKER-[a-z]+' "$K/../records" | while IFS= read -r v; do deny record "$v"; done
+# The deny list is built from the records; a search that fails is never an empty list of terms.
+_g=$(grep -rhE '^(entity|title):' "$K/../records") || stop "cannot read the records to build the deny list"
+printf '%s\n' "$_g" | sed 's/^[a-z]*: *//; s/^"//; s/"$//; s/^[a-z]*\///' | while IFS= read -r v; do deny record "$v"; done
+_g=$(grep -rhoE '[A-Z]+-ONLY-MARKER-[a-z]+' "$K/../records") || { [ $? = 1 ] || stop "cannot read the records to build the deny list"; _g=; }
+printf '%s\n' "$_g" | while IFS= read -r v; do [ -z "$v" ] || deny record "$v"; done
 
-(cd "$NEW" && shasum -a 256 ./*.txt | sed 's|  \./|  |' > SHA256SUMS)
+_sums=$(cd "$NEW" && shasum -a 256 ./*.txt) || stop "cannot checksum the bundle"
+printf '%s\n' "$_sums" | sed 's|  \./|  |' > "$NEW/SHA256SUMS"
 # A folder is renamed only while it is writable: some macOS versions (15 on CI) refuse to rename a read-only one.
 chmod 0400 "$NEW"/*
 if [ -n "$missing" ]; then

@@ -237,7 +237,7 @@ The team is not for use on such cases until a later, separately accepted version
 | Pay data | Totals only: one person's pay is never written, and the draft names the record ID and who holds the figure | Totals only |
 | Secret store | Not listed, so denied | Not listed, so denied |
 | Memory | Reads its own drafts and the reviewer's findings; writes drafts | Cannot open the operator's drafts. It is handed the one exact draft under review, and checks it against the sources; writes findings |
-| Protected findings | No access | Saves them in `protected-findings`, which only the independent person opens. Its memory `finance.protected-reviews` is only its own note |
+| Protected findings | No access | Saves them in `protected-findings`, which only the independent person opens. Its scope `finance.protected-reviews` names that same protected place, outside shared memory |
 | At once, minutes per run, runs per day | 1, 30, 24 | 1, 30, 12 |
 | Money for running it | `budget://finance-operator`: the business sets the cap | `budget://finance-reviewer`: the business sets the cap |
 | Recovery of the agent | Lose at most 60 minutes of its work; back within a day | The same |

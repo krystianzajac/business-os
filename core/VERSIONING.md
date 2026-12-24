@@ -45,5 +45,5 @@ A package never ships a review or evidence record for a different version. Revie
 
 ## Pre-release history
 
-- Finance on Hermes Blueprint: builds 1 to 13 ("Version: 13" in the updates feed) are pre-release, recorded as 0.13.0. Its next release will be 1.0.0, known internally as v14 while it is prepared. The same mapping is stated, in the same words, in `blueprints/README.md`, the feed's introduction, `KNOWN_LIMITS.md` and the project `CHANGELOG.md`; no feed entry and no file in the Blueprint folder changes.
+- Finance on Hermes Blueprint: builds 1 to 13 ("Version: 13" in the updates feed) are pre-release, recorded as 0.13.0; the repair of the same build's scripts and checks is the patch 0.13.1 (UPD-0004). Its next release will be 1.0.0, known internally as v14 while it is prepared. The same mapping is stated, in the same words, in `blueprints/README.md`, the feed's introduction, `KNOWN_LIMITS.md` and the project `CHANGELOG.md`; no feed entry and no file in the Blueprint folder changes.
 - Common architecture v0.2: the candidate published byte for byte is 0.2.0-rc.1. The pinned file itself is never edited; its README states the version.

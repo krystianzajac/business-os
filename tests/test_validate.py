@@ -243,14 +243,14 @@ class ScanControls(Fixture):
         self.assertEqual(code, 0, out)
 
     def test_personal_home_path_is_rejected_but_placeholder_passes(self):
-        self.plant("see /Users/" + "alexsmith/notes.txt")
+        self.plant("see /Use" + "rs/" + "alexsmith/notes.txt")
         self.assertRejected("contains a personal home-directory path")
         self.plant("see /Users/person/.ssh/id_rsa")
         code, out = self.validate()
         self.assertEqual(code, 0, out)
 
     def test_worktree_git_pointer_file_is_not_scanned(self):
-        (self.tmp / ".git").write_text("gitdir: /Users/" + "alexsmith/repo/.git/worktrees/x\n")
+        (self.tmp / ".git").write_text("gitdir: /Use" + "rs/" + "alexsmith/repo/.git/worktrees/x\n")
         code, out = self.validate()
         # The broken pointer stops the Blueprint mode check (it fails closed), but the scan never reads the pointer.
         self.assertIn("blueprints: cannot list tracked files with git", out)
@@ -262,7 +262,7 @@ class ScanControls(Fixture):
     def test_file_named_like_a_skipped_directory_is_still_scanned(self):
         for name in ("dist", "__pycache__", ".pytest_cache"):
             planted = self.tmp / "core" / name
-            planted.write_text("see /Users/" + "alexsmith/notes.txt\n")
+            planted.write_text("see /Use" + "rs/" + "alexsmith/notes.txt\n")
             self.assertRejected("contains a personal home-directory path")
             planted.unlink()
 
@@ -282,13 +282,76 @@ class ScanControls(Fixture):
 
     def test_blueprints_are_scanned(self):
         planted = self.tmp / "blueprints" / "finance-on-hermes" / "PLANTED.md"
-        planted.write_text("see /Users/" + "alexsmith/notes.txt and someone@" + "realcompany.co.uk\n")
+        planted.write_text("see /Use" + "rs/" + "alexsmith/notes.txt and someone@" + "realcompany.co.uk\n")
         self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a personal home-directory path")
         self.assertRejected("blueprints/finance-on-hermes/PLANTED.md:1 contains a non-example email address")
 
     def test_binary_file_is_rejected(self):
         (self.tmp / "core/blob.bin").write_bytes(b"\x00\x01\x02")
-        self.assertRejected("core/blob.bin is binary")
+        self.assertRejected("core/blob.bin is binary; binary files are not allowed, and there is no exception list")
+        _, out = self.validate()
+        self.assertNotIn("reviewed exception", out)
+
+    # Scan and inventory repairs.
+    def test_a_build_output_name_below_the_root_is_scanned(self):
+        for name in ("dist", "__pycache__", ".pytest_cache"):
+            planted = self.tmp / "core" / name / "notes.md"
+            planted.parent.mkdir()
+            planted.write_text("see /Use" + "rs/" + "alexsmith/notes.txt\n")
+            self.assertRejected(f"core/{name}/notes.md:1 contains a personal home-directory path")
+            shutil.rmtree(planted.parent)
+        (self.tmp / "dist").mkdir()
+        (self.tmp / "dist" / "notes.md").write_text("see /Use" + "rs/" + "alexsmith/notes.txt\n")
+        code, out = self.validate()
+        self.assertEqual(code, 0, "control: local build output at the root is not scanned\n" + out)
+
+    def test_prefixed_names_and_unquoted_values_are_credential_assignments(self):
+        for line in ('DB_PASSWORD="' + "hunter2hunter2" + '"', "password=" + "hunter2hunter2", "client_secret: " + "Zq81mWx0Lp4t",
+                     "export API_KEY=" + "a1b2c3d4e5f6"):
+            self.plant(line)
+            self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
+        self.plant("password: str\napi_key = os.environ['X']\nsecret=$SECRET_VALUE\npassword_hint: see the vault\naccess_token=<your token>\n"
+                   'DB_PASSWORD="$DB_PASSWORD"\npassword=\'${SERVICE_PASSWORD}\'\napi_key: "$OPENAI_API_KEY"')
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        for line in ('password="$' + 'ecretPa55!"', 'DB_PASSWORD="${' + 'X}tail-hunter2"', "api_key='$" + "TOKEN.hunter2x'"):
+            self.plant(line)
+            self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
+
+    def test_an_unmatched_brace_gets_no_variable_exemption(self):
+        # Only $NAME or ${NAME} is a whole-variable reference.
+        for line in ('password="' + "${SERVICE_PASSWORD" + '"', 'password="' + "$SERVICE_PASSWORD}" + '"'):
+            self.plant(line)
+            self.assertRejected("core/PLANTED.md:1 looks like a credential assignment")
+
+    def test_short_home_names_and_an_address_ending_a_sentence_are_found(self):
+        for path in ("/Use" + "rs/" + "kz/notes.txt", "/home/" + "alexsmith and more", "C:\\Users\\" + "alexsmith."):
+            self.plant("see " + path)
+            self.assertRejected("contains a personal home-directory path")
+        self.plant("the host is 10.0." + "4.17.")
+        self.assertRejected("contains an IPv4 address")
+        self.plant("version 1.2.3.4.5 and 2026.12.09")
+        code, out = self.validate()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("routable", validate.__doc__)
+
+    def test_a_malformed_inventory_exits_2_and_a_bad_package_fails_alone(self):
+        inv = json.loads((self.tmp / "releases.json").read_text())
+        for bad in ([], {"packages": inv["packages"]}, {**inv, "packages": [{"id": "x"}]}, {**inv, "packages": "x"},
+                    {**inv, "packages": []}, {**inv, "packages": {}}, {**inv, "packages": ["x"]},
+                    {**inv, "packages": [{**inv["packages"][0], "file_count": True}]}, {**inv, "core": {**inv["core"], "path": 1}},
+                    {**inv, "core": {**inv["core"], "copies": None}}, {**inv, "packages": [{**inv["packages"][0], "file_count": "7"}]}):
+            (self.tmp / "releases.json").write_text(json.dumps(bad))
+            code, out = self.validate()
+            self.assertEqual(code, 2, out)
+            self.assertIn("ERROR: releases.json", out)
+        (self.tmp / "releases.json").write_text(json.dumps(inv))
+        pkg = inv["packages"][0]
+        (self.tmp / pkg["path"] / pkg["manifest"]).write_bytes(b"\xff\xfe not utf-8\n")
+        code, out = self.validate()
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"{pkg['id']} v{pkg['version']}: cannot be checked", out)
+        self.assertIn(f"PASS {inv['packages'][1]['id']} v", out)
 
 
 class RecipeControls(unittest.TestCase):

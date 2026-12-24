@@ -90,9 +90,10 @@ done
 # Checks
 for r in $ROLES; do
   R=$B/roles/$r
-  fl=$($SUDO ls -lO "$R/hermes/config.yaml" "$R/bm/config.json" | grep -c schg)
+  _l=$($SUDO ls -lO "$R/hermes/config.yaml" "$R/bm/config.json") || _l=
+  fl=$(printf '%s\n' "$_l" | grep -c schg || true)
   [ "$fl" = 2 ] && result R1-locked-$r PASS "immutable, root:$FG 0440" || result R1-locked-$r FAIL "flags missing"
-  m=$($SUDO stat -f %Lp "$R/records/$r" "$R/bm" "$R/hermes" | sort -u | tr '\n' ' ')
+  m=$(modes "$R/records/$r" "$R/bm" "$R/hermes") || m="unreadable"
   [ "$m" = "700 " ] && result R2-modes-$r PASS "0700" || result R2-modes-$r FAIL "modes $m"
 done
 step_end

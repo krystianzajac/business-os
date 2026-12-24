@@ -3,7 +3,11 @@
 # FA_TEST_ROOT is for selftest.sh only: it moves every path under a temporary folder and replaces sudo with a stub.
 T=${FA_TEST_ROOT:-}
 if [ -n "$T" ]; then
-  case $T in *fa-selftest*) ;; *) echo "STOP: FA_TEST_ROOT must be a selftest folder"; exit 1;; esac
+  # Only a folder inside the one selftest.sh made in $TMPDIR, with no climb out of it, and never under a real
+  # sudo or as root: the stubs then replace sudo, so a stray FA_TEST_ROOT must never reach a real run.
+  _r=${T#"${TMPDIR:-/tmp}"/fa-selftest.}
+  case $_r in "$T"|*/../*|*/..|../*|..) echo "STOP: FA_TEST_ROOT must be a selftest folder"; exit 1;; */?*) ;; *) echo "STOP: FA_TEST_ROOT must be a selftest folder"; exit 1;; esac
+  [ -z "${SUDO_USER:-}" ] && [ "$(id -u)" != 0 ] || { echo "STOP: the selftest never runs under sudo or as root"; exit 1; }
   SUDO=$T/stub/sudo; HOMES=$T/Users; LD=$T/operator/.finance-kit
 else
   SUDO=sudo; HOMES=/Users; LD=$HOME/.finance-kit
@@ -130,16 +134,17 @@ absent() { # absent <path>: nothing at all there, not even a link. Pre-existing 
 # Processes are identified from the system's process table by numeric user and exact command line,
 # never from a PID file that another account could write.
 findproc() { # findproc <uid> <exact command line>: prints the one PID. Exit 1 if none, 2 if ambiguous.
-  ps -axww -o pid= -o uid= -o command= | awk -v u="$1" -v c="$2" '
+  _t=$(ps -axww -o pid= -o uid= -o command=) || return 3     # an unreadable process table is never "none"
+  printf '%s\n' "$_t" | awk -v u="$1" -v c="$2" '
     { cmd = $0; sub(/^ *[0-9]+ +[0-9]+ /, "", cmd); if ($2 == u && cmd == c) { n++; p = $1 } }
     END { if (n == 1) print p; exit (n == 0 ? 1 : (n == 1 ? 0 : 2)) }'; }
 stopproc() { # stopproc <user> <exact command line> <label>: stop it as its own user, refuse if ambiguous, confirm exit
   _u=$(id -u "$1") || stop "no user $1"
   _rc=0; _p=$(findproc "$_u" "$2") || _rc=$?
-  case $_rc in 0) ;; 1) echo "$3: not running"; return 0;; *) stop "$3: more than one matching process; nothing was stopped";; esac
+  case $_rc in 0) ;; 1) echo "$3: not running"; return 0;; 2) stop "$3: more than one matching process; nothing was stopped";; *) stop "$3: the process table cannot be read; nothing was stopped";; esac
   if [ "$1" = "$(id -un)" ]; then run kill "$_p"; else run $SUDO -u "$1" kill "$_p"; fi
   [ "$DRY" = 1 ] && return 0
-  for _i in 1 2 3 4 5 6 7 8 9 10; do findproc "$_u" "$2" > /dev/null || return 0; sleep 1; done
+  for _i in 1 2 3 4 5 6 7 8 9 10; do _r=0; findproc "$_u" "$2" > /dev/null || _r=$?; [ "$_r" = 1 ] && return 0; sleep 1; done
   stop "$3 (PID $_p) did not exit"; }
 # C3 reads pf's own counters for the rules labelled $FA_RULE: they block only finance-agent's outbound traffic, so
 # a rise in their summed Packets counter is a blocked attempt by finance-agent. No capture and no background process.
@@ -217,6 +222,63 @@ route_verdict() { # route_verdict <check> <label> <admin comparison exit> <probe
   case $_codes in *" $_prc "*) ;; *) result "$_c" FAIL "$_l: a tool error, not a block (admin exit $_ctl, finance-agent exit $_prc)"; return;; esac
   if [ "$_ctl" = 0 ]; then result "$_c" PASS "$_l blocked (finance-agent exit $_prc); the same route works for the admin (exit 0)"
   else result "$_c" NOT-CHECKED "$_l: inconclusive, the same route fails for the admin too (admin exit $_ctl, finance-agent exit $_prc)"; fi; }
+cannot() { # cannot <check> <user> <test flag> <path> [folder]: PASS only if a shell really ran as the user and the test said no,
+  # and only after the same path was shown to be there and usable by the intended role ($FA): a regular file it may
+  # execute or, where the call says "folder", a folder it may enter; the one never passes for the other. A refusal of something that is not there proves nothing. A probe that could not
+  # run (a refused sudo, a missing account) is NOT-CHECKED, never a PASS, and never ends the script.
+  _c=$1; _u=$2; _f=$3; _x=$4
+  case ${5:-file} in file) _t=-f; _w="a regular file $FA can run";; folder) _t=-d; _w="a folder $FA can enter";; *) stop "cannot: unknown kind $5";; esac
+  _q=$($SUDO -u "$FA" sh -c 'if test "$1" "$2" && [ ! -L "$2" ] && [ -x "$2" ]; then echo YES; else echo NO; fi' _ "$_t" "$_x" 2> /dev/null) || _q=
+  case $_q in
+    YES) ;;
+    NO) result "$_c" FAIL "$_x is not $_w: a refusal would prove nothing"; return 0;;
+    *) result "$_c" NOT-CHECKED "could not be checked: $FA's own access to $_x could not be read"; return 0;;
+  esac
+  _a=$($SUDO -u "$_u" sh -c 'if test "$1" "$2"; then echo CAN; else echo CANNOT; fi' _ "$_f" "$_x" 2> /dev/null) || _a=
+  case $_a in
+    CANNOT) result "$_c" PASS "$_u cannot test $_f $_x";;
+    CAN) result "$_c" FAIL "$_u can: test $_f $_x";;
+    *) result "$_c" NOT-CHECKED "could not be checked: the probe as $_u could not run";;
+  esac; return 0; }
+nowrite() { # nowrite <check> <path...>: PASS only if find ran to the end and found nothing group- or world-writable
+  _c=$1; shift
+  if _w=$($SUDO find "$@" \( -perm -g+w -o -perm -o+w \) ! -type l -print 2> /dev/null); then
+    if [ -z "$_w" ]; then result "$_c" PASS "no group or world write"
+    else result "$_c" FAIL "writable: $(printf '%s\n' "$_w" | sed -n 1p)"; fi
+  else result "$_c" FAIL "the check could not run (find failed)"; fi; }
+fcount() { # fcount <find args...>: prints how many files are found. Exit 1 if find failed: a listing cut short is never a count.
+  _o=$($SUDO find "$@" -print 2> /dev/null) || return 1
+  if [ -z "$_o" ]; then echo 0; else printf '%s\n' "$_o" | wc -l | tr -d ' '; fi; }
+modes() { # modes <path...>: the distinct octal modes, on one line. Exit 1 if stat failed on any path.
+  _o=$($SUDO stat -f %Lp "$@" 2> /dev/null) || return 1
+  printf '%s\n' "$_o" | sort -u | tr '\n' ' '; }
+# The checks of steps 20, 30 and 60, shared by those steps and by verify-existing.sh. They only read.
+verify_hermes() { # H1 to H5 on the installed Hermes; sets HERMES_PY
+  _h=$B/hermes/$HERMES_TAG
+  nowrite H1-readonly "$B/hermes" "$B/python"
+  HERMES_PY=$($SUDO -u "$FA" "$_h/.venv/bin/python" -B -c 'import sys; print(sys.version.split()[0])' 2> /dev/null) || HERMES_PY=
+  case $HERMES_PY in 3.14.*) result H2-python PASS "$HERMES_PY";; *) result H2-python FAIL "${HERMES_PY:-could not run}";; esac
+  if $SUDO -u "$FA" "$_h/.venv/bin/python" -B -c 'import mcp' 2> /dev/null; then result H5-mcp-sdk PASS "mcp extra installed"
+  else result H5-mcp-sdk FAIL "without it Hermes silently skips every MCP server"; fi
+  cannot H3-agent-cannot-write "$FA" -w "$_h/.venv/bin/hermes"
+  cannot H4-other-users nobody -x "$_h/.venv/bin/hermes"       # only $FG members may run it
+}
+verify_bm() { # B1 to B3 on the installed basic-memory
+  cannot B1-agent-cannot-write "$FA" -w "$B/bm/venv/bin/bm"   # root-owned, so auto-update cannot install either
+  cannot B2-closed nobody -x "$B" folder                               # $B is 0750 root:$FG
+  if _n=$(fcount "$B/bm/cache" -type f); then
+    if [ "$_n" -gt 0 ]; then result B3-model-seeded PASS "$_n cache files"; else result B3-model-seeded FAIL "no model files"; fi
+  else result B3-model-seeded FAIL "the listing of $B/bm/cache failed: a cut-short listing is never counted"; fi
+}
+records_check() { # records_check <role> <what it shows>: L1 for one role's records folder. Only regular files named
+  # .md with content count; a folder, a link or an empty file named .md does not, and is named.
+  _d=$B/roles/$1/records/$1
+  if _n=$(fcount "$_d" -type f -name '*.md' -size +0c) && _x=$($SUDO find "$_d" -name '*.md' ! \( -type f -size +0c \) -print 2> /dev/null); then
+    _nm=; [ -z "$_x" ] || _nm=" (not counted: $(printf '%s\n' "$_x" | sed -n '1,3p' | sed "s|^$B/||" | tr '\n' ' ')as it is not a regular file with content)"
+    if [ "$_n" -gt 0 ]; then result "L1-loaded-$1" INFO "$_n records, $2$_nm"
+    else result "L1-loaded-$1" FAIL "no regular Markdown file with content in $_d$_nm"; fi
+  else result "L1-loaded-$1" FAIL "the listing of $_d failed: a cut-short listing is never counted"; fi
+}
 blocked() { # blocked <check> <label> "<expected exit codes>" <command...>: e.g. curl 7 or 28, dig 9
   _c=$1; _l=$2; _codes=" $3 "; shift 3
   _rc=0; "$@" > /dev/null 2>&1 || _rc=$?
@@ -257,7 +319,7 @@ bytescan() { # bytescan <word> <dir...>: count of the word in every file under t
   # Exit 2 if a dir is missing or any file is unreadable: an incomplete scan is never a zero.
   _w=$1; shift
   for _d in "$@"; do $SCAN test -d "$_d" || { echo "missing: $_d" >&2; return 2; }; done
-  _rc=0; _o=$($SCAN env LC_ALL=C grep -r -a -o -- "$_w" "$@" 2> /dev/null) || _rc=$?
+  _rc=0; _o=$($SCAN env LC_ALL=C grep -r -a -o -F -- "$_w" "$@" 2> /dev/null) || _rc=$?
   [ "$_rc" -le 1 ] || { echo "unreadable entries under: $*" >&2; return 2; }
   if [ -z "$_o" ]; then echo 0; else printf '%s\n' "$_o" | wc -l | tr -d ' '; fi; }
 
@@ -268,7 +330,8 @@ inputs() {  # inputs [--live]: read $OPS/inputs.env as data, never as shell, and
   python3 -I "$K/inputs.py" check "$_f" "$@" || stop "inputs.env failed its check"
   AUTH_MODE=$(python3 -I "$K/inputs.py" get "$_f" AUTH_MODE)
   PROVIDER_HOST=$(python3 -I "$K/inputs.py" get "$_f" PROVIDER_HOST)
-  ALLOW_HOSTS=$(python3 -I "$K/inputs.py" hosts "$_f" | tr '\n' ' ' | sed 's/ $//')
+  _hs=$(python3 -I "$K/inputs.py" hosts "$_f") || stop "inputs.env gives no readable proxy allowlist"
+  ALLOW_HOSTS=$(printf '%s\n' "$_hs" | tr '\n' ' ' | sed 's/ $//')
   [ -n "$ALLOW_HOSTS" ] || stop "inputs.env gives no proxy allowlist"
   INPUTS_FILE=$_f; }
 proxycount() { # proxycount <proxy log> "<hosts>": four counts: allowed CONNECTs to a listed host:443, listed hosts

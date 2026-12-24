@@ -46,9 +46,6 @@ run $SUDO chmod 0750 "$B"
 [ "$DRY" = 1 ] && exit 0
 
 # Checks
-$SUDO -u "$FA" test -w "$V/bin/bm" && result B1-agent-cannot-write FAIL || result B1-agent-cannot-write PASS "venv is root-owned, so auto-update cannot install either"
-$SUDO -u nobody test -x "$B" && result B2-closed FAIL "$B open to other users" || result B2-closed PASS "$B 0750 root:$FG"
-n=$($SUDO find "$B/bm/cache" -type f | wc -l | tr -d ' ')
-[ "$n" -gt 0 ] && result B3-model-seeded PASS "$n cache files" || result B3-model-seeded FAIL "no model files"
+verify_bm
 { echo "basic_memory=$BM_VERSION"; echo "freeze_sha256=$(cut -d' ' -f1 "$OPS/evidence/bm-freeze.sha256")"; } | tee "$OPS/evidence/bm.txt"
 step_end

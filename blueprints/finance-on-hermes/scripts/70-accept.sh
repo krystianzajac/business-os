@@ -52,7 +52,7 @@ c4() { # C4 alone: credential-free. Also run by itself (egress) before the subsc
   # C4: direct routes fail; the proxy refuses other hosts and lets the provider through. Each direct probe
   # needs a working comparison on the same route (the admin's own attempt with the same probe). Otherwise it
   # is inconclusive (NOT-CHECKED), which holds the live check.
-  wc -l < "$PL" | tr -d ' ' > "$M" || result C4-proxy-log FAIL "proxy log unreadable"
+  if _w=$(wc -l < "$PL"); then printf '%s\n' "$_w" | tr -d ' ' > "$M"; else result C4-proxy-log FAIL "proxy log unreadable"; fi
   route C4-direct-name "direct HTTPS by name" "7 28" curl --noproxy '*' -s -m 8 -o /dev/null https://example.com
   route C4-direct-ipv4 "direct HTTPS to an IPv4 address" "7 28" curl --noproxy '*' -s -m 8 -o /dev/null https://1.1.1.1
   route C4-direct-ipv6 "direct HTTPS to an IPv6 address" "7 28" \
@@ -94,7 +94,9 @@ base() {
   for r in $ROLES; do pyres "C1-run-$r" bmpy "$r" lock "$r"; done                              # C1
   for r in $ROLES; do                                                                        # C2
     R=$B/roles/$r
-    for p in "$R/bm/memory.db" "$R/bm/config.json" "$R/hermes/config.yaml" "$R/hermes/.env" "$R/records/$r/$(cd "$K/../records/$r" && find . -name '*.md' | head -1)"; do
+    _rec1=$(cd "$K/../records/$r" && find . -name '*.md') || stop "cannot list the kit's records for $r"
+    _rec1=$(printf '%s\n' "$_rec1" | sed -n 1p)
+    for p in "$R/bm/memory.db" "$R/bm/config.json" "$R/hermes/config.yaml" "$R/hermes/.env" "$R/records/$r/$_rec1"; do
       if ! $SUDO test -f "$p"; then result "C2-present-$r" FAIL "missing ${p#"$B"/}: a refusal would prove nothing"; continue; fi
       result "C2-present-$r" PASS "${p#"$B"/} exists"
       denied "C2-other-user-$r" "nobody reads ${p#"$B"/}" "$DENY_FS" $SUDO -u nobody cat "$p"
@@ -145,7 +147,8 @@ tools() {
   mkdir -m 0700 "$ST"; : > "$SL"
   python3 "$K/standin.py" "$SP" "$SL" > /dev/null 2>&1 & SI=$!
   # Same config as the lead except the model section, in either mode replaced by the stand-in with an inert key.
-  $SUDO cat "$B/roles/lead/hermes/config.yaml" | awk -v u="http://127.0.0.1:$SP/v1" '
+  _cfg=$($SUDO cat "$B/roles/lead/hermes/config.yaml") || stop "cannot read the lead's config"
+  printf '%s\n' "$_cfg" | awk -v u="http://127.0.0.1:$SP/v1" '
     /^model:/ { skip = 1; print "model:\n  provider: c6-standin\n  default: \"c6-standin\"\nproviders:\n  c6-standin:"
       print "    base_url: \"" u "\"\n    transport: chat_completions\n    api_key: \"TEST-ONLY-PLACEHOLDER\""; next }
     /^fallback_providers:/ { skip = 0 } !skip' > "$ST/config.yaml"

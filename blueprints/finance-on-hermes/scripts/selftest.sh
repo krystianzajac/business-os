@@ -22,11 +22,18 @@ fresh() { # fresh <name>: a new test root with stubs; sets T, S (state), LG (led
   mk sudo <<'EOF'
 #!/bin/sh
 S=$FA_TEST_ROOT/state
-while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "sudo-as $2" >> "$S/log"; shift 2;; *) break;; esac; done
+while :; do case ${1:-} in -n) [ -f "$S/nosudo" ] && exit 1; shift;; -u) echo "sudo-as $2" >> "$S/log"; [ -f "$S/no-user-$2" ] && exit 1; as=$2; shift 2;; *) break;; esac; done
+# As "nobody", a test is decided by the other-users permission bits of the path, as for a real stranger.
+if [ "${as:-}" = nobody ] && [ "$1" = sh ] && [ "${2:-}" = -c ]; then
+  eval "f=\${$(($# - 1))} p=\${$#}"; m=$(stat -f %Lp "$p"); m=${m#${m%?}}
+  case $f in -x) [ $((m & 1)) = 1 ] && echo CAN || echo CANNOT;; -w) [ $((m & 2)) = 2 ] && echo CAN || echo CANNOT;; *) echo CAN;; esac; exit 0; fi
 [ -f "$S/nosudo" ] && exit 1
 echo "sudo $*" >> "$S/log"
 case $1 in
   chown|chflags) exit 0;;
+  ls) [ -f "$S/fail-ls" ] && exit 1;;                               # fail-ls: a listing that cannot be read
+  find) [ -f "$S/find-partial" ] && { echo "$2/first"; exit 1; };;   # find-partial: one path, then a failure
+  stat) [ -f "$S/stat-partial" ] && { echo 700; exit 1; };;
   kill) grep -v "^$2 " "$S/ps" > "$S/ps.new"; mv "$S/ps.new" "$S/ps"; exit 0;;
   rm) case "$*" in *-rf*) [ -f "$S/fail-rm" ] && exit 1;; esac;;   # fail-rm: a folder that will not go
   mkdir) if [ -f "$S/race-mkdir" ]; then rm -f "$S/race-mkdir"; eval "t=\${$#}"; mkdir -p "$t"; echo other > "$t/other"; fi;;
@@ -124,6 +131,7 @@ exec /usr/sbin/sysctl "$@"
 EOF
   mk ps <<'EOF'
 #!/bin/sh
+[ -f "$FA_TEST_ROOT/state/fail-ps" ] && exit 1
 cat "$FA_TEST_ROOT/state/ps" 2> /dev/null
 EOF
   mk git <<'EOF'
@@ -770,6 +778,203 @@ inputs_sub; echo "boot=x uid=1 time=1 hosts=y" > "$B/etc/egress-proof"; chmod 50
 check "26b base unable to open its evidence file leaves no receipt" sh -c "[ $r = 1 ] && grep -q 'cannot write' '$T/out' && [ ! -e '$B/etc/egress-proof' ]"
 echo "boot=x uid=1 time=1 hosts=y" > "$B/etc/egress-proof"; k 70-accept.sh egress --dry-run
 check "26c a dry run removes nothing" test -e "$B/etc/egress-proof"
+
+# 27. Repairs: every check fails closed when it cannot run.
+fresh quality; mkdir -p "$T/q"; Q=$T/q
+echo x > "$Q/rw"; echo x > "$Q/ro"; chmod 755 "$Q/rw"; chmod 555 "$Q/ro"
+envsh cannot H3 finance-agent -w "$Q/rw" > "$T/out" 2>&1
+check "27a a user that can write the file is a FAIL" grep -q 'RESULT H3 FAIL' "$T/out"
+envsh cannot H3 finance-agent -w "$Q/ro" > "$T/out" 2>&1
+check "27b a user that really ran and cannot write it is a PASS" grep -q 'RESULT H3 PASS' "$T/out"
+touch "$S/nosudo"; envsh cannot H3 finance-agent -w "$Q/ro" > "$T/out" 2>&1
+check "27c a refused sudo is NOT-CHECKED, never a PASS" grep -q 'RESULT H3 NOT-CHECKED.*could not be checked' "$T/out"
+envsh nowrite H1 "$Q" > "$T/out" 2>&1; rm -f "$S/nosudo"
+check "27d a refused find is a FAIL, never 'no write'" grep -q 'RESULT H1 FAIL.*could not run' "$T/out"
+chmod 644 "$Q/rw"; envsh nowrite H1 "$Q" > "$T/out" 2>&1
+check "27e a tree with no group or world write passes" grep -q 'RESULT H1 PASS' "$T/out"
+chmod 664 "$Q/rw"; envsh nowrite H1 "$Q" > "$T/out" 2>&1
+check "27f a group-writable file fails" grep -q 'RESULT H1 FAIL writable' "$T/out"
+check "27g steps 20 and 30 have no check that passes when its command fails" \
+  sh -c "! grep -nE '&& result [A-Z0-9-]+ FAIL.*\|\| result [A-Z0-9-]+ PASS' '$K/20-install-hermes.sh' '$K/30-install-bm.sh' && ! grep -n 'find .* | head' '$K/20-install-hermes.sh'"
+printf '%s\n' 'x[1] and x[1]' 'x1' > "$Q/scan.txt"
+check "27h bytescan counts the word literally, never as a pattern" test "$(envsh bytescan 'x[1]' "$Q"):$(envsh bytescan 'a.c' "$Q")" = "2:0"
+fresh records60; mkdir -p "${LG%/*}"; : > "$LG"
+for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r" "$B/kit/records/$r"; done
+touch "$S/fail-ls"; k 60-load-records.sh --dry-run; r=$?; rm -f "$S/fail-ls"
+check "27i a records folder that cannot be listed stops step 60; it is not taken as empty" sh -c "[ $r = 1 ] && grep -q 'cannot list' '$T/out'"
+mkdir -p "$B/etc" "$B/bm/venv/bin"; echo '(version 1)(allow default)' > "$B/etc/nonet.sb"; printf '#!/bin/sh\nexit 0\n' > "$B/bm/venv/bin/bm"; chmod +x "$B/bm/venv/bin/bm"
+k 60-load-records.sh; r=$?
+check "27j a role left with no records is a FAIL, not an INFO" sh -c "[ $r = 1 ] && grep -q 'RESULT L1-loaded-lead FAIL' '$T/out'"
+r=0; FA_TEST_ROOT=/opt/elsewhere/fa-selftest-x/t sh -c ". '$K/fa-env.sh'; echo reached" > "$T/out" 2>&1 || r=$?
+check "27k a test root outside this selftest's temporary folder is refused" sh -c "[ $r = 1 ] && ! grep -q reached '$T/out'"
+r=0; SUDO_USER=someone sh -c ". '$K/fa-env.sh'; echo reached" > "$T/out" 2>&1 || r=$?
+check "27l a test root under a real sudo is refused" sh -c "[ $r = 1 ] && ! grep -q reached '$T/out'"
+r=0; FA_TEST_ROOT=$T/../../x sh -c ". '$K/fa-env.sh'; echo reached" > "$T/out" 2>&1 || r=$?
+check "27m a test root that climbs out with .. is refused" sh -c "[ $r = 1 ] && ! grep -q reached '$T/out'"
+check "27n the proxy logs ALLOW when the tunnel opens, and relays both ways at once" \
+  python3 -I - "$K/allowproxy.py" "$Q/proxy.log" <<'EOF'
+import os, socket, subprocess, sys, threading, time
+proxy, logf = sys.argv[1:3]
+up = socket.socket(); up.bind(("127.0.0.1", 0)); up.listen(1); uport = up.getsockname()[1]
+pp = socket.socket(); pp.bind(("127.0.0.1", 0)); pport = pp.getsockname()[1]; pp.close()
+N = 8 << 20
+def upstream():          # sends N bytes before it reads anything: a one-way relay at a time deadlocks here
+    s, _ = up.accept(); s.sendall(b"d" * N); got = 0
+    while got < N:
+        d = s.recv(65536)
+        if not d: break
+        got += len(d)
+    s.close()
+threading.Thread(target=upstream, daemon=True).start()
+p = subprocess.Popen([sys.executable, "-I", proxy, "--listen", "127.0.0.1:%d" % pport, "--allow", "127.0.0.1:%d" % uport, "--log", logf])
+try:
+    for _ in range(50):
+        try: c = socket.create_connection(("127.0.0.1", pport), timeout=2); break
+        except OSError: time.sleep(0.1)
+    c.settimeout(20); c.sendall(b"CONNECT 127.0.0.1:%d HTTP/1.1\r\n\r\n" % uport)
+    head = b""
+    while b"\r\n\r\n" not in head: head += c.recv(1)
+    assert b" 200 " in head, head
+    time.sleep(0.5)
+    assert any(l.split()[2:5] == ["ALLOW", "CONNECT", "127.0.0.1:%d" % uport] for l in open(logf)), "no ALLOW row while the tunnel is open"
+    threading.Thread(target=lambda: c.sendall(b"u" * N), daemon=True).start()
+    got = 0
+    while got < N:
+        d = c.recv(65536)
+        if not d: break
+        got += len(d)
+    assert got == N, got
+finally:
+    p.kill()
+EOF
+check "27o bmconfig refuses a project path that climbs out of the root with .." \
+  sh -c "! python3 -I '$K/bmconfig.py' x /r/records/../../etc /r/records > /dev/null 2>&1 && python3 -I '$K/bmconfig.py' x /r/records/x /r/records > /dev/null"
+inputs_live; printf '%s\n' 'HOME=/a' 'NOEQUALS' > "$Q/bmenv"; printf '%s\n' 'x: 1' '@BMENV@' > "$Q/t.in"
+r=0; python3 -I "$K/inputs.py" render "$OPS/inputs.env" "$Q/t.in" lead /b svc "$Q/bmenv" > "$T/out" 2>&1 || r=$?
+check "27p a bm-env line without '=' is refused with a message, not a traceback" sh -c "[ $r = 1 ] && ! grep -q Traceback '$T/out' && grep -q 'line 2' '$T/out'"
+printf '%s\n' 'HOME=/a"b\c' > "$Q/bmenv"
+printf '%s\n' '      HOME: "/a\"b\\c"' > "$Q/want"; python3 -I "$K/inputs.py" render "$OPS/inputs.env" "$Q/t.in" lead /b svc "$Q/bmenv" > "$T/out" 2>&1
+check "27q values reach the YAML escaped" grep -qxFf "$Q/want" "$T/out"
+sed 's|^BASE_URL=.*|BASE_URL=https://provider.selftest.invalid/v1/../x|' "$OPS/inputs.env" > "$Q/dots.env"
+check "27r a BASE_URL path with .. is refused" sh -c "! python3 -I '$K/inputs.py' check '$Q/dots.env' > /dev/null 2>&1"
+r=0; python3 -I "$K/inputs.py" get "$OPS/inputs.env" > "$T/out" 2>&1 || r=$?
+check "27s a missing argument is a usage message, not an IndexError" sh -c "[ $r != 0 ] && ! grep -q Traceback '$T/out'"
+check "27t importing inputs.py runs nothing" python3 -I -c "import sys; sys.argv = ['x']; sys.path.insert(0, '$K'); import inputs"
+mkdir -p "$Q/bundle"; for f in versions hashes results; do echo "x" > "$Q/bundle/$f.txt"; done
+printf 'kit=13\n' > "$Q/bundle/versions.txt"; printf 'OVERALL PASS\n' > "$Q/bundle/results.txt"; printf '%064d  a.txt\n' 0 > "$Q/bundle/hashes.txt"
+(cd "$Q/bundle" && shasum -a 256 ./*.txt | sed 's|  \./|  |' > SHA256SUMS); chmod 0400 "$Q/bundle"/*; chmod 0500 "$Q/bundle"; printf 'canary\tperiwinkle\n' > "$Q/deny"
+d=$(python3 -I "$K/bundlecheck.py" "$Q/bundle" "$Q/deny" "" | sed -n 's/^DIGEST //p'); chmod 0700 "$Q/bundle"
+check "27u the bundle check names the SHA256SUMS digest it verified, for the hand-off to recheck" test "$d" = "$(shasum -a 256 "$Q/bundle/SHA256SUMS" | cut -c1-64)"
+# The hand-off recheck is exercised by 28b and 28c below, on a real bundle.
+want='["mcp__finance_memory__bm_read"]'
+printf '%s\n' "{\"path\":\"/v1/chat/completions\",\"tools\":$want}" "{\"path\":\"/v1/chat/completions?stream=1\",\"tools\":[\"terminal\"]}" > "$Q/standin.log"
+echo '{"data":[{"name":"terminal","enabled":false}]}' > "$Q/toolsets.json"
+check "27w a chat request with a query string is still checked" sh -c "python3 -I '$K/c6check.py' '$Q/standin.log' '$Q/toolsets.json' bm_read | grep -q 'RESULT C6-tools FAIL 1 of 2'"
+
+# 27 (continued). A listing or a table that fails part way is never a count or an absence.
+fresh listing; mkdir -p "$T/l"; touch "$T/l/a.md" "$T/l/b.md"
+check "27x a count of two files is two" test "$(envsh fcount "$T/l" -name '*.md')" = 2
+touch "$S/find-partial"; envsh fcount "$T/l" -name '*.md' > "$T/out" 2>&1; r=$?
+check "27y a listing that prints a path and then fails is not a count (exit 1, nothing printed)" sh -c "[ $r = 1 ] && [ ! -s '$T/out' ]"
+rm -f "$S/find-partial"; touch "$S/stat-partial"; envsh modes "$T/l" "$T/l/a.md" > "$T/out" 2>&1; r=$?
+check "27z stat that prints one mode and then fails is not a list of modes" sh -c "[ $r = 1 ] && [ ! -s '$T/out' ]"
+rm -f "$S/stat-partial"; printf '%s\n' '4101 9999 /x/hermes gateway run' > "$S/ps"; touch "$S/fail-ps"
+envsh findproc 9999 "/x/hermes gateway run" > "$T/out" 2>&1; r=$?
+check "27aa an unreadable process table is neither 'none' nor a match (exit 3)" sh -c "[ $r = 3 ] && [ ! -s '$T/out' ]"
+rm -f "$S/fail-ps"
+check "27ab no script counts or lists through a pipe that hides the status of find, stat, ps, grep or inputs.py" \
+  sh -c "! grep -nE '\\\$\\(.*(find|stat|ps -|inputs\\.py hosts)[^|)]*\\|' '$K'/[0-9][0-9]-*.sh '$K/fa-env.sh' '$K/report.sh' | grep -v 'printf'"
+# An existing 0.13.0 installation with records: verify-existing.sh reads, reports, and changes nothing.
+fresh existing; _H=$B/hermes/v0.23.6/.venv/bin; mkdir -p "$_H" "$B/python" "$B/bm/venv/bin" "$B/bm/cache/hf" "$OPS/evidence"
+printf '#!/bin/sh\ncase "$*" in *"import mcp"*) exit 0;; *) echo 3.14.2;; esac\n' > "$_H/python"; chmod 0555 "$_H/python"
+echo x > "$_H/hermes"; chmod 0550 "$_H/hermes"; echo x > "$B/bm/venv/bin/bm"; chmod 0550 "$B/bm/venv/bin/bm"; echo m > "$B/bm/cache/hf/model"
+for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r"; echo "# INVENTED" > "$B/roles/$r/records/$r/one.md"; echo "# INVENTED" > "$B/roles/$r/records/$r/two.md"; done
+chmod 0750 "$B"; echo "evidence" > "$OPS/evidence/steps.txt"
+contenthash() { (cd "$T" && find . -mindepth 1 \( -path ./state -o -path ./out \) -prune -o -print | sort | while read -r f; do stat -f '%N %p %z %m' "$f"; [ -f "$f" ] && shasum "$f"; done) | shasum | cut -c1-16; }
+h0=$(contenthash); k verify-existing.sh; r=$?; h1=$(contenthash)
+check "27ac an existing installation with records: all three steps are TRUSTED and the script exits 0" \
+  sh -c "[ $r = 0 ] && grep -q '^TRUSTED step-20-hermes' '$T/out' && grep -q '^TRUSTED step-30-basic-memory' '$T/out' && grep -q '^TRUSTED step-60-records' '$T/out' && grep -q '^OVERALL PASS' '$T/out'"
+check "27ad the check changed no file: names, modes, sizes, times and contents are the same, and no evidence line was added" \
+  sh -c "[ '$h0' = '$h1' ] && [ \"\$(cat '$OPS/evidence/steps.txt')\" = evidence ]"
+check "27ae it ran nothing but reads: no install, no write, no hermes or bm run" \
+  sh -c "! grep -E 'sudo (install|chown|chmod|mkdir|rm|mv|cp|tee)|sysadminctl|git ' '$S/log'"
+chmod 0775 "$B/hermes/v0.23.6/.venv/bin/hermes"; h0=$(contenthash); k verify-existing.sh; r=$?; h1=$(contenthash)
+check "27af a group-writable Hermes file: step 20 is NOT TRUSTED, 30 and 60 still TRUSTED, exit 1, nothing changed" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out' && grep -q '^TRUSTED step-30-basic-memory' '$T/out' && grep -q '^TRUSTED step-60-records' '$T/out' && [ '$h0' = '$h1' ]"
+chmod 0550 "$B/hermes/v0.23.6/.venv/bin/hermes"; touch "$S/find-partial"; k verify-existing.sh; r=$?; rm -f "$S/find-partial"
+check "27ag a listing that fails part way: model files and records are not counted, steps 30 and 60 are NOT TRUSTED" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30-basic-memory' '$T/out' && grep -q '^NOT TRUSTED step-60-records' '$T/out'"
+rm -rf "$B/roles/lead/records/lead"; k verify-existing.sh; r=$?
+check "27ah a role whose records are not there is NOT TRUSTED, never skipped" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60-records' '$T/out'"
+fresh nothing; k verify-existing.sh; r=$?
+check "27ai no installation at all: all three NOT TRUSTED, exit 1" \
+  sh -c "[ $r = 1 ] && [ \$(grep -c '^NOT TRUSTED step-[a-z0-9-]*:' '$T/out') = 3 ]"
+fresh records30; mkdir -p "$B/bm/cache"; touch "$B/bm/cache/f"; touch "$S/find-partial"
+envsh verify_bm > "$T/out" 2>&1; rm -f "$S/find-partial"
+check "27aj step 30's model-file check fails when the listing fails part way" grep -q 'RESULT B3-model-seeded FAIL' "$T/out"
+
+# 27 (continued). The verifier counts nothing it has not first shown to be there, and no probe ends it early.
+vfy() { k verify-existing.sh; r=$?; }
+healthy() { fresh "$1"; _H=$B/hermes/v0.23.6/.venv/bin; mkdir -p "$_H" "$B/python" "$B/bm/venv/bin" "$B/bm/cache/hf" "$OPS/evidence"
+  printf '#!/bin/sh\ncase "$*" in *"import mcp"*) exit 0;; *) echo 3.14.2;; esac\n' > "$_H/python"; chmod 0555 "$_H/python"
+  echo x > "$_H/hermes"; chmod 0550 "$_H/hermes"; echo x > "$B/bm/venv/bin/bm"; chmod 0550 "$B/bm/venv/bin/bm"; echo m > "$B/bm/cache/hf/model"
+  for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r"; echo "# INVENTED" > "$B/roles/$r/records/$r/one.md"; done; chmod 0750 "$B"; }
+healthy v1; rm "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
+check "27ak step 20: a missing launcher is NOT TRUSTED (a refusal of a file that is not there proves nothing); steps 30 and 60 still reported" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out' && grep -q '^TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-60' '$T/out'"
+healthy v2; chmod 0440 "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
+check "27al step 20: a launcher the role may not execute is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20-hermes' '$T/out'"
+healthy v3; rm "$B/bm/venv/bin/bm"; vfy
+check "27am step 30: a missing program is not installed, so NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-20' '$T/out'"
+healthy v3a; rm "$B/hermes/v0.23.6/.venv/bin/hermes"; mkdir -m 0550 "$B/hermes/v0.23.6/.venv/bin/hermes"; vfy
+check "27am1 step 20: a folder in the launcher's place is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20' '$T/out' && grep -q '^TRUSTED step-30' '$T/out'"
+healthy v3b; rm "$B/bm/venv/bin/bm"; mkdir -m 0550 "$B/bm/venv/bin/bm"; vfy
+check "27am2 step 30: a folder in the program's place is NOT TRUSTED" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-20' '$T/out'"
+healthy v4; for r in lead analyst reviewer; do rm "$B/roles/$r/records/$r/one.md"; mkdir "$B/roles/$r/records/$r/empty.md"; done; vfy
+check "27an step 60: a folder named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'empty.md' '$T/out'"
+healthy v5; for r in lead analyst reviewer; do rm "$B/roles/$r/records/$r/one.md"; : > "$B/roles/$r/records/$r/blank.md"; done; vfy
+check "27ao step 60: an empty file named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'blank.md' '$T/out'"
+healthy v6; for r in lead analyst reviewer; do mv "$B/roles/$r/records/$r/one.md" "$T/elsewhere-$r"; ln -s "$T/elsewhere-$r" "$B/roles/$r/records/$r/link.md"; done; vfy
+check "27ap step 60: a link named .md is not a record: NOT TRUSTED, and it is named" sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-60' '$T/out' && grep -q 'link.md' '$T/out'"
+healthy v7; for r in lead analyst reviewer; do : > "$B/roles/$r/records/$r/blank.md"; done; vfy
+check "27aq step 60: one real record is enough, and the one that does not count is still named" sh -c "[ $r = 0 ] && grep -q '^TRUSTED step-60' '$T/out' && grep -q 'blank.md' '$T/out'"
+healthy v8; touch "$S/nosudo"; vfy
+check "27ar sudo refused everywhere: no early end, three verdicts, all NOT TRUSTED, exit 1" sh -c "[ $r = 1 ] && [ \$(grep -c '^NOT TRUSTED step-[a-z0-9-]*:' '$T/out') = 3 ] && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'NOT TRUSTED step-' | grep -qx 3"
+healthy v9; touch "$S/no-user-finance-agent"; vfy
+check "27as the finance-agent account missing: steps 20 and 30 NOT TRUSTED, step 60 still checked, three verdicts, exit 1" \
+  sh -c "[ $r = 1 ] && grep -q '^NOT TRUSTED step-20' '$T/out' && grep -q '^NOT TRUSTED step-30' '$T/out' && grep -q '^TRUSTED step-60' '$T/out' && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'TRUSTED step-' | grep -qx 3 && grep -q 'RESULT H4-other-users' '$T/out'"
+healthy v10; touch "$S/no-user-nobody"; vfy
+check "27at the nobody account missing: the two checks that need it are NOT-CHECKED, the script still ends with three verdicts" \
+  sh -c "[ $r = 1 ] && grep -q 'RESULT H4-other-users NOT-CHECKED' '$T/out' && grep -q 'RESULT B2-closed NOT-CHECKED' '$T/out' && grep -q '^TRUSTED step-60' '$T/out' && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'TRUSTED step-' | grep -qx 3"
+healthy v11; touch "$S/find-partial" "$S/stat-partial"; vfy; rm -f "$S/find-partial" "$S/stat-partial"
+check "27au a listing that fails part way still ends with three verdicts" sh -c "[ $r = 1 ] && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c 'TRUSTED step-' | grep -qx 3"
+healthy v12; vfy
+check "27av a healthy installation is TRUSTED in all three steps with the stricter checks" sh -c "[ $r = 0 ] && sed -n '/^VERDICTS:/,\$p' '$T/out' | grep -c '^TRUSTED step-' | grep -qx 3"
+fresh records60b; mkdir -p "${LG%/*}"; : > "$LG"
+for r in lead analyst reviewer; do mkdir -p "$B/roles/$r/records/$r" "$B/kit/records/$r"; echo "# INVENTED" > "$B/kit/records/$r/one.md"; done
+mkdir -p "$B/etc" "$B/bm/venv/bin"; echo '(version 1)(allow default)' > "$B/etc/nonet.sb"; printf '#!/bin/sh\nexit 0\n' > "$B/bm/venv/bin/bm"; chmod +x "$B/bm/venv/bin/bm"
+k 60-load-records.sh; r=$?
+check "27aw step 60 itself: a healthy load of real records still passes (exit 0, one record per role)" sh -c "[ $r = 0 ] && grep -q 'RESULT L1-loaded-lead INFO 1 records' '$T/out'"
+
+# 28. The hand-off checks the whole file set and every file before it shows or offers anything.
+# A python3 stand-in runs the real one, then, after the scan of the offered folder, changes it as a state file says.
+fresh handoff; k 10-create-user.sh; mkdir -p "$OPS/evidence" "$OPS/private"
+RP=$(PATH=$ORIGPATH command -v python3)
+printf '#!/bin/sh\n"%s" "$@"; rc=$?\nS=$FA_TEST_ROOT/state; O=$FA_TEST_ROOT/opt/bos/finance-ops/report-back\ncase "$*" in *bundlecheck.py*"$O "*)\n  [ -f "$S/tamper-extra" ] && { chmod u+w "$O"; echo "benign" > "$O/extra.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-change" ] && { chmod u+w "$O/results.txt"; echo "INJECTED-ROW" >> "$O/results.txt"; chmod u-w "$O/results.txt"; }\n  [ -f "$S/tamper-link" ] && { chmod u+w "$O"; cp "$O/results.txt" "$FA_TEST_ROOT/same.txt"; rm -f "$O/results.txt"; ln -s "$FA_TEST_ROOT/same.txt" "$O/results.txt"; chmod u-w "$O"; }\n  [ -f "$S/tamper-writable" ] && chmod u+w "$O/results.txt"\n  rm -f "$S"/tamper-*;;\nesac\nexit $rc\n' "$RP" > "$T/stub/python3"; chmod +x "$T/stub/python3"
+kk report.sh; r=$?
+check "28a control: with nothing changed the bundle is offered" sh -c "[ $r = 0 ] && tail -1 '$T/out' | grep -q '^BUNDLE '"
+touch "$S/tamper-extra"; kk report.sh; r=$?; rm -f "$S/tamper-extra"
+check "28b an extra benign file after the scan: nothing is offered and the bundle is deleted" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && ! grep -q '^SCREENED' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-change"; kk report.sh; r=$?; rm -f "$S/tamper-change"
+check "28c a changed file after the scan: nothing of it is shown, nothing is offered, the bundle is deleted" \
+  sh -c "[ $r = 1 ] && ! grep -q 'INJECTED-ROW' '$T/out' && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-link"; kk report.sh; r=$?
+check "28d integrity round: a file swapped for a link to the same bytes after the scan is refused at the hand-off" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
+touch "$S/tamper-writable"; kk report.sh; r=$?
+check "28e integrity round: a file made writable after the scan is refused at the hand-off" \
+  sh -c "[ $r = 1 ] && ! grep -q '^BUNDLE ' '$T/out' && [ ! -e '$OPS/report-back' ]"
 
 n=$((pass + fail))
 if [ "$fail" = 0 ]; then echo "SELFTEST PASS $pass/$n"; else echo "SELFTEST FAIL $fail of $n failed"; exit 1; fi

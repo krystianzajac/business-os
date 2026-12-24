@@ -61,8 +61,8 @@ class NamedRetryOnlyForFormOnlyRefusal(unittest.TestCase):
         guard = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(guard)
         events = [
-            {"tool_name": "Read", "tool_input": {"file_path": "/home/u/.ssh/id_ed25519"}},
-            {"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "/home/u/.aws"}},
+            {"tool_name": "Read", "tool_input": {"file_path": "/home/user/.ssh/id_ed25519"}},
+            {"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "/home/user/.aws"}},
             {"tool_name": "Bash", "tool_input": {"command": "cat ~/.ssh/config"}},
             {"tool_name": "Bash", "tool_input": {"command": "echo 'see ~/.ssh/ for keys' > notes.txt"}},
             {"tool_name": "Bash", "tool_input": {"command": "git reset --hard HEAD~1"}},

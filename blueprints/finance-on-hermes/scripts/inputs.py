@@ -9,7 +9,7 @@ AUTH_MODE=subscription (the default and recommended mode): Hermes' openai-codex 
 ChatGPT Business or Enterprise subscription; needs MODEL_ID only. AUTH_MODE=api_key (the fallback): an
 OpenAI-compatible provider with a key in finance-agent's keychain; needs PROVIDER_HOST, BASE_URL, MODEL_ID, TRANSPORT.
 Standard library only. Holds no secret: no key or token ever goes in inputs.env."""
-import re, sys
+import json, re, sys
 from urllib.parse import urlsplit
 
 KEYS = ("AUTH_MODE", "PROVIDER_HOST", "BASE_URL", "MODEL_ID", "TRANSPORT")
@@ -71,26 +71,35 @@ def problems(v, live):
         p.append("BASE_URL must start with https://")
     if u.netloc.lower() not in (host.lower(), host.lower() + ":443"):
         p.append("BASE_URL must use exactly the host PROVIDER_HOST, port 443, no user or password")
-    if u.query or u.fragment or not PATH.match(u.path):
-        p.append("BASE_URL path must be plain, with no query or fragment")
+    if u.query or u.fragment or not PATH.match(u.path) or any(x in (".", "..") for x in u.path.split("/")):
+        p.append("BASE_URL path must be plain, with no query, fragment, . or ..")
     if v["TRANSPORT"] not in TRANSPORTS:
         p.append("TRANSPORT must be one of %s" % ", ".join(TRANSPORTS))
     return p
 
 
+def q(x):
+    """A YAML double-quoted scalar: JSON's string escaping is valid YAML, so a quote or backslash stays data."""
+    return json.dumps(x)
+
+
+ENVKEY = re.compile(r"^[A-Z_][A-Z0-9_]*$")
+ARGS = {"check": 2, "get": 3, "hosts": 2, "render": 7}
+
+
 def model_block(v, service):
     if v["AUTH_MODE"] == "subscription":   # Hermes' own provider: fixed base URL and transport, OAuth sign-in
         return ('model:\n  provider: openai-codex                   # ChatGPT subscription sign-in; no failover\n'
-                '  default: "%s"' % v["MODEL_ID"])
+                '  default: %s' % q(v["MODEL_ID"]))
     return ('model:\n  provider: finance-provider               # the named entry below; no failover\n'
-            '  default: "%s"\nproviders:\n  finance-provider:\n    base_url: "%s"\n    transport: %s\n'
+            '  default: %s\nproviders:\n  finance-provider:\n    base_url: %s\n    transport: %s\n'
             '    # The key stays in finance-agent\'s login keychain. Hermes runs this command and never stores the result.\n'
             '    key_cmd: "/usr/bin/security find-generic-password -s %s -a finance-agent -w"'
-            % (v["MODEL_ID"], v["BASE_URL"], v["TRANSPORT"], service))
+            % (q(v["MODEL_ID"]), q(v["BASE_URL"]), v["TRANSPORT"], service))
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("check", "get", "hosts", "render"):
+    if not a or a[0] not in ARGS or len(a) - (a[-1] == "--live") != ARGS[a[0]]:
         sys.exit(__doc__)
     try:
         v = load(a[1])
@@ -105,8 +114,11 @@ def main(a):
         print("\n".join(SUBSCRIPTION_HOSTS if v["AUTH_MODE"] == "subscription" else (v["PROVIDER_HOST"],)))
     elif a[0] == "render":
         tmpl, role, base, service, bmenv = a[2:7]
-        env = [l.strip() for l in open(bmenv) if l.strip()]
-        block = "\n".join('      %s: "%s"' % tuple(l.split("=", 1)) for l in env)
+        env = [(n, l.strip()) for n, l in enumerate(open(bmenv), 1) if l.strip()]
+        bad = [n for n, l in env if not ENVKEY.match(l.partition("=")[0]) or "=" not in l]
+        if bad:
+            sys.exit("%s line %d: expected KEY=VALUE" % (bmenv, bad[0]))
+        block = "\n".join("      %s: %s" % (l.partition("=")[0], q(l.partition("=")[2])) for _, l in env)
         t = open(tmpl).read()
         subs = {"@ROLE@": role, "@B@": base, "@MODEL_BLOCK@": model_block(v, service), "@BMENV@": block}
         for k, x in subs.items():
@@ -116,4 +128,5 @@ def main(a):
         sys.stdout.write(t)
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from contextlib import redirect_stdout
@@ -323,9 +324,24 @@ class RecipeControls(unittest.TestCase):
             self.assertNotEqual(validate.check_recipe(self.text(Status=s)), [], s)
 
     # ----- dates and header form
+    NOW = "2030-06-15T12:00:00+00:00"     # one fixed instant for the dates and for the checker, so a change of date mid-run cannot matter
+
+    def setUp(self):
+        import datetime
+        fixed = datetime.datetime.fromisoformat(self.NOW)
+
+        class Clock(datetime.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return fixed if tz is None else fixed.astimezone(tz)
+        shim = types.SimpleNamespace(date=datetime.date, timedelta=datetime.timedelta, timezone=datetime.timezone, datetime=Clock)
+        patch = mock.patch.object(validate, "datetime", shim)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def day(self, n):
         import datetime
-        return (datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=n)).isoformat()
+        return (datetime.datetime.fromisoformat(self.NOW).date() + datetime.timedelta(days=n)).isoformat()
 
     def test_check_date_is_no_later_than_today_utc(self):
         for n in (-400, -1, 0):

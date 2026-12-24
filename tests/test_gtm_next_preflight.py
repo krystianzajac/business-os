@@ -18,7 +18,16 @@ FOLDER = ROOT / "playbooks" / "gtm"
 SCRIPT = FOLDER / "VALIDATION" / "check_preflight.py"
 REACH = {"explains": "not reached", "stop_test": "No reply from 100 verified buyers", "smallest_activity": 100, "counts": "verified contacts", "review": "2030-04-01"}
 VALUE = {"explains": "not valued", "stop_test": "No order after 10 conversations", "smallest_activity": 10, "counts": "conversations", "review": "2030-04-01"}
-TODAY = datetime.date.today()
+TODAY = datetime.date(2030, 3, 10)      # one fixed day for the plans and for the tool, so a change of date mid-run cannot matter
+# The tool reads the clock itself and has no date option, so each run gets this day through a small launcher.
+LAUNCHER = ("import datetime, runpy, sys\n"
+            "class D(datetime.date):\n"
+            "    @classmethod\n"
+            "    def today(cls):\n"
+            "        return cls(%d, %d, %d)\n"
+            "datetime.date = D\n"
+            "sys.argv = sys.argv[1:]\n"
+            "runpy.run_path(sys.argv[0], run_name='__main__')\n") % (TODAY.year, TODAY.month, TODAY.day)
 COSTS = [{"cost": c, "amount": a, "source": "closed month"} for c, a in (("goods or service", 9000), ("delivery", 2000), ("payment fees", 600), ("returns", 400))]
 ago = lambda n: (TODAY - datetime.timedelta(days=n)).isoformat()
 LIMITS = [{"control": c, "limit": l, "now": n} for c, l, n in (
@@ -60,7 +69,7 @@ class Preflight(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "p.json"
             p.write_text(json.dumps(plan), encoding="utf-8")
-            r = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), kind, str(p)], capture_output=True, text=True, timeout=30)
+            r = subprocess.run([sys.executable, "-I", "-B", "-c", LAUNCHER, str(SCRIPT), kind, str(p)], capture_output=True, text=True, timeout=30)
         return r.returncode, r.stdout + r.stderr
 
     def refused(self, why, kind, **fields):

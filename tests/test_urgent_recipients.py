@@ -113,6 +113,14 @@ ROUTES = {  # dept: {duty key: (ROLE, DUTY, [(fallback words, fallback people), 
         "H": ("Legal owner (a statutory or legal deadline", "a legal hold", [PM_FB, PM_DEFAULT]),
         "P": ("Finance owner (suspected fraud or theft", "a payroll cut-off", [PM_FB, PM_DEFAULT]),
     },
+    "product-management": {  # a candidate: its sheet is checked below, its playbook is read from candidates/ by the candidate checks
+        "D": ("Product owner, with a deputy", "danger to a person", []),
+        "F": ("Finance owner (suspected fraud or theft", "suspected fraud or theft", []),
+        "L": ("Legal owner (a statutory or legal deadline", "a statutory or legal deadline", []),
+        "S": ("Security owner, or IT (a security or cyber exposure", "a security or cyber exposure", []),
+        "H": ("Legal owner (a statutory or legal deadline", "a legal hold", []),
+        "P": ("Finance owner (suspected fraud or theft", "a payroll cut-off", []),
+    },
     "quality-management": {
         "D": ("Accountable Quality human, with a deputy", "serious risk or harm", [QM_FB]),
         "F": ("Finance owner (suspected fraud or theft", "suspected fraud or theft", [QM_FB, QM_FIN]),
@@ -349,7 +357,7 @@ class Rejection(unittest.TestCase):
 
 # The team sheets of the last Blueprint pairs copy the playbook's row for each urgent duty, one line per duty. Each of the six duties needs its own line, under the row that
 # names its recipient, with a usual recipient and a fallback; a line taken out or emptied, or a row that no longer names the recipient, is found.
-BLUEPRINT_PAIRS = ("executive-management", "project-management")
+BLUEPRINT_PAIRS = ("executive-management", "project-management", "product-management")
 SHEET_KINDS = {"D": "Danger to a person", "F": "Suspected fraud or theft", "L": "A statutory or legal deadline", "S": "A security or cyber exposure", "H": "A legal hold", "P": "A payroll cut-off"}
 
 

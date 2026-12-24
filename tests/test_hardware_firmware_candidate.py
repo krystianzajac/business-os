@@ -32,6 +32,7 @@ GUARDS = {
     "a record that is too old or from the future": ('approval["tested_since"] <= record[3] <= now', "True"),
     "a record by anyone but the verifier": ('record[4] == approval["verifier"]', "True"),
     "no bench test of the new file": ('if approval["purpose"] == "update" and not passed(bench_test, approval["file"], approval, now):', "if False:"),
+    "a bench test before the recovery test": ('not way_back[3] < bench_test[3]', "False"),
     "no recovery test": ('if approval["purpose"] != "recovery test" and not passed(way_back, approval["way_back"], approval, now):', "if False:"),
     "the file as its own way back": ('and approval["way_back"] != approval["file"]', ""),
     "no IT confirmation in the field": ('approval["it_confirmed"] != approval["file"]', "False"),

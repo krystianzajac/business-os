@@ -113,6 +113,8 @@ def flash_gate(approval, action, way_back, bench_test, halt):
         return "refused: no passing recovery test for this revision"
     if approval["purpose"] == "update" and not passed(bench_test, approval["file"], approval, now):
         return "refused: no passing bench test for this file and revision"
+    if approval["purpose"] == "update" and not way_back[3] < bench_test[3]:
+        return "refused: the bench test did not come after this recovery test"
     if device in approval["field"] and approval["it_confirmed"] != approval["file"]:
         return "refused: no IT confirmation for this file"
     if device in approval["customer"] and own_unit_confirmed is not True:
@@ -228,6 +230,10 @@ class GateTests(unittest.TestCase):
             for rec in variants:
                 self.assertEqual(gate(**{key: rec}), REFUSED + message, rec)
             self.assertNotEqual(gate(**{key: good[:1] + (H if file == W else W,) + good[2:]}), MET)
+
+    def test_the_bench_test_comes_after_the_recovery_test_that_the_update_names(self):
+        late = REFUSED + "the bench test did not come after this recovery test"
+        self.assertEqual([gate(way=GOOD_WAY[:3] + (t,) + GOOD_WAY[4:]) for t in (129, 130, 140)], [MET, late, late])
 
     def test_the_file_itself_cannot_be_its_own_way_back(self):
         self.assertEqual(gate(a=dict(way_back=H), way=("PASS", H, "C", 120, "verifier 1")), REFUSED + "no frozen approval")

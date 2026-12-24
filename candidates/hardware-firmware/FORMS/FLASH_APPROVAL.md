@@ -19,8 +19,8 @@ Freeze every field before the write. A change after that is a new approval, and 
 | Devices in the field, ours or a customer's, with IT's confirmation of this digest | [identifiers, who confirmed, date, or none] |
 | Customer devices among them, with the customer's consent record for each | [identifier: record, or none] |
 | Window | [start, end] |
-| Recovery test: the digest of the file it restores, on a board of this revision | [digest, PASS, date, verifier] |
-| Bench test of this file on this revision | [PASS, digest, revision, date, verifier; the oldest date accepted] |
+| Recovery test: the digest of the file it restores, on a board of this revision | [digest, PASS, date and time, verifier; the record that was there before the bench test; none for a recovery test] |
+| Bench test of this file on this revision | [PASS, digest, revision, date and time, verifier; the oldest date accepted; none for a recovery test or a bench test] |
 | Supply voltage limits, highest temperature and the largest gap between readings | [low, high, temperature, seconds, and the instrument that reads each] |
 | Hazards present (mains, battery, heat, movement, radio) | [list, or none] |
 | Bench person, present at every write, and who confirmed the stop works | [person, never the author] |
@@ -48,7 +48,8 @@ Later, a small batch: 4 written, 3 clean, 1 silent. The silent device is not a s
 ## Quality checklist
 
 - [ ] The file is a digest, and it is the digest of the file about to be written
-- [ ] The recovery test and the bench test are the verifier's PASS, dated, for this revision, and not the author's
+- [ ] The records fit the purpose. Recovery test: none. Bench test: the recovery test. Update: the recovery test and, after it, the bench test of this file
+- [ ] Each record that is needed is the verifier's PASS, with date and time, for this revision, and not the author's
 - [ ] Limits are written down with the instrument that reads them, and a gap is a stop
 - [ ] The decider did not write the change, and the names are real names
 - [ ] The named bench person, not the author, is present at every write

@@ -621,6 +621,29 @@ class OneOrigin(unittest.TestCase):
         stops(self, f, text="another origin")
         self.assertNotIn("https://www.example.com:8443/", web.calls)
 
+    def test_a_written_port_of_zero_gets_no_request(self):
+        f, web, _ = build(extra={SITE + "/": self.moved("https://www.example.com:0/test")})
+        stops(self, f, text="not a plain http(s) address")
+        self.assertEqual(web.calls, [SITE + "/robots.txt", SITE + "/"])
+        f, web, _ = build()
+        stops(self, f, url="https://www.example.com:0/", text="not a plain http(s) address")
+        self.assertEqual(web.calls, [])
+
+    def test_the_real_transport_never_replaces_a_written_port(self):
+        for url, port in (("https://www.example.com:0/", 0), ("http://www.example.com:0/", 0), ("http://www.example.com:8080/", 8080), ("http://www.example.com/", 80), ("https://www.example.com:443/", 443)):
+            asked = []
+
+            def connect(address, timeout):
+                asked.append(address[1])
+                raise OSError("no connection in this test")
+            with contextlib.suppress(OSError, A.AuditStopped):
+                A.http_transport(url, PUBLIC, 5.0, 1000, connect=connect)
+            self.assertEqual(asked, [port], url)
+
+    def test_the_default_port_written_out_is_the_same_origin(self):
+        self.assertEqual(A.check_address("https://www.example.com:443/"), A.check_address("https://www.example.com/"))
+        self.assertEqual(A.check_address("http://www.example.com:80/"), A.check_address("http://www.example.com/"))
+
     def test_the_message_says_which_address_to_start_again_with(self):
         f, web, _ = build(extra={SITE + "/": self.moved("https://www.example.com:8443/")})
         stops(self, f, text="Start again with https://www.example.com:8443/ as the address")

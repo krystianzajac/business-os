@@ -105,7 +105,7 @@ def origin_of_url(url: str) -> tuple:
     """(scheme, host, port) of an address; port 80 or 443 when none is written."""
     p = urllib.parse.urlsplit(url)
     scheme = p.scheme.lower()
-    return (scheme, (p.hostname or "").lower(), p.port or (443 if scheme == "https" else 80))
+    return (scheme, (p.hostname or "").lower(), (443 if scheme == "https" else 80) if p.port is None else p.port)
 
 
 def origin_text(origin: tuple) -> str:
@@ -153,7 +153,7 @@ def http_transport(url: str, ip: str, remaining: float, max_bytes: int, clock=ti
     limit = clock() + remaining
     p = urllib.parse.urlsplit(url)
     host, https = p.hostname, p.scheme == "https"
-    port = p.port or (443 if https else 80)
+    port = origin_of_url(url)[2]
     path = (p.path or "/") + (f"?{p.query}" if p.query else "")
     held: list = []
     timer = None

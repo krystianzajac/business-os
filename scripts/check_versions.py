@@ -29,6 +29,8 @@ Standard library only, read-only, no credentials. Rules:
      Blank forms under a templates/ or FORMS/ folder (for example a management review agenda) are not records.
 
   7. Every packages.json entry names this repository in "repo".
+  8. A manifest pin ("manifest_sha256") in packages.json is the SHA-256 of the package's manifest file, the one
+     that releases.json names or, without an entry there, the package itself.
 
 Usage: python3 -I scripts/check_versions.py [--root PATH]
 Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
@@ -36,6 +38,7 @@ Exit status: 0 pass, 1 a rule failed, 2 a file could not be read.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -196,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         if p.get("status") != status:
             errs.append(f"releases.json {pid}: status {p.get('status')!r} with published {p.get('published')!r}; expected {status!r}")
         errs += form_errors("releases.json", pid, version, status, (pid, version) in LEGACY and status == "released")
-        released[pid] = {"version": version, "status": status}
+        released[pid] = {"version": version, "status": status, "manifest": p.get("manifest")}
         errs += last_published_errors(pid, p)
         tag = p.get("tag")
         if tag is not None and tag != f"{pid}-v{version}":
@@ -217,6 +220,12 @@ def main(argv: list[str] | None = None) -> int:
                 errs.append(f"packages.json {pid}: status {status!r}, but releases.json says {r['status']!r}")
         elif status in RELEASE_STATES and pid != CORE_ID:
             errs.append(f"packages.json {pid}: status {status!r} but no releases.json entry")
+        if p.get("path") and p.get("manifest_sha256") is not None and (root / p["path"]).is_dir():
+            manifest = root / p["path"] / str((r or {}).get("manifest") or p.get("manifest") or "")
+            if not manifest.is_file():
+                errs.append(f"packages.json {pid}: manifest_sha256 is set, but no manifest file is named or found")
+            elif hashlib.sha256(manifest.read_bytes()).hexdigest() != p["manifest_sha256"]:
+                errs.append(f"packages.json {pid}: manifest_sha256 is not the SHA-256 of {manifest.relative_to(root)}")
         if not isinstance(version, str) or not p.get("path"):
             continue
         base = root / p["path"]

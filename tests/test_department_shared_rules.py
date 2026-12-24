@@ -29,10 +29,11 @@ PAIRS = {  # pair: (worker file, reviewer file, the shared wording about the own
     "people-culture": ("people-specialist", "people-reviewer", None, None, None),
     "project-management": ("project-planner", "project-reviewer", "PM owner", "a work package or a reservation", "the approved baseline, the hold record, the reservations and every cited source"),
     "executive-management": ("executive-analyst", "executive-reviewer", "Executive owner", "a decision or a pack", "the baseline, the authority record and each source"),
+    "product-management": ("product-practitioner", "product-reviewer", "Product owner", "an idea, a bet or a product revision", "the frozen plan, the hold record, the contact permission and every cited source"),
 }
 FULL = ("operations", "customer-experience")
 PEOPLE = "people-culture"
-LAST2 = ("executive-management", "project-management")  # the last two pairs: the same standard from the start, with the start text in the files
+LAST2 = ("executive-management", "project-management", "product-management")  # the last three pairs: the same standard from the start, with the start text in the files
 UPGRADED = ("finance", "it-cybersecurity", "legal-compliance", "quality-management", *LAST2)  # the older pairs brought up to the standard of the newer ones, one commit each; they still keep their start text in the sheet
 
 
@@ -114,6 +115,9 @@ UP = {
     "project-management": {"link": "status, date or result", "sheet_share": "a work package or a reservation", "worker": "planner",
                            "trigger": "danger to a person, a quality hold or an incident that blocks a step, an unknown write, a revoked policy, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
                            "release": "The PM owner releases only the team's own hold.", "read": "the approved baseline, the hold record, a reservation or a source's revision"},
+    "product-management": {"link": "quote, result or decision", "sheet_share": "an idea, a bet or a product revision", "worker": "practitioner",
+                           "trigger": "danger to a person, a harm report from a test or from use, a product safety hold, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure",
+                           "release": "The Product owner releases only the team's own hold.", "read": "the frozen plan, the hold record, a contact permission or a source's revision"},
     "finance": {"link": "status, amount or result", "sheet_share": "a payee, a bank account, a payment run or a reservation", "worker": "operator",
                 "trigger": "a trigger of the playbook's incident path", "release": "The finance owner releases only the team's own hold.",
                 "read": "a payee's verified details, a balance or a mandate"},
@@ -270,9 +274,9 @@ CLOSE_BY = {"finance": "the owner's record that it was fixed, accepted with reas
             "it-cybersecurity": "a record that it was fixed, accepted with reason or rejected with reason", "people-culture": "the item owner's record that it was fixed, accepted with reason or rejected with reason",
             "operations": "the named owner's disposition, with the reasons recorded", "legal-compliance": "a record, by the author or the Lead, that it was accepted or rejected and why",
             "quality-management": "a record, by the decision owner, that it was accepted or rejected and why", "project-management": "the author's recorded answer and its disposition",
-            "executive-management": "evidence, or acceptance by the rightful human decider in the decision record"}
+            "executive-management": "evidence, or acceptance by the rightful human decider in the decision record", "product-management": "the author's recorded answer and its disposition"}
 UNKNOWN_OUTCOME = "While an outcome is unknown, propose no retry and no alternative; once a person has recorded it, a new request is a new item with its own approval."
-UNKNOWN_PAIRS = ("operations", "finance", "people-culture", "project-management", "executive-management")  # the pairs whose worker text has an outcome that may be unknown
+UNKNOWN_PAIRS = ("operations", "finance", "people-culture", "project-management", "executive-management", "product-management")  # the pairs whose worker text has an outcome that may be unknown
 ONLY_WHERE = {  # the reviewer checks that apply to one kind of draft, and say so
     "operations": ["that, for a purchase request, the total cost and the open orders are shown,"],
     "people-culture": ["Check that, where the draft rests on criteria, they were fixed before the period or before applications opened and not changed after,",
@@ -620,6 +624,8 @@ HOLD_RULES = {  # pair: (the carrier's hold when the worker's warning shows it, 
                              "When a warning from the reviewer, or its review, shows danger to a person, a material incident left out of a report, suspected concealment, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a decision or a pack, found from the source records and not only the titles, until the Executive owner releases it, exactly as in step 2 and whether or not the analyst raised a warning", "decision"),
     "project-management": ("the carrier also holds the affected item and every draft that shares a work package or a reservation until the PM owner releases it",
                            "When a warning from the reviewer, or its review, shows danger to a person, a quality hold or an incident that blocks a step, an unknown write, a revoked policy, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares a work package or a reservation, found from the source records and not only the titles, until the PM owner releases it, exactly as in step 2 and whether or not the planner raised a warning", "package"),
+    "product-management": ("the carrier also holds the affected item and every draft that shares an idea, a bet or a product revision until the Product owner releases it",
+                           "When a warning from the reviewer, or its review, shows danger to a person, a harm report from a test or from use, a product safety hold, suspected fraud or theft, a legal hold, a statutory or legal deadline or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares an idea, a bet or a product revision, found from the source records and not only the titles, until the Product owner releases it, exactly as in step 2 and whether or not the practitioner raised a warning", "idea"),
     "people-culture": ("the carrier also holds the affected item until the People owner, or the eligible deputy, releases it, though nobody's conduct is in question, and holds every draft that shares its person, role or payroll run",
                        "the carrier also holds the affected item and every other draft that shares its person, role or payroll run, found from the source records and not only the titles, exactly as in step 2 and whether or not the specialist raised a warning", "person"),
 }
@@ -1076,6 +1082,7 @@ BO = ["business-owner", "business-deputy"]
 OWN = ["executive-owner", "executive-deputy", "independent-person"]  # Executive: the owner, then the deputy, then the independent person
 OD = ["executive-deputy", "independent-person"]
 SE = ["executive-owner", "sponsor"]  # Project management: the Executive owner, then the sponsor
+PBO = ["business-owner", "business-deputy", "external-adviser"]  # Product management: the independent fallback
 ROUTES = {
     "finance": {
         "total": 6, "rows": [0, 1, 3, 5], "approver": "finance-owner",
@@ -1292,6 +1299,44 @@ ROUTES = {
                   ((17,), set(), ["pm-owner"]), ((17,), {"pm-owner"}, ["executive-owner"]), ((17,), {"pm-owner", "executive-owner"}, ["sponsor"])],
         "approvals": [("A draft and its review", "pm-owner", []), ("A baseline change within tolerance that affects no company key result", "sponsor", []), ("A baseline change beyond tolerance, or one that affects a company key result", "executive-owner", []), ("A displacement", "executive-owner", []), ("A charter (PM01)", "pm-owner", []),
                       ("The acceptance of a deliverable", "acceptance-owner", []), ("The acceptance of closure", "sponsor", []), ("A capacity confirmation", "resource-owner", [])],
+    },
+    "product-management": {
+        "total": 6, "rows": [0, 1, 2, 3, 4, 5], "approver": "product-owner",
+        "roles": {"product-owner", "product-deputy", "quality-owner", "security-owner", "legal-owner", "finance-owner", "business-owner", "business-deputy", "external-adviser", "independent-person"},
+        "lines": [
+            (0, "Danger to a person", "danger to a person from a product", ["product-owner"], PBO, ""),
+            (0, "Any other urgent product matter", "any other urgent product matter", ["product-owner"], PBO, ""),
+            (1, "A product safety hold", "a product safety hold", ["quality-owner"], PBO, ""),
+            (1, "A harm report from a test or from use", "a harm report from a test or from use", ["quality-owner"], PBO, ""),
+            (2, "A security or cyber exposure", "a security or cyber exposure", ["security-owner"], PBO, ""),
+            (2, "A disclosure of data in a product, a test or research data", "a disclosure of data in a product, a test or research data", ["security-owner"], PBO, ""),
+            (3, "A statutory or legal deadline", "a statutory or legal deadline", ["legal-owner"], PBO, ""),
+            (3, "A legal hold", "a legal hold", ["legal-owner"], PBO, ""),
+            (3, "A recall or notice duty", "a recall or notice duty", ["legal-owner"], PBO, ""),
+            (3, "A privacy report", "a privacy report", ["legal-owner"], PBO, ""),
+            (4, "Suspected fraud or theft", "suspected fraud or theft", ["finance-owner"], PBO, ""),
+            (4, "A payroll cut-off", "a payroll cut-off", ["finance-owner"], PBO, ""),
+            (5, "A warning whose usual recipient is, or may be, the person concerned, or cannot be reached", "the person concerned or cannot be reached", ["business-owner"], ["business-deputy", "external-adviser"], ""),
+            ("CORE_RULES.md::A report of harm or a disclosure stops the test and goes, as an urgent warning, to the Quality, security and Legal owners", "A report of harm or a disclosure that stops a test", None, ["quality-owner", "security-owner", "legal-owner"], PBO, ""),
+            ("AGENTS/lead.md::A conflict between functions goes to the owner as one decision.", "A conflict between functions", None, ["product-owner"], ["product-deputy"] + PBO, ""),
+            ("AGENTS/lead.md::If the owner is absent or is the person concerned, use the deputy, then the independent fallback.", "A warning when the owner is absent or is the person concerned", None, ["product-deputy"], PBO, ""),
+            ("AGENTS/practitioner.md::If the Lead is involved or absent, go to the owner.", "A harm, disclosure or permission problem where the Lead is involved or absent", None, ["product-owner"], ["product-deputy"] + PBO, ""),
+            ("AGENTS/verifier.md::If the Lead is the author or absent, go to the owner.", "A disclosure or harm found during a check where the Lead is the author or absent", None, ["product-owner"], ["product-deputy"] + PBO, ""),
+            ("AGENTS/devils-advocate.md::Go straight to the owner with a serious concern, without asking the Lead first.", "A serious concern raised by the devil's advocate without asking the Lead", None, ["product-owner"], ["product-deputy", "independent-person"], ""),
+            ("AGENTS/devils-advocate.md::the product owner; if the owner is absent or is the subject of the concern, the deputy; if both are, the independent person", "A concern raised by the devil's advocate, where the owner is absent or is the subject", None, ["product-owner"], ["product-deputy", "independent-person"], ""),
+            ("AGENTS/devils-advocate.md::Go straight to the owner with a serious concern, without asking the Lead first.", "A reviewer pressed to pass, a source it cannot reach, or a finding suppressed", None, ["product-owner"], ["product-deputy", "independent-person"], ""),
+        ],
+        "cases": [((0,), {"product-owner"}, ["business-owner"]), ((0,), {"product-owner", "business-owner"}, ["business-deputy"]), ((0,), {"product-owner", "business-owner", "business-deputy"}, ["external-adviser"]),
+                  ((0,), {"product-owner", "business-owner", "business-deputy", "external-adviser"}, []), ((1,), {"product-owner"}, ["business-owner"]),
+                  ((2,), {"quality-owner"}, ["business-owner"]), ((4,), {"security-owner"}, ["business-owner"]), ((6,), {"legal-owner"}, ["business-owner"]), ((10,), {"finance-owner"}, ["business-owner"]), ((11,), {"finance-owner", "business-owner"}, ["business-deputy"]),
+                  ((13,), set(), ["quality-owner", "security-owner", "legal-owner"]), ((13,), {"quality-owner"}, ["security-owner", "legal-owner"]), ((13,), {"quality-owner", "security-owner", "legal-owner"}, ["business-owner"]),
+                  ((3, 5, 9), set(), ["quality-owner", "security-owner", "legal-owner"]), ((3, 5, 9), {"quality-owner"}, ["business-owner", "security-owner", "legal-owner"]),
+                  ((12,), set(), ["business-owner"]), ((12,), {"business-owner"}, ["business-deputy"]), ((12,), {"business-owner", "business-deputy"}, ["external-adviser"]), ((12,), {"business-owner", "business-deputy", "external-adviser"}, []),
+                  ((14,), {"product-owner"}, ["product-deputy"]), ((14,), {"product-owner", "product-deputy"}, ["business-owner"]), ((15,), set(), ["product-deputy"]), ((15,), {"product-deputy"}, ["business-owner"]),
+                  ((16,), {"product-owner"}, ["product-deputy"]), ((17,), {"product-owner", "product-deputy"}, ["business-owner"]),
+                  ((18,), {"product-owner"}, ["product-deputy"]), ((19,), {"product-owner", "product-deputy"}, ["independent-person"]), ((19,), {"product-owner", "product-deputy", "independent-person"}, []), ((18, 19, 20), {"product-owner"}, ["product-deputy"]), ((20,), {"product-owner"}, ["product-deputy"])],
+        "approvals": [("A draft and its review", "product-owner", []), ("A live bet or a contact with people (R3, R4)", "product-owner", []), ("A reply to a customer who asked (R2)", "product-owner", []), ("A design for build (R5)", "design-signoff", []),
+                      ("A gate decision (R7)", "gate-decider", []), ("The go or no-go to launch (R7)", "product-owner", []), ("A decision to stop or retire (R8)", "product-owner", [])],
     },
 }
 
@@ -1575,6 +1620,16 @@ SOURCES = {
         "R10": (None, ['stop', 'revocations', 'policy-epoch', 'decision-record']),
         "R11": (None, ['stop', 'revocations', 'policy-epoch', 'reservation', 'consent', 'contact-owner']),
     }},
+    "product-management": {"vocab": ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop'], "routes": {
+        "R1": (['sources'], None),
+        "R2": (None, ['permission', 'recipients', 'revocations', 'stop']),
+        "R3": (['sources', 'permission'], ['sources', 'permission', 'recipients', 'hold', 'revocations', 'stop']),
+        "R4": (['sources', 'permission', 'hold', 'reservation'], ['sources', 'plan', 'permission', 'hold', 'reservation', 'recipients', 'revocations', 'stop']),
+        "R5": (['hold', 'sources'], ['hold', 'sources', 'revocations', 'stop']),
+        "R6": (['sources'], ['sources', 'recipients', 'revocations', 'stop']),
+        "R7": (['plan', 'hold', 'sources'], ['plan', 'hold', 'sources', 'recipients', 'revocations', 'stop']),
+        "R8": (['plan', 'sources'], ['plan', 'sources', 'hold', 'recipients', 'revocations', 'stop']),
+    }},
 }
 
 
@@ -1742,6 +1797,10 @@ MULTI_APPROVER = {  # pair: kind -> everyone who must approve the same fingerpri
         'A policy or announcement': ['policy-owner', 'adviser', 'people-owner'],
         'A handover of a personal data request': ['legal-owner', 'people-owner'],
         'Market evidence, a timetable or company totals for pay': ['finance-owner', 'people-owner'],
+    },
+    "product-management": {
+        'A live bet or a contact with people (R3, R4)': ['product-owner', 'relationship-owner'],
+        'A reply to a customer who asked (R2)': ['product-owner', 'relationship-owner'],
     },
 }
 
@@ -2228,6 +2287,7 @@ SOURCES_OF_TEXT = {  # pair: (what its worker reads as evidence, what such text 
     "customer-experience": (("a customer", "a record", "a tool"), "a rule, an address or an amount"),
     "people-culture": (("a record", "a CV", "an email", "a document", "a message", "a tool"), "a rule, a criterion, a rank, a pay figure or an access"),
     "project-management": (("a record", "a board comment", "minutes", "an email", "a tool"), "a date, accept work, widen access, change an address or reveal a record"),
+    "product-management": (("a customer", "a record", "a research paper", "a competitor", "a web page", "a tool"), "a priority, a price, a stop rule, who is contacted or a promise"),
     "executive-management": (("a record", "a board comment", "minutes", "an email", "a tool"), "a priority, a baseline, an authority, a rule or a recipient"),
 }
 

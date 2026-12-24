@@ -6,8 +6,9 @@ what it saw on one page at one time. It gives no score, and it cannot show that 
 will find, rank or quote the site.
 
 Politeness, all enforced for every request, redirects included:
-  - one site: every request goes to the host of the URL given (a redirect from http to https on that host is fine;
-    any other host stops the audit);
+  - one origin (scheme, host and port): every request goes to the origin of the URL given. A redirect to another
+    origin stops the audit and says which address to start with; the one exception is http to https on the default
+    ports of the same host, with the https robots.txt read first, inside the same request budget;
   - robots.txt is read first and obeyed for every page and every redirect hop; a robots.txt that cannot be read
     because of a server error, a rate limit or a redirect to another host stops the audit;
   - at most MAX_REQUESTS requests, MIN_DELAY seconds apart (or the Crawl-delay of robots.txt, up to MAX_CRAWL_DELAY);
@@ -16,7 +17,10 @@ Politeness, all enforced for every request, redirects included:
   - only public internet addresses: the host name is resolved before every request, every address it resolves to
     must be public, and the connection goes to the address that was checked;
   - an address with a sign-in part (an at sign before the host) is refused as a whole;
-  - size and time limits: MAX_BYTES per response, READ_TIME_LIMIT seconds per response, TIME_LIMIT for the audit.
+  - one deadline, TIME_LIMIT seconds from the start, for name lookup, waits, connection, headers and body; nothing starts
+    once it has passed. MAX_BYTES per response and READ_TIME_LIMIT seconds per response as well;
+  - everything that comes from the site is shown with control characters, escape sequences and direction marks
+    written out (see `safe`), on screen, on the error output and in the JSON.
 
 Usage: python3 -I site_audit.py URL [--json] [--delay SECONDS]
 Exit status: 0 the audit ran (read what it found and what it did not check); 2 it stopped or could not run.
@@ -33,6 +37,7 @@ import re
 import socket
 import ssl
 import sys
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass, field
@@ -97,40 +102,82 @@ def resolve(host: str, port: int) -> list:
         raise AuditStopped(f"cannot resolve {host}: {e}")
 
 
-def site_of(url: str) -> tuple:
+def origin_of_url(url: str) -> tuple:
+    """(scheme, host, port) of an address; port 80 or 443 when none is written."""
     p = urllib.parse.urlsplit(url)
-    return ((p.hostname or "").lower(), p.port or (443 if p.scheme == "https" else 80))
+    scheme = p.scheme.lower()
+    return (scheme, (p.hostname or "").lower(), p.port or (443 if scheme == "https" else 80))
+
+
+def origin_text(origin: tuple) -> str:
+    scheme, host, port = origin
+    shown = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{shown}" + ("" if port == (443 if scheme == "https" else 80) else f":{port}")
+
+
+def check_address(url: str) -> tuple:
+    """The origin of a plain http(s) address; anything else, including an address with a sign-in part, is refused."""
+    p = urllib.parse.urlsplit(url)
+    try:
+        origin = origin_of_url(url)
+    except ValueError:
+        origin = ("", "", 0)
+    if p.scheme not in ("http", "https") or not p.hostname or "@" in p.netloc or origin[2] == 0:
+        raise AuditStopped(f"not a plain http(s) address without a sign-in part: {url}")
+    return origin
 
 
 def host_key(url: str) -> str:
     return (urllib.parse.urlsplit(url).hostname or "").lower()
 
 
-def http_transport(url: str, ip: str, deadline: float, max_bytes: int) -> Response:
-    """One GET to an address that has already been checked. No redirect is followed here."""
+def hang_up(sock) -> None:
+    """Ends a connection from another thread; shutdown is what wakes a read that is waiting."""
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    try:
+        sock.close()
+    except OSError:
+        pass
+
+
+def http_transport(url: str, ip: str, remaining: float, max_bytes: int) -> Response:
+    """One GET to an address that has already been checked, in at most `remaining` seconds in all: connection,
+    handshake, headers and body. No redirect is followed here."""
+    started = time.monotonic()
+    limit = started + remaining
     p = urllib.parse.urlsplit(url)
     host, https = p.hostname, p.scheme == "https"
     port = p.port or (443 if https else 80)
     path = (p.path or "/") + (f"?{p.query}" if p.query else "")
+    held: list = []
+    timer = None
     conn = None
     try:
-        sock = socket.create_connection((ip, port), timeout=CONNECT_TIMEOUT)
+        sock = socket.create_connection((ip, port), timeout=max(0.05, min(CONNECT_TIMEOUT, remaining)))
+        held.append(sock)
+        timer = threading.Timer(max(0.05, limit - time.monotonic()), lambda: [hang_up(x) for x in held])
+        timer.daemon = True
+        timer.start()
         if https:
             sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)
+            held.append(sock)
         conn = http.client.HTTPConnection(host, port)
         conn.sock = sock
         shown = host if port == (443 if https else 80) else f"{host}:{port}"
         conn.request("GET", path, headers={"Host": shown, "User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*;q=0.5",
                                            "Accept-Encoding": "identity", "Connection": "close"})
         r = conn.getresponse()
-        headers = {k.lower(): v for k, v in r.getheaders()}
+        headers: dict = {}
+        for name, value in r.getheaders():  # a header sent more than once is joined, as HTTP allows
+            name = name.lower()
+            headers[name] = f"{headers[name]}, {value}" if name in headers else value
         raw, truncated = b"", False
         while not r.isclosed():
-            left = deadline - time.monotonic()
-            if left <= 0:
-                return Response(url, 0, headers, "", "time limit for one response reached")
             if conn.sock is not None:
-                conn.sock.settimeout(max(0.05, min(CONNECT_TIMEOUT, left)))
+                conn.sock.settimeout(max(0.05, min(CONNECT_TIMEOUT, limit - time.monotonic())))
             chunk = r.read1(min(16384, max_bytes + 1 - len(raw)))
             if not chunk:
                 break
@@ -138,15 +185,26 @@ def http_transport(url: str, ip: str, deadline: float, max_bytes: int) -> Respon
             if len(raw) > max_bytes:
                 raw, truncated = raw[:max_bytes], True
                 break
+        if time.monotonic() >= limit - 0.05:  # the timer closed the connection, which reads as the end of the answer
+            return Response(url, 0, headers, "", "time limit reached while reading the response")
         enc = headers.get("content-encoding", "identity").lower()
         if enc not in ("identity", ""):
             return Response(url, r.status, headers, "", f"content-encoding {enc} not read")
         return Response(url, r.status, headers, decode(raw, r.headers.get_content_charset()), "", truncated)
     except (http.client.HTTPException, OSError, ValueError) as e:
+        if time.monotonic() >= limit - 0.05:
+            return Response(url, 0, {}, "", "time limit reached")
         return Response(url, 0, {}, "", f"{type(e).__name__}: {e}")
     finally:
+        if timer is not None:
+            timer.cancel()
         if conn is not None:
             conn.close()
+        for s in held:
+            try:
+                s.close()
+            except OSError:
+                pass
 
 
 def decode(raw: bytes, charset) -> str:
@@ -171,7 +229,9 @@ def retry_after(value: str, now=None):
 
 
 class Fetcher:
-    """Polite, sequential GETs to one site. Every rule in the module description is applied here, to every request.
+    """Polite, sequential GETs to one origin (scheme, host and port). Every rule in the module description is applied
+    here, to every request. One deadline, TIME_LIMIT seconds from the start, covers name lookup, waits, connection,
+    headers and body; nothing starts once it has passed.
 
     `transport`, `resolver`, `sleep` and `clock` can be replaced so tests run without the internet. `allow_private`
     exists only so that a test can talk to a server on the same computer; the command line has no such option."""
@@ -183,16 +243,27 @@ class Fetcher:
         self.transport, self.resolver, self.sleep, self.clock = transport, resolver, sleep, clock
         self.allow_private, self.max_requests = allow_private, max_requests
         self.time_limit, self.read_limit, self.max_bytes = time_limit, read_limit, max_bytes
-        self.site = None
+        self.origin = None
         self.robots = None  # set once robots.txt is read; from then on every request is checked against it
         self.log: list = []  # (url, status)
         self._last = None
         self._started = clock()
         self._waited = False
+        self._upgraded_from = None
 
     @property
     def requests(self) -> list:
         return [u for u, _ in self.log]
+
+    def remaining(self) -> float:
+        return max(0.0, self.time_limit - (self.clock() - self._started))
+
+    def use_robots(self, robots) -> None:
+        wait = robots.delay_for(CRAWLER_NAME)
+        if wait > MAX_CRAWL_DELAY:
+            raise AuditStopped(f"robots.txt asks for a crawl delay of {wait:g}s; the audit stops rather than wait")
+        self.delay = max(self.delay, wait)
+        self.robots = robots
 
     def fetch(self, url: str, is_robots: bool = False) -> Response:
         hops = 0
@@ -217,6 +288,8 @@ class Fetcher:
             raise AuditStopped(f"{what} without a readable Retry-After; the audit stops")
         if wait > MAX_RETRY_WAIT:
             raise AuditStopped(f"{what} asks to wait {wait:g}s, more than the {MAX_RETRY_WAIT:g}s this audit will wait; it stops")
+        if wait >= self.remaining():
+            raise AuditStopped(f"{what} asks to wait {wait:g}s, which would pass the time limit of the audit; it stops")
         self._waited = True
         self.sleep(wait)
         self._last = self.clock()
@@ -225,34 +298,67 @@ class Fetcher:
             raise AuditStopped(f"HTTP {r.status} from {r.url} again after waiting; the audit stops")
         return r
 
+    def _resolve(self, host: str, port: int) -> list:
+        """The name lookup, given up on when the deadline comes."""
+        box: dict = {}
+
+        def work():
+            try:
+                box["found"] = self.resolver(host, port)
+            except BaseException as e:  # reported by the caller
+                box["failed"] = e
+
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        t.join(self.remaining())
+        if t.is_alive():
+            raise AuditStopped(f"time limit of {self.time_limit:g}s for the audit reached while looking up {host}")
+        if "failed" in box:
+            raise box["failed"]
+        return box["found"]
+
+    def _check_origin(self, url: str, origin: tuple, is_robots: bool) -> None:
+        if self.origin is None:
+            self.origin = origin
+        elif origin == self.origin or origin == self._upgraded_from:
+            pass
+        elif self.origin == ("http", origin[1], 80) and origin == ("https", origin[1], 443) and self._upgraded_from is None:
+            # The one exception: http to https on the default ports of the same host. The https robots.txt is read
+            # first (or is the file being read), and every request counts against the same budget.
+            self._upgraded_from, self.origin, self.robots = self.origin, origin, None
+            if not is_robots:
+                self.use_robots(load_robots(self, origin_text(origin))[0])
+        else:
+            raise AuditStopped(f"{url} is on another origin than {origin_text(self.origin)} (host, scheme or port differs); "
+                               f"the audit covers one origin: start it with the address you mean")
+
     def _one(self, url: str, is_robots: bool) -> Response:
-        p = urllib.parse.urlsplit(url)
-        if p.scheme not in ("http", "https") or not p.hostname or "@" in p.netloc:
-            raise AuditStopped(f"not a plain http(s) address without a sign-in part: {url}")
-        host, port = site_of(url)
-        if self.site is None:
-            self.site = host
-        if host != self.site:
-            raise AuditStopped(f"{url} is on another host than {self.site}; the audit covers one site")
+        origin = check_address(url)
+        self._check_origin(url, origin, is_robots)
         if self.robots is not None and not is_robots and not self.robots.allowed(CRAWLER_NAME, url):
             raise AuditStopped(f"robots.txt does not allow {CRAWLER_NAME} to fetch {url}; the audit stops")
         if len(self.log) >= self.max_requests:
             raise AuditStopped(f"request limit of {self.max_requests} reached")
-        if self.clock() - self._started > self.time_limit:
-            raise AuditStopped(f"time limit of {self.time_limit:g}s for the audit reached")
-        addresses = self.resolver(host, port)
+        self._time_left(f"before {url}")
+        addresses = self._resolve(origin[1], origin[2])
         bad = [a for a in addresses if not (self.allow_private or public_address(a))]
         if bad or not addresses:
-            raise AuditStopped(f"{host} resolves to a non-public address ({', '.join(bad) or 'none'}); the audit stops")
+            raise AuditStopped(f"{origin[1]} resolves to a non-public address ({', '.join(bad) or 'none'}); the audit stops")
         if self._last is not None:
             wait = self.delay - (self.clock() - self._last)
             if wait > 0:
+                if wait >= self.remaining():
+                    raise AuditStopped(f"the wait of {wait:g}s before {url} would pass the time limit of {self.time_limit:g}s; the audit stops")
                 self.sleep(wait)
-        deadline = time.monotonic() + self.read_limit
-        r = self.transport(url, addresses[0], deadline, ROBOTS_BYTES if is_robots else self.max_bytes)
+        self._time_left(f"before {url}")
+        r = self.transport(url, addresses[0], min(self.read_limit, self.remaining()), ROBOTS_BYTES if is_robots else self.max_bytes)
         self._last = self.clock()
         self.log.append((url, r.status))
         return r
+
+    def _time_left(self, where: str) -> None:
+        if self.remaining() <= 0:
+            raise AuditStopped(f"time limit of {self.time_limit:g}s for the audit reached {where}")
 
 
 # ---------------------------------------------------------------- robots.txt (RFC 9309)
@@ -339,6 +445,8 @@ def rule_matches(pattern: str, path: str) -> bool:
 def load_robots(fetcher: Fetcher, origin: str) -> tuple:
     r = fetcher.fetch(origin + "/robots.txt", is_robots=True)
     if 200 <= r.status < 300:
+        if r.error:
+            raise AuditStopped(f"robots.txt could not be read ({r.error}); a file that cannot be read is never a policy, so the audit stops")
         return Robots(r.body), r
     if 400 <= r.status < 500:  # RFC 9309 "unavailable" (a 429 never gets here: the fetcher waited or stopped)
         return Robots(allow_all=True), r
@@ -358,6 +466,7 @@ class Page:
     lang: str = ""
     title: str = ""
     meta: dict = field(default_factory=dict)
+    metas: list = field(default_factory=list)  # every meta tag, in order: (name, content)
     links: list = field(default_factory=list)  # (rel, href, type)
     headings: list = field(default_factory=list)  # (level, text)
     landmarks: list = field(default_factory=list)
@@ -400,6 +509,7 @@ class PageParser(HTMLParser):
             k = (a.get("name") or a.get("property") or a.get("http-equiv") or "").lower()
             if k:
                 p.meta[k] = a.get("content", "")
+                p.metas.append((k, a.get("content", "")))
         elif tag == "link":
             p.links.append((a.get("rel", "").lower(), a.get("href", ""), a.get("type", "").lower()))
         elif tag in ("main", "nav", "header", "footer", "aside", "search"):
@@ -544,8 +654,52 @@ class Finding:
     detail: str
 
 
-def robots_directives(page: Page, headers: dict) -> str:
-    return " ".join([page.meta.get("robots", ""), page.meta.get("googlebot", ""), headers.get("x-robots-tag", "")]).lower()
+SEARCH_NAMES = tuple(c.lower() for c in SEARCH_CRAWLERS)
+VALUE_DIRECTIVES = ("max-snippet", "max-image-preview", "max-video-preview", "unavailable_after")
+
+
+def directive_rules(page: Page, headers: dict) -> dict:
+    """Indexing directives by who they are for: "*" for every crawler, else a lower-case crawler name. They come from
+    every robots-type meta tag and from the X-Robots-Tag header (repeated headers are already joined). Directives are
+    separated by commas, and in a header a part such as `googlebot: noindex` names the crawler for the parts after it."""
+    found: dict = {}
+
+    def add(scope: str, text: str) -> None:
+        text = re.sub(r"\s*:\s*", ":", text.strip().lower())
+        if text:
+            found.setdefault(scope, set()).add(text)
+
+    for name, content in page.metas:
+        if name == "robots" or name in SEARCH_NAMES or name.endswith("bot") or name == CRAWLER_NAME.lower():
+            for part in content.split(","):
+                add("*" if name == "robots" else name, part)
+    scope = "*"
+    for part in headers.get("x-robots-tag", "").split(","):
+        m = re.match(r"\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$", part)
+        if m and m.group(1).lower() not in VALUE_DIRECTIVES:
+            scope, part = m.group(1).lower(), m.group(2)
+        add(scope, part)
+    return found
+
+
+def who_applies(rules: dict, wanted) -> list:
+    """Scopes (all crawlers, or a search crawler of this audit's list) whose rules contain one of `wanted`."""
+    names = ["*"] + [c.lower() for c in SEARCH_CRAWLERS] + [CRAWLER_NAME.lower()]
+    return [("all crawlers" if n == "*" else n) for n in names if n in rules and any(d in wanted for d in rules[n])]
+
+
+def crawler_findings(robots: Robots, url: str) -> list:
+    out = []
+    blocked = [b for b in SEARCH_CRAWLERS if not robots.allowed(b, url)]
+    out.append(Finding("S1", "search", "Search crawlers may fetch the page (robots.txt)", "look" if blocked else "ok",
+                       ("not allowed in robots.txt: " + ", ".join(blocked) + ". If this is on purpose, it is the owner's decision")
+                       if blocked else "allowed: " + ", ".join(SEARCH_CRAWLERS)))
+    out.append(Finding("S2", "search", "Training and user-requested crawlers: what robots.txt says", "info",
+                       "training: " + "; ".join(f"{t} {'not allowed' if not robots.allowed(t, url) else 'allowed'}"
+                                                f"{'' if robots.explicitly_named(t) else ' (not named)'}" for t in TRAINING_CRAWLERS)
+                       + ". user-requested: " + "; ".join(f"{t} {'not allowed' if not robots.allowed(t, url) else 'allowed'}" for t in USER_REQUESTED)
+                       + ". Reported only: allowing or blocking either is the owner's choice"))
+    return out
 
 
 def search_findings(page: Page, resp: Response, robots: Robots, extra: dict) -> list:
@@ -555,23 +709,19 @@ def search_findings(page: Page, resp: Response, robots: Robots, extra: dict) -> 
     def add(id_, title, result, detail, group="search"):
         out.append(Finding(id_, group, title, result, detail))
 
-    blocked = [b for b in SEARCH_CRAWLERS if not robots.allowed(b, url)]
-    add("S1", "Search crawlers may fetch the page (robots.txt)", "look" if blocked else "ok",
-        ("not allowed in robots.txt: " + ", ".join(blocked) + ". If this is on purpose, it is the owner's decision")
-        if blocked else "allowed: " + ", ".join(SEARCH_CRAWLERS))
-    add("S2", "Training and user-requested crawlers: what robots.txt says", "info",
-        "training: " + "; ".join(f"{t} {'not allowed' if not robots.allowed(t, url) else 'allowed'}"
-                                 f"{'' if robots.explicitly_named(t) else ' (not named)'}" for t in TRAINING_CRAWLERS)
-        + ". user-requested: " + "; ".join(f"{t} {'not allowed' if not robots.allowed(t, url) else 'allowed'}" for t in USER_REQUESTED)
-        + ". Reported only: allowing or blocking either is the owner's choice")
-    directives = robots_directives(page, resp.headers)
+    out += crawler_findings(robots, url)
+    rules = directive_rules(page, resp.headers)
     ctype = resp.headers.get("content-type", "")
-    if resp.status != 200 or "html" not in ctype.lower() or "noindex" in directives.split() or "none" in directives.split():
-        add("S3", "The page can be indexed", "look", f"HTTP {resp.status}, {ctype or 'no content type'}, directives: {directives.strip() or 'none'}")
-    elif "nosnippet" in directives or "max-snippet:0" in directives.replace(" ", ""):
-        add("S3", "The page can be indexed", "look", "nosnippet or max-snippet:0 is set: Google says a page needs a snippet to appear in its AI features")
+    no_index = who_applies(rules, ("noindex", "none"))
+    no_snippet = who_applies(rules, ("nosnippet", "max-snippet:0"))
+    if resp.status != 200 or "html" not in ctype.lower() or no_index:
+        add("S3", "The page can be indexed", "look", f"HTTP {resp.status}, {ctype or 'no content type'}"
+            + (f", noindex (or none) for: {', '.join(no_index)}" if no_index else ""))
+    elif no_snippet:
+        add("S3", "The page can be indexed", "look", "nosnippet or max-snippet:0 for: " + ", ".join(no_snippet)
+            + ". Google says a page needs a snippet to appear in its AI features")
     else:
-        add("S3", "The page can be indexed", "ok", "HTTP 200, HTML, no noindex or nosnippet seen in the page or its headers")
+        add("S3", "The page can be indexed", "ok", "HTTP 200, HTML, no noindex or nosnippet for the search crawlers seen in the page or its headers")
     n = page.words
     add("S4", "Words in the served HTML (scripts not run)", "ok" if n >= 100 else "look",
         f"{n} words of visible text in the HTML as served" + ("" if n >= 100 else
@@ -692,9 +842,27 @@ NOT_CHECKED = (
 # ---------------------------------------------------------------- running
 
 
-def origin_of(url: str) -> str:
-    p = urllib.parse.urlsplit(url)
-    return f"{p.scheme}://{p.netloc}"
+def safe(text) -> str:
+    """Text that came from a site (or from the address given), made harmless to show: control characters, escape
+    sequences, line breaks and direction or other invisible format marks are written out as \\xNN, \\uNNNN or \\UNNNNNNNN."""
+    out = []
+    for ch in str(text):
+        if ch == " " or ch.isprintable():
+            out.append(ch)
+        else:
+            n = ord(ch)
+            out.append(f"\\x{n:02x}" if n <= 0xFF else f"\\u{n:04x}" if n <= 0xFFFF else f"\\U{n:08x}")
+    return "".join(out)
+
+
+def clean(value):
+    if isinstance(value, str):
+        return safe(value)
+    if isinstance(value, list):
+        return [clean(v) for v in value]
+    if isinstance(value, dict):
+        return {k: clean(v) for k, v in value.items()}
+    return value
 
 
 def optional(fetcher: Fetcher, url: str):
@@ -705,34 +873,41 @@ def optional(fetcher: Fetcher, url: str):
 
 
 def run(url: str, fetcher: Fetcher) -> dict:
-    origin = origin_of(url)
-    robots, _ = load_robots(fetcher, origin)
-    fetcher.robots = robots
-    wait = robots.delay_for(CRAWLER_NAME)
-    if wait > MAX_CRAWL_DELAY:
-        raise AuditStopped(f"robots.txt asks for a crawl delay of {wait:g}s; the audit stops rather than wait")
-    fetcher.delay = max(fetcher.delay, wait)
+    first = origin_text(check_address(url))
+    robots, _ = load_robots(fetcher, first)
+    fetcher.use_robots(robots)
     resp = fetcher.fetch(url)
     if resp.status == 0:
         raise AuditStopped(f"page unreachable: {resp.error}")
-    page = parse_html(resp.body)
-    extra: dict = {}
-    declared = [s for s in robots.sitemaps if host_key(s) == fetcher.site][:1]
-    sm = optional(fetcher, declared[0] if declared else origin + "/sitemap.xml")
-    extra["sitemap"] = sm if sm is not None and (sm.status == 200 or declared) else None
-    extra["llms"] = optional(fetcher, origin + "/llms.txt")
-    findings = search_findings(page, resp, robots, extra) + agent_findings(page, resp)
-    return {"audit": "ai-ready-website", "script_version": VERSION, "date_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M"),
-            "url": url, "final_url": resp.url, "http": resp.status, "page_truncated": resp.truncated,
-            "requests": [{"url": u, "http": s} for u, s in fetcher.log],
-            "findings": [f.__dict__ for f in findings], "not_checked": list(NOT_CHECKED),
-            "notice": "This shows what the script saw on one page at one time. It is not a score and not a promise about search or AI answers."}
+    base = origin_text(fetcher.origin)
+    if resp.error:  # an answer came but its body could not be read: a result of its own, not an empty page
+        findings = crawler_findings(fetcher.robots, resp.url)
+        read = f"not read: {resp.error}"
+    else:
+        page = parse_html(resp.body)
+        extra: dict = {}
+        declared = [s for s in fetcher.robots.sitemaps if origin_of_url(s) == fetcher.origin][:1]
+        sm = optional(fetcher, declared[0] if declared else base + "/sitemap.xml")
+        extra["sitemap"] = sm if sm is not None and (sm.status == 200 or declared) else None
+        extra["llms"] = optional(fetcher, base + "/llms.txt")
+        findings = search_findings(page, resp, fetcher.robots, extra) + agent_findings(page, resp)
+        read = "ok"
+    return clean({"audit": "ai-ready-website", "script_version": VERSION,
+                  "date_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M"),
+                  "url": url, "final_url": resp.url, "http": resp.status, "page_read": read, "page_truncated": resp.truncated,
+                  "requests": [{"url": u, "http": s} for u, s in fetcher.log],
+                  "findings": [f.__dict__ for f in findings], "not_checked": list(NOT_CHECKED),
+                  "notice": "This shows what the script saw on one page at one time. It is not a score and not a promise about search or AI answers."})
 
 
 def print_report(rep: dict) -> None:
+    """Prints a report; every text in it was made harmless by `clean`, and is made so again here."""
+    rep = clean(rep)
     print(f"ai-ready-website audit {rep['script_version']}: {rep['url']} ({rep['date_utc']} UTC)")
     print(rep["notice"])
     print("ok = seen as the checklist asks; look = not seen or different; info = reported only")
+    if rep.get("page_read", "ok") != "ok":
+        print(f"  The page could not be read ({rep['page_read']}): only what robots.txt says is reported.")
     for f in rep["findings"]:
         print(f"  {f['id']:<4} {f['result'].upper():<4} {f['title']}: {f['detail']}")
     if rep["page_truncated"]:
@@ -753,8 +928,8 @@ def main(argv=None, fetcher_factory=Fetcher) -> int:
     try:
         rep = run(args.url, fetcher)
     except AuditStopped as e:
-        print(f"audit stopped: {e}", file=sys.stderr)
-        print("requests made: " + (", ".join(f"{u} [{s}]" for u, s in fetcher.log) or "none"), file=sys.stderr)
+        print(safe(f"audit stopped: {e}"), file=sys.stderr)
+        print(safe("requests made: " + (", ".join(f"{u} [{s}]" for u, s in fetcher.log) or "none")), file=sys.stderr)
         return 2
     if args.json:
         print(json.dumps(rep, indent=2))

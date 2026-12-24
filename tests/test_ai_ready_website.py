@@ -60,8 +60,8 @@ class Web:
         v = self.routes.get(url, (404, HTML, "not found"))
         if isinstance(v, list):
             v = v.pop(0) if len(v) > 1 else v[0]
-        status, headers, body = v
-        return A.Response(url, status, {k.lower(): x for k, x in headers.items()}, body)
+        status, headers, body, *error = v
+        return A.Response(url, status, {k.lower(): x for k, x in headers.items()}, body, error[0] if error else "")
 
 
 def build(robots=ROBOTS, home="good.html", extra=None, **kw):
@@ -248,12 +248,12 @@ class Redirects(unittest.TestCase):
 
     def test_a_redirect_to_another_host_stops_and_is_never_followed(self):
         f, web, _ = build(extra={SITE + "/": self.moved("https://other.example.org/")})
-        stops(self, f, text="another host")
+        stops(self, f, text="another origin")
         self.assertNotIn("https://other.example.org/", web.calls)
 
     def test_a_redirect_to_the_bare_domain_counts_as_another_host(self):
         f, web, _ = build(extra={SITE + "/": self.moved("https://example.com/")})
-        stops(self, f, text="another host")
+        stops(self, f, text="another origin")
         self.assertNotIn("https://example.com/", web.calls)
 
     def test_a_redirect_to_a_path_robots_disallows_stops_before_that_request(self):
@@ -295,7 +295,7 @@ class Redirects(unittest.TestCase):
 
     def test_robots_txt_that_redirects_to_another_host_stops_the_audit(self):
         f, web, _ = build(extra={SITE + "/robots.txt": self.moved("https://elsewhere.example.net/robots.txt")})
-        stops(self, f, text="another host")
+        stops(self, f, text="another origin")
         self.assertEqual(web.calls, [SITE + "/robots.txt"])
 
     def test_robots_txt_that_redirects_within_the_host_is_read(self):
@@ -551,6 +551,286 @@ class WhatItFinds(unittest.TestCase):
         self.assertIn("Claude-User not allowed", d)
 
 
+class UnreadableAnswers(unittest.TestCase):
+    def test_a_robots_file_that_could_not_be_read_is_never_a_policy(self):
+        f, web, _ = build(extra={SITE + "/robots.txt": (200, TEXT, "", "content-encoding gzip not read")})
+        stops(self, f, text="never a policy")
+        self.assertEqual(web.calls, [SITE + "/robots.txt"])
+
+    def test_a_robots_file_that_arrives_compressed_stops_the_audit_before_the_page(self):
+        s = Local(lambda h: reply(h, 200, {"Content-Encoding": "gzip", "Content-Type": "text/plain"}, b"\x1f\x8b\x08\x00"))
+        self.addCleanup(s.close)
+        with self.assertRaises(A.AuditStopped):
+            A.run(f"http://127.0.0.1:{s.port}/", A.Fetcher(allow_private=True, sleep=lambda x: None))
+        self.assertEqual([h["path"] for h in s.hits], ["/robots.txt"])
+
+    def test_a_page_that_could_not_be_read_has_its_own_outcome_and_no_findings_about_its_content(self):
+        f, web, _ = build(extra={SITE + "/": (200, HTML, "", "content-encoding gzip not read")})
+        rep = A.run(SITE + "/", f)
+        self.assertTrue(rep["page_read"].startswith("not read"))
+        self.assertEqual(sorted(ids(rep)), ["S1", "S2"])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            A.print_report(rep)
+        self.assertIn("could not be read", out.getvalue())
+        self.assertNotIn(SITE + "/sitemap.xml", web.calls)
+
+
+class OneOrigin(unittest.TestCase):
+    def moved(self, to):
+        return (301, {"location": to}, "")
+
+    def test_a_change_of_scheme_to_http_is_another_origin(self):
+        f, web, _ = build(extra={SITE + "/": self.moved("http://www.example.com/")})
+        stops(self, f, text="another origin")
+        self.assertNotIn("http://www.example.com/", web.calls)
+
+    def test_a_change_of_port_is_another_origin(self):
+        f, web, _ = build(extra={SITE + "/": self.moved("https://www.example.com:8443/")})
+        stops(self, f, text="another origin")
+        self.assertNotIn("https://www.example.com:8443/", web.calls)
+
+    def test_http_to_https_on_another_port_is_another_origin(self):
+        f, web, _ = build(extra={"http://www.example.com/": self.moved("https://www.example.com:8443/"),
+                                 "http://www.example.com/robots.txt": (200, TEXT, ROBOTS)})
+        stops(self, f, url="http://www.example.com/", text="another origin")
+
+    def test_the_message_says_which_address_to_start_with(self):
+        f, web, _ = build(extra={SITE + "/": self.moved("https://www.example.com:8443/")})
+        stops(self, f, text="start it with the address you mean")
+
+    def test_a_sitemap_on_another_scheme_is_not_requested(self):
+        f, web, _ = build(robots="User-agent: *\nSitemap: http://www.example.com/sitemap.xml\n")
+        A.run(SITE + "/", f)
+        self.assertNotIn("http://www.example.com/sitemap.xml", web.calls)
+
+    def test_http_to_https_reads_the_https_robots_file_first_and_stays_in_the_budget(self):
+        f, web, _ = build(extra={"http://www.example.com/robots.txt": self.moved(SITE + "/robots.txt"),
+                                 "http://www.example.com/": self.moved(SITE + "/")})
+        rep = A.run("http://www.example.com/", f)
+        self.assertLessEqual(len(rep["requests"]), A.MAX_REQUESTS)
+        self.assertLess(web.calls.index(SITE + "/robots.txt"), web.calls.index(SITE + "/"))
+        self.assertEqual(rep["final_url"], SITE + "/")
+
+    def test_when_only_the_page_moves_to_https_the_https_robots_file_is_read_before_the_page(self):
+        f, web, _ = build(extra={"http://www.example.com/robots.txt": (200, TEXT, "User-agent: *\nAllow: /\n"),
+                                 "http://www.example.com/": self.moved(SITE + "/")})
+        A.run("http://www.example.com/", f)
+        self.assertLess(web.calls.index(SITE + "/robots.txt"), web.calls.index(SITE + "/"))
+
+    def test_the_https_robots_file_decides_even_when_the_http_one_allowed_everything(self):
+        f, web, _ = build(robots="User-agent: *\nDisallow: /\n", extra={
+            "http://www.example.com/robots.txt": (200, TEXT, "User-agent: *\nAllow: /\n"), "http://www.example.com/": self.moved(SITE + "/")})
+        stops(self, f, url="http://www.example.com/", text="does not allow")
+        self.assertNotIn(SITE + "/", web.calls)
+
+    def test_the_https_robots_file_read_counts_against_the_request_limit(self):
+        f, web, _ = build(max_requests=2, extra={"http://www.example.com/robots.txt": (200, TEXT, ROBOTS),
+                                                 "http://www.example.com/": self.moved(SITE + "/")})
+        stops(self, f, url="http://www.example.com/", text="request limit")
+        self.assertNotIn(SITE + "/", web.calls)
+
+    def test_only_http_to_https_on_the_same_host_is_allowed(self):
+        f, web, _ = build(extra={"http://www.example.com/robots.txt": (200, TEXT, ROBOTS),
+                                 "http://www.example.com/": self.moved("https://example.com/")})
+        stops(self, f, url="http://www.example.com/", text="another origin")
+
+
+class OneDeadline(unittest.TestCase):
+    def fake(self):
+        now = [0.0]
+        return now, (lambda s: now.__setitem__(0, now[0] + s))
+
+    def test_a_wait_that_would_pass_the_deadline_is_not_started_and_the_next_request_never_is(self):
+        now, sleep = self.fake()
+        web = Web({SITE + "/robots.txt": (200, TEXT, ROBOTS), SITE + "/": (200, HTML, page("good.html"))})
+        f = A.Fetcher(transport=web, resolver=lambda h, p: [PUBLIC], sleep=sleep, clock=lambda: now[0], time_limit=0.5)
+        stops(self, f, text="time limit")
+        self.assertEqual(web.calls, [SITE + "/robots.txt"])
+        self.assertEqual(now[0], 0.0, "it did not even wait")
+
+    def test_no_request_starts_once_the_deadline_has_passed(self):
+        now, sleep = self.fake()
+        web = Web({SITE + "/robots.txt": (200, TEXT, ROBOTS), SITE + "/": (200, HTML, page("good.html"))})
+        lookups = []
+
+        def slow(url, ip, remaining, max_bytes):
+            now[0] += 100
+            return web(url, ip, remaining, max_bytes)
+
+        f = A.Fetcher(transport=slow, resolver=lambda h, p: (lookups.append(h), [PUBLIC])[1], sleep=sleep, clock=lambda: now[0], time_limit=90)
+        stops(self, f, text="time limit")
+        self.assertEqual(web.calls, [SITE + "/robots.txt"])
+        self.assertEqual(len(lookups), 1, "no name lookup after the deadline either")
+
+    def test_each_request_is_given_only_the_time_that_is_left(self):
+        now, sleep = self.fake()
+        seen = []
+        web = Web({SITE + "/robots.txt": (200, TEXT, ROBOTS), SITE + "/": (200, HTML, page("good.html"))})
+
+        def record(url, ip, remaining, max_bytes):
+            seen.append(remaining)
+            return web(url, ip, remaining, max_bytes)
+
+        f = A.Fetcher(transport=record, resolver=lambda h, p: [PUBLIC], sleep=sleep, clock=lambda: now[0], time_limit=20, read_limit=50)
+        A.run(SITE + "/", f)
+        self.assertTrue(all(0 < r <= 20 for r in seen), seen)
+
+    def test_a_retry_after_that_would_pass_the_deadline_is_not_waited_for(self):
+        now, sleep = self.fake()
+        web = Web({SITE + "/robots.txt": [(429, {"retry-after": "20"}, ""), (200, TEXT, ROBOTS)]})
+        f = A.Fetcher(transport=web, resolver=lambda h, p: [PUBLIC], sleep=sleep, clock=lambda: now[0], time_limit=10)
+        stops(self, f, text="time limit")
+        self.assertEqual(now[0], 0.0)
+
+    def test_a_name_lookup_that_does_not_finish_in_time_stops_the_audit(self):
+        f = A.Fetcher(transport=Web({}), resolver=lambda h, p: (time.sleep(3), [PUBLIC])[1], sleep=lambda s: None, time_limit=0.4)
+        started = time.monotonic()
+        stops(self, f, text="looking up")
+        self.assertLess(time.monotonic() - started, 2.5)
+
+    def test_headers_that_arrive_too_slowly_are_given_up_on_too(self):
+        def answer(h):
+            h.wfile.write(b"HTTP/1.1 200 OK\r\n")
+            for _ in range(20):  # headers that never end, one small piece at a time
+                h.wfile.write(b"X-A: b\r\n")
+                h.wfile.flush()
+                time.sleep(0.3)
+
+        s = Local(answer)
+        self.addCleanup(s.close)
+        f = A.Fetcher(allow_private=True, sleep=lambda x: None, time_limit=0.6)
+        started = time.monotonic()
+        r = f.fetch(f"http://127.0.0.1:{s.port}/")
+        self.assertEqual(r.status, 0)
+        self.assertIn("time limit", r.error)
+        self.assertLess(time.monotonic() - started, 2.5)
+
+
+class HarmlessText(unittest.TestCase):
+    EVIL = "\x1b[31m\x07\tbell\u202eevil\u200f\u2066x\x00\x85\u2028end"
+
+    def harmless(self, text):
+        self.assertTrue(all(c == "\n" or c.isprintable() for c in text), repr(text))
+
+    def test_the_formatter_writes_controls_escapes_and_direction_marks_out(self):
+        out = A.safe(self.EVIL)
+        self.harmless(out)
+        for shown in ("\\x1b", "\\x07", "\\x09", "\\u202e", "\\u200f", "\\u2066", "\\x00", "\\x85", "\\u2028"):
+            self.assertIn(shown, out)
+        self.assertEqual(A.safe("plain text, 100% fine: https://www.example.com/a?b=c"), "plain text, 100% fine: https://www.example.com/a?b=c")
+
+    def hostile(self):
+        evil = page("good.html").replace("https://www.example.com/\">", "https://www.example.com/" + self.EVIL + "\">", 1).replace(
+            '"Organization"', '"Organization' + self.EVIL + '"', 1)
+        return build(extra={SITE + "/": (200, {"content-type": "text/html" + self.EVIL}, evil)})[0]
+
+    def test_a_report_handed_to_the_printer_is_made_harmless_there_too(self):
+        f, web, _ = build()
+        rep = A.run(SITE + "/", f)
+        rep["findings"][0]["detail"] = self.EVIL
+        rep["url"] = SITE + "/" + self.EVIL
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            A.print_report(rep)
+        self.harmless(out.getvalue())
+        self.assertIn("\\x1b", out.getvalue())
+
+    def test_everything_on_screen_from_a_site_is_harmless(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(A.main([SITE + "/"], fetcher_factory=lambda delay: self.hostile()), 0)
+        self.harmless(out.getvalue())
+        self.assertIn("\\x1b", out.getvalue())
+
+    def test_the_json_output_is_harmless_in_every_text(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            A.main([SITE + "/", "--json"], fetcher_factory=lambda delay: self.hostile())
+        def walk(v):
+            if isinstance(v, str):
+                self.harmless(v)
+            elif isinstance(v, list):
+                [walk(i) for i in v]
+            elif isinstance(v, dict):
+                [walk(i) for i in v.values()]
+        walk(json.loads(out.getvalue()))
+        self.assertIn("\\x1b", out.getvalue())
+
+    def test_the_reasons_and_requests_on_the_error_output_are_harmless(self):
+        f, web, _ = build(extra={SITE + "/": (301, {"location": "https://other.example.org/" + self.EVIL}, "")})
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(A.main([SITE + "/"], fetcher_factory=lambda delay: f), 2)
+        self.harmless(err.getvalue())
+        self.assertIn("\\x1b", err.getvalue())
+        f, web, _ = build()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            A.main(["ftp://x.example/" + self.EVIL], fetcher_factory=lambda delay: f)
+        self.harmless(err.getvalue())
+        self.assertIn("\\x1b", err.getvalue())
+        f, web, _ = build(extra={SITE + "/" + self.EVIL: (429, {}, "")})
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(A.main([SITE + "/" + self.EVIL], fetcher_factory=lambda delay: f), 2)
+        self.assertIn("requests made", err.getvalue())
+        self.harmless(err.getvalue())
+        self.assertIn("\\x1b", err.getvalue().split("requests made")[1])
+
+
+class IndexingDirectives(unittest.TestCase):
+    def s3(self, meta="", header=None, home=None):
+        html = (home or page("good.html")).replace("<head>", "<head>" + meta, 1)
+        headers = {**HTML, **({"x-robots-tag": header} if header is not None else {})}
+        f, web, _ = build(extra={SITE + "/": (200, headers, html)})
+        return ids(A.run(SITE + "/", f))["S3"]
+
+    def test_noindex_followed_by_a_comma_is_seen(self):
+        r = self.s3('<meta name="robots" content="noindex, follow">')
+        self.assertEqual(r["result"], "look")
+        self.assertIn("noindex", r["detail"])
+
+    def test_directives_are_read_without_regard_to_case_or_spacing(self):
+        for meta in ('<meta name="ROBOTS" content=" NoIndex ,nofollow">', '<meta name="robots" content="none">'):
+            self.assertEqual(self.s3(meta)["result"], "look", meta)
+
+    def test_a_later_tag_does_not_hide_an_earlier_one(self):
+        r = self.s3('<meta name="robots" content="noindex"><meta name="robots" content="index">')
+        self.assertEqual(r["result"], "look")
+
+    def test_repeated_headers_are_all_read(self):
+        s = Local(lambda h: (h.send_response(200), h.send_header("X-Robots-Tag", "nofollow"), h.send_header("X-Robots-Tag", "noindex"),
+                             h.send_header("Content-Length", "0"), h.end_headers()))
+        self.addCleanup(s.close)
+        r = A.Fetcher(allow_private=True, sleep=lambda x: None).fetch(f"http://127.0.0.1:{s.port}/")
+        self.assertEqual(r.headers["x-robots-tag"], "nofollow, noindex")
+        self.assertEqual(self.s3(header=r.headers["x-robots-tag"])["result"], "look")
+
+    def test_rules_for_a_named_crawler_are_read_in_tags_and_headers(self):
+        r = self.s3('<meta name="googlebot" content="noindex">')
+        self.assertEqual(r["result"], "look")
+        self.assertIn("googlebot", r["detail"])
+        r = self.s3(header="otherbot: noindex, bingbot: nosnippet, noindex")
+        self.assertEqual(r["result"], "look")
+        self.assertIn("bingbot", r["detail"])
+        self.assertNotIn("otherbot", r["detail"])
+        self.assertEqual(self.s3(header="googlebot: nosnippet")["result"], "look")
+
+    def test_a_rule_for_a_crawler_that_is_not_a_search_crawler_here_is_no_problem(self):
+        self.assertEqual(self.s3(header="otherbot: noindex")["result"], "ok")
+        self.assertEqual(self.s3('<meta name="robots" content="index, nofollow">')["result"], "ok")
+
+    def test_max_snippet_zero_is_seen_with_or_without_a_space(self):
+        for value in ("max-snippet:0", "max-snippet: 0"):
+            self.assertEqual(self.s3(header=value)["result"], "look", value)
+        self.assertEqual(self.s3(header="max-snippet: 50")["result"], "ok")
+
+    def test_a_date_after_which_a_page_goes_out_does_not_hide_the_next_directive(self):
+        self.assertEqual(self.s3(header="unavailable_after: 25 Jun 2030 15:00:00 PST, noindex")["result"], "look")
+
+
+
 class CommandLine(unittest.TestCase):
     def test_json_output_and_exit_codes(self):
         f, web, _ = build()
@@ -568,7 +848,7 @@ class CommandLine(unittest.TestCase):
         self.assertIn("requests made", err.getvalue())
 
     def test_only_the_standard_library_is_imported(self):
-        allowed = {"__future__", "argparse", "datetime", "email", "http", "ipaddress", "json", "re", "socket", "ssl", "sys", "time", "urllib", "dataclasses", "html"}
+        allowed = {"__future__", "argparse", "datetime", "email", "http", "ipaddress", "json", "re", "socket", "ssl", "sys", "time", "urllib", "dataclasses", "html", "threading"}
         imported = set()
         for node in ast.walk(ast.parse(SCRIPT.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):

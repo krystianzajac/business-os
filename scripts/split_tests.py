@@ -78,12 +78,38 @@ def load_ids(path):
     return sorted(ids(unittest.defaultTestLoader.loadTestsFromName(module_name(path))))
 
 
+class Counted(unittest.TextTestResult):
+    """Counts test methods, not events: a skip in setUpClass, setUpModule or a subtest is an event with no started test of its own."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.started, self.not_run, self.expected = {}, set(), set()  # started keeps each test object, so that no two share an id()
+
+    def startTest(self, test):
+        super().startTest(test)
+        self.started[id(test)] = test
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        self.not_run.add(id(test))
+
+    def addExpectedFailure(self, test, err):
+        super().addExpectedFailure(test, err)
+        self.expected.add(id(test))
+
+    def counts(self):
+        started = set(self.started)
+        skipped, expected = started & self.not_run, started & self.expected
+        return {"tests": len(started - skipped - expected), "skipped": len(skipped), "expected_failures": len(expected),
+                "other_skips": len(self.skipped) - len(skipped)}
+
+
 def child(path, numbers):
     """Runs in the child process: run one file, write executed, skipped and expected-failure counts from unittest's result."""
     sys.path.insert(0, str(Path(TESTS).resolve()))
-    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1).run(unittest.defaultTestLoader.loadTestsFromName(module_name(path)))
-    skipped, xfail = len(result.skipped), len(result.expectedFailures)
-    Path(numbers).write_text(json.dumps({"tests": result.testsRun - skipped - xfail, "skipped": skipped, "expected_failures": xfail}), encoding="utf-8")
+    suite = unittest.defaultTestLoader.loadTestsFromName(module_name(path))
+    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=Counted).run(suite)
+    Path(numbers).write_text(json.dumps(result.counts()), encoding="utf-8")
     return 0 if result.wasSuccessful() else 1
 
 
@@ -128,7 +154,7 @@ def run(part, parts, out, root=ROOT):
         counts, secs, rc, text = run_file(f, root)
         n = counts["tests"] if counts else 0
         print(f"{f}: {n} executed, {counts['skipped'] if counts else '?'} skipped, {secs:.1f} s, exit {rc}", flush=True)
-        if rc != 0 or n == 0:
+        if rc != 0 or n < 1:
             failed.append(f)
             print(text[-6000:], flush=True)
         else:

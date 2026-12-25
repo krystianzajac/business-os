@@ -270,6 +270,25 @@ class SkippedAndNested(Fixture):
         self.only({"test_a.py": body(XFAIL)})
         self.assertEqual(self.run_part(1, 1).returncode, 1)
 
+    def test_a_skip_while_setting_up_is_an_event_and_not_a_test(self):
+        head = "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): pass\n"
+        late = "class U(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls): raise unittest.SkipTest('x')\n    def test_u(self): pass\n"
+        inner = "    def test_sub(self):\n        for i in range(3):\n            with self.subTest(i=i):\n                if i: self.skipTest('x')\n"
+        for name, text, executed in (("a class", head + late, 1), ("subtests", head + inner, 2)):
+            with self.subTest(name):
+                self.only({"test_a.py": text})
+                r = self.run_part(1, 1)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                rec = json.loads((self.rec / "part-1.json").read_text())["files"]["tests/test_a.py"]
+                self.assertEqual((rec["tests"], rec["skipped"]), (executed, 0))
+                self.assertGreater(rec["other_skips"], 0)
+                self.assertEqual(self.verify(1)[0], 0)
+        self.only({"test_a.py": "import unittest\ndef setUpModule(): raise unittest.SkipTest('x')\n" + head.split("\n", 1)[1]})
+        r = self.run_part(1, 1)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("0 executed", r.stdout)
+        self.assertNotEqual(self.verify(1)[0], 0)  # nothing is recorded as run: not checked, which is not a pass
+
     def test_a_mixed_file_passes_and_its_skips_stand_in_the_record_and_the_summary(self):
         self.only({"test_a.py": body(OK, SKIP, XFAIL)})
         r = self.run_part(1, 1)

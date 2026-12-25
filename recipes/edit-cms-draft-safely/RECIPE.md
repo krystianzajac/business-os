@@ -29,7 +29,7 @@ For block-based content systems where a person may have the same draft open. Use
 3. [agent] Make the change in a local file. Touch only the blocks the task names.
 4. [agent] Just before writing, check the lock and autosave again and read the draft again. If anything differs from the backup, stop and go back to step 1.
 5. [agent] Write with the status set to draft. If the system can refuse a write when the draft has changed, use that; if it cannot, a short gap remains between steps 4 and 5, so say so.
-6. [agent] Read back. The content equals the local file; for a layout task the visible words are unchanged; the images are there and in order; status and categories changed only if asked.
+6. [agent] Read back. The content equals the local file; for a layout task the visible words are unchanged; the images are there and in order; status and categories changed only if asked. Say that nothing else changed only after this comparison.
 7. [agent] Check the preview at phone and desktop width. Scroll to the end first so that late images load, and hide banners that cover the page. Nothing overlaps, nothing scrolls sideways, and the gaps around images and tables meet the minimum. Save both screenshots.
 8. [agent, person decides] Old media: show where else it is used, in every content type and status. The content owner approves the deletion; the agent keeps a copy outside the system, deletes, and checks that nothing broke. Unsure: leave it.
 

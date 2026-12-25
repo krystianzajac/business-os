@@ -1578,7 +1578,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "fa942f1298bc44a4b17cd869acd2686f795f61aa537818e44c18a0d8f93fdb9e",
+        "README.md": "52169015be005db4fe09fc8a1e6d03ef0844770d6d5de1026b3bba80a9fb3ad6",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
         "operations-reviewer.blueprint.json": "e51ad8eff7bec508ec3fc9c71ec889c129bdc825b506ca8b6161f718e6610480",
     }

@@ -37,6 +37,7 @@ NONE = type(None)
 ID = re.compile(r"[np]-[0-9a-f]{16}")
 SCOPE = re.compile(r"(shadow:)?[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31}){0,3}")
 NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")
+EXPORT = re.compile(r"[a-z][a-z0-9-]{0,31}\.json(\.tmp)?")
 SOURCE = re.compile(r"((record|person)://[A-Za-z0-9._/-]{1,200}|external:\S{1,200})")
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 PROTECTED = re.compile(r"protected-reviews")
@@ -178,7 +179,7 @@ class State:
         try:
             if set(os.listdir(r)) - TOP - {"index.json.tmp"}:
                 raise Unavail
-            if (r / "unproven").exists() and not restoring:
+            if (r / "unproven").exists() and not restoring or not (r / "exports").is_dir():
                 raise Unavail
             idx = self.index()
             if (r / "index.json.tmp").exists():  # a commit stopped before its index was renamed: finish it only if the mark already says so
@@ -188,21 +189,21 @@ class State:
                 except Unavail:
                     ok = False
                 if ok:
-                    os.replace(r / "index.json.tmp", r / "index.json")
+                    self.move(r / "index.json.tmp", r / "index.json")
                     idx = new
                 else:
-                    os.remove(r / "index.json.tmp")
+                    self.drop(r / "index.json.tmp")
             for sec in SECTIONS:
                 for n in os.listdir(r / sec):
                     if n.endswith(".json.tmp"):
                         tmp, final, want = r / sec / n, r / sec / n[:-4], idx[sec].get(n[:-9])
                         if want and not final.exists() and sha(tmp.read_bytes()) == want:
-                            os.replace(tmp, final)
+                            self.move(tmp, final)
                         else:
-                            os.remove(tmp)
+                            self.drop(tmp)
             for rel in idx["trash"]:
                 if (r / rel).exists():
-                    os.remove(r / rel)
+                    self.drop(r / rel)
         except OSError:
             raise Unavail from None
         cfg = shape(parse(self.raw("config.json")), CONFIG)
@@ -243,7 +244,7 @@ class State:
         for sec in SECTIONS:
             if not all(type(v) is str and HEX.fullmatch(v) and (ID.fullmatch(k) or sec == "creds" and HEX.fullmatch(k)) for k, v in idx[sec].items()):
                 raise Unavail
-        if not all(type(t) is str and re.fullmatch(r"(notes|pending)/[np]-[0-9a-f]{16}\.json", t) for t in idx["trash"]):
+        if not all(type(t) is str and re.fullmatch(r"((notes|pending)/[np]-[0-9a-f]{16}\.json|exports/[a-z][a-z0-9-]{0,31}\.json(\.tmp)?)", t) for t in idx["trash"]):
             raise Unavail
         return idx
 
@@ -276,6 +277,15 @@ class State:
 
     # ---- writing ----
 
+    def sync(self, *paths):
+        """Each folder that a file was made in, renamed into or removed from reaches the disk too, not only the file."""
+        for folder in {Path(p).parent for p in paths}:
+            fd = os.open(folder, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
     def put(self, path, data: bytes):
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         try:
@@ -283,6 +293,15 @@ class State:
             os.fsync(fd)
         finally:
             os.close(fd)
+        self.sync(path)
+
+    def move(self, src, dst):
+        os.replace(src, dst)
+        self.sync(src, dst)
+
+    def drop(self, path):
+        os.remove(path)
+        self.sync(path)
 
     def commit(self, adds: dict, removes: list, config=None, mark=None):
         """Write the new files and the new index as .tmp; raise the mark if tombstones are added; rename the index (the commit point), then the
@@ -298,24 +317,26 @@ class State:
             sec, name = rel.split("/")
             idx[sec].pop(name[:-5], None)
         idx["trash"] = [r for r in removes if r.split("/")[0] in ("notes", "pending")]
+        if any(r.startswith("tombstones/") for r in adds):  # every export may hold the old text: they go in the same commit
+            idx["trash"] += [f"exports/{n}" for n in sorted(os.listdir(self.root / "exports")) if EXPORT.fullmatch(n)]
         if config:
             idx["instance"], idx["config"] = config
         idx["sha256"] = sha(canon(idx))
         self.put(self.root / "index.json.tmp", canon(idx).encode())
         if mark:
             self.write_mark(*mark)
-        os.replace(self.root / "index.json.tmp", self.root / "index.json")
+        self.move(self.root / "index.json.tmp", self.root / "index.json")
         for rel in adds:
-            os.replace(self.root / (rel + ".tmp"), self.root / rel)
-        for rel in removes:
+            self.move(self.root / (rel + ".tmp"), self.root / rel)
+        for rel in idx["trash"]:
             if (self.root / rel).exists():
-                os.remove(self.root / rel)
+                self.drop(self.root / rel)
         self.idx = idx
 
     def write_mark(self, count, last):
         tmp = Path(str(self.markpath) + ".tmp")
         self.put(tmp, canon({"instance": self.cfg["instance"], "count": count, "last": last}).encode())
-        os.replace(tmp, self.markpath)
+        self.move(tmp, self.markpath)
 
     # ---- what a role may see ----
 
@@ -344,6 +365,11 @@ def tomb_files(st, ids, at):
         seq += 1
         out[f"tombstones/{i}.json"] = canon({"id": i, "at": at, "seq": seq}).encode()
     return out
+
+
+def exports_gone(st) -> dict:
+    """What a deletion says about the exports it removes."""
+    return {"exportsRemoved": sum(n.endswith(".json") for n in os.listdir(st.root / "exports"))}
 
 
 def erase(st, ids):
@@ -416,7 +442,7 @@ def person_call(st, person, call, a):
             raise Stop("not_found")
         if p["kind"] == "delete":
             drop = erase(st, [p["supersedes"]])
-            return Stop("ok"), lambda: drop(gone)
+            return Stop("ok", **exports_gone(st)), lambda: drop(gone)
         nid = "n-" + secrets.token_hex(8)
         days = st.cfg["roles"][p["author"]]["retentionDays"]
         note = {"id": nid, "scope": p["scope"], "text": p["text"], "class": p["class"], "source": p["source"], "trust": "verified" if checked else "unverified",
@@ -428,7 +454,7 @@ def person_call(st, person, call, a):
             if p["supersedes"]:
                 adds.update(tomb_files(st, [p["supersedes"]], stamp(now)))
             st.commit(adds, gone + ([f"notes/{p['supersedes']}.json"] if p["supersedes"] else []), mark=(st.deletions + 1, p["supersedes"]) if p["supersedes"] else None)
-        return Stop("ok", id=nid), apply
+        return Stop("ok", id=nid, **(exports_gone(st) if p["supersedes"] else {})), apply
     if call == "reject":
         if a["id"] not in st.pending:
             raise Stop("not_found")
@@ -436,11 +462,11 @@ def person_call(st, person, call, a):
     if call == "delete":
         if a["id"] not in st.notes:
             raise Stop("not_found")
-        return Stop("ok"), erase(st, [a["id"]])
+        return Stop("ok", **exports_gone(st)), erase(st, [a["id"]])
     if call == "sweep":
         now = stamp(st.now())
         ids = sorted(i for i, n in st.notes.items() if n["expires"] <= now)
-        return Stop("ok", erased=len(ids), intervalHours=st.cfg["sweepHours"]), (erase(st, ids) if ids else None)
+        return Stop("ok", erased=len(ids), intervalHours=st.cfg["sweepHours"], **(exports_gone(st) if ids else {})), (erase(st, ids) if ids else None)
     if call == "export":
         if not NAME.fullmatch(a["name"]):
             raise Stop("unavailable")
@@ -450,7 +476,7 @@ def person_call(st, person, call, a):
         def apply():
             tmp = st.root / "exports" / (a["name"] + ".json.tmp")
             st.put(tmp, canon({**body, "sha256": sha(canon(body))}).encode())
-            os.replace(tmp, st.root / "exports" / (a["name"] + ".json"))
+            st.move(tmp, st.root / "exports" / (a["name"] + ".json"))
         return Stop("ok", notes=len(body["notes"]), tombstones=len(body["tombstones"])), apply
     return restore(st, a["path"])
 
@@ -484,8 +510,9 @@ def restore(st, path):
     def apply():
         st.commit(adds, stale, mark=(len(order), order[-1]["id"] if order else None))
         if flag.exists():
-            os.remove(flag)
-    return Stop("ok", notes=sum(k.startswith("notes/") for k in adds), tombstones=len(order)), apply
+            st.drop(flag)
+    news = any(k.startswith("tombstones/") for k in adds)
+    return Stop("ok", notes=sum(k.startswith("notes/") for k in adds), tombstones=len(order), **(exports_gone(st) if news else {})), apply
 
 
 # --------------------------------------------------------------------------
@@ -493,7 +520,8 @@ def restore(st, path):
 # --------------------------------------------------------------------------
 
 class Service:
-    def __init__(self, kind, state: Path, mark: Path, now=None):
+    def __init__(self, kind, state: Path, mark: Path, now=None, credential=""):
+        self.credential = credential
         self.kind, self.root, self.state = kind, state, State(state, mark, now or (lambda: datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)))
 
     def log(self, who, call, answer, arg):
@@ -538,7 +566,7 @@ class Service:
         st, who, apply = self.state, None, None
         try:
             st.open(restoring=call == "restore" and self.kind == "person")
-            hit = st.creds.get(sha(os.environ.get(CRED, "")))
+            hit = st.creds.get(sha(self.credential))
             who = hit["name"] if hit and hit["kind"] == self.kind else None
             if who is None and call is not None:
                 raise refuse("no_credential")
@@ -568,16 +596,18 @@ def serve(kind, args) -> int:
     if not state.is_dir():
         print("shared memory: no such state folder (run init first)", file=sys.stderr)
         return 2
-    lock_down(state, mark)
     now = (lambda: when(args.now)) if args.now else None
-    svc = Service(kind, state, mark, now)
-    for line in sys.stdin.buffer:
+    return pump(Service(kind, state, mark, now, os.environ.get(CRED, "")), sys.stdin.buffer)
+
+
+def pump(svc, lines, out=sys.stdout) -> int:
+    for line in lines:
         if line.strip():
             answer = svc.handle(line)
             if answer is None:
                 return 3  # the log or the lock failed: nothing is answered
-            sys.stdout.write(canon(answer) + "\n")
-            sys.stdout.flush()
+            out.write(canon(answer) + "\n")
+            out.flush()
     return 0
 
 
@@ -598,8 +628,6 @@ def init(args) -> int:
     except (OSError, Unavail):
         print("shared memory: refusing: the config is not valid, a folder or the mark already exists, or a name is not allowed", file=sys.stderr)
         return 2
-    mark.parent.mkdir(parents=True, exist_ok=True)
-    lock_down(state, mark)
     os.makedirs(state)
     for sub in SECTIONS + ("exports",):
         os.mkdir(state / sub)
@@ -611,6 +639,7 @@ def init(args) -> int:
         creds[f"creds/{h}.json"] = canon({"kind": kind, "name": name, "hash": h}).encode()
         shown[f"{kind}:{name}"] = value
     os.close(os.open(state / "log.jsonl", os.O_WRONLY | os.O_CREAT, 0o600))
+    st.sync(state / "log.jsonl")
     st.put(state / "config.json", raw)
     st.commit(creds, [], config=(cfg["instance"], sha(raw)))
     st.cfg = cfg
@@ -632,6 +661,11 @@ def main(argv=None) -> int:
         else:
             p.add_argument("--now", help="a fixed time, for tests: 2030-01-01T00:00:00Z")
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
+    state, mark = Path(args.state).resolve(), Path(args.mark).resolve()
+    if args.mode == "init":
+        mark.parent.mkdir(parents=True, exist_ok=True)
+    if state.is_dir() or args.mode == "init":
+        lock_down(state, mark)
     return init(args) if args.mode == "init" else serve(args.mode, args)
 
 

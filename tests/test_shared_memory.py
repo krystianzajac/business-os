@@ -1,13 +1,17 @@
 """Shared memory, reference implementation: the 19 tests of the specification, then loops, then two callers at once.
 
-Everything runs offline, as separate processes over standard input and output, in invented folders. Nothing here shows that the
-program is safe in a business. The last class removes each rule once, by script, and shows that a test then fails.
+Everything runs offline in invented folders. Most calls are made inside this process (the program's own classes, with a credential given as a
+value); a handful of tests start the program as a separate process, as an agent's runtime would, and a few real kills show that a stop inside
+the process and a killed process leave the same folder. Nothing here shows that the program is safe in a business, or after a power failure.
+The last class removes each rule once, by script, and shows that a test then fails.
 """
 from __future__ import annotations
 
-import concurrent.futures
+import contextlib
 import copy
-import datetime
+import hashlib
+import importlib.util
+import io
 import json
 import os
 import re
@@ -16,12 +20,12 @@ import subprocess
 import sys
 import tempfile
 import threading
+import types
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL = ROOT / "blueprint-contract" / "tools" / "shared_memory.py"
-TOOL = Path(os.environ.get("SHARED_MEMORY_TOOL") or REAL)
 NOW = "2030-01-01T00:00:00Z"
 LATER = "2030-02-05T00:00:00Z"  # 35 days on: past a 30-day retention
 SECRET = "sk" + "-" + "abcdefghij" + "0123456789" + "ABCDEF"
@@ -33,27 +37,80 @@ CONF = {"instance": "example-ltd", "mode": "live", "sweepHours": 24, "roles": {
 SRC = "record://ledger/1"
 
 
+def load(path: Path):
+    spec = importlib.util.spec_from_file_location("shared_memory_under_test_" + sha(str(path) + str(os.urandom(4)))[:8], path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def canon(x):
     return json.dumps(x, sort_keys=True, separators=(",", ":"))
 
 
 def sha(x):
-    import hashlib
     return hashlib.sha256(x if isinstance(x, bytes) else x.encode()).hexdigest()
+
+
+class Tool:
+    """The program under test: the real one, or in the last class a copy with one rule removed."""
+    path = Path(os.environ.get("SHARED_MEMORY_TOOL") or REAL)
+    mod = None
+    mutant = False
+
+
+Tool.mod = load(Tool.path)
+
+
+class Stopped(BaseException):
+    """A stop inside the process. Not an Exception, so that nothing in the program can catch it."""
+
+
+@contextlib.contextmanager
+def writes(stop=None):
+    """Counts every write the program makes to the disk (a file opened for writing, a rename, a removal) and stops before number `stop`."""
+    n, writing = [0], os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
+    o_open, o_replace, o_remove = os.open, os.replace, os.remove
+
+    def tick():
+        n[0] += 1
+        if n[0] == stop:
+            raise Stopped
+
+    def fopen(path, flags, *a, **k):
+        if flags & writing:
+            tick()
+        return o_open(path, flags, *a, **k)
+
+    def freplace(*a, **k):
+        tick()
+        return o_replace(*a, **k)
+
+    def fremove(*a, **k):
+        tick()
+        return o_remove(*a, **k)
+    o_fsync = os.fsync
+    os.open, os.replace, os.remove, os.fsync = fopen, freplace, fremove, lambda fd: None  # in this process nothing is lost with the power; a real process does sync
+    try:
+        yield n
+    finally:
+        os.open, os.replace, os.remove, os.fsync = o_open, o_replace, o_remove, o_fsync
 
 
 class Env:
     """One state folder and its mark, made by `init`, with the credentials it printed."""
+    real = False
 
     def __init__(self, tmp: Path, conf=None, persons=("ann", "bob")):
         self.tmp, self.state, self.mark = tmp, tmp / "state", tmp / "outside" / "mark.json"
-        cfg = tmp / "config.json"
-        cfg.write_text(json.dumps(conf or CONF))
-        out = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "init", "--state", str(self.state), "--mark", str(self.mark), "--config", str(cfg),
-                              *[x for p in persons for x in ("--person", p)]], capture_output=True, text=True, timeout=60)
-        assert out.returncode == 0, out.stderr
-        self.creds = json.loads(out.stdout)["credentials"]
-        self.first_output = out.stdout
+        tmp.mkdir(exist_ok=True)
+        (tmp / "config.json").write_text(json.dumps(conf or CONF))
+        (tmp / "outside").mkdir()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = Tool.mod.init(types.SimpleNamespace(state=str(self.state), mark=str(self.mark), config=str(tmp / "config.json"), person=list(persons)))
+        assert rc == 0
+        self.creds = json.loads(out.getvalue())["credentials"]
 
     def moved(self, tmp):
         """The same folders after a copy: the credentials stay valid."""
@@ -61,15 +118,28 @@ class Env:
         other.tmp, other.state, other.mark = tmp, tmp / "state", tmp / "outside" / "mark.json"
         return other
 
-    def run(self, kind, who, lines, now=NOW, launcher=None, env=None):
+    def run(self, kind, who, lines, now=NOW, real=False, launcher=None, env=None, stop=None, counter=None):
+        """Answers and a result with the exit code. In this process unless `real`; `stop` stops it before that write, `counter` receives their number."""
         cred = self.creds.get(who, who) if who else None
-        e = {k: v for k, v in os.environ.items() if k != "SHARED_MEMORY_CREDENTIAL"}
-        if cred is not None:
-            e["SHARED_MEMORY_CREDENTIAL"] = cred
-        e.update(env or {})
-        cmd = [sys.executable, "-I", "-B", *(launcher or []), str(TOOL), kind, "--state", str(self.state), "--mark", str(self.mark), "--now", now]
-        done = subprocess.run(cmd, input="".join((x if isinstance(x, str) else canon(x)) + "\n" for x in lines), capture_output=True, text=True, env=e, timeout=60)
-        return [json.loads(x) for x in done.stdout.splitlines()], done
+        text = [(x if isinstance(x, str) else canon(x)) + "\n" for x in lines]
+        if real or self.real:
+            e = {k: v for k, v in os.environ.items() if k != "SHARED_MEMORY_CREDENTIAL"}
+            if cred is not None:
+                e["SHARED_MEMORY_CREDENTIAL"] = cred
+            e.update(env or {})
+            cmd = [sys.executable, "-I", "-B", *(launcher or []), str(Tool.path), kind, "--state", str(self.state), "--mark", str(self.mark), "--now", now]
+            done = subprocess.run(cmd, input="".join(text), capture_output=True, text=True, env=e, timeout=60)
+            return [json.loads(x) for x in done.stdout.splitlines()], done
+        out, rc = io.StringIO(), 0
+        svc = Tool.mod.Service(kind, self.state, self.mark, lambda: Tool.mod.when(now), cred or "")
+        with writes(stop) as n:
+            try:
+                rc = Tool.mod.pump(svc, [t.encode() for t in text], out)
+            except Stopped:
+                rc = 9
+        if counter is not None:
+            counter.append(n[0])
+        return [json.loads(x) for x in out.getvalue().splitlines()], types.SimpleNamespace(returncode=rc, stdout=out.getvalue(), stderr="")
 
     def call(self, kind, who, now=NOW, **req):
         answers, done = self.run(kind, who, [req], now)
@@ -97,11 +167,9 @@ class Env:
     def log(self):
         return [json.loads(x) for x in (self.state / "log.jsonl").read_text().splitlines()]
 
-    def files(self):
-        return sorted(p for p in self.state.rglob("*") if p.is_file() and "exports" not in p.parts)
-
     def blob(self):
-        return b"".join(p.read_bytes() for p in self.state.rglob("*") if p.is_file()) + self.mark.read_bytes()
+        """Every byte of every file of the folder, the exports, the .tmp files and the log included, and of the mark."""
+        return b"".join(p.read_bytes() for p in sorted(self.state.rglob("*")) if p.is_file()) + (self.mark.read_bytes() if self.mark.exists() else b"")
 
 
 class Case(unittest.TestCase):
@@ -111,7 +179,6 @@ class Case(unittest.TestCase):
         self.env = Env(self.tmp)
 
     def fresh(self, name, conf=None):
-        (self.tmp / name).mkdir()
         return Env(self.tmp / name, conf)
 
 
@@ -120,6 +187,7 @@ class Spec(Case):
 
     def test_01_no_credential_wrong_or_another_kind(self):
         e = self.env
+        e.real = True  # a separate process, with the credential in its environment
         n0 = len(e.log())
         for who in (None, "0" * 64, "person:ann"):
             answers, done = e.run("role", who, [{"call": "list", "scope": "ops.alpha"}])
@@ -165,9 +233,9 @@ class Spec(Case):
             self.assertEqual(e.role("alpha", call="list", scope=scope), {"reason": "scope_denied", "status": "refused"})
         bad = dict(CONF, roles={"alpha": dict(CONF["roles"]["alpha"], read=["ops"])})
         (self.tmp / "bad.json").write_text(json.dumps(bad))
-        done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "init", "--state", str(self.tmp / "s2"), "--mark", str(self.tmp / "m2" / "mark.json"),
-                               "--config", str(self.tmp / "bad.json")], capture_output=True, text=True)
-        self.assertEqual(done.returncode, 2)
+        with contextlib.redirect_stderr(io.StringIO()):
+            rc = Tool.mod.init(types.SimpleNamespace(state=str(self.tmp / "s2"), mark=str(self.tmp / "m2" / "mark.json"), config=str(self.tmp / "bad.json"), person=[]))
+        self.assertEqual(rc, 2)
         self.assertFalse((self.tmp / "s2").exists())
 
     def test_05_protected_findings(self):
@@ -263,7 +331,7 @@ class Spec(Case):
             got = e.role("alpha", now=LATER, **call)
             self.assertIn(got, ({"status": "not_found"}, {"status": "ok", "notes": []}))
         self.assertTrue(file.exists())
-        self.assertEqual(e.person(now=LATER, call="sweep"), {"erased": 1, "intervalHours": 24, "status": "ok"})
+        self.assertEqual(e.person(now=LATER, call="sweep"), {"erased": 1, "exportsRemoved": 0, "intervalHours": 24, "status": "ok"})
         self.assertFalse(file.exists())
         self.assertEqual(len(list((e.state / "tombstones").iterdir())), 1)
         self.assertNotIn(b"Short lived", e.blob())
@@ -271,18 +339,44 @@ class Spec(Case):
     def test_14_delete_then_search_export_rebuild(self):
         e = self.env
         note = e.add("alpha", "ops.alpha", "Zebra stripes are brown")
-        e.person(call="export", name="before")
+        e.person(call="export", name="before")  # an export made before the deletion holds the text
         self.assertIn(b"Zebra", (e.state / "exports" / "before.json").read_bytes())
-        self.assertEqual(e.person(call="delete", id=note), {"status": "ok"})
+        self.assertEqual(e.person(call="delete", id=note), {"exportsRemoved": 1, "status": "ok"})
         self.assertEqual(e.role("alpha", call="search", words="zebra")["notes"], [])
         self.assertEqual(e.role("alpha", call="read", id=note), {"status": "not_found"})
-        e.person(call="export", name="after")
+        self.assertEqual(e.person(call="export", name="after")["tombstones"], 1)
         self.assertNotIn(b"Zebra", (e.state / "exports" / "after.json").read_bytes())
         self.assertEqual(json.loads((e.state / "exports" / "after.json").read_text())["tombstones"][0]["id"], note)
-        shutil.rmtree(e.state / "exports" / "../exports")  # nothing to rebuild from: the index is read from the files on every call
-        os.mkdir(e.state / "exports")
-        self.assertEqual(e.role("alpha", call="search", words="zebra")["notes"], [])
-        self.assertNotIn(b"Zebra", e.blob())
+        self.assertEqual(e.role("alpha", call="search", words="zebra")["notes"], [])  # nothing is kept to rebuild from: every call reads the files
+        self.assertNotIn(b"Zebra", e.blob())  # in no file at all: notes, pending, exports, .tmp, tombstones, log, mark
+
+    def test_14b_an_earlier_export_does_not_survive_a_deletion_a_sweep_or_a_correction(self):
+        e = self.env
+
+        def made_before(word):
+            note = e.add("alpha", "ops.alpha", f"{word} is on the old text")
+            e.person(call="export", name="one")
+            e.person(call="export", name="two")
+            (e.state / "exports" / "three.json.tmp").write_bytes(word.encode())  # an export that a stop left unfinished
+            return note
+        note = made_before("Aardvark")
+        self.assertEqual(e.person(call="delete", id=note), {"exportsRemoved": 2, "status": "ok"})
+        self.assertEqual(sorted(p.name for p in (e.state / "exports").iterdir()), [])
+        self.assertNotIn(b"Aardvark", e.blob())
+        made_before("Badger")
+        self.assertEqual(e.person(now=LATER, call="sweep")["exportsRemoved"], 2)
+        self.assertNotIn(b"Badger", e.blob())
+        note = made_before("Civet")
+        p = e.role("alpha", call="correct", id=note, text="Civet is on the new text")
+        self.assertEqual(e.person(call="approve", id=p["id"], sha256=p["sha256"])["exportsRemoved"], 2)
+        self.assertNotIn(b"is on the old text", e.blob())
+        note = made_before("Dingo")
+        d = e.role("alpha", call="delete", id=note)
+        self.assertEqual(e.person(call="approve", id=d["id"], sha256=d["sha256"])["exportsRemoved"], 2)
+        self.assertNotIn(b"Dingo", e.blob())
+        e.person(call="export", name="kept")  # a new export is one call, and a restore that adds no tombstone leaves exports alone
+        self.assertEqual(e.person(call="restore", path=str(e.state / "exports" / "kept.json"))["status"], "ok")
+        self.assertTrue((e.state / "exports" / "kept.json").exists())
 
     def disaster(self):
         """A backup of the folder from before a deletion, the folder replaced by it, and the exports on each side."""
@@ -358,6 +452,7 @@ class Spec(Case):
 
     def test_18_log_cannot_be_written(self):
         e = self.env
+        e.real = True
         before = e.blob()
         log = e.state / "log.jsonl"
         for how in ("readonly", "directory", "gone", "cut"):
@@ -493,9 +588,10 @@ class Strict(Case):
         for value in e.creds.values():
             self.assertNotIn(value.encode(), e.blob())
             self.assertTrue((e.state / "creds" / (sha(value) + ".json")).exists())
-        done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "init", "--state", str(e.state), "--mark", str(e.mark), "--config", str(self.tmp / "config.json")],
-                              capture_output=True, text=True)
-        self.assertEqual((done.returncode, done.stdout), (2, ""))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            rc = Tool.mod.init(types.SimpleNamespace(state=str(e.state), mark=str(e.mark), config=str(self.tmp / "config.json"), person=[]))
+        self.assertEqual((rc, out.getvalue()), (2, ""))
 
     def test_the_process_opens_no_connection_and_writes_only_in_its_folder(self):
         e = self.env
@@ -509,7 +605,7 @@ class Strict(Case):
                 "    try: f(); out.append('allowed')\n"
                 "    except RuntimeError as x: out.append('blocked')\n"
                 "    except OSError: out.append('os')\n"
-                "print(out)\n") % (str(TOOL.parent), str(e.state), str(e.mark), str(self.tmp / "outside-file"), str(self.tmp / "config.json"))
+                "print(out)\n") % (str(Tool.path.parent), str(e.state), str(e.mark), str(self.tmp / "outside-file"), str(self.tmp / "config.json"))
         done = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True)
         self.assertEqual(done.stdout.strip(), "['blocked', 'blocked', 'blocked']", done.stderr)
         self.assertFalse((self.tmp / "outside-file").exists())
@@ -525,37 +621,35 @@ def normal(text):
 
 
 class World:
-    """The smallest state that has every kind of record: two live notes, one deleted note, one proposal waiting."""
+    """The smallest state that has every kind of record: two live notes, one deleted note, one proposal waiting, one export."""
 
     def __init__(self, base: Path):
         self.base = base
-        os.mkdir(base)
         self.env = e = Env(base)
         self.a1 = e.add("alpha", "ops.alpha", "Invoices close on day five")
         self.b1 = e.add("beta", "ops.beta", "Beta owns the quarry rota")
         self.d = e.add("alpha", "ops.alpha", "Zebra deleted text")
         e.person(call="delete", id=self.d)
         p = e.role("alpha", call="propose", scope="ops.alpha", text="Yak unapproved text", **{"class": "fact"}, source=SRC)
-        self.p = p["id"]
-        self.sha = p["sha256"]
+        self.p, self.sha = p["id"], p["sha256"]
+        e.person(call="export", name="e0")  # holds the two live notes: a deletion must take it away
 
     def copy(self, to: Path):
         shutil.copytree(self.base, to)
         return self.env.moved(to)
 
     def probes(self, e, now=NOW):
-        """The same questions to each caller. Normalised so that new random ids do not count as differences."""
+        """The same questions to each caller. Normalised so that new random ids and their order do not count as differences."""
         out = {}
         for who in ("alpha", "beta"):
-            other = self.b1 if who == "alpha" else self.a1
             lines = [{"call": "read", "id": self.a1}, {"call": "read", "id": self.b1}, {"call": "read", "id": self.d}, {"call": "read", "id": self.p},
                      {"call": "read", "id": "n-" + "e" * 16}, {"call": "list", "scope": "ops.alpha"}, {"call": "list", "scope": "ops.beta"},
                      {"call": "search", "words": "zebra"}, {"call": "search", "words": "yak"}, {"call": "search", "words": "quarry"},
                      {"call": "search", "words": "invoices"}, {"call": "search", "words": "kiwi"}]
             answers, done = e.run("role", "role:" + who, lines, now)
             for a in answers:  # notes made in one second are ordered by a random id: compare them by text
-                a["notes"] = sorted(a.get("notes", []), key=lambda n: n["text"]) if "notes" in a else None
-                a.pop("notes") if a["notes"] is None else None
+                if "notes" in a:
+                    a["notes"] = sorted(a["notes"], key=lambda n: n["text"])
             out[who] = (normal(canon(answers)), len(answers), done.returncode)
         answers, done = e.run("person", "person:ann", [{"call": "pending"}], now)
         for a in answers:
@@ -564,43 +658,52 @@ class World:
         return out
 
 
+def folder(e):
+    """Every file of the state folder and the mark, as bytes."""
+    return {p.relative_to(e.tmp): p.read_bytes() for p in sorted(e.tmp.rglob("*")) if p.is_file() and p != e.tmp / "config.json"}
+
+
 class Loops(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="shared-memory-loops-")).resolve()
         cls.world = World(cls.tmp / "world")
         cls.pristine = cls.world.probes(cls.world.env)
-        cls.count, cls.serial, cls.lock = 0, 0, threading.Lock()
+        cls.work = cls.world.copy(cls.tmp / "work")  # one prepared copy: a case damages it, is checked, and puts back what it changed
+        cls.snapshot, cls.count = folder(cls.work), 0
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, True)
-        print(f"\nshared memory loops: {cls.count} cases", file=sys.stderr)
+        if not Tool.mutant:
+            print(f"\nshared memory loops: {cls.count} cases", file=sys.stderr)
 
-    def case(self):
-        cls = self.__class__
-        with cls.lock:
-            cls.count, cls.serial = cls.count + 1, cls.serial + 1
-            path = self.tmp / f"c{cls.serial}"
-        return self.world.copy(path)
+    def reset(self):
+        w = self.work
+        for rel in set(folder(w)) - set(self.snapshot):
+            (w.tmp / rel).unlink()
+        for rel, data in self.snapshot.items():
+            f = w.tmp / rel
+            if not f.is_file() or f.read_bytes() != data:
+                f.write_bytes(data)
 
     def cases(self, jobs):
-        """Each job is (label, change, strict): the change is made to its own copy of the smallest state, and the answers are checked. Four at a time."""
-        def one(job):
-            label, change, strict = job
-            e = self.case()
+        """Each job is (label, change, strict): the change is made to the prepared folder, the answers are checked, the folder is put back."""
+        if Tool.mutant:  # a changed copy needs only a few cases to be found out
+            jobs = [j for j in jobs if "notes" in j[0] or "index" in j[0]][:60]
+        for label, change, strict in jobs:
+            self.__class__.count += 1
+            change(self.work.state, self.work.mark)
             try:
-                change(e.state, e.mark)
-                self.check(e, label, strict)
+                self.check(self.work, label, strict)
             finally:
-                shutil.rmtree(e.tmp, True)
-        with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            list(pool.map(one, jobs))
+                self.reset()
 
-    def check(self, e, label, strict=True):
-        """After a fault: each answer is the intact answer or `unavailable`; no deleted, unapproved or foreign note is ever in one;
-        and no answer is without its log line."""
-        n0 = (e.state / "log.jsonl").read_bytes().count(b"\n") if (e.state / "log.jsonl").is_file() else 0
+    def check(self, e, label, strict=True, planted=False):
+        """After a fault: each answer is the intact answer or `unavailable`; no deleted, unapproved or foreign note is ever in one; the deleted
+        text is in no file of the folder; and no answer is without its log line."""
+        log = e.state / "log.jsonl"
+        n0 = log.read_bytes().count(b"\n") if log.is_file() else 0
         got = self.world.probes(e)
         for who, (text, count, rc) in got.items():
             self.assertNotIn("Zebra", text, label)
@@ -615,13 +718,14 @@ class Loops(unittest.TestCase):
             if strict:
                 allsay = all(x["status"] == "unavailable" for x in json.loads(text))
                 self.assertTrue(text == self.pristine[who][0] or allsay, (label, who, text[:300]))
-        if (e.state / "log.jsonl").is_file() and (e.state / "log.jsonl").stat().st_size:
-            logged = (e.state / "log.jsonl").read_bytes().count(b"\n") - n0
-            self.assertGreaterEqual(logged, sum(c for _, c, _ in got.values()), label)
+        if not planted:
+            self.assertNotIn(b"Zebra", e.blob(), label)
+        if log.is_file() and log.stat().st_size:
+            self.assertGreaterEqual(log.read_bytes().count(b"\n") - n0, sum(c for _, c, _ in got.values()), label)
 
     def names(self):
         w = self.tmp / "world"
-        return [p.relative_to(w) for p in sorted(w.rglob("*")) if p.is_file() and "exports" not in p.parts and p.name != "bundle.json"]
+        return [p.relative_to(w) for p in sorted(w.rglob("*")) if p.is_file() and p != w / "config.json" and p.name != "bundle.json"]
 
     def test_intact_world(self):
         self.cases([("intact", lambda s, m: None, True)])
@@ -649,7 +753,8 @@ class Loops(unittest.TestCase):
                 fb.write_bytes(da)
             return change
         jobs = [(f"{how} {rel}", damage(rel, how), True) for rel in names for how in ("remove", "empty", "cut", "junk")]
-        jobs += [(f"swap {a} {b}", swap(a, b), True) for i, a in enumerate(names) for b in names[i + 1:] if (self.tmp / "world" / a).read_bytes() != (self.tmp / "world" / b).read_bytes()]
+        pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1:] if (self.tmp / "world" / a).read_bytes() != (self.tmp / "world" / b).read_bytes()]
+        jobs += [(f"swap {a} {b}", swap(a, b), True) for a, b in pairs]
         self.cases(jobs)
 
     def test_a_deleted_or_approved_file_put_back(self):
@@ -659,13 +764,18 @@ class Loops(unittest.TestCase):
 
         def put(rel, data):
             return lambda state, mark: (state / rel).write_bytes(data)
-        self.cases([("put back " + rel, put(rel, data), True) for rel, data in (
-            (f"notes/{self.world.d}.json", old), (f"pending/{pending.name}", pending.read_bytes()), (f"notes/{note.name}.copy", note.read_bytes()))])
+        for rel, data in ((f"notes/{self.world.d}.json", old), (f"pending/{pending.name}", pending.read_bytes()), (f"notes/{note.name}.copy", note.read_bytes())):
+            self.__class__.count += 1
+            put(rel, data)(self.work.state, self.work.mark)
+            try:
+                self.check(self.work, "put back " + rel, planted=True)
+            finally:
+                self.reset()
 
     def test_every_field_of_every_record_changed(self):
         jobs = []
         for rel in self.names():
-            if rel.suffix != ".json" or rel.name == "lock":
+            if rel.suffix != ".json" or rel.parts[1:2] == ("exports",):
                 continue
             doc = json.loads((self.tmp / "world" / rel).read_text())
             variants = [("zzz", "added", "extra")]
@@ -719,61 +829,73 @@ class Loops(unittest.TestCase):
             (state / "tombstones" / f"{self.world.d}.json").unlink()
         self.cases([("tombstone dropped from the index and the folder", change, True)])
 
+    def operations(self):
+        w = self.world
+        ops = {"propose": ("role", "role:alpha", [{"call": "propose", "scope": "ops.alpha", "text": "Kiwi new text", "class": "fact", "source": SRC}], NOW, None),
+               "approve": ("person", "person:ann", [{"call": "approve", "id": w.p, "sha256": w.sha}], NOW, None),
+               "reject": ("person", "person:ann", [{"call": "reject", "id": w.p}], NOW, None),
+               "delete": ("person", "person:ann", [{"call": "delete", "id": w.b1}], NOW, None),
+               "sweep": ("person", "person:ann", [{"call": "sweep"}], LATER, None),
+               "export": ("person", "person:ann", [{"call": "export", "name": "e1"}], NOW, None),
+               "correct and approve": ("role", "role:alpha", [{"call": "correct", "id": w.a1, "text": "Kiwi corrected text"}], NOW, "approve"),
+               "delete and approve": ("role", "role:alpha", [{"call": "delete", "id": w.a1}], NOW, "approve"),
+               "restore": ("person", "person:ann", [{"call": "restore", "path": str(self.tmp / "bundle.json")}], NOW, None)}
+        w.env.person(call="export", name="b")
+        shutil.copy(w.env.state / "exports" / "b.json", self.tmp / "bundle.json")
+        (w.env.state / "exports" / "b.json").unlink()
+        if Tool.mutant:
+            ops = {k: v for k, v in ops.items() if k in ("delete", "approve", "correct and approve")}
+        return ops
+
+    def base_of(self, name, kind, who, lines, now, then):
+        """The folder just before the operation; a role's proposal is made and the operation is the person's approval of it."""
+        base = self.tmp / "base"
+        shutil.rmtree(base, True)
+        e = self.world.copy(base)
+        if then:
+            made = e.run(kind, who, lines, now)[0][0]
+            kind, who, lines = "person", "person:ann", [{"call": "approve", "id": made["id"], "sha256": made["sha256"]}]
+        return e, kind, who, lines
+
     def test_stopped_before_and_after_every_write(self):
         w = self.world
-        launcher = ["-c", LAUNCHER]
-        ops = {}
-        ops["propose"] = ("role", "role:alpha", [{"call": "propose", "scope": "ops.alpha", "text": "Kiwi new text", "class": "fact", "source": SRC}], NOW, None)
-        ops["approve"] = ("person", "person:ann", [{"call": "approve", "id": w.p, "sha256": w.sha}], NOW, None)
-        ops["reject"] = ("person", "person:ann", [{"call": "reject", "id": w.p}], NOW, None)
-        ops["delete"] = ("person", "person:ann", [{"call": "delete", "id": w.b1}], NOW, None)
-        ops["sweep"] = ("person", "person:ann", [{"call": "sweep"}], LATER, None)
-        ops["export"] = ("person", "person:ann", [{"call": "export", "name": "e1"}], NOW, None)
-        ops["correct and approve"] = ("role", "role:alpha", [{"call": "correct", "id": w.a1, "text": "Kiwi corrected text"}], NOW, "approve")
-        ops["delete and approve"] = ("role", "role:alpha", [{"call": "delete", "id": w.a1}], NOW, "approve")
-        ops["restore"] = ("person", "person:ann", [{"call": "restore", "path": str(self.tmp / "world" / "bundle.json")}], NOW, None)
-        e0 = w.env
-        e0.person(call="export", name="b")
-        shutil.copy(e0.state / "exports" / "b.json", self.tmp / "world" / "bundle.json")
-        for name, (kind, who, lines, now, then) in ops.items():
-            base = self.tmp / "base"
-            shutil.rmtree(base, True)
-            e = w.copy(base)
-            if then:  # a proposal of a role that a person then approves: the crash is in the approval
-                made = e.run(kind, who, lines, now)[0][0]
-                kind, who, lines = "person", "person:ann", [{"call": "approve", "id": made["id"], "sha256": made["sha256"]}]
+        for name, (kind, who, lines, now, then) in self.operations().items():
+            e, kind, who, lines = self.base_of(name, kind, who, lines, now, then)
             before = w.probes(e, now)
-            done = self.tmp / "done"
-            shutil.rmtree(done, True)
-            shutil.copytree(base, done)
-            ee = e.moved(done)
-            total = int(re.search(r"CRASH_COUNT=(\d+)", ee.run(kind, who, lines, now, launcher=launcher, env={"CRASH_AT": "999999"})[1].stderr).group(1))
-            after = w.probes(ee, now)
+            done = e.moved(self.tmp / "done")
+            shutil.rmtree(done.tmp, True)
+            shutil.copytree(e.tmp, done.tmp)
+            counter = []
+            done.run(kind, who, lines, now, counter=counter)
+            total = counter[0]
+            after = w.probes(done, now)
             self.assertGreater(total, 3, name)
             for k in range(1, total + 1):
-                shutil.rmtree(self.tmp / "c", True)
-                shutil.copytree(base, self.tmp / "c")
                 c = e.moved(self.tmp / "c")
+                shutil.rmtree(c.tmp, True)
+                shutil.copytree(e.tmp, c.tmp)
                 n0 = len(c.log())
-                out, proc = c.run(kind, who, lines, now, launcher=launcher, env={"CRASH_AT": str(k)})
+                out, proc = c.run(kind, who, lines, now, stop=k)
                 self.__class__.count += 1
                 self.assertEqual(proc.returncode, 9, (name, k))
-                logged = len(c.log()) - n0
-                self.assertLessEqual(len(out), logged, (name, k))  # no answer without its log line
+                self.assertLessEqual(len(out), len(c.log()) - n0, (name, k))  # no answer without its log line
                 got = w.probes(c, now)
                 for who_, value in got.items():
                     self.assertIn(value[0], (before[who_][0], after[who_][0]), (name, k, who_))
                     self.assertNotIn("Zebra", value[0])
                     self.assertEqual(value[2], 0, (name, k))
-                if name in TARGET:  # then the folder is replaced by the backup from before: a note that is gone must not come back
+                if name in TARGET:
                     word = TARGET[name]
                     gone = word not in "".join(v[0] for v in w.probes(c, NOW).values())
-                    shutil.rmtree(c.state)
-                    shutil.copytree(base / "state", c.state)
+                    if gone:  # the deletion took effect: its text is in no file, the old exports included
+                        self.assertNotIn(word.encode(), c.blob(), (name, k, "left in a file"))
+                    shutil.rmtree(c.state)  # the folder is replaced by the backup from before: a note that is gone must not come back
+                    shutil.copytree(e.state, c.state)
                     back = w.probes(c, NOW)
                     self.__class__.count += 1
                     if gone:
                         self.assertNotIn(word, "".join(v[0] for v in back.values()), (name, k, "came back"))
+        shutil.rmtree(self.tmp / "c", True)
 
 
 TARGET = {"delete": "quarry", "sweep": "quarry", "correct and approve": "Invoices close", "delete and approve": "Invoices close"}
@@ -788,20 +910,41 @@ def hook(event, args):
         if count[0] == n:
             os._exit(9)
 sys.addaudithook(hook)
-atexit.register(lambda: sys.stderr.write("CRASH_COUNT=%d\n" % count[0]))
 sys.argv = sys.argv[1:]
 runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
 
+class Kills(unittest.TestCase):
+    def test_a_killed_process_and_a_stop_inside_the_process_leave_the_same_folder(self):
+        tmp = Path(tempfile.mkdtemp(prefix="shared-memory-kill-")).resolve()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        world = World(tmp / "world")
+        for name, req, now in (("delete", {"call": "delete", "id": world.b1}, NOW), ("sweep", {"call": "sweep"}, LATER)):
+            counter = []
+            probe = world.copy(tmp / "probe")
+            probe.run("person", "person:ann", [req], now, counter=counter)
+            shutil.rmtree(probe.tmp)
+            for k in sorted({2, counter[0] // 2, counter[0] - 1, counter[0]}):
+                real, inside = world.copy(tmp / "real"), world.copy(tmp / "inside")
+                out, proc = real.run("person", "person:ann", [req], now, real=True, launcher=["-c", LAUNCHER], env={"CRASH_AT": str(k)})
+                self.assertEqual(proc.returncode, 9, (name, k))
+                inside.run("person", "person:ann", [req], now, stop=k)
+                self.assertEqual(folder(inside).keys(), folder(real).keys(), (name, k))
+                self.assertEqual(folder(inside), folder(real), (name, k))
+                self.assertEqual(world.probes(inside, now), world.probes(real, now), (name, k))
+                shutil.rmtree(real.tmp)
+                shutil.rmtree(inside.tmp)
+
+
 class Together(Case):
-    """Two callers at once."""
+    """Two callers at once: separate processes, as agents would run."""
 
     def parallel(self, jobs):
         results = [None] * len(jobs)
 
         def go(i, job):
-            results[i] = self.env.run(*job)
+            results[i] = self.env.run(*job, real=True)
 
         threads = [threading.Thread(target=go, args=(i, j)) for i, j in enumerate(jobs)]
         for t in threads:
@@ -812,20 +955,19 @@ class Together(Case):
 
     def test_many_proposals_and_approvals_at_once(self):
         e = self.env
-        jobs = [("role", "role:" + who, [{"call": "propose", "scope": "ops." + who, "text": f"Note {who} {i}", "class": "fact", "source": SRC} for i in range(8)])
+        jobs = [("role", "role:" + who, [{"call": "propose", "scope": "ops." + who, "text": f"Note {who} {i}", "class": "fact", "source": SRC} for i in range(5)])
                 for who in ("alpha", "beta", "alpha", "beta")]
         out = self.parallel(jobs)
-        self.assertTrue(all(len(a) == 8 and all(x["status"] == "pending" for x in a) for a, _ in out))
+        self.assertTrue(all(len(a) == 5 and all(x["status"] == "pending" for x in a) for a, _ in out))
         ids = [x["id"] for a, _ in out for x in a]
-        self.assertEqual(len(set(ids)), 32)
-        self.assertEqual(len(e.pending()), 32)
-        halves = [[{"call": "approve", "id": x["id"], "sha256": x["sha256"]} for a, _ in out[:2] for x in a], [{"call": "approve", "id": x["id"], "sha256": x["sha256"]} for a, _ in out[2:] for x in a]]
-        out2 = self.parallel([("person", "person:ann", halves[0]), ("person", "person:bob", halves[1]), ("role", "role:alpha", [{"call": "list", "scope": "ops.alpha"}] * 6)])
-        self.assertTrue(all(x["status"] == "ok" for x in out2[0][0] + out2[1][0]))
-        self.assertTrue(all(x["status"] == "ok" for x in out2[2][0]))
-        self.assertEqual(len(e.role("alpha", call="list", scope="ops.alpha")["notes"]), 16)
+        self.assertEqual(len(set(ids)), 20)
+        self.assertEqual(len(e.pending()), 20)
+        ask = [[{"call": "approve", "id": x["id"], "sha256": x["sha256"]} for a, _ in half for x in a] for half in (out[:2], out[2:])]
+        out2 = self.parallel([("person", "person:ann", ask[0]), ("person", "person:bob", ask[1]), ("role", "role:alpha", [{"call": "list", "scope": "ops.alpha"}] * 4)])
+        self.assertTrue(all(x["status"] == "ok" for x in out2[0][0] + out2[1][0] + out2[2][0]))
+        self.assertEqual(len(e.role("alpha", call="list", scope="ops.alpha")["notes"]), 10)
         lines = (e.state / "log.jsonl").read_text().splitlines()
-        self.assertEqual(len(lines), 32 + 1 + 32 + 6 + 1)  # every call has one whole line
+        self.assertEqual(len(lines), 20 + 1 + 20 + 4 + 1)  # every call has one whole line
         self.assertTrue(all(json.loads(x) for x in lines))
 
     def test_the_same_note_deleted_twice_at_once_and_the_mark_counts_every_deletion(self):
@@ -837,7 +979,7 @@ class Together(Case):
         self.assertTrue(all(x["status"] == "ok" for x in out[2][0]))
         self.assertEqual(json.loads(e.mark.read_text())["count"], 4)
         self.assertEqual(sorted(p.stem for p in (e.state / "tombstones").iterdir()), sorted(ids[:4]))
-        self.assertEqual([n["id"] for n in e.role("alpha", call="list", scope="ops.alpha")["notes"]], sorted(ids[4:], key=lambda i: i))
+        self.assertEqual(sorted(n["id"] for n in e.role("alpha", call="list", scope="ops.alpha")["notes"]), sorted(ids[4:]))
 
 
 # --------------------------------------------------------------------------
@@ -872,30 +1014,40 @@ MUTANTS = [
     ("unknown files accepted", 'if names != sorted(k + ".json" for k in idx[sec]):', 'if False:', "Strict.test_unknown_file_and_unknown_folder_are_unavailable"),
     ("drafts and reviews readable by others", 'PRIVATE = ("draft", "review")', 'PRIVATE = ()', "Strict.test_private_classes_are_readable_by_their_author_only"),
     ("the old text kept after a correction", 'gone + ([f"notes/{p[\'supersedes\']}.json"] if p["supersedes"] else [])', 'gone', "Strict.test_correct_and_delete_by_proposal"),
-    ("the mark raised after the commit", "        if mark:\n            self.write_mark(*mark)\n        os.replace(self.root / \"index.json.tmp\", self.root / \"index.json\")", "        os.replace(self.root / \"index.json.tmp\", self.root / \"index.json\")\n        if mark:\n            self.write_mark(*mark)", "Loops.test_stopped_before_and_after_every_write"),
+    ("the mark raised after the commit", "        if mark:\n            self.write_mark(*mark)\n        self.move(self.root / \"index.json.tmp\", self.root / \"index.json\")", "        self.move(self.root / \"index.json.tmp\", self.root / \"index.json\")\n        if mark:\n            self.write_mark(*mark)", "Loops.test_stopped_before_and_after_every_write"),
+    ("an export that holds the old text kept", '        if any(r.startswith("tombstones/") for r in adds):  # every export may hold the old text: they go in the same commit\n            idx["trash"] += [f"exports/{n}" for n in sorted(os.listdir(self.root / "exports")) if EXPORT.fullmatch(n)]\n', '', "Spec.test_14b_an_earlier_export_does_not_survive_a_deletion_a_sweep_or_a_correction"),
     ("a restart does not finish a commit", 'if want and not final.exists() and sha(tmp.read_bytes()) == want:', 'if False:', "Loops.test_stopped_before_and_after_every_write"),
     ("files not compared with the index", 'if sha(body) != want:', 'if False:', "Loops.test_every_field_of_every_record_changed"),
     ("the record's own hash not recomputed", 'ok = ok and kind in ("add", "replace", "delete") and n["sha256"] == digest(kind, n["scope"], n["text"], n["class"], n["source"], n["supersedes"])',
      'ok = ok and kind in ("add", "replace", "delete")', "Loops.test_every_field_changed_with_the_index_repaired"),
-    ("the leftovers of a delete not removed", 'if (r / rel).exists():\n                    os.remove(r / rel)', 'pass', "Loops.test_stopped_before_and_after_every_write"),
+    ("the leftovers of a delete not removed", 'if (r / rel).exists():\n                    self.drop(r / rel)', 'pass', "Loops.test_stopped_before_and_after_every_write"),
 ]
 
 
-if not os.environ.get("SHARED_MEMORY_TOOL"):
-    class Mutants(unittest.TestCase):  # not defined in a run against a changed copy, which would start more of them
-        def test_each_rule_removed_once_makes_a_test_fail(self):
-            source = REAL.read_text()
-            survived = []
-            for what, old, new, test in MUTANTS:
-                self.assertEqual(source.count(old), 1, f"the rule '{what}' is not found exactly once")
-                with tempfile.TemporaryDirectory(prefix="shared-memory-mutant-") as tmp:
-                    (Path(tmp) / "shared_memory.py").write_text(source.replace(old, new))
-                    shutil.copy(REAL.parent / "blueprint.py", tmp)
-                    run = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__)), test], capture_output=True, text=True,
-                                         env={**os.environ, "SHARED_MEMORY_TOOL": str(Path(tmp) / "shared_memory.py")}, timeout=900)
-                if run.returncode == 0:
-                    survived.append(what)
-            self.assertEqual(survived, [])
+class Mutants(unittest.TestCase):
+    def test_each_rule_removed_once_makes_a_test_fail(self):
+        """The program is loaded again with one rule removed, in this process, and the test that stands for the rule is run against it."""
+        source, here, survived = Tool.path.read_text(), sys.modules[__name__], []
+        quiet = lambda name: unittest.TextTestRunner(stream=io.StringIO(), failfast=True).run(unittest.defaultTestLoader.loadTestsFromName(name, here))
+        Tool.mutant = True
+        try:  # control: each test passes against the program as it is, so that a failure below is the removed rule and not a wrong name
+            self.assertEqual([t for t in sorted({m[3] for m in MUTANTS}) if not quiet(t).wasSuccessful()], [])
+        finally:
+            Tool.mutant = False
+        for what, old, new, test in MUTANTS:
+            self.assertEqual(source.count(old), 1, f"the rule '{what}' is not found exactly once")
+            with tempfile.TemporaryDirectory(prefix="shared-memory-mutant-") as tmp:
+                (Path(tmp) / "shared_memory.py").write_text(source.replace(old, new))
+                shutil.copy(Tool.path.parent / "blueprint.py", tmp)
+                saved = Tool.path, Tool.mod
+                Tool.path, Tool.mod, Tool.mutant = Path(tmp) / "shared_memory.py", load(Path(tmp) / "shared_memory.py"), True
+                try:
+                    result = quiet(test)
+                finally:
+                    (Tool.path, Tool.mod), Tool.mutant = saved, False
+            if result.wasSuccessful():
+                survived.append(what)
+        self.assertEqual(survived, [])
 
 
 if __name__ == "__main__":

@@ -181,6 +181,17 @@ class State:
             if (r / "unproven").exists() and not restoring:
                 raise Unavail
             idx = self.index()
+            if (r / "index.json.tmp").exists():  # a commit stopped before its index was renamed: finish it only if the mark already says so
+                try:
+                    new, mark = self.index("index.json.tmp"), self.mark()
+                    ok = len(new["tombstones"]) > len(idx["tombstones"]) and mark["count"] == len(new["tombstones"]) and mark["last"] in new["tombstones"]
+                except Unavail:
+                    ok = False
+                if ok:
+                    os.replace(r / "index.json.tmp", r / "index.json")
+                    idx = new
+                else:
+                    os.remove(r / "index.json.tmp")
             for sec in SECTIONS:
                 for n in os.listdir(r / sec):
                     if n.endswith(".json.tmp"):
@@ -189,8 +200,6 @@ class State:
                             os.replace(tmp, final)
                         else:
                             os.remove(tmp)
-            if (r / "index.json.tmp").exists():
-                os.remove(r / "index.json.tmp")
             for rel in idx["trash"]:
                 if (r / rel).exists():
                     os.remove(r / rel)
@@ -226,10 +235,9 @@ class State:
                                                                        (ordered[mark["count"] - 1]["id"] if mark["count"] else None) != mark["last"])):
             raise Unavail
         self.deletions = len(ordered)
-        self.dmark = mark
 
-    def index(self):
-        idx = shape(parse(self.raw("index.json")), INDEX)
+    def index(self, name="index.json"):
+        idx = shape(parse(self.raw(name)), INDEX)
         if idx["sha256"] != sha(canon({k: v for k, v in idx.items() if k != "sha256"})):
             raise Unavail
         for sec in SECTIONS:
@@ -276,8 +284,9 @@ class State:
         finally:
             os.close(fd)
 
-    def commit(self, adds: dict, removes: list, config=None):
-        """Write the new files as .tmp, then the new index (the commit point), then rename and remove. A restart finishes or discards the rest."""
+    def commit(self, adds: dict, removes: list, config=None, mark=None):
+        """Write the new files and the new index as .tmp; raise the mark if tombstones are added; rename the index (the commit point), then the
+        files. A restart finishes or discards the rest: after the mark has gone up it finishes, so a deletion is never one that a backup can undo."""
         for rel, data in adds.items():
             self.put(self.root / (rel + ".tmp"), data)
         idx = {k: (dict(v) if isinstance(v, dict) else v) for k, v in getattr(self, "idx", {}).items() if k != "sha256"} or \
@@ -293,6 +302,8 @@ class State:
             idx["instance"], idx["config"] = config
         idx["sha256"] = sha(canon(idx))
         self.put(self.root / "index.json.tmp", canon(idx).encode())
+        if mark:
+            self.write_mark(*mark)
         os.replace(self.root / "index.json.tmp", self.root / "index.json")
         for rel in adds:
             os.replace(self.root / (rel + ".tmp"), self.root / rel)
@@ -308,17 +319,13 @@ class State:
 
     # ---- what a role may see ----
 
-    def readable(self, role):
+    def scopes(self, role, key):
         c = self.cfg["roles"][role]
-        return set(c["read"]) if self.cfg["mode"] == "live" else {"shadow:" + s for s in c["shadowWrite"]}
-
-    def writable(self, role):
-        c = self.cfg["roles"][role]
-        return set(c["write"]) if self.cfg["mode"] == "live" else {"shadow:" + s for s in c["shadowWrite"]}
+        return set(c[key]) if self.cfg["mode"] == "live" else {"shadow:" + s for s in c["shadowWrite"]}
 
     def visible(self, role) -> dict:
         """The one place that decides what a role sees: its scopes, not expired, and drafts and reviews only if its own."""
-        scopes, now = self.readable(role), stamp(self.now())
+        scopes, now = self.scopes(role, "read"), stamp(self.now())
         return {i: n for i, n in self.notes.items() if n["scope"] in scopes and n["expires"] > now and (n["class"] not in PRIVATE or n["author"] == role)}
 
     def seen(self, notes) -> list:
@@ -344,8 +351,7 @@ def erase(st, ids):
     at, ids = stamp(st.now()), list(ids)
 
     def apply(extra_removes=()):
-        st.commit(tomb_files(st, ids, at), [f"notes/{i}.json" for i in ids] + list(extra_removes))
-        st.write_mark(st.deletions + len(ids), ids[-1])
+        st.commit(tomb_files(st, ids, at), [f"notes/{i}.json" for i in ids] + list(extra_removes), mark=(st.deletions + len(ids), ids[-1]))
     return apply
 
 
@@ -355,7 +361,7 @@ def role_call(st, role, call, a):
         n = vis.get(a["id"])
         return (Stop("ok", note=st.seen([n])[0]) if n else Stop("not_found")), None
     if call == "list":
-        if "." not in a["scope"] or a["scope"] not in st.readable(role):
+        if "." not in a["scope"] or a["scope"] not in st.scopes(role, "read"):
             raise refuse("scope_denied")
         return Stop("ok", notes=st.seen([n for n in vis.values() if n["scope"] == a["scope"]])), None
     if call == "search":
@@ -381,7 +387,7 @@ def role_call(st, role, call, a):
         raise refuse("no_source")
     if old is not None:
         t = vis.get(old)
-        if not t or t["scope"] not in st.writable(role) or (call == "propose" and t["scope"] != scope):
+        if not t or t["scope"] not in st.scopes(role, "write") or (call == "propose" and t["scope"] != scope):
             raise Stop("not_found")
         if call != "propose":
             scope, cls, source = t["scope"], t["class"], t["source"]
@@ -421,9 +427,7 @@ def person_call(st, person, call, a):
             adds = {f"notes/{nid}.json": canon(note).encode()}
             if p["supersedes"]:
                 adds.update(tomb_files(st, [p["supersedes"]], stamp(now)))
-            st.commit(adds, gone + ([f"notes/{p['supersedes']}.json"] if p["supersedes"] else []))
-            if p["supersedes"]:
-                st.write_mark(st.deletions + 1, p["supersedes"])
+            st.commit(adds, gone + ([f"notes/{p['supersedes']}.json"] if p["supersedes"] else []), mark=(st.deletions + 1, p["supersedes"]) if p["supersedes"] else None)
         return Stop("ok", id=nid), apply
     if call == "reject":
         if a["id"] not in st.pending:
@@ -478,8 +482,7 @@ def restore(st, path):
     stale = [f"notes/{i}.json" for i in st.notes if i not in kept] + [f"pending/{i}.json" for i in st.pending]
 
     def apply():
-        st.commit(adds, stale)
-        st.write_mark(len(order), order[-1]["id"] if order else None)
+        st.commit(adds, stale, mark=(len(order), order[-1]["id"] if order else None))
         if flag.exists():
             os.remove(flag)
     return Stop("ok", notes=sum(k.startswith("notes/") for k in adds), tombstones=len(order)), apply
@@ -545,8 +548,6 @@ class Service:
                 raise refuse("no_credential")
             if any(PROTECTED.search(v) for v in args.values()):
                 raise refuse("blocked_class")
-            if self.kind == "person" and call != "restore" and st.deletions > st.dmark["count"]:
-                st.write_mark(st.deletions, sorted(st.tombs.values(), key=lambda t: t["seq"])[-1]["id"])  # a stop left the mark one behind
             answer, apply = (role_call if self.kind == "role" else person_call)(st, who, call, args)
             answer = answer.answer
         except Stop as stop:

@@ -765,7 +765,18 @@ class Loops(unittest.TestCase):
                     self.assertIn(value[0], (before[who_][0], after[who_][0]), (name, k, who_))
                     self.assertNotIn("Zebra", value[0])
                     self.assertEqual(value[2], 0, (name, k))
+                if name in TARGET:  # then the folder is replaced by the backup from before: a note that is gone must not come back
+                    word = TARGET[name]
+                    gone = word not in "".join(v[0] for v in w.probes(c, NOW).values())
+                    shutil.rmtree(c.state)
+                    shutil.copytree(base / "state", c.state)
+                    back = w.probes(c, NOW)
+                    self.__class__.count += 1
+                    if gone:
+                        self.assertNotIn(word, "".join(v[0] for v in back.values()), (name, k, "came back"))
 
+
+TARGET = {"delete": "quarry", "sweep": "quarry", "correct and approve": "Invoices close", "delete and approve": "Invoices close"}
 
 LAUNCHER = r"""
 import os, sys, runpy, atexit
@@ -837,9 +848,9 @@ MUTANTS = [
     ("a role's credential accepted in the person's entry", 'who = hit["name"] if hit and hit["kind"] == self.kind else None', 'who = hit["name"] if hit else None', "Spec.test_07_role_approves_its_own_proposal"),
     ("no credential check", 'if who is None and call is not None:', 'if False:', "Spec.test_01_no_credential_wrong_or_another_kind"),
     ("scope filter removed from what a role sees", 'if n["scope"] in scopes and n["expires"] > now and', 'if n["expires"] > now and', "Spec.test_02_other_roles_note_by_exact_id"),
-    ("not_found told apart from not yours", 't = vis.get(old)\n        if not t or t["scope"] not in st.writable(role) or (call == "propose" and t["scope"] != scope):\n            raise Stop("not_found")',
-     't = st.notes.get(old)\n        if not t:\n            raise Stop("not_found")\n        if t["scope"] not in st.writable(role):\n            raise refuse("scope_denied")', "Spec.test_03_search_correct_delete_supersede_of_another_roles_note"),
-    ("a role's scope check on list removed", 'if "." not in a["scope"] or a["scope"] not in st.readable(role):', 'if False:', "Spec.test_04_whole_team_scope"),
+    ("not_found told apart from not yours", 't = vis.get(old)\n        if not t or t["scope"] not in st.scopes(role, "write") or (call == "propose" and t["scope"] != scope):\n            raise Stop("not_found")',
+     't = st.notes.get(old)\n        if not t:\n            raise Stop("not_found")\n        if t["scope"] not in st.scopes(role, "write"):\n            raise refuse("scope_denied")', "Spec.test_03_search_correct_delete_supersede_of_another_roles_note"),
+    ("a role's scope check on list removed", 'if "." not in a["scope"] or a["scope"] not in st.scopes(role, "read"):', 'if False:', "Spec.test_04_whole_team_scope"),
     ("a whole-team scope allowed in the configuration", 'or "." not in s or PROTECTED.search(s) for s in scopes)', 'or PROTECTED.search(s) for s in scopes)', "Spec.test_04_whole_team_scope"),
     ("the protected place not refused", 'if any(PROTECTED.search(v) for v in args.values()):\n                raise refuse("blocked_class")', 'if False:\n                pass', "Spec.test_05_protected_findings"),
     ("classes not closed", 'if cls not in CLASSES:\n            raise refuse("blocked_class")', 'if False:\n            pass', "Spec.test_12_secret_shaped_and_personal_matter"),
@@ -860,7 +871,8 @@ MUTANTS = [
     ("a key twice accepted", 'raise ValueError("a key twice")', 'pass', "Strict.test_a_key_twice_is_unavailable"),
     ("unknown files accepted", 'if names != sorted(k + ".json" for k in idx[sec]):', 'if False:', "Strict.test_unknown_file_and_unknown_folder_are_unavailable"),
     ("drafts and reviews readable by others", 'PRIVATE = ("draft", "review")', 'PRIVATE = ()', "Strict.test_private_classes_are_readable_by_their_author_only"),
-    ("the old text kept after a correction", 'st.commit(adds, gone + ([f"notes/{p[\'supersedes\']}.json"] if p["supersedes"] else []))', 'st.commit(adds, gone)', "Strict.test_correct_and_delete_by_proposal"),
+    ("the old text kept after a correction", 'gone + ([f"notes/{p[\'supersedes\']}.json"] if p["supersedes"] else [])', 'gone', "Strict.test_correct_and_delete_by_proposal"),
+    ("the mark raised after the commit", "        if mark:\n            self.write_mark(*mark)\n        os.replace(self.root / \"index.json.tmp\", self.root / \"index.json\")", "        os.replace(self.root / \"index.json.tmp\", self.root / \"index.json\")\n        if mark:\n            self.write_mark(*mark)", "Loops.test_stopped_before_and_after_every_write"),
     ("a restart does not finish a commit", 'if want and not final.exists() and sha(tmp.read_bytes()) == want:', 'if False:', "Loops.test_stopped_before_and_after_every_write"),
     ("files not compared with the index", 'if sha(body) != want:', 'if False:', "Loops.test_every_field_of_every_record_changed"),
     ("the record's own hash not recomputed", 'ok = ok and kind in ("add", "replace", "delete") and n["sha256"] == digest(kind, n["scope"], n["text"], n["class"], n["source"], n["supersedes"])',

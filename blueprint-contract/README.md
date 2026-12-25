@@ -283,7 +283,7 @@ Documents are JSON. JSON is also valid YAML, but the tool reads JSON only, becau
 `tools/shared_memory.py` implements [shared memory](building-blocks/SHARED_MEMORY.md) in one file, Python 3.9 standard library only, with no network listener. It is a reference implementation: tested offline against the 19 tests of the specification, not run in a business, and no substitute for the business's own access control on its folder. Evidence level: TESTED LOCALLY.
 
 **How it works.**
-- **One folder.** `notes/`, `pending/`, `creds/`, `tombstones/` and `exports/`, with `config.json`, `index.json` and `log.jsonl`. The index lists every record with its SHA-256 and carries its own hash. Every call takes one lock on the folder, so several processes may share it. A write puts new files beside the old ones as `.tmp`, then renames the index (the commit point), then the files; a restart finishes or discards an interrupted write before it answers.
+- **One folder.** `notes/`, `pending/`, `creds/`, `tombstones/` and `exports/`, with `config.json`, `index.json` and `log.jsonl`. The index lists every record with its SHA-256 and carries its own hash. Every call takes one lock on the folder, so several processes may share it. A write puts new files beside the old ones as `.tmp`, then renames the index (the commit point), then the files; a restart finishes or discards an interrupted write before it answers. A write that adds tombstones raises the mark after the new index is on disk as `.tmp` and before it is renamed, so a restart finishes it, or answers `unavailable` if the prepared files are missing: a deleted note never comes back from an older backup.
 - **Strict reading.** Every file is read the same way: closed set of fields, exact types, no key twice, id and hash matching the file's name and content, and a file that the index does not list is unknown. Anything damaged, unknown, inconsistent or lost answers `unavailable`, never `not_found` and never an older answer. A lost file is noticed because the index lists it. A lost or older deletion history is noticed because the **deletion mark** (`--mark`, a file kept outside the folder and outside its backup) holds the number of deletions and the newest tombstone.
 - **Two entry points.** `role` serves read, list, search, propose, correct and delete (as proposals). `person` serves pending, approve, reject, delete, export, restore and sweep. They take different credentials, and a process started as `role` has no code path to the second set; a person's call in a role's process answers `refused: no_credential`.
 - **Credentials.** `init` makes one random 256-bit value per role and per person, prints them once and keeps only their SHA-256. The process reads its credential from the environment variable `SHARED_MEMORY_CREDENTIAL`; it is never an argument and never logged. The role is the one the credential belongs to. A credential shows that its holder has it, not who that is: a shared, copied or stolen value works for anyone, and a named person's approval is only as good as the keeping of that person's value.
@@ -309,7 +309,9 @@ echo '{"call": "approve", "id": "p-...", "sha256": "..."}' \
 
 The service does not run the periodic sweep: a person starts `{"call": "sweep"}` at the interval `sweepHours` that the answer states. Expired notes are in no answer from the moment they expire, sweep or not.
 
-**What it leaves out.** Rule 8 (marking a note for correction when an authenticated source disagrees: there is no source to ask); naming a person who may read a role's private notes; rotating or revoking a credential; any transport other than standard input and output; a search index (search reads the notes on every call, so there is none to rebuild); a second person's approval; a time source other than the machine's clock; the periodic sweep itself.
+**Rule 8 (nothing is authority)** is the caller's job: it compares a note with the authenticated source and, where they differ, proposes a correction; the service has no source to ask and only carries the correction through approval.
+
+**What it leaves out.** Naming a person who may read a role's private notes; rotating or revoking a credential; any transport other than standard input and output; a search index (search reads the notes on every call, so there is none to rebuild); a second person's approval; a time source other than the machine's clock; the periodic sweep itself.
 
 **Where it differs from or tightens the specification.**
 - The specification's classes do not include a personal matter or a protected finding, yet test 12 asks for a refusal by class. Any class outside the six (`fact`, `lesson`, `draft`, `decision`, `baseline`, `review`) is `refused: blocked_class`.
@@ -320,7 +322,6 @@ The service does not run the periodic sweep: a person starts `{"call": "sweep"}`
 
 **Limits.**
 - The checks catch damage and mistakes, not someone who can write the folder: that person can repair the index and change the configuration or a credential's name. Keep the folder and the mark out of every agent's reach, with the business's own access control.
-- If the process stops between a deletion's commit and the update of the mark, the mark is one behind until the next call of a person; a restore in that gap is not covered.
 - The log is not chained: an emptied log is not noticed. The mark covers deletions only.
 - The expiry is checked against the machine's clock. `--now` is for tests only.
 - Tests: `python3 -I -B -m unittest discover -s tests -p 'test_shared_memory.py'`.

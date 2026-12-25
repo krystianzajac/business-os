@@ -92,6 +92,7 @@ def run(part, parts, out, root=ROOT):
         else:
             record["files"][f] = {"tests": n, "seconds": round(secs, 2)}
     # The record holds the files that passed with at least one test; a failed file is absent and so fails the comparison too.
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(str(out) + ".part")
     tmp.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(tmp, out)

@@ -208,6 +208,13 @@ class Running(Fixture):
         self.assertEqual(rc.returncode, 1)
         self.assertNotIn("tests/test_a.py", json.loads((self.rec / "part-1.json").read_text())["files"])
 
+    def test_the_folder_for_the_record_is_made_if_it_is_not_there(self):
+        """A fresh runner has no such folder; without it the part would run its tests and then lose the record."""
+        out = self.rec / "not" / "yet" / "part-1.json"
+        rc = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/split_tests.py"), "run", "--part", "1", "--of", "1",
+                             "--out", str(out), "--root", str(self.repo)], capture_output=True, text=True)
+        self.assertTrue(out.is_file(), rc.stdout + rc.stderr)
+
 
 class Workflow(unittest.TestCase):
     def test_the_number_of_parts_is_the_same_in_the_matrix_the_run_and_the_comparison(self):

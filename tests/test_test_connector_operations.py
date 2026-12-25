@@ -603,6 +603,17 @@ class ReadableButWrong(Operations):
         self.assertTrue(found.startswith("UNKNOWN") and err)
         self.assertEqual(sorted(p.name for p in (self.out / "records").glob("O-*")), ["O-1.json"])
 
+    def test_a_result_without_its_claim_and_write_holds_every_answer(self):
+        """A completion file alone, as if copied into a fresh journal: something was done, and nobody can say what."""
+        self.run_with(calls=[act()])
+        for path in [*(self.out / "records").glob("O-*.json"), *(self.out / "operations").glob("*.claim")]:
+            path.unlink()
+        self.assertEqual(len(list((self.out / "operations").glob("*.done"))), 1)
+        for operation in ("op-1", "op-2"):
+            (_, found), (err, _) = self.run_with(calls=[lookup(operation), act(operation)])
+            self.assertTrue(found.startswith("UNKNOWN") and err, (operation, found))
+        self.assertEqual(list((self.out / "records").glob("O-*.json")), [])
+
     def test_two_swapped_write_files_and_a_changed_claim_are_not_believed(self):
         self.run_with(calls=[act("a"), act("b", content="Post 2.00")])
         one, two = (self.out / "records" / f"O-{n}.json" for n in (1, 2))
@@ -785,7 +796,7 @@ class EveryFieldOfEveryRecord(Operations):
         print(f"content cases, worlds B and C: {total}", file=sys.stderr)
 
     def test_one_write_with_only_its_operation_field_removed(self):
-        """The reviewer's case, by name."""
+        """The smallest case: nothing else in the folder could hold the answer."""
         self.run_with("ignore-operation-id", "lose-answer", calls=[act()])
         (self.out / "ignored-operation-ids").unlink()  # the marker would hold the answer by itself
         path = self.out / "records" / "O-1.json"

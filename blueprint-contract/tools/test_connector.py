@@ -415,8 +415,8 @@ class Connector:
                 if m[2] == "done" and not re.fullmatch(r"O-[0-9]+", x["reference"]):
                     raise Bad(f"{p.name} names no write")
                 (claims if m[2] == "claim" else dones)[m[1]] = x
-        if any(w["id"][0] == "O" and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
-            raise Bad("a write for an operation has no journal entry")  # a lost claim file; also what is left when the marker is removed
+        if any(k not in claims for k in dones) or any(w["id"][0] == "O" and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
+            raise Bad("a result or a write for an operation has no claim")  # a lost claim, a misplaced result, or the marker removed
         return writes, claims, dones
 
     def state(self, operation):

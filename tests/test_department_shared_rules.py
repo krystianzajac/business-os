@@ -2383,23 +2383,61 @@ def carrier_rows(sheet: str) -> dict[str, str]:
     return {r[0]: " ".join(" | ".join(r[3:]).replace("**", "").split()) for r in rows if r[0].isdigit() and len(r) >= 4}
 
 
-def walk(sheet: str, draft_has_matter: bool, warning: bool) -> list[str]:
-    """What the carrier does with one draft, in the order the sheet gives in steps 2 and 3, each act where the sheet says it. Returns the events."""
+SET_LIST = ("The carrier records the fingerprint of the main draft and of every draft it points to, also one that nobody relies on or approves, "
+            "and puts that list in the reviewer's task and in the item's history.")
+WAY_BACK = ("Before the act, the carrier calculates every fingerprint in the list from step 3 again, the main draft's from the exact text about to be {used}, "
+            "and looks for a newer draft that names one of them as its predecessor. If one has changed, is missing or has been replaced, or if the main draft now points to another one, "
+            "the review and the approval are void and the item goes back to step 2: warnings first, then the reading, then a new task, never straight to step 3.")
+GIVE_CHECK = ("Before it gives the draft and the review to an approver, the carrier makes the same check as before the act, with the same result, "
+              "so that nobody approves a set that is already out of date.")
+FOUR_OLDER = ("finance", "it-cybersecurity", "legal-compliance", "quality-management")
+
+
+def act_step(rows: dict[str, str]) -> str:
+    return rows["9"] if "9" in rows and "Before the act" in rows["9"] else rows["8"]
+
+
+def walk(sheet: str, draft_has_matter: bool, warning: bool, start: int = 2) -> list[str]:
+    """What the carrier does with one draft, from step `start`, in the order the sheet gives in steps 2 and 3, each act where the sheet says it. Returns the events."""
     rows = carrier_rows(sheet)
     marks = [("2", "Opens every warning", "warning"), ("3", "the carrier reads the whole main draft and every draft it points to", "read"),
              ("3", "no task is made", "hold"), ("3", "Calculates the draft's", "task")]
-    order = sorted((int(step), rows[step].index(mark), kind) for step, mark, kind in marks if mark in rows[step])
+    order = sorted((int(step), rows[step].index(mark), kind) for step, mark, kind in marks if mark in rows[step] and int(step) >= start)
     events, found, stopped = [], False, False
     for _, _, kind in order:
         if kind == "warning" and warning:
             events.append("warning out")
         elif kind == "read":
+            events.append("reading")
             found = draft_has_matter
         elif kind == "hold":
             stopped = found
         elif kind == "task" and not stopped:
             events.append("task")
     return events
+
+
+def listed(sheet: str, main: str, refs: dict[str, str], relied: set[str]) -> dict[str, str]:
+    """The list of fingerprints the carrier keeps: the main draft and every draft it points to where step 3 says so, else only those relied on."""
+    fixed = SET_LIST in carrier_rows(sheet)["3"]
+    return {k: v for k, v in {main: "fp:" + main, **{r: "fp:" + r for r in refs}}.items() if fixed or k == main or k in relied}
+
+
+def way_back(sheet: str, main: str, refs: dict[str, str], relied: set[str], now: dict[str, str | None], newer: dict[str, str], points_to: set[str]) -> int | None:
+    """The step the item goes back to before an approval or the act, as the sheet's act step says it, or None if it finds nothing. `now` is each draft's fingerprint now (None: missing),
+    `newer` maps a draft to a newer draft that names it as its predecessor, `points_to` is what the main draft points to now."""
+    act = act_step(carrier_rows(sheet))
+    kept = listed(sheet, main, refs, relied)
+    found = []
+    if any(now.get(k) != v for k, v in kept.items() if k in now and now[k] is not None) and "has changed" in act:
+        found.append("changed")
+    if any(now.get(k) is None for k in kept) and "is missing" in act:
+        found.append("missing")
+    if any(k in newer for k in kept) and "has been replaced" in act and "looks for a newer draft that names one of them as its predecessor" in act:
+        found.append("replaced")
+    if points_to != set(refs) and "now points to another one" in act:
+        found.append("points elsewhere")
+    return int(re.search(r"the item goes back to step (\d)", act).group(1)) if found else None
 
 
 def raw_sheet(pair: str) -> str:
@@ -2426,7 +2464,7 @@ class ReadBeforeTask(unittest.TestCase):
         self.assertEqual(contract.count("Before the reviewer's task is made, the carrier reads the whole main draft and every draft it points to;"), 1)
 
     def test_in_the_four_older_sheets_step_5_reads_the_review_and_still_holds_an_item_the_review_shows(self):
-        for pair in ("finance", "it-cybersecurity", "legal-compliance", "quality-management"):
+        for pair in FOUR_OLDER:
             five = carrier_rows(raw_sheet(pair))["5"]
             self.assertIn('Then reads the review. If the review shows a matter that the agents should have stopped at, follows "What the team does not handle" and holds the item.', five, pair)
             self.assertNotIn("whole main draft", five, pair)
@@ -2434,18 +2472,64 @@ class ReadBeforeTask(unittest.TestCase):
     def test_a_draft_with_such_a_matter_makes_no_task_and_its_warning_still_goes_out(self):
         for pair in PAIRS:
             sheet = raw_sheet(pair)
-            self.assertEqual(walk(sheet, True, True), ["warning out"], pair)
-            self.assertEqual(walk(sheet, True, False), [], pair)
-            self.assertEqual(walk(sheet, False, True), ["warning out", "task"], pair)
-            self.assertEqual(walk(sheet, False, False), ["task"], pair)
+            self.assertEqual(walk(sheet, True, True), ["warning out", "reading"], pair)
+            self.assertEqual(walk(sheet, True, False), ["reading"], pair)
+            self.assertEqual(walk(sheet, False, True), ["warning out", "reading", "task"], pair)
+            self.assertEqual(walk(sheet, False, False), ["reading", "task"], pair)
 
-    def test_the_walk_fails_when_the_reading_is_missing_or_comes_after_the_task(self):
+    def test_the_walk_fails_when_the_reading_is_missing_and_when_it_is_moved_behind_the_task(self):
         for pair in PAIRS:
             sheet = raw_sheet(pair)
             rule = READ_BEFORE_TASK.format(name=NOT_HANDLED.get(pair, "What the team does not handle"))
             self.assertEqual(walk(sheet.replace(rule + " ", ""), True, True), ["warning out", "task"], pair)
-            moved = sheet.replace(rule + " Calculates the draft's", "Calculates the draft's", 1)
-            self.assertEqual(walk(moved, True, True), ["warning out", "task"], pair)
+            lines = sheet.replace(rule + " ", "").split("\n")
+            n = next(i for i, x in enumerate(lines) if x.startswith("| 3 | Carrier |"))
+            lines[n] = lines[n].rstrip(" |") + " " + rule + " |"  # the same words, now behind the task
+            self.assertEqual(walk("\n".join(lines), True, True), ["warning out", "task", "reading"], pair)
+
+
+class SetFixedInStepThree(unittest.TestCase):
+    """The set is fixed in step 3 and one check sends the item back to step 2, never straight to step 3, before an approval and before the act."""
+
+    def test_the_words_are_the_same_in_every_sheet_once_and_nothing_goes_straight_back_to_step_3(self):
+        contract = " ".join((ROOT / "blueprint-contract" / "README.md").read_text(encoding="utf-8").split())
+        self.assertNotIn("back to step 3", contract)
+        for pair in PAIRS:
+            sheet = raw_sheet(pair)
+            rows = carrier_rows(sheet)
+            self.assertEqual(rows["3"].count(SET_LIST), 1, pair)
+            self.assertTrue(rows["3"].endswith(SET_LIST), pair)
+            act = act_step(rows)
+            used = "acted on" if pair == "customer-experience" else "used"
+            self.assertEqual(act.count(WAY_BACK.format(used=used)), 1, pair)
+            self.assertEqual(" ".join(sheet.split()).count("the item goes back to step 3"), 0, pair)
+            self.assertEqual(sum(r.count(GIVE_CHECK) for r in rows.values()), 1, pair)
+            self.assertTrue(any(GIVE_CHECK in r and "Gives both" in r or GIVE_CHECK in r and "Then gives the draft and the review" in r for r in rows.values()), pair)
+            self.assertLess(next(r for r in rows.values() if GIVE_CHECK in r).index(GIVE_CHECK), next(r for r in rows.values() if GIVE_CHECK in r).lower().index("gives "), pair)
+
+    def test_a_reference_replaced_missing_or_re_pointed_sends_the_item_back_to_step_2_whether_or_not_it_is_approved(self):
+        main, refs = "D1", {"R1": "x", "R2": "x"}
+        for pair in PAIRS:
+            sheet = raw_sheet(pair)
+            same = {"D1": "fp:D1", "R1": "fp:R1", "R2": "fp:R2"}
+            cases = {
+                "a reference in the approved set is replaced": (same, {"R1": "R1b"}, {"R1", "R2"}),
+                "a reference outside the approved set is replaced": (same, {"R2": "R2b"}, {"R2"}),
+                "a reference is missing": ({**same, "R2": None}, {}, {"R2"}),
+                "the main draft points elsewhere": (same, {}, {"R1", "R3"}),
+            }
+            for name, (now, newer, points) in cases.items():
+                relied = {"R1"}
+                back = way_back(sheet, main, refs, relied, now, newer, points)
+                self.assertEqual(back, 2, (pair, name))
+                self.assertEqual(walk(sheet, False, True, start=back), ["warning out", "reading", "task"], (pair, name))  # warnings, the reading, a new task
+            self.assertIsNone(way_back(sheet, main, refs, {"R1"}, same, {}, {"R1", "R2"}), pair)
+
+    def test_the_check_before_an_approver_and_the_four_older_sheets_keep_what_the_approval_covers(self):
+        for pair in FOUR_OLDER:
+            rows = carrier_rows(raw_sheet(pair))
+            self.assertIn("the draft's fingerprint and the fingerprint of every draft marked \"relied on\"", rows["8"], pair)  # the approval covers only what it relies on
+            self.assertIn("Where the table Who approves lists more than one approver", rows["8"], pair)
 
 
 class RequestsFromAnySource(unittest.TestCase):

@@ -4,7 +4,7 @@ Executes R3, R4 and R5 in [ROUTES.md](../ROUTES.md). A form grants no authority 
 
 ## Purpose
 
-To let a person decide, once, whether one exact file may be written to named devices in a stated window, with the way back already tested and the limits written down.
+To let a person decide, once, whether one exact file may be written to named devices in a stated window, with the limits written down and, for an update, the way back already tested and the file's own bench test passed. A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.
 
 ## Template
 

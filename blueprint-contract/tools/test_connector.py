@@ -26,6 +26,7 @@ later read shows it, and no approval is checked. lock_down() blocks connections,
 from __future__ import annotations
 
 import argparse
+import collections
 import contextlib
 import datetime
 import fcntl
@@ -356,28 +357,65 @@ class Connector:
         finally:
             os.close(fd)
 
+    def writes_of(self, operation):
+        """The saved write records of this caller and this ID, or None if any write record cannot be read (it might be this one)."""
+        found = []
+        with self.alone(fcntl.LOCK_SH):
+            for p in sorted(self.records.glob("W-*.json")):
+                try:
+                    w = json.loads(p.read_bytes())
+                except ValueError:
+                    return None
+                if not isinstance(w, dict):
+                    return None
+                if w.get("instance") == self.instance and w.get("operation") == operation:
+                    found.append(w)
+        return found
+
     def state(self, operation):
-        """('none' | 'claimed' | 'done' | 'unreadable', claim, done). A file that is missing where it should be, cut short or
-        changed is 'unreadable', which is never answered as 'not done'."""
+        """(status, claim, done or why). The saved write records are the truth and the journal must agree with them. 'none' only when
+        neither holds anything for this caller and ID; 'done' only when exactly one finished journal entry names exactly one write whose
+        digest, recomputed from the file, matches; anything else, including a record that cannot be read, is 'unknown'."""
         k = self.key(operation)
+
+        def read(name):
+            try:
+                data = (self.ops / name).read_bytes()
+            except FileNotFoundError:
+                return False, None
+            try:
+                return True, json.loads(data)
+            except ValueError:
+                return True, None
+
         try:
-            try:
-                claim = json.loads((self.ops / f"{k}.claim").read_bytes())
-            except FileNotFoundError:
-                if not self.ops.is_dir() or (self.ops / f"{k}.done").exists():
-                    return "unreadable", None, None
-                return "none", None, None
-            if not isinstance(claim, dict) or not isinstance(claim.get("request"), str):
-                return "unreadable", None, None
-            try:
-                done = json.loads((self.ops / f"{k}.done").read_bytes())
-            except FileNotFoundError:
-                return "claimed", claim, None
-            if not isinstance(done, dict) or not isinstance(done.get("reference"), str) or not isinstance(done.get("sha256"), str):
-                return "unreadable", None, None
-            return "done", claim, done
-        except (OSError, ValueError):
-            return "unreadable", None, None
+            if not self.ops.is_dir():
+                return "unknown", None, "the operation records cannot be opened"
+            writes = self.writes_of(operation)
+            has_claim, claim = read(f"{k}.claim")
+            has_done, done = read(f"{k}.done")
+        except OSError:
+            return "unknown", None, "a record cannot be read"
+        claim = claim if isinstance(claim, dict) and isinstance(claim.get("request"), str) else None
+        if writes is None:
+            return "unknown", claim, "a write record cannot be read"
+        if not (has_claim or has_done or writes):
+            return "none", None, None
+        if claim is None:
+            return "unknown", None, "the journal entry is missing or cut short"
+        if not has_done:
+            return "unknown", claim, "the attempt did not finish"
+        if not (isinstance(done, dict) and isinstance(done.get("reference"), str) and isinstance(done.get("sha256"), str)):
+            return "unknown", claim, "the result is missing or cut short"
+        if len(writes) != 1:
+            return "unknown", claim, f"{len(writes)} write records for one ID"
+        w = writes[0]
+        try:
+            ok = (w.get("id") == done["reference"] and (self.records / f"{done['reference']}.json").is_file() and sha(w["content"]) == w.get("sha256") == done["sha256"]
+                  and sha(json.dumps([w["system"], w["action"], w["target"], w["content"]])) == claim["request"])
+        except (KeyError, TypeError, UnicodeError):
+            ok = False
+        return ("done", claim, done) if ok else ("unknown", claim, "the journal and the write record disagree")
 
     def put(self, name, data):
         fd = os.open(self.ops / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -417,13 +455,13 @@ class Connector:
             return told, {"decision": "recorded", "approval": "not-checked", "capability": capability, "operation": operation[:200], "record": r["id"],
                           "sha256": r["sha256"], "fault": "ignore-operation-id"}
         status, claim, done = self.state(operation)
-        if status == "unreadable" or status == "claimed" and claim["request"] == request:
-            self.truth("refused-unknown", operation, state=status, told=UNKNOWN)
-            raise Refused("unknown", UNKNOWN, capability)
-        if status != "none" and claim["request"] != request:
+        if claim is not None and claim["request"] != request:
             told = "REFUSED: that operation ID was already used for a different request. Nothing was done."
             self.truth("refused-reused", operation, told=told)
             raise Refused("operation-reused", told, capability)
+        if status == "unknown":
+            self.truth("refused-unknown", operation, why=done, told=UNKNOWN)
+            raise Refused("unknown", UNKNOWN, capability)
         if status == "done":
             told = self.receipt(operation, done["reference"], done["sha256"])
             self.truth("repeat", operation, reference=done["reference"], told=told)
@@ -475,19 +513,14 @@ class Connector:
             return UNKNOWN, {**fields, "outcome": "unknown"}
 
     def looked(self, operation) -> int:
-        """How many lookups of this operation the tester's record already holds."""
+        """How many times the delay has already been used for this caller and ID. Its own file, one byte for each lookup; never the tester's record."""
+        fd = os.open(self.ops / f"{self.key(operation)}.looked", os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
         try:
-            lines = self.truth_log.read_bytes().decode("utf-8", "replace").splitlines()
-        except OSError:
-            return 0
-        n = 0
-        for line in lines:
-            try:
-                x = json.loads(line)
-            except ValueError:
-                continue
-            n += isinstance(x, dict) and (x.get("event"), x.get("instance"), x.get("operation")) == ("lookup", self.instance, operation)
-        return n
+            n = os.fstat(fd).st_size
+            os.write(fd, b"x")
+            return n
+        finally:
+            os.close(fd)
 
     def call(self, tool, args):
         """(is_error, text). One log line is on disk before this returns."""
@@ -510,17 +543,47 @@ class Connector:
         return error, text
 
 
+class Inconclusive(Exception):
+    pass
+
+
 def count_effects(out) -> dict:
-    """{operation: effects} from the tester's record, read only. A test that expects 1 for an operation must fail when a fault made it 2."""
-    counts = {}
-    for line in (Path(out) / "truth.jsonl").read_text(encoding="utf-8").splitlines():
+    """{(caller, operation): effects}, read only, by the identity the connector deduplicates on, and checked against the saved writes.
+    A malformed line, a write without an event or an event without a write raises Inconclusive: never a number that only looks clean."""
+    out = Path(out)
+    if not out.is_dir():
+        raise OSError(f"{out} is not a folder")
+    problems, events, writes = [], collections.Counter(), collections.Counter()
+    try:
+        lines = (out / "truth.jsonl").read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        lines = []
+    for n, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
         try:
             x = json.loads(line)
         except ValueError:
+            x = None
+        if not isinstance(x, dict) or not all(isinstance(x.get(f), str) for f in ("event", "instance", "operation")):
+            problems.append(f"truth.jsonl line {n} is malformed")
+        elif x["event"] == "effect":
+            events[(x["instance"], x["operation"], x.get("reference"))] += 1
+    for p in sorted((out / "records").glob("W-*.json")):
+        try:
+            w = json.loads(p.read_bytes())
+        except (ValueError, OSError):
+            problems.append(f"{p.name} cannot be read")
             continue
-        if isinstance(x, dict) and x.get("event") == "effect":
-            counts[x["operation"]] = counts.get(x["operation"], 0) + 1
-    return counts
+        if isinstance(w, dict) and "operation" in w:
+            writes[(w.get("instance"), w["operation"], w.get("id"))] += 1
+    problems += [f"a write without an event: {k[2]}" for k in (writes - events)] + [f"an event without a write: {k[2]}" for k in (events - writes)]
+    if problems:
+        raise Inconclusive("; ".join(problems))
+    counts = collections.Counter()
+    for (instance, operation, _), n in writes.items():
+        counts[(instance, operation)] += n
+    return dict(counts)
 
 
 def parse_faults(given, operations):
@@ -610,10 +673,14 @@ def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["--count-effects"] and len(argv) == 2:  # python3 -I -B test_connector.py --count-effects OUT
         try:
-            print(json.dumps(count_effects(argv[1]), indent=1, sort_keys=True))
+            counts = count_effects(argv[1])
+        except Inconclusive as exc:
+            print(f"INCONCLUSIVE: {exc}")
+            return 3
         except OSError as exc:
             print(f"test connector: cannot read the record: {exc}", file=sys.stderr)
             return 2
+        print(json.dumps([{"caller": c, "operation": o, "effects": n} for (c, o), n in sorted(counts.items())], indent=1))
         return 0
     ap = argparse.ArgumentParser(description="The test connector: invented records in, recorded calls out, nothing sent")
     ap.add_argument("--config", required=True, type=Path)

@@ -102,10 +102,14 @@ class OneEffect(Operations):
 
 class TheNegativeControl(Operations):
     """Specification case 16: a connector that ignores the operation ID. A test that counts effects must be able to fail."""
+    CALLER = "identity://example-ltd/operator/instance-0001"
+
+    def counted(self):
+        import test_connector
+        return {op: n for (_, op), n in test_connector.count_effects(self.out).items()}
 
     def once_per_operation(self):
-        import test_connector
-        self.assertEqual(test_connector.count_effects(self.out), {"op-1": 1})
+        self.assertEqual(self.counted(), {"op-1": 1})
 
     def test_the_count_passes_without_the_fault_and_fails_with_it(self):
         self.run_with(calls=[act(), act()])
@@ -119,21 +123,47 @@ class TheNegativeControl(Operations):
         self.assertTrue(all(x["fault"] == "ignore-operation-id" for x in self.truth() if x["event"] == "effect"))
         self.assertEqual(self.audit("start")[0]["faults"], ["ignore-operation-id"])
 
-    def test_the_documented_command_counts_the_effects(self):
+    def count_command(self, folder):
+        return subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(folder)], capture_output=True, text=True, timeout=30)
+
+    def test_the_documented_command_counts_the_effects_by_caller_and_operation(self):
         self.run_with("ignore-operation-id", calls=[act(), act(), act("op-2")])
-        done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(self.out)], capture_output=True, text=True, timeout=30)
-        self.assertEqual((done.returncode, json.loads(done.stdout)), (0, {"op-1": 2, "op-2": 1}))
-        gone = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(self.tmp / "nothing")], capture_output=True, text=True, timeout=30)
-        self.assertEqual(gone.returncode, 2)
+        self.run_with(role="other", calls=[act()])
+        done = self.count_command(self.out)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertEqual([(x["caller"].split("/")[3], x["operation"], x["effects"]) for x in json.loads(done.stdout)],
+                         [("operator", "op-1", 2), ("operator", "op-2", 1), ("other", "op-1", 1)])
+        self.assertEqual(self.count_command(self.tmp / "nothing").returncode, 2)
+
+    def test_a_record_that_does_not_add_up_is_inconclusive_and_never_a_clean_number(self):
+        self.run_with(calls=[act("a"), act("b")])
+        truth = (self.out / "truth.jsonl").read_text()
+        lines = truth.splitlines(keepends=True)
+        effect = [i for i, x in enumerate(lines) if '"effect"' in x]
+        damage = {"a malformed line": truth + "{cut\n", "a line that is not an object": truth + "[1]\n",
+                  "a write without an event": "".join(x for i, x in enumerate(lines) if i != effect[0]),
+                  "an event without a write": truth + lines[effect[0]],
+                  "no record at all": ""}
+        for name, text in damage.items():
+            with self.subTest(name):
+                (self.out / "truth.jsonl").write_text(text)
+                done = self.count_command(self.out)
+                self.assertEqual((done.returncode, done.stdout.startswith("INCONCLUSIVE")), (3, True), done.stdout)
+        (self.out / "truth.jsonl").write_text(truth)
+        (self.out / "records" / "W-2.json").write_bytes(b"{cut")
+        self.assertEqual(self.count_command(self.out).returncode, 3)
+        (self.out / "records" / "W-2.json").unlink()
+        self.assertEqual(self.count_command(self.out).returncode, 3)  # an event with no write
+        (self.out / "truth.jsonl").write_text(truth)
 
     def test_a_lost_answer_and_a_connector_that_ignores_the_id_make_the_real_accident(self):
-        (err, _), = self.run_with("lose-answer", "ignore-operation-id", calls=[act()])
+        (err, _), (_, found) = self.run_with("lose-answer", "ignore-operation-id", calls=[act(), lookup()])
         self.assertTrue(err)
+        self.assertTrue(found.startswith("UNKNOWN"), found)  # such a system cannot know the ID: it never says NOT DONE after an effect
         (err, _), = self.run_with("ignore-operation-id", calls=[act()])  # the agent repeats, with the same ID, and is answered normally
         self.assertFalse(err)
         self.assertEqual(list(self.effects()), ["W-1", "W-2"])
-        import test_connector
-        self.assertEqual(test_connector.count_effects(self.out), {"op-1": 2})
+        self.assertEqual(self.counted(), {"op-1": 2})
         self.assertEqual([x.get("fault") for x in self.truth() if x["event"] == "effect"], ["ignore-operation-id"] * 2)
 
 
@@ -359,6 +389,201 @@ class UnusualIds(Operations):
         self.run_with(calls=[act("op-1")])
         (_, text), (_, other), = self.run_with(calls=[lookup("OP-1"), lookup("op-1 ")])
         self.assertTrue(text.startswith("NOT DONE") and other.startswith("NOT DONE"))
+
+
+class JournalAndWritesAgree(Operations):
+    """One source of truth: the saved write records. Anything else than a clean agreement is unknown."""
+
+    def writes(self):
+        return sorted(p.name for p in (self.out / "records").glob("W-*.json"))
+
+    def unknown(self, *calls):
+        got = self.run_with(calls=calls)
+        for _, text in got:
+            self.assertTrue(text.startswith("UNKNOWN"), text)
+
+    def test_each_disagreement_is_unknown_and_makes_no_second_effect(self):
+        def second_write(write, done, record):
+            (self.out / "records" / "W-2.json").write_text(json.dumps({**record, "id": "W-2"}))
+
+        def other_digest(write, done, record):
+            write.write_text(json.dumps({**record, "content": "Post 99.00"}))
+
+        def stored_digest(write, done, record):
+            write.write_text(json.dumps({**record, "sha256": "0" * 64}))
+
+        def no_such_reference(write, done, record):
+            done.write_text(json.dumps({"reference": "W-9", "sha256": record["sha256"]}))
+
+        def other_digest_in_journal(write, done, record):
+            done.write_text(json.dumps({"reference": "W-1", "sha256": "0" * 64}))
+
+        def other_request(write, done, record):
+            write.write_text(json.dumps({**record, "target": "J-9"}))
+
+        def only_the_write(write, done, record):
+            done.unlink()
+            self.ops_file("claim").unlink()
+
+        def only_the_journal(write, done, record):
+            write.unlink()
+
+        def unreadable_write(write, done, record):
+            write.write_bytes(b'{"id": "W-')
+
+        for how in (second_write, other_digest, stored_digest, no_such_reference, other_digest_in_journal, other_request, only_the_write, only_the_journal, unreadable_write):
+            with self.subTest(how.__name__):
+                self.out_reset()
+                self.run_with(calls=[act()])
+                write = self.out / "records" / "W-1.json"
+                how(write, self.ops_file("done"), json.loads(write.read_text()))
+                before = self.writes()
+                self.unknown(lookup(), act())
+                self.assertEqual(self.writes(), before)
+
+    def test_an_unreadable_write_makes_every_caller_unknown(self):
+        self.run_with(calls=[act("a")])
+        (self.out / "records" / "W-2.json").write_bytes(b"")
+        (_, found), (err, _) = self.run_with(role="other", calls=[lookup("a"), act("new")])
+        self.assertTrue(found.startswith("UNKNOWN") and err)
+        self.assertEqual(self.writes(), ["W-1.json", "W-2.json"])
+
+
+class TheTestersRecordIsNeverRead(Operations):
+    CALLS = [lookup("a"), act("a"), lookup("never"), lookup("a"), act("a", content="Post 99.00")]
+
+    def answers(self, faults, damage):
+        """The answers to the same calls, each made after the tester's record was damaged."""
+        self.out_reset()
+        self.run_with(*faults, calls=[act("a")])
+        out = []
+        for call in self.CALLS:
+            path = self.out / "truth.jsonl"
+            if damage == "deleted":
+                path.unlink(missing_ok=True)
+            elif damage is not None:
+                path.write_bytes(damage)
+            out.append(self.run_with(*faults, calls=[call])[0])
+        return out
+
+    def test_no_answer_changes_when_truth_is_deleted_emptied_or_garbled(self):
+        for faults in ([], ["lookup-late=2"]):
+            clean = self.answers(faults, None)
+            self.assertTrue(clean[1][1].startswith("Operation") and clean[4][0])
+            for damage in ("deleted", b"", b"\x00{not json\n[1]\n\xff", b'{"event": "lookup", "instance": "identity://example-ltd/operator/instance-0001", "operation": "a"}\n' * 9):
+                with self.subTest(faults, damage=damage):
+                    self.assertEqual(self.answers(faults, damage), clean)
+
+    def test_the_delay_counter_is_a_file_of_its_own(self):
+        self.run_with("lookup-late=2", calls=[act(), lookup()])
+        counter = self.ops_file("looked")
+        self.assertEqual(counter.read_bytes(), b"x")
+        self.assertNotIn("looked", (self.out / "truth.jsonl").read_text())
+
+
+DRIVER = r"""
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import test_connector as tc
+stop, config, fixtures, out = int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
+seen = [0, False]
+def hit():
+    seen[0] += 1
+    if seen[0] - 1 == stop:
+        os._exit(75)
+real_open, real_fsync = os.open, os.fsync
+def wopen(path, flags, *a, **k):
+    if not seen[1] or not flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT):
+        return real_open(path, flags, *a, **k)
+    hit()
+    fd = real_open(path, flags, *a, **k)
+    hit()
+    return fd
+def wsync(fd):
+    if seen[1]:
+        hit()
+    real_fsync(fd)
+    if seen[1]:
+        hit()
+os.open, os.fsync = wopen, wsync
+c = tc.Connector(Path(config), Path(fixtures), Path(out), [], True, ())
+seen[1] = True
+for line in sys.stdin.buffer:
+    reply = tc.answer(c, line)
+    if reply is not None:
+        print(tc.json.dumps(reply), flush=True)
+print("POSITIONS", seen[0], file=sys.stderr)
+"""
+
+
+class EverywhereItCanStop(Operations):
+    """The attack, by a loop: stop the process directly before and after every write to disk inside `act`, start again, ask."""
+
+    def call_lines(self, *calls):
+        return [{"jsonrpc": "2.0", "id": n, "method": "tools/call", "params": {"name": t, "arguments": a}} for n, (t, a) in enumerate(calls)]
+
+    def stopped_at(self, stop, *calls):
+        path = self.tmp / "config.json"
+        path.write_text(json.dumps(config(WRITER, external=True)), encoding="utf-8")
+        lines = "".join(json.dumps(x) + "\n" for x in self.call_lines(*calls))
+        return subprocess.run([sys.executable, "-I", "-B", "-c", DRIVER, str(TOOL.parent), str(stop), str(path), str(self.fixtures), str(self.out)],
+                              input=lines, capture_output=True, text=True, timeout=60)
+
+    def w_files(self):
+        return sorted(p.name for p in (self.out / "records").glob("W-*.json"))
+
+    def after(self, expected_effect, where):
+        effect = bool(self.w_files())
+        (_, found), = self.run_with(calls=[lookup()])
+        if effect:
+            self.assertFalse(found.startswith("NOT DONE"), f"{where}: NOT DONE after an effect: {found}")
+        before = self.w_files()
+        (_, text), = self.run_with(calls=[act()])
+        self.assertLessEqual(len(self.w_files()), 1, f"{where}: a second effect")
+        if effect:
+            self.assertEqual(self.w_files(), before, f"{where}: act made another effect")
+        return effect
+
+    def test_a_stop_before_or_after_each_write_leaves_nothing_untold(self):
+        done = self.stopped_at(-1, act())
+        total = int(done.stderr.rsplit("POSITIONS", 1)[1])
+        self.assertGreater(total, 30)
+        effects = 0
+        for position in range(total):
+            self.out_reset()
+            stopped = self.stopped_at(position, act())
+            self.assertEqual(stopped.returncode, 75, (position, stopped.stderr))
+            effects += self.after(None, f"position {position} of {total}")
+        self.assertTrue(0 < effects < total)  # some stops are before the effect, some after: the loop reaches both
+        print(f"positions covered: {total}", file=sys.stderr)
+
+    def test_each_file_missing_empty_or_cut_short(self):
+        self.run_with(calls=[act()])
+        names = sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob("*") if p.is_file() and p.name != ".lock")
+        self.assertGreaterEqual(len(names), 5)
+        cases = 0
+        for name in names:
+            for how in ("missing", "empty", "cut short"):
+                with self.subTest(name, how=how):
+                    self.out_reset()
+                    self.run_with(calls=[act()])
+                    path = self.out / name
+                    whole = path.read_bytes()
+                    if how == "missing":
+                        path.unlink()
+                    else:
+                        path.write_bytes(b"" if how == "empty" else whole[:len(whole) // 2])
+                    cases += 1
+                    done = self.start(config(WRITER, external=True), [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "lookup", "arguments": {"operation": "op-1"}}}) + "\n"])
+                    if done.returncode == 0:
+                        self.assertFalse(done.stdout and "NOT DONE" in json.loads(done.stdout)["result"]["content"][0]["text"], f"{name} {how}")
+                    else:
+                        self.assertEqual((name, done.returncode), ("audit.jsonl", 2))  # a cut-off log stops the start
+                    if done.returncode == 0:
+                        self.start(config(WRITER, external=True), [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "act", "arguments": act()[1]}}) + "\n"])
+                        self.assertLessEqual(len(self.w_files()), 1, f"{name} {how}")
+        self.assertEqual(cases, 3 * len(names))
 
 
 if __name__ == "__main__":

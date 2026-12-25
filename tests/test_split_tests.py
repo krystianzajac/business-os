@@ -1,0 +1,235 @@
+"""The split of tests/ over parallel jobs: every file in exactly one part, and a comparison that fails on any loss."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import split_tests as st  # noqa: E402
+
+
+def git(*args, cwd):
+    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                   env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(cwd), "GIT_CONFIG_NOSYSTEM": "1",
+                        "GIT_CONFIG_GLOBAL": "/dev/null"})
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="split-"))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.repo = self.tmp / "repo"
+        (self.repo / "tests").mkdir(parents=True)
+        for n in ("test_a.py", "test_b.py", "test_c.py", "test_d.py", "test_e.py"):
+            (self.repo / "tests" / n).write_text("pass\n", encoding="utf-8")
+        git("init", "-q", cwd=self.repo)
+        git("add", ".", cwd=self.repo)
+        self.rec = self.tmp / "rec"
+        self.rec.mkdir()
+
+    def write(self, part, of, files, name=None):
+        (self.rec / (name or f"part-{part}.json")).write_text(
+            json.dumps({"part": part, "of": of, "files": {f: {"tests": n, "seconds": 0.1} for f, n in files.items()}}), encoding="utf-8")
+
+    def good(self, of=2):
+        for i, files in enumerate(st.split(st.find_files(self.repo), of), 1):
+            self.write(i, of, {f: 3 for f in files})
+
+    def verify(self, of=2):
+        out = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/split_tests.py"), "verify", "--of", str(of),
+                              "--records", str(self.rec), "--root", str(self.repo)], capture_output=True, text=True)
+        return out.returncode, out.stdout + out.stderr
+
+
+class Splitting(unittest.TestCase):
+    def test_every_file_exactly_once_for_any_number_of_parts(self):
+        files = [f"tests/test_{i}.py" for i in range(37)] + list(st.SLOW)
+        for parts in range(1, 12):
+            got = [f for p in st.split(files, parts) for f in p]
+            self.assertEqual(sorted(got), sorted(set(files)), parts)
+            self.assertEqual(len(got), len(set(got)))
+
+    def test_more_parts_than_files_leaves_an_empty_part_and_no_failure(self):
+        out = st.split(["tests/test_a.py", "tests/test_b.py"], 4)
+        self.assertEqual(sum(1 for p in out if not p), 2)
+        self.assertEqual(sorted(f for p in out for f in p), ["tests/test_a.py", "tests/test_b.py"])
+
+    def test_a_new_file_lands_in_exactly_one_part_without_a_list_edit(self):
+        files = st.find_files(ROOT)
+        new = files + ["tests/test_brand_new_file.py"]
+        out = st.split(new, 4)
+        self.assertEqual(sum("tests/test_brand_new_file.py" in p for p in out), 1)
+        self.assertEqual(sorted(f for p in out for f in p), sorted(new))
+
+    def test_a_renamed_file_is_followed_and_the_split_is_stable(self):
+        files = st.find_files(ROOT)
+        renamed = [f if f != files[0] else "tests/test_renamed_elsewhere.py" for f in files]
+        self.assertEqual(sorted(f for p in st.split(renamed, 3) for f in p), sorted(renamed))
+        self.assertEqual(st.split(files, 3), st.split(list(reversed(files)), 3))
+
+    def test_the_known_slow_files_are_spread_not_piled_into_one_part(self):
+        parts = st.split(st.find_files(ROOT), 3)
+        top = sorted(st.SLOW, key=st.SLOW.get, reverse=True)[:3]
+        self.assertEqual(sorted(i for f in top for i, p in enumerate(parts) if f in p), [0, 1, 2])
+
+    def test_the_real_folder_is_covered(self):
+        got = [f for p in st.split(st.find_files(ROOT), 4) for f in p]
+        self.assertEqual(sorted(got), st.find_files(ROOT))
+        self.assertIn("tests/test_split_tests.py", got)
+
+    def test_a_bad_part_number_is_refused(self):
+        for part, of in ((0, 3), (4, 3), (1, 0)):
+            with self.assertRaises(ValueError):
+                st.part_files(part, of, ROOT)
+
+    def test_an_entry_of_the_slow_table_that_is_gone_is_harmless(self):
+        self.assertEqual(sum(len(p) for p in st.split(["tests/test_x.py"], 3, slow={"tests/test_gone.py": 9})), 1)
+
+
+class Comparison(Fixture):
+    def test_all_parts_present_passes(self):
+        self.good()
+        rc, out = self.verify()
+        self.assertEqual(rc, 0, out)
+
+    def test_a_file_missing_from_every_part_is_named(self):
+        self.good()
+        rec = json.loads((self.rec / "part-1.json").read_text())
+        gone = sorted(rec["files"])[0]
+        del rec["files"][gone]
+        (self.rec / "part-1.json").write_text(json.dumps(rec))
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("NOT RUN", out)
+        self.assertIn(gone[len("tests/"):], out)
+
+    def test_a_part_that_died_before_writing_its_record_fails(self):
+        self.good()
+        (self.rec / "part-2.json").unlink()
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("MISSING RECORD for part 2", out)
+        self.assertIn("NOT RUN", out)
+
+    def test_an_unreadable_record_fails(self):
+        self.good()
+        (self.rec / "part-1.json").write_text("{not json", encoding="utf-8")
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("UNREADABLE RECORD part-1.json", out)
+
+    def test_an_empty_part_with_no_files_is_a_valid_record(self):
+        for i, files in enumerate(st.split(st.find_files(self.repo), 8), 1):
+            self.write(i, 8, {f: 1 for f in files})
+        rc, out = self.verify(8)
+        self.assertEqual(rc, 0, out)
+
+    def test_the_same_record_twice_fails(self):
+        self.good()
+        shutil.copy(self.rec / "part-1.json", self.rec / "copy-of-part-1.json")
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("RECORD TWICE for part 1", out)
+
+    def test_a_file_run_by_two_parts_fails(self):
+        self.good()
+        rec = json.loads((self.rec / "part-1.json").read_text())
+        other = json.loads((self.rec / "part-2.json").read_text())
+        other["files"].update({sorted(rec["files"])[0]: {"tests": 1, "seconds": 0}})
+        (self.rec / "part-2.json").write_text(json.dumps(other))
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("RAN TWICE", out)
+
+    def test_zero_tests_in_a_file_fails(self):
+        self.good()
+        rec = json.loads((self.rec / "part-1.json").read_text())
+        rec["files"][sorted(rec["files"])[0]]["tests"] = 0
+        (self.rec / "part-1.json").write_text(json.dumps(rec))
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("ZERO TESTS", out)
+
+    def test_a_record_from_a_different_split_fails(self):
+        self.good()
+        self.write(1, 3, {"tests/test_a.py": 1})
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("FOREIGN RECORD", out)
+
+    def test_a_file_that_ran_but_is_not_tracked_fails(self):
+        self.good()
+        rec = json.loads((self.rec / "part-1.json").read_text())
+        rec["files"]["tests/test_ghost.py"] = {"tests": 2, "seconds": 0}
+        (self.rec / "part-1.json").write_text(json.dumps(rec))
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("RAN BUT NOT IN VERSION CONTROL", out)
+
+    def test_no_records_at_all_is_not_a_pass(self):
+        rc, out = self.verify()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING RECORD", out)
+
+    def test_a_new_tracked_file_that_no_part_ran_is_named(self):
+        self.good()
+        (self.repo / "tests" / "test_new.py").write_text("pass\n", encoding="utf-8")
+        git("add", ".", cwd=self.repo)
+        rc, out = self.verify()
+        self.assertEqual(rc, 1)
+        self.assertIn("test_new.py", out)
+
+
+class Running(Fixture):
+    def test_a_part_runs_its_files_and_writes_a_record_that_verifies(self):
+        for n, body in (("test_a.py", 1), ("test_b.py", 2), ("test_c.py", 1), ("test_d.py", 1), ("test_e.py", 3)):
+            (self.repo / "tests" / n).write_text(
+                "import unittest\nclass T(unittest.TestCase):\n" + "".join(f"    def test_{i}(self): pass\n" for i in range(body)),
+                encoding="utf-8")
+        git("add", ".", cwd=self.repo)
+        for part in (1, 2):
+            rc = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/split_tests.py"), "run", "--part", str(part), "--of", "2",
+                                 "--out", str(self.rec / f"part-{part}.json"), "--root", str(self.repo)], capture_output=True, text=True)
+            self.assertEqual(rc.returncode, 0, rc.stdout + rc.stderr)
+        rc, out = self.verify()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("8 tests", out)
+
+    def test_a_failing_file_fails_the_part_and_is_absent_from_the_record(self):
+        (self.repo / "tests" / "test_a.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_x(self): self.fail('no')\n", encoding="utf-8")
+        rc = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/split_tests.py"), "run", "--part", "1", "--of", "1",
+                             "--out", str(self.rec / "part-1.json"), "--root", str(self.repo)], capture_output=True, text=True)
+        self.assertEqual(rc.returncode, 1)
+        self.assertNotIn("tests/test_a.py", json.loads((self.rec / "part-1.json").read_text())["files"])
+
+
+class Workflow(unittest.TestCase):
+    def test_the_number_of_parts_is_the_same_in_the_matrix_the_run_and_the_comparison(self):
+        text = (ROOT / ".github/workflows/validate.yml").read_text(encoding="utf-8")
+        matrix = re.search(r"^\s+part: \[([0-9, ]+)\]\s*$", text, re.M)
+        self.assertTrue(matrix, "no part matrix in the workflow")
+        parts = [int(x) for x in matrix.group(1).split(",")]
+        self.assertEqual(parts, list(range(1, len(parts) + 1)))
+        runs = re.findall(r"split_tests\.py run --part \$\{\{ matrix\.part \}\} --of (\d+)\b", text)
+        checks = re.findall(r"split_tests\.py verify --of (\d+)\b", text)
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(len(checks), 1)
+        self.assertEqual({int(runs[0]), int(checks[0])}, {len(parts)})
+
+    def test_validate_needs_the_parts_and_the_comparison_and_the_old_step_is_gone(self):
+        text = (ROOT / ".github/workflows/validate.yml").read_text(encoding="utf-8")
+        needs = re.search(r"^  validate:\n(?:.*\n)*?    needs: \[([^\]]+)\]", text, re.M).group(1)
+        for job in ("checks", "tests", "tests-ran", "blueprint-selftest", "secret-scan"):
+            self.assertIn(job, needs)
+            self.assertRegex(text, rf"(?m)^  {job}:\n")
+        self.assertNotIn("unittest discover -s tests -v", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

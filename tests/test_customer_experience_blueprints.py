@@ -343,7 +343,7 @@ PINS: dict[str, str] = {
     "row fresh-read-stops-action": "70b5758fc2da",
     "step 1": "2d49ca1d66cb",
     "step 2": "942924f8a80e",
-    "step 3": "7726acdf2356",
+    "step 3": "7636ff44c0da",
     "step 4": "a2303ab0bbb6",
     "step 5": "244327cb3299",
     "step 6": "6b0905cbd556",

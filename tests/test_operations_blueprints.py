@@ -739,6 +739,10 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:How work passes between them:1', 'Saves each warning first'),
     ('row:How work passes between them:2', '**Warnings first, before any review.**'),
     ('row:How work passes between them:2', 'and holds an item the agent stopped on'),
+    ('row:How work passes between them:3', 'the carrier reads the whole main draft and every draft it points to'),
+    ('row:How work passes between them:3', "If the agent stopped on the item, or the carrier meets a matter that the agent should have stopped at, no task is made: the carrier follows \"Not for cases about the business's own people\" and holds the item"),
+    ('row:How work passes between them:3', 'Warnings are never held by this'),
+    ('row:How work passes between them:3', 'Only then does the carrier make the task'),
     ('row:How work passes between them:3', 'The agents cannot calculate a fingerprint'),
     ('row:How work passes between them:4', 'FAIL or CANNOT VERIFY for that fingerprint'),
     ('row:How work passes between them:5', 'Any warning first'),
@@ -1084,7 +1088,7 @@ PINS: dict[str, str] = {
     "row urgent-trigger-holds-item": "edf6c22400d9",
     "step 1": "2d49ca1d66cb",
     "step 2": "524d87d72e45",
-    "step 3": "42198817b022",
+    "step 3": "df1ecdd4ebf2",
     "step 4": "a2303ab0bbb6",
     "step 5": "e21b1fde041f",
     "step 6": "6b0905cbd556",
@@ -1578,7 +1582,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "52169015be005db4fe09fc8a1e6d03ef0844770d6d5de1026b3bba80a9fb3ad6",
+        "README.md": "103422919df0a0ceb9cad544e05ca24dc4f4a9a4020dffe4f34977bb7013030c",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
         "operations-reviewer.blueprint.json": "e51ad8eff7bec508ec3fc9c71ec889c129bdc825b506ca8b6161f718e6610480",
     }

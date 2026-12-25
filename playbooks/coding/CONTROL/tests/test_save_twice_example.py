@@ -13,9 +13,9 @@ class Notebook:
     def __init__(self):
         self.rows, self.sent, self.keys = {}, [], {}
 
-    def insert(self, row_id, text):
-        self.rows.setdefault(row_id, {'text': text, 'version': 1})
-        return 'saved'
+    def insert(self, row_id, text, user='ann'):
+        row = self.rows.setdefault(row_id, {'text': text, 'version': 1, 'user': user})
+        return 'saved' if (row['user'], row['text']) == (user, text) else 'refused'   # the id is only the client's claim
 
     def update(self, row_id, expected, text):
         row = self.rows[row_id]
@@ -29,6 +29,8 @@ class Notebook:
     def send(self, key, to, now=0):
         if key in self.keys:                           # a repeat never sends: the earlier result, or, once the key
             result, expires = self.keys[key]           # has expired, this project's safe default of no send
+            if result == 'unknown':
+                return 'unknown'                       # key taken, crash before the answer: never "not sent"
             return result if now < expires else 'not sent: the key has expired'
         self.keys[key] = ('sent', now + 3600)
         self.sent.append(to)
@@ -88,6 +90,19 @@ class SaveTwiceTests(unittest.TestCase):
         book.send('key-1', 'ann@example.test', now=0)
         self.assertEqual(book.send('key-1', 'ann@example.test', now=3601), 'not sent: the key has expired')
         self.assertEqual(book.sent, ['ann@example.test'])
+
+    def test_the_same_id_with_other_content_or_from_somebody_else_is_refused(self):
+        book = Notebook()
+        book.insert('form-1', 'milk')
+        self.assertEqual(book.insert('form-1', 'bread'), 'refused')
+        self.assertEqual(book.insert('form-1', 'milk', user='bob'), 'refused')
+        self.assertEqual(book.rows['form-1']['text'], 'milk')
+
+    def test_a_repeat_after_a_send_with_an_unknown_outcome_is_unknown_and_sends_nothing(self):
+        book = Notebook()
+        book.keys['key-1'] = ('unknown', 3600)                  # the key was taken, then the service crashed
+        self.assertEqual(book.send('key-1', 'ann@example.test', now=10), 'unknown')
+        self.assertEqual(book.sent, [])
 
     def test_the_helper_catches_each_planted_fault(self):
         book = Careless()

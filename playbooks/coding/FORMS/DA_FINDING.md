@@ -7,6 +7,7 @@
 **Claim:** [specific assumption, defect or design risk]
 **Independent evidence:** [reproducible source diff, test, command, direct artifact]
 **Failure mode and impact:** [...]
+**Setting behind the severity:** [none / the value read from the live system, the date it was read and how many are affected; a default that was not read live is marked ASSUMED: the finding is reported at once and worked on as if the worst plausible value were true, a stop, page or safety hold is never delayed, and only the severity as a fact waits for the live value]
 **Minimal remedy/falsification:** [...]
 **Release effect:** [which task/node is blocked, based on risk]
 **Recheck evidence:** [...]

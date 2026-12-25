@@ -15,7 +15,7 @@
 **Frozen SHA/tree:** [...]
 **Reviewer and independent proof:** [direct evidence links, requirements still uncovered if any]
 **Required CI/release:** [real trusted check/deployment link or NOT ENFORCED]
-**Next event/action:** [single concise next step]
+**Next event/action:** [single concise next step; for BLOCKED, what only the owner can do]
 
 For small work this card is the entire specification. For material ambiguous features, reference `FORMS/FEATURE_SPEC.md` only if needed. Never duplicate this task into a new `tasks.md` tracker or change acceptance criteria to manufacture a PASS. A requirements-coverage statement is not release authority.
 

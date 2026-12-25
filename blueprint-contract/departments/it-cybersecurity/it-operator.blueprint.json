@@ -88,8 +88,8 @@
       {
         "id": "daily-checks",
         "ownerRole": "operator",
-        "description": "Service desk requests, alerts, failed backups, missed loops and cost against cap, with a draft for each exception.",
-        "cron": "0 8 * * 1-5",
+        "description": "Every day, weekends too: service desk requests, alerts, failed backups, missed loops and cost against cap, with a draft for each exception. Nothing when clean.",
+        "cron": "0 8 * * *",
         "timezone": "Europe/London"
       },
       {

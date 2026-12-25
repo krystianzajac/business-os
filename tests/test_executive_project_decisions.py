@@ -52,26 +52,26 @@ FRESH = {EX: "A reader added to a distribution list, or changed, after the owner
          PM: "A reader added to a customer report's recipient list, or changed, after the relationship owner approved it makes that approval void even where the report text is unchanged: the list is approved again before anything is sent."}
 
 
-def send_with_changed_readers(pair: str, route: str, sheet: str, readers_changed: bool) -> str:
+def send_with_changed_readers(pair: str, route: str, sheet: str, readers_changed: bool, activity: str | None = None) -> str:
     """What the carrier's step 8 makes a person do for a report whose readers were changed after approval, with the text unchanged."""
-    stop = sh.route_case(sheet, pair, route, "act", {"recipients"} if readers_changed else set()) == "stop"
+    stop = sh.route_case(sheet, pair, route, "act", {"recipients"} if readers_changed else set(), activity=activity) == "stop"
     if stop and FRESH[pair] in flat(sheet):
         return "fresh approval"
     return "stop" if stop else "send"
 
 
-def recipients_decision(pair: str, route: str):
+def recipients_decision(pair: str, route: str, activity: str | None = None):
     def ok(s: str) -> bool:
-        return (sh.route_case(s, pair, route, "draft", {"recipients"}) == "stop"  # the review and the approval record the list's revision
-                and sh.route_case(s, pair, route, "act", {"recipients"}) == "stop"
-                and sh.route_case(s, pair, route, "act", set(), {"recipients"}) == "stop"  # the draft relied on it, so a missing baseline stops the send
-                and send_with_changed_readers(pair, route, s, True) == "fresh approval" and send_with_changed_readers(pair, route, s, False) == "send")
+        return (sh.route_case(s, pair, route, "draft", {"recipients"}, activity=activity) == "stop"  # the review and the approval record the list's revision
+                and sh.route_case(s, pair, route, "act", {"recipients"}, activity=activity) == "stop"
+                and sh.route_case(s, pair, route, "act", set(), {"recipients"}, activity=activity) == "stop"  # the draft relied on it, so a missing baseline stops the send
+                and send_with_changed_readers(pair, route, s, True, activity) == "fresh approval" and send_with_changed_readers(pair, route, s, False, activity) == "send")
     return ok
 
 
 # (a) E05: a booking reads the calendar and the attendee list again at the booking step; the draft finishes without either.
 BOOKING = "A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking."
-CALENDAR_DEF = "`calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees."
+CALENDAR_DEF = "`calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees"
 
 
 MATCH = "The proposed attendees must match the owner's recorded agreement: an added or missing attendee, or no recorded agreement, stops the booking, and the agenda draft goes on."
@@ -235,13 +235,13 @@ def sheet_points_once(sheet: str) -> bool:
 class Recipients(unittest.TestCase):
     def test_the_exact_recipient_list_is_approved_with_the_text_and_read_again_at_the_send(self):
         for pair, route, row, draft, own, act in (
-                (EX, "E07", "| E07 | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients` |",
-                 ("`sources`, `recipients` | `baseline`", "`sources` | `baseline`"), ("| E07 | `baseline`, `authority`, `sources`, `recipients` | ", "| E07 | its own evidence only | "), ("`stop`, `recipients` |", "`stop` |")),
-                (PM, "PM07", "| PM07 | `hold`, `sources`, `recipients` | `hold`, `sources`, `recipients`, `revocations`, `stop` |",
-                 ("| PM07 | `hold`, `sources`, `recipients` | ", "| PM07 | `hold`, `sources` | "), ("| PM07 | `hold`, `sources`, `recipients` | ", "| PM07 | its own evidence only | "), ("`sources`, `recipients`, `revocations`, `stop` |", "`sources`, `revocations`, `stop` |"))):
+                (EX, "E07", "| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances` |",
+                 ("`sources`, `recipients` | `baseline`", "`sources` | `baseline`"), ("| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients` | ", "| E07, board and investor drafts | its own evidence only | "), ("`stop`, `recipients`, `clearances` |", "`stop`, `clearances` |")),
+                (PM, "PM07", "| PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | `hold`, `sources`, `recipients`, `revocations`, `stop`, `contract-clauses` |",
+                 ("| PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | ", "| PM07, customer report | `hold`, `sources`, `contract-clauses` | "), ("| PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | ", "| PM07, customer report | its own evidence only | "), ("`sources`, `recipients`, `revocations`, `stop`, `contract-clauses` |", "`sources`, `revocations`, `stop`, `contract-clauses` |"))):
             sheet = sh.raw_sheet(pair)
             self.assertIn(row, sheet)
-            caught(f"{route} recipient list", recipients_decision(pair, route), sheet, [
+            caught(f"{route} recipient list", recipients_decision(pair, route, {EX: "board and investor drafts", PM: "customer report"}[pair]), sheet, [
                 ("draft source removed", sheet.replace(row, row.replace(*draft))),
                 ("draft source reversed", sheet.replace(row, row.replace(*own))),
                 ("act source removed", sheet.replace(row, row.replace(*act))),
@@ -270,7 +270,7 @@ class Recipients(unittest.TestCase):
         for pair, route in ((EX, "E07"), (PM, "PM07")):
             self.assertIn("recipients", sum((x or [] for x in sh.sources_table(sh.raw_sheet(pair))[route]), []), (pair, route))
         for pair in (EX, PM):
-            have = {r for r, (d, a) in sh.sources_table(sh.raw_sheet(pair)).items() if "recipients" in (d or []) + (a or [])}
+            have = {r.split(", ")[0] for r, (d, a) in sh.sources_table(sh.raw_sheet(pair)).items() if "recipients" in (d or []) + (a or [])}
             self.assertEqual(have, {"E07"} if pair == EX else {"PM07"}, pair)
 
 

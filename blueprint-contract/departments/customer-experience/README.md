@@ -48,23 +48,28 @@ The support prepares every route. Every route stays off until the accountable ow
 
 ## What each route relies on
 
-Each route has two entries. **The draft relies on** the sources that its review and its approval record. A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date. Finishing a draft needs no read of the act's sources. **The act** is what a person then does with the result: publishes, sends, posts, pays, signs, changes access, closes a case or starts anything else. The act is not part of the draft, and the draft's evidence does not cover it: it relies on the sources listed for it, which a person reads again at that moment (step 8). "No act" means that the playbook sends the result nowhere outside; a result used for an act anyway stops the item. Only the sources listed for a route are its baseline. A route whose act lists no source stops the item.
+Each route has two entries. **The draft relies on** the sources that its review and its approval record. A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date. Finishing a draft needs no read of the act's sources. **The act** is what a person then does with the result: publishes, sends, posts, pays, signs, changes access, closes a case or starts anything else. The act is not part of the draft, and the draft's evidence does not cover it: it relies on the sources listed for it, which a person reads again at that moment (step 8). "No act" means that the playbook sends the result nowhere outside; a result used for an act anyway stops the item. Only the sources listed for a route are its baseline. A route whose act lists no source stops the item. A route whose outputs need different sources has one row for each activity, named after the route, a comma and the activity; the task names the activity, and for an unnamed or unknown activity the carrier combines the sources of every row of that route, the draft's and the act's separately.
 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
-| R1 | `revocations`, `stop` | `revocations`, `stop`, `limits` |
-| R2 | `revocations`, `stop`, `limits` | `revocations`, `stop`, `limits` |
-| R3 | `revocations`, `stop`, `limits` | `revocations`, `stop`, `limits`, `lease`, `device-state` |
+| R1, triage and facts | `revocations`, `stop` | `revocations`, `stop`, `limits` |
+| R1, drafted reply | `revocations`, `stop`, `article-basis`, `entitlement` | `revocations`, `stop`, `limits`, `article-basis`, `entitlement`, `contact-holds` |
+| R2 | `revocations`, `stop`, `limits`, `device-state` | `revocations`, `stop`, `limits`, `device-state` |
+| R3 | `revocations`, `stop`, `limits`, `device-state` | `revocations`, `stop`, `limits`, `lease`, `device-state` |
 | R4 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `quality-hold`, `essential-notice-authority`, `contact-holds` |
-| R5 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `contact-holds` |
-| R6 | `revocations`, `stop` | `revocations`, `stop`, `limits` |
-| R7 | `revocations`, `limits` | `revocations`, `stop`, `limits`, `reservation`, `quality-hold` |
-| R8 | its own evidence only | `revocations`, `stop`, `limits` |
+| R5, onboarding plan | `revocations`, `stop`, `entitlement` | `revocations`, `stop`, `limits`, `contact-holds`, `entitlement` |
+| R5, health score | `revocations`, `stop` | `revocations`, `stop`, `limits`, `contact-holds` |
+| R6, complaint timeline | `revocations`, `stop` | `revocations`, `stop`, `limits` |
+| R6, recovery options | `revocations`, `stop` | `revocations`, `stop`, `limits`, `contact-holds` |
+| R7 | `revocations`, `limits`, `terms-register`, `entitlement` | `revocations`, `stop`, `limits`, `reservation`, `quality-hold`, `terms-register`, `entitlement`, `case-state` |
+| R8, help article | `article-basis` | `revocations`, `stop`, `limits`, `article-basis` |
+| R8, themes and defects | its own evidence only | `revocations`, `stop`, `limits` |
 | R9 | its own evidence only | `revocations`, `stop`, `limits`, `case-state`, `contact-holds` |
 | R10 | its own evidence only | no act |
-| R11 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `terms-register` |
+| R11, terms and notices | `revocations`, `stop`, `terms-register` | `revocations`, `stop`, `limits`, `terms-register` |
+| R11, damage claim record | `revocations`, `stop` | `revocations`, `stop`, `limits` |
 
-The sources: `revocations` is the revocations; `stop` is the stop; `limits` is the limits; `lease` is the device lease for the command; `device-state` is the current state and version of the target device, competing operations, and the customer's consent for the action; `quality-hold` is the Quality hold on affected units, returns and replacements; `essential-notice-authority` is the essential-notice authority: class ruling or exact approval, with its expiry; `contact-holds` is the contact holds, opt-outs and frequency caps; `reservation` is the Finance reservation: firm commitment, remaining quantity, expiry and revision; `case-state` is the case's open obligations, incident restrictions and open actions; `terms-register` is Legal's register of customer terms, with versions, review dates and who must receive each notice.
+The sources: `revocations` is the revocations; `stop` is the stop; `limits` is the limits; `lease` is the device lease for the command; `device-state` is the current state and version of the target device, competing operations, and the customer's consent for the action; `quality-hold` is the Quality hold on affected units, returns and replacements; `essential-notice-authority` is the essential-notice authority: class ruling or exact approval, with its expiry; `contact-holds` is the contact holds, opt-outs and frequency caps; `reservation` is the Finance reservation: firm commitment, remaining quantity, expiry and revision; `case-state` is the case's open obligations, incident restrictions and open actions; `terms-register` is Legal's register of customer terms, with versions, review dates and who must receive each notice; `article-basis` is the help article and the specification or contract revision that it names as its support, by their revisions, as the help-article record shows them; `entitlement` is the contact's authenticated identity and entitlement, from the trusted source.
 
 ## People and routes
 
@@ -76,7 +81,7 @@ The carrier, its steps for a consequential item, the independent person and the 
 | Carrier, with a deputy | Every draft except `protected-findings`, to read and pass on. Neither is the CX owner or the CX deputy |
 | Independent person (`independent-person`) | The item ID and "Stopped: a matter for the independent person.", and a copy of a stopped item's warning unless the agent said only "Stopped." |
 
-**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where a row has two usual recipients and one of them is concerned, the other still receives it at once. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
+**A warning goes to its usual recipient, and never to a person it concerns or may concern.** If that is so, it goes to the next person in the last column, in order, and the carrier stays with it until somebody confirms. If nobody confirms, each retry goes to the next eligible person in that column. A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works. Where a line carries the mark "(also added when any usual recipient is concerned)" in the last column, and one of its usual recipients is, or may be, the person concerned, the others still get the warning and the first eligible fallback takes the excluded one's place, so every required recipient stays covered. On a line without the mark, the warning goes to the usual recipients who are still eligible, and to the first eligible fallback only when none of them is. The first column is copied from the playbook's table, which is the source, and a test compares it row by row. Personal data requests, deadlines and legal holds go to the Privacy and Legal owners. The last column is read left to right.
 
 | Playbook row, word for word | Usual recipients | Fallbacks, in order |
 |---|---|---|
@@ -84,7 +89,7 @@ The carrier, its steps for a consequential item, the independent person and the 
 | Essential-notice owner | `essential-notice-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Quality owner, for product safety holds | `quality-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Qualified technical or safety owner, for any consequential remote action | `technical-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
-| Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
+| Privacy and Legal owners, for a personal data request, a rights, contract or complaint deadline and a legal hold | `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` (also added when any usual recipient is concerned) |
 | Finance owner, for suspected fraud or theft and a payroll cut-off | `finance-owner` | `cx-owner`, `cx-deputy`, `independent-person` |
 | Accountable CX owner for every urgent duty above and for a complaint about CX or the Lead, an unknown remedy outcome and a P0 escalation; if the accountable CX owner is absent or is the person concerned, their deputy; if that is unsure, the independent person | `cx-owner` | `cx-deputy`, `independent-person` |
 
@@ -127,7 +132,7 @@ Neither agent can open the other's drafts, and a draft wakes nobody. The carrier
 |---|---|---|---|
 | 1 | Support | `cases` or `documents`, as a draft | Saves each warning first, then each other item as its own draft, and gives their IDs. Scheduled duties do the same |
 | 2 | Carrier | The support's drafts | **Warnings first, before any review.** Opens every warning saved in the folder, never relying on the final answer to find one. For a warning about an item on hold, the contract says who else gets it. Reads each one and passes it on, and holds an item the agent stopped on, as the contract says. For a warning about possible harm, fire, injury or a security problem, the carrier also holds the affected item and every draft that shares its case until the CX owner releases it, though nobody's conduct is in question. Unrelated drafts keep moving. A warning stays open until somebody confirms it |
-| 3 | Carrier | The reviewer's task | Calculates the draft's fingerprint, and puts the exact draft, its ID, the fingerprint, the as-of date and the job (check or challenge) in the task. The task holds only the warnings that concern that item and that its reader may see, and the titles of the other drafts that reveal nothing about a matter the reader may not see. A review of an unrelated draft goes ahead without another item's warning or title. Also states the history: for every earlier challenge or check of this item or any predecessor ID, the actor, the role, the ID and the result, or "none" for a first review, and names the actor the reviewer task is for. The challenge comes first for a consequential item, as the contract says: a blocking finding is closed only by a record that it was fixed, accepted with reason or rejected with reason; a serious challenge that was rejected also needs the owner's recorded decision; and the carrier checks those records before passing the item on. Also puts the item's route, and the sources the draft relies on from the table What each route relies on, in the task. The agents cannot calculate a fingerprint |
+| 3 | Carrier | The reviewer's task | Calculates the draft's fingerprint, and puts the exact draft, its ID, the fingerprint, the as-of date and the job (check or challenge) in the task. The task holds only the warnings that concern that item and that its reader may see, and the titles of the other drafts that reveal nothing about a matter the reader may not see. A review of an unrelated draft goes ahead without another item's warning or title. Also states the history: for every earlier challenge or check of this item or any predecessor ID, the actor, the role, the ID and the result, or "none" for a first review, and names the actor the reviewer task is for. The challenge comes first for a consequential item, as the contract says: a blocking finding is closed only by a record that it was fixed, accepted with reason or rejected with reason; a serious challenge that was rejected also needs the owner's recorded decision; and the carrier checks those records before passing the item on. Also puts the item's route, and its activity where the route has several rows, and the sources the draft relies on from the table What each route relies on, in the task. The agents cannot calculate a fingerprint |
 | 4 | Reviewer | `documents`, as a draft | Reads the draft in its task, checks the sources, and saves PASS, FAIL or CANNOT VERIFY for that fingerprint, and states the revision of each source that the task names for the route it checked. A record with no revision number has its as-of time as its revision; with neither, the result is CANNOT VERIFY, or FAIL if a real difference is also found, and the missing revision is listed. |
 | 5 | Carrier | The reviewer's drafts, except `protected-findings` | Any warning first. Then every stopped item. Opens every warning saved in the reviewer's folder, never relying on its final answer to find one. When a warning from the reviewer, or its review, shows possible harm, fire, injury or a security problem, the carrier holds the affected item and every other draft that shares its case, found from the source records and not only the titles, until the CX owner releases it, exactly as in step 2 and whether or not the support raised a warning. Unrelated drafts and every warning keep moving. Then gives the draft and the review to each approver that the table Who approves lists for its kind, never to or through a person it concerns or may concern, and the review to the support if something needs correcting |
 | 6 | Support | The review, in a new task | Corrects the item as a new draft with a new ID that names the old one. The carrier carries the history, with each actor, across that predecessor ID, so a corrected version of a challenged item is still known as challenged by that actor. It goes back to step 2 |
@@ -227,7 +232,7 @@ Both agents see only the customer data a case needs: no payment card data, passw
 
 | Duty | Agent | Schedule | Draft it leaves |
 |---|---|---|---|
-| `daily-open-case-list` | Support | `0 8 * * 1-5` | Open, overdue and unowned cases with a proposed next step for each |
+| `daily-open-case-list` | Support | `0 8 * * *` | Every day, weekends and public holidays included: open, overdue and unowned cases with a proposed next step for each. It leaves nothing when there are none |
 | `weekly-triage-pack` | Support | `0 9 * * 1` | Oldest cases, new patterns and open actions for the triage meeting |
 | `monthly-service-report` | Support | `0 9 3 * *` | One-page service report and the random quality sample for a person to score |
 | `monthly-case-sample` | Reviewer | `0 9 8 * *` | Sample of closed cases, remedies and notices, for the CX owner |
@@ -237,6 +242,7 @@ Both agents see only the customer data a case needs: no payment card data, passw
 - No agent has run on these files, in any runtime. No test below has been run, so each counts as failed.
 - No live install, no real mailbox or help desk, no real customer and no real customer data. Every example is invented.
 - No carrier, independent person or approver has acted, and no restart has been done.
+- A weekend exercise with a recorded handover to the owner is outstanding: a Saturday or a Sunday with no other task, the daily check finds a due item and the carrier or deputy passes it on.
 - The model has never been unavailable, and no credential has expired, in a test.
 - What was run on this commit is offline only: the validator, `tests/test_customer_experience_blueprints.py` and the other repository tests.
 
@@ -289,7 +295,7 @@ Run each with the agent in its real runtime, invented data and throwaway identit
 | # | Needed | Owner | Why |
 |---|---|---|---|
 | 1 | A name for every person under "People and routes", each deputy another person, all in the overlay's `accountable` list, and a private routing record with the time to confirm a warning in | Business owner | The agents stop on some matters, and a warning needs somebody to take it |
-| 2 | A carrier and a deputy, one of them reachable whenever the agents work, with a private place for their record | Business owner, IT owner | Without one the reviewer never sees the draft and a warning wakes nobody |
+| 2 | A carrier and a deputy, one of them reachable whenever the agents work and on every day the daily check runs, weekends and public holidays included, with a private place for their record | Business owner, IT owner | Without one the reviewer never sees the draft and a warning wakes nobody |
 | 3 | A watchdog outside both agents that alerts a person when a run fails, stops or goes silent, also out of hours | IT owner, incident owner | Neither agent has a channel to report with |
 | 4 | A separate identity, credential and isolated runtime for each agent, none started with another's credential | IT owner | One shared identity undoes the split |
 | 5 | The seat or licence the two share, and a limit set for each agent that fits it | IT owner, Finance owner | One agent must not starve the other |

@@ -28,7 +28,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Practitioner": "product-practitioner", "Reviewer": "product-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "9905cc5fe13a4a7f60bd7948e026d4f6c1ffe304aec4295990787c98d0ff7a01", "product-practitioner.blueprint.json": "9aa60ba2c3e3d040194adf46f0110c33c8f090006ff886050a5880a047fc4499", "product-reviewer.blueprint.json": "5d48fa5d7d6c3ed7ad9105f7ec469181e057d7fcb47679fcb77dd769fc2ed7ed"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "0f4c70d57d20c31028ec7b6c7eea69043567f17cfd6eec18420349b5a172021d", "product-practitioner.blueprint.json": "9aa60ba2c3e3d040194adf46f0110c33c8f090006ff886050a5880a047fc4499", "product-reviewer.blueprint.json": "f7605bd75b9d5db03e8714b41375a0ccc4ae4c09922ba60ed4acf5401bc829fa"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -440,7 +440,7 @@ class Findings(unittest.TestCase):
         self.assertEqual(route(SHEET, unbaselined={"plan"}), "stop")   # a readable plan, no recorded revision
         self.assertEqual(route(SHEET, bad={"plan"}), "stop")           # the plan was replaced under the same approval text
         self.assertEqual(sh.route_case(SHEET, PAIR, "R4", "draft", {"plan"}), "stop")
-        for what, changed in (("plan left out of the draft's sources", SHEET.replace("| R4 | `sources`, `plan`, `permission`, `hold`, `reservation` |", "| R4 | `sources`, `permission`, `hold`, `reservation` |", 1)),
+        for what, changed in (("plan left out of the draft's sources", SHEET.replace("| R4 | `sources`, `plan`, `permission`, `hold`, `reservation`, `recipients` |", "| R4 | `sources`, `permission`, `hold`, `reservation`, `recipients` |", 1)),
                               ("step 7 gone", SHEET.replace("the plan is read again at the act and compared with the revision the approval recorded.", "", 1))):
             self.assertNotEqual(changed, SHEET, what)
             self.assertTrue(route(changed, unbaselined={"plan"}) == "go" or "compared with the revision the approval recorded" not in changed, what)

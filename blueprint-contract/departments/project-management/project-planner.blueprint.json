@@ -138,8 +138,8 @@
     "obligations": [
       {
         "id": "daily-exception-sweep",
-        "description": "Overdue, unowned or stale items, hidden blockers, unknown writes and work over the limit, each with a proposed owner and next step.",
-        "cron": "45 8 * * 1-5",
+        "description": "Every day, weekends too: overdue, unowned or stale items, hidden blockers, unknown writes and work over the limit, each with a proposed owner and next step. Nothing when clean.",
+        "cron": "45 8 * * *",
         "ownerRole": "planner",
         "timezone": "Europe/London"
       },

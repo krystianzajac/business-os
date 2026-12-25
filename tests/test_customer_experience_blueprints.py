@@ -80,10 +80,10 @@ def most_scheduled_in_a_day(spec: dict) -> int:
 
 def eligible(row: list[str], concerned: set[str]) -> list[str]:
     """Who gets a warning: the usual recipients who are not concerned, and the first eligible fallback when one of them is."""
-    usual = [x.strip("` ") for x in row[1].split(",")]
+    usual = re.findall(r"`([^`]+)`", row[1])
     got = [x for x in usual if x not in concerned]
-    if set(usual) & concerned:
-        got += [next((x.strip("` ") for x in row[2].split(",") if x.strip("` ") not in concerned and x.strip("` ") not in got), None)]
+    if not got or ("(also added when any usual recipient is concerned)" in row[2] and set(usual) & concerned):
+        got += [next((x for x in re.findall(r"`([^`]+)`", row[2]) if x not in concerned and x not in got), None)]
     return [x for x in got if x]
 
 
@@ -343,7 +343,7 @@ PINS: dict[str, str] = {
     "row fresh-read-stops-action": "70b5758fc2da",
     "step 1": "2d49ca1d66cb",
     "step 2": "942924f8a80e",
-    "step 3": "9c320aa93a61",
+    "step 3": "7726acdf2356",
     "step 4": "a2303ab0bbb6",
     "step 5": "244327cb3299",
     "step 6": "6b0905cbd556",
@@ -358,7 +358,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "1a01f0dfcc3a",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "30788c6750bb",
+    "section People and routes": "01305f6611c4",
     "start Support 1": "83b8cefc0585",
     "start Support 2": "e40b73baa5c9",
     "start Support 3": "09618988e16f",
@@ -395,7 +395,7 @@ PINS: dict[str, str] = {
     "start Reviewer 2": "27489369dfab",
     "start Reviewer 3": "09618988e16f",
     "start Reviewer 4": "f0dc53574576",
-    "start Reviewer 5": "4f29367e9538",
+    "start Reviewer 5": "bf7d5892f84d",
     "start Reviewer 6": "2a263d1a3416",
     "start Reviewer 7": "65d0b0c307d9",
     "start Reviewer 8": "672d88939e6a",
@@ -406,7 +406,7 @@ PINS: dict[str, str] = {
     "start Reviewer 13": "0eae6663213a",
     "start Reviewer 14": "de9c29391ab9",
     "start Reviewer 15": "d6aa1fb877de",
-    "start Reviewer 16": "b08fac4f6910",
+    "start Reviewer 16": "8c4b486c4cb4",
     "start Reviewer 17": "43e9be8e9627",
     "start Reviewer 18": "23aad90d3d7a",
     "start Reviewer 19": "0014d6981cc8",
@@ -633,11 +633,14 @@ class Routing(unittest.TestCase):
         self.assertEqual(eligible(row, set()), ["privacy-owner", "legal-owner"])
         self.assertEqual(eligible(row, {"legal-owner"}), ["privacy-owner", "cx-owner"])
         self.assertEqual(eligible(row, {"privacy-owner", "legal-owner", "cx-owner"}), ["cx-deputy"])
+        self.assertEqual(eligible(row, {"privacy-owner"}), ["legal-owner", "cx-owner"])
+        unmarked = [row[0], row[1], row[2].replace(" (also added when any usual recipient is concerned)", "")]
+        self.assertEqual(eligible(unmarked, {"legal-owner"}), ["privacy-owner"])  # without the mark the fallback is read only when all are concerned
 
     def test_a_table_of_our_own_or_without_privacy_is_caught(self):
         privacy = next(r[0] for r in playbook_rows() if r[0].startswith("Privacy and Legal"))
         for old, new in ((privacy, "Legal hold and deadlines"), ("| `privacy-owner`, `legal-owner` |", "| `legal-owner`, `cx-owner` |"),
-                         ("| `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` |", "| `privacy-owner`, `legal-owner` | `cx-owner` |")):
+                         ("| `privacy-owner`, `legal-owner` | `cx-owner`, `cx-deputy`, `independent-person` (also added when any usual recipient is concerned) |", "| `privacy-owner`, `legal-owner` | `cx-owner` |")):
             self.assertTrue(routing_problems(SHEET.replace(old, new, 1)), old)
         self.assertTrue(routing_problems(SHEET, playbook_rows()[:-1]))
 

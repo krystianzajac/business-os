@@ -48,10 +48,10 @@ def specs() -> dict[str, dict]:
 def eligible(row: list[str], concerned: set[str]) -> list[str]:
     """Who gets a warning: the usual recipients who are not concerned, and the first eligible fallback when one of them is.
     The fifth column replaces the fourth where the Ops, Finance or IT owner is concerned."""
-    ids = lambda cell: [x.strip("` ") for x in cell.split(",")]  # noqa: E731
+    ids = lambda cell: re.findall(r"`([^`]+)`", cell)  # noqa: E731
     usual = ids(row[2])
     got = [x for x in usual if x not in concerned]
-    if set(usual) & concerned:
+    if not got or ("(also added when any usual recipient is concerned)" in row[3] and set(usual) & concerned):
         pool = ids(row[4]) if concerned & MAY_BE_CONCERNED else ids(row[3])
         got += [next((x for x in pool if x not in concerned and x not in got), None)]
     return [x for x in got if x]
@@ -419,7 +419,7 @@ def routing_problems(sheet: str, playbook: list[list[str]] | None = None) -> lis
     for row, concerned, want in expect:
         if eligible(row, concerned) != want:
             out.append(f"sheet: with {sorted(concerned)} concerned, {row[2]} goes to {eligible(row, concerned)}, not {want}")
-    named = {x.strip("` ") for r in rows for c in r[2:] for x in c.split(",")}
+    named = {x for r in rows for c in r[2:] for x in re.findall(r"`([^`]+)`", c)}
     if not named <= set(ROLES) or "independent-person" in named or "carrier" in named:
         out.append("sheet: a routing table that names a person who is not an accountable role, or the carrier or independent person as a recipient")
     for r in rows:
@@ -856,10 +856,10 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:Before anyone switches it on:14', 'A warning with nobody eligible waits'),
     ('row:Before anyone switches it on:14', 'For each row, a legal hold, a statutory or legal deadline and a payroll cut-off included, a verified recipient and a verified fallback in the private routing record'),
     ('row:Before anyone switches it on:14', 'A warning with nobody eligible waits, and a row with no real person behind it reaches nobody'),
-    ('start Coordinator', 'Held items: for danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, or a security or cyber exposure, save the warning and also hold the affected item: say in its draft that it is held, draft no further step for it, and carry on with unrelated work, except an item that shares an order, a booking or a stock line with it, which waits too'),
+    ('start Coordinator', 'Held items: for danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, a security or cyber exposure, or a privacy report, save the warning and also hold the affected item: say in its draft that it is held, draft no further step for it, and carry on with unrelated work, except an item that shares an order, a booking or a stock line with it, which waits too'),
     ('start Coordinator', "This holds even when nobody's conduct is in question"),
     ('start Coordinator', 'and the independent person gets no copy'),
-    ('start Reviewer', "If a draft or a warning shows danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, or a security or cyber exposure, also say in the review that the affected item is held, even when nobody's conduct is in question"),
+    ('start Reviewer', "If a draft or a warning shows danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, a security or cyber exposure, or a privacy report, also say in the review that the affected item is held, even when nobody's conduct is in question"),
     ('start Reviewer', 'and the independent person gets no copy'),
     ('row:How work passes between them:3', 'The task holds only the warnings that concern that item and that its reader may see'),
     ('row:How work passes between them:4', 'FAIL or CANNOT VERIFY for that fingerprint, and states the revision of each source'),
@@ -876,11 +876,11 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Coordinator', 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved'),
     ('start Reviewer', 'For a matter about anyone but the independent person, put what you have only as a separate draft in protected-findings, with exactly "For the independent person only" as its title and first line'),
     ('start Reviewer', 'Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer, including the one on saying so if a warning cannot be saved'),
-    ('row:How work passes between them:2', "For a warning about danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, or a security or cyber exposure, the carrier also holds the affected item and every draft that shares its order, booking or stock line, though nobody's conduct is in question"),
+    ('row:How work passes between them:2', "For a warning about danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, a security or cyber exposure, or a privacy report, the carrier also holds the affected item and every draft that shares its order, booking or stock line, though nobody's conduct is in question"),
     ('row:How work passes between them:2', "The Ops owner releases only the team's own workflow stop on them"),
     ('row:How work passes between them:2', 'A Quality hold stays until Quality records its release'),
     ('row:How work passes between them:8', "A Quality hold that is still recorded stops it, also after the Ops owner has cleared the team's own workflow stop"),
-    ('row:How work passes between them:5', 'shows danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, or a security or cyber exposure, the carrier also holds the affected item and every other draft that shares its order'),
+    ('row:How work passes between them:5', 'shows danger to a person, a held, unsafe or wrong item that has left or is about to leave, a request to pay or to use new bank details, a security or cyber exposure, or a privacy report, the carrier also holds the affected item and every other draft that shares its order'),
     ('doc:People and routes', 'If every eligible person in the table has been tried and nobody has confirmed'),
     ('doc:People and routes', 'The playbook names nobody further for a warning that nobody confirms, so the business names that person before the first run, in its private routing record, and never invents one; without one the team is not switched on'),
     ('doc:People and routes', 'The carrier starts again from the first eligible recipient and keeps going round until somebody confirms it'),
@@ -888,6 +888,35 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', 'a result used for an act anyway stops the item'),
     ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops'),
     ('doc:People and routes', 'A warning about the Ops owner never goes to the Ops owner or through them'),
+    ('doc:People and routes', 'to the Ops owner'),
+    ('row:What each route relies on:O09, credit proposal', '`hold`, `reservation`, `authority`, `custody`'),
+    ('row:What each route relies on:O09, credit proposal', '`hold`, `reservation`, `custody`'),
+    ('row:What each route relies on:O05, match to the order line', '`hold`, `po-revision`'),
+    ('row:What each route relies on:O05, receipt record', '`hold`'),
+    ('doc:What each route relies on', 'and for an unnamed or unknown activity the carrier combines the sources of every row of that route'),
+    ('row:Routes:O09', "which no reader here holds, before any replacement is promised; a request that proposes credit, a replacement request included, waits for a person's verification of the return's custody and condition"),
+    ('row:What each route relies on:O14, manufacturer file', '`hold`, `reservation`, `authority`'),
+    ('row:What each route relies on:O14, pre-run evidence', '`hold`, `reservation`, `authority`, `spec-revision`'),
+    ('row:What each route relies on:O13, office routine', '`hold`'),
+    ('row:What each route relies on:O13, equipment', '`hold`, `equipment-checks`'),
+    ('row:What each route relies on:O13, equipment', '`hold`'),
+    ('row:What each route relies on:O10, continuity actions', '`hold`, `reservation`, `authority`'),
+    ('row:What each route relies on:O10, containment', '`hold`, `reservation`, `authority`, `custody`'),
+    ('row:What each route relies on:O10, containment', '`hold`, `reservation`, `authority`'),
+    ('row:What each route relies on:O09, replacement request', '`hold`, `reservation`, `authority`'),
+    ('row:What each route relies on:O09, replacement request', '`hold`, `reservation`'),
+    ('row:What each route relies on:O09, return record', '`hold`, `authority`, `custody`'),
+    ('row:What each route relies on:O09, return record', '`hold`, `custody`'),
+    ('row:What each route relies on:O04, capacity request', '`hold`, `authority`, `reservation`'),
+    ('row:What each route relies on:O04, capacity request', '`hold`, `authority`'),
+    ('row:What each route relies on:O04, work order', '`hold`, `authority`, `reservation`, `spec-revision`'),
+    ('row:What each route relies on:O04, work order', '`hold`, `authority`, `spec-revision`'),
+    ('row:What each route relies on:O03, amend and cancel', '`reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`'),
+    ('row:What each route relies on:O03, purchase request', '`reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record`'),
+    ('row:Routes:O09', 'which no reader here holds'),
+    ('doc:People and routes', 'the warning goes to the usual recipients who are still eligible'),
+    ('start Reviewer', 'or any matter that holds the affected item, is urgent and no warning in your task covers it, also save a warning as a draft of its own in documents and still complete the review: only the matter below ends in the stopped answer'),
+    ('doc:What has not been run', 'the daily check finds a due item and the carrier or deputy passes it on'),
     ('doc:Who approves', 'The Ops owner approves every draft and its review'),
     ('doc:Who approves', 'Where the Ops owner or any other approver of a kind is absent, conflicted or the subject, the item waits: the playbook names no stand-in approver here, and nobody else approves'),
     ('doc:Who approves', "That the Ops owner's deputy does not approve is a rule of ours"),
@@ -927,27 +956,14 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', '`stop` is the stop'),
     ('doc:What each route relies on', '`hold` is the hold'),
     ('doc:What each route relies on', 'signed risk assessment and any stop-work for the visit'),
-    ('row:What each route relies on:O03', '`reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`'),
-    ('row:What each route relies on:O04', '`hold`, `authority`'),
-    ('row:What each route relies on:O04', '`hold`, `authority`, `reservation`'),
-    ('row:What each route relies on:O05', '`hold`'),
-    ('row:What each route relies on:O05', '`hold`'),
     ('row:What each route relies on:O06', '`hold`, `authority`, `reservation`'),
     ('row:What each route relies on:O06', '`hold`, `authority`, `reservation`, `custody`'),
     ('row:What each route relies on:O07', '`hold`, `reservation`, `authority`'),
     ('row:What each route relies on:O07', '`hold`, `reservation`, `authority`, `custody`, `limits`, `policy-epoch`, `customs-clearance`, `stop`'),
     ('row:What each route relies on:O08', '`hold`, `authority`'),
     ('row:What each route relies on:O08', '`hold`, `authority`, `site-conditions`'),
-    ('row:What each route relies on:O09', '`hold`, `reservation`'),
-    ('row:What each route relies on:O09', '`hold`, `reservation`, `authority`'),
-    ('row:What each route relies on:O10', '`hold`, `reservation`, `authority`'),
-    ('row:What each route relies on:O10', '`hold`, `reservation`, `authority`'),
     ('row:What each route relies on:O12', '`hold`, `authority`'),
     ('row:What each route relies on:O12', '`hold`, `authority`'),
-    ('row:What each route relies on:O13', '`hold`'),
-    ('row:What each route relies on:O13', '`hold`'),
-    ('row:What each route relies on:O14', '`hold`, `reservation`, `authority`'),
-    ('row:What each route relies on:O14', '`hold`, `reservation`, `authority`'),
     ('doc:People and routes', "The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/operations/AGENTS/README.md#people-and-routes)"),
     ('row:How work passes between them:4', 'the result is CANNOT VERIFY'),
     ('doc:Approvals (rule 7)', 'for a file that holds exactly this text'),
@@ -1067,10 +1083,10 @@ PINS: dict[str, str] = {
     "row approval-waits-without-owner": "156e89a857ba",
     "row urgent-trigger-holds-item": "edf6c22400d9",
     "step 1": "2d49ca1d66cb",
-    "step 2": "443cd82b0439",
-    "step 3": "b0d24dae7a0a",
+    "step 2": "524d87d72e45",
+    "step 3": "42198817b022",
     "step 4": "a2303ab0bbb6",
-    "step 5": "24a7e8706651",
+    "step 5": "e21b1fde041f",
     "step 6": "6b0905cbd556",
     "step 7": "25ece201389c",
     "step 8": "8e5c6c1e34be",
@@ -1083,7 +1099,7 @@ PINS: dict[str, str] = {
     "section Approvals (rule 7)": "cc666f253ca1",
     "section Model (rule 8)": "a2d708f08b37",
     "section Lessons (rule 9)": "c3355a0a90c1",
-    "section People and routes": "91288c8feedc",
+    "section People and routes": "1edc4d6a80b0",
     "section Stock and orders (hazard 1)": "fed895c730c6",
     "section Supplier commitments (hazard 2)": "9d8b610ad4b2",
     "section Promised dates (hazard 3)": "2bf52df91744",
@@ -1112,7 +1128,7 @@ PINS: dict[str, str] = {
     "start Coordinator 21": "488ec80a52e1",
     "start Coordinator 22": "8c4849a7cd80",
     "start Coordinator 23": "58b8d3a5d825",
-    "start Coordinator 24": "69ab97968289",
+    "start Coordinator 24": "2e58e881c4b7",
     "start Coordinator 25": "792bf70b4436",
     "start Coordinator 26": "cdc7a241fd06",
     "start Coordinator 27": "41214c71f42f",
@@ -1132,7 +1148,7 @@ PINS: dict[str, str] = {
     "start Reviewer 1": "75988d674de9",
     "start Reviewer 2": "a26795fefb82",
     "start Reviewer 3": "09618988e16f",
-    "start Reviewer 4": "9f57eccd09d1",
+    "start Reviewer 4": "28ef8f18810e",
     "start Reviewer 5": "a51bc56cf96f",
     "start Reviewer 6": "2a263d1a3416",
     "start Reviewer 7": "6305ae0face5",
@@ -1145,8 +1161,8 @@ PINS: dict[str, str] = {
     "start Reviewer 14": "0eae6663213a",
     "start Reviewer 15": "de9c29391ab9",
     "start Reviewer 16": "7dfbcb0126c1",
-    "start Reviewer 17": "b08fac4f6910",
-    "start Reviewer 18": "42947b0eca24",
+    "start Reviewer 17": "8c4b486c4cb4",
+    "start Reviewer 18": "9ccddc08cd8b",
     "start Reviewer 19": "d1061fc36788",
     "start Reviewer 20": "0014d6981cc8",
     "start Reviewer 21": "80c32e088410",
@@ -1562,9 +1578,9 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "eb48b77660d12ee413d2eea36c30ad10f9b17233ee8100bb6e02560a1036219f",
-        "operations-coordinator.blueprint.json": "17277d84895305e4eb8ae1a943fac6eed416ae7a7e3615789a4f3b7a80211dac",
-        "operations-reviewer.blueprint.json": "adc1d1b65bad996bac584dec65af70dd646a76cad4e8f7f9239ff2a6e27e354d",
+        "README.md": "52169015be005db4fe09fc8a1e6d03ef0844770d6d5de1026b3bba80a9fb3ad6",
+        "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
+        "operations-reviewer.blueprint.json": "e51ad8eff7bec508ec3fc9c71ec889c129bdc825b506ca8b6161f718e6610480",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

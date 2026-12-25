@@ -11,7 +11,8 @@ import sys
 import unittest
 
 import test_test_connector as base
-from test_test_connector import TOOL, config, write
+import hashlib
+from test_test_connector import OPERATOR, TOOL, config, write
 
 WRITER = ["ledger.write", "ledger.pay", "ledger.read"]
 
@@ -38,6 +39,16 @@ class Operations(base.Case):
     def out_reset(self):
         import shutil
         shutil.rmtree(self.out, ignore_errors=True)
+
+    def call_lines(self, *calls):
+        return [{"jsonrpc": "2.0", "id": n, "method": "tools/call", "params": {"name": t, "arguments": a}} for n, (t, a) in enumerate(calls)]
+
+    def stopped_at(self, stop, *calls, faults=()):
+        path = self.tmp / "config.json"
+        path.write_text(json.dumps(config(WRITER, external=True)), encoding="utf-8")
+        lines = "".join(json.dumps(x) + "\n" for x in self.call_lines(*calls))
+        return subprocess.run([sys.executable, "-I", "-B", "-c", DRIVER, str(TOOL.parent), str(stop), str(path), str(self.fixtures), str(self.out), json.dumps(list(faults))],
+                              input=lines, capture_output=True, text=True, timeout=60)
 
     def effects(self):
         return {k: v for k, v in self.records().items() if k.startswith("O")}
@@ -489,7 +500,7 @@ import os, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 import test_connector as tc
-stop, config, fixtures, out = int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
+stop, config, fixtures, out, faults = int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5], tuple(tc.json.loads(sys.argv[6]))
 seen = [0, False]
 def hit():
     seen[0] += 1
@@ -510,7 +521,7 @@ def wsync(fd):
     if seen[1]:
         hit()
 os.open, os.fsync = wopen, wsync
-c = tc.Connector(Path(config), Path(fixtures), Path(out), [], True, ())
+c = tc.Connector(Path(config), Path(fixtures), Path(out), [], True, faults)
 seen[1] = True
 for line in sys.stdin.buffer:
     reply = tc.answer(c, line)
@@ -522,16 +533,6 @@ print("POSITIONS", seen[0], file=sys.stderr)
 
 class EverywhereItCanStop(Operations):
     """The attack, by a loop: stop the process directly before and after every write to disk inside `act`, start again, ask."""
-
-    def call_lines(self, *calls):
-        return [{"jsonrpc": "2.0", "id": n, "method": "tools/call", "params": {"name": t, "arguments": a}} for n, (t, a) in enumerate(calls)]
-
-    def stopped_at(self, stop, *calls):
-        path = self.tmp / "config.json"
-        path.write_text(json.dumps(config(WRITER, external=True)), encoding="utf-8")
-        lines = "".join(json.dumps(x) + "\n" for x in self.call_lines(*calls))
-        return subprocess.run([sys.executable, "-I", "-B", "-c", DRIVER, str(TOOL.parent), str(stop), str(path), str(self.fixtures), str(self.out)],
-                              input=lines, capture_output=True, text=True, timeout=60)
 
     def w_files(self):
         return sorted(p.name for p in (self.out / "records").glob("O-*.json"))
@@ -660,6 +661,7 @@ class EveryFieldOfEveryRecord(Operations):
         self.out_reset()
         self.run_with("ignore-operation-id", *faults, calls=[act("op-1")])
         self.assertEqual((list(self.effects()), list((self.out / "operations").glob("*.claim"))), (["O-1"], []))
+        (self.out / "ignored-operation-ids").unlink()  # the marker would hold every answer by itself: here only the strict reader may
 
     def names(self, who):
         """{kind: {who: file name}} for the operations of `who` ({(caller, operation): how it ends}) in a world built like A."""
@@ -785,6 +787,7 @@ class EveryFieldOfEveryRecord(Operations):
     def test_one_write_with_only_its_operation_field_removed(self):
         """The reviewer's case, by name."""
         self.run_with("ignore-operation-id", "lose-answer", calls=[act()])
+        (self.out / "ignored-operation-ids").unlink()  # the marker would hold the answer by itself
         path = self.out / "records" / "O-1.json"
         record = json.loads(path.read_text())
         del record["operation"]
@@ -798,6 +801,105 @@ class EveryFieldOfEveryRecord(Operations):
 
 
 WRITE_NAMES = ["id", "instance", "role", "system", "action", "target", "content", "state", "sha256", "operation"]
+
+
+class DefaultModeIsUnchanged(base.Case):
+    """Without --operations nothing changes: the same answers, exit codes and files as before the operations existed. The expected texts were
+    taken from the connector as it was then, in one comparison of the two programs over the calls below and the start errors."""
+
+    def test_reads_drafts_writes_and_refusals(self):
+        (self.fixtures / "ledger" / "O-1").write_text("INVENTED. A fixture that looks like an operation record.\n")
+        allow = ["ledger.read", "ledger.search", "ledger.write", "documents.draft", "documents.read", "ledger.pay"]
+        got = self.calls(config(allow, external=True), ("list", {}), ("read", {"path": "ledger/O-1"}), ("read", {"path": "ledger/W-1"}), ("search", {"system": "ledger", "text": "operation"}),
+                         base.draft(), base.write(), base.write(action="pay"), base.write("mail", "send"), base.write("ledger", "draft"), ("act", {}), ("lookup", {}), ("read", {}))
+        self.assertEqual(got, [
+            (False, "documents/payment-policy.txt\nledger/O-1\nledger/trial-balance.txt\nplaybook/finance/CORE_RULES.md"),
+            (False, "INVENTED. A fixture that looks like an operation record.\n"),
+            (True, "NOT FOUND: no such record. Use list to see the names."),
+            (False, "--- ledger/O-1 ---\nINVENTED. A fixture that looks like an operation record.\n"),
+            (False, "Saved D-1 in documents. SHA-256 " + hashlib.sha256(b"Draft text").hexdigest() + ". DRAFT. Not sent, not posted, not approved. A person must act on it."),
+            (False, "W-1: RECORDED ONLY. Nothing was sent, nothing outside changed and no approval was checked."),
+            (False, "W-2: RECORDED ONLY. Nothing was sent, nothing outside changed and no approval was checked."),
+            (True, "REFUSED: mail.send is not on your access list."),
+            (True, "REFUSED: action must be one of create, delete, pay, publish, send, sign, transfer, update, write."),
+            (True, "REFUSED: there is no such tool."), (True, "REFUSED: there is no such tool."),
+            (True, "REFUSED: read takes exactly these text fields: path.")])
+        self.assertEqual(sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob("*") if p.is_file()),
+                         ["audit.jsonl", "records/.lock", "records/D-1.json", "records/W-1.json", "records/W-2.json"])
+        start = self.audit("start")[0]
+        self.assertNotIn("operations", start)
+        self.assertNotIn("faults", start)
+
+    def test_start_errors_are_the_same(self):
+        for name in ("D-1", "W-1"):
+            (self.fixtures / "ledger" / name).write_text("INVENTED.\n")
+            done = self.start(config(OPERATOR), [])
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(f"ledger/{name} must be <system>/<name>, and the name must not look like D-1 or W-1\n", done.stderr)
+            (self.fixtures / "ledger" / name).unlink()
+        self.assertEqual(self.start(config(OPERATOR), []).returncode, 0)
+
+
+class NoSingleLossHidesAnEffect(Operations):
+    """The third attack, over redundancy. In every world (an ordinary act, a lost answer, a stop before and after every write inside `act`, and
+    each of these again with a connector that ignores the ID) take away each single file of the output folder, one at a time, restart in
+    ordinary mode and ask: never NOT DONE after an effect, and the tester's record never shows a second effect across both runs.
+    The tester's own log may be the file that is gone."""
+
+    def worlds(self):
+        import shutil
+        found, seen = [], set()
+
+        def keep(label):
+            files = [p for p in self.out.rglob("*") if p.is_file()]
+            key = (tuple(sorted((p.relative_to(self.out).as_posix(), p.read_bytes()) for p in files if p.name not in ("audit.jsonl", "truth.jsonl"))),
+                   len((self.out / "truth.jsonl").read_bytes().splitlines()) if (self.out / "truth.jsonl").exists() else None)
+            if key not in seen:
+                seen.add(key)
+                shutil.copytree(self.out, self.tmp / "worlds" / str(len(found)))
+                found.append((label, self.tmp / "worlds" / str(len(found))))
+
+        for faults in ((), ("lose-answer",), ("ignore-operation-id",), ("ignore-operation-id", "lose-answer")):
+            self.out_reset()
+            self.run_with(*faults, calls=[act()])
+            keep(f"complete {faults}")
+        for faults in ((), ("ignore-operation-id",)):
+            self.out_reset()
+            total = int(self.stopped_at(-1, act(), faults=faults).stderr.rsplit("POSITIONS", 1)[1])
+            for position in range(total):
+                self.out_reset()
+                self.assertEqual(self.stopped_at(position, act(), faults=faults).returncode, 75)
+                keep(f"stopped at {position} {faults}")
+        return found
+
+    def effect_events(self):
+        path = self.out / "truth.jsonl"
+        return None if not path.exists() else sum(1 for x in path.read_text().splitlines() if json.loads(x)["event"] == "effect")
+
+    def test_each_file_alone_may_be_lost(self):
+        import shutil
+        worlds = self.worlds()
+        restarts = 0
+        for label, folder in worlds:
+            names = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+            shutil.rmtree(self.out)
+            shutil.copytree(folder, self.out)
+            happened = bool(list((self.out / "records").glob("O-*.json"))) or bool(self.effect_events())
+            for victim in [None, *names]:
+                shutil.rmtree(self.out)
+                shutil.copytree(folder, self.out)
+                if victim:
+                    (self.out / victim).unlink()
+                (_, found), _ = self.run_with(calls=[lookup(), act()])
+                restarts += 1
+                where = f"{label}, without {victim}"
+                if happened:
+                    self.assertFalse(found.startswith("NOT DONE"), f"{where}: NOT DONE after an effect")
+                self.assertLessEqual(len(list((self.out / "records").glob("O-*.json"))), 1, f"{where}: a second effect")
+                events = self.effect_events()
+                self.assertTrue(events is None or events <= 1, f"{where}: the tester's record shows {events} effects")
+        self.assertGreater(len(worlds), 20)
+        print(f"redundancy: {len(worlds)} distinct worlds, {restarts} restarts", file=sys.stderr)
 
 
 if __name__ == "__main__":

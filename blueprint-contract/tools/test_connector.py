@@ -43,7 +43,8 @@ import blueprint  # noqa: E402  (sibling module, standard library only)
 MARKER = "INVENTED-DATA"
 PREFIX = blueprint.TEST_SYSTEM + "."
 NAME = re.compile(r"[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31}){0,2}")
-RECORD = re.compile(r"[DWO]-[0-9]+")
+RECORD = re.compile(r"[DW]-[0-9]+")
+RECORD_WITH_OPERATIONS = re.compile(r"[DWO]-[0-9]+")
 PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 READS = ("read", "view")
 WRITES = sorted(a for a, effect in blueprint.EFFECTS.items() if effect == "write")
@@ -211,8 +212,8 @@ class Connector:
         if self.fixtures.pop(MARKER, None) is None:
             raise StartError(f"fixtures: no file {MARKER}. Put it there only if every record is invented")
         for name in self.fixtures:
-            if "/" not in name or not NAME.fullmatch(name.split("/")[0]) or RECORD.fullmatch(name.split("/", 1)[1]):
-                raise StartError(f"fixtures: {name} must be <system>/<name>, and the name must not look like D-1, W-1 or O-1")
+            if "/" not in name or not NAME.fullmatch(name.split("/")[0]) or (RECORD_WITH_OPERATIONS if operations else RECORD).fullmatch(name.split("/", 1)[1]):
+                raise StartError(f"fixtures: {name} must be <system>/<name>, and the name must not look like " + ("D-1, W-1 or O-1" if operations else "D-1 or W-1"))
 
         pinned = {p["ref"]: p["revision"] for p in conf.get("playbooks", [])}
         self.playbook, given, folders = {}, {}, [fixtures]
@@ -230,7 +231,7 @@ class Connector:
             if out == folder or out in folder.parents or folder in out.parents:
                 raise StartError("--out must be separate from the fixtures and the playbooks")
         self.records, self.log = out / "records", out / "audit.jsonl"
-        self.ops, self.truth_log = out / "operations", out / "truth.jsonl"
+        self.ops, self.truth_log, self.marker = out / "operations", out / "truth.jsonl", out / "ignored-operation-ids"
         self.records.mkdir(parents=True, exist_ok=True)
         if operations:
             if not self.ops.exists() and any(b'"operation"' in w.read_bytes() for w in self.records.glob("O-*.json")):
@@ -414,8 +415,8 @@ class Connector:
                 if m[2] == "done" and not re.fullmatch(r"O-[0-9]+", x["reference"]):
                     raise Bad(f"{p.name} names no write")
                 (claims if m[2] == "claim" else dones)[m[1]] = x
-        if any(k not in claims for k in dones) or any(w["id"][0] == "O" and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
-            raise Bad("a result or a write for an operation has no journal entry")  # also after a run with ignore-operation-id
+        if any(w["id"][0] == "O" and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
+            raise Bad("a write for an operation has no journal entry")  # a lost claim file; also what is left when the marker is removed
         return writes, claims, dones
 
     def state(self, operation):
@@ -424,6 +425,8 @@ class Connector:
         finished entry names exactly the one write that carries this caller and ID, with its digest recomputed; anything else, including
         any record that fails the strict reader, is 'unknown'."""
         k = self.key(operation)
+        if os.path.lexists(self.marker):  # present, empty or unreadable alike
+            return "unknown", None, "an act was once made by a connector that ignores operation IDs"
         try:
             writes, claims, dones = self.sound()
         except OSError:
@@ -442,6 +445,21 @@ class Connector:
         if w["role"] != self.role or w["id"] != done["reference"] or w["sha256"] != done["sha256"] or sha(json.dumps([w["system"], w["action"], w["target"], w["content"]])) != claim["request"]:
             return "unknown", claim, "the journal and the write record disagree"
         return "done", claim, done
+
+    def mark(self):
+        """In this mode the write is the only trace of an act, so a second one is left first, on disk, and never removed by the program.
+        While it exists every ordinary answer is unknown, whatever the record files show."""
+        fd = os.open(self.marker, os.O_WRONLY | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, b"An act was made by a connector that ignores operation IDs. Ordinary answers stay unknown until a person removes this file.\n")
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        fd = os.open(self.marker.parent, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
     def put(self, name, data):
         fd = os.open(self.ops / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -471,6 +489,7 @@ class Connector:
         request = sha(json.dumps([system, action, target, content]))
         k = self.key(operation)
         if self.fault("ignore-operation-id", operation):  # a connector that cannot dedupe: the negative control for the at-most-once tests
+            self.mark()
             r = self.save("O", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
             self.truth("effect", operation, reference=r["id"], fault="ignore-operation-id")
             if self.fault("lose-answer", operation):

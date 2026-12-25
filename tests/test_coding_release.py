@@ -62,7 +62,7 @@ class EverySectionIsThere(Words):
                 self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
 
     def test_the_numbered_rules_are_whole(self):
-        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 15),
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 17),
                                             ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
@@ -513,6 +513,48 @@ class DeliveryRules(GateAndSilenceRules):
         )),
         ("AGENTS/independent-verifier.md", (("made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none", "accept the change without a trace of a failing seed; a change to a passing test needs a trace"),)),
         ("AGENTS/combined-reviewer.md", (("made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none", "accept the change without a trace of a failing seed; a change to a passing test needs a trace"),)),
+    )
+
+
+class SavesRolloutsAndReads(GateAndSilenceRules):
+    """Rules on repeated saves, failed reads, server rules, severity, blocked cards and a CI stop. Same check as above."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    RULES = (
+        ("BOOTSTRAP/QUALITY_BASELINE.md", (
+            ("is made by that code in the fixture, never typed by hand", "is typed by hand in the fixture, never made by that code"),
+            ("a guard test refuses a hand-typed row for each listed table", "a guard test accepts a hand-typed row for each listed table"),
+            ("An insert carries an id made by the form, not by the server", "An insert carries an id made by the server, not by the form"),
+            ("counts as done and says so, never \"changed by somebody else\"", "counts as changed by somebody else"),
+            ("takes a one-time key before it sends, and a repeat with that key never sends again", "writes its key after it sends, and a repeat with that key sends again"),
+            ("the safe default is not to send, and to show the earlier result or ask", "the safe default is to send again"),
+            ("a guard test lists each save with no protection and fails on one that is not on the project's reviewed list", "a guard test lists each save with no protection and passes"),
+            ("one proof runs in a real browser with the connection broken on purpose; unit tests alone do not", "one proof runs in a unit test; unit tests alone do"),
+            ("throws or returns \"unknown\" when the read fails, never null or an empty list", "returns null or an empty list when the read fails"),
+            ("an export or report built from that read stays off", "an export or report built from that read stays on"),
+        )),
+        ("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", (
+            ("names the first client version that really knows the rule, checked in that version's code or by running it", "names the first client version that is planned to know the rule"),
+            ("\"Wait for version N\" is written only once N has been checked", "\"Wait for version N\" is written before N has been checked"),
+            ("a test runs the oldest client still supported against the changed server and every step it needs still works; if it does not, the rule stays off", "a test runs the newest client against the changed server; if the oldest fails, the rule goes on"),
+        )),
+        ("FORMS/DA_FINDING.md", (
+            ("a default that was not read live is marked ASSUMED and the severity is not announced", "a default that was not read live is used and the severity is announced"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("A card is BLOCKED only when nobody but the owner can move it", "A card is BLOCKED whenever it waits"),
+            ("a card that waits on another card, on CI or on nothing goes back to ready or to the backlog", "a card that waits on another card, on CI or on nothing stays blocked"),
+            ("When the blocked list reaches about 40 cards the lead rereads all of it (40 is a starting point; a small team chooses a smaller number", "When the blocked list reaches 40 cards the lead rereads all of it (40 is fixed for every team"),
+            ("one message to the owner holds at most ten plain questions, each with a recommendation", "one message to the owner holds every open question"),
+            ("a check that has never fired on a fault planted for it is unproven", "a test instrument that has never failed is unproven"),
+        )),
+        (CONV, (
+            ("Finished work is pushed to backup branches that start no jobs", "Finished work stays in local commits"),
+            ("it names an exact commit id for every item, what each waits for and the backup branches, and someone other than its author reads it", "it names the branches, and its author reads it"),
+            ("The day's log is a separate file, because a log is not a plan", "The day's log is kept in the plan"),
+            ("The joined versions are tested once, not branch by branch", "Each branch is tested on its own"),
+            ("is used in an explicit order, shortest job first", "is used by whoever asks first"),
+        )),
     )
 
 

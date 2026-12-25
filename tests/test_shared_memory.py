@@ -378,6 +378,86 @@ class Spec(Case):
         self.assertEqual(e.person(call="restore", path=str(e.state / "exports" / "kept.json"))["status"], "ok")
         self.assertTrue((e.state / "exports" / "kept.json").exists())
 
+    def fresh_export_survives(self, e, label, real=False):
+        """An ordinary read in a new process, a new note, an export under the old name, another read: the new export is still there and restores."""
+        self.assertEqual(e.run("role", "role:alpha", [{"call": "list", "scope": "ops.alpha"}], real=real)[0][0]["status"], "ok", label)
+        e.add("alpha", "ops.alpha", "Badger is the fresh text")
+        self.assertEqual(e.person(call="export", name="x")["status"], "ok", label)
+        self.assertEqual(e.run("role", "role:alpha", [{"call": "list", "scope": "ops.alpha"}], real=real)[0][0]["status"], "ok", label)
+        self.assertIn(b"Badger", (e.state / "exports" / "x.json").read_bytes(), label)
+        self.assertEqual(json.loads((e.state / "index.json").read_text())["trash"], [], label)
+        self.assertEqual(e.person(call="restore", path=str(e.state / "exports" / "x.json"))["status"], "ok", label)
+
+    def test_14c_a_new_export_under_an_old_name_is_not_removed_by_an_old_clean_up(self):
+        e = self.env
+        note = e.add("alpha", "ops.alpha", "Aardvark is the old text")
+        e.person(call="export", name="x")
+        self.assertEqual(e.person(call="delete", id=note)["exportsRemoved"], 1)
+        self.assertEqual(json.loads((e.state / "index.json").read_text())["trash"], [])  # the list belonged to that one commit
+        self.fresh_export_survives(e, "after a delete", real=True)
+        # an old list that is still in the index can only remove the file it names by digest
+        idx = json.loads((e.state / "index.json").read_text())
+        for digest, stays in (("0" * 64, True), (sha((e.state / "exports" / "x.json").read_bytes()), False)):
+            idx["trash"] = [f"exports/x.json@{digest}"]
+            idx["sha256"] = sha(canon({a: b for a, b in idx.items() if a != "sha256"}))
+            (e.state / "index.json").write_text(canon(idx))
+            self.assertEqual(e.role("alpha", call="list", scope="ops.alpha")["status"], "ok")
+            self.assertEqual((e.state / "exports" / "x.json").exists(), stays)
+            if not stays:
+                e.person(call="export", name="x")
+        shutil.rmtree(e.state / "exports")
+        os.mkdir(e.state / "exports")
+
+    def test_14d_the_same_with_a_stop_at_every_position(self):
+        e = self.env
+        note = e.add("alpha", "ops.alpha", "Aardvark is the old text")
+        e.person(call="export", name="x")
+        delete, export, read = [{"call": "delete", "id": note}], [{"call": "export", "name": "x"}], [{"call": "list", "scope": "ops.alpha"}]
+        n = [0]
+
+        def clone(src):
+            n[0] += 1
+            shutil.copytree(src.tmp, self.tmp / f"k{n[0]}")
+            return e.moved(self.tmp / f"k{n[0]}")
+
+        def writes_of(src, kind, who, lines):
+            c, counter = clone(src), []
+            c.run(kind, who, lines, counter=counter)
+            shutil.rmtree(c.tmp)
+            return counter[0]
+        cases = 0
+        for k in range(1, writes_of(e, "person", "person:ann", delete) + 1):  # a stop at each write of the delete
+            stopped = clone(e)
+            stopped.run("person", "person:ann", delete, stop=k)
+            for k3 in range(0, writes_of(stopped, "role", "role:alpha", read) + 1):  # and at each write of the start that finishes it
+                c = clone(stopped)
+                if k3:
+                    c.run("role", "role:alpha", read, stop=k3)
+                self.fresh_export_survives(c, f"delete stopped at {k}, recovery at {k3}")
+                shutil.rmtree(c.tmp)
+                cases += 1
+            shutil.rmtree(stopped.tmp)
+        done = clone(e)
+        done.run("person", "person:ann", delete)
+        for k in range(1, writes_of(done, "person", "person:ann", export) + 1):  # a stop at each write of the new export
+            c = clone(done)
+            c.run("person", "person:ann", export, stop=k)
+            self.fresh_export_survives(c, f"export stopped at {k}")
+            shutil.rmtree(c.tmp)
+            cases += 1
+        self.assertGreater(cases, 20)
+
+    def test_17b_roles_that_share_a_shadow_scope(self):
+        conf = {"instance": "example-shadow", "mode": "shadow", "sweepHours": 24,
+                "roles": {r: {"read": ["ops.shared"], "write": [], "shadowWrite": ["ops.shared"], "retentionDays": 30} for r in ("alpha", "beta")}}
+        e = self.fresh("shared-shadow", conf)
+        fact = e.add("alpha", "ops.shared", "A shadow fact")
+        draft = e.add("alpha", "ops.shared", "A shadow draft", cls="draft")
+        self.assertEqual(e.role("beta", call="read", id=fact)["note"]["text"], "A shadow fact")  # ordinary notes: every role that holds the scope
+        self.assertEqual(e.role("beta", call="read", id=draft), {"status": "not_found"})  # authorship counts for drafts and reviews only
+        self.assertEqual([n["id"] for n in e.role("beta", call="list", scope="shadow:ops.shared")["notes"]], [fact])
+        self.assertEqual(sorted(n["id"] for n in e.role("alpha", call="list", scope="shadow:ops.shared")["notes"]), sorted([fact, draft]))
+
     def disaster(self):
         """A backup of the folder from before a deletion, the folder replaced by it, and the exports on each side."""
         e = self.env
@@ -1015,12 +1095,14 @@ MUTANTS = [
     ("drafts and reviews readable by others", 'PRIVATE = ("draft", "review")', 'PRIVATE = ()', "Strict.test_private_classes_are_readable_by_their_author_only"),
     ("the old text kept after a correction", 'gone + ([f"notes/{p[\'supersedes\']}.json"] if p["supersedes"] else [])', 'gone', "Strict.test_correct_and_delete_by_proposal"),
     ("the mark raised after the commit", "        if mark:\n            self.write_mark(*mark)\n        self.move(self.root / \"index.json.tmp\", self.root / \"index.json\")", "        self.move(self.root / \"index.json.tmp\", self.root / \"index.json\")\n        if mark:\n            self.write_mark(*mark)", "Loops.test_stopped_before_and_after_every_write"),
-    ("an export that holds the old text kept", '        if any(r.startswith("tombstones/") for r in adds):  # every export may hold the old text: they go in the same commit\n            idx["trash"] += [f"exports/{n}" for n in sorted(os.listdir(self.root / "exports")) if EXPORT.fullmatch(n)]\n', '', "Spec.test_14b_an_earlier_export_does_not_survive_a_deletion_a_sweep_or_a_correction"),
+    ("an export that holds the old text kept", 'if any(r.startswith("tombstones/") for r in adds):', 'if False:', "Spec.test_14b_an_earlier_export_does_not_survive_a_deletion_a_sweep_or_a_correction"),
     ("a restart does not finish a commit", 'if want and not final.exists() and sha(tmp.read_bytes()) == want:', 'if False:', "Loops.test_stopped_before_and_after_every_write"),
     ("files not compared with the index", 'if sha(body) != want:', 'if False:', "Loops.test_every_field_of_every_record_changed"),
     ("the record's own hash not recomputed", 'ok = ok and kind in ("add", "replace", "delete") and n["sha256"] == digest(kind, n["scope"], n["text"], n["class"], n["source"], n["supersedes"])',
      'ok = ok and kind in ("add", "replace", "delete")', "Loops.test_every_field_changed_with_the_index_repaired"),
-    ("the leftovers of a delete not removed", 'if (r / rel).exists():\n                    self.drop(r / rel)', 'pass', "Loops.test_stopped_before_and_after_every_write"),
+    ("the leftovers of a delete not removed", '                self.clear(idx["trash"])\n                idx = self.retire(idx)', '                pass', "Loops.test_stopped_before_and_after_every_write"),
+    ("the clean-up list stays in the index", 'self.idx = self.retire(idx) if idx["trash"] else idx', 'self.idx = idx', "Spec.test_14c_a_new_export_under_an_old_name_is_not_removed_by_an_old_clean_up"),
+    ("the clean-up list names no digest", 'if f.exists() and sha(f.read_bytes()) == digest:', 'if f.exists():', "Spec.test_14c_a_new_export_under_an_old_name_is_not_removed_by_an_old_clean_up"),
 ]
 
 

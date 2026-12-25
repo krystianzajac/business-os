@@ -201,9 +201,9 @@ class State:
                             self.move(tmp, final)
                         else:
                             self.drop(tmp)
-            for rel in idx["trash"]:
-                if (r / rel).exists():
-                    self.drop(r / rel)
+            if idx["trash"]:
+                self.clear(idx["trash"])
+                idx = self.retire(idx)
         except OSError:
             raise Unavail from None
         cfg = shape(parse(self.raw("config.json")), CONFIG)
@@ -244,7 +244,7 @@ class State:
         for sec in SECTIONS:
             if not all(type(v) is str and HEX.fullmatch(v) and (ID.fullmatch(k) or sec == "creds" and HEX.fullmatch(k)) for k, v in idx[sec].items()):
                 raise Unavail
-        if not all(type(t) is str and re.fullmatch(r"((notes|pending)/[np]-[0-9a-f]{16}\.json|exports/[a-z][a-z0-9-]{0,31}\.json(\.tmp)?)", t) for t in idx["trash"]):
+        if not all(type(t) is str and re.fullmatch(r"((notes|pending)/[np]-[0-9a-f]{16}\.json|exports/[a-z][a-z0-9-]{0,31}\.json(\.tmp)?)@[0-9a-f]{64}", t) for t in idx["trash"]):
             raise Unavail
         return idx
 
@@ -313,12 +313,14 @@ class State:
         for rel, data in adds.items():
             sec, name = rel.split("/")
             idx[sec][name[:-5]] = sha(data)
+        idx["trash"] = []  # the clean-up list of THIS commit: each file by name and digest, so that it can only ever remove the file it means
         for rel in removes:
             sec, name = rel.split("/")
-            idx[sec].pop(name[:-5], None)
-        idx["trash"] = [r for r in removes if r.split("/")[0] in ("notes", "pending")]
+            old = idx[sec].pop(name[:-5], None)
+            if old and sec in ("notes", "pending"):
+                idx["trash"].append(f"{rel}@{old}")
         if any(r.startswith("tombstones/") for r in adds):  # every export may hold the old text: they go in the same commit
-            idx["trash"] += [f"exports/{n}" for n in sorted(os.listdir(self.root / "exports")) if EXPORT.fullmatch(n)]
+            idx["trash"] += [f"exports/{n}@{sha((self.root / 'exports' / n).read_bytes())}" for n in sorted(os.listdir(self.root / "exports")) if EXPORT.fullmatch(n)]
         if config:
             idx["instance"], idx["config"] = config
         idx["sha256"] = sha(canon(idx))
@@ -328,10 +330,29 @@ class State:
         self.move(self.root / "index.json.tmp", self.root / "index.json")
         for rel in adds:
             self.move(self.root / (rel + ".tmp"), self.root / rel)
-        for rel in idx["trash"]:
-            if (self.root / rel).exists():
-                self.drop(self.root / rel)
-        self.idx = idx
+        self.clear(idx["trash"])
+        self.idx = self.retire(idx) if idx["trash"] else idx
+
+    def clear(self, trash):
+        """Remove what a commit made obsolete: a file that has the digest of the entry. A file of that name with other bytes is another file."""
+        for entry in trash:
+            rel, _, digest = entry.rpartition("@")
+            f = self.root / rel
+            if f.exists() and sha(f.read_bytes()) == digest:
+                self.drop(f)
+
+    def retire(self, idx):
+        """Read back that each file is gone, then take the list out of the index, so that no later start replays it."""
+        for entry in idx["trash"]:
+            rel, _, digest = entry.rpartition("@")
+            if (self.root / rel).exists() and sha((self.root / rel).read_bytes()) == digest:
+                raise OSError("a file of the clean-up list is still there")
+        idx = {k: v for k, v in idx.items() if k != "sha256"}
+        idx["trash"] = []
+        idx["sha256"] = sha(canon(idx))
+        self.put(self.root / "index.json.tmp", canon(idx).encode())
+        self.move(self.root / "index.json.tmp", self.root / "index.json")
+        return idx
 
     def write_mark(self, count, last):
         tmp = Path(str(self.markpath) + ".tmp")

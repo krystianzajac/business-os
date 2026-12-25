@@ -45,7 +45,7 @@ The coordinator prepares every route. Every route starts in shadow mode and stay
 | O06 | Available-to-promise check, count plan and transfer record | The custodian counts; the owner approves corrections and Finance is told of material ones | Held, reserved, unknown and inbound stock left out; no adjustment to fit a promise | stock, quality-status |
 | O07 | Dispatch pack and delivery exceptions | The custodian picks, packs and hands over; a person books the carrier; a competent owner clears customs | Hold read at the last reversible step; a booking not shown as pickup | shipments, stock, quality-status |
 | O08 | Readiness checks, survey and proof pack; visit request | A qualified crew works and signs; the customer acknowledges; an authorised person makes the site safe | Every readiness row has evidence; nothing closed from a booking, attendance or photo | capacity, equipment, documents, quality-status |
-| O09 | Return record and replacement reservation request | Quality grades the return; Finance and CX decide credit or refund; CX checks the case entitlement, which no reader here holds, before any replacement is promised; no credit recommendation until a person has verified the return's custody and condition | One replacement and one refund at most; no sale before grading | shipments, stock, quality-status |
+| O09 | Return record and replacement reservation request | Quality grades the return; Finance and CX decide credit or refund; CX checks the case entitlement, which no reader here holds, before any replacement is promised; a request that proposes credit, a replacement request included, waits for a person's verification of the return's custody and condition; an ordinary replacement request goes on | One replacement and one refund at most; no sale before grading | shipments, stock, quality-status |
 | O10 | Affected and unknown units, containment steps and continuity actions | Quality decides scope and release; an authorised person contains; the owner approves notices | Every unit accounted for, unknown shown as unknown; no hold lifted or reinterpreted | stock, shipments, purchasing, quality-status, lessons |
 | O11 | Cost-to-serve, supplier and continuity review with a bounded proposal | The owner decides changes, write-offs and renewals | Figures recalculated with their denominators; nothing renewed or disposed of by default | purchasing, shipments, stock, exposure, lessons |
 | O12 | Safety file, due list and incident record from what the competent person has signed | The competent person assesses and signs; a person makes an incident safe first; a person decides what is reportable | Nothing overdue shown as in date; no risk rated by an agent | documents, equipment |
@@ -54,7 +54,7 @@ The coordinator prepares every route. Every route starts in shadow mode and stay
 
 ## What each route relies on
 
-Each route has two entries. **The draft relies on** the sources that its review and its approval record. A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date. Finishing a draft needs no read of the act's sources. **The act** is what a person then does with the result: publishes, sends, posts, pays, signs, changes access, closes a case or starts anything else. The act is not part of the draft, and the draft's evidence does not cover it: it relies on the sources listed for it, which a person reads again at that moment (step 8). "No act" means that the playbook sends the result nowhere outside; a result used for an act anyway stops the item. Only the sources listed for a route are its baseline. A route whose act lists no source stops the item. A route whose outputs need different sources has one row for each activity, named after the route, a comma and the activity; the task names the activity, and an unnamed or unknown activity takes the row that relies on the most.
+Each route has two entries. **The draft relies on** the sources that its review and its approval record. A draft that relies on its own evidence only goes ahead with it: the evidence it cites, with its as-of date. Finishing a draft needs no read of the act's sources. **The act** is what a person then does with the result: publishes, sends, posts, pays, signs, changes access, closes a case or starts anything else. The act is not part of the draft, and the draft's evidence does not cover it: it relies on the sources listed for it, which a person reads again at that moment (step 8). "No act" means that the playbook sends the result nowhere outside; a result used for an act anyway stops the item. Only the sources listed for a route are its baseline. A route whose act lists no source stops the item. A route whose outputs need different sources has one row for each activity, named after the route, a comma and the activity; the task names the activity, and for an unnamed or unknown activity the carrier combines the sources of every row of that route, the draft's and the act's separately.
 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
@@ -65,22 +65,25 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | O03, amend and cancel | `reservation`, `authority` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations` |
 | O04, work order | `hold`, `authority`, `spec-revision` | `hold`, `authority`, `reservation`, `spec-revision` |
 | O04, capacity request | `hold`, `authority` | `hold`, `authority`, `reservation` |
-| O05 | `hold` | `hold` |
+| O05, receipt record | `hold` | `hold` |
+| O05, match to the order line | `hold`, `po-revision` | `hold`, `po-revision` |
 | O06 | `hold`, `authority`, `reservation` | `hold`, `authority`, `reservation`, `custody` |
 | O07 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody`, `limits`, `policy-epoch`, `customs-clearance`, `stop`, `revocations` |
 | O08 | `hold`, `authority` | `hold`, `authority`, `site-conditions` |
 | O09, return record | `hold`, `custody` | `hold`, `authority`, `custody` |
 | O09, replacement request | `hold`, `reservation` | `hold`, `reservation`, `authority` |
+| O09, credit proposal | `hold`, `reservation`, `custody` | `hold`, `reservation`, `authority`, `custody` |
 | O10, containment | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody` |
 | O10, continuity actions | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
-| O11 | `reservation`, `authority` | `reservation`, `authority` |
+| O11, cost review | `reservation`, `authority` | `reservation`, `authority` |
+| O11, write-off | `reservation`, `authority`, `custody` | `reservation`, `authority`, `custody` |
 | O12 | `hold`, `authority` | `hold`, `authority` |
 | O13, equipment | `hold` | `hold`, `equipment-checks` |
 | O13, office routine | `hold` | `hold` |
 | O14, pre-run evidence | `hold`, `reservation`, `authority`, `spec-revision` | `hold`, `reservation`, `authority`, `spec-revision` |
 | O14, manufacturer file | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
 
-The sources: `reservation` is the reservation; `authority` is the authority record; `limits` is the limits; `policy-epoch` is the policy epoch; `stop` is the stop; `revocations` is the revocations; `hold` is the hold; `custody` is the custody state of the stock; `customs-clearance` is the competent owner's clearance of the customs data, for an international shipment; `site-conditions` is the site access, permits, signed risk assessment and any stop-work for the visit; `vendor-record` is the vendor master entry, with its revision, scope, evidence and expiry; `spec-revision` is the approved bill of materials, specification and revision that the work follows; `equipment-checks` is the equipment's required safety and calibration checks, with their dates.
+The sources: `reservation` is the reservation; `authority` is the authority record; `limits` is the limits; `policy-epoch` is the policy epoch; `stop` is the stop; `revocations` is the revocations; `hold` is the hold; `custody` is the custody state of the stock; `customs-clearance` is the competent owner's clearance of the customs data, for an international shipment; `site-conditions` is the site access, permits, signed risk assessment and any stop-work for the visit; `vendor-record` is the vendor master entry, with its revision, scope, evidence and expiry; `spec-revision` is the approved bill of materials, specification and revision that the work follows; `equipment-checks` is the equipment's required safety and calibration checks, with their dates; `po-revision` is the purchase order line and its current revision.
 
 A source that only the act relies on is not in the draft's baseline, and no review or approval records it. It needs the fresh read at step 8.
 

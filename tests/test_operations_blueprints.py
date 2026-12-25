@@ -889,6 +889,12 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', 'If the fresh read of `reservation` gives neither, or the reservation has expired, is not firm or has a different revision from the one recorded, or no revision was recorded, the item stops'),
     ('doc:People and routes', 'A warning about the Ops owner never goes to the Ops owner or through them'),
     ('doc:People and routes', 'to the Ops owner'),
+    ('row:What each route relies on:O09, credit proposal', '`hold`, `reservation`, `authority`, `custody`'),
+    ('row:What each route relies on:O09, credit proposal', '`hold`, `reservation`, `custody`'),
+    ('row:What each route relies on:O05, match to the order line', '`hold`, `po-revision`'),
+    ('row:What each route relies on:O05, receipt record', '`hold`'),
+    ('doc:What each route relies on', 'and for an unnamed or unknown activity the carrier combines the sources of every row of that route'),
+    ('row:Routes:O09', "which no reader here holds, before any replacement is promised; a request that proposes credit, a replacement request included, waits for a person's verification of the return's custody and condition"),
     ('row:What each route relies on:O14, manufacturer file', '`hold`, `reservation`, `authority`'),
     ('row:What each route relies on:O14, pre-run evidence', '`hold`, `reservation`, `authority`, `spec-revision`'),
     ('row:What each route relies on:O13, office routine', '`hold`'),
@@ -950,8 +956,6 @@ DECISIONS: list[tuple[str, str]] = [
     ('doc:What each route relies on', '`stop` is the stop'),
     ('doc:What each route relies on', '`hold` is the hold'),
     ('doc:What each route relies on', 'signed risk assessment and any stop-work for the visit'),
-    ('row:What each route relies on:O05', '`hold`'),
-    ('row:What each route relies on:O05', '`hold`'),
     ('row:What each route relies on:O06', '`hold`, `authority`, `reservation`'),
     ('row:What each route relies on:O06', '`hold`, `authority`, `reservation`, `custody`'),
     ('row:What each route relies on:O07', '`hold`, `reservation`, `authority`'),
@@ -1574,7 +1578,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "8fd5b26e63b5e6130f4dbc7fef90b9c524acb58975c45daa58195b05348de3f2",
+        "README.md": "fa942f1298bc44a4b17cd869acd2686f795f61aa537818e44c18a0d8f93fdb9e",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
         "operations-reviewer.blueprint.json": "e51ad8eff7bec508ec3fc9c71ec889c129bdc825b506ca8b6161f718e6610480",
     }

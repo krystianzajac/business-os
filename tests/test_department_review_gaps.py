@@ -315,6 +315,7 @@ OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, 
     ("it-cybersecurity", "IT10, retention gaps"): ("retention gaps: each names its record, schedule and date", OWN_TEXT),
     ("it-cybersecurity", "IT10, access gaps"): ("access gaps: each names its record and date", OWN_TEXT),
     ("customer-experience", "R8, themes and defects"): ("case themes and repeat defects: the counts are in the text", OWN_TEXT),
+    ("quality-management", "R05, placing a hold"): ("placing a hold: the stop and the revocations are all it needs, so it goes on at once", OWN_TEXT),
     ("quality-management", "R01, training gaps"): ("training gaps: each names the record it was found in", OWN_TEXT),
     ("people-culture", "R01, role card"): ("a role card: the capabilities and outcomes are the text", OWN_TEXT),
     ("people-culture", "R07, forms and policy text"): ("blank forms and policy text: nothing in them is derived from a record", OWN_TEXT),
@@ -372,7 +373,8 @@ RECORDED = (("people-culture", "R01, capacity gap", "capacity-baseline"),
             ("operations", "O04, work order", "spec-revision"),
             ("operations", "O14, pre-run evidence", "spec-revision"),
             ("project-management", "PM07, customer report", "contract-clauses"),
-            ("quality-management", "R03", "supplier-approval"))
+            ("quality-management", "R03", "supplier-approval"), ("operations", "O05, match to the order line", "po-revision"), ("operations", "O11, write-off", "custody"),
+            ("operations", "O09, credit proposal", "custody"), ("quality-management", "R05, lifting a hold", "disposition-record"))
 
 
 def split(key: str) -> tuple[str, str | None]:
@@ -418,7 +420,7 @@ class EveryRoute(unittest.TestCase):
         for pair, key, source in RECORDED:  # the frozen bases and approved audiences are in the draft, never an exception
             draft, act = sh.sources_table(sh.raw_sheet(pair))[key]
             self.assertTrue(draft is not None and source in draft and source in act, (pair, key, source))
-            self.assertNotIn(source, ACT_ONLY if source not in ("recipients",) else (), (pair, key, source))
+            self.assertNotIn(source, ACT_ONLY if source not in ("recipients", "custody") else (), (pair, key, source))
 
 
 # --- 5. the missing direction: what must be true or current at the moment of the act, from the playbook's own words, route by route ---
@@ -515,7 +517,6 @@ REQUIRED = [
     ("it-cybersecurity", "IT05", "protection-state", P + "it-cybersecurity/ROUTES.md", "missing protection blocks any route that cites it as a boundary"),
     ("it-cybersecurity", "IT06", None, P + "it-cybersecurity/ROUTES.md", "Provider failover only between approved providers whose terms, data policy and capability were checked"),
     ("it-cybersecurity", "IT12", None, P + "it-cybersecurity/ROUTES.md", "any resulting change, test or spend follows its own route."),
-    ("operations", "O11", None, P + "operations/ROUTES.md", "no automatic contract renewal or disposal."),
     ("operations", "O12", None, P + "operations/ROUTES.md", "agents never rate risk, clear a person or decide that an incident is not reportable."),
     ("customer-experience", "R1, triage and facts", None, P + "customer-experience/ROUTES.md", "Categorise priority and affected scope, assign case owner and next update."),
     ("customer-experience", "R11, damage claim record", None, P + "customer-experience/ROUTES.md", "Property damage claims: safety first, facts without opinion on fault, same-day notice to Legal, the insurance owner and Quality."),
@@ -532,6 +533,15 @@ REQUIRED = [
     ("people-culture", "R07, forms and policy text", None, P + "people-culture/ROUTES.md", "Never mix case data into general records, memory or analytics."),
     ("product-management", "R2, requests and scores", None, "candidates/product-management/ROUTES.md", "Accepted** when a reader can recalculate each score and trace each request to its asker."),
     ("project-management", "PM07, views, measures and contacts", "sources", P + "project-management/ROUTES.md", "views tested before sharing"),
+    ("operations", "O05, receipt record", "hold", P + "operations/ROUTES.md", "initial pending/hold if Quality acceptance required, no ATP before eligibility"),
+    ("operations", "O05, match to the order line", "po-revision", P + "operations/ROUTES.md", "Match receipt to PO line/version"),
+    ("operations", "O09, credit proposal", "custody", P + "operations/ROUTES.md", "no assumed credit for return in transit"),
+    ("operations", "O11, cost review", None, P + "operations/ROUTES.md", "Model trade-offs and downside; no automatic contract renewal or disposal."),
+    ("operations", "O11, write-off", "custody", P + "operations/ROUTES.md", "custody/disposition evidence required"),
+    ("quality-management", "R05, placing a hold", None, P + "quality-management/ROUTES.md", "create or request hold without waiting for review"),
+    ("quality-management", "R05, problem record and scope", "containment", P + "quality-management/ROUTES.md", "Quality confirms actual digital and physical containment receipts"),
+    ("quality-management", "R05, lifting a hold", "hold", P + "quality-management/ROUTES.md", "Gates recheck the current hold at that boundary, not only at preflight"),
+    ("quality-management", "R05, lifting a hold", "disposition-record", P + "quality-management/ROUTES.md", "Before lift require independently verified disposition completion"),
     ("it-cybersecurity", "IT07", "break-glass-state", P + "it-cybersecurity/ROUTES.md", "must not remove the last break-glass path"),
     ("it-cybersecurity", "IT07", "reporting-decision", P + "it-cybersecurity/ROUTES.md", "Legal decides reporting and d"),
     ("it-cybersecurity", "IT08", "lease-state", P + "it-cybersecurity/ROUTES.md", "apply current revocations, policy epoch and leases before anything resumes"),
@@ -569,7 +579,6 @@ REQUIRED = [
     ("operations", "O04, work order", "spec-revision", P + "operations/ROUTES.md", "Approved BOM/spec/revision, routings, available parts, qualified resources"),
     ("operations", "O04, work order", "hold", P + "operations/ROUTES.md", "no substitute, rework or process change without approved engineering/Quality decision"),
     ("operations", "O04, capacity request", "hold", P + "operations/ROUTES.md", "no substitute, rework or process change without approved engineering/Quality decision"),
-    ("operations", "O05", "hold", P + "operations/ROUTES.md", "initial pending/hold if Quality acceptance required, no ATP before eligibility"),
     ("operations", "O06", "reservation", P + "operations/ROUTES.md", "Current reservation ID or explicit no availability"),
     ("operations", "O06", "custody", P + "operations/ROUTES.md", "Transfers require destination receipt, unknown custody blocks."),
     ("operations", "O07", "customs-clearance", P + "operations/ROUTES.md", "Missing customs data blocks international shipment."),
@@ -628,8 +637,6 @@ REQUIRED = [
     ("quality-management", "R03", "hold", P + "quality-management/ROUTES.md", "hold affected receipt and investigate"),
     ("quality-management", "R04", "revision", P + "quality-management/ROUTES.md", "Confirm current revision, scope, acceptance plan, identity, valid method, equipment calibration at time of measurement"),
     ("quality-management", "R04", "competence", P + "quality-management/ROUTES.md", "measurement uncertainty where relevant, competence, environmental conditions"),
-    ("quality-management", "R05", "containment", P + "quality-management/ROUTES.md", "Quality confirms actual digital and physical containment receipts"),
-    ("quality-management", "R05", "hold", P + "quality-management/ROUTES.md", "Gates recheck the current hold at that boundary, not only at preflight"),
     ("quality-management", "R06", "action-acceptance", P + "quality-management/ROUTES.md", "Independent Quality verifies implementation"),
     ("quality-management", "R06", "recurrence", P + "quality-management/ROUTES.md", "define effectiveness cohort, time window, denominator, leading indicators and recurrence test before closure"),
     ("quality-management", "R07", "legal-determination", P + "quality-management/ROUTES.md", "qualified Legal/regulatory owner to determine actual jurisdictions, deadlines and reporting/recall obligations"),
@@ -674,7 +681,7 @@ class MissingDirection(unittest.TestCase):
 
 # --- 6. a source belongs to an activity, not to a whole route ---
 SPLIT_SENTENCE = ("A route whose outputs need different sources has one row for each activity, named after the route, a comma and the activity; the task names the activity, "
-                  "and an unnamed or unknown activity takes the row that relies on the most.")
+                  "and for an unnamed or unknown activity the carrier combines the sources of every row of that route, the draft's and the act's separately.")
 
 
 class Activities(unittest.TestCase):
@@ -732,7 +739,41 @@ class Activities(unittest.TestCase):
         # Operations O09: custody is needed for the return record; a credit recommendation waits for a person's verification
         ops = sh.raw_sheet("operations")
         self.assertIn("custody", sh.sources_table(ops)["O09, return record"][1])
-        self.assertIn("no credit recommendation until a person has verified the return's custody and condition", " ".join(ops.split()))
+        self.assertIn("custody", sh.sources_table(ops)["O09, credit proposal"][1])
+
+    def test_the_six_decisions_each_stop_alone_and_the_ordinary_work_goes_on(self):
+        ops, qual, it = sh.raw_sheet("operations"), sh.raw_sheet("quality-management"), sh.raw_sheet("it-cybersecurity")
+        rc = sh.route_case
+        # O09: a request that proposes credit, a replacement request included, waits for the verified custody; an ordinary replacement request goes on
+        self.assertEqual(rc(ops, "operations", "O09", "act", {"custody"}, activity="credit proposal"), "stop")
+        self.assertEqual(rc(ops, "operations", "O09", "act", {"custody"}, activity="replacement request"), "go")
+        self.assertEqual(rc(ops, "operations", "O09", "act", {"custody"}), "stop")
+        # O05: recording the report goes on; confirming the match needs the purchase order revision
+        self.assertEqual(rc(ops, "operations", "O05", "act", {"po-revision"}, activity="match to the order line"), "stop")
+        self.assertEqual(rc(ops, "operations", "O05", "act", {"po-revision"}, activity="receipt record"), "go")
+        self.assertEqual(rc(ops, "operations", "O05", "act", {"po-revision"}), "stop")
+        # O11: a cost review goes on; a write-off needs custody and disposition evidence
+        self.assertEqual(rc(ops, "operations", "O11", "act", {"custody"}, activity="write-off"), "stop")
+        self.assertEqual(rc(ops, "operations", "O11", "act", {"custody"}, activity="cost review"), "go")
+        self.assertEqual(rc(ops, "operations", "O11", "act", {"custody"}), "stop")
+        # Quality R05: placing a hold goes on at once, with everything else unavailable; lifting one needs the verified disposition record
+        everything = {"hold", "limits", "containment", "reservation", "disposition-record"}
+        self.assertEqual(rc(qual, "quality-management", "R05", "act", everything, activity="placing a hold"), "go")
+        self.assertEqual(rc(qual, "quality-management", "R05", "act", {"disposition-record"}, activity="lifting a hold"), "stop")
+        self.assertEqual(rc(qual, "quality-management", "R05", "act", {"disposition-record"}, activity="problem record and scope"), "go")
+        self.assertEqual(rc(qual, "quality-management", "R05", "act", {"disposition-record"}), "stop")
+        self.assertEqual(rc(qual, "quality-management", "R05", "act", set(), {"disposition-record"}, activity="lifting a hold"), "stop")
+        # IT12: the plan is approved by the person; spend follows its own route, and the same plan can be used for both
+        self.assertNotIn("spend-reservation", sh.sources_table(it)["IT12"][1])
+        self.assertEqual(rc(it, "it-cybersecurity", "IT12", "act", {"spend-reservation"}), "go")  # approving the plan
+        self.assertEqual(rc(it, "it-cybersecurity", "IT09", "act", {"spend-reservation"}), "stop")  # a spend: another route's act, which needs the reservation
+        flat_ = " ".join(it.split())
+        self.assertIn("| Approves the plan; any resulting change, test or spend follows its own route |", flat_)
+        self.assertNotIn("Approves plan and spend", flat_)
+        # IT06 and O12 stay out: no act of those routes names the decision
+        self.assertNotRegex(" ".join(next(l for l in it.split("\n") if l.startswith("| IT06 | ")).split()), r"(?i)failover|provider")
+        self.assertNotRegex(" ".join(next(l for l in ops.split("\n") if l.startswith("| O12 | ")).split()), r"(?i)work starts|start work")
+        self.assertIn("a request that proposes credit, a replacement request included, waits for a person's verification of the return's custody and condition", " ".join(ops.split()))
 
 
 if __name__ == "__main__":

@@ -149,7 +149,8 @@ class HandoverRules(unittest.TestCase):
             self.assertIn('every draft marked "relied on"', steps[approve][3])
             after = steps[approve + 1]
             self.assertEqual(after[1], "Carrier")
-            self.assertIn("every fingerprint in the set", after[3])
+            self.assertIn("every fingerprint in the list from step 3 again", after[3])
+            self.assertIn("goes back to step 2", after[3])
             self.assertIn("void", after[3])
             self.assertIn("nobody marked counts as relied on", section(text, HOW))
             self.assertIn('"relied on" or "not relied on"', told(text, "Reviewer"))

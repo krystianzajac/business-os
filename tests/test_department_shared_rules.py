@@ -2514,8 +2514,8 @@ class SetFixedInStepThree(unittest.TestCase):
             same = {"D1": "fp:D1", "R1": "fp:R1", "R2": "fp:R2"}
             cases = {
                 "a reference in the approved set is replaced": (same, {"R1": "R1b"}, {"R1", "R2"}),
-                "a reference outside the approved set is replaced": (same, {"R2": "R2b"}, {"R2"}),
-                "a reference is missing": ({**same, "R2": None}, {}, {"R2"}),
+                "a reference outside the approved set is replaced": (same, {"R2": "R2b"}, {"R1", "R2"}),
+                "a reference is missing": ({**same, "R2": None}, {}, {"R1", "R2"}),
                 "the main draft points elsewhere": (same, {}, {"R1", "R3"}),
             }
             for name, (now, newer, points) in cases.items():

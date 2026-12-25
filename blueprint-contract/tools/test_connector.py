@@ -9,7 +9,7 @@ It speaks MCP (JSON-RPC 2.0, one message per line) on standard input and output.
   --config    the file `blueprint.py render` made from a binding with mode "test". It holds the access list; nothing the
               caller sends can change it.
   --fixtures  one folder per system, for example ledger/trial-balance.txt, and a file INVENTED-DATA at the top.
-  --out       records/ holds each draft (D-1.json) and write (W-1.json); audit.jsonl holds one line per tool call. Agents may
+  --out       records/ holds each draft (D-1.json) and write (W-1.json, or O-1.json for a write made with an operation ID); audit.jsonl holds one line per tool call. Agents may
               share this folder: numbers never repeat, and a draft can be read only by the agent that made it.
   --playbook  a playbook the Blueprint names, readable as playbook/ID/FILE.md.
 
@@ -43,7 +43,7 @@ import blueprint  # noqa: E402  (sibling module, standard library only)
 MARKER = "INVENTED-DATA"
 PREFIX = blueprint.TEST_SYSTEM + "."
 NAME = re.compile(r"[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,31}){0,2}")
-RECORD = re.compile(r"[DW]-[0-9]+")
+RECORD = re.compile(r"[DWO]-[0-9]+")
 PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 READS = ("read", "view")
 WRITES = sorted(a for a, effect in blueprint.EFFECTS.items() if effect == "write")
@@ -84,15 +84,14 @@ def no_repeats(pairs):
     return out
 
 
-def strict(path, fields, more=None):
-    """One record from a file: an object with exactly these fields (or, if `more` is given, those instead), of exactly these types, no key twice."""
+def strict(path, fields):
+    """One record from a file: an object with exactly these fields, of exactly these types, no key twice."""
     try:
         x = json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=no_repeats)
     except (ValueError, RecursionError):
         raise Bad(f"{path.name} cannot be read") from None
-    for want in (fields, more):
-        if want is not None and isinstance(x, dict) and set(x) == set(want) and all(type(x[k]) is t for k, t in want.items()):
-            return x
+    if isinstance(x, dict) and set(x) == set(fields) and all(type(x[k]) is t for k, t in fields.items()):
+        return x
     raise Bad(f"{path.name} has the wrong fields")
 
 
@@ -213,7 +212,7 @@ class Connector:
             raise StartError(f"fixtures: no file {MARKER}. Put it there only if every record is invented")
         for name in self.fixtures:
             if "/" not in name or not NAME.fullmatch(name.split("/")[0]) or RECORD.fullmatch(name.split("/", 1)[1]):
-                raise StartError(f"fixtures: {name} must be <system>/<name>, and the name must not look like D-1 or W-1")
+                raise StartError(f"fixtures: {name} must be <system>/<name>, and the name must not look like D-1, W-1 or O-1")
 
         pinned = {p["ref"]: p["revision"] for p in conf.get("playbooks", [])}
         self.playbook, given, folders = {}, {}, [fixtures]
@@ -234,7 +233,7 @@ class Connector:
         self.ops, self.truth_log = out / "operations", out / "truth.jsonl"
         self.records.mkdir(parents=True, exist_ok=True)
         if operations:
-            if not self.ops.exists() and any(b'"operation"' in w.read_bytes() for w in self.records.glob("W-*.json")):
+            if not self.ops.exists() and any(b'"operation"' in w.read_bytes() for w in self.records.glob("O-*.json")):
                 raise StartError(f"{self.ops} is gone but {self.records} holds acts made with an operation ID, so a new empty folder would say 'not done'. Restore it or move both folders")
             self.ops.mkdir(exist_ok=True)
         self.tools = {**TOOLS, **(OPERATION_TOOLS if operations else {})}
@@ -395,11 +394,11 @@ class Connector:
         writes, claims, dones = {}, {}, {}
         with self.alone(fcntl.LOCK_SH):
             for p in sorted(self.records.iterdir()):
-                m = re.fullmatch(r"(W)-[0-9]+\.json|(D)-[0-9]+\.json|\.lock", p.name)
+                m = re.fullmatch(r"([WO])-[0-9]+\.json|D-[0-9]+\.json|\.lock", p.name)
                 if not m:
                     raise Bad(f"{p.name} is not a record of this connector")
                 if m[1]:
-                    w = strict(p, WRITE_FIELDS, WRITE_FIELDS | {"operation": str})
+                    w = strict(p, WRITE_FIELDS | ({"operation": str} if m[1] == "O" else {}))  # an O- record has its operation, a W- record never
                     if not (w["id"] + ".json" == p.name and sha(w["content"]) == w["sha256"] and w["state"] == WRITE_STATE and w["action"] in WRITES
                             and all(w[f].strip() for f in ("instance", "role", "operation") if f in w)):
                         raise Bad(f"{p.name} does not agree with itself")
@@ -412,10 +411,10 @@ class Connector:
                 x = strict(p, CLAIM_FIELDS if m[2] == "claim" else DONE_FIELDS)
                 if not (x["operation"].strip() and x["instance"].strip()) or self.key(x["operation"], x["instance"]) != m[1] or not HEX.fullmatch(x.get("request", x.get("sha256"))):
                     raise Bad(f"{p.name} does not agree with itself")
-                if m[2] == "done" and not re.fullmatch(r"W-[0-9]+", x["reference"]):
+                if m[2] == "done" and not re.fullmatch(r"O-[0-9]+", x["reference"]):
                     raise Bad(f"{p.name} names no write")
                 (claims if m[2] == "claim" else dones)[m[1]] = x
-        if any(k not in claims for k in dones) or any("operation" in w and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
+        if any(k not in claims for k in dones) or any(w["id"][0] == "O" and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
             raise Bad("a result or a write for an operation has no journal entry")  # also after a run with ignore-operation-id
         return writes, claims, dones
 
@@ -436,7 +435,7 @@ class Connector:
             return "none", None, None
         if done is None:
             return "unknown", claim, "the attempt did not finish"
-        mine = [w for w in writes.values() if w["instance"] == self.instance and w.get("operation") == operation]
+        mine = [w for w in writes.values() if w["id"][0] == "O" and w["instance"] == self.instance and w["operation"] == operation]
         if len(mine) != 1:
             return "unknown", claim, f"{len(mine)} write records for one ID"
         w = mine[0]
@@ -472,7 +471,7 @@ class Connector:
         request = sha(json.dumps([system, action, target, content]))
         k = self.key(operation)
         if self.fault("ignore-operation-id", operation):  # a connector that cannot dedupe: the negative control for the at-most-once tests
-            r = self.save("W", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
+            r = self.save("O", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
             self.truth("effect", operation, reference=r["id"], fault="ignore-operation-id")
             if self.fault("lose-answer", operation):
                 self.truth("answered", operation, reference=r["id"], fault="lose-answer", told=None)
@@ -495,7 +494,7 @@ class Connector:
             return told, {"decision": "repeated", "capability": capability, "operation": operation[:200], "record": done["reference"], "sha256": done["sha256"]}
         self.put(f"{k}.claim", {"operation": operation, "instance": self.instance, "request": request})
         self.truth("claimed", operation)
-        r = self.save("W", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
+        r = self.save("O", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
         self.truth("effect", operation, reference=r["id"])
         if self.fault("crash-after-act", operation):
             self.truth("fault", operation, fault="crash-after-act")
@@ -601,17 +600,16 @@ def count_effects(out) -> dict:
             problems.append(f"truth.jsonl line {n} is malformed")
         elif x["event"] == "effect":
             events[(x["instance"], x["operation"], x.get("reference"))] += 1
-    for p in sorted((out / "records").glob("W-*.json")):
+    for p in sorted((out / "records").glob("O-*.json")):
         try:
             w = json.loads(p.read_bytes().decode("utf-8"))
         except (ValueError, RecursionError):
             problems.append(f"{p.name} cannot be read")
             continue
-        if isinstance(w, dict) and "operation" in w:
-            if all(isinstance(w.get(f), str) for f in ("instance", "operation", "id")):
-                writes[(w["instance"], w["operation"], w["id"])] += 1
-            else:
-                problems.append(f"{p.name} names no caller, operation or number")
+        if isinstance(w, dict) and all(isinstance(w.get(f), str) for f in ("instance", "operation", "id")):
+            writes[(w["instance"], w["operation"], w["id"])] += 1
+        else:
+            problems.append(f"{p.name} names no caller, operation or number")
     problems += [f"a write without an event: {k[2]}" for k in (writes - events)] + [f"an event without a write: {k[2]}" for k in (events - writes)]
     if problems:
         raise Inconclusive("; ".join(problems))

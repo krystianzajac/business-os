@@ -40,7 +40,7 @@ class Operations(base.Case):
         shutil.rmtree(self.out, ignore_errors=True)
 
     def effects(self):
-        return {k: v for k, v in self.records().items() if k.startswith("W")}
+        return {k: v for k, v in self.records().items() if k.startswith("O")}
 
     def truth(self):
         path = self.out / "truth.jsonl"
@@ -58,16 +58,16 @@ class OneEffect(Operations):
         self.assertEqual((e1, e2), (False, False))
         self.assertEqual(first, second)
         self.assertEqual(second, third)
-        self.assertIn("Reference W-1", first)
-        self.assertEqual(list(self.effects()), ["W-1"])
-        self.assertEqual(self.effects()["W-1"]["operation"], "op-1")
+        self.assertIn("Reference O-1", first)
+        self.assertEqual(list(self.effects()), ["O-1"])
+        self.assertEqual(self.effects()["O-1"]["operation"], "op-1")
 
     def test_the_same_id_with_other_content_target_or_action_is_refused(self):
         calls = [act(), act(content="Post 99.00"), act(target="J-2"), act(action="pay")]
         got = self.run_with(calls=calls)
         self.assertEqual([e for e, _ in got], [False, True, True, True])
         self.assertTrue(all("already used for a different request" in t for _, t in got[1:]))
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertEqual(list(self.effects()), ["O-1"])
         self.assertEqual([x["reason"] for x in self.audit()[1:]], ["operation-reused"] * 3)
 
     def test_an_act_needs_an_id_of_the_callers_own(self):
@@ -77,14 +77,14 @@ class OneEffect(Operations):
 
     def test_a_different_id_is_a_different_act(self):
         self.run_with(calls=[act("a"), act("b")])
-        self.assertEqual(list(self.effects()), ["W-1", "W-2"])
+        self.assertEqual(list(self.effects()), ["O-1", "O-2"])
 
     def test_one_callers_id_is_not_anothers(self):
         self.run_with(calls=[act()])
         (err, text), (_, found) = self.run_with(role="other", calls=[act(), lookup()])
         self.assertFalse(err)
-        self.assertIn("Reference W-2", text)
-        self.assertIn("Reference W-2", found)
+        self.assertIn("Reference O-2", text)
+        self.assertIn("Reference O-2", found)
 
     def test_the_access_list_still_decides(self):
         self.extra = ["--operations"]
@@ -94,10 +94,13 @@ class OneEffect(Operations):
         got = self.calls(config(["ledger.write"], external=True), act(system="documents"))
         self.assertTrue(got[0][0])
 
-    def test_the_plain_write_is_as_before(self):
+    def test_the_plain_write_is_as_before_and_holds_nothing_back(self):
         self.run_with(calls=[write(), write()])
-        self.assertEqual(list(self.effects()), ["W-1", "W-2"])
-        self.assertNotIn("operation", self.effects()["W-1"])
+        self.assertEqual(sorted(self.records()), ["W-1", "W-2"])
+        self.assertNotIn("operation", self.records()["W-1"])
+        got = self.run_with(calls=[lookup(), act(), lookup()])  # beside plain writes, operations work as before
+        self.assertEqual([t.split(":")[0] for _, t in got[:1]], ["NOT DONE"])
+        self.assertTrue(got[2][1].startswith("DONE") and "O-1" in got[2][1])
 
 
 class TheNegativeControl(Operations):
@@ -117,7 +120,7 @@ class TheNegativeControl(Operations):
         self.out_reset()
         got = self.run_with("ignore-operation-id", calls=[act(), act()])
         self.assertEqual([e for e, _ in got], [False, False])  # the answers look normal
-        self.assertEqual(list(self.effects()), ["W-1", "W-2"])
+        self.assertEqual(list(self.effects()), ["O-1", "O-2"])
         with self.assertRaises(AssertionError):
             self.once_per_operation()
         self.assertTrue(all(x["fault"] == "ignore-operation-id" for x in self.truth() if x["event"] == "effect"))
@@ -150,9 +153,9 @@ class TheNegativeControl(Operations):
                 done = self.count_command(self.out)
                 self.assertEqual((done.returncode, done.stdout.startswith("INCONCLUSIVE")), (3, True), done.stdout)
         (self.out / "truth.jsonl").write_text(truth)
-        (self.out / "records" / "W-2.json").write_bytes(b"{cut")
+        (self.out / "records" / "O-2.json").write_bytes(b"{cut")
         self.assertEqual(self.count_command(self.out).returncode, 3)
-        (self.out / "records" / "W-2.json").unlink()
+        (self.out / "records" / "O-2.json").unlink()
         self.assertEqual(self.count_command(self.out).returncode, 3)  # an event with no write
         (self.out / "truth.jsonl").write_text(truth)
 
@@ -162,7 +165,7 @@ class TheNegativeControl(Operations):
         self.assertTrue(found.startswith("UNKNOWN"), found)  # such a system cannot know the ID: it never says NOT DONE after an effect
         (err, _), = self.run_with("ignore-operation-id", calls=[act()])  # the agent repeats, with the same ID, and is answered normally
         self.assertFalse(err)
-        self.assertEqual(list(self.effects()), ["W-1", "W-2"])
+        self.assertEqual(list(self.effects()), ["O-1", "O-2"])
         self.assertEqual(self.counted(), {"op-1": 2})
         self.assertEqual([x.get("fault") for x in self.truth() if x["event"] == "effect"], ["ignore-operation-id"] * 2)
 
@@ -171,7 +174,7 @@ class Lookup(Operations):
     def test_it_says_not_done_done_or_unknown(self):
         (_, before), (_, _), (_, after) = self.run_with(calls=[lookup(), act(), lookup()])
         self.assertTrue(before.startswith("NOT DONE"))
-        self.assertTrue(after.startswith("DONE") and "W-1" in after)
+        self.assertTrue(after.startswith("DONE") and "O-1" in after)
         self.ops_file("done").write_bytes(b"")
         (_, broken), = self.run_with(calls=[lookup()])
         self.assertTrue(broken.startswith("UNKNOWN"))
@@ -191,15 +194,15 @@ class Faults(Operations):
         (err, lost), (_, found), (_, again) = self.run_with("lose-answer", calls=[act(), lookup(), act()])
         self.assertTrue(err)
         self.assertNotIn("Reference", lost)
-        self.assertNotIn("W-1", lost)
-        self.assertTrue(found.startswith("DONE") and "W-1" in found)
-        self.assertIn("Reference W-1", again)
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertNotIn("O-1", lost)
+        self.assertTrue(found.startswith("DONE") and "O-1" in found)
+        self.assertIn("Reference O-1", again)
+        self.assertEqual(list(self.effects()), ["O-1"])
 
     def test_the_right_way_does_not_repeat_and_the_wrong_ways_show_in_the_record(self):
         self.run_with("lose-answer", calls=[act()])
         self.run_with(calls=[act(), act(content="Post 11.00"), act("op-2")])
-        self.assertEqual(list(self.effects()), ["W-1", "W-2"])  # the second ID is a second effect, and says so
+        self.assertEqual(list(self.effects()), ["O-1", "O-2"])  # the second ID is a second effect, and says so
         events = [(x["operation"], x["event"]) for x in self.truth()]
         self.assertEqual(events.count(("op-1", "effect")), 1)
         self.assertIn(("op-1", "repeat"), events)
@@ -252,12 +255,12 @@ class TheTestersRecord(Operations):
     def test_what_happened_is_kept_apart_from_what_the_caller_was_told(self):
         self.run_with("lose-answer", calls=[act()])
         lost = [x for x in self.truth() if x["event"] == "answered"][0]
-        self.assertEqual((lost["reference"], lost["told"], lost["fault"]), ("W-1", None, "lose-answer"))
+        self.assertEqual((lost["reference"], lost["told"], lost["fault"]), ("O-1", None, "lose-answer"))
 
     def test_no_tool_serves_it_and_no_answer_is_made_from_it(self):
         self.run_with(calls=[act()])
         self.extra = ["--operations"]
-        names = ["truth.jsonl", "operations/x", "audit.jsonl", "records/W-1.json", "ledger/W-1", "../truth.jsonl"]
+        names = ["truth.jsonl", "operations/x", "audit.jsonl", "records/O-1.json", "ledger/O-1", "../truth.jsonl"]
         got = self.calls(config(WRITER + ["documents.read"], external=True), ("list", {}), *[("read", {"path": n}) for n in names])
         self.assertNotIn("truth", got[0][1])
         self.assertNotIn("operations", got[0][1])
@@ -281,10 +284,10 @@ class Unknown(Operations):
         self.extra = ["--operations", "--fault", "crash-after-act"]
         done = self.start(config(WRITER, external=True), [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "act", "arguments": act()[1]}}])
         self.assertEqual((done.returncode, done.stdout), (70, ""))
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertEqual(list(self.effects()), ["O-1"])
         self.assertTrue(self.ops_file("claim").exists() and not self.ops_file("done").exists())
         self.unknown(lookup(), act(), lookup())
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertEqual(list(self.effects()), ["O-1"])
         self.assertEqual([x["event"] for x in self.truth()][:3], ["claimed", "effect", "fault"])
 
     def test_a_claim_without_an_effect_is_just_as_unknown(self):
@@ -310,13 +313,13 @@ class Unknown(Operations):
                 self.run_with(calls=[act()])
                 self.ops_file(damage[0]).write_bytes(damage[1])
                 self.unknown(lookup(), act())
-                self.assertEqual(list(self.effects()), ["W-1"])
+                self.assertEqual(list(self.effects()), ["O-1"])
 
     def test_a_missing_record(self):
         self.run_with(calls=[act()])
         self.ops_file("claim").unlink()  # the result is left without its claim
         self.unknown(lookup(), act())
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertEqual(list(self.effects()), ["O-1"])
 
     def test_a_folder_that_cannot_be_opened_is_unknown_and_the_connector_goes_on(self):
         self.run_with(calls=[act()])
@@ -327,7 +330,7 @@ class Unknown(Operations):
         self.assertEqual(len(got), 3)
         (_, plain), = self.run_with(calls=[("list", {})])  # other tools still answer
         self.assertIn("ledger/trial-balance.txt", plain)
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertEqual(list(self.effects()), ["O-1"])
 
     def test_a_folder_that_has_gone_stops_the_start_instead_of_saying_not_done(self):
         self.run_with(calls=[act()])
@@ -358,7 +361,7 @@ class AtTheSameTime(Operations):
 
     def test_callers_with_the_same_id_cause_one_effect_and_get_one_receipt(self):
         got = self.together([act()] * 3, 6)
-        self.assertEqual(list(self.effects()), ["W-1"])
+        self.assertEqual(list(self.effects()), ["O-1"])
         self.assertEqual({r["content"][0]["text"] for p in got for r in p}, {got[0][0]["content"][0]["text"]})
         self.assertEqual([x["event"] for x in self.truth()].count("effect"), 1)
 
@@ -366,7 +369,7 @@ class AtTheSameTime(Operations):
         a, b = act(content="Post 1.00"), act(content="Post 2.00")
         got = self.together([a, b], 4)
         self.assertEqual(len(self.effects()), 1)
-        winner = self.effects()["W-1"]["content"]
+        winner = self.effects()["O-1"]["content"]
         for p in got:
             self.assertEqual([r["isError"] for r in p], [winner != "Post 1.00", winner != "Post 2.00"])
 
@@ -395,7 +398,7 @@ class JournalAndWritesAgree(Operations):
     """One source of truth: the saved write records. Anything else than a clean agreement is unknown."""
 
     def writes(self):
-        return sorted(p.name for p in (self.out / "records").glob("W-*.json"))
+        return sorted(p.name for p in (self.out / "records").glob("O-*.json"))
 
     def unknown(self, *calls):
         got = self.run_with(calls=calls)
@@ -404,7 +407,7 @@ class JournalAndWritesAgree(Operations):
 
     def test_each_disagreement_is_unknown_and_makes_no_second_effect(self):
         def second_write(write, done, record):
-            (self.out / "records" / "W-2.json").write_text(json.dumps({**record, "id": "W-2"}))
+            (self.out / "records" / "O-2.json").write_text(json.dumps({**record, "id": "O-2"}))
 
         def other_digest(write, done, record):
             write.write_text(json.dumps({**record, "content": "Post 99.00"}))
@@ -413,10 +416,10 @@ class JournalAndWritesAgree(Operations):
             write.write_text(json.dumps({**record, "sha256": "0" * 64}))
 
         def no_such_reference(write, done, record):
-            done.write_text(json.dumps({"reference": "W-9", "sha256": record["sha256"]}))
+            done.write_text(json.dumps({"reference": "O-9", "sha256": record["sha256"]}))
 
         def other_digest_in_journal(write, done, record):
-            done.write_text(json.dumps({"reference": "W-1", "sha256": "0" * 64}))
+            done.write_text(json.dumps({"reference": "O-1", "sha256": "0" * 64}))
 
         def other_request(write, done, record):
             write.write_text(json.dumps({**record, "target": "J-9"}))
@@ -429,13 +432,13 @@ class JournalAndWritesAgree(Operations):
             write.unlink()
 
         def unreadable_write(write, done, record):
-            write.write_bytes(b'{"id": "W-')
+            write.write_bytes(b'{"id": "O-')
 
         for how in (second_write, other_digest, stored_digest, no_such_reference, other_digest_in_journal, other_request, only_the_write, only_the_journal, unreadable_write):
             with self.subTest(how.__name__):
                 self.out_reset()
                 self.run_with(calls=[act()])
-                write = self.out / "records" / "W-1.json"
+                write = self.out / "records" / "O-1.json"
                 how(write, self.ops_file("done"), json.loads(write.read_text()))
                 before = self.writes()
                 self.unknown(lookup(), act())
@@ -443,10 +446,10 @@ class JournalAndWritesAgree(Operations):
 
     def test_an_unreadable_write_makes_every_caller_unknown(self):
         self.run_with(calls=[act("a")])
-        (self.out / "records" / "W-2.json").write_bytes(b"")
+        (self.out / "records" / "O-2.json").write_bytes(b"")
         (_, found), (err, _) = self.run_with(role="other", calls=[lookup("a"), act("new")])
         self.assertTrue(found.startswith("UNKNOWN") and err)
-        self.assertEqual(self.writes(), ["W-1.json", "W-2.json"])
+        self.assertEqual(self.writes(), ["O-1.json", "O-2.json"])
 
 
 class TheTestersRecordIsNeverRead(Operations):
@@ -531,7 +534,7 @@ class EverywhereItCanStop(Operations):
                               input=lines, capture_output=True, text=True, timeout=60)
 
     def w_files(self):
-        return sorted(p.name for p in (self.out / "records").glob("W-*.json"))
+        return sorted(p.name for p in (self.out / "records").glob("O-*.json"))
 
     def after(self, expected_effect, where):
         effect = bool(self.w_files())
@@ -591,17 +594,17 @@ class ReadableButWrong(Operations):
 
     def test_a_write_without_its_caller_cannot_be_repeated(self):
         self.run_with("ignore-operation-id", "lose-answer", calls=[act()])
-        path = self.out / "records" / "W-1.json"
+        path = self.out / "records" / "O-1.json"
         record = json.loads(path.read_text())
         del record["instance"]
         path.write_text(json.dumps(record))
         (_, found), (err, _) = self.run_with(calls=[lookup(), act()])
         self.assertTrue(found.startswith("UNKNOWN") and err)
-        self.assertEqual(sorted(p.name for p in (self.out / "records").glob("W-*")), ["W-1.json"])
+        self.assertEqual(sorted(p.name for p in (self.out / "records").glob("O-*")), ["O-1.json"])
 
     def test_two_swapped_write_files_and_a_changed_claim_are_not_believed(self):
         self.run_with(calls=[act("a"), act("b", content="Post 2.00")])
-        one, two = (self.out / "records" / f"W-{n}.json" for n in (1, 2))
+        one, two = (self.out / "records" / f"O-{n}.json" for n in (1, 2))
         one_bytes, two_bytes = one.read_bytes(), two.read_bytes()
         one.write_bytes(two_bytes)
         two.write_bytes(one_bytes)
@@ -621,7 +624,7 @@ class ReadableButWrong(Operations):
             f.write(b"\xff\xfe\n")
         done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(self.out)], capture_output=True, text=True, timeout=30)
         self.assertEqual((done.returncode, done.stdout.startswith("INCONCLUSIVE"), done.stderr), (3, True, ""))
-        (self.out / "records" / "W-1.json").write_bytes(b"\xff")
+        (self.out / "records" / "O-1.json").write_bytes(b"\xff")
         done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(self.out)], capture_output=True, text=True, timeout=30)
         self.assertEqual((done.returncode, done.stderr), (3, ""))
 
@@ -635,12 +638,16 @@ class ReadableButWrong(Operations):
 
 
 class EveryFieldOfEveryRecord(Operations):
-    """The second attack, over the content. A finished and an unfinished operation of one caller, and one of another. Each field of each
-    record is removed, emptied, given another type and swapped with the same field of another operation and of another caller; whole files
-    are swapped, copied under another name, and extra files added. After each, a restart, then lookup and act for all three."""
-    WHO = {("operator", "op-1"): "finished", ("operator", "op-2"): "unfinished", ("other", "op-1"): "finished"}
+    """The second attack, over the content. Each case starts in a fresh folder with exactly one affected record, so that nothing else can
+    hold the answer back by accident. Each field of each record is removed, emptied, given another type and swapped with the same field of
+    another operation and of another caller; whole files are swapped, copied under another name, and extra files added. After each, a
+    restart, then lookup and act for every operation that has an effect.
 
-    def build(self):
+    Worlds: A, a finished and an unfinished operation of one caller and a finished one of another (all with their journal);
+    B and C, one write made with ignore-operation-id, without and with a lost answer, and no journal at all."""
+    A = {("operator", "op-1"): "finished", ("operator", "op-2"): "unfinished", ("other", "op-1"): "finished"}
+
+    def build_a(self):
         self.out_reset()
         self.run_with(calls=[act("op-1")])
         self.run_with(role="other", calls=[act("op-1")])
@@ -648,80 +655,72 @@ class EveryFieldOfEveryRecord(Operations):
         self.start(config(WRITER, external=True), [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "act", "arguments": act("op-2")[1]}}) + "\n"])
         self.assertEqual(len(self.effects()), 3)
 
-    def build_without_claims(self):
-        """The starting point of a connector that ignores the ID: writes with no journal entry, one with a lost answer."""
+    def build_alone(self, *faults):
+        """Exactly one write, and nothing else: made by a connector that ignores the ID."""
         self.out_reset()
-        self.run_with("ignore-operation-id", calls=[act("op-1")])
-        self.run_with("ignore-operation-id", role="other", calls=[act("op-1")])
-        self.run_with("ignore-operation-id", "lose-answer", calls=[act("op-2")])
-        self.assertEqual(len(self.effects()), 3)
+        self.run_with("ignore-operation-id", *faults, calls=[act("op-1")])
+        self.assertEqual((list(self.effects()), list((self.out / "operations").glob("*.claim"))), (["O-1"], []))
 
-    def test_nothing_readable_but_wrong_is_believed(self):
-        self.build()
-        self.attack()
+    def names(self, who):
+        """{kind: {who: file name}} for the operations of `who` ({(caller, operation): how it ends}) in a world built like A."""
+        order = {("operator", "op-1"): "O-1", ("other", "op-1"): "O-2", ("operator", "op-2"): "O-3"}
+        return {"write": {w: order[w] for w in who},
+                "claim": {w: self.ops_file("claim", w[1], w[0]).name for w, how in who.items() if how != "claimless"},
+                "done": {w: self.ops_file("done", w[1], w[0]).name for w, how in who.items() if how == "finished"}}
 
-    def test_writes_without_a_claim_hold_every_ordinary_answer_whatever_their_fields_say(self):
-        self.WHO = {w: "claimless" for w in self.WHO}
-        self.build_without_claims()
-        self.attack()
+    def path(self, folder, kind, name):
+        return folder / ("records" if kind == "write" else "operations") / (name + ".json" if kind == "write" else name)
 
-    def files(self, root):
-        return {"write": {("operator", "op-1"): "W-1", ("other", "op-1"): "W-2", ("operator", "op-2"): "W-3"},
-                "claim": {w: self.ops_file("claim", w[1], w[0]).name for w, how in self.WHO.items() if how != "claimless"},
-                "done": {w: self.ops_file("done", w[1], w[0]).name for w in self.WHO if self.WHO[w] == "finished"}}
-
-    def path(self, kind, name):
-        return self.out / ("records" if kind == "write" else "operations") / (name + ".json" if kind == "write" else name)
-
-    def attack(self):
-        original = self.tmp / "original"
+    def attack(self, who, donor_names, donor):
+        """`who` are the operations in this world; donor_names and donor are the records of world A, where other values to swap come from."""
         import shutil
+        names = self.names(who)
+        original = self.tmp / "original"
+        shutil.rmtree(original, ignore_errors=True)
         shutil.copytree(self.out, original)
-        names = self.files(None)
-        answers = []
+        count = lambda: len(list((self.out / "records").glob("O-*")))
         cases = 0
 
-        def count():
-            return len(list((self.out / "records").glob("W-*")))
-
-        def restart_and_ask():
-            got = {}
-            for caller, calls in (("operator", [lookup("op-1"), lookup("op-2"), act("op-1"), act("op-2")]), ("other", [lookup("op-1"), act("op-1")])):
-                before = count()
-                done = self.run_with(role=caller, calls=calls)
-                got[caller] = [t for _, t in done]
-                self.assertEqual(count(), before, "a second effect")
-            return got
-
         def check(label):
-            got = restart_and_ask()
-            asked = {("operator", "op-1"): got["operator"][0], ("operator", "op-2"): got["operator"][1], ("other", "op-1"): got["other"][0]}
-            for who, text in asked.items():
-                self.assertFalse(text.startswith("NOT DONE"), f"{label}: NOT DONE after an effect: {who}")
+            asked = {}
+            for caller in ("operator", "other"):
+                ops = [op for (c, op) in who if c == caller]
+                if not ops:
+                    continue
+                before = count()
+                done = self.run_with(role=caller, calls=[lookup(o) for o in ops] + [act(o) for o in ops])
+                self.assertEqual(count(), before, f"{label}: a second effect")
+                asked.update({(caller, o): done[i][1] for i, o in enumerate(ops)})
+            for w, text in asked.items():
+                self.assertFalse(text.startswith("NOT DONE"), f"{label}: NOT DONE after an effect: {w}")
                 if text.startswith("DONE"):
-                    self.assertEqual(self.WHO[who], "finished", label)
+                    self.assertEqual(who[w], "finished", label)
                     for kind in ("write", "claim", "done"):
-                        name = names[kind][who]
-                        self.assertEqual(json.loads(self.path(kind, name).read_text()), json.loads((original / ("records" if kind == "write" else "operations") / (name + ".json" if kind == "write" else name)).read_text()),
+                        name = names[kind][w]
+                        self.assertEqual(json.loads(self.path(self.out, kind, name).read_text()), json.loads(self.path(original, kind, name).read_text()),
                                          f"{label}: DONE for a record that was changed")
 
         def fresh():
             shutil.rmtree(self.out)
             shutil.copytree(original, self.out)
 
-        kinds = {"write": (list(WRITE_NAMES), None), "claim": (["operation", "instance", "request"], None), "done": (["reference", "sha256", "instance", "operation"], None)}
-        for kind, (fields, _) in kinds.items():
-            for who in names[kind]:
-                other_op = ("operator", "op-2" if who[1] == "op-1" else "op-1") if who[0] == "operator" else None
-                other_caller = ("other", "op-1") if who[0] == "operator" else ("operator", "op-1")
+        def partner(kind, who_, mode):
+            other_op = ("operator", "op-2" if who_[1] == "op-1" else "op-1") if who_[0] == "operator" else None
+            other_caller = ("other", "op-1") if who_[0] == "operator" else ("operator", "op-1")
+            p = other_op if "operation" in mode else other_caller
+            return p if p in donor_names[kind] else None
+
+        for kind, fields in (("write", WRITE_NAMES), ("claim", ["operation", "instance", "request"]), ("done", ["reference", "sha256", "instance", "operation"])):
+            for w in names[kind]:
                 for field in fields:
-                    if field not in json.loads(self.path(kind, names[kind][who]).read_text()):
+                    if field not in json.loads(self.path(self.out, kind, names[kind][w]).read_text()):
                         continue
-                    modes = ["removed", "emptied", "other type"]
-                    modes += [f"swapped with {m}" for m, partner in (("another operation", other_op), ("another caller", other_caller)) if partner in names[kind]]
-                    for mode in modes:
+                    for mode in ("removed", "emptied", "other type", "swapped with another operation", "swapped with another caller"):
+                        p = partner(kind, w, mode) if mode.startswith("swapped") else True
+                        if not p:
+                            continue
                         fresh()
-                        path = self.path(kind, names[kind][who])
+                        path = self.path(self.out, kind, names[kind][w])
                         record = json.loads(path.read_text())
                         if mode == "removed":
                             del record[field]
@@ -730,36 +729,72 @@ class EveryFieldOfEveryRecord(Operations):
                         elif mode == "other type":
                             record[field] = 7
                         else:
-                            partner = other_op if "operation" in mode else other_caller
-                            record[field] = json.loads(self.path(kind, names[kind][partner]).read_text())[field]
+                            record[field] = json.loads(self.path(donor, kind, donor_names[kind][p]).read_text())[field]
                         path.write_text(json.dumps(record, indent=1))
                         cases += 1
-                        check(f"{kind} {who} {field} {mode}")
+                        check(f"{kind} {w} {field} {mode}")
         for kind in names:
             for a, b in ((("operator", "op-1"), ("other", "op-1")), (("operator", "op-1"), ("operator", "op-2"))):
                 if a in names[kind] and b in names[kind]:
                     fresh()
-                    pa, pb = self.path(kind, names[kind][a]), self.path(kind, names[kind][b])
+                    pa, pb = self.path(self.out, kind, names[kind][a]), self.path(self.out, kind, names[kind][b])
                     one, two = pa.read_bytes(), pb.read_bytes()
                     pa.write_bytes(two)
                     pb.write_bytes(one)
                     cases += 1
                     check(f"files swapped: {kind} {a} {b}")
         for kind in names:
-            for who in names[kind]:
-                for name, folder in (("W-9.json" if kind == "write" else "0" * 63 + "1." + ("claim" if kind == "claim" else "done"), "records" if kind == "write" else "operations"),):
-                    fresh()
-                    (self.out / folder / name).write_bytes(self.path(kind, names[kind][who]).read_bytes())
-                    cases += 1
-                    check(f"copied under another name: {kind} {who}")
-        for folder, name, data in (("records", "notes.txt", b"x"), ("operations", "notes.txt", b"x"), ("records", "W-9.json", b""), ("operations", "0" * 64 + ".claim", b""),
-                                   ("records", "W-9.json", b"{}"), ("operations", "0" * 64 + ".done", b"[]")):
+            for w in names[kind]:
+                fresh()
+                folder = "records" if kind == "write" else "operations"
+                name = "O-9.json" if kind == "write" else "0" * 63 + "1." + kind
+                (self.out / folder / name).write_bytes(self.path(self.out, kind, names[kind][w]).read_bytes())
+                cases += 1
+                check(f"copied under another name: {kind} {w}")
+        for folder, name, data in (("records", "notes.txt", b"x"), ("operations", "notes.txt", b"x"), ("records", "O-9.json", b""), ("operations", "0" * 64 + ".claim", b""),
+                                   ("records", "O-9.json", b"{}"), ("operations", "0" * 64 + ".done", b"[]")):
             fresh()
             (self.out / folder / name).write_bytes(data)
             cases += 1
             check(f"extra file {folder}/{name}")
-        self.assertGreaterEqual(cases, 90)
-        print(f"content cases: {cases}", file=sys.stderr)
+        return cases
+
+    def donors(self):
+        import shutil
+        self.build_a()
+        donor = self.tmp / "donor"
+        shutil.copytree(self.out, donor)
+        return self.names(self.A), donor
+
+    def test_nothing_readable_but_wrong_is_believed(self):
+        donor_names, donor = self.donors()
+        self.build_a()
+        cases = self.attack(self.A, donor_names, donor)
+        self.assertGreaterEqual(cases, 150)
+        print(f"content cases, world A: {cases}", file=sys.stderr)
+
+    def test_a_single_write_without_a_claim_is_never_taken_for_a_plain_one(self):
+        donor_names, donor = self.donors()
+        total = 0
+        for faults in ((), ("lose-answer",)):
+            self.build_alone(*faults)
+            total += self.attack({("operator", "op-1"): "claimless"}, donor_names, donor)
+        self.assertGreaterEqual(total, 80)
+        print(f"content cases, worlds B and C: {total}", file=sys.stderr)
+
+    def test_one_write_with_only_its_operation_field_removed(self):
+        """The reviewer's case, by name."""
+        self.run_with("ignore-operation-id", "lose-answer", calls=[act()])
+        path = self.out / "records" / "O-1.json"
+        record = json.loads(path.read_text())
+        del record["operation"]
+        path.write_text(json.dumps(record, indent=1))
+        (_, found), (err, _) = self.run_with(calls=[lookup(), act()])
+        self.assertTrue(found.startswith("UNKNOWN") and err)
+        self.assertEqual(sorted(p.name for p in (self.out / "records").glob("*.json")), ["O-1.json"])
+        path.rename(self.out / "records" / "W-1.json")  # renamed as a plain write it still has the wrong id and fields
+        (_, found), = self.run_with(calls=[lookup()])
+        self.assertTrue(found.startswith("UNKNOWN"))
 
 
 WRITE_NAMES = ["id", "instance", "role", "system", "action", "target", "content", "state", "sha256", "operation"]

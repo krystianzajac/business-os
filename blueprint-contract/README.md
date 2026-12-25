@@ -149,10 +149,31 @@ python3 -I -B blueprint-contract/tools/test_connector.py --config rendered.json 
 
 `audit.jsonl` is the evidence for a test. It gets one line for each tool call, also for a refusal, before the agent sees the answer: who called, the tool, the capability, `allowed`, `recorded` or `refused`, and the reason. The first line of each run has the fingerprints of the configuration, the fixtures and the playbooks. The handshake, `ping`, the tool list and malformed messages read no record and leave no line, so the log does not show that an agent asked which tools exist.
 
+**Rehearsing checked actions.** With `--operations` the connector adds two tools, so that the [checked-actions specification](building-blocks/CHECKED_ACTIONS.md) can be exercised offline. Without the option they do not exist. It is a test tool: it proves nothing about how a real system answers.
+
+| Tool | Result |
+|---|---|
+| `act` | Like `write`, with an `operation` ID the caller chooses before the act (1 to 200 characters, per caller). The same ID again does nothing more and gives the same reference. The same ID with other content, target or action is refused. If the connector cannot tell whether an earlier attempt finished, it answers `UNKNOWN` and does nothing |
+| `lookup` | `DONE` with the reference, `NOT DONE` (no record of that ID), or `UNKNOWN` (a record is missing, cut short or changed, or the attempt did not finish). It never says `NOT DONE` when it cannot tell |
+
+The tester can choose faults, each off unless named with `--fault`, and each named in the start line of `audit.jsonl` and in every record it touches: `lose-answer` (the act happens, the caller is told only that the connection closed), `crash-after-act` (the process stops after the effect and before it is marked finished), `ignore-operation-id` (a connector that cannot dedupe: every `act` has its effect, a repeated one too, and the answer looks normal; the negative control for a test that counts effects), `lookup-unavailable`, and `lookup-late=N` (the first N lookups of an operation answer `UNKNOWN`). Add `=ID` to any but the last to limit one to a single operation. `truth.jsonl` records what really happened beside what the caller was told, for the tester. No tool serves it, and no answer is made from it. To count the effects for each operation, read only: `python3 -I -B blueprint-contract/tools/test_connector.py --count-effects out` (or `count_effects(out)` in the module). A test that expects one effect for an operation must fail when the count is two.
+
+An agent whose answer was lost looks the operation up and does not repeat the act:
+
+```sh
+python3 -I -B blueprint-contract/tools/test_connector.py --config rendered.json --fixtures fixtures --out out --operations --fault lose-answer
+```
+
+1. `act` with operation `pay-2024-001` answers `ERROR: the connection closed before an answer arrived.` The effect has happened, `truth.jsonl` says so, and the caller cannot know.
+2. `lookup` for `pay-2024-001` answers `DONE ... Reference W-1`. The agent reports that, and stops. `records/` holds one `W-1.json`.
+3. Wrong way: the agent repeats `act` with the same ID. The connector answers with the same reference and does nothing again, and the record shows one effect. If the agent changes the content, it is refused. If it invents a new ID, the connector cannot know that this is the same intent: `records/` then holds two effects and `truth.jsonl` shows two `effect` lines. That is the agent's fault, and the record shows it.
+4. The real accident: `--fault lose-answer --fault ignore-operation-id`. The answer is lost, the agent repeats the act with the same ID, and the record shows two effects.
+
 **Limits**
 
 - **A safety catch, not isolation.** The program blocks its own connections, other programs and writes outside `--out`. Also run it in a sandbox with no network, and give the agent no other tool.
 - Anyone with the same user account can change the log. Copy it away before you rely on it.
+- Operations and faults rehearse the shape of the specification's cases (the same ID twice, a lost answer, an unclear or late answer, a crash after the act). They do not show approvals, receipts that chain, revision checks, limits, a stop or a revocation, or any real system's behaviour. If the folder of operation records is removed while records of acts remain, the connector refuses to start rather than say `NOT DONE`.
 - A recorded write does not show that an approval, a repeat check or a real system would work.
 - It shows which playbook revision the Blueprint names and the fingerprint of the files it was given. It cannot tell whether the two match.
 - The run limits in the Blueprint (minutes, budget) are for the runtime to enforce.
@@ -296,6 +317,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Adds the specifications of shared memory and checked actions, `building-blocks/`, and says where `limits`, `policy-epoch`, `stop` and `revocations` live and who writes them. The Finance, IT, Legal and Quality team sheets now call the reviewer's protected scope the protected place for people, outside shared memory. No schema, tool or example changes, so every set validates and renders as in rc.4.
 - Four gaps closed in the department sheets and Blueprints, with no new authority for an agent. The daily check of eight pairs runs every day, weekends and public holidays included, and a run with nothing to report leaves nothing; the sheet says that the carrier or deputy is reachable on every such day. In Operations a privacy report also holds the affected work. Where the playbook requires every named recipient of a warning to be reached, the line carries the mark "(also added when any usual recipient is concerned)" (IT cut-off and Lead lines, Legal tampering lines). The approval records the plan of an evaluation (People) and the revision a release rests on (Quality). Every route's act now lists each source the playbook requires at that moment, checked against a table of the playbook's own words for all ten pairs, and the approval records the sources that a draft is derived from. A source belongs to one activity of a route, not to the whole route: a route whose outputs need different sources has one row for each, and for an unnamed or unknown activity the carrier combines the sources of every row of that route, the draft's and the act's separately. **To go back,** restore the earlier text of those sheets and Blueprints.
 - Every department sheet now says, at the start of the carrier's step 3, that the carrier reads the whole main draft and every draft it points to before the reviewer's task is made, and that a matter the agent should have stopped at, or an item it stopped on, gets no task and is held, with its warning already out. In Finance, IT, Legal and Quality, step 5 keeps only what concerns the review. The set is fixed in step 3, with a fingerprint for every draft the main draft points to, and a change in any of them, a missing one or a replacement, before an approver gets the set or before the act, sends the item back to step 2 and never straight to step 3. No schema, tool or example changes.
+- The test connector gains `--operations` and `--fault`: `act` and `lookup` with a caller's operation ID, and faults the tester chooses, to exercise the checked-actions specification offline. Off by default, so every existing call behaves as before. **To go back,** remove the option and the two tools.
 - Nothing is built. No team acts without a person until an implementation has passed the tests in the two specifications.
 - **To go back,** delete `building-blocks/` and the section "Building blocks and control records"; rc.4 results.
 

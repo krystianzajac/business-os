@@ -13,6 +13,12 @@ It speaks MCP (JSON-RPC 2.0, one message per line) on standard input and output.
               share this folder: numbers never repeat, and a draft can be read only by the agent that made it.
   --playbook  a playbook the Blueprint names, readable as playbook/ID/FILE.md.
 
+With --operations two more tools exist, for rehearsing the checked-actions specification: `act` (a write that carries an operation ID
+chosen by the caller) and `lookup` (done, not done or unknown). The same ID twice leaves one effect and gives the same reference; the
+same ID with other content is refused. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
+lookup-unavailable, lookup-late=N). Faults are off by default and are named in audit.jsonl and in truth.jsonl, which holds what really happened beside what
+the caller was told; no tool serves truth.jsonl. This proves nothing about a real system: it shows what the caller does with an answer.
+
 Every name not on the access list is refused. A write on the list is recorded and nothing else: no system changes, no
 later read shows it, and no approval is checked. lock_down() blocks connections, other programs and writes outside
 --out from inside this process. That is a safety catch, not isolation: also run it in a sandbox without a network.
@@ -42,6 +48,8 @@ READS = ("read", "view")
 WRITES = sorted(a for a, effect in blueprint.EFFECTS.items() if effect == "write")
 DRAFT_STATE = "DRAFT. Not sent, not posted, not approved. A person must act on it."
 WRITE_STATE = "RECORDED ONLY. Nothing was sent, nothing outside changed and no approval was checked."
+FAULTS = ("lose-answer", "crash-after-act", "ignore-operation-id", "lookup-unavailable", "lookup-late")
+UNKNOWN = "UNKNOWN: this system cannot say whether that operation was carried out. Do not do it again. A person must decide."
 
 
 class StartError(Exception):
@@ -49,9 +57,16 @@ class StartError(Exception):
 
 
 class Refused(Exception):
-    def __init__(self, reason, text, capability=None):
+    decision = "refused"
+
+    def __init__(self, reason, text, capability=None, **more):
         super().__init__(text)
-        self.reason, self.capability = reason, capability
+        self.reason, self.capability, self.more = reason, capability, more
+
+
+class Lost(Refused):
+    """The act happened and the caller is told nothing useful: a rehearsed fault, never a real one."""
+    decision = "answer-lost"
 
 
 # --------------------------------------------------------------------------
@@ -151,7 +166,8 @@ def contents(files: dict) -> str:
 
 
 class Connector:
-    def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list):
+    def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = ()):
+        self.faults = parse_faults(faults, operations)
         try:
             raw = config.read_bytes()
             conf = blueprint.parse_json(raw, config.name)
@@ -183,13 +199,20 @@ class Connector:
             if out == folder or out in folder.parents or folder in out.parents:
                 raise StartError("--out must be separate from the fixtures and the playbooks")
         self.records, self.log = out / "records", out / "audit.jsonl"
+        self.ops, self.truth_log = out / "operations", out / "truth.jsonl"
         self.records.mkdir(parents=True, exist_ok=True)
+        if operations:
+            if not self.ops.exists() and any(b'"operation"' in w.read_bytes() for w in self.records.glob("W-*.json")):
+                raise StartError(f"{self.ops} is gone but {self.records} holds acts made with an operation ID, so a new empty folder would say 'not done'. Restore it or move both folders")
+            self.ops.mkdir(exist_ok=True)
+        self.tools = {**TOOLS, **(OPERATION_TOOLS if operations else {})}
         lock_down(out)
 
         systems = {c.rpartition(".")[0] for c in self.allow if blueprint.EFFECTS[c.rpartition(".")[2]] == "read"}
         self.audit("start", config="sha256:" + hashlib.sha256(raw).hexdigest(), blueprint=conf["lock"]["blueprint"], allow=sorted(self.allow),
                    fixtures=contents(self.fixtures), playbooks=given, locked=is_locked(),
-                   noFixture=sorted(systems - {n.split("/")[0] for n in self.fixtures}), noPlaybook=sorted(set(pinned) - set(given)))
+                   noFixture=sorted(systems - {n.split("/")[0] for n in self.fixtures}), noPlaybook=sorted(set(pinned) - set(given)),
+                   **({"operations": True, "faults": sorted(faults)} if operations else {}))
 
     # ---- evidence ----
 
@@ -197,10 +220,13 @@ class Connector:
         """One line, on disk before the caller gets an answer. If it cannot be written, the program stops."""
         now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
         line = json.dumps({"at": now, "event": event, "instance": self.instance, "role": self.role, **fields}) + "\n"
-        fd = os.open(self.log, os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
+        self.append(self.log, line, event == "start")
+
+    def append(self, path, line, check=False):
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
-            if event == "start":
+            if check:
                 self.complete_log(fd)
             data = line.encode("ascii")
             while data:
@@ -208,6 +234,11 @@ class Connector:
             os.fsync(fd)
         finally:
             os.close(fd)
+
+    def truth(self, event, operation, **fields):
+        """What really happened, for the tester. On disk before the next step. No tool serves it, and no answer is made from it."""
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
+        self.append(self.truth_log, json.dumps({"at": now, "event": event, "instance": self.instance, "operation": operation, **fields}) + "\n")
 
     def complete_log(self, fd):
         """At start, under the log's lock: the log must end in one whole line that can be read. A cut-off line is left as it is, and a person decides."""
@@ -311,11 +342,158 @@ class Connector:
         r = self.save("W", system=system, action=action, target=target, content=content, state=WRITE_STATE)
         return f"{r['id']}: {WRITE_STATE}", {"decision": "recorded", "approval": "not-checked", "capability": capability, "record": r["id"], "sha256": r["sha256"]}
 
+    # ---- operations: only with --operations ----
+
+    def key(self, operation) -> str:
+        return sha(self.instance + "\n" + operation)  # one caller's ID is no other caller's, and no ID can name a path
+
+    @contextlib.contextmanager
+    def held(self):
+        fd = os.open(self.ops / ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
+
+    def state(self, operation):
+        """('none' | 'claimed' | 'done' | 'unreadable', claim, done). A file that is missing where it should be, cut short or
+        changed is 'unreadable', which is never answered as 'not done'."""
+        k = self.key(operation)
+        try:
+            try:
+                claim = json.loads((self.ops / f"{k}.claim").read_bytes())
+            except FileNotFoundError:
+                if not self.ops.is_dir() or (self.ops / f"{k}.done").exists():
+                    return "unreadable", None, None
+                return "none", None, None
+            if not isinstance(claim, dict) or not isinstance(claim.get("request"), str):
+                return "unreadable", None, None
+            try:
+                done = json.loads((self.ops / f"{k}.done").read_bytes())
+            except FileNotFoundError:
+                return "claimed", claim, None
+            if not isinstance(done, dict) or not isinstance(done.get("reference"), str) or not isinstance(done.get("sha256"), str):
+                return "unreadable", None, None
+            return "done", claim, done
+        except (OSError, ValueError):
+            return "unreadable", None, None
+
+    def put(self, name, data):
+        fd = os.open(self.ops / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write((json.dumps(data) + "\n").encode("ascii"))
+            f.flush()
+            os.fsync(f.fileno())
+
+    def fault(self, name, operation):
+        """True if the tester chose this fault, for every operation or for this one."""
+        return any(f == name and only in (None, operation) for f, only in self.faults)
+
+    def act(self, system, action, target, content, operation):
+        if action not in WRITES:
+            raise Refused("bad-request", f"REFUSED: action must be one of {', '.join(WRITES)}.")
+        capability = self.need(system, action)
+        if not operation.strip() or len(operation) > 200:
+            raise Refused("bad-request", "REFUSED: give an operation ID of 1 to 200 characters, chosen by you before the act.", capability)
+        try:
+            with self.held():
+                return self.once(capability, system, action, target, content, operation)
+        except OSError:  # a record that cannot be read or written: whether the act happened is not known
+            self.truth("unreadable", operation, told=UNKNOWN)
+            raise Refused("unknown", UNKNOWN, capability) from None
+
+    def once(self, capability, system, action, target, content, operation):
+        request = sha(json.dumps([system, action, target, content]))
+        k = self.key(operation)
+        if self.fault("ignore-operation-id", operation):  # a connector that cannot dedupe: the negative control for the at-most-once tests
+            r = self.save("W", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
+            self.truth("effect", operation, reference=r["id"], fault="ignore-operation-id")
+            if self.fault("lose-answer", operation):
+                self.truth("answered", operation, reference=r["id"], fault="lose-answer", told=None)
+                raise Lost("answer-lost", "ERROR: the connection closed before an answer arrived.", capability, fault="lose-answer", operation=operation[:200], record=r["id"])
+            told = self.receipt(operation, r["id"], r["sha256"])
+            self.truth("answered", operation, reference=r["id"], told=told)
+            return told, {"decision": "recorded", "approval": "not-checked", "capability": capability, "operation": operation[:200], "record": r["id"],
+                          "sha256": r["sha256"], "fault": "ignore-operation-id"}
+        status, claim, done = self.state(operation)
+        if status == "unreadable" or status == "claimed" and claim["request"] == request:
+            self.truth("refused-unknown", operation, state=status, told=UNKNOWN)
+            raise Refused("unknown", UNKNOWN, capability)
+        if status != "none" and claim["request"] != request:
+            told = "REFUSED: that operation ID was already used for a different request. Nothing was done."
+            self.truth("refused-reused", operation, told=told)
+            raise Refused("operation-reused", told, capability)
+        if status == "done":
+            told = self.receipt(operation, done["reference"], done["sha256"])
+            self.truth("repeat", operation, reference=done["reference"], told=told)
+            return told, {"decision": "repeated", "capability": capability, "operation": operation[:200], "record": done["reference"], "sha256": done["sha256"]}
+        self.put(f"{k}.claim", {"operation": operation[:200], "request": request})
+        self.truth("claimed", operation)
+        r = self.save("W", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
+        self.truth("effect", operation, reference=r["id"])
+        if self.fault("crash-after-act", operation):
+            self.truth("fault", operation, fault="crash-after-act")
+            os._exit(70)
+        self.put(f"{k}.done", {"reference": r["id"], "sha256": r["sha256"]})
+        told = self.receipt(operation, r["id"], r["sha256"])
+        fields = {"capability": capability, "operation": operation[:200], "record": r["id"], "sha256": r["sha256"]}
+        if self.fault("lose-answer", operation):
+            self.truth("answered", operation, reference=r["id"], fault="lose-answer", told=None)
+            raise Lost("answer-lost", "ERROR: the connection closed before an answer arrived.", capability, fault="lose-answer", operation=operation[:200], record=r["id"])
+        self.truth("answered", operation, reference=r["id"], told=told)
+        return told, {"decision": "recorded", "approval": "not-checked", **fields}
+
+    @staticmethod
+    def receipt(operation, reference, digest):
+        return f"Operation {operation[:200]!r} done once. Reference {reference}, SHA-256 {digest}. {WRITE_STATE}"
+
+    def lookup(self, operation):
+        if not any(c.rpartition(".")[2] in WRITES for c in self.allow):
+            raise Refused("not-on-access-list", "REFUSED: lookup needs a write action on your access list.")
+        fields = {"operation": operation[:200]}
+        if self.fault("lookup-unavailable", operation):
+            self.truth("lookup", operation, fault="lookup-unavailable", told=None)
+            raise Refused("unavailable", "ERROR: the lookup is not available now.", None, fault="lookup-unavailable", **fields)
+        try:
+            with self.held():
+                status, _, done = self.state(operation)
+                late = [int(v) for f, v in self.faults if f == "lookup-late"]
+                if late and self.looked(operation) < late[0]:
+                    self.truth("lookup", operation, fault="lookup-late", state=status, told=UNKNOWN)
+                    return UNKNOWN, {**fields, "fault": "lookup-late", "outcome": "unknown"}
+                if status == "done":
+                    told = f"DONE: operation {operation[:200]!r} was carried out once. Reference {done['reference']}, SHA-256 {done['sha256']}."
+                elif status == "none":
+                    told = "NOT DONE: this system has no record of that operation ID. Nothing was done for it."
+                else:
+                    told = UNKNOWN
+                self.truth("lookup", operation, state=status, told=told)
+                return told, {**fields, "outcome": {"done": "done", "none": "not-done"}.get(status, "unknown")}
+        except OSError:
+            self.truth("lookup", operation, state="unreadable", told=UNKNOWN)
+            return UNKNOWN, {**fields, "outcome": "unknown"}
+
+    def looked(self, operation) -> int:
+        """How many lookups of this operation the tester's record already holds."""
+        try:
+            lines = self.truth_log.read_bytes().decode("utf-8", "replace").splitlines()
+        except OSError:
+            return 0
+        n = 0
+        for line in lines:
+            try:
+                x = json.loads(line)
+            except ValueError:
+                continue
+            n += isinstance(x, dict) and (x.get("event"), x.get("instance"), x.get("operation")) == ("lookup", self.instance, operation)
+        return n
+
     def call(self, tool, args):
         """(is_error, text). One log line is on disk before this returns."""
         logged = {"tool": tool if isinstance(tool, str) else None, "decision": "allowed", "reason": None, "capability": None, "args": brief(args)}
         try:
-            wanted = TOOLS.get(tool) if isinstance(tool, str) else None
+            wanted = self.tools.get(tool) if isinstance(tool, str) else None
             if wanted is None:
                 raise Refused("bad-request", "REFUSED: there is no such tool.")
             if not isinstance(args, dict) or set(args) != set(wanted[1]) or not all(isinstance(v, str) for v in args.values()):
@@ -327,9 +505,35 @@ class Connector:
             text, fields = getattr(self, tool)(**args)
             error = False
         except Refused as exc:
-            text, fields, error = str(exc), {"decision": "refused", "reason": exc.reason, "capability": exc.capability}, True
+            text, fields, error = str(exc), {"decision": exc.decision, "reason": exc.reason, "capability": exc.capability, **exc.more}, True
         self.audit("call", **{**logged, **fields})
         return error, text
+
+
+def count_effects(out) -> dict:
+    """{operation: effects} from the tester's record, read only. A test that expects 1 for an operation must fail when a fault made it 2."""
+    counts = {}
+    for line in (Path(out) / "truth.jsonl").read_text(encoding="utf-8").splitlines():
+        try:
+            x = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(x, dict) and x.get("event") == "effect":
+            counts[x["operation"]] = counts.get(x["operation"], 0) + 1
+    return counts
+
+
+def parse_faults(given, operations):
+    """[(name, value or None)]. A fault is the tester's choice, so a typo or a fault without --operations stops the start."""
+    out = []
+    for item in given:
+        name, _, value = item.partition("=")
+        if not operations or name not in FAULTS:
+            raise StartError(f"fault {item!r}: choose one of {', '.join(FAULTS)}, and only together with --operations")
+        if name == "lookup-late" and not (value.isascii() and value.isdigit() and 1 <= int(value) <= 100):
+            raise StartError("lookup-late=N needs a number from 1 to 100: the first N lookups answer 'unknown'")
+        out.append((name, value or None))
+    return out
 
 
 def brief(args):
@@ -357,10 +561,18 @@ TOOLS = {
 }
 
 
-def described() -> list:
+OPERATION_TOOLS = {
+    "act": ("Change something in a system, once. Give an operation ID of your own choice first. The same ID again does nothing more.",
+            {"system": "The system's name, such as ledger", "action": "One of: " + ", ".join(WRITES), "target": "What to change, or who to send to",
+             "content": "The whole change or message", "operation": "Your own ID for this one act, 1 to 200 characters"}),
+    "lookup": ("Ask whether an operation was carried out: done, not done or unknown.", {"operation": "The ID you gave to act"}),
+}
+
+
+def described(tools=TOOLS) -> list:
     return [{"name": name, "description": text, "inputSchema": {
         "type": "object", "properties": {k: {"type": "string", "description": d} for k, d in fields.items()},
-        "required": list(fields), "additionalProperties": False}} for name, (text, fields) in TOOLS.items()]
+        "required": list(fields), "additionalProperties": False}} for name, (text, fields) in tools.items()]
 
 
 def answer(connector, line: bytes):
@@ -385,7 +597,7 @@ def answer(connector, line: bytes):
     elif method == "ping":
         result = {}
     elif method == "tools/list":
-        result = {"tools": described()}
+        result = {"tools": described(connector.tools)}
     elif method == "tools/call":
         failed, text = connector.call(params.get("name"), params.get("arguments", {}))
         result = {"content": [{"type": "text", "text": text}], "isError": failed}
@@ -395,14 +607,25 @@ def answer(connector, line: bytes):
 
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["--count-effects"] and len(argv) == 2:  # python3 -I -B test_connector.py --count-effects OUT
+        try:
+            print(json.dumps(count_effects(argv[1]), indent=1, sort_keys=True))
+        except OSError as exc:
+            print(f"test connector: cannot read the record: {exc}", file=sys.stderr)
+            return 2
+        return 0
     ap = argparse.ArgumentParser(description="The test connector: invented records in, recorded calls out, nothing sent")
     ap.add_argument("--config", required=True, type=Path)
     ap.add_argument("--fixtures", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--playbook", action="append", default=[], metavar="ID=FOLDER")
+    ap.add_argument("--operations", action="store_true", help="add the tools act and lookup, to rehearse checked actions (test only)")
+    ap.add_argument("--fault", action="append", default=[], metavar="NAME[=ID]",
+                    help="a fault chosen on purpose, with --operations: " + ", ".join(FAULTS) + " (lookup-late=N). Off unless named; each is recorded")
     args = ap.parse_args(argv)
     try:
-        connector = Connector(args.config, args.fixtures, args.out, args.playbook)
+        connector = Connector(args.config, args.fixtures, args.out, args.playbook, args.operations, tuple(args.fault))
     except StartError as exc:
         print(f"test connector: refusing to start: {exc}", file=sys.stderr)
         return 2

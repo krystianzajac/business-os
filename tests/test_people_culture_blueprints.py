@@ -39,7 +39,7 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 
 # (a) One hash per file. It shows that the text changed, so nothing changes unread. It says nothing about meaning: (b) to (d) do.
 REVIEWED = {
-    "README.md": "ca510c67b132d73c2ac7bde0a5121c0a6eee4f4334b814458e03f8f9cc66d8f3",
+    "README.md": "2ce98beb7611b366aef0e08fa44e88c7a24ecb4980f759ad3c056fe3042a23bb",
     "people-specialist.blueprint.json": "d6187ef6a568867ee9a659c1f7462300d2ff7d08cfec4f8b9d9006a7923bc41e",
     "people-reviewer.blueprint.json": "944ebe442243d0b7de84474759e5b44ddf2a6c220afe62cb9dc2286dcf65c996",
 }
@@ -275,7 +275,7 @@ GATES = [
     (H, "After a PASS, approves that fingerprint for that one item, once, or does not."),
     (H, "For a consequential item, approves only when the challenge and the check are both recorded, by two different actors."),
     (H, "A PASS is never a decision about a person."),
-    (H, "If it matches, a person acts on it only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on, compared with the revisions that the review and the approval recorded where the draft relied on the source."),
+    (H, "If none has, a person acts on it only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on, compared with the revisions that the review and the approval recorded where the draft relied on the source."),
     (H, "If any of them has changed since, no longer permits the action, cannot be read or, where the draft relied on it, has no recorded baseline, the item stops, nothing is done and the person tells the carrier."),
     (H, "The approval records the fingerprint and records the revision of each source that the draft relies on and that the review checked."),
     (H, 'A record with no revision number has its as-of time as its revision; with neither, the result is CANNOT VERIFY, or FAIL if a real difference is also found, and the missing revision is listed.'),
@@ -295,7 +295,7 @@ GATES = [
     (H, "It reports no share of leaver access checks"),
     (H, "as totals shown only above the business's minimum group size and left out where that size is unknown, with an owner and next step each"),
     (H, "as totals by role, each shown only above the business's minimum group size and left out where that size is unknown"),
-    (H, "If it differs from the approved one, the review and the approval are void and the item goes back to step 3."),
+    (H, "If one has changed, is missing or has been replaced, or if the main draft now points to another one, the review and the approval are void and the item goes back to step 2: warnings first, then the reading, then a new task, never straight to step 3."),
     (H, "A warning goes to its usual recipient, and never to a person it concerns or may concern."),
     (H, "A warning is never held back because it names or hints at someone, also on a stopped item: it goes with the least detail that works."),
     (H, "Where the carrier may be the person concerned, the carrier's deputy reads the warning instead, and where the deputy may be, the carrier does."),

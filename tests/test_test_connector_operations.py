@@ -586,5 +586,168 @@ class EverywhereItCanStop(Operations):
         self.assertEqual(cases, 3 * len(names))
 
 
+class ReadableButWrong(Operations):
+    """A record that parses is not yet a record that is true."""
+
+    def test_a_write_without_its_caller_cannot_be_repeated(self):
+        self.run_with("ignore-operation-id", "lose-answer", calls=[act()])
+        path = self.out / "records" / "W-1.json"
+        record = json.loads(path.read_text())
+        del record["instance"]
+        path.write_text(json.dumps(record))
+        (_, found), (err, _) = self.run_with(calls=[lookup(), act()])
+        self.assertTrue(found.startswith("UNKNOWN") and err)
+        self.assertEqual(sorted(p.name for p in (self.out / "records").glob("W-*")), ["W-1.json"])
+
+    def test_two_swapped_write_files_and_a_changed_claim_are_not_believed(self):
+        self.run_with(calls=[act("a"), act("b", content="Post 2.00")])
+        one, two = (self.out / "records" / f"W-{n}.json" for n in (1, 2))
+        one_bytes, two_bytes = one.read_bytes(), two.read_bytes()
+        one.write_bytes(two_bytes)
+        two.write_bytes(one_bytes)
+        got = self.run_with(calls=[lookup("a"), act("a"), lookup("b")])
+        self.assertTrue(all(t.startswith("UNKNOWN") for _, t in got), got)
+        one.write_bytes(one_bytes)
+        two.write_bytes(two_bytes)
+        claim = self.ops_file("claim", "a")
+        record = json.loads(claim.read_text())
+        claim.write_text(json.dumps({**record, "operation": "b"}))
+        got = self.run_with(calls=[lookup("a"), act("a")])
+        self.assertTrue(all(t.startswith("UNKNOWN") for _, t in got), got)
+
+    def test_a_log_that_is_not_text_is_inconclusive_and_not_a_traceback(self):
+        self.run_with(calls=[act()])
+        with (self.out / "truth.jsonl").open("ab") as f:
+            f.write(b"\xff\xfe\n")
+        done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(self.out)], capture_output=True, text=True, timeout=30)
+        self.assertEqual((done.returncode, done.stdout.startswith("INCONCLUSIVE"), done.stderr), (3, True, ""))
+        (self.out / "records" / "W-1.json").write_bytes(b"\xff")
+        done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "--count-effects", str(self.out)], capture_output=True, text=True, timeout=30)
+        self.assertEqual((done.returncode, done.stderr), (3, ""))
+
+    def test_the_fault_applies_to_a_write_made_in_an_ordinary_run(self):
+        self.run_with(calls=[act()])
+        (_, plain), (_, other), (_, never) = self.run_with("ignore-operation-id", calls=[lookup(), lookup("else"), act("else")])
+        self.assertTrue(plain.startswith("UNKNOWN"), plain)
+        self.assertTrue(other.startswith("NOT DONE"))
+        (_, again), = self.run_with(calls=[lookup()])
+        self.assertTrue(again.startswith("DONE"))
+
+
+class EveryFieldOfEveryRecord(Operations):
+    """The second attack, over the content. A finished and an unfinished operation of one caller, and one of another. Each field of each
+    record is removed, emptied, given another type and swapped with the same field of another operation and of another caller; whole files
+    are swapped, copied under another name, and extra files added. After each, a restart, then lookup and act for all three."""
+    WHO = {("operator", "op-1"): "finished", ("operator", "op-2"): "unfinished", ("other", "op-1"): "finished"}
+
+    def build(self):
+        self.out_reset()
+        self.run_with(calls=[act("op-1")])
+        self.run_with(role="other", calls=[act("op-1")])
+        self.extra = ["--operations", "--fault", "crash-after-act=op-2"]
+        self.start(config(WRITER, external=True), [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "act", "arguments": act("op-2")[1]}}) + "\n"])
+        self.assertEqual(len(self.effects()), 3)
+
+    def files(self, root):
+        return {"write": {("operator", "op-1"): "W-1", ("other", "op-1"): "W-2", ("operator", "op-2"): "W-3"},
+                "claim": {w: self.ops_file("claim", w[1], w[0]).name for w in self.WHO},
+                "done": {w: self.ops_file("done", w[1], w[0]).name for w in self.WHO if self.WHO[w] == "finished"}}
+
+    def path(self, kind, name):
+        return self.out / ("records" if kind == "write" else "operations") / (name + ".json" if kind == "write" else name)
+
+    def test_nothing_readable_but_wrong_is_believed(self):
+        self.build()
+        original = self.tmp / "original"
+        import shutil
+        shutil.copytree(self.out, original)
+        names = self.files(None)
+        answers = []
+        cases = 0
+
+        def count():
+            return len(list((self.out / "records").glob("W-*")))
+
+        def restart_and_ask():
+            got = {}
+            for caller, calls in (("operator", [lookup("op-1"), lookup("op-2"), act("op-1"), act("op-2")]), ("other", [lookup("op-1"), act("op-1")])):
+                before = count()
+                done = self.run_with(role=caller, calls=calls)
+                got[caller] = [t for _, t in done]
+                self.assertEqual(count(), before, "a second effect")
+            return got
+
+        def check(label):
+            got = restart_and_ask()
+            asked = {("operator", "op-1"): got["operator"][0], ("operator", "op-2"): got["operator"][1], ("other", "op-1"): got["other"][0]}
+            for who, text in asked.items():
+                self.assertFalse(text.startswith("NOT DONE"), f"{label}: NOT DONE after an effect: {who}")
+                if text.startswith("DONE"):
+                    self.assertEqual(self.WHO[who], "finished", label)
+                    for kind in ("write", "claim", "done"):
+                        name = names[kind][who]
+                        self.assertEqual(json.loads(self.path(kind, name).read_text()), json.loads((original / ("records" if kind == "write" else "operations") / (name + ".json" if kind == "write" else name)).read_text()),
+                                         f"{label}: DONE for a record that was changed")
+
+        def fresh():
+            shutil.rmtree(self.out)
+            shutil.copytree(original, self.out)
+
+        kinds = {"write": (list(WRITE_NAMES), None), "claim": (["operation", "instance", "request"], None), "done": (["reference", "sha256", "instance", "operation"], None)}
+        for kind, (fields, _) in kinds.items():
+            for who in names[kind]:
+                other_op = ("operator", "op-2" if who[1] == "op-1" else "op-1") if who[0] == "operator" else None
+                other_caller = ("other", "op-1") if who[0] == "operator" else ("operator", "op-1")
+                for field in fields:
+                    if field not in json.loads(self.path(kind, names[kind][who]).read_text()):
+                        continue
+                    modes = ["removed", "emptied", "other type"]
+                    modes += [f"swapped with {m}" for m, partner in (("another operation", other_op), ("another caller", other_caller)) if partner in names[kind]]
+                    for mode in modes:
+                        fresh()
+                        path = self.path(kind, names[kind][who])
+                        record = json.loads(path.read_text())
+                        if mode == "removed":
+                            del record[field]
+                        elif mode == "emptied":
+                            record[field] = ""
+                        elif mode == "other type":
+                            record[field] = 7
+                        else:
+                            partner = other_op if "operation" in mode else other_caller
+                            record[field] = json.loads(self.path(kind, names[kind][partner]).read_text())[field]
+                        path.write_text(json.dumps(record, indent=1))
+                        cases += 1
+                        check(f"{kind} {who} {field} {mode}")
+        for kind in names:
+            for a, b in ((("operator", "op-1"), ("other", "op-1")), (("operator", "op-1"), ("operator", "op-2"))):
+                if a in names[kind] and b in names[kind]:
+                    fresh()
+                    pa, pb = self.path(kind, names[kind][a]), self.path(kind, names[kind][b])
+                    one, two = pa.read_bytes(), pb.read_bytes()
+                    pa.write_bytes(two)
+                    pb.write_bytes(one)
+                    cases += 1
+                    check(f"files swapped: {kind} {a} {b}")
+        for kind in names:
+            for who in names[kind]:
+                for name, folder in (("W-9.json" if kind == "write" else "0" * 63 + "1." + ("claim" if kind == "claim" else "done"), "records" if kind == "write" else "operations"),):
+                    fresh()
+                    (self.out / folder / name).write_bytes(self.path(kind, names[kind][who]).read_bytes())
+                    cases += 1
+                    check(f"copied under another name: {kind} {who}")
+        for folder, name, data in (("records", "notes.txt", b"x"), ("operations", "notes.txt", b"x"), ("records", "W-9.json", b""), ("operations", "0" * 64 + ".claim", b""),
+                                   ("records", "W-9.json", b"{}"), ("operations", "0" * 64 + ".done", b"[]")):
+            fresh()
+            (self.out / folder / name).write_bytes(data)
+            cases += 1
+            check(f"extra file {folder}/{name}")
+        self.assertGreaterEqual(cases, 150)
+        print(f"content cases: {cases}", file=sys.stderr)
+
+
+WRITE_NAMES = ["id", "instance", "role", "system", "action", "target", "content", "state", "sha256", "operation"]
+
+
 if __name__ == "__main__":
     unittest.main()

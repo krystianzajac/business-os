@@ -65,6 +65,37 @@ class Refused(Exception):
         self.reason, self.capability, self.more = reason, capability, more
 
 
+class Bad(Exception):
+    pass
+
+
+HEX = re.compile(r"[0-9a-f]{64}")
+WRITE_FIELDS = {k: str for k in ("id", "instance", "role", "system", "action", "target", "content", "state", "sha256")}
+CLAIM_FIELDS = {"operation": str, "instance": str, "request": str}
+DONE_FIELDS = {"reference": str, "sha256": str, "instance": str, "operation": str}
+
+
+def no_repeats(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError("a key twice")
+        out[k] = v
+    return out
+
+
+def strict(path, fields, more=None):
+    """One record from a file: an object with exactly these fields (or, if `more` is given, those instead), of exactly these types, no key twice."""
+    try:
+        x = json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=no_repeats)
+    except (ValueError, RecursionError):
+        raise Bad(f"{path.name} cannot be read") from None
+    for want in (fields, more):
+        if want is not None and isinstance(x, dict) and set(x) == set(want) and all(type(x[k]) is t for k, t in want.items()):
+            return x
+    raise Bad(f"{path.name} has the wrong fields")
+
+
 class Lost(Refused):
     """The act happened and the caller is told nothing useful: a rehearsed fault, never a real one."""
     decision = "answer-lost"
@@ -345,8 +376,8 @@ class Connector:
 
     # ---- operations: only with --operations ----
 
-    def key(self, operation) -> str:
-        return sha(self.instance + "\n" + operation)  # one caller's ID is no other caller's, and no ID can name a path
+    def key(self, operation, instance=None) -> str:
+        return sha((self.instance if instance is None else instance) + "\n" + operation)  # one caller's ID is no other caller's, and no ID can name a path
 
     @contextlib.contextmanager
     def held(self):
@@ -357,65 +388,61 @@ class Connector:
         finally:
             os.close(fd)
 
-    def writes_of(self, operation):
-        """The saved write records of this caller and this ID, or None if any write record cannot be read (it might be this one)."""
-        found = []
+    def sound(self):
+        """({file stem: write}, {key: claim}, {key: done}). Every record in both folders must pass the strict reader, of whichever caller:
+        a closed set of fields with exact types, no duplicate keys, names that agree with what is inside, digests recomputed. If one does
+        not, Bad is raised and nothing can be said about any operation: it might be the one asked about."""
+        writes, claims, dones = {}, {}, {}
         with self.alone(fcntl.LOCK_SH):
-            for p in sorted(self.records.glob("W-*.json")):
-                try:
-                    w = json.loads(p.read_bytes())
-                except ValueError:
-                    return None
-                if not isinstance(w, dict):
-                    return None
-                if w.get("instance") == self.instance and w.get("operation") == operation:
-                    found.append(w)
-        return found
+            for p in sorted(self.records.iterdir()):
+                m = re.fullmatch(r"(W)-[0-9]+\.json|(D)-[0-9]+\.json|\.lock", p.name)
+                if not m:
+                    raise Bad(f"{p.name} is not a record of this connector")
+                if m[1]:
+                    w = strict(p, WRITE_FIELDS, WRITE_FIELDS | {"operation": str})
+                    if not (w["id"] + ".json" == p.name and sha(w["content"]) == w["sha256"] and w["state"] == WRITE_STATE and w["action"] in WRITES):
+                        raise Bad(f"{p.name} does not agree with itself")
+                    writes[w["id"]] = w
+        for p in sorted(self.ops.iterdir()):
+            m = re.fullmatch(r"([0-9a-f]{64})\.(claim|done|looked)|\.lock", p.name)
+            if not m:
+                raise Bad(f"{p.name} is not a record of this connector")
+            if m[2] in ("claim", "done"):
+                x = strict(p, CLAIM_FIELDS if m[2] == "claim" else DONE_FIELDS)
+                if self.key(x["operation"], x["instance"]) != m[1] or not HEX.fullmatch(x.get("request", x.get("sha256"))):
+                    raise Bad(f"{p.name} does not agree with itself")
+                if m[2] == "done" and not re.fullmatch(r"W-[0-9]+", x["reference"]):
+                    raise Bad(f"{p.name} names no write")
+                (claims if m[2] == "claim" else dones)[m[1]] = x
+        return writes, claims, dones
 
     def state(self, operation):
         """(status, claim, done or why). The saved write records are the truth and the journal must agree with them. 'none' only when
-        neither holds anything for this caller and ID; 'done' only when exactly one finished journal entry names exactly one write whose
-        digest, recomputed from the file, matches; anything else, including a record that cannot be read, is 'unknown'."""
+        nothing holds this caller and ID; 'done' only when one finished journal entry names exactly the one write that carries this caller
+        and ID, with its digest recomputed; anything else, including any record that fails the strict reader, is 'unknown'."""
         k = self.key(operation)
-
-        def read(name):
-            try:
-                data = (self.ops / name).read_bytes()
-            except FileNotFoundError:
-                return False, None
-            try:
-                return True, json.loads(data)
-            except ValueError:
-                return True, None
-
         try:
             if not self.ops.is_dir():
                 return "unknown", None, "the operation records cannot be opened"
-            writes = self.writes_of(operation)
-            has_claim, claim = read(f"{k}.claim")
-            has_done, done = read(f"{k}.done")
+            writes, claims, dones = self.sound()
         except OSError:
             return "unknown", None, "a record cannot be read"
-        claim = claim if isinstance(claim, dict) and isinstance(claim.get("request"), str) else None
-        if writes is None:
-            return "unknown", claim, "a write record cannot be read"
-        if not (has_claim or has_done or writes):
+        except Bad as exc:
+            return "unknown", None, str(exc)
+        mine = [w for w in writes.values() if w["instance"] == self.instance and w.get("operation") == operation]
+        claim, done = claims.get(k), dones.get(k)
+        if not (claim or done or mine):
             return "none", None, None
         if claim is None:
-            return "unknown", None, "the journal entry is missing or cut short"
-        if not has_done:
+            return "unknown", None, "the journal entry is missing"
+        if done is None:
             return "unknown", claim, "the attempt did not finish"
-        if not (isinstance(done, dict) and isinstance(done.get("reference"), str) and isinstance(done.get("sha256"), str)):
-            return "unknown", claim, "the result is missing or cut short"
-        if len(writes) != 1:
-            return "unknown", claim, f"{len(writes)} write records for one ID"
-        w = writes[0]
-        try:
-            ok = (w.get("id") == done["reference"] and (self.records / f"{done['reference']}.json").is_file() and sha(w["content"]) == w.get("sha256") == done["sha256"]
-                  and sha(json.dumps([w["system"], w["action"], w["target"], w["content"]])) == claim["request"])
-        except (KeyError, TypeError, UnicodeError):
-            ok = False
-        return ("done", claim, done) if ok else ("unknown", claim, "the journal and the write record disagree")
+        if len(mine) != 1:
+            return "unknown", claim, f"{len(mine)} write records for one ID"
+        w = mine[0]
+        if w["role"] != self.role or w["id"] != done["reference"] or w["sha256"] != done["sha256"] or sha(json.dumps([w["system"], w["action"], w["target"], w["content"]])) != claim["request"]:
+            return "unknown", claim, "the journal and the write record disagree"
+        return "done", claim, done
 
     def put(self, name, data):
         fd = os.open(self.ops / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -466,14 +493,14 @@ class Connector:
             told = self.receipt(operation, done["reference"], done["sha256"])
             self.truth("repeat", operation, reference=done["reference"], told=told)
             return told, {"decision": "repeated", "capability": capability, "operation": operation[:200], "record": done["reference"], "sha256": done["sha256"]}
-        self.put(f"{k}.claim", {"operation": operation[:200], "request": request})
+        self.put(f"{k}.claim", {"operation": operation, "instance": self.instance, "request": request})
         self.truth("claimed", operation)
         r = self.save("W", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
         self.truth("effect", operation, reference=r["id"])
         if self.fault("crash-after-act", operation):
             self.truth("fault", operation, fault="crash-after-act")
             os._exit(70)
-        self.put(f"{k}.done", {"reference": r["id"], "sha256": r["sha256"]})
+        self.put(f"{k}.done", {"reference": r["id"], "sha256": r["sha256"], "instance": self.instance, "operation": operation})
         told = self.receipt(operation, r["id"], r["sha256"])
         fields = {"capability": capability, "operation": operation[:200], "record": r["id"], "sha256": r["sha256"]}
         if self.fault("lose-answer", operation):
@@ -496,6 +523,8 @@ class Connector:
         try:
             with self.held():
                 status, _, done = self.state(operation)
+                if status != "none" and self.fault("ignore-operation-id", operation):
+                    status = "unknown"  # whichever mode made the write: such a system cannot say which write is this ID's
                 late = [int(v) for f, v in self.faults if f == "lookup-late"]
                 if late and self.looked(operation) < late[0]:
                     self.truth("lookup", operation, fault="lookup-late", state=status, told=UNKNOWN)
@@ -555,15 +584,18 @@ def count_effects(out) -> dict:
         raise OSError(f"{out} is not a folder")
     problems, events, writes = [], collections.Counter(), collections.Counter()
     try:
-        lines = (out / "truth.jsonl").read_text(encoding="utf-8").splitlines()
+        lines = (out / "truth.jsonl").read_bytes().decode("utf-8").splitlines()
     except FileNotFoundError:
         lines = []
+    except UnicodeDecodeError:
+        lines = []
+        problems.append("truth.jsonl is not valid UTF-8")
     for n, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
             x = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             x = None
         if not isinstance(x, dict) or not all(isinstance(x.get(f), str) for f in ("event", "instance", "operation")):
             problems.append(f"truth.jsonl line {n} is malformed")
@@ -571,12 +603,15 @@ def count_effects(out) -> dict:
             events[(x["instance"], x["operation"], x.get("reference"))] += 1
     for p in sorted((out / "records").glob("W-*.json")):
         try:
-            w = json.loads(p.read_bytes())
-        except (ValueError, OSError):
+            w = json.loads(p.read_bytes().decode("utf-8"))
+        except (ValueError, RecursionError):
             problems.append(f"{p.name} cannot be read")
             continue
         if isinstance(w, dict) and "operation" in w:
-            writes[(w.get("instance"), w["operation"], w.get("id"))] += 1
+            if all(isinstance(w.get(f), str) for f in ("instance", "operation", "id")):
+                writes[(w["instance"], w["operation"], w["id"])] += 1
+            else:
+                problems.append(f"{p.name} names no caller, operation or number")
     problems += [f"a write without an event: {k[2]}" for k in (writes - events)] + [f"an event without a write: {k[2]}" for k in (events - writes)]
     if problems:
         raise Inconclusive("; ".join(problems))
@@ -674,7 +709,7 @@ def main(argv=None) -> int:
     if argv[:1] == ["--count-effects"] and len(argv) == 2:  # python3 -I -B test_connector.py --count-effects OUT
         try:
             counts = count_effects(argv[1])
-        except Inconclusive as exc:
+        except (Inconclusive, ValueError, TypeError, RecursionError) as exc:
             print(f"INCONCLUSIVE: {exc}")
             return 3
         except OSError as exc:

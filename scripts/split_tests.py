@@ -4,26 +4,29 @@
     split_tests.py list   --part N --of M          print the test files of part N (one path per line)
     split_tests.py run    --part N --of M --out F  run them, one process per file; write the record F
     split_tests.py verify --of M --records DIR     compare the records of all M parts with version control
+    split_tests.py ids    --of M                   print the test ids of undivided discovery and of each part (loads only)
 
-The parts come from the files themselves at run time: every test file directly in tests/ (what unittest
-discovery finds there) goes to exactly one part, so a new file needs no list. A short table of known slow
+The parts come from the files themselves at run time: every test file that unittest discovery finds in
+tests/ (importable subfolders included, named by full path) goes to exactly one part, so a new file needs no list. A short table of known slow
 files is spread first; every other file weighs 1 and is placed by name order, so an unknown file never fails
 the split and the same files always give the same parts. The table only evens out the times; it is never a
 list of which files exist.
 
-A record is JSON: {"part": N, "of": M, "files": {"tests/x.py": {"tests": 12, "seconds": 3.1}}}. `verify`
-fails (exit 1) on a missing, unreadable, doubled or foreign record, a file with zero tests, and on any
+A record is JSON: {"part": N, "of": M, "files": {"tests/x.py": {"tests": 12, "skipped": 0,
+"expected_failures": 0, "seconds": 3.1}}}, the numbers taken from unittest's own result: "tests" counts the tests
+that were executed (not skipped, not expected failures). `verify` fails (exit 1) on a missing, unreadable, doubled
+or foreign record, a file with no executed test (a skipped file is not a run file), and on any
 difference between the files that ran and the test files version control lists (check_tests_ran.py, the
 Coding playbook's last-job script, makes that comparison). Exit 2: it could not check.
 """
 import argparse
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
 import time
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,7 +34,7 @@ TESTS = "tests"
 PATTERN = "test*.py"
 # Rough weights of the slowest files (about a tenth of their seconds in one measured run); every other file weighs 1.
 SLOW = {
-    "tests/test_validate.py": 42,
+    "tests/test_validate.py": 100,   # alone in its part: the part count cannot make this file faster
     "tests/test_test_connector_operations.py": 17,
     "tests/test_department_packages.py": 12,
     "tests/test_department_shared_rules.py": 4,
@@ -46,8 +49,42 @@ SLOW = {
 
 
 def find_files(root=ROOT):
-    """Every test file that unittest discovery finds directly in tests/, as paths with forward slashes."""
-    return sorted(f"{TESTS}/{p.name}" for p in (Path(root) / TESTS).glob(PATTERN) if p.is_file())
+    """Every test file unittest discovery finds under tests/: the folder itself and each importable subfolder (one with an
+    __init__.py), as full paths with forward slashes. Two files of one name in different folders are two files."""
+    base = Path(root) / TESTS
+    found = []
+    for d, dirs, names in os.walk(base):
+        dirs[:] = sorted(x for x in dirs if (Path(d) / x / "__init__.py").is_file() and x.isidentifier())
+        rel = Path(d).relative_to(base).as_posix()
+        for n in names:
+            if Path(n).match(PATTERN) and n.endswith(".py") and (Path(d) / n).is_file():
+                found.append("/".join(x for x in (TESTS, rel if rel != "." else "", n) if x))
+    return sorted(found)
+
+
+def module_name(path):
+    """tests/pkg/test_x.py -> pkg.test_x, the name discovery gives it with tests/ as the top-level folder."""
+    return path[len(TESTS) + 1:-3].replace("/", ".")
+
+
+def load_ids(path):
+    """Test ids of one file, loaded the way discovery loads it (nothing is run)."""
+    def ids(suite):
+        for t in suite:
+            if isinstance(t, unittest.TestSuite):
+                yield from ids(t)
+            else:
+                yield t.id()
+    return sorted(ids(unittest.defaultTestLoader.loadTestsFromName(module_name(path))))
+
+
+def child(path, numbers):
+    """Runs in the child process: run one file, write executed, skipped and expected-failure counts from unittest's result."""
+    sys.path.insert(0, str(Path(TESTS).resolve()))
+    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1).run(unittest.defaultTestLoader.loadTestsFromName(module_name(path)))
+    skipped, xfail = len(result.skipped), len(result.expectedFailures)
+    Path(numbers).write_text(json.dumps({"tests": result.testsRun - skipped - xfail, "skipped": skipped, "expected_failures": xfail}), encoding="utf-8")
+    return 0 if result.wasSuccessful() else 1
 
 
 def split(files, parts, slow=SLOW):
@@ -70,13 +107,17 @@ def part_files(part, parts, root=ROOT):
 
 
 def run_file(path, root=ROOT):
-    """(tests run, seconds, output) of one test file in its own process, as the undivided run discovers it."""
-    name = Path(path).name
+    """(counts, seconds, exit code, output) of one test file in its own process. counts is None if the child wrote none."""
     start = time.monotonic()
-    r = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", TESTS, "-p", name],
-                       cwd=root, capture_output=True, text=True, errors="replace")
-    m = re.search(r"^Ran (\d+) tests? in", r.stderr, re.M)
-    return (int(m.group(1)) if m else 0), time.monotonic() - start, r.returncode, r.stdout + r.stderr
+    with tempfile.TemporaryDirectory() as d:
+        numbers = Path(d) / "numbers.json"
+        r = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "child", "--file", path, "--numbers", str(numbers)],
+                           cwd=root, capture_output=True, text=True, errors="replace")
+        try:
+            counts = json.loads(numbers.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            counts = None
+    return counts, time.monotonic() - start, r.returncode, r.stdout + r.stderr
 
 
 def run(part, parts, out, root=ROOT):
@@ -84,20 +125,22 @@ def run(part, parts, out, root=ROOT):
     record = {"part": part, "of": parts, "files": {}}
     failed = []
     for f in files:
-        n, secs, rc, text = run_file(f, root)
-        print(f"{f}: {n} tests, {secs:.1f} s, exit {rc}", flush=True)
+        counts, secs, rc, text = run_file(f, root)
+        n = counts["tests"] if counts else 0
+        print(f"{f}: {n} executed, {counts['skipped'] if counts else '?'} skipped, {secs:.1f} s, exit {rc}", flush=True)
         if rc != 0 or n == 0:
             failed.append(f)
             print(text[-6000:], flush=True)
         else:
-            record["files"][f] = {"tests": n, "seconds": round(secs, 2)}
+            record["files"][f] = {**counts, "seconds": round(secs, 2)}
     # The record holds the files that passed with at least one test; a failed file is absent and so fails the comparison too.
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(str(out) + ".part")
     tmp.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(tmp, out)
     total = sum(v["tests"] for v in record["files"].values())
-    print(f"part {part} of {parts}: {len(record['files'])} of {len(files)} files passed, {total} tests")
+    skipped = sum(v["skipped"] for v in record["files"].values())
+    print(f"part {part} of {parts}: {len(record['files'])} of {len(files)} files passed, {total} tests executed, {skipped} skipped")
     if failed:
         print("FAILED OR RAN NOTHING: " + ", ".join(failed))
     return 1 if failed else 0
@@ -114,7 +157,8 @@ def load_records(records, parts):
             if not (isinstance(part, int) and isinstance(of, int) and isinstance(files, dict)):
                 raise ValueError("wrong field types")
             for name, v in files.items():
-                if not (isinstance(name, str) and isinstance(v, dict) and isinstance(v.get("tests"), int)):
+                if not (isinstance(name, str) and isinstance(v, dict) and isinstance(v.get("tests"), int)
+                        and all(isinstance(v.get(k, 0), int) for k in ("skipped", "expected_failures"))):
                     raise ValueError(f"bad entry for {name!r}")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             problems.append(f"UNREADABLE RECORD {p.name}: {exc}")
@@ -137,7 +181,7 @@ def verify(records, parts, root=ROOT, checker=None):
     for k in sorted(by_part):
         for name, v in by_part[k][1]["files"].items():
             if v["tests"] < 1:
-                problems.append(f"ZERO TESTS in {name!r} (part {k})")
+                problems.append(f"NO EXECUTED TEST in {name!r} (part {k}): a skipped file is not a run file")
             ran.append(name)
     for p in problems:
         print(p)
@@ -154,21 +198,40 @@ def verify(records, parts, root=ROOT, checker=None):
     print(r.stdout, end="")
     if r.stderr:
         print(r.stderr, end="")
-    total = sum(v["tests"] for k in by_part for v in by_part[k][1]["files"].values())
-    print(f"{len(ran)} files and {total} tests recorded over {len(by_part)} of {parts} parts")
+    every = [v for k in by_part for v in by_part[k][1]["files"].values()]
+    print(f"{len(ran)} files, {sum(v['tests'] for v in every)} tests executed, {sum(v.get('skipped', 0) for v in every)} skipped, "
+          f"{sum(v.get('expected_failures', 0) for v in every)} expected failures, recorded over {len(by_part)} of {parts} parts")
     if r.returncode == 2:
         return 2
     return 1 if problems or r.returncode else 0
 
 
+def ids(parts, root=ROOT):
+    """{"undivided": ids of unittest discovery, "parts": [ids of each part]}; nothing is run."""
+    sys.path.insert(0, str(Path(root, TESTS).resolve()))
+    suite = unittest.defaultTestLoader.discover(str(Path(root, TESTS)), top_level_dir=str(Path(root, TESTS)))
+
+    def walk(s):
+        for t in s:
+            if isinstance(t, unittest.TestSuite):
+                yield from walk(t)
+            else:
+                yield t.id()
+    return {"undivided": sorted(walk(suite)),
+            "parts": [sorted(i for f in p for i in load_ids(f)) for p in split(find_files(root), parts)]}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("list", "run", "verify"):
+    c = sub.add_parser("child")
+    c.add_argument("--file", required=True)
+    c.add_argument("--numbers", required=True)
+    for name in ("list", "run", "verify", "ids"):
         s = sub.add_parser(name)
         s.add_argument("--of", type=int, required=True)
         s.add_argument("--root", default=str(ROOT))
-        if name != "verify":
+        if name in ("list", "run"):
             s.add_argument("--part", type=int, required=True)
         if name == "run":
             s.add_argument("--out", required=True)
@@ -176,6 +239,11 @@ def main(argv=None):
             s.add_argument("--records", required=True)
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "child":
+            return child(a.file, a.numbers)
+        if a.cmd == "ids":
+            print(json.dumps(ids(a.of, a.root)))
+            return 0
         if a.cmd == "list":
             print("\n".join(part_files(a.part, a.of, a.root)))
             return 0

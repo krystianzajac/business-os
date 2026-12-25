@@ -153,7 +153,7 @@ class Comparison(Fixture):
         (self.rec / "part-1.json").write_text(json.dumps(rec))
         rc, out = self.verify()
         self.assertEqual(rc, 1)
-        self.assertIn("ZERO TESTS", out)
+        self.assertIn("NO EXECUTED TEST", out)
 
     def test_a_record_from_a_different_split_fails(self):
         self.good()
@@ -214,6 +214,111 @@ class Running(Fixture):
         rc = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/split_tests.py"), "run", "--part", "1", "--of", "1",
                              "--out", str(out), "--root", str(self.repo)], capture_output=True, text=True)
         self.assertTrue(out.is_file(), rc.stdout + rc.stderr)
+
+
+SCRIPT = str(ROOT / "scripts/split_tests.py")
+BODY = "import unittest\nclass T(unittest.TestCase):\n{}"
+
+
+def body(*methods):
+    return BODY.format("".join(f"    {m}\n" for m in methods))
+
+
+OK = "def test_ok(self): pass"
+SKIP = "@unittest.skip('x')\n    def test_skipped(self): pass"
+XFAIL = "@unittest.expectedFailure\n    def test_xfail(self): self.fail('known')"
+
+
+class SkippedAndNested(Fixture):
+    def put(self, rel, text):
+        f = self.repo / "tests" / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+
+    def commit(self):
+        git("add", ".", cwd=self.repo)
+
+    def run_part(self, part, of):
+        return subprocess.run([sys.executable, "-I", "-B", SCRIPT, "run", "--part", str(part), "--of", str(of),
+                               "--out", str(self.rec / f"part-{part}.json"), "--root", str(self.repo)], capture_output=True, text=True)
+
+    def only(self, files):
+        for f in (self.repo / "tests").glob("test_*.py"):
+            f.unlink()
+        for rel, text in files.items():
+            self.put(rel, text)
+        self.commit()
+
+    def test_a_fully_skipped_file_fails_its_part_and_the_comparison(self):
+        self.only({"test_a.py": body(OK), "test_b.py": body(SKIP)})
+        r = self.run_part(1, 1)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("test_b.py", r.stdout.split("FAILED OR RAN NOTHING")[1])
+        rc, out = self.verify(1)
+        self.assertEqual(rc, 1)
+        self.assertIn("NOT RUN", out)
+        self.assertIn("test_b.py", out)
+
+    def test_a_record_that_claims_a_skipped_only_file_fails_verify(self):
+        self.only({"test_a.py": body(OK), "test_b.py": body(SKIP)})
+        self.write(1, 1, {"tests/test_a.py": 1, "tests/test_b.py": 0})
+        rc, out = self.verify(1)
+        self.assertEqual(rc, 1)
+        self.assertIn("NO EXECUTED TEST in 'tests/test_b.py'", out)
+
+    def test_an_expected_failure_alone_is_not_an_executed_test(self):
+        self.only({"test_a.py": body(XFAIL)})
+        self.assertEqual(self.run_part(1, 1).returncode, 1)
+
+    def test_a_mixed_file_passes_and_its_skips_stand_in_the_record_and_the_summary(self):
+        self.only({"test_a.py": body(OK, SKIP, XFAIL)})
+        r = self.run_part(1, 1)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        rec = json.loads((self.rec / "part-1.json").read_text())["files"]["tests/test_a.py"]
+        self.assertEqual((rec["tests"], rec["skipped"], rec["expected_failures"]), (1, 1, 1))
+        rc, out = self.verify(1)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("1 skipped", out)
+        self.assertIn("1 expected failures", out)
+
+    def test_importable_subfolders_are_found_and_same_named_files_stay_apart(self):
+        self.only({"test_a.py": body(OK), "pkg_one/__init__.py": "", "pkg_one/test_same.py": body(OK, OK.replace("ok", "ok2")),
+                   "pkg_two/__init__.py": "", "pkg_two/test_same.py": body(OK), "plain/test_hidden.py": body(OK)})
+        self.assertEqual(st.find_files(self.repo), ["tests/pkg_one/test_same.py", "tests/pkg_two/test_same.py", "tests/test_a.py"])
+        for part in (1, 2):
+            r = self.run_part(part, 2)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.verify(2)[0], 1)   # plain/test_hidden.py is tracked, named test_*.py, and discovery never runs it
+        git("rm", "-q", "-f", "tests/plain/test_hidden.py", cwd=self.repo)
+        rc, out = self.verify(2)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("4 tests executed", out)
+
+    def test_a_subfolder_file_missing_from_the_records_is_named_by_its_full_path(self):
+        self.only({"test_a.py": body(OK), "pkg_one/__init__.py": "", "pkg_one/test_same.py": body(OK), "pkg_two/__init__.py": "",
+                   "pkg_two/test_same.py": body(OK)})
+        self.write(1, 1, {"tests/test_a.py": 1, "tests/pkg_one/test_same.py": 1})
+        rc, out = self.verify(1)
+        self.assertEqual(rc, 1)
+        self.assertIn("NOT RUN: 'pkg_two/test_same.py'", out)
+
+    def ids(self, root, of):
+        r = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "ids", "--of", str(of), "--root", str(root)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        return json.loads(r.stdout)
+
+    def test_the_parts_load_the_same_test_ids_as_undivided_discovery_on_a_fixture(self):
+        self.only({"test_a.py": body(OK, SKIP), "pkg_one/__init__.py": "", "pkg_one/test_same.py": body(OK),
+                   "pkg_two/__init__.py": "", "pkg_two/test_same.py": body(OK, XFAIL)})
+        for of in (1, 2, 3, 5):
+            got = self.ids(self.repo, of)
+            self.assertEqual(sorted(i for p in got["parts"] for i in p), got["undivided"], of)
+            self.assertEqual(len(got["undivided"]), 5)
+
+    def test_the_parts_load_the_same_test_ids_as_undivided_discovery_on_the_real_folder(self):
+        got = self.ids(ROOT, 3)
+        self.assertGreater(len(got["undivided"]), 1000)
+        self.assertEqual(sorted(i for p in got["parts"] for i in p), got["undivided"])
 
 
 class Workflow(unittest.TestCase):

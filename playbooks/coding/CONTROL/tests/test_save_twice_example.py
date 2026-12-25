@@ -7,15 +7,23 @@ Each unprotected version below is a planted fault; the helper must catch it, or 
 import unittest
 
 
+class Interrupted(Exception):
+    """The service stopped inside a send, after the message went out and before it could write down the answer."""
+
+
 class Notebook:
-    """The protected service. The form makes the id of an insert; a send takes its one-time key first and keeps it for an hour."""
+    """The protected service. The form makes the id of an insert, and the first insert's receipt (who, id, content) is kept.
+    A send reserves its one-time key as unknown BEFORE sending and writes sent only after the send has succeeded."""
 
     def __init__(self):
-        self.rows, self.sent, self.keys = {}, [], {}
+        self.rows, self.receipts, self.sent, self.keys, self.crash = {}, {}, [], {}, False
 
     def insert(self, row_id, text, user='ann'):
-        row = self.rows.setdefault(row_id, {'text': text, 'version': 1, 'user': user})
-        return 'saved' if (row['user'], row['text']) == (user, text) else 'refused'   # the id is only the client's claim
+        if row_id in self.receipts:                    # a repeat is compared with the ORIGINAL receipt, not today's row
+            return 'saved' if self.receipts[row_id] == (user, text) else 'refused'
+        self.receipts[row_id] = (user, text)
+        self.rows[row_id] = {'text': text, 'version': 1}
+        return 'saved'
 
     def update(self, row_id, expected, text):
         row = self.rows[row_id]
@@ -26,21 +34,27 @@ class Notebook:
         row['text'], row['version'] = text, row['version'] + 1
         return 'saved'
 
+    def deliver(self, to):
+        self.sent.append(to)
+        if self.crash:
+            raise Interrupted()
+
     def send(self, key, to, now=0):
         if key in self.keys:                           # a repeat never sends: the earlier result, or, once the key
             result, expires = self.keys[key]           # has expired, this project's safe default of no send
             if result == 'unknown':
-                return 'unknown'                       # key taken, crash before the answer: never "not sent"
+                return 'unknown'                       # key taken, no answer written: never "not sent"
             return result if now < expires else 'not sent: the key has expired'
+        self.keys[key] = ('unknown', now + 3600)       # reserved before the send
+        self.deliver(to)
         self.keys[key] = ('sent', now + 3600)
-        self.sent.append(to)
         return 'sent'
 
 
 class Careless(Notebook):
     """Planted faults: the server makes the id, the update compares only with the old value, the key is written after the send."""
 
-    def insert(self, row_id, text):
+    def insert(self, row_id, text, user='ann'):
         self.rows[len(self.rows)] = {'text': text, 'version': 1}
         return 'saved'
 
@@ -52,7 +66,7 @@ class Careless(Notebook):
         return 'saved'
 
     def send(self, key, to, now=0):
-        self.sent.append(to)
+        self.deliver(to)
         self.keys[key] = ('sent', now + 3600)
         return 'sent'
 
@@ -98,11 +112,22 @@ class SaveTwiceTests(unittest.TestCase):
         self.assertEqual(book.insert('form-1', 'milk', user='bob'), 'refused')
         self.assertEqual(book.rows['form-1']['text'], 'milk')
 
-    def test_a_repeat_after_a_send_with_an_unknown_outcome_is_unknown_and_sends_nothing(self):
+    def test_a_repeat_of_the_original_insert_after_an_update_changes_nothing(self):
         book = Notebook()
-        book.keys['key-1'] = ('unknown', 3600)                  # the key was taken, then the service crashed
-        self.assertEqual(book.send('key-1', 'ann@example.test', now=10), 'unknown')
-        self.assertEqual(book.sent, [])
+        book.insert('form-1', 'milk')
+        book.update('form-1', 'milk', 'oat milk')
+        self.assertEqual(book.insert('form-1', 'milk'), 'saved')             # the original receipt, nothing changed
+        self.assertEqual(book.rows['form-1'], {'text': 'oat milk', 'version': 2})
+        self.assertEqual(book.insert('form-1', 'oat milk'), 'refused')       # other content, even if it matches today's row
+
+    def test_a_send_interrupted_inside_the_send_repeats_as_unknown_and_sends_nothing_more(self):
+        book = Notebook()
+        book.crash = True
+        with self.assertRaises(Interrupted):
+            book.send('key-1', 'ann@example.test')
+        book.crash = False
+        self.assertEqual(twice(book.send, 'key-1', 'ann@example.test', 10), ('unknown', 'unknown'))
+        self.assertEqual(book.sent, ['ann@example.test'])
 
     def test_the_helper_catches_each_planted_fault(self):
         book = Careless()
@@ -111,6 +136,13 @@ class SaveTwiceTests(unittest.TestCase):
         self.assertEqual(twice(book.update, 0, 'milk', 'oat milk')[1], 'changed by somebody else')
         twice(book.send, 'key-1', 'ann@example.test')
         self.assertEqual(len(book.sent), 2)                     # sent twice
+        book = Careless()
+        book.crash = True
+        with self.assertRaises(Interrupted):
+            book.send('key-2', 'ann@example.test')
+        book.crash = False
+        self.assertEqual(book.send('key-2', 'ann@example.test'), 'sent')   # no key was reserved: a second delivery
+        self.assertEqual(len(book.sent), 2)
 
 
 if __name__ == '__main__':

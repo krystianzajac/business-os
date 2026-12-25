@@ -528,7 +528,8 @@ class SavesRolloutsAndReads(GateAndSilenceRules):
             ("refuses the same id with other content or from somebody else, showing nothing of the first row", "accepts the same id with other content or from somebody else, showing the first row"),
             ("is \"unknown\", never \"not sent\", with no second send until it is looked up or a person decides", "is \"not sent\", with a second send at once"),
             ("counts as done and says so, never \"changed by somebody else\"", "counts as changed by somebody else"),
-            ("takes a one-time key before it sends, and a repeat with that key never sends again", "writes its key after it sends, and a repeat with that key sends again"),
+            ("reserves a one-time key as unknown before it sends and marks it sent only after the send succeeded", "writes its key after it sends"),
+            ("a repeat is compared with the receipt of the original insert (who, id, content), not with today's row", "a repeat is compared with today's row"),
             ("the safe default is not to send, and to show the earlier result or ask", "the safe default is to send again"),
             ("a guard test lists each save with no protection and fails on one that is not on the project's reviewed list", "a guard test lists each save with no protection and passes"),
             ("one proof runs in a real browser with the connection broken on purpose; unit tests alone do not", "one proof runs in a unit test; unit tests alone do"),
@@ -560,6 +561,11 @@ class SavesRolloutsAndReads(GateAndSilenceRules):
             ("is used in an explicit order, shortest job first", "is used by whoever asks first"),
         )),
     )
+
+
+    def test_the_validation_page_states_the_real_number_of_held_sentences(self):
+        held = sum(len(pairs) for _, pairs in self.RULES)
+        self.assertIn("holds %d sentences that decide something" % held, (PLAYBOOK / "VALIDATION.md").read_text(encoding="utf-8"))
 
 
 class Guards(unittest.TestCase):

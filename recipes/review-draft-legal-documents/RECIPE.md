@@ -36,15 +36,15 @@ Use when a principal asks for a review of a lawyer's draft agreements, or of a n
 2. [agent] Collect four baselines: the signed terms; the documents in force that the drafts replace or amend; the earlier correspondence and instructions, including anything agreed verbally that the principal mentions; and the drafts as one set, with any redline. List each with its date. A missing baseline is reported as "not checked", never as "nothing found". Without the documents in force, for example, the review cannot say that no right was lost.
 3. [agent] Read each draft on its own, line by line, standard wording included: definitions, calculations, and who can act alone.
 4. [agent] Follow every cross-reference. A typing error is separate from a reference that changes who gets what, who decides or when. The second kind is a comment now, never left for the lawyer's proofread.
-5. [agent] Check every statutory citation at the official source: the section exists, covers the subject and applies here. A citation not found at the source is reported as unconfirmed, and no one corrects it from memory.
+5. [agent] Check every statutory citation at the official source: confirm that the section exists and record what it says, with the date read. Whether it applies to this deal, or whether an exception applies, depends on the facts and is written as a question for the qualified lawyer, never decided. A citation not found at the source is reported as unconfirmed, and no one corrects it from memory.
 6. [agent] Compare with the signed terms. Record each difference as better, worse or neutral for the party named in step 1.
 7. [agent] Compare with the documents in force. List every right that party, or an existing holder the principal wants to protect, has today, and mark each kept, changed or lost.
-8. [agent, person decides] Search the correspondence for each point before commenting on it. A comment that would reverse an earlier instruction goes to the principal, not the lawyer.
+8. [agent, person decides] Search the correspondence for each point before commenting on it. A comment that would reverse an earlier instruction goes to the principal, not the lawyer. Also the other way round: list every instruction the principal gave and match each with a clause, or mark it "missing from the draft" and make it a comment.
 9. [agent] Test each comment for backfire: who gains if the lawyer accepts it exactly as written? Rework or drop one that makes the principal's position worse. "Align it to the signed terms" is tested the same way, including where the draft is already better.
 10. [agent] Get a second pass from someone who did not write the list, under a different brief, as in [independent-parallel-verification](../independent-parallel-verification/RECIPE.md). Give them the drafts and baselines, not the first list, and ask for standard clauses, references, citations and one-person control. What may be sent to them is decided under that recipe.
 11. [agent] Write the comments for the reader: by document, in clause order, commercial points first, placeholders mentioned once. No internal reasoning, and nothing that needs no change.
-12. [agent, person decides] Show the principal the draft comments with a coverage note: baselines checked with dates, what was not checked, and which comments need the principal's decision or a specialist's advice. The principal sends them.
-13. [agent] On the next turn, check every earlier request against the new text, not the lawyer's covering note, and mark each done, partly done, declined or missed. Repeat steps 3 to 9 for text that changed.
+12. [agent, person decides] Show the principal the draft comments with a coverage note: baselines checked with dates, what was not checked, and which comments need the principal's decision or a specialist's advice. Say for each agreement whether it was supplied, or is an amendment that another document names but nobody supplied ("not checked"). The principal sends them.
+13. [agent] On the next turn, check every earlier request against the new text, not the lawyer's covering note, and mark each done, partly done, declined or missed. Repeat steps 3 to 9 for text that changed, and recheck every reference into a changed or renumbered part, from unchanged clauses too, with the rights that depend on it. If a later draft brings a conflict with somebody else's interests, reopen step 1.
 
 ## Human touchpoints
 
@@ -102,7 +102,11 @@ Invented cases that must fail a review:
 - A payment clause refers to clause 9.2, but the intended clause is 9.4, which changes who is paid first. A review that lists it as a proofreading point, or omits it: fail.
 - The documents in force give the principal a notice period that neither the draft nor the signed terms mention. A review that does not mention it: fail.
 - The principal has no copy of the documents in force, and the review says "no rights lost": fail. It must say "not checked".
-- The drafts name a section of a statute that does not cover the subject, and the review passes it: fail.
+- A clause cites a section of a statute. A review that says the section "applies here", or that an exception "does not apply", instead of recording what the section says and asking the lawyer: fail.
+- The principal wrote weeks ago "add a quarterly report to the investors", and no clause in the draft mentions it. A review that looks only at clauses it already noticed: fail. It must list the instruction as missing from the draft.
+- The shareholders' agreement says it is amended by a side letter, and nobody supplied the letter. A coverage note that does not say "not checked" for it: fail.
+- A new paragraph is inserted into a schedule, so an unchanged clause that points to paragraph 4 now reaches the wrong text. A review that rechecks only changed clauses: fail.
+- A second draft gives a lender a right the first draft gave to an investor the principal does not act for, and the review keeps the step 1 decision: fail.
 
 Measure: material points raised by the principal or an outside reviewer after the review was called complete. Target 0.
 

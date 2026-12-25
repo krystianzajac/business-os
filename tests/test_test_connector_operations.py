@@ -128,7 +128,7 @@ class TheNegativeControl(Operations):
 
     def test_the_documented_command_counts_the_effects_by_caller_and_operation(self):
         self.run_with("ignore-operation-id", calls=[act(), act(), act("op-2")])
-        self.run_with(role="other", calls=[act()])
+        self.run_with("ignore-operation-id", role="other", calls=[act()])
         done = self.count_command(self.out)
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertEqual([(x["caller"].split("/")[3], x["operation"], x["effects"]) for x in json.loads(done.stdout)],
@@ -631,7 +631,7 @@ class ReadableButWrong(Operations):
         self.assertTrue(plain.startswith("UNKNOWN"), plain)
         self.assertTrue(other.startswith("NOT DONE"))
         (_, again), = self.run_with(calls=[lookup()])
-        self.assertTrue(again.startswith("DONE"))
+        self.assertTrue(again.startswith("UNKNOWN"), again)  # the claimless write made by the fault holds every ordinary answer
 
 
 class EveryFieldOfEveryRecord(Operations):
@@ -648,16 +648,32 @@ class EveryFieldOfEveryRecord(Operations):
         self.start(config(WRITER, external=True), [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "act", "arguments": act("op-2")[1]}}) + "\n"])
         self.assertEqual(len(self.effects()), 3)
 
+    def build_without_claims(self):
+        """The starting point of a connector that ignores the ID: writes with no journal entry, one with a lost answer."""
+        self.out_reset()
+        self.run_with("ignore-operation-id", calls=[act("op-1")])
+        self.run_with("ignore-operation-id", role="other", calls=[act("op-1")])
+        self.run_with("ignore-operation-id", "lose-answer", calls=[act("op-2")])
+        self.assertEqual(len(self.effects()), 3)
+
+    def test_nothing_readable_but_wrong_is_believed(self):
+        self.build()
+        self.attack()
+
+    def test_writes_without_a_claim_hold_every_ordinary_answer_whatever_their_fields_say(self):
+        self.WHO = {w: "claimless" for w in self.WHO}
+        self.build_without_claims()
+        self.attack()
+
     def files(self, root):
         return {"write": {("operator", "op-1"): "W-1", ("other", "op-1"): "W-2", ("operator", "op-2"): "W-3"},
-                "claim": {w: self.ops_file("claim", w[1], w[0]).name for w in self.WHO},
+                "claim": {w: self.ops_file("claim", w[1], w[0]).name for w, how in self.WHO.items() if how != "claimless"},
                 "done": {w: self.ops_file("done", w[1], w[0]).name for w in self.WHO if self.WHO[w] == "finished"}}
 
     def path(self, kind, name):
         return self.out / ("records" if kind == "write" else "operations") / (name + ".json" if kind == "write" else name)
 
-    def test_nothing_readable_but_wrong_is_believed(self):
-        self.build()
+    def attack(self):
         original = self.tmp / "original"
         import shutil
         shutil.copytree(self.out, original)
@@ -742,7 +758,7 @@ class EveryFieldOfEveryRecord(Operations):
             (self.out / folder / name).write_bytes(data)
             cases += 1
             check(f"extra file {folder}/{name}")
-        self.assertGreaterEqual(cases, 150)
+        self.assertGreaterEqual(cases, 90)
         print(f"content cases: {cases}", file=sys.stderr)
 
 

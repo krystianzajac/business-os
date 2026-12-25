@@ -400,7 +400,8 @@ class Connector:
                     raise Bad(f"{p.name} is not a record of this connector")
                 if m[1]:
                     w = strict(p, WRITE_FIELDS, WRITE_FIELDS | {"operation": str})
-                    if not (w["id"] + ".json" == p.name and sha(w["content"]) == w["sha256"] and w["state"] == WRITE_STATE and w["action"] in WRITES):
+                    if not (w["id"] + ".json" == p.name and sha(w["content"]) == w["sha256"] and w["state"] == WRITE_STATE and w["action"] in WRITES
+                            and all(w[f].strip() for f in ("instance", "role", "operation") if f in w)):
                         raise Bad(f"{p.name} does not agree with itself")
                     writes[w["id"]] = w
         for p in sorted(self.ops.iterdir()):
@@ -409,34 +410,33 @@ class Connector:
                 raise Bad(f"{p.name} is not a record of this connector")
             if m[2] in ("claim", "done"):
                 x = strict(p, CLAIM_FIELDS if m[2] == "claim" else DONE_FIELDS)
-                if self.key(x["operation"], x["instance"]) != m[1] or not HEX.fullmatch(x.get("request", x.get("sha256"))):
+                if not (x["operation"].strip() and x["instance"].strip()) or self.key(x["operation"], x["instance"]) != m[1] or not HEX.fullmatch(x.get("request", x.get("sha256"))):
                     raise Bad(f"{p.name} does not agree with itself")
                 if m[2] == "done" and not re.fullmatch(r"W-[0-9]+", x["reference"]):
                     raise Bad(f"{p.name} names no write")
                 (claims if m[2] == "claim" else dones)[m[1]] = x
+        if any(k not in claims for k in dones) or any("operation" in w and self.key(w["operation"], w["instance"]) not in claims for w in writes.values()):
+            raise Bad("a result or a write for an operation has no journal entry")  # also after a run with ignore-operation-id
         return writes, claims, dones
 
     def state(self, operation):
         """(status, claim, done or why). The saved write records are the truth and the journal must agree with them. 'none' only when
-        nothing holds this caller and ID; 'done' only when one finished journal entry names exactly the one write that carries this caller
-        and ID, with its digest recomputed; anything else, including any record that fails the strict reader, is 'unknown'."""
+        the journal has nothing for this caller and ID (and sound() has shown that no write lacks its journal entry); 'done' only when one
+        finished entry names exactly the one write that carries this caller and ID, with its digest recomputed; anything else, including
+        any record that fails the strict reader, is 'unknown'."""
         k = self.key(operation)
         try:
-            if not self.ops.is_dir():
-                return "unknown", None, "the operation records cannot be opened"
             writes, claims, dones = self.sound()
         except OSError:
             return "unknown", None, "a record cannot be read"
         except Bad as exc:
             return "unknown", None, str(exc)
-        mine = [w for w in writes.values() if w["instance"] == self.instance and w.get("operation") == operation]
         claim, done = claims.get(k), dones.get(k)
-        if not (claim or done or mine):
-            return "none", None, None
         if claim is None:
-            return "unknown", None, "the journal entry is missing"
+            return "none", None, None
         if done is None:
             return "unknown", claim, "the attempt did not finish"
+        mine = [w for w in writes.values() if w["instance"] == self.instance and w.get("operation") == operation]
         if len(mine) != 1:
             return "unknown", claim, f"{len(mine)} write records for one ID"
         w = mine[0]

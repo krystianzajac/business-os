@@ -488,8 +488,8 @@ class Workflows(unittest.TestCase):
                 self.assertEqual((code, got["package"], got["version"]), (0, pid, ""))
         self.assertEqual(self.resolve(EVENT="push", REF_NAME="coding-v6.11")[1]["version"], "6.11")
 
-    def test_a_candidate_tag_or_odd_input_is_refused(self):
-        for env in (dict(EVENT="push", REF_NAME="finance-v1.0.0-rc.1"), dict(EVENT="push", REF_NAME="v1.0.0"), dict(EVENT="push", REF_NAME="finance"),
+    def test_a_malformed_candidate_tag_or_odd_input_is_refused(self):
+        for env in (dict(EVENT="push", REF_NAME="finance-v1.0.0-rc"), dict(EVENT="push", REF_NAME="v1.0.0"), dict(EVENT="push", REF_NAME="finance"),
                     dict(EVENT="workflow_dispatch", INPUT_PACKAGE="--root=/tmp"), dict(EVENT="workflow_dispatch", INPUT_PACKAGE="gtm\nversion=9.9.9")):
             with self.subTest(env=env):
                 code, got = self.resolve(**env)

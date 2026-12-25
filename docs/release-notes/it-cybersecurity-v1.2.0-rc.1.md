@@ -1,0 +1,24 @@
+# IT and cybersecurity playbook v1.2.0-rc.1: release candidate
+
+**A release candidate for field testing. It is not a release and not certified.** Only text changes in the package folder. The scripts that come with the shared recipes in the ZIP are listed at the end.
+
+## What is new
+- A capture step in the done step: before closing, the agent asks whether the work made something new and hard to copy, and drafts an entry for your private Intangible Assets Register for you to approve.
+- A scheduled update check, the recipe `stay-current`: weekly by default, it reads the public release list, checks a download's SHA-256 and proposes an upgrade to you. It never installs one.
+- Two more shared recipes: `copywriting` (any text another person will read stays short, true and has one action; your brand book wins where they differ) and `weekly-retro` (with its own check script; the retro section points to it).
+- A warning that nobody confirms now goes to the next eligible recipient, not to the deputy.
+- The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
+
+## Who should take it
+Take it only if you want to field-test it. If you stay on 1.1.1 and change nothing, nothing breaks. If you take it: name an owner for the register, add its question to your close step and set up the update check.
+
+## How to go back
+Go back to 1.1.1: download `IT-and-cybersecurity-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.1.1, check it against SHA-256 `f0d2662e212d7e700edc86bd93a77dbb8daab59fb5da2e36aa132dc9bbc8fbcd`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step.
+
+## What is not tested
+No real business has run this playbook. It grants no authority, and every route starts switched off or in shadow mode. No agent acceptance test or live integration has been passed, no qualified expert has checked the content, and the package's REVIEW.md says where the review of this version stands. The offline checks pass on invented data: `node policy_model.js` in the package folder. They show that the scripts and the wording agree, not that the playbook works in a business.
+
+## Scripts that changed
+Everything else that changed in the package is text, listed file by file in its `CHANGELOG.md`.
+- `RECIPES/weekly-retro/scripts/check_retro.py`, SHA-256 `9a1d202921381d8fd527be15d8fedb90081d3a50bcb889c34ceca6b41c7b8f1e` (new in this ZIP: checks the weekly retro's register of changes, reads one file and sends nothing); a shared recipe copied unchanged into the ZIP
+- `RECIPES/agent-runtime-upgrade/upgrade_gate.py`, SHA-256 `70160513b7f931fa826347afcb9e0ab9399fa67d23bf24f34ac85fe192b61e5c` (changed: the readings that prove the new runtime is running can never be waived, and the expected runtime version must be the one the migration selected); a shared recipe copied unchanged into the ZIP

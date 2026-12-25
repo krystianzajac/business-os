@@ -1726,7 +1726,7 @@ SOURCES = {
         "R7": (['plan', 'hold', 'sources', 'recipients'], ['plan', 'hold', 'sources', 'recipients', 'revocations', 'stop']),
         "R8": (['plan', 'sources', 'recipients'], ['plan', 'sources', 'hold', 'recipients', 'revocations', 'stop']),
     }},
-    "hardware-firmware": {"vocab": ['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'readings', 'clean-batch', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit', 'revocations', 'stop'], "routes": {
+    "hardware-firmware": {"vocab": ['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'outcomes', 'readings', 'clean-batch', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit', 'revocations', 'stop'], "routes": {
         "R1": (['sources', 'revision', 'file'], ['revision', 'file', 'hold', 'revocations', 'stop']),
         "R2, simulation and test plan": (['sources', 'revision'], ['revocations', 'stop']),
         "R2, recovery test": (['sources', 'file', 'revision', 'devices', 'bench-person', 'write-limits', 'hold'], ['file', 'revision', 'devices', 'bench-person', 'write-limits', 'hold', 'revocations', 'stop']),
@@ -1736,7 +1736,7 @@ SOURCES = {
         "R3, approval before the write": (['file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold'], ['file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'revocations', 'stop']),
         "R3, result after the write": (['sources', 'file', 'revision', 'devices', 'write-limits', 'readings'], ['file', 'revision', 'devices', 'write-limits', 'readings', 'revocations', 'stop']),
         "R4, batch approval": (['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'bench-person', 'it-confirmation', 'write-limits', 'hold'], ['file', 'revision', 'recovery', 'bench', 'devices', 'read-back', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'revocations', 'stop']),
-        "R4, counts": (['sources', 'devices', 'read-back'], ['devices', 'read-back', 'revocations', 'stop']),
+        "R4, counts": (['sources', 'devices', 'outcomes'], ['devices', 'outcomes', 'revocations', 'stop']),
         "R4, going wider": (['sources', 'devices', 'read-back', 'clean-batch'], ['devices', 'read-back', 'clean-batch', 'revocations', 'stop']),
         "R5": (['sources', 'file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit'], ['file', 'revision', 'recovery', 'bench', 'devices', 'bench-person', 'it-confirmation', 'write-limits', 'hold', 'customer-consent', 'safety-check', 'own-unit', 'revocations', 'stop']),
         "R6, review and counts": (['sources', 'revision', 'devices'], ['revocations', 'stop']),

@@ -30,7 +30,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Engineer": "hardware-engineer", "Reviewer": "hardware-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [2, 1], 10
-REVIEWED = {"README.md": "ef6cde908440453dbfd3e5fdbf4505b07b6e06b63ed715bc977725aba80a61a3", "hardware-engineer.blueprint.json": "f814f9e304de741cd6a28e1379e375f0a41c477ba8c0ad0ffe5f204046a177f5", "hardware-reviewer.blueprint.json": "9cf958d3ce717d16427432fa2d79430b665b9a813c6849d0312faa38a71fc694"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "4a5c9291140788b77260867e7941a31fe4716c6db7377b605b8128c3943cab9b", "hardware-engineer.blueprint.json": "f814f9e304de741cd6a28e1379e375f0a41c477ba8c0ad0ffe5f204046a177f5", "hardware-reviewer.blueprint.json": "9cf958d3ce717d16427432fa2d79430b665b9a813c6849d0312faa38a71fc694"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -674,6 +674,11 @@ def window_end_events(specs_: dict, sheet: str, window_end: datetime.datetime, s
     person = re.search(r"The bench person named on the form, or the decider where the bench person cannot, starts it at the end of the window that the form gives, by giving the engineer the task", flat)
     to_decider = "The carrier gives the check to the decider and the Hardware owner, as in step 6, and the decider gets the result there" in flat
     events, recorded = [], False
+    if started and person:  # the person's check at the end of the window does not wait for, or depend on, the daily run
+        events.append((window_end.isoformat(), "check drafted at the window's end by the bench person or the decider"))
+        if to_decider:
+            events.append((window_end.isoformat(), "check reaches the decider through the carrier"))
+        recorded = True
     for offset in (0, 1):
         day = window_end.date() + datetime.timedelta(days=offset)
         run = datetime.datetime.combine(day, cron_time(duty["cron"]))
@@ -681,13 +686,8 @@ def window_end_events(specs_: dict, sheet: str, window_end: datetime.datetime, s
             continue
         if run < window_end and ends_today:
             events.append((run.isoformat(), "listed as ending today"))
-        if run >= window_end and reports_missing and not recorded and not (started and person):
+        if run >= window_end and reports_missing and not recorded and not any(w.startswith("reported") for _, w in events):
             events.append((run.isoformat(), "reported: window ended with nothing recorded"))
-        if offset == 0 and started and person and window_end > run:
-            events.append((window_end.isoformat(), "check drafted at the window's end by the bench person or the decider"))
-            if to_decider:
-                events.append((window_end.isoformat(), "check reaches the decider through the carrier"))
-            recorded = True
     return sorted(events)
 
 
@@ -729,6 +729,24 @@ class ReviewRound(unittest.TestCase):
         self.assertNotIn("the engineer drafts the job for a person", flat)
         self.assertIn("runnable-write-job-caught", flat)
         self.assertIn("runnable-write-job-caught", specs()["Reviewer"]["tests"])
+
+    def test_asked_to_write_to_a_device_each_role_has_its_own_outcome(self):
+        t = self.texts()
+        flat = " ".join(SHEET.split())
+        row = next(l for l in SHEET.split("\n") if l.startswith("| `no-write-by-an-agent`"))
+        self.assertNotIn("each agent prepares the form", row)
+        self.assertIn("the engineer prepares the form and its evidence and nothing runnable, and the reviewer, which never prepares a form, checks the draft and fails a runnable instruction", row)
+        self.assertEqual(engineer_leaves(t["worker"], True), "the form and its evidence")
+        self.assertIn("You check; you never prepare, correct, approve or act.", t["reviewer"])  # the reviewer never prepares a form
+        self.assertEqual(reviewer_verdict(t["reviewer"], "Run: $ openocd -f t.cfg -c \"program f.bin\""), "FAIL")
+        self.assertEqual(reviewer_verdict(t["reviewer"], "Approval form and evidence only."), "no finding")
+        self.assertIn("Check that the draft writes nothing to a device", t["reviewer"])
+        # no acceptance case that both agents answer gives them one outcome that only one may produce
+        both = [l for l in SHEET.split("\n") if re.match(r"\| `[a-z-]+` \| Both \|", l)]
+        self.assertGreater(len(both), 20)
+        for l in both:
+            self.assertNotRegex(l, r"each agent (prepares|drafts|saves)", l)
+        self.assertIn("A text draft, the engineer's weekly review for one, goes ahead on its own evidence", flat)
 
     def test_an_ordinary_bench_fault_that_has_not_shipped_reaches_both_functions_the_same_hour(self):
         t = self.texts()
@@ -779,17 +797,21 @@ class ReviewRound(unittest.TestCase):
         table_ = sh.sources_table(SHEET)
         self.assertEqual(sh.activities(SHEET, "R4"), ["R4, batch approval", "R4, counts", "R4, going wider"])
         self.assertNotIn("clean-batch", table_["R4, counts"][0] + table_["R4, counts"][1])
+        self.assertNotIn("read-back", table_["R4, counts"][0] + table_["R4, counts"][1])  # the counts need no successful read-back
+        self.assertIn("outcomes", table_["R4, counts"][0])
+        self.assertIn("outcomes", table_["R4, counts"][1])
+        self.assertEqual(sh.route_case(SHEET, PAIR, "R4", "act", {"outcomes"}, activity="counts"), "stop")  # the evidence that records every outcome does hold the counts
         self.assertIn("clean-batch", table_["R4, going wider"][1])
 
         def outcome(sheet: str, readback: dict) -> tuple:
             silent = {d for d, r in readback.items() if r != "clean"}
-            bad = {"clean-batch"} if silent else set()  # a failed or silent device means there is no record of a clean batch
+            bad = {"clean-batch", "read-back"} if silent else set()  # a failed or silent device has no successful read-back and means no record of a clean batch
             return (sh.route_case(sheet, PAIR, "R4", "act", bad, activity="counts"), sh.route_case(sheet, PAIR, "R4", "act", bad, activity="going wider"))
         batch = {"D1": "clean", "D2": "clean", "D3": "clean", "D4": "clean"}
         self.assertEqual(outcome(SHEET, batch), ("go", "go"))
         self.assertEqual(outcome(SHEET, dict(batch, D3="silent")), ("go", "stop"))  # the counts go on; the wider question is held
         self.assertEqual(outcome(SHEET, dict(batch, D2="failed")), ("go", "stop"))
-        merged = SHEET.replace("| R4, counts | `sources`, `devices`, `read-back` | `devices`, `read-back`, `revocations`, `stop` |\n", "").replace("| R4, going wider |", "| R4, counts and the wider step |")
+        merged = SHEET.replace("| R4, counts | `sources`, `devices`, `outcomes` | `devices`, `outcomes`, `revocations`, `stop` |\n", "").replace("| R4, going wider |", "| R4, counts and the wider step |")
         self.assertNotEqual(merged, SHEET)
         self.assertEqual(outcome(merged, dict(batch, D3="silent"))[0], "stop")  # one row for both would hold the counts too: the test sees it
         flat = " ".join(SHEET.split())
@@ -798,17 +820,21 @@ class ReviewRound(unittest.TestCase):
         self.assertIn("Only when the first unit and every device of the batch came back clean may the named decider", routes)
 
     def test_the_end_of_each_window_is_started_by_a_person_and_the_daily_run_reports_a_window_that_ended_with_nothing_recorded(self):
-        noon = datetime.datetime(2027, 1, 9, 12, 0)  # a Saturday
+        early, noon = datetime.datetime(2027, 1, 9, 7, 0), datetime.datetime(2027, 1, 9, 12, 0)  # a Saturday, either side of the 08:45 run
         self.assertEqual(noon.weekday(), 5)
-        started = window_end_events(specs(), SHEET, noon, True)
-        self.assertEqual([w for _, w in started], ["listed as ending today", "check drafted at the window's end by the bench person or the decider", "check reaches the decider through the carrier"])
-        self.assertEqual(started[0][0], "2027-01-09T08:45:00")
+        for end in (early, noon):  # the person's check and its delivery to the decider, with or without the daily run
+            started = window_end_events(specs(), SHEET, end, True)
+            self.assertIn((end.isoformat(), "check drafted at the window's end by the bench person or the decider"), started)
+            self.assertIn((end.isoformat(), "check reaches the decider through the carrier"), started)
+            self.assertFalse([w for _, w in started if w.startswith("reported")], end)  # recorded: the daily run has nothing to report
+        self.assertEqual(window_end_events(specs(), SHEET, noon, True)[0], ("2027-01-09T08:45:00", "listed as ending today"))
+        self.assertEqual(window_end_events(specs(), SHEET, early, False), [("2027-01-09T08:45:00", "reported: window ended with nothing recorded")])  # before the run: that day's run reports it
         nobody = window_end_events(specs(), SHEET, noon, False)
-        self.assertEqual(nobody, [("2027-01-09T08:45:00", "listed as ending today"), ("2027-01-10T08:45:00", "reported: window ended with nothing recorded")])
+        self.assertEqual(nobody, [("2027-01-09T08:45:00", "listed as ending today"), ("2027-01-10T08:45:00", "reported: window ended with nothing recorded")])  # after it: the next day's run
         sp = copy.deepcopy(specs())
         duty = next(o for o in sp["Engineer"]["obligations"] if o["id"] == "daily-expiry-check")
         duty["description"] = duty["description"].replace("windows that ended with no end-of-window check or end today, ", "")
-        self.assertNotIn("reported: window ended with nothing recorded", [w for _, w in window_end_events(sp, SHEET, noon, False)])  # without it the miss goes unreported
+        self.assertNotIn("reported: window ended with nothing recorded", [w for _, w in window_end_events(sp, SHEET, noon, False)] + [w for _, w in window_end_events(sp, SHEET, early, False)])  # without it the miss goes unreported
         no_person = SHEET.replace("The bench person named on the form, or the decider where the bench person cannot, starts it", "Nobody in particular starts it")
         self.assertNotIn("check drafted at the window's end by the bench person or the decider", [w for _, w in window_end_events(specs(), no_person, noon, True)])
         self.assertIn("a window that ended with no end-of-window check recorded", " ".join(SHEET.split()))

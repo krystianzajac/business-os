@@ -693,7 +693,7 @@ REQUIRED = [
     ("hardware-firmware", 'R4, batch approval', 'write-limits', 'candidates/hardware-firmware/CORE_RULES.md', 'one time window'),
     ("hardware-firmware", 'R4, batch approval', 'hold', 'candidates/hardware-firmware/FORMS/FLASH_APPROVAL.md', 'Quality hold and certificate question'),
     ("hardware-firmware", 'R4, counts', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'count from the devices, not the logs: written, read back clean, failed and silent.'),
-    ("hardware-firmware", 'R4, counts', 'read-back', 'candidates/hardware-firmware/ROUTES.md', 'A silent device is not a success, and a failed one is stranded until recovered (R6).'),
+    ("hardware-firmware", 'R4, counts', 'outcomes', 'candidates/hardware-firmware/ROUTES.md', 'A silent device is not a success, and a failed one is stranded until recovered (R6).'),
     ("hardware-firmware", 'R4, going wider', 'devices', 'candidates/hardware-firmware/ROUTES.md', 'every device of the batch came back clean'),
     ("hardware-firmware", 'R4, going wider', 'clean-batch', 'candidates/hardware-firmware/ROUTES.md', 'Only when the first unit and every device of the batch came back clean'),
     ("hardware-firmware", 'R2, recovery test result', 'readings', 'candidates/hardware-firmware/ROUTES.md', 'the test shows that the known-good file brings it back and it starts and works'),

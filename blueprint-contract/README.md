@@ -61,7 +61,9 @@ Also never: transcripts, live memories, customer data, production databases, clo
 | `examples/` | A generic finance operations Blueprint, a Base, an invented overlay and a shadow-mode binding. All valid. |
 | `examples/test-mode/` | A test Blueprint with its invented overlay and a test-mode binding. Uses the Base above. Valid. |
 | `departments/` | [Draft Blueprints per department](departments/README.md), one file per agent, with a team sheet |
-| `building-blocks/` | Specifications of shared memory and checked actions. Nothing in it is built |
+| `building-blocks/` | Specifications of shared memory and checked actions. Only shared memory has a reference implementation, tested offline |
+| `tools/shared_memory.py` | [Shared memory](#shared-memory-reference-implementation), a reference implementation (standard library only) |
+| `../tests/test_shared_memory.py` | The 19 tests of the specification, loops, two callers at once, and each rule removed once |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 
@@ -246,7 +248,7 @@ Both kinds use the one `runsPerDay`; there is no second counter. Scheduled start
 
 ## Building blocks and control records
 
-Two services that enforce what a Blueprint declares are **specified here, not built**: [shared memory](building-blocks/SHARED_MEMORY.md) and [checked actions](building-blocks/CHECKED_ACTIONS.md), each with the tests an implementation must pass. Until an implementation has passed them, no team acts without a person, and nothing in a Blueprint, an overlay or a binding changes that.
+Two services that enforce what a Blueprint declares are **specified here**; only shared memory has a [reference implementation](#shared-memory-reference-implementation), tested offline and not run in a business: [shared memory](building-blocks/SHARED_MEMORY.md) and [checked actions](building-blocks/CHECKED_ACTIONS.md), each with the tests an implementation must pass. Until an implementation has passed them, no team acts without a person, and nothing in a Blueprint, an overlay or a binding changes that.
 
 <a id="control-records"></a>
 **Control records.** Four records that a team sheet lists under "The act relies on" live outside every agent's write access, outside memory and outside the image. People write them, through a channel that no agent and no service of the two blocks can write, and the checked-actions service reads them at the last moment. The business names where each lives in its private records before the first real run; a record it has not set up stops the act.
@@ -275,6 +277,53 @@ A team sheet that folds some of these into one source (`mandate`, `authority`, `
 Schema-only consumers get the shapes. Every cross-document rule above, the effect rules and the secret scan need the tool.
 
 Documents are JSON. JSON is also valid YAML, but the tool reads JSON only, because the standard library has no YAML parser.
+
+## Shared memory, reference implementation
+
+`tools/shared_memory.py` implements [shared memory](building-blocks/SHARED_MEMORY.md) in one file, Python 3.9 standard library only, with no network listener. It is a reference implementation: tested offline against the 19 tests of the specification, not run in a business, and no substitute for the business's own access control on its folder. Evidence level: TESTED LOCALLY.
+
+**How it works.**
+- **One folder.** `notes/`, `pending/`, `creds/`, `tombstones/` and `exports/`, with `config.json`, `index.json` and `log.jsonl`. The index lists every record with its SHA-256 and carries its own hash. Every call takes one lock on the folder, so several processes may share it. A write puts new files beside the old ones as `.tmp`, then renames the index (the commit point), then the files; a restart finishes or discards an interrupted write before it answers.
+- **Strict reading.** Every file is read the same way: closed set of fields, exact types, no key twice, id and hash matching the file's name and content, and a file that the index does not list is unknown. Anything damaged, unknown, inconsistent or lost answers `unavailable`, never `not_found` and never an older answer. A lost file is noticed because the index lists it. A lost or older deletion history is noticed because the **deletion mark** (`--mark`, a file kept outside the folder and outside its backup) holds the number of deletions and the newest tombstone.
+- **Two entry points.** `role` serves read, list, search, propose, correct and delete (as proposals). `person` serves pending, approve, reject, delete, export, restore and sweep. They take different credentials, and a process started as `role` has no code path to the second set; a person's call in a role's process answers `refused: no_credential`.
+- **Credentials.** `init` makes one random 256-bit value per role and per person, prints them once and keeps only their SHA-256. The process reads its credential from the environment variable `SHARED_MEMORY_CREDENTIAL`; it is never an argument and never logged. The role is the one the credential belongs to. A credential shows that its holder has it, not who that is: a shared, copied or stolen value works for anyone, and a named person's approval is only as good as the keeping of that person's value.
+- **A person's approval, offline.** The person runs `pending`, reads the exact text, and answers `approve` with the SHA-256 shown. The service compares it with the stored one and records the person's name in the note.
+- **The log.** One line per call, refusals and `unavailable` included, written and flushed before the answer or any change. It holds the time, the caller's name, the call, the status and a hash of the request, never text or search words. A log that the process cannot append to (missing, read-only, cut off) means that nothing is answered and the process stops with exit code 3.
+- **Safety catch.** After start the process opens no connection and starts no program, and writes only in its folder and at the mark. That is a safety catch inside the process, not isolation.
+
+**Start it.** In a folder of your own, with an invented configuration (`mode` is `live`, `shadow` or `test`; a role's scopes have at least two parts, and a whole-team scope is refused):
+
+```
+cat > memory.json <<'EOF'
+{"instance": "example-ltd", "mode": "live", "sweepHours": 24, "roles": {
+  "ledger-clerk": {"read": ["finance.ledger"], "write": ["finance.ledger"], "shadowWrite": [], "retentionDays": 90}}}
+EOF
+python3 -I -B tools/shared_memory.py init --state ./state --mark /elsewhere/mark.json --config memory.json --person ann
+# prints the credentials once: keep each with its holder
+echo '{"call": "propose", "scope": "finance.ledger", "text": "Month end closes on working day 5", "class": "fact", "source": "record://ledger/policy-1"}' \
+  | SHARED_MEMORY_CREDENTIAL=<the role value> python3 -I -B tools/shared_memory.py role --state ./state --mark /elsewhere/mark.json
+# {"id":"p-...","sha256":"...","status":"pending"}
+echo '{"call": "approve", "id": "p-...", "sha256": "..."}' \
+  | SHARED_MEMORY_CREDENTIAL=<the person value> python3 -I -B tools/shared_memory.py person --state ./state --mark /elsewhere/mark.json
+```
+
+The service does not run the periodic sweep: a person starts `{"call": "sweep"}` at the interval `sweepHours` that the answer states. Expired notes are in no answer from the moment they expire, sweep or not.
+
+**What it leaves out.** Rule 8 (marking a note for correction when an authenticated source disagrees: there is no source to ask); naming a person who may read a role's private notes; rotating or revoking a credential; any transport other than standard input and output; a search index (search reads the notes on every call, so there is none to rebuild); a second person's approval; a time source other than the machine's clock; the periodic sweep itself.
+
+**Where it differs from or tightens the specification.**
+- The specification's classes do not include a personal matter or a protected finding, yet test 12 asks for a refusal by class. Any class outside the six (`fact`, `lesson`, `draft`, `decision`, `baseline`, `review`) is `refused: blocked_class`.
+- Every note starts `unverified`, whatever its source; only a person's `approve` with a `checked` reference makes it `verified`. A request with a field it does not know (such as `trust`) is `unavailable` and nothing is stored.
+- A `list` of a scope the role does not hold is `scope_denied`, whether or not that scope exists, so the answer reveals nothing. Any call that names `<team>.protected-reviews` anywhere is `blocked_class`.
+- A restore needs a bundle written by `export` and proof that its deletion history, joined with the folder's own, reaches the newest deletion at the mark. A failed restore stops every call until a good one runs. A restore also removes waiting proposals, so that nothing but notes returns.
+- Notes of class `draft` and `review` are readable only by the role that proposed them.
+
+**Limits.**
+- The checks catch damage and mistakes, not someone who can write the folder: that person can repair the index and change the configuration or a credential's name. Keep the folder and the mark out of every agent's reach, with the business's own access control.
+- If the process stops between a deletion's commit and the update of the mark, the mark is one behind until the next call of a person; a restore in that gap is not covered.
+- The log is not chained: an emptied log is not noticed. The mark covers deletions only.
+- The expiry is checked against the machine's clock. `--now` is for tests only.
+- Tests: `python3 -I -B -m unittest discover -s tests -p 'test_shared_memory.py'`.
 
 ## Validate and render
 
@@ -307,7 +356,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 
 - The JSON Schema support is a deliberate subset of draft 2020-12 (listed in `SUPPORTED_KEYWORDS` in the tool). A schema using anything else is refused, not silently ignored. The schemas also work with a full validator.
 - Secret detection is a pattern check. Passing it is not proof that a document holds no secret.
-- No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model. The two parts that would do this are specified, not built, in [Building blocks and control records](#building-blocks-and-control-records).
+- No signature creation or verification, no capability probe against a real runtime, no provisioning, and no enforcement: an adapter is not an authorisation mechanism, and every side effect must still be checked outside the model. The two parts that would do this are specified in [Building blocks and control records](#building-blocks-and-control-records); one of them has a reference implementation that is not an access control either.
 - Time zones are checked against the host's time-zone database; a host without one fails closed.
 
 ## Changes
@@ -318,7 +367,7 @@ Signing is a placeholder step. The tool neither creates nor checks signatures. T
 - Four gaps closed in the department sheets and Blueprints, with no new authority for an agent. The daily check of nine pairs (the Hardware and firmware pair included) runs every day, weekends and public holidays included, and a run with nothing to report leaves nothing; the sheet says that the carrier or deputy is reachable on every such day. In Operations a privacy report also holds the affected work. Where the playbook requires every named recipient of a warning to be reached, the line carries the mark "(also added when any usual recipient is concerned)" (IT cut-off and Lead lines, Legal tampering lines). The approval records the plan of an evaluation (People) and the revision a release rests on (Quality). Every route's act now lists each source the playbook requires at that moment, checked against a table of the playbook's own words for all eleven pairs, and the approval records the sources that a draft is derived from. A source belongs to one activity of a route, not to the whole route: a route whose outputs need different sources has one row for each, and for an unnamed or unknown activity the carrier combines the sources of every row of that route, the draft's and the act's separately. **To go back,** restore the earlier text of those sheets and Blueprints.
 - Every department sheet now says, at the start of the carrier's step 3, that the carrier reads the whole main draft and every draft it points to before the reviewer's task is made, and that a matter the agent should have stopped at, or an item it stopped on, gets no task and is held, with its warning already out. In Finance, IT, Legal and Quality, step 5 keeps only what concerns the review. The set is fixed in step 3, with a fingerprint for every draft the main draft points to, and a change in any of them, a missing one or a replacement, before an approver gets the set or before the act, sends the item back to step 2 and never straight to step 3. No schema, tool or example changes.
 - The test connector gains `--operations` and `--fault`: `act` and `lookup` with a caller's operation ID, and faults the tester chooses, to exercise the checked-actions specification offline. Off by default, so every existing call behaves as before. **To go back,** remove the option and the two tools.
-- Nothing is built. No team acts without a person until an implementation has passed the tests in the two specifications.
+- Adds `tools/shared_memory.py`, a reference implementation of the shared memory specification, with `tests/test_shared_memory.py`: the 19 tests, loops that stop it before and after every write and damage every file and field, two callers at once, and a script that removes each rule once. Evidence level: TESTED LOCALLY. It has not been run in a business, and it does not replace the business's own access control on its folder. Checked actions has no implementation. No team acts without a person until an implementation has passed the tests in the two specifications. No schema or example changes. **To go back,** delete the tool and its test, and restore the earlier wording of the specification's status line.
 - **To go back,** delete `building-blocks/` and the section "Building blocks and control records"; rc.4 results.
 
 ### 0.1.0-rc.4, not released

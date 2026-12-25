@@ -1,6 +1,6 @@
 # Building block: shared memory (specification)
 
-**This is a specification. Nothing is built.** No team may act without a person until an implementation has passed the tests below, and then only as far as its other controls allow. Evidence level: SPECIFIED. It adds to [durable memory](../../core/DURABLE_MEMORY.md) and to the Blueprint's memory scopes; where a department playbook asks for more, the playbook wins.
+**This is a specification.** A reference implementation, [`tools/shared_memory.py`](../tools/shared_memory.py), has passed the 19 tests below offline and has not been run in a business. No team may act without a person until an implementation has passed the tests below, and then only as far as its other controls allow. Evidence level: SPECIFIED; the reference implementation: TESTED LOCALLY. It adds to [durable memory](../../core/DURABLE_MEMORY.md) and to the Blueprint's memory scopes; where a department playbook asks for more, the playbook wins.
 
 ## In plain words
 

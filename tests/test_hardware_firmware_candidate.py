@@ -92,6 +92,16 @@ class FirstPage(unittest.TestCase):
             self.assertIn(words, self.start)
         self.assertLess(self.start.index("**Never start with**"), self.start.index("## Adoption instruction"))
 
+    def test_both_introductions_say_that_the_two_earlier_records_are_what_an_update_needs(self):
+        form = " ".join((HW / "FORMS" / "FLASH_APPROVAL.md").read_text(encoding="utf-8").split())
+        start = " ".join(self.start.split())
+        self.assertIn("For an update, the way back was also tested beforehand on that revision, and a verifier has passed both the recovery test and, after it, the bench test of that file;", start)
+        self.assertIn("a recovery test none, and a bench test the recovery test first", start)
+        self.assertIn("for an update, the way back already tested and the file's own bench test passed. A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", form)
+        for text in (start, form):  # the general claim that every write needs both records is gone
+            self.assertNotIn("a verifier has passed both the bench test of that file and the recovery test.", text)
+            self.assertNotIn("with the way back already tested and the limits written down.", text)
+
     def test_each_neighbouring_playbook_has_a_boundary_that_says_who_decides(self):
         section = self.start.split("## Where this playbook stops")[1].split("\n## ")[0]
         for name in ("Quality", "Coding", "Operations", "Legal", "Product management", "IT and cybersecurity"):

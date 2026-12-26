@@ -86,7 +86,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `file` | `change-records.read`, `device-register.read` | `change-records.read`, `device-register.read` | - |
 | `hold` | `quality-status.read` | `quality-status.read` | - |
 | `bench-person` | `exhibit` | `exhibit` | the named bench person, who did not write the change, and who confirmed that the stop works |
-| `write-limits` | `exhibit` | `exhibit` | each limit with its instrument and window, word for word |
+| `write-limits` | `exhibit` | `exhibit` | complete: all limits, each with its instrument and window, word for word |
 | `safety-check` | `exhibit` | `exhibit` | the qualified person's check: how and where the device is used, the result and its date |
 | `recovery`, `bench`, `own-unit` | `test-records.read` | `test-records.read` | - |
 | `readings`, `read-back`, `clean-batch` | `rig-readings.read` | `rig-readings.read` | - |

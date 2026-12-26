@@ -4,7 +4,10 @@ from __future__ import annotations
 import copy
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -43,6 +46,63 @@ def reads(spec: dict) -> set[str]:
     return {c for c in spec["permissions"]["allow"] if blueprint.EFFECTS[c.rsplit(".", 1)[1]] == "read"}
 
 
+BASE = ROOT / "blueprint-contract" / "examples" / "base.json"
+DUTIES = ["finance-owner", "carrier", "it-owner", "legal-owner", "exception-reviewer", "board", "independent-person"]
+
+
+def rendered(blueprint_path: Path, tmp: Path) -> dict:
+    """The effective configuration of one department Blueprint, rendered by the contract's own tool from the example Base and an invented overlay and binding."""
+    folder = tmp / blueprint_path.stem
+    folder.mkdir()
+    shutil.copy(BASE, folder / "base.json")
+    shutil.copy(blueprint_path, folder / "blueprint.json")
+    doc = json.loads(blueprint_path.read_text(encoding="utf-8"))
+    name, allow = doc["metadata"]["name"], doc["spec"]["permissions"]["allow"]
+    tool = ROOT / "blueprint-contract" / "tools" / "blueprint.py"
+
+    def run(*args):
+        done = subprocess.run([sys.executable, "-I", "-B", str(tool), *map(str, args)], capture_output=True, text=True, timeout=120)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return done.stdout
+
+    digest = next(d["digest"] for d in json.loads(run("manifest", folder / "base.json", folder / "blueprint.json", "--root", folder))["documents"] if d["name"] == name)
+    (folder / "overlay.json").write_text(json.dumps({
+        "apiVersion": "blueprint/v0alpha1", "kind": "CompanyOverlay", "metadata": {"name": "example-ltd-test", "description": "INVENTED test set-up."},
+        "spec": {"blueprintRef": f"{name}@0.1.0", "entity": {"legalName": "Example Ltd"}, "jurisdiction": "GB",
+                 "accountable": [{"duty": d, "personRef": f"person://example-ltd/{d}"} for d in DUTIES],
+                 "systems": [{"id": s, "kind": "records", "endpointRef": f"system://example-ltd/{s}"} for s in sorted({c.rsplit('.', 1)[0] for c in allow})],
+                 "permissions": {"allow": allow, "externalWrite": False}, "credentialRefs": [],
+                 "budgets": [{"ref": doc["spec"]["budgetRef"], "cap": 10, "currency": "GBP", "period": "month"}]}}), encoding="utf-8")
+    (folder / "binding.json").write_text(json.dumps({
+        "apiVersion": "blueprint/v0alpha1", "kind": "InstanceBinding", "metadata": {"name": f"example-ltd-test-{name}", "description": "INVENTED."},
+        "spec": {"blueprintRef": f"{name}@{digest}", "company": "example-ltd-test", "identityRef": f"identity://example-ltd/{name}/instance-0001",
+                 "secretRefs": [], "mode": "test"}}), encoding="utf-8")
+    run("render", folder, "--out", folder / "rendered.json")
+    return json.loads((folder / "rendered.json").read_text(encoding="utf-8"))
+
+
+def delivered(folder: Path, blueprint_path: Path, tmp: Path) -> str:
+    """The text that a role really receives: the rendered start text, or, where the Blueprint has none, the sheet's own block for that role."""
+    config = rendered(blueprint_path, tmp)
+    if config.get("startText"):
+        return "\n".join(config["startText"])
+    role = config["roles"][0].capitalize()
+    found = re.findall(rf"^### {role}\n\n```text\n(.*?)\n```$", (folder / "README.md").read_text(encoding="utf-8"), flags=re.M | re.S)
+    if len(found) != 1:
+        raise AssertionError(f"{folder.name}: {len(found)} start texts for {role}")
+    return found[0]
+
+
+def exhibit_rule_missing(text: str, reviewer: bool) -> list[str]:
+    """What the delivered text of a role must say about exhibits, as departments/README.md has it."""
+    must = ['marks `exhibit`', "named exhibit", "word for word", "only its name and revision go there", "no act may rely" if not reviewer else "CANNOT VERIFY"]
+    if reviewer:
+        must += ["`complete:`", "all entries for SCOPE", "`Person checks: NAME: what`", "revision R", "voids the review", "never PASS"]
+    else:
+        must += ['"Not done"']
+    return [m for m in must if m not in text]
+
+
 def parse(sheet: str) -> dict:
     """What the sheet says, as data: the routes' systems, what each route relies on, and how each source is read."""
     routes = [(r[0], [x.strip() for x in r[-1].split(",")]) for r in rows(section(sheet, "Routes"))]
@@ -50,7 +110,8 @@ def parse(sheet: str) -> dict:
     draft = {n for r in relies for n in names(r[1])}
     every = draft | {n for r in relies for n in names(r[2])}
     table = [(names(r[0]), r[1], r[2], r[3]) for r in rows(section(sheet, SECTION))]
-    return {"routes": routes, "draft": draft, "act_only": every - draft, "table": table}
+    return {"routes": routes, "draft": draft, "act_only": every - draft, "table": table,
+            "rows": [(r[0], names(r[1]), names(r[2])) for r in relies]}
 
 
 def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
@@ -113,6 +174,19 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
                 found.append(f"{k}: `a person checks` says nothing about what")
             if by_key[k][1].strip() != "`exhibit`":
                 found.append(f"{k}: `a person checks` stands on a row that is not an exhibit for the reviewer")
+    checks = person_checks(sheet)
+    complete = completeness(sheet)
+    for source in sorted(complete):
+        if not re.match(r"complete: all \S", holds[source]):
+            found.append(f"{source}: `complete:` must say 'all' of what, as the departments README does")
+    for label, draft_names, act_names in data["rows"]:
+        route = label.split(",")[0].strip()
+        listed = {d for r, ds in data["routes"] if r == route for d in ds}
+        for source in sorted(checks):
+            if (source in listed or source in draft_names or source in act_names) and source not in draft_names:
+                found.append(f"{label}: {source} is a person's check on this route and is not in 'The draft relies on'")
+            if source in draft_names and source not in act_names:
+                found.append(f"{label}: {source} is a person's check, and the act does not rely on it")
     for d in sorted(domains):
         if f"{d}.read" not in held["worker"]:
             found.append(f"{d}: a route lists it and the worker cannot read it: no {d}.read")
@@ -135,6 +209,11 @@ def person_checks(sheet: str) -> dict[str, str]:
         if marked:
             found.update({k: marked[1].strip() for k in ks})
     return found
+
+
+def completeness(sheet: str) -> dict[str, str]:
+    """The exhibits that are meant to prove that nothing is missing, as {source: what}: the rows whose last column opens with `complete:`."""
+    return {k: h for ks, _, _, h in parse(sheet)["table"] if h.startswith("complete:") for k in ks}
 
 
 def pairs(sheet: str, specs: dict[str, dict]) -> tuple[int, int]:
@@ -231,15 +310,49 @@ class ReadableSources(unittest.TestCase):
                 plain = sheet.replace(row, "|".join(cells[:3] + [" `ledger.read` "] + cells[4:]), 1)
                 self.assertTrue(any("a person checks" in p for p in problems(plain, specs)), f"{f.name} {source}")
 
-    def test_every_reviewer_start_text_says_how_a_withheld_part_is_named(self):
+    def test_every_role_is_given_the_exhibit_rule_in_the_text_it_really_receives(self):
+        with tempfile.TemporaryDirectory(prefix="delivered-") as tmp:
+            roles = 0
+            for f in folders():
+                for path in sorted(f.glob("*.blueprint.json")):
+                    spec = json.loads(path.read_text(encoding="utf-8"))["spec"]
+                    reviewer = spec["roles"] == ["reviewer"]
+                    text = delivered(f, path, Path(tmp))
+                    self.assertEqual(exhibit_rule_missing(text, reviewer), [], f"{f.name} {spec['roles'][0]}")
+                    lines = text.split("\n")
+                    self.assertTrue(len(lines) <= 40 and all(0 < len(x) <= 1000 for x in lines), f"{f.name} {spec['roles'][0]}")
+                    # the check is real: a text without the rule, or without one of its parts, is refused
+                    self.assertTrue(exhibit_rule_missing(text.replace("exhibit", "document"), reviewer), f"{f.name} {spec['roles'][0]}")
+                    for part in ("only its name and revision go there", "word for word"):
+                        self.assertTrue(exhibit_rule_missing(text.replace(part, "x"), reviewer), part)
+                    roles += 1
+            self.assertEqual(roles, 22)
+
+    def test_a_person_check_source_is_in_the_draft_column_of_every_row_that_lists_it(self):
+        found = 0
         for f in folders():
-            sheet, _ = load(f)
-            if "\n## What each agent is told at the start\n" not in sheet:
-                continue
-            reviewer = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", sheet, flags=re.M | re.S)[1]
-            self.assertIn("`Person checks: SOURCE: what`", reviewer, f.name)
-            self.assertIn("never claim to have checked it", reviewer, f.name)
-            self.assertNotIn("for a person to check", reviewer, f.name)  # the earlier wording, which made such an item CANNOT VERIFY for good
+            sheet, specs = load(f)
+            for source in person_checks(sheet):
+                for label, draft_names, act_names in parse(sheet)["rows"]:
+                    route = label.split(",")[0].strip()
+                    if source in {d for r, ds in parse(sheet)["routes"] if r == route for d in ds} or source in draft_names:
+                        found += 1
+                        cell = next(x for x in section(sheet, "What each route relies on").splitlines() if x.startswith(f"| {label} |"))
+                        for column in (2, 3):  # take it out of the draft column, or out of the act column: either is found
+                            parts = cell.split("|")
+                            parts[column] = parts[column].replace(f", `{source}`", "").replace(f"`{source}`, ", "").replace(f"`{source}`", "its own evidence only")
+                            changed = sheet.replace(cell, "|".join(parts), 1)
+                            self.assertTrue(any(source in p for p in problems(changed, specs)), f"{f.name} {label} column {column}")
+        self.assertGreaterEqual(found, 11)
+
+    def test_a_completeness_exhibit_must_say_all_of_what(self):
+        for f in folders():
+            sheet, specs = load(f)
+            marked = completeness(sheet)
+            for source, text in marked.items():
+                changed = sheet.replace("| " + text + " |", "| complete: some of it |", 1)
+                self.assertTrue(any(source in p and "complete" in p for p in problems(changed, specs)), f"{f.name} {source}")
+        self.assertTrue(any(completeness(load(f)[0]) for f in folders()))
 
     def test_the_check_fails_for_a_new_source_in_a_table(self):
         for f in folders():

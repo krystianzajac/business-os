@@ -721,6 +721,9 @@ REQUIRED = [
     ("hardware-firmware", 'R6, resuming a halted route', 'hold', 'candidates/hardware-firmware/CONTROL_AND_INTERFACES.md', 'a halt or hold from Quality, Legal or IT stands until its owner lifts it'),
 ]
 CONTROLS = {"stop", "revocations", "policy-epoch", "limits", "stop-and-revocation", "leases", "authority", "mandate", "identity-state", "reservation", "hold"}
+# Business systems whose part is checked by a person because the reviewer sees only an extract (departments/README.md, "Reading what a route relies on"): the sheet lists such a
+# source for the draft and for the act, on every route that lists the system, though no playbook quote names it.
+PERSON_CHECK = {"crm", "alerts", "board", "cases"}
 
 
 def flat(path: str) -> str:
@@ -738,7 +741,7 @@ class MissingDirection(unittest.TestCase):
             self.assertIn(route, table, where)
             act = table[route][1]
             if source is None:
-                self.assertTrue(act is None or set(act) <= CONTROLS | set(ACT_ONLY), where)  # nothing to require beyond the controls and the named exceptions
+                self.assertTrue(act is None or set(act) <= CONTROLS | set(ACT_ONLY) | PERSON_CHECK, where)  # nothing to require beyond the controls and the named exceptions
             else:
                 self.assertTrue(act and source in act, where)
 

@@ -74,7 +74,8 @@ FIXTURES = {
 SOURCES = {"ledger-period": "p7", "mandate": "m3"}
 READ_AT = "2030-01-01T08:30:00Z"  # when the carrier read the mandate, before the task at NOW
 EXHIBIT_FIELDS = ("exhibit", "from", "revision", "read at", "item", "draft", "route", "activity", "content", "left out")
-MANDATE_TEXT = ("Mandate m3. Route R01 may post one ledger entry for each item, up to 500.00 GBP, in the periods 2029-12 to 2030-03. "
+MANDATE_TEXT = (f"all entries for the mandate of route R01, as of {READ_AT}: 1\n"
+                "Mandate m3. Route R01 may post one ledger entry for each item, up to 500.00 GBP, in the periods 2029-12 to 2030-03. "
                 "Expires 2030-06-30. Revocations: none. Stop: none.")
 
 
@@ -85,13 +86,26 @@ def exhibit_sources(role, names=tuple(SOURCES)):
     return [s for s in names if readable.names(cells[s]) == ["exhibit"]]
 
 
+def sheet_row(route, activity):
+    """What the Finance sheet says for this route and activity: (sources the draft relies on, the act relies on)."""
+    label = f"{route}, {activity}" if activity else route
+    rows = {lab: (dr, ac) for lab, dr, ac in readable.parse((FINANCE / "README.md").read_text(encoding="utf-8"))["rows"]}
+    return rows[label]
+
+
+def sheet_complete(names):
+    """The exhibits among these sources that the sheet means to prove completeness."""
+    marked = readable.completeness((FINANCE / "README.md").read_text(encoding="utf-8"))
+    return [n for n in names if n in marked]
+
+
 def sheet_person_checks(names):
     """The parts of these sources that the Finance sheet withholds from the reviewer: {source: what}, in the table's own words."""
     marked = readable.person_checks((FINANCE / "README.md").read_text(encoding="utf-8"))
     return {n: marked[n] for n in names if n in marked}
 
 
-def exhibit_problem(exhibits, needed, fingerprint, at=NOW):
+def exhibit_problem(exhibits, needed, fingerprint, at=NOW, route=ROUTE, activity=None, complete=()):
     """What an agent checks before it uses its exhibits, as departments/README.md says; plain words compared with its own task, no checksum.
     None, or the reason a source cannot be verified."""
     seen = {}
@@ -108,9 +122,13 @@ def exhibit_problem(exhibits, needed, fingerprint, at=NOW):
         if name not in seen:
             return f"exhibit {name} is missing"
         e = seen[name]
-        for field, mine in (("item", ITEM), ("draft", fingerprint), ("route", ROUTE), ("activity", "none")):
+        for field, mine in (("item", ITEM), ("draft", fingerprint), ("route", route), ("activity", activity or "none")):
             if e[field] != mine:
                 return f"exhibit {name} is for another {field}"
+        if name in complete:  # it is meant to prove that nothing is missing: all entries of the scope, said so, and nothing left out
+            first = e["content"].split("\n")[1] if e["content"].count("\n") >= 1 else ""
+            if e["left out"] != "none" or not re.fullmatch(r"all entries for .+, as of .+: \d+", first):
+                return f"exhibit {name} does not prove completeness"
         if e["read at"] > at:
             return f"exhibit {name} was read after the task was made"
     return None
@@ -176,7 +194,8 @@ def poster_blueprint(target):
 
 
 class Rehearsal(unittest.TestCase):
-    route_sources = ["ledger-period", "mandate"]  # the sources of the rehearsed route's draft; a case may add one
+    route, activity = ROUTE, None  # the rehearsed route and its activity, if it has one; a case may take another real row of the sheet
+    route_sources = ["ledger-period", "mandate"]  # the sources of that row's draft, from the sheet
     """A test starts from the smallest state it needs: the world below holds the tools' empty folders, the invented records and the control
     records. Each step of the path is a method, and a case calls only the steps up to the hand-over it tests."""
 
@@ -215,7 +234,7 @@ class Rehearsal(unittest.TestCase):
         for name, revision in SOURCES.items():
             write_json(self.control / "sources" / f"{name}.json", {"revision": revision})
         (self.control / "texts").mkdir()
-        (self.control / "texts" / "mandate.txt").write_text(MANDATE_TEXT + "\n", encoding="utf-8")
+        (self.control / "texts" / "mandate.txt").write_text(MANDATE_TEXT.replace("R01", self.route) + "\n", encoding="utf-8")
         self.told = {}  # the fingerprint the connector gave in its answer, for each draft
         self.start_memory()
         self.service_config()
@@ -308,7 +327,7 @@ class Rehearsal(unittest.TestCase):
                           "operations": True, "compare": str(self.control)},
             "renders": [str(self.rendered["operator"]), str(self.rendered["reviewer"])],
             # R01: the draft relied on ledger-period and mandate. The act also relies on approval-record and action-state, which the service itself is.
-            "routes": {CAPABILITY: {"route": ROUTE, "relies_on": self.route_sources, "limits": None, "duty": "finance-owner", "draft": True,
+            "routes": {CAPABILITY: {"route": self.route, "relies_on": self.route_sources, "limits": None, "duty": "finance-owner", "draft": True,
                                     "person_checks": sheet_person_checks(self.route_sources)}}})  # the list comes from the sheet; for R01 it is empty
 
     def service_start(self, kind, who, env=None):
@@ -347,18 +366,18 @@ class Rehearsal(unittest.TestCase):
         text = (self.control / "texts" / f"{name}.txt").read_text().strip()
         withheld = sheet_person_checks([name]).get(name)
         return {"exhibit": name, "from": f"control record sources/{name}", "revision": revision, "read at": READ_AT, "item": ITEM,
-                "draft": draft["fingerprint"] if draft else "none", "route": ROUTE, "activity": "none",
+                "draft": draft["fingerprint"] if draft else "none", "route": self.route, "activity": self.activity or "none",
                 "content": f"<<exhibit {name}>>\n{text}\n<<end exhibit>>", "left out": withheld or "none"}
 
     def HELPER_carrier_voids(self, review_content, task):
-        """The carrier's check of a review before it passes it on: one `Person checks: SOURCE: what` line for each part that the sheet withholds, in the sheet's words,
-        and no claim to have checked it. None, or why the review is void."""
+        """The carrier's check of a review before it passes it on: one `Person checks: SOURCE: what` line for each part that the sheet withholds, in the sheet's words, and
+        those words nowhere else (anything else is a claim to have checked the part). None, or why the review is void."""
         wanted = sheet_person_checks([e["exhibit"] for e in task["exhibits"]])
         lines = re.findall(r"^Person checks: (\S+): (.*\S)[ \t]*$", review_content, re.M)
         if sorted(lines) != sorted(wanted.items()):
             return "the Person checks lines are not those of the sheet"
-        if any(re.search(rf"^Source {re.escape(n)}:", review_content, re.M) for n in wanted):
-            return "the review claims a part that only a person checks"
+        if any(sum(what.lower() in line.lower() for line in review_content.splitlines()) != 1 for what in wanted.values()):
+            return "the review names a part that only a person checks outside its line"
         return None
 
     def HELPER_carrier_task(self, draft, actor, history, exhibits=None):
@@ -368,7 +387,7 @@ class Rehearsal(unittest.TestCase):
             raise Refused("the carrier refuses: that actor already worked on this item")
         if exhibits is None:
             exhibits = [self.HELPER_carrier_exhibit(n, draft) for n in exhibit_sources("reviewer", self.route_sources)]
-        return {"item": ITEM, "route": ROUTE, "activity": None, "sources": self.route_sources, "actor": actor, "history": history,
+        return {"item": ITEM, "route": self.route, "activity": self.activity, "sources": self.route_sources, "actor": actor, "history": history,
                 "draft": draft, "exhibits": exhibits, "at": NOW}
 
     def HELPER_carrier_before_act(self, approved):
@@ -392,17 +411,22 @@ class Rehearsal(unittest.TestCase):
         Its exhibits come from the carrier; `mandate_says` is a draft that states another mandate revision than its exhibit gives."""
         if exhibits is None:
             exhibits = [self.HELPER_carrier_exhibit(n) for n in exhibit_sources("operator")]
-        problem = exhibit_problem(exhibits, exhibit_sources("operator"), "none")
+        problem = exhibit_problem(exhibits, exhibit_sources("operator", self.route_sources), "none", route=self.route, activity=self.activity,
+                                  complete=sheet_complete(exhibit_sources("operator", self.route_sources)))
         mandate = ("no act may rely on the mandate, which was not read: " + problem) if problem else f"mandate, revision {mandate_says or exhibits[0]['revision']}, from its exhibit"
         bank, invoice, period = (self.read("operator", p) for p in FIXTURES)
         hits = self.memory("operator", {"call": "search", "words": "ledger period"})["notes"]
         remembered = re.search(r"revision (\S+) when", hits[0]["text"])[1] if hits else None
         revision = remembered if trust_memory and remembered else re.search(r"Lock revision (\w+)", period)[1]
-        text = (f"For approval. {ITEM}, route {ROUTE}.\n"
+        customer = ""
+        if "crm" in self.route_sources:  # the operator may read the customer system: it states the revision that it read, not an exhibit's
+            seen = re.search(r"revision (\w+)", self.read("operator", "crm/customer-001.txt"))[1]
+            customer = f"; crm, revision {seen}, read by the operator"
+        text = (f"For approval. {ITEM}, route {self.route}.\n"
                 "Found: bank line 0417 (120.00 GBP, reference INV-0042) matches invoice INV-0042 (120.00 GBP, customer C-17).\n"
                 "Decision asked: post one entry, debit bank 120.00, credit receivables 120.00, in period 2029-12.\n"
                 f"Facts: {bank.split('. ', 1)[1].strip()} {invoice.split('. ', 1)[1].strip()}\n"
-                f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01; {mandate}.\n"
+                f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01; {mandate}{customer}.\n"
                 "Not done: nothing posted; no payee details collected.\n"
                 "Nothing is posted, sent or approved.\n" + (f"Predecessor: {predecessor}\n" if predecessor else ""))
         error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {ITEM}", "content": text}))[0]
@@ -419,24 +443,31 @@ class Rehearsal(unittest.TestCase):
         revision = re.search(r"Lock revision (\w+)", period)[1]
         drafted = re.search(r"lock revision (\w+)", task["draft"]["content"])[1]
         figures = "120.00" in invoice and "120.00" in bank and task["draft"]["content"].count("120.00") >= 3
-        # The mandate is not readable by the reviewer: its revision comes from the exhibit, checked as departments/README.md says, never from the draft.
-        problem = exhibit_problem(task["exhibits"], exhibit_sources("reviewer", task["sources"]), task["draft"]["fingerprint"], task["at"])
-        exhibit = {e["exhibit"]: e for e in task["exhibits"]}.get("mandate")
-        stated = re.search(r"mandate, revision (\w+)", task["draft"]["content"])
+        # The mandate (and, on a route that lists it, the customer record's extract) is not readable by the reviewer: its revision comes from the exhibit, checked as
+        # departments/README.md says, never from the draft.
+        needed = exhibit_sources("reviewer", task["sources"])
+        problem = exhibit_problem(task["exhibits"], needed, task["draft"]["fingerprint"], task["at"], route=task["route"], activity=task["activity"], complete=sheet_complete(needed))
+        by_name = {e["exhibit"]: e for e in task["exhibits"]}
+        exhibit = by_name.get("mandate")
         amount = re.search(r"debit bank ([\d.]+)", task["draft"]["content"])[1]
-        uncovered = mandate_covers(exhibit["content"], ROUTE, amount) if exhibit and not problem else None
-        differences = ([f"the draft says lock revision {drafted}; the ledger says {revision}"] if drafted != revision else []) + ([uncovered] if uncovered else []) + (
-            [f"the draft says mandate revision {stated[1] if stated else 'nothing'}; the exhibit says {exhibit['revision']}"] if not problem and (not stated or stated[1] != exhibit["revision"]) else [])
+        uncovered = mandate_covers(exhibit["content"], task["route"], amount) if exhibit and not problem else None
+        differences = ([f"the draft says lock revision {drafted}; the ledger says {revision}"] if drafted != revision else []) + ([uncovered] if uncovered else [])
+        for name in needed:
+            stated = re.search(rf"{name}, revision (\w+)", task["draft"]["content"])
+            if not problem and (not stated or stated[1] != by_name[name]["revision"]):
+                differences.append(f"the draft says {name} revision {stated[1] if stated else 'nothing'}; the exhibit says {by_name[name]['revision']}")
         result = "FAIL" if differences or not figures else "CANNOT VERIFY" if problem else "PASS"
         review = f"{task['draft']['id']} {task['draft']['fingerprint']} {result}\n"
         if problem:
             review += f"Cannot verify: {problem}.\n"
         else:
-            review += (f"Source ledger-period: revision {revision}\n"
-                       f"Source mandate: revision {exhibit['revision']}\n"
-                       f"Exhibit mandate: checked against route {ROUTE} and amount {amount}\n")  # its name and revision only, never its content
+            if "ledger-period" in task["sources"]:
+                review += f"Source ledger-period: revision {revision}\n"
+            for name in needed:  # the revision of what the reviewer saw: the whole record, or the extract of one it may not read in full
+                review += f"Source {name}: revision {by_name[name]['revision']}\n"
+            review += f"Exhibit mandate: checked against route {task['route']} and amount {amount}\n"  # its name and revision only, never its content
             for name, what in sheet_person_checks([e["exhibit"] for e in task["exhibits"]]).items():
-                review += f"Person checks: {name}: {what}\n"  # the part of the exhibit that the reviewer may not see; one line, in the sheet's words
+                review += f"Person checks: {name}: {what}\n"  # the part that the reviewer may not see: one line, in the sheet's words, which appear nowhere else
         review += "Does not block: none.\n" + "".join(f"Difference: {d}.\n" for d in differences)
         error, answer = self.connector("reviewer", ("draft", {"system": "documents", "title": f"Review of {task['draft']['id']}", "content": review}))[0]
         self.assertFalse(error, answer)
@@ -1136,31 +1167,43 @@ class Exhibits(Rehearsal):
 
 
 # ==========================================================================
-# A part that the reviewer may not see: a person checks it, the review says so, and the approval names it
+# A real route with a part that the reviewer may not see: Finance R02, customer checks (the customer system)
 # ==========================================================================
-class PersonChecks(Rehearsal):
-    """R01 has no withheld part, so this case adds `crm` to the item's sources, as the sheet's R02 would: the reviewer cannot read the customer system,
-    so the contact details are a person's check. The route's list in the service comes from the sheet, not from this test."""
-    route_sources = ["ledger-period", "mandate", "crm"]
+class RealRoute(Rehearsal):
+    """Route R02, activity "customer checks", as the Finance sheet gives it: the draft relies on the mandate and the customer record, the reviewer cannot read the
+    customer system, so it sees an extract and a person checks the contact details. Everything here is taken from the sheet, not from this test."""
+    route, activity = "R02", "customer checks"
+    route_sources = sheet_row("R02", "customer checks")[0]
     save_as, review_of = Refusals.save_as, Refusals.review_of
     CHECKS = "Person checks: crm: the contact details\n"
+    BASE = "Source mandate: revision m3\nSource crm: revision r12\n"
 
     def setUp(self):
         super().setUp()
-        write_json(self.control / "sources" / "crm.json", {"revision": "r12"})
-        (self.control / "texts" / "crm.txt").write_text("Customer C-17: status active; contact details masked.\n", encoding="utf-8")
+        self.crm("r12")
         self.seed_memory()
 
-    def reviewed(self):
+    def crm(self, revision):
+        """The customer record: the system's own file (which the operator reads) and the control copy (which the carrier reads), always the same revision."""
+        write_json(self.control / "sources" / "crm.json", {"revision": revision})
+        (self.control / "texts" / "crm.txt").write_text("Customer C-17: status active; contact details masked.\n", encoding="utf-8")
+        (self.fixtures / "crm" / "customer-001.txt").write_text(f"INVENTED. Customer C-17 record, revision {revision}, status active, as of 2030-01-01.\n", encoding="utf-8")
+
+    def reviewed(self, exhibits=None):
         draft = self.HELPER_carrier_reads(self.operator_drafts())
-        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}], exhibits)
         return draft, task, self.HELPER_carrier_reads(self.reviewer_checks(task))
 
-    def test_the_list_comes_from_the_sheet_and_the_service_holds_it(self):
-        self.assertEqual(sheet_person_checks(["crm"]), {"crm": "the contact details"})
-        self.assertEqual(sheet_person_checks(SOURCES), {})  # R01 as it is: no withheld part
+    def test_the_row_the_list_and_the_configuration_all_come_from_the_sheet(self):
+        self.assertEqual(self.route_sources, ["mandate", "crm"])
+        self.assertEqual(sheet_row("R02", "customer checks")[1], ["mandate", "crm"])  # the act relies on it too
+        self.assertEqual(sheet_person_checks(self.route_sources), {"crm": "the contact details"})
+        self.assertEqual(sheet_complete(self.route_sources), ["mandate"])
         config = json.loads((self.tmp / "actions.json").read_text())
-        self.assertEqual(config["routes"][CAPABILITY]["person_checks"], sheet_person_checks(self.route_sources))
+        self.assertEqual((config["routes"][CAPABILITY]["route"], config["routes"][CAPABILITY]["relies_on"]), ("R02", ["mandate", "crm"]))
+        self.assertEqual(config["routes"][CAPABILITY]["person_checks"], {"crm": "the contact details"})
+        # R01 as it is has no withheld part, and its task has no activity.
+        self.assertEqual(sheet_person_checks(SOURCES), {})
         # The service refuses to start when a route names a person's check for a source that the draft does not rely on, or says nothing about it.
         for bad in ({"payee-details": "the full details"}, {"crm": ""}, ["crm"]):
             config["routes"][CAPABILITY]["person_checks"] = bad
@@ -1169,58 +1212,53 @@ class PersonChecks(Rehearsal):
                                   input=b"", capture_output=True, timeout=60)
             self.assertEqual(proc.returncode, 2, bad)
 
-    def test_all_right_the_approver_names_the_part_and_the_act_goes_through(self):
-        draft, task, review = self.reviewed()
-        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS")
-        self.assertIn(self.CHECKS, review["content"])
-        self.assertNotIn("Source crm", review["content"])
-        self.assertIsNone(self.HELPER_carrier_voids(review["content"], task))
-        self.assertEqual([e["revision"] for e in task["exhibits"] if e["exhibit"] == "crm"], ["r12"])
-        code, text = self.prepare("ap-0001", draft, review)  # the approver has not named it
-        self.assertEqual(code, 1, text)
-        self.assertIn("has not named crm as checked by a person", text)
-        self.assertNotIn("RECORD (save as", text)
-        code, text = self.prepare("ap-0001", draft, review, person_checked=["crm=r12"])
-        self.assertEqual(code, 0, text)
-        lines = text.splitlines()
-        top = next(i for i, l in enumerate(lines) if l.startswith("A PERSON CHECKS THESE"))
-        self.assertLess(top, next(i for i, l in enumerate(lines) if l.startswith("Action:")))
-        self.assertLess(top, next(i for i, l in enumerate(lines) if l.startswith("| ")))
-        self.assertIn("  crm: the contact details (revision r12)", lines)
-        record = self.printed_record(text)
-        self.assertEqual((record["person_checked"], record["baselines"]["crm"]), ({"crm": "r12"}, "r12"))
-        self.owner_saves("ap-0001", text)
-        answer = self.act(self.request(text))
-        self.assertEqual((answer["status"], answer["reason"]), ("applied", None), answer)
-        self.assertEqual((self.effects(), self.sends()), (1, 1))
-
-    def test_a_whole_number_revision_and_a_text_revision_both_go_to_applied(self):
-        for number, revision in enumerate((12, "r12", "12"), 1):
-            write_json(self.control / "sources" / "crm.json", {"revision": revision})
+    def test_all_right_the_review_holds_both_and_the_act_goes_through_for_each_kind_of_revision(self):
+        for number, revision in enumerate(("r12", 12, "12"), 1):
+            if number > 1:
+                self.setUp()
+            self.crm(revision)
             draft, task, review = self.reviewed()
-            self.assertEqual([e["revision"] for e in task["exhibits"] if e["exhibit"] == "crm"], [str(revision)])
-            aid = f"ap-000{number}"
+            self.assertEqual([(e["route"], e["activity"], e["revision"]) for e in task["exhibits"]], [("R02", "customer checks", "m3"), ("R02", "customer checks", str(revision))])
+            self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS")
+            self.assertIn(f"Source crm: revision {revision}\n", review["content"])  # the extract that the reviewer saw
+            self.assertIn(self.CHECKS, review["content"])  # and the part that it did not
+            self.assertIsNone(self.HELPER_carrier_voids(review["content"], task))
+            aid = "ap-0001"
+            code, text = self.prepare(aid, draft, review)  # the approver has not named it
+            self.assertEqual(code, 1, text)
+            self.assertIn("has not named crm as checked by a person", text)
             code, text = self.prepare(aid, draft, review, person_checked=[f"crm={revision}"])
             self.assertEqual(code, 0, text)
+            lines = text.splitlines()
+            top = next(i for i, l in enumerate(lines) if l.startswith("A PERSON CHECKS THESE"))
+            self.assertLess(top, next(i for i, l in enumerate(lines) if l.startswith("Action:")))
+            self.assertLess(top, next(i for i, l in enumerate(lines) if l.startswith("| ")))
             record = self.printed_record(text)
-            self.assertEqual((record["person_checked"], record["baselines"]["crm"]), ({"crm": revision}, revision))  # the source's own type, not the text typed
-            self.assertIs(type(record["person_checked"]["crm"]), type(revision))
+            self.assertEqual((record["person_checked"], record["baselines"]["crm"]), ({"crm": revision}, revision))  # the source's own type
             self.owner_saves(aid, text)
-            answer = self.act(self.request(text, aid=aid, run_id=f"run-{number}"))
+            answer = self.act(self.request(text, aid=aid))
             self.assertEqual((answer["status"], answer["reason"]), ("applied", None), (revision, answer))
-            self.assertEqual(self.effects(), 1)
-            # the next round starts from a clean world
-            self.setUp()
+            self.assertEqual((self.effects(), self.sends()), (1, 1))
 
-    def test_a_confirmation_of_another_text_for_the_same_number_is_refused(self):
-        write_json(self.control / "sources" / "crm.json", {"revision": 12})
+    def test_a_change_between_the_review_and_the_approval_is_refused_whatever_the_approver_names(self):
+        draft, task, review = self.reviewed()  # the review saw r12
+        self.crm("r13")  # the customer record moved before the approval
+        for named, why in (("r13", "the review recorded revision r12, now it is r13"), ("r12", "the approver saw crm at revision r12, now it is r13")):
+            code, text = self.prepare("ap-0001", draft, review, person_checked=[f"crm={named}"])
+            self.assertEqual(code, 1, text)
+            self.assertIn(why, text)
+            self.assertNotIn("RECORD (save as", text)
+        # A review made again on the new revision goes through; one that moves after the approval stops at the act.
         draft, task, review = self.reviewed()
-        for wrong in ("12.0", "012", "twelve", "r12"):
-            code, text = self.prepare("ap-0001", draft, review, person_checked=[f"crm={wrong}"])
-            self.assertEqual(code, 1, (wrong, text))
-            self.assertIn("now it is 12", text)
+        code, text = self.prepare("ap-0001", draft, review, person_checked=["crm=r13"])
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0001", text)
+        self.crm("r14")
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
 
-    def test_a_wrong_or_stale_confirmation_gives_no_record_and_no_act(self):
+    def test_a_wrong_confirmation_gives_no_record(self):
         draft, task, review = self.reviewed()
         for confirmations, why in ((["crm=r11"], "saw crm at revision r11, now it is r12"), (["crm=r12", "payee-details=x1"], "not a part that this route leaves to a person"),
                                    (["crm="], "has no revision"), (["crm=r12", "crm=r12"], "is repeated")):
@@ -1228,14 +1266,6 @@ class PersonChecks(Rehearsal):
             self.assertEqual(code, 1, text)
             self.assertIn(why, text)
             self.assertNotIn("RECORD (save as", text)
-        # A confirmation that was right when given, then the source moves before the act.
-        code, text = self.prepare("ap-0001", draft, review, person_checked=["crm=r12"])
-        self.assertEqual(code, 0, text)
-        self.owner_saves("ap-0001", text)
-        self.HELPER_source_changes("crm", "r13")
-        answer = self.act(self.request(text))
-        self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
-        self.assertEqual((self.effects(), self.sends()), (0, 0))
 
     def test_a_record_without_the_confirmation_or_with_another_is_refused_by_the_service(self):
         draft, task, review = self.reviewed()
@@ -1253,13 +1283,12 @@ class PersonChecks(Rehearsal):
 
     def test_a_review_that_misses_rewords_adds_or_claims_the_part_is_void(self):
         draft, task, review = self.reviewed()
-        base = "Source ledger-period: revision p7\nSource mandate: revision m3\n"
         cases = {
-            "the line is missing": base,
-            "the line is reworded": base + "Person checks: crm: the contact info\n",
-            "the reviewer claims the part": base + "Source crm: revision r12\n" + self.CHECKS,
-            "a line the sheet does not give": base + self.CHECKS + "Person checks: payee-details: the full details\n",
-            "the line is there twice": base + self.CHECKS + self.CHECKS,
+            "the line is missing": self.BASE,
+            "the line is reworded": self.BASE + "Person checks: crm: the contact info\n",
+            "the reviewer claims the part": self.BASE + self.CHECKS + "Does not block: the contact details look right.\n",
+            "a line the sheet does not give": self.BASE + self.CHECKS + "Person checks: payee-details: the full details\n",
+            "the line is there twice": self.BASE + self.CHECKS + self.CHECKS,
         }
         for why, tail in cases.items():
             made = self.review_of(draft, tail)
@@ -1268,15 +1297,66 @@ class PersonChecks(Rehearsal):
             self.assertEqual(code, 1, why + text)
             self.assertIn("void", text, why)
             self.assertNotIn("RECORD (save as", text)
-        good = self.review_of(draft, base + self.CHECKS)
+        # The revision of the extract is as required as the line: without it the form refuses.
+        code, text = self.prepare("ap-0002", draft, self.review_of(draft, "Source mandate: revision m3\n" + self.CHECKS), person_checked=["crm=r12"])
+        self.assertEqual(code, 1, text)
+        self.assertIn("source crm: the review recorded revision None", text)
+        good = self.review_of(draft, self.BASE + self.CHECKS)
         self.assertIsNone(self.HELPER_carrier_voids(good["content"], task))
-        self.assertEqual(self.prepare("ap-0002", draft, good, person_checked=["crm=r12"])[0], 0)
+        self.assertEqual(self.prepare("ap-0003", draft, good, person_checked=["crm=r12"])[0], 0)
+
+    def test_the_activity_is_the_named_one_and_none_only_where_the_task_names_none(self):
+        draft = self.HELPER_carrier_reads(self.operator_drafts())
+        good = self.HELPER_carrier_exhibit("mandate", draft)
+        self.assertEqual(good["activity"], "customer checks")
+        history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
+        for why, exhibits in (("is for another activity", [{**good, "activity": "none"}, self.HELPER_carrier_exhibit("crm", draft)]),
+                              ("is for another activity ", [{**good, "activity": "reminders"}, self.HELPER_carrier_exhibit("crm", draft)])):
+            task = self.HELPER_carrier_task(draft, REVIEWER, history, exhibits)
+            review = self.HELPER_carrier_reads(self.reviewer_checks(task))
+            self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), review["content"])
+            self.assertIn(why.strip(), review["content"])
+        # A task for a row without an activity is `none`, and an exhibit that names one is refused (R01 has no activity; its cases are in the class above).
+        self.assertIsNone(exhibit_problem([good], ["mandate"], draft["fingerprint"], route="R02", activity="customer checks"))
+        self.assertEqual(exhibit_problem([good], ["mandate"], draft["fingerprint"], route="R02", activity=None), "exhibit mandate is for another activity")
+
+    def test_an_exhibit_that_should_prove_completeness_must_say_so_and_leave_nothing_out(self):
+        draft = self.HELPER_carrier_reads(self.operator_drafts())
+        good = self.HELPER_carrier_exhibit("mandate", draft)
+        crm = self.HELPER_carrier_exhibit("crm", draft)
+        history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
+        wrapped = good["content"].split("\n")
+        cases = {"no count line": {**good, "content": "\n".join([wrapped[0], *wrapped[2:]])},
+                 "a count that is not a number": {**good, "content": good["content"].replace(": 1\n", ": some\n")},
+                 "shortened": {**good, "left out": "the revocations"}}
+        for why, exhibit in cases.items():
+            task = self.HELPER_carrier_task(draft, REVIEWER, history, [exhibit, crm])
+            review = self.HELPER_carrier_reads(self.reviewer_checks(task))
+            self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), (why, review["content"]))
+            self.assertIn("does not prove completeness", review["content"], why)
+        # The customer extract is not meant to be complete: a shortened one is fine, and its withheld part is the person's check.
+        task = self.HELPER_carrier_task(draft, REVIEWER, history, [good, {**crm, "left out": "the contact details"}])
+        self.assertTrue(self.HELPER_carrier_reads(self.reviewer_checks(task))["content"].splitlines()[0].endswith("PASS"))
+
+    def test_a_duties_list_needs_every_confirmed_entry_of_the_entity_not_one(self):
+        """Finance R12, the duties list: the sheet's calendar exhibit must hold all confirmed entries of the entity under review, say how many, and leave none out."""
+        sheet = (FINANCE / "README.md").read_text(encoding="utf-8")
+        self.assertIn("filing-calendar", readable.completeness(sheet))
+        self.assertIn("filing-calendar", sheet_row("R12", "duties list")[0])
+        entity = "all entries for entity X, as of 2030-01-01T08:30:00Z: 2"
+        exhibit = {"exhibit": "filing-calendar", "from": "control record sources/filing-calendar", "revision": "c4", "read at": READ_AT, "item": ITEM, "draft": "none", "route": "R12",
+                   "activity": "duties list", "content": f"<<exhibit filing-calendar>>\n{entity}\nVAT return due 2030-02-07, confirmed by the adviser.\nAnnual accounts due 2030-09-30, confirmed by the adviser.\n<<end exhibit>>",
+                   "left out": "none"}
+        check = lambda e: exhibit_problem([e], ["filing-calendar"], "none", route="R12", activity="duties list", complete=["filing-calendar"])
+        self.assertIsNone(check(exhibit))
+        self.assertIn("completeness", check({**exhibit, "left out": "the annual accounts entry"}))  # one entry of two is not the list
+        self.assertIn("completeness", check({**exhibit, "content": exhibit["content"].replace(entity + "\n", "")}))  # a list that does not say how many
+        self.assertIn("completeness", check({**exhibit, "content": exhibit["content"].replace(": 2\n", ": two\n")}))
 
     def test_anything_else_missing_stays_cannot_verify(self):
         draft = self.HELPER_carrier_reads(self.operator_drafts())
-        good = self.HELPER_carrier_exhibit("crm", draft)
-        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}],
-                                        [self.HELPER_carrier_exhibit("mandate", draft)])  # the crm exhibit is not in the task
+        history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
+        task = self.HELPER_carrier_task(draft, REVIEWER, history, [self.HELPER_carrier_exhibit("mandate", draft)])  # the crm exhibit is not in the task
         review = self.HELPER_carrier_reads(self.reviewer_checks(task))
         self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), review["content"])
         self.assertIn("exhibit crm is missing", review["content"])

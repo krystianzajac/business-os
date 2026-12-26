@@ -78,10 +78,10 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Analyst | Reviewer | An exhibit contains |
 |---|---|---|---|
-| `authority` | `exhibit` | `exhibit` | the owner's card for this route: scope, expiry and every revocation of it, word for word |
+| `authority` | `exhibit` | `exhibit` | complete: all of the owner's cards and every revocation of them for this route, word for word, with scope and expiry |
 | `baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures the draft compares with it, word for word |
 | `criteria` | `exhibit` | `exhibit` | the role's criteria and evidence window as frozen, word for word, with the revision |
-| `recipients` | `exhibit` | `exhibit` | the approved distribution list or its revision, with each recipient's purpose and scope; addresses masked |
+| `recipients` | `exhibit` | `exhibit` | complete: all approved recipients of the distribution list or its revision, with each one's purpose and scope; addresses masked |
 | `sources` | route data | route data | - |
 | `stop`, `capacity`, `reservation`, `calendar`, `attendees`, `capability`, `clearances` | act only | act only | - |
 ## People and routes

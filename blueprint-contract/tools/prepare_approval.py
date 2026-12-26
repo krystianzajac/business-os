@@ -16,7 +16,7 @@ the draft's text line by line behind `| `, so that a draft cannot imitate this f
 real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
 is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
 rendered files, or from another instance family; the review lacks, rewords or adds a `Person checks: SOURCE: what` line for a part that the route's
-configuration says only a person checks, or claims that part with a `Source` line; the approver has not named each such part as checked with the
+configuration says only a person checks, or names that part anywhere but that line (a claim); the approver has not named each such part as checked with the
 revision of the source now (`--person-checked SOURCE=REVISION`, a statement, not proof); a source is recorded twice or is not one of the route's; a source differs from the revision the
 review recorded; a stop is set; or the approver is not allowed. Exit 2: the configuration or an input cannot be read.
 """
@@ -124,8 +124,8 @@ def main(argv=None) -> int:
     for name, what in sorted(wanted.items()):
         if lines.count((name, what)) != 1:
             problems.append(f"the review does not hold exactly one line 'Person checks: {safe(name)}: {safe(what)}', so it is void")
-        if name in recorded:
-            problems.append(f"the review claims {safe(name)} with a Source line, but only a person checks it, so it is void")
+        if sum(what.lower() in line.lower() for line in review["content"].splitlines()) != 1:
+            problems.append(f"the review names {safe(what)} outside its Person checks line, which claims a part that only a person checks, so it is void")
     for name, what in sorted(set(lines) - {(n, w) for n, w in wanted.items()}):
         problems.append(f"the review has a line 'Person checks: {safe(name)}: {safe(what)}' that the route's configuration does not name, so it is void")
     confirmed = dict(c.partition("=")[::2] for c in args.person_checked)
@@ -139,8 +139,6 @@ def main(argv=None) -> int:
         elif confirmed[name] != str(now[name]):
             problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(now[name])}")
     for name in route["relies_on"]:
-        if name in wanted:
-            continue
         if recorded.get(name) != str(now[name]):
             problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
     if {"all", cfg["department"], route["route"], args.capability} & set(stop["stopped"]):

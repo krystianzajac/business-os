@@ -96,7 +96,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | Source | Coordinator | Reviewer | An exhibit contains |
 |---|---|---|---|
 | `reservation` | `exhibit` | `exhibit` | the reservation's ID, amount, window, expiry and remaining headroom |
-| `authority` | `exhibit` | `exhibit` | the authority record's clauses for this route and amount, with its expiry and any revocation, word for word |
+| `authority` | `exhibit` | `exhibit` | complete: all clauses of the authority record for this route and amount, with its expiry and every revocation, word for word |
 | `hold` | `quality-status.read` | `quality-status.read` | - |
 | `vendor-record`, `po-revision` | `purchasing.read` | `purchasing.read` | - |
 | `spec-revision` | `documents.read` | `documents.read` | - |

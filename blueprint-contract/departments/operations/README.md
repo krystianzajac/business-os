@@ -91,16 +91,17 @@ For O06, an availability draft relies on the reservation: the review records the
 
 ## How each source is read
 
-Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the coordinator and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the coordinator and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. The last column says what an exhibit contains: what the reviewer needs to do its check on the route, from the record itself. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit, or an exhibit row that does not say what it contains.
 
-| Source | Coordinator | Reviewer |
-|---|---|---|
-| `reservation`, `authority` | `exhibit` | `exhibit` |
-| `hold` | `quality-status.read` | `quality-status.read` |
-| `vendor-record`, `po-revision` | `purchasing.read` | `purchasing.read` |
-| `spec-revision` | `documents.read` | `documents.read` |
-| `custody` | `stock.read`, `shipments.read` | `stock.read`, `shipments.read` |
-| `limits`, `policy-epoch`, `stop`, `revocations`, `customs-clearance`, `site-conditions`, `equipment-checks` | act only | act only |
+| Source | Coordinator | Reviewer | An exhibit contains |
+|---|---|---|---|
+| `reservation` | `exhibit` | `exhibit` | the reservation's ID, amount, window, expiry and remaining headroom |
+| `authority` | `exhibit` | `exhibit` | the authority record's clauses for this route and amount, with its expiry and any revocation, word for word |
+| `hold` | `quality-status.read` | `quality-status.read` | - |
+| `vendor-record`, `po-revision` | `purchasing.read` | `purchasing.read` | - |
+| `spec-revision` | `documents.read` | `documents.read` | - |
+| `custody` | `stock.read`, `shipments.read` | `stock.read`, `shipments.read` | - |
+| `limits`, `policy-epoch`, `stop`, `revocations`, `customs-clearance`, `site-conditions`, `equipment-checks` | act only | act only | - |
 ## People and routes
 
 The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/operations/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft: `ops-owner` with `ops-deputy`, `carrier` with a deputy, `business-owner` with `business-deputy`, `quality-owner`, `custodian`, `safety-person`, `finance-owner`, `legal-owner`, `it-owner` and `independent-person`. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.

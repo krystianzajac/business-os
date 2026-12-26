@@ -74,15 +74,18 @@ The sources: `stop` is the stop; `revocations` is the revocations and their stat
 
 ## How each source is read
 
-Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the specialist and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the specialist and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. The last column says what an exhibit contains: what the reviewer needs to do its check on the route, from the record itself. Where it says `a person checks`, that part is handed to each approver with the review (the approval step of "How work passes between them"), and the review does not pass the item. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit, or an exhibit row that does not say what it contains.
 
-| Source | Specialist | Reviewer |
-|---|---|---|
-| `revocations`, `capacity-baseline`, `plan`, `request-receipt` | `exhibit` | `exhibit` |
-| `policy` | `policies.read` | `policies.read` |
-| `pack` | `documents.read` | `documents.read` |
-| `role-record` | `roles.read` | `roles.read` |
-| `stop`, `policy-epoch`, `decision-record`, `jurisdiction`, `contact-owner`, `finance-exposure`, `leases`, `access-readback`, `payroll-cutoff`, `reservation`, `adviser-review`, `consent` | act only | act only |
+| Source | Specialist | Reviewer | An exhibit contains |
+|---|---|---|---|
+| `revocations` | `exhibit` | `exhibit` | the entries that name this route or role, with their state, word for word |
+| `capacity-baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
+| `plan` | `exhibit` | `exhibit` | the frozen plan's revision and the criteria that the draft uses, word for word; no person's data |
+| `request-receipt` | `exhibit` | `exhibit` | the request ID and arrival date only; a person checks: anything about the case |
+| `policy` | `policies.read` | `policies.read` | - |
+| `pack` | `documents.read` | `documents.read` | - |
+| `role-record` | `roles.read` | `roles.read` | - |
+| `stop`, `policy-epoch`, `decision-record`, `jurisdiction`, `contact-owner`, `finance-exposure`, `leases`, `access-readback`, `payroll-cutoff`, `reservation`, `adviser-review`, `consent` | act only | act only | - |
 ## People and routes
 
 The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/people-culture/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft: `people-owner` with `people-deputy` (the deputy named in Executive's charter, who is the owner's deputy here), `carrier` with a deputy, `business-owner` with `business-deputy`, `case-handler`, `legal-owner`, `it-owner`, `finance-owner` (the finance and payroll owner) and `independent-person`, and, for the approvals in Who approves, `role-owner`, `executive-owner` (Executive's owner), `content-owner`, `policy-owner` and `adviser` (the qualified HR or legal adviser). The playbook names no deputy for these five, so none is assumed. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.

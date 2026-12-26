@@ -73,15 +73,18 @@ The sources: `revocations` is the revocations; `stop` is the stop; `limits` is t
 
 ## How each source is read
 
-Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the support and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the support and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. The last column says what an exhibit contains: what the reviewer needs to do its check on the route, from the record itself. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit, or an exhibit row that does not say what it contains.
 
-| Source | Support | Reviewer |
-|---|---|---|
-| `revocations`, `stop`, `limits`, `terms-register` | `exhibit` | `exhibit` |
-| `article-basis` | `help-articles.read` | `help-articles.read` |
-| `entitlement` | `entitlements.read` | `entitlements.read` |
-| `device-state` | `device-status.read` | `device-status.read` |
-| `contact-holds`, `lease`, `quality-hold`, `essential-notice-authority`, `reservation`, `case-state` | act only | act only |
+| Source | Support | Reviewer | An exhibit contains |
+|---|---|---|---|
+| `revocations` | `exhibit` | `exhibit` | the entries that name this case, route or actor, word for word, with their dates |
+| `stop` | `exhibit` | `exhibit` | the state and scope of the stop for this route and item |
+| `limits` | `exhibit` | `exhibit` | the owner's caps and conditions for this route, word for word, with the revision |
+| `terms-register` | `exhibit` | `exhibit` | the register entry for these terms: version, review date and who must receive the notice |
+| `article-basis` | `help-articles.read` | `help-articles.read` | - |
+| `entitlement` | `entitlements.read` | `entitlements.read` | - |
+| `device-state` | `device-status.read` | `device-status.read` | - |
+| `contact-holds`, `lease`, `quality-hold`, `essential-notice-authority`, `reservation`, `case-state` | act only | act only | - |
 ## People and routes
 
 The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/customer-experience/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.

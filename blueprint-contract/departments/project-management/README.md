@@ -73,15 +73,17 @@ A reader added to a customer report's recipient list, or changed, after the rela
 
 ## How each source is read
 
-Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the planner and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the planner and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. The last column says what an exhibit contains: what the reviewer needs to do its check on the route, from the record itself. Where it says `a person checks`, that part is handed to each approver with the review (the approval step of "How work passes between them"), and the review does not pass the item. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit, or an exhibit row that does not say what it contains.
 
-| Source | Planner | Reviewer |
-|---|---|---|
-| `sources` | route data | route data |
-| `baseline`, `recipients`, `contract-clauses` | `exhibit` | `exhibit` |
-| `hold` | `quality-status.read` | `quality-status.read` |
-| `reservations` | `capacity.read` | `capacity.read` |
-| `revocations`, `stop`, `site-readiness` | act only | act only |
+| Source | Planner | Reviewer | An exhibit contains |
+|---|---|---|---|
+| `sources` | route data | route data | - |
+| `baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
+| `recipients` | `exhibit` | `exhibit` | the exact recipient list or its revision, with each one's purpose; addresses masked |
+| `contract-clauses` | `exhibit` | `exhibit` | the clauses that Legal confirmed, word for word, with the date of the confirmation; a person checks: the contract value |
+| `hold` | `quality-status.read` | `quality-status.read` | - |
+| `reservations` | `capacity.read` | `capacity.read` | - |
+| `revocations`, `stop`, `site-readiness` | act only | act only | - |
 ## People and routes
 
 The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/project-management/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft: `pm-owner` with `pm-deputy`, `carrier` with a deputy, `business-owner` with `business-deputy`, `quality-owner`, `it-owner` (identities, the runtime and the stop), `finance-owner`, `legal-owner`, `safety-owner` (the safety and incident owner), `executive-owner`, `sponsor`, `acceptance-owner`, `resource-owner`, `relationship-owner` and `independent-person`. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.

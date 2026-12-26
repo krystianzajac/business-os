@@ -21,7 +21,7 @@ ROOT, FOLDER, PLAYBOOK = ex.ROOT, ex.folder_of("project-management", "PM_FOLDER"
 AGENTS = {"Planner": "project-planner", "Reviewer": "project-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "9b16d6cb6c586d0ece6848471890efd28ac244f9558027f21e1570013e2f8470", "project-planner.blueprint.json": "a4dd74ec93359f6ae6d64cadac721bf871ecd7b251c0a457f1dbc9f779f31325", "project-reviewer.blueprint.json": "9b30e3b0e94c46a97d6bab8994e54d3157e7579c8846c74d51ab0efec729e2d5"}
+REVIEWED = {"README.md": "32ef2a2abed57b5a0ac7d8ea1ddc85c60ee633f32a888914dc5e941b5deb1411", "project-planner.blueprint.json": "a4dd74ec93359f6ae6d64cadac721bf871ecd7b251c0a457f1dbc9f779f31325", "project-reviewer.blueprint.json": "9b30e3b0e94c46a97d6bab8994e54d3157e7579c8846c74d51ab0efec729e2d5"}
 
 
 def specs() -> dict[str, dict]:

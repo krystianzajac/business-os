@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
 import blueprint  # noqa: E402
 
 SECTION = "How each source is read"
-EXHIBIT_FIELDS = ("exhibit", "from", "revision", "read at", "bound to")
+EXHIBIT_FIELDS = ("exhibit", "from", "revision", "read at", "item", "draft", "route", "activity", "content", "left out")
 
 
 def folders() -> list[Path]:
@@ -49,7 +49,7 @@ def parse(sheet: str) -> dict:
     relies = rows(section(sheet, "What each route relies on"))
     draft = {n for r in relies for n in names(r[1])}
     every = draft | {n for r in relies for n in names(r[2])}
-    table = [(names(r[0]), r[1], r[2]) for r in rows(section(sheet, SECTION))]
+    table = [(names(r[0]), r[1], r[2], r[3]) for r in rows(section(sheet, SECTION))]
     return {"routes": routes, "draft": draft, "act_only": every - draft, "table": table}
 
 
@@ -61,12 +61,13 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
     worker = next(n for n in specs if n != reviewer)
     held = {"worker": reads(specs[worker]), "reviewer": reads(specs[reviewer])}
     domains = {d for _, ds in data["routes"] for d in ds}
-    keys = [k for ks, _, _ in data["table"] for k in ks]
+    keys = [k for ks, *_ in data["table"] for k in ks]
     for k in sorted({k for k in keys if keys.count(k) > 1}):
         found.append(f"{k} has more than one row")
     for k in sorted(set(keys) - data["draft"] - data["act_only"] - domains):
         found.append(f"{k} is in the table but not a source or a system of any route")
-    by_key = {k: (w, r) for ks, w, r in data["table"] for k in ks}
+    by_key = {k: (w, r) for ks, w, r, _ in data["table"] for k in ks}
+    holds = {k: h for ks, _, _, h in data["table"] for k in ks}
 
     def check(key: str, who: str, cell: str, kind: str) -> None:
         words = names(cell)
@@ -103,6 +104,9 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             continue
         for who, cell in zip(("worker", "reviewer"), by_key[key]):
             check(key, who, cell, "act only")
+    for k, (w, r) in sorted(by_key.items()):
+        if "`exhibit`" in (w.strip(), r.strip()) and (len(holds[k].split()) < 3 or holds[k].strip() == "-"):
+            found.append(f"{k}: an exhibit is marked, and the row does not say what it contains")
     for d in sorted(domains):
         if f"{d}.read" not in held["worker"]:
             found.append(f"{d}: a route lists it and the worker cannot read it: no {d}.read")
@@ -121,7 +125,7 @@ def pairs(sheet: str, specs: dict[str, dict]) -> tuple[int, int]:
     """(pairs of a source or system with an agent, how many of them are read by an exhibit)."""
     data = parse(sheet)
     domains = {d for _, ds in data["routes"] for d in ds}
-    by_key = {k: (w, r) for ks, w, r in data["table"] for k in ks}
+    by_key = {k: (w, r) for ks, w, r, _ in data["table"] for k in ks}
     total = exhibits = 0
     for key in data["draft"] | {d for d in domains if d in by_key}:
         for cell in by_key[key]:
@@ -162,7 +166,7 @@ class ReadableSources(unittest.TestCase):
             reviewer = next(n for n, s in specs.items() if s["roles"] == ["reviewer"])
             worker = next(n for n in specs if n != reviewer)
             for who, name in (("worker", worker), ("reviewer", reviewer)):
-                cells = {c for ks, w, r in parse(sheet)["table"] for c in names(w if who == "worker" else r) if c.endswith(".read")}
+                cells = {c for ks, w, r, _ in parse(sheet)["table"] for c in names(w if who == "worker" else r) if c.endswith(".read")}
                 cells |= {f"{d}.read" for _, ds in parse(sheet)["routes"] for d in ds}
                 self.assertTrue(cells, f"{f.name} {who}")
                 for cap in sorted(cells & set(specs[name]["permissions"]["allow"])):
@@ -184,6 +188,17 @@ class ReadableSources(unittest.TestCase):
             i = marked[0]
             blank = "\n".join(lines[:i] + [re.sub(r"`exhibit`", "", lines[i])] + lines[i + 1:])
             self.assertTrue(problems(blank, specs), f.name)
+
+    def test_the_check_fails_when_an_exhibit_row_does_not_say_what_it_contains(self):
+        for f in folders():
+            sheet, specs = load(f)
+            exhibit_rows = [x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and "`exhibit`" in x]
+            self.assertTrue(exhibit_rows, f.name)
+            for row in exhibit_rows:
+                cells = row.split("|")
+                for empty in (" - ", "  ", " everything "):
+                    changed = sheet.replace(row, "|".join(cells[:4] + [empty] + cells[5:]), 1)
+                    self.assertTrue(any(names(cells[1])[0] in p and "contains" in p for p in problems(changed, specs)), f"{f.name} {cells[1]} {empty!r}")
 
     def test_the_check_fails_for_a_new_source_in_a_table(self):
         for f in folders():

@@ -77,20 +77,22 @@ A device added to the device list, or changed, after the decider approved it mak
 
 ## How each source is read
 
-Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the engineer and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the engineer and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. The last column says what an exhibit contains: what the reviewer needs to do its check on the route, from the record itself. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit, or an exhibit row that does not say what it contains.
 
-| Source | Engineer | Reviewer |
-|---|---|---|
-| `sources` | route data | route data |
-| `revision`, `devices`, `outcomes` | `device-register.read` | `device-register.read` |
-| `file` | `change-records.read`, `device-register.read` | `change-records.read`, `device-register.read` |
-| `hold` | `quality-status.read` | `quality-status.read` |
-| `bench-person`, `write-limits`, `safety-check` | `exhibit` | `exhibit` |
-| `recovery`, `bench`, `own-unit` | `test-records.read` | `test-records.read` |
-| `readings`, `read-back`, `clean-batch` | `rig-readings.read` | `rig-readings.read` |
-| `it-confirmation` | `it-confirmations.read` | `it-confirmations.read` |
-| `customer-consent` | `consent-records.read` | `consent-records.read` |
-| `revocations`, `stop` | act only | act only |
+| Source | Engineer | Reviewer | An exhibit contains |
+|---|---|---|---|
+| `sources` | route data | route data | - |
+| `revision`, `devices`, `outcomes` | `device-register.read` | `device-register.read` | - |
+| `file` | `change-records.read`, `device-register.read` | `change-records.read`, `device-register.read` | - |
+| `hold` | `quality-status.read` | `quality-status.read` | - |
+| `bench-person` | `exhibit` | `exhibit` | the named bench person, who did not write the change, and who confirmed that the stop works |
+| `write-limits` | `exhibit` | `exhibit` | each limit with its instrument and window, word for word |
+| `safety-check` | `exhibit` | `exhibit` | the qualified person's check: how and where the device is used, the result and its date |
+| `recovery`, `bench`, `own-unit` | `test-records.read` | `test-records.read` | - |
+| `readings`, `read-back`, `clean-batch` | `rig-readings.read` | `rig-readings.read` | - |
+| `it-confirmation` | `it-confirmations.read` | `it-confirmations.read` | - |
+| `customer-consent` | `consent-records.read` | `consent-records.read` | - |
+| `revocations`, `stop` | act only | act only | - |
 ## The three kinds of write
 
 The playbook's CORE_RULES rule 9 and ROUTES R2 decide which earlier records a write needs, by its purpose, and this sheet uses those three cases and no other. Neither agent does any of them. Each of the first two is itself a write, with its own small approval on the form, for one bench board that the business can afford to lose and no device in the field, and a person at the bench.

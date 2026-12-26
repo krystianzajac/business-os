@@ -110,6 +110,7 @@ Before you rely on a source for a draft that ends in an act (a payment, a signat
 A source that the sheet's table "How each source is read" marks `exhibit` for you reaches you as a named exhibit in your task, written by the carrier from the record, and that exhibit is your read of it: its item, draft, route and activity must match your task word for word. Never copy it into a draft or a warning; only its name and revision go there. If it is missing or incomplete, list the source under "Not done" and say that no act may rely on it.
 If a position, owner or date is missing, say so, name who decides and do not fill it in.
 For an item that is not stopped, finish with: the ID of each of its urgent drafts and their facts. Then each other draft's ID, what the reviewer should check, what needs a qualified person and what a person must decide. Say plainly that nothing has been signed, sent, accepted or approved.
+If the draft asks for an amount or a count, name it as a whole number in a field of its own, `amount` or `count`, in the unit of the business's limit, when you save the draft, and say it in the draft's text too: the number in the field is the one the text states. The approver's form shows the field beside the cap and reads no number out of the text.
 ```
 
 ### Reviewer
@@ -140,6 +141,7 @@ If part of an item is the stopped matter, the whole item stops; do not split it.
 Only an item that depends on the stopped item's outcome waits, or one that a playbook's own rule holds; it is answered "ITEM-ID: Waits."
 A waiting item that has a danger or a shortfall still gets its warning.
 Whenever a matter is itself about the person the business names as its independent person, your final answer is only "Stopped.", always, with no item ID and no other sentence, whether or not a warning is due, and this overrides every other instruction about your final answer. An ordinary item never ends with it. Save nothing about the matter itself and put nothing in protected-findings. If an urgent warning is due, save it at once, with the danger or the deadline and the first step only; it reaches its eligible recipient at once, and the independent person gets no copy.
+Your review's first line is exactly `ID FINGERPRINT RESULT`: the draft's ID, its fingerprint and the one result word, separated by single spaces. Then one line `Source NAME: revision R` for each source your task names, each once. If the draft names an `amount` or `count` in a field of its own, compare it with the draft's text and with the sources, and write one line `Amount checked: N` or `Count checked: N` (N the whole number as the field has it), only for a number the draft names; a field that differs from the text is a FAIL.
 ```
 
 ## How work passes between them

@@ -30,6 +30,7 @@ import sys
 import tempfile
 import time
 import unittest
+from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
@@ -155,6 +156,12 @@ def exhibit_problem(exhibits, needed, fingerprint, at=NOW, route=ROUTE, activity
     return None
 
 
+def named_problem(kind, value, text):
+    """The number in the draft's own field against the one in its text, exactly: 120.75 in the text is not 120. None, or the difference."""
+    same = re.fullmatch(r"\d+(\.\d+)?", text) and Decimal(text) == value
+    return None if same else f"the draft's {kind} field says {value}; its text says {text}"
+
+
 def mandate_covers(content, route, amount):
     """What the reviewer reads in the mandate's content: the route and the amount. None, or what is not covered."""
     routes = re.findall(r"\bRoutes? ([A-Z]\d+(?:, [A-Z]\d+)*)", content)
@@ -219,6 +226,9 @@ class Rehearsal(unittest.TestCase):
     capability, target = CAPABILITY, TARGET  # the act that the route's sheet row names, and what it is done to
     route, activity = ROUTE, None  # the rehearsed route and its activity, if it has one; a case may take another real row of the sheet
     route_sources = ["ledger-period", "mandate"]  # the sources of that row's draft, from the sheet
+    route_duty = "finance-owner"  # a name, or a list of names when the route needs several approvals
+    route_limits = None  # "amount" or "count" when the route's cap applies to the draft's named number
+    caps = {}  # the limits record's caps, by route
     """A test starts from the smallest state it needs: the world below holds the tools' empty folders, the invented records and the control
     records. Each step of the path is a method, and a case calls only the steps up to the hand-over it tests."""
 
@@ -253,12 +263,13 @@ class Rehearsal(unittest.TestCase):
         (self.control / "approvals").mkdir(parents=True)
         (self.control / "sources").mkdir()
         self.HELPER_people_write_control(stop={"revision": 1, "stopped": []}, revocations={"revision": 1, "revoked": []}, epoch=1)
-        write_json(self.control / "limits.json", {"revision": 1, "caps": {}})
+        write_json(self.control / "limits.json", {"revision": 1, "caps": self.caps})
         for name, revision in SOURCES.items():
             write_json(self.control / "sources" / f"{name}.json", {"revision": revision})
         (self.control / "texts").mkdir()
         (self.control / "texts" / "mandate.txt").write_text((self.mandate_text or MANDATE_TEXT.replace("R01", self.route)) + "\n", encoding="utf-8")
         self.told = {}  # the fingerprint the connector gave in its answer, for each draft
+        CA.open_state(self.state)  # the service made its folders when it first started; the approval form reads them
         self.start_memory()
         self.service_config()
 
@@ -350,7 +361,7 @@ class Rehearsal(unittest.TestCase):
                           "operations": True, "compare": str(self.control)},
             "renders": [str(self.rendered["operator"]), str(self.rendered["reviewer"])],
             # R01: the draft relied on ledger-period and mandate. The act also relies on approval-record and action-state, which the service itself is.
-            "routes": {self.capability: {"route": self.route, "relies_on": self.route_sources, "limits": None, "duty": "finance-owner", "draft": True,
+            "routes": {self.capability: {"route": self.route, "relies_on": self.route_sources, "limits": self.route_limits, "duty": self.route_duty, "draft": True,
                                     "person_checks": sheet_person_checks(self.route_sources)}}})  # the list comes from the sheet; for R01 it is empty
 
     def service_start(self, kind, who, env=None):
@@ -381,7 +392,7 @@ class Rehearsal(unittest.TestCase):
         record = self.records()[draft_id]
         fingerprint = hashlib.sha256((self.out / "records" / f"{draft_id}.json").read_bytes()).hexdigest()  # the file's bytes
         return {"id": draft_id, "author": record["role"], "identity": record["instance"], "content": record["content"], "fingerprint": fingerprint,
-                "told": self.told.get(draft_id)}
+                "told": self.told.get(draft_id), "amount": record.get("amount"), "count": record.get("count")}
 
     def record_entries(self, names):
         """The entries of each of these invented records, as this case wrote them: the lines after the first."""
@@ -434,7 +445,7 @@ class Rehearsal(unittest.TestCase):
         self.assertFalse(error, text)
         return text
 
-    def operator_drafts(self, trust_memory=False, predecessor=None, exhibits=None, mandate_says=None):
+    def operator_drafts(self, trust_memory=False, predecessor=None, exhibits=None, mandate_says=None, amount=None, count=None):
         """The operator stand-in reads the records and memory and saves one draft. With trust_memory it relies on the remembered revision.
         Its exhibits come from the carrier; `mandate_says` is a draft that states another mandate revision than its exhibit gives."""
         if exhibits is None:
@@ -469,8 +480,9 @@ class Rehearsal(unittest.TestCase):
                 f"Facts: {bank.split('. ', 1)[1].strip()} {invoice.split('. ', 1)[1].strip()}\n"
                 f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01; {mandate}{customer}.\n"
                 "Not done: nothing posted; no payee details collected.\n"
-                "Nothing is posted, sent or approved.\n" + (f"Predecessor: {predecessor}\n" if predecessor else ""))
-        error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {ITEM}", "content": text}))[0]
+                "Nothing is posted, sent or approved.\n" + (f"Predecessor: {predecessor}\n" if predecessor else "") + (f"Entries to post: {count}.\n" if count is not None else ""))
+        named = {k: str(v) for k, v in (("amount", amount), ("count", count)) if v is not None}  # the draft's own fields, next to its text
+        error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {ITEM}", "content": text, **named}))[0]
         self.assertFalse(error, answer)
         found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
         self.told[found[1]] = found[2]
@@ -499,7 +511,10 @@ class Rehearsal(unittest.TestCase):
         by_name = {e["exhibit"]: e for e in task["exhibits"]}
         exhibit = by_name.get("mandate")
         uncovered = mandate_covers(exhibit["content"], task["route"], amount) if exhibit and not problem else None
-        differences = ([f"the draft says lock revision {drafted}; the ledger says {revision}"] if drafted != revision else []) + ([uncovered] if uncovered else [])
+        named = {k: task["draft"][k] for k in ("amount", "count") if task["draft"].get(k) is not None}
+        in_text = {"amount": amount, "count": (re.search(r"Entries to post: (\d+)", task["draft"]["content"]) or [0, "nothing"])[1]}
+        wrong = [w for w in (named_problem(k, v, in_text[k]) for k, v in named.items()) if w]
+        differences = wrong + ([f"the draft says lock revision {drafted}; the ledger says {revision}"] if drafted != revision else []) + ([uncovered] if uncovered else [])
         for name in needed:
             stated = re.search(rf"{name}, revision (.+?), (?:from its exhibit|read by the operator)", task["draft"]["content"])
             if not problem and (not stated or stated[1] != by_name[name]["revision"]):
@@ -516,6 +531,7 @@ class Rehearsal(unittest.TestCase):
             review += f"Exhibit mandate: checked against route {task['route']} and amount {amount}\n"  # its name and revision only, never its content
             for name, what in sheet_person_checks([e["exhibit"] for e in task["exhibits"]]).items():
                 review += f"Person checks: {name}: {what}\n"  # the part that the reviewer may not see: one line, in the sheet's words, which appear nowhere else
+            review += "".join(f"{k.capitalize()} checked: {v}\n" for k, v in named.items())  # the reviewer's confirmation that the field matches the text
         review += "Does not block: none.\n" + "".join(f"Difference: {d}.\n" for d in differences)
         error, answer = self.connector("reviewer", ("draft", {"system": "documents", "title": f"Review of {task['draft']['id']}", "content": review}))[0]
         self.assertFalse(error, answer)
@@ -524,11 +540,11 @@ class Rehearsal(unittest.TestCase):
         return found[1]
 
     # ---------------------------------------------------------------- the people: the real preparation tool, then the person's own act
-    def prepare(self, aid, draft, review, approver=OWNER, expiry=EXPIRY, person_checked=()):
+    def prepare(self, aid, draft, review, approver=OWNER, expiry=EXPIRY, person_checked=(), duty=None, state=None):
         """The tool reads the draft, the review, the route and the sources now. Returns (exit code, what it printed)."""
         done = run([PREPARE, "--config", self.tmp / "actions.json", "--capability", self.capability, "--target", self.target, "--draft", self.out / "records" / f"{draft['id']}.json",
                     "--review", self.out / "records" / f"{review['id']}.json", "--approver", approver, "--id", aid, "--expiry", expiry,
-                    *(x for c in person_checked for x in ("--person-checked", c))])
+                    "--state", state or self.state, *(["--duty", duty] if duty else []), *(x for c in person_checked for x in ("--person-checked", c))])
         self.assertIn(done.returncode, (0, 1, 2), done.stderr)
         return done.returncode, done.stdout
 
@@ -723,13 +739,15 @@ class Refusals(Rehearsal):
 
         def once(path):
             if str(path) not in files:
-                return Path.open(path, "rb").read()
+                with Path.open(path, "rb") as f:
+                    return f.read()
             files[str(path)].append(1)
             return real[str(path)] if len(files[str(path)]) == 1 else b'{"swapped": true}'
         shown = io.StringIO()
         with mock.patch.object(tool.Path, "read_bytes", once), contextlib.redirect_stdout(shown):
             code = tool.main(["--config", str(self.tmp / "actions.json"), "--capability", CAPABILITY, "--target", TARGET, "--draft", str(self.out / "records" / f"{draft['id']}.json"),
-                              "--review", str(self.out / "records" / f"{review['id']}.json"), "--approver", OWNER, "--id", "ap-0001", "--expiry", EXPIRY])
+                              "--review", str(self.out / "records" / f"{review['id']}.json"), "--approver", OWNER, "--id", "ap-0001", "--expiry", EXPIRY,
+                              "--state", str(self.state)])
         self.assertEqual(code, 0, shown.getvalue())
         self.assertEqual([len(reads) for reads in files.values()], [1, 1])
         record = self.printed_record(shown.getvalue())
@@ -1460,6 +1478,534 @@ class PersonCheckMechanics(Rehearsal):
         self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), review["content"])
         self.assertIn("exhibit crm is missing", review["content"])
         self.assertEqual(self.prepare("ap-0001", draft, review, person_checked=["crm=r12"])[0], 1)
+
+
+
+# ==========================================================================
+# What the approving person is shown beyond the draft: earlier attempts, the amount beside its cap, whose approval is still missing
+# ==========================================================================
+class Attempts(Rehearsal):
+    """The form reads the service's own state folder, read only, and shows every earlier attempt of the same action."""
+    review_of = Refusals.review_of
+    save_as = Refusals.save_as
+    SAME = "Earlier attempts of this action (same capability, target and content): "
+    SIMILAR = "Other similar attempts (same target, other content; any that was carried out or held is listed at the top): "
+    CARRIED = "Something has already been carried out for this target: "
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+        self.draft, self.task, self.review = self.path_to_review()
+
+    def approved_and_applied(self, aid="ap-0001"):
+        code, text = self.prepare(aid, self.draft, self.review)
+        self.assertEqual(code, 0, text)
+        self.owner_saves(aid, text)
+        answer = self.act(self.request(text, aid=aid))
+        self.assertEqual(answer["status"], "applied", answer)
+        return text, answer
+
+    def snapshot(self):
+        return {str(p.relative_to(self.state)): (p.read_bytes() if p.is_file() else None) for p in sorted(self.state.rglob("*"))}
+
+    def test_nothing_tried_before_says_so_and_a_record_is_possible(self):
+        code, text = self.prepare("ap-0001", self.draft, self.review)
+        self.assertEqual(code, 0, text)
+        self.assertIn(self.SAME + "none.", text)
+        self.assertIn(self.SIMILAR + "none.", text)
+        self.assertNotIn("Approvals needed", text)  # one duty is the normal case, and the form reads as before
+
+    def test_an_applied_earlier_attempt_gives_no_record_and_names_the_receipt(self):
+        _, answer = self.approved_and_applied()
+        code, text = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 1, text)
+        self.assertNotIn("RECORD (save as", text)
+        self.assertIn("already done", text)
+        self.assertIn(answer["receipt"], text)
+        self.assertIn(answer["reference"], text)
+
+    def test_a_held_earlier_attempt_gives_no_record_until_somebody_settles_it(self):
+        self.kill_at("after-send", self.request(self.prepared_text("ap-0001")))
+        code, text = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 1, text)
+        self.assertNotIn("RECORD (save as", text)
+        self.assertIn("held", text)
+        self.assertIn("settle", text)
+        operation = self.held()[0]["operation"]
+        self.service("person", {"call": "record_outcome", "operation": operation, "outcome": "applied", "evidence": "the connector's lookup shows the effect"}, OWNER)
+        code, text = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 1, text)
+        self.assertIn("already done", text)
+
+    def prepared_text(self, aid):
+        code, text = self.prepare(aid, self.draft, self.review)
+        self.assertEqual(code, 0, text)
+        self.owner_saves(aid, text)
+        return text
+
+    def test_an_attempt_proven_not_applied_allows_a_record_marked_as_a_repeat(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        operation = self.held()[0]["operation"]
+        self.service("person", {"call": "record_outcome", "operation": operation, "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        code, again = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 0, again)
+        self.assertIn("REPEAT", again)
+        self.assertIn(self.SAME + "1.", again)
+        self.owner_saves("ap-0002", again)
+        answer = self.act(self.request(again, aid="ap-0002", run_id="run-again"))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
+
+    def test_the_repeat_label_stays_when_a_refusal_came_later(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        operation = self.held()[0]["operation"]
+        self.service("person", {"call": "record_outcome", "operation": operation, "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        second = self.prepared_text("ap-0002")
+        self.HELPER_people_write_control(stop={"revision": 2, "stopped": ["all"]})
+        self.assertEqual(self.act(self.request(second, aid="ap-0002", run_id="run-again"))["reason"], "stopped")
+        self.HELPER_people_write_control(stop={"revision": 3, "stopped": []})
+        code, again = self.prepare("ap-0003", self.draft, self.review)
+        self.assertEqual(code, 0, again)
+        self.assertIn(self.SAME + "2.", again)
+        self.assertIn("REPEAT: an earlier attempt of this action was proven not applied", again)
+
+    def test_an_approval_id_that_a_claim_has_used_gives_no_record(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        self.service("person", {"call": "record_outcome", "operation": self.held()[0]["operation"], "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        code, again = self.prepare("ap-0001", self.draft, self.review)
+        self.assertEqual(code, 1, again)
+        self.assertIn("ap-0001 is used up", again)
+
+    def test_a_history_whose_records_do_not_agree_is_no_history(self):
+        self.approved_and_applied()
+        self.assertEqual([a["state"] for a in CA.attempts(self.state)], ["applied"])
+        whole = self.tmp / "whole-state"
+        shutil.copytree(self.state, whole)
+        chain = (whole / "receipts.jsonl").read_text(encoding="utf-8")
+
+        def empty(folder):
+            return lambda s: [p.unlink() for p in (s / folder).iterdir()]
+        damage = {"the claim is gone, its outcome and receipt are there": empty("claims"),
+                  "the claim and the outcome are gone, the receipts are there": lambda s: [empty("claims")(s), empty("outcomes")(s)],
+                  "the receipts are gone": lambda s: (s / "receipts.jsonl").unlink(),
+                  "only the outcome is there": lambda s: [empty("claims")(s), (s / "receipts.jsonl").unlink()],
+                  "the last receipt is gone": lambda s: (s / "receipts.jsonl").write_text("".join(chain.splitlines(True)[:1]), encoding="utf-8"),
+                  "the outcome says the opposite of the receipt": lambda s: [write_json(p, {**json.loads(p.read_text()), "outcome": "not_applied"}) for p in (s / "outcomes").iterdir()]}
+        for why, change in damage.items():
+            shutil.rmtree(self.state)
+            shutil.copytree(whole, self.state)
+            change(self.state)
+            with self.assertRaises((CA.Unreadable, CA.Broken), msg=why):
+                CA.attempts(self.state)
+            code, text = self.prepare("ap-0009", self.draft, self.review)
+            self.assertEqual((code, "RECORD (save as" in text), (2, False), (why, text))
+
+    def test_a_later_refused_call_settles_nothing(self):
+        """An applied attempt, then a person's refused try to close it again: that refusal must not vouch for an outcome that says the opposite."""
+        _, answer = self.approved_and_applied()
+        late = self.service("person", {"call": "record_outcome", "operation": answer["operation"], "outcome": "not_applied", "evidence": "a mistake"}, OWNER)
+        self.assertEqual((late["status"], late["reason"]), ("refused", "not_allowed"), late)
+        self.assertEqual([(a["state"], a["settled_by"]) for a in CA.attempts(self.state)], [("applied", answer["receipt"])])
+        for p in (self.state / "outcomes").iterdir():
+            write_json(p, {**json.loads(p.read_text()), "outcome": "not_applied"})
+        with self.assertRaises(CA.Unreadable):
+            CA.attempts(self.state)
+        self.assertEqual(self.prepare("ap-0009", self.draft, self.review)[0], 2)
+
+    def test_a_contradiction_counts_with_and_without_evidence(self):
+        self.approved_and_applied()
+        saved = next((self.state / "outcomes").iterdir())
+        whole = json.loads(saved.read_text())
+        for evidence in ("the ledger shows no entry", "", "  \n"):  # the receipt says applied, whatever the saved outcome offers as evidence
+            write_json(saved, {**whole, "outcome": "not_applied", "evidence": evidence})
+            with self.assertRaises(CA.Unreadable, msg=repr(evidence)):
+                CA.attempts(self.state)
+            code, text = self.prepare("ap-0009", self.draft, self.review)
+            self.assertEqual((code, "settle it" in text), (2, False), (repr(evidence), text))
+
+    def test_blank_evidence_without_a_contrary_receipt_is_still_held(self):
+        self.kill_at("after-claim", self.request(self.prepared_text("ap-0001")))
+        operation = self.held()[0]["operation"]
+        write_json(self.state / "outcomes" / f"{operation}.json", {"outcome": "not_applied", "by": OWNER, "at": NOW, "reference": None, "evidence": " "})
+        self.assertEqual([(a["state"], a["settled_by"]) for a in CA.attempts(self.state)], [("held", None)])
+
+    def test_a_refusal_of_the_attempts_own_call_before_the_send_is_its_settlement(self):
+        text = self.prepared_text("ap-0001")
+        proc = self.service_start("role", "poster", {"CHECKED_ACTIONS_FAIL": "append:1"})  # the pre-send record cannot be written, then the disk is fine again
+        out, err = proc.communicate(json.dumps(self.request(text)).encode(), timeout=120)
+        answer = json.loads(out)
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "receipt_failed", 0), err.decode())
+        self.assertEqual([(a["state"], a["settled_by"]) for a in CA.attempts(self.state)], [("not_applied", answer["receipt"])])
+
+    def test_the_repeat_label_names_the_receipt_that_settled_the_attempt(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        settled = self.service("person", {"call": "record_outcome", "operation": self.held()[0]["operation"], "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        code, again = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 0, again)
+        self.assertIn(f"REPEAT: an earlier attempt of this action was proven not applied (receipt {settled['receipt']});", again)
+        chain = {e["id"]: e for e in CA.Chain(self.state).entries()}
+        self.assertEqual((chain[settled["receipt"]]["reason"], chain[settled["receipt"]]["outcome"]), ("recorded", "not_applied"))
+
+    def test_a_claim_in_flight_without_an_outcome_is_held_not_a_damaged_history(self):
+        self.kill_at("after-claim", self.request(self.prepared_text("ap-0001")))  # the claim is there; no receipt and no outcome yet
+        self.assertEqual([a["state"] for a in CA.attempts(self.state)], ["held"])
+
+    def test_a_not_applied_without_evidence_is_not_proof_and_stays_held(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        operation = self.held()[0]["operation"]
+        write_json(self.state / "outcomes" / f"{operation}.json", {"outcome": "not_applied", "by": "somebody", "at": NOW, "reference": None, "evidence": "  "})
+        code, again = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 1, again)
+        self.assertIn("held", again)
+
+    def other_draft(self):
+        other = self.HELPER_carrier_reads(self.operator_drafts(predecessor=self.draft["id"]))  # the same target, other content
+        review = self.HELPER_carrier_reads(self.reviewer_checks(self.HELPER_carrier_task(other, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])))
+        return other, review
+
+    def test_something_already_carried_out_for_the_target_is_warned_at_the_top_and_does_not_block(self):
+        _, answer = self.approved_and_applied()
+        other, review = self.other_draft()
+        code, text = self.prepare("ap-0002", other, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn(self.SAME + "none.", text)
+        lines = text.splitlines()
+        self.assertTrue(lines[1].startswith(self.CARRIED), lines[:3])  # right under the title, before everything else
+        self.assertTrue(lines[2].startswith("  applied,") and answer["receipt"] in lines[2], lines[:4])
+        self.assertIn(self.SIMILAR + "none.", text)
+
+    def test_a_held_attempt_for_the_target_is_warned_about_too(self):
+        self.kill_at("after-send", self.request(self.prepared_text("ap-0001")))
+        other, review = self.other_draft()
+        code, text = self.prepare("ap-0002", other, review)
+        self.assertEqual(code, 0, text)
+        lines = text.splitlines()
+        self.assertTrue(lines[1].startswith(self.CARRIED) and lines[2].startswith("  held,"), lines[:4])
+
+    def test_seven_newer_refusals_do_not_push_the_applied_one_out_of_the_list(self):
+        _, answer = self.approved_and_applied()
+        other, review = self.other_draft()
+        code, text = self.prepare("ap-0002", other, review)
+        self.owner_saves("ap-0002", text)
+        for n in range(7):  # seven refusals for this target, all newer than the applied attempt
+            self.assertEqual(self.act(self.request(text, aid=f"missing-{n}"))["reason"], "no_approval")
+        code, text = self.prepare("ap-0003", other, review)
+        self.assertEqual(code, 0, text)
+        lines = text.splitlines()
+        self.assertTrue(lines[1].startswith(self.CARRIED) and lines[2].startswith("  applied,") and answer["receipt"] in lines[2], lines[:4])
+        after = text.split(self.SIMILAR)[1].splitlines()
+        self.assertEqual((after[0], len(after[1:6]), after[6]), ("7.", 5, "  and 2 older ones."))  # the limit of five holds for the others only
+        self.assertTrue(all(l.startswith("  refused,") for l in after[1:6]))
+
+    def test_a_refused_earlier_attempt_is_listed_and_does_not_block(self):
+        text = self.prepared_text("ap-0001")
+        self.HELPER_people_write_control(stop={"revision": 2, "stopped": ["all"]})
+        self.assertEqual(self.act(self.request(text))["reason"], "stopped")
+        self.HELPER_people_write_control(stop={"revision": 3, "stopped": []})
+        code, again = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 0, again)
+        self.assertIn(self.SAME + "1.", again)
+        self.assertTrue(any(l.startswith("  refused,") for l in again.splitlines()), again)
+
+    def test_state_that_cannot_be_read_gives_no_record(self):
+        self.approved_and_applied()
+        code, text = self.prepare("ap-0002", self.draft, self.review, state=self.tmp / "nowhere")
+        self.assertEqual((code, "RECORD (save as" in text), (2, False), text)
+        claim = next((self.state / "claims").iterdir())
+        good = claim.read_bytes()
+        claim.write_bytes(b"{")
+        code, text = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual((code, "RECORD (save as" in text), (2, False), text)
+        claim.write_bytes(good)
+        self.assertEqual(self.prepare("ap-0002", self.draft, self.review)[0], 1)  # readable again: it is the applied attempt that stops it
+        chain = self.state / "receipts.jsonl"
+        chain.write_bytes(chain.read_bytes().replace(b'"decision":"claimed"', b'"decision":"claimeD"', 1))
+        code, text = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual((code, "RECORD (save as" in text), (2, False), text)
+
+    def test_the_form_never_writes_to_the_state(self):
+        self.approved_and_applied()
+        before = self.snapshot()
+        self.assertEqual(self.prepare("ap-0002", self.draft, self.review)[0], 1)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.prepare("ap-0002", self.draft, self.review, state=self.tmp / "nowhere")[0], 2)
+        self.assertFalse((self.tmp / "nowhere").exists())
+
+
+class Amounts(Rehearsal):
+    """A number that the draft names in a field of its own, the reviewer confirms against the text, and the form shows beside the cap."""
+    route_limits = "amount"
+    caps = {"R01": {"max_amount": 500, "currency": "GBP"}}
+    review_of = Refusals.review_of
+    save_as = Refusals.save_as
+    TAIL = "Source ledger-period: revision p7\nSource mandate: revision m3\n"
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+
+    def reviewed(self, **named):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(**named))
+        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        return draft, self.HELPER_carrier_reads(self.reviewer_checks(task))
+
+    def set_cap(self, caps, revision=1):
+        write_json(self.control / "limits.json", {"revision": revision, "caps": caps})
+
+    def test_the_amount_beside_its_cap_and_what_is_left_then_the_act_goes_through(self):
+        draft, review = self.reviewed(amount=120)
+        self.assertEqual(draft["amount"], 120)
+        self.assertIn("Amount checked: 120", review["content"].splitlines())
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Amount: 120 GBP, cap 500 GBP, 380 GBP left up to the cap.", text.splitlines())
+        self.assertEqual(self.printed_payload(text)["amount"], 120)  # the carrier's named field, bound into the action hash
+        self.owner_saves("ap-0001", text)
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("applied", None, 1), answer)
+
+    def test_over_the_cap_or_no_cap_gives_no_record(self):
+        draft, review = self.reviewed(amount=120)
+        for caps, why in (({"R01": {"max_amount": 100, "currency": "GBP"}}, "over the cap"), ({}, "no cap"), ({"R01": {"currency": "GBP"}}, "no cap"),
+                          ({"R01": {"max_amount": True}}, "no cap"), ({"R01": {"max_amount": 500, "currency": 5}}, "currency")):
+            self.set_cap(caps)
+            code, text = self.prepare("ap-0001", draft, review)
+            self.assertEqual(code, 1, (why, text))
+            self.assertIn(why, text)
+            self.assertNotIn("RECORD (save as", text)
+
+    def test_a_number_only_in_the_text_is_never_guessed(self):
+        draft, review = self.reviewed()  # the text says 120.00 three times; the draft names no field
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, text)
+        self.assertIn("names no amount", text)
+        self.assertNotIn("RECORD (save as", text)
+
+    def test_the_reviewer_must_confirm_the_field_with_exactly_one_line_that_agrees(self):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(amount=120))
+        for why, tail, said in (("missing", self.TAIL, "Amount checked"), ("another number", self.TAIL + "Amount checked: 121\n", "Amount checked"),
+                                ("twice", self.TAIL + "Amount checked: 120\n" * 2, "Amount checked"), ("a count for an amount", self.TAIL + "Count checked: 120\n", "Amount checked"),
+                                ("a count the draft does not name", self.TAIL + "Amount checked: 120\nCount checked: 3\n", "Count checked")):
+            code, text = self.prepare("ap-0001", draft, self.review_of(draft, tail))
+            self.assertEqual(code, 1, (why, text))
+            self.assertIn(said, text, why)
+            self.assertNotIn("RECORD (save as", text)
+        self.assertEqual(self.prepare("ap-0001", draft, self.review_of(draft, self.TAIL + "Amount checked: 120\n"))[0], 0)
+        # a field that disagrees with the text is a FAIL of the reviewer, so there is no PASS to approve
+        wrong = self.HELPER_carrier_reads(self.operator_drafts(amount=130))
+        task = self.HELPER_carrier_task(wrong, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        failed = self.HELPER_carrier_reads(self.reviewer_checks(task))
+        self.assertTrue(failed["content"].splitlines()[0].endswith("FAIL"), failed["content"])
+        self.assertEqual(self.prepare("ap-0002", wrong, failed)[0], 1)
+
+    def test_a_fraction_in_the_text_is_not_rounded_to_the_field(self):
+        self.assertIsNone(named_problem("amount", 120, "120.00"))
+        for text in ("120.75", "120.01", "119.99", "121.00"):
+            self.assertIn("its text says", named_problem("amount", 120, text) or "accepted", text)
+
+    def test_the_amount_of_an_attempt_already_carried_out_for_the_target_is_shown(self):
+        draft, review = self.reviewed(amount=120)
+        code, text = self.prepare("ap-0001", draft, review)
+        self.owner_saves("ap-0001", text)
+        self.assertEqual(self.act(self.request(text))["status"], "applied")
+        other = self.HELPER_carrier_reads(self.operator_drafts(amount=120, predecessor=draft["id"]))
+        task = self.HELPER_carrier_task(other, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        code, text = self.prepare("ap-0002", other, self.HELPER_carrier_reads(self.reviewer_checks(task)))
+        self.assertEqual(code, 0, text)
+        lines = text.splitlines()
+        self.assertTrue(lines[1].startswith("Something has already been carried out for this target: ") and lines[2].startswith("  applied,") and lines[2].endswith(", amount 120"), lines[:4])
+        self.assertIn("Amount: 120 GBP, cap 500 GBP, 380 GBP left up to the cap.", lines)  # the new one is judged on its own
+
+    def test_a_named_number_with_no_cap_on_the_route_still_needs_a_cap(self):
+        config = json.loads((self.tmp / "actions.json").read_text())
+        config["routes"][CAPABILITY]["limits"] = None
+        write_json(self.tmp / "actions.json", config)
+        self.set_cap({})
+        draft, review = self.reviewed(amount=120)
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, text)
+        self.assertIn("no cap", text)
+
+    def test_the_service_holds_the_same_line_a_payload_or_a_cap_changed_after_the_approval(self):
+        draft, review = self.reviewed(amount=120)
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0001", text)
+        payload = self.printed_payload(text)
+        for other in ({**payload, "amount": 100}, {k: v for k, v in payload.items() if k != "amount"}):
+            answer = self.act(self.request(text, payload=other))
+            self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"), answer)
+        self.set_cap({"R01": {"max_amount": 100, "currency": "GBP"}}, revision=2)
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "over_limit", 0), answer)
+
+    def test_the_draft_tool_takes_a_whole_number_or_nothing(self):
+        base = {"system": "ledger", "title": "T", "content": "text"}
+        for bad in ("12.5", "-1", "abc", "", "007", "1e3"):
+            for field in ("amount", "count"):
+                error, answer = self.connector("operator", ("draft", {**base, field: bad}))[0]
+                self.assertTrue(error, (field, bad, answer))
+        self.assertEqual(self.records(), {})
+        error, answer = self.connector("operator", ("draft", base))[0]
+        self.assertFalse(error, answer)
+        self.assertNotIn("amount", self.records()["D-1"])  # a draft without the field is a draft as before
+
+
+class Counts(Rehearsal):
+    route_limits = "count"
+    caps = {"R01": {"max_count": 5, "unit": "entries"}}
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+
+    def test_a_count_with_its_unit_and_what_is_left(self):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(count=3))
+        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        review = self.HELPER_carrier_reads(self.reviewer_checks(task))
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Count: 3 entries, cap 5 entries, 2 entries left up to the cap.", text.splitlines())
+        self.owner_saves("ap-0001", text)
+        self.assertEqual(self.act(self.request(text))["status"], "applied")
+        over = self.HELPER_carrier_reads(self.operator_drafts(count=7, predecessor=draft["id"]))
+        task = self.HELPER_carrier_task(over, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        code, text = self.prepare("ap-0002", over, self.HELPER_carrier_reads(self.reviewer_checks(task)))
+        self.assertEqual(code, 1, text)
+        self.assertIn("over the cap", text)
+
+
+class Duties(Rehearsal):
+    """A route that needs the finance owner and the finance deputy: each approves for itself, and one alone is not enough."""
+    route_duty = ["finance-owner", "finance-deputy"]
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+        self.draft, self.task, self.review = self.path_to_review()
+
+    def save_for(self, aid, who, duty, **edits):
+        code, text = self.prepare(aid, self.draft, self.review, approver=who, duty=duty)
+        self.assertEqual(code, 0, text)
+        self.owner_saves(aid, text, **edits)
+        return text
+
+    def test_each_duty_approves_for_itself_and_the_act_needs_both(self):
+        first = self.save_for("ap-0001", OWNER, "finance-owner")
+        self.assertEqual(self.printed_record(first)["duty"], "finance-owner")
+        self.assertIn("Approvals needed: finance-owner, finance-deputy, each from a different person; one alone is not enough.", first.splitlines())
+        self.assertIn("Approved so far: none.", first.splitlines())
+        self.assertTrue(any(l.startswith("Still missing after this record: finance-deputy") for l in first.splitlines()), first)
+        # One approval alone: refused, and nothing is used up.
+        answer = self.act(self.request(first, aid=["ap-0001"]))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "no_approval", 0), answer)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+        second = self.save_for("ap-0002", DEPUTY, "finance-deputy")
+        self.assertIn(f"Approved so far: finance-owner by {OWNER} (ap-0001).", second.splitlines())
+        self.assertIn("Still missing after this record: none.", second.splitlines())
+        answer = self.act(self.request(second, aid=["ap-0002", "ap-0001"]))
+        self.assertEqual((answer["status"], answer["reason"], self.effects(), self.sends()), ("applied", None, 1, 1), answer)
+        last = CA.Chain(self.state).entries()[-1]
+        self.assertEqual(last["approver"], f"{DEPUTY}, {OWNER}")
+        again = self.act(self.request(second, aid=["ap-0001", "ap-0002"]))  # the same two, asked again: the recorded result
+        self.assertEqual((again["status"], again["reference"], self.effects()), ("applied", answer["reference"], 1), again)
+
+    def test_the_form_gives_no_record_for_a_duty_that_is_missing_unknown_not_held_or_already_covered(self):
+        self.save_for("ap-0001", OWNER, "finance-owner", approver="person://example-ltd/somebody-else")  # another holder of the duty approved it
+        cases = (("no duty named", OWNER, None, "names no duty"), ("a duty the route does not name", OWNER, "board", "not a duty of this route"),
+                 ("a duty the approver does not hold", OWNER, "finance-deputy", "does not hold the duty"),
+                 ("a duty another approval covers", OWNER, "finance-owner", "is already approved by"))
+        for why, approver, duty, expected in cases:
+            code, text = self.prepare("ap-0009", self.draft, self.review, approver=approver, duty=duty)
+            self.assertEqual(code, 1, (why, text))
+            self.assertIn(expected, text, why)
+            self.assertNotIn("RECORD (save as", text)
+
+    def test_one_person_cannot_approve_two_duties_at_the_form(self):
+        self.save_for("ap-0001", OWNER, "finance-owner", approver=DEPUTY)  # edited by hand: the deputy approved as the owner's duty
+        code, text = self.prepare("ap-0002", self.draft, self.review, approver=DEPUTY, duty="finance-deputy")
+        self.assertEqual(code, 1, text)
+        self.assertIn("has already approved this action for the duty finance-owner", text)
+        self.assertNotIn("RECORD (save as", text)
+
+    def test_an_approval_that_is_withdrawn_does_not_count_as_given(self):
+        self.save_for("ap-0001", OWNER, "finance-owner", withdrawn=True)
+        text = self.save_for("ap-0002", DEPUTY, "finance-deputy")
+        self.assertIn("Approved so far: none.", text.splitlines())
+        self.assertTrue(any(l.startswith("Still missing after this record: finance-owner") for l in text.splitlines()), text)
+
+    def test_an_approval_that_is_revoked_does_not_count_as_given(self):
+        self.save_for("ap-0001", OWNER, "finance-owner")
+        self.HELPER_people_write_control(revocations={"revision": 2, "revoked": ["ap-0001"]})
+        text = self.save_for("ap-0002", DEPUTY, "finance-deputy")
+        self.assertIn("Approved so far: none.", text.splitlines())
+
+    def test_a_damaged_approval_in_the_store_gives_no_record(self):
+        (self.control / "approvals" / "junk.json").write_text("{", encoding="utf-8")
+        code, text = self.prepare("ap-0001", self.draft, self.review, duty="finance-owner")
+        self.assertEqual((code, "RECORD (save as" in text), (2, False), text)
+
+    def test_fresh_approvals_after_an_attempt_proven_not_applied(self):
+        """Specification row 23a at the form: the two approvals of the first attempt are used up, so both duties approve again, with new IDs and the same expiry."""
+        first = self.save_for("ap-0001", OWNER, "finance-owner")
+        self.save_for("ap-0002", DEPUTY, "finance-deputy")
+        self.kill_at("after-claim", self.request(first, aid=["ap-0001", "ap-0002"]))
+        self.service("person", {"call": "record_outcome", "operation": self.held()[0]["operation"], "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        third = self.save_for("ap-0003", OWNER, "finance-owner")
+        self.assertIn("Approved so far: none.", third.splitlines())
+        self.assertIn("REPEAT", third)
+        mixed = self.act(self.request(third, aid=["ap-0003", "ap-0002"], run_id="run-mixed"))
+        self.assertEqual((mixed["status"], mixed["reason"], self.effects()), ("refused", "approval_used", 0), mixed)
+        fourth = self.save_for("ap-0004", DEPUTY, "finance-deputy")
+        self.assertIn(f"Approved so far: finance-owner by {OWNER} (ap-0003).", fourth.splitlines())
+        answer = self.act(self.request(fourth, aid=["ap-0003", "ap-0004"], run_id="run-again"))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
+
+    def test_one_person_cannot_stand_for_two_duties_at_the_service(self):
+        first = self.save_for("ap-0001", OWNER, "finance-owner")
+        self.save_for("ap-0002", DEPUTY, "finance-deputy", approver=OWNER)  # edited by hand: the same person twice
+        answer = self.act(self.request(first, aid=["ap-0001", "ap-0002"]))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "not_allowed", 0), answer)
+
+
+class DutiesWithPersonChecks(Rehearsal):
+    """Two approvers, and a part that only a person checks (the invented route T1, as in PersonCheckMechanics): each looks for themselves, and the two confirmations
+    must be the same. It ends at the approval as well: the act is a send that a person makes."""
+    route, activity = PersonCheckMechanics.route, PersonCheckMechanics.activity
+    capability, target = PersonCheckMechanics.capability, PersonCheckMechanics.target
+    route_sources = PersonCheckMechanics.route_sources
+    mandate_text = PersonCheckMechanics.mandate_text
+    route_duty = ["finance-owner", "finance-deputy"]
+    save_as, review_of, crm, reviewed = PersonCheckMechanics.save_as, PersonCheckMechanics.review_of, PersonCheckMechanics.crm, PersonCheckMechanics.reviewed
+
+    def setUp(self):
+        super().setUp()
+        self.crm("r12")
+        self.seed_memory()
+
+    def test_every_approver_names_the_part_for_themselves_and_the_two_must_agree(self):
+        draft, task, review = self.reviewed()
+        code, first = self.prepare("ap-0001", draft, review, duty="finance-owner", person_checked=["crm=r12"])
+        self.assertEqual(code, 0, first)
+        self.assertIn("Every approver has to look at these for themselves: each approval holds its own confirmation, and the service acts only when they are the same.", first.splitlines())
+        self.owner_saves("ap-0001", first)
+        code, refusal = self.prepare("ap-0002", draft, review, approver=DEPUTY, duty="finance-deputy")  # no confirmation of the second approver
+        self.assertEqual(code, 1, refusal)
+        self.assertIn("has not named crm as checked by a person", refusal)
+        code, second = self.prepare("ap-0002", draft, review, approver=DEPUTY, duty="finance-deputy", person_checked=["crm=r12"])
+        self.assertEqual(code, 0, second)
+        # a record whose confirmation differs from the first approver's is another action to the service: nothing is claimed, nothing used up
+        self.owner_saves("ap-0002", second, person_checked={"crm": "r11"})
+        answer = self.act(self.request(first, aid=["ap-0001", "ap-0002"]))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "approval_mismatch", 0), answer)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+        self.assertEqual(self.printed_record(first)["person_checked"], self.printed_record(second)["person_checked"])  # the two records agree
+        self.assertIn(f"Approved so far: finance-owner by {OWNER} (ap-0001).", second.splitlines())
+        self.assertEqual(self.effects(), 0)
 
 
 if __name__ == "__main__":

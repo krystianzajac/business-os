@@ -2512,10 +2512,6 @@ def way_back(sheet: str, main: str, refs: dict[str, str], relied: set[str], now:
     return int(re.search(r"the item goes back to step (\d)", act).group(1)) if found else None
 
 
-def raw_sheet(pair: str) -> str:
-    return (DEPARTMENTS / pair / "README.md").read_text(encoding="utf-8")
-
-
 class ReadBeforeTask(unittest.TestCase):
     """The carrier reads the whole main draft, and every draft it points to, before the reviewer's task is made; a matter the agent should have stopped at gets no task."""
 

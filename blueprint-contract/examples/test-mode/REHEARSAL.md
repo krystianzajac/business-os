@@ -2,7 +2,7 @@
 
 **Real and not.** Five tools are real and run through their own command lines: `blueprint.py` (validate, manifest, render), `test_connector.py`, `shared_memory.py`, `checked_actions.py` and `prepare_approval.py`. Every agent and person is a short scripted stand-in with fixed, invented answers. **No model is called.** The carrier, control records, overlay, binding and memory configuration are helpers, named `HELPER_...`. This shows that the parts fit, not that an agent works well.
 
-**The route.** R01 of the [Finance team sheet](../../departments/finance/README.md): the team drafts a ledger entry and a person posts it. It is the simplest route whose act changes one record, with no payee, limit or second signer. The sheet gives the team no write access, so "a person posts it" is played by the checked-actions service, called by a third role (`poster`) that no Finance Blueprint describes. No Finance authority is changed. The service's configuration names the duty that must approve R01 (`finance-owner`); the rendered files supply the roles and the people who hold the duty.
+**The route.** R01 of the [Finance team sheet](../../departments/finance/README.md): the team drafts a ledger entry and a person posts it. It is the simplest route whose act changes one record, with no payee, limit or second signer; three cases below add a cap or a second duty to the service's own configuration, an invented change that alters no Finance authority. The sheet gives the team no write access, so "a person posts it" is played by the checked-actions service, called by a third role (`poster`) that no Finance Blueprint describes. No Finance authority is changed. The service's configuration names the duty that must approve R01 (`finance-owner`); the rendered files supply the roles and the people who hold the duty.
 
 | # | Step | Who | Tool | What stops it |
 |---|---|---|---|---|
@@ -30,15 +30,18 @@
 | Crash after the send | `held`; a person records `applied`, reference from the lookup | 1 |
 | Mandate exhibit missing, incomplete, doubled, read late, or for another item, draft, route or activity; a draft that states another mandate revision; a mandate whose content does not cover the route or amount at the right revision | CANNOT VERIFY; FAIL; no record | 0 |
 | A person's check on an invented route T1 (a reminder letter, an activity "reminder note"): structured review lines missing, reworded or doubled; the revision moved between review and approval; confirmation missing or wrong; numeric, text and wordy revision labels; a draft that contradicts the exhibit in the revision; a completeness exhibit with a missing entry, a blank line, a repeated entry or a wrong count | no record, or `source_changed`; all right: PASS with `Source crm` and a `Person checks:` line, the approver's named confirmation, and the saved approval record. The person's send is not run | 0 |
+| An earlier attempt of the same action: applied, held, or proven not applied; other content for the same target is listed apart, and one that was applied or held is warned about at the top | no record, "already done"; no record, "settle it first"; a record marked as a repeat, then `applied`; a damaged state or chain: no record | 0, 0, 1 |
+| A number the draft names in a field of its own (never read from its text), with a cap | over the cap, no cap, none named, or not confirmed by one `Amount checked` line: no record; else shown beside the cap and `applied`; a changed payload `approval_mismatch`, a lowered cap `over_limit` | 0, then 1 |
+| A route with two duties, one approval each from different people | one alone: `no_approval`, none used up; both: `applied`; one person twice: `not_allowed` | 0, then 1 |
 | Outdated note in memory | reviewer FAIL, no record; the note stays until a correction is approved | 0 |
 
-**Run it** (about a minute, offline, standard library only): `python3 -I -B -m unittest discover -s tests -p "test_finance_rehearsal.py"`
+**Run it** (about two minutes, offline, standard library only): `python3 -I -B -m unittest discover -s tests -p "test_finance_rehearsal.py"`
 
 **What doesn't fit yet.**
 - No team's route is rehearsed in the person's-check case; the scripted reviewer compares revisions and the structured lines, not whether the draft's content is right. It finds a gap in a complete exhibit because it knows the case's own invented record; that a reviewer would notice one in a real record is not shown. Its route T1 is invented and no team has it. The act of a letter is a person's send, which the test connector cannot carry out, so that case ends at the approval record and at the service's refusals; no send was made or claimed. Only R01 runs to `applied`.
 - Every source exists twice, as a connector record without a revision and a control record with one; nothing links them.
 - Memory in test mode lets a role read only what it may write; `list` needs the `shadow:` prefix that `propose` does not ; the reviewer's protected scope breaks `init`; no role can write the baseline, record or decision scopes; person names differ from `person://`; no tool notices a stale note.
-- A limit binds only a payload key named `amount` or `count`; R01 lists none.
+- A limit binds only a payload key named `amount` or `count`, and for a draft-bound route that number comes from a field of the draft that its author fills and the reviewer confirms against the text; the form reads no number from text, and R01 lists no limit.
 - The overlay's duty list is not enforced, the carrier's deputy has no duty name, and nothing stores the challenge.
 - The draft and review files are trusted as the connector wrote them; their own `sha256` catches damage only.
 

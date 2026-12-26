@@ -53,7 +53,7 @@
       "A handover to another function says what it must do by when, what is certain, expected and unknown, and the evidence it needs. Customer contact belongs to CX and a customer promise to the contracting owner, so give them the facts and write nothing to a customer.",
       "If a limit, policy, cap or fact is missing, say so and name who decides. Do not fill it in.",
       "Before you rely on a source for a draft that ends in an act (a payment, a signature, an access change, a release or a send), read its current version yourself. If it changed after it was verified, say it needs checking again and no action may rely on it. A draft that ends as text relies on its own evidence.",
-      "For an item that is not stopped, finish with the ID of each of its warnings and what it says, then where each other draft is saved, its ID, what the reviewer should check and what a person must decide. Say plainly that nothing is ordered, booked, sent, changed or approved."
+      "For an item that is not stopped, finish with the ID of each of its warnings and what it says, then where each other draft is saved, its ID, what the reviewer should check and what a person must decide. Say plainly that nothing is ordered, booked, sent, changed or approved. If the draft asks for an amount or a count, name it as a whole number in a field of its own, `amount` or `count`, in the unit of the business's limit, when you save the draft, and say it in the draft's text too: the number in the field is the one the text states. The approver's form shows the field beside the cap and reads no number out of the text."
     ],
     "playbooks": [
       {

@@ -1160,7 +1160,7 @@ PINS: dict[str, str] = {
     "start Coordinator 37": "00296f414c1b",
     "start Coordinator 38": "43f5b71bd9c0",
     "start Coordinator 39": "8f1d871c83be",
-    "start Coordinator 40": "e8d965b9253d",
+    "start Coordinator 40": "15f82be28e5a",
     "start Reviewer 1": "75988d674de9",
     "start Reviewer 2": "a26795fefb82",
     "start Reviewer 3": "09618988e16f",
@@ -1193,6 +1193,7 @@ PINS: dict[str, str] = {
     "start Reviewer 30": "3d6a9680037b",
     "start Reviewer 31": "b3787fc1829c",
     "start Reviewer 32": "d1f04a8f193b",
+    "start Reviewer 33": "c102ce61baab",
     # PINS-END
 }
 OPPOSITE.update({"records the revision of each source": "skips the revision of each source", "each source that the act relies on": "any one source that the act relies on",
@@ -1598,8 +1599,8 @@ class ReviewedText(unittest.TestCase):
 
     REVIEWED = {
         "README.md": "cf978b4b7de8105969edc65758953678a8ceebefe3ced1f0ce64bc1f4bc5f76e",
-        "operations-coordinator.blueprint.json": "8db28d4b874f215345280ff94d9aae28c460f400b189940c7d0ab212c22cb56c",
-        "operations-reviewer.blueprint.json": "f4f5671d68d70000a6cb188c63ad687d72c6ff56409a983cd0f4d5ee59f6b79c",
+        "operations-coordinator.blueprint.json": "7e25a56b4652ce292f2d6c87e472102fb311d09666f8ef096d4f2f184f64882a",
+        "operations-reviewer.blueprint.json": "66a5988444e874c6d6c694b915205e79c20cb02c72b8776aa56cf7f14d7e3d9a",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

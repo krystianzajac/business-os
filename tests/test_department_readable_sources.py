@@ -103,6 +103,16 @@ def exhibit_rule_missing(text: str, reviewer: bool) -> list[str]:
     return [m for m in must if m not in text]
 
 
+def number_rule_missing(text: str, reviewer: bool) -> list[str]:
+    """What the delivered text of a role must say about the number a limit applies to, and (for a reviewer) about every line that the approval form demands of a review."""
+    if not reviewer:
+        must = ["`amount` or `count`", "a field of its own", "the number in the field is the one the text states"]
+    else:
+        must = ["`ID FINGERPRINT RESULT`", "`Source NAME: revision R`", "each once", "`Person checks: NAME: what`", "`Amount checked: N` or `Count checked: N`",
+                "a field that differs from the text is a FAIL", "only for a number the draft names"]
+    return [m for m in must if m not in text]
+
+
 def parse(sheet: str) -> dict:
     """What the sheet says, as data: the routes' systems, what each route relies on, and how each source is read."""
     routes = [(r[0], [x.strip() for x in r[-1].split(",")]) for r in rows(section(sheet, "Routes"))]
@@ -328,6 +338,26 @@ class ReadableSources(unittest.TestCase):
                     self.assertTrue(exhibit_rule_missing(text.replace("exhibit", "document"), reviewer), f"{f.name} {spec['roles'][0]}")
                     for part in ("only its name and revision go there", "word for word"):
                         self.assertTrue(exhibit_rule_missing(text.replace(part, "x"), reviewer), part)
+                    roles += 1
+            self.assertEqual(roles, 22)
+
+    def test_every_role_is_told_how_a_number_is_named_and_the_reviewer_every_line_the_form_demands(self):
+        sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
+        import prepare_approval as form  # the form's own patterns: the lines the instruction names must be lines it reads
+        self.assertTrue(form.RECORDED.search("Source NAME: revision R") and form.PERSON.search("Person checks: NAME: what"))
+        with tempfile.TemporaryDirectory(prefix="delivered-") as tmp:
+            roles = 0
+            for f in folders():
+                for path in sorted(f.glob("*.blueprint.json")):
+                    spec = json.loads(path.read_text(encoding="utf-8"))["spec"]
+                    reviewer = spec["roles"] == ["reviewer"]
+                    text = delivered(f, path, Path(tmp))
+                    self.assertEqual(number_rule_missing(text, reviewer), [], f"{f.name} {spec['roles'][0]}")
+                    lines = text.split("\n")
+                    self.assertTrue(len(lines) <= 40 and all(0 < len(x) <= 1000 for x in lines), f"{f.name} {spec['roles'][0]}")
+                    # the check is real: without the sentence, or without one of its parts, it refuses
+                    for part in number_rule_missing("", reviewer):
+                        self.assertTrue(number_rule_missing(text.replace(part, "x"), reviewer), part)
                     roles += 1
             self.assertEqual(roles, 22)
 

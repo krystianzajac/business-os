@@ -169,6 +169,36 @@ class Case:
         self.assertEqual(self.act(texts[self.duties[0]])["status"], "applied")
         reached = set(CA.Chain(self.state).entries()[-1]["sources"])
         self.assertEqual(reached, self.expected_reach)  # a complete list: nothing more, and the person's record among them
+        # What the connector itself received: the fingerprint in its own log is that of this map, worked out here from the files and not from the service's receipt.
+        expected = {}
+        for name in reached:
+            kind, _, rest = name.partition(":")
+            raw = (self.control / {"source": "sources", "approval": "approvals"}.get(kind, "") / f"{rest or name}.json").read_bytes()
+            doc = json.loads(raw)
+            revision = doc["expiry"] if kind == "approval" else doc["epoch"] if name == "policy-epoch" else CA.revision_of(doc) if rest else doc["revision"]
+            expected[name] = {"revision": revision, "digest": hashlib.sha256(raw).hexdigest()}
+        call = [json.loads(x) for x in (self.tmp / "out" / "audit.jsonl").read_text().splitlines()][-1]
+        self.assertEqual(call["tool"], "act")
+        wanted = hashlib.sha256(json.dumps(expected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.assertIn(wanted, json.dumps(call["args"]["revisions"]))
+
+    def test_a_record_damaged_between_the_last_look_and_the_effect_is_a_definite_refusal(self):
+        """Whatever the person's record turns into meanwhile, the connector says no and does nothing: never an unknown outcome."""
+        path = self.control / "sources" / f"{self.record}.json"
+        whole = path.read_bytes()
+        for n, damage in enumerate(('{"kind": "set", "revision": "typed", "members": []}', '{"kind": "set"}', '{"kind": "set", "members": [{"id": "a"}]}', "[]", "{", "")):
+            path.write_bytes(whole)
+            shutil.rmtree(self.state)
+            shutil.rmtree(self.tmp / "out", ignore_errors=True)
+            CA.open_state(self.state)
+            for old in list((self.control / "approvals").iterdir()) + list((self.control / "sources").glob("cited-*.json")):
+                old.unlink()
+            draft, review = self.reviewed()
+            texts = self.approve_all(draft, review, [f"{self.source}={self.record_revision()}"])
+            answer = self.act_paused(texts[self.duties[0]], lambda: path.write_text(damage, encoding="utf-8"), seconds=1)
+            self.assertEqual((answer["status"], answer["reason"]), ("not_applied", "source_changed"), (damage, answer))
+            self.assertIsNotNone(answer["receipt"], damage)
+            self.assertEqual([(t["event"], t.get("moved")) for t in self.truth() if t["event"] in ("effect", "refused-moved")], [("refused-moved", f"source:{self.record}")], damage)
 
     def test_a_change_of_the_persons_record_between_the_last_look_and_the_effect_is_refused_by_the_connector(self):
         draft, review = self.reviewed()

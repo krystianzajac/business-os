@@ -66,8 +66,8 @@ def sheet_cited():
 
 
 CASES = {  # one definition for each case: what the draft is, what it asks, and the word that only this case uses
-    "PM01": {"what": "charter for the sponsor to ratify", "ask": "ratify the charter for board item 17", "word": "charter"},
-    "PM06": {"what": "closure record for the acceptance owner", "ask": "record the closure of the work package", "word": "closure"},
+    "PM01": {"title": "Charter", "what": "charter for the sponsor to ratify", "ask": "ratify the charter for board item 17", "word": "charter"},
+    "PM06": {"title": "Closure", "what": "closure record for the acceptance owner", "ask": "record the closure of the work package", "word": "closure"},
 }
 
 
@@ -167,7 +167,7 @@ class Cited(fr.Rehearsal):
         for name in cited:  # the planner reads what it cites, with its own access, where there is something to read
             if name in ORIGINS and (self.fixtures / ORIGINS[name]).exists():
                 self.read("planner", ORIGINS[name])
-        error, answer = self.connector("planner", ("draft", {"system": "documents", "title": f"Charter for {ITEM}", "content": draft_text(list(cited), prose, count, self.route)}))[0]
+        error, answer = self.connector("planner", ("draft", {"system": "documents", "title": f"{CASES[self.route]['title']} for {ITEM}", "content": draft_text(list(cited), prose, count, self.route)}))[0]
         self.assertFalse(error, answer)
         found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
         self.told[found[1]] = found[2]
@@ -343,6 +343,9 @@ class CaseAgrees:
         case, other = CASES[self.route], CASES["PM06" if self.route == "PM01" else "PM01"]
         self.assertIn(f"route {self.route}, {case['what']}.", draft["content"])
         self.assertIn(case["ask"], draft["content"])
+        saved = json.loads((self.out / "records" / f"{draft['id']}.json").read_text(encoding="utf-8"))  # the record as the connector saved it, title included
+        self.assertEqual(saved["title"], f"{case['title']} for {ITEM}")
+        self.assertNotIn(other["word"], json.dumps(saved).lower())
         self.assertNotIn(other["word"], draft["content"])
         self.assertEqual((task["route"], task["activity"]), (self.route, None))
         self.assertTrue(all((e["route"], e["activity"]) == (self.route, "none") for e in task["exhibits"]))

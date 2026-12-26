@@ -9,8 +9,13 @@
 - Review and research rules: a review that removes a claim sweeps every companion piece; an ideas list is not a commission; one decision owner for each tool.
 - Four short sales and marketing methods and two additions, none of which adds a gate, a role or an approval: introductions and a buying-signal log, lead magnets, reading public reviews of alternatives, a webinar step and a booking-page check.
 - Text-only updates to the recipes on cold-email campaigns, contact and pipeline history, follow-up routes and recurring responsibilities, and two new draft recipes, `update-local-overlay` and `screen-and-enrich-contact-list`.
-- A warning that nobody confirms now goes to the next eligible recipient, not to the deputy.
+- A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
+
+## What gets stricter
+- Nothing is drafted from an ideas list or backlog until the owner asks, or an approved plan or standing mandate names the deliverable.
+- A review that removes a claim must sweep the unpublished source and every companion piece the same day, and check link descriptions against the live page.
+- A research source records whose duty it describes and which buyer it applies to.
 
 ## Who should take it
 Take it only if you want to field-test it. If you stay on 4.0.1 and change nothing, nothing breaks. If you take it: name an owner for the register, add its question to your done step and set up the update check.

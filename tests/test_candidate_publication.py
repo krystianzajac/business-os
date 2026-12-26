@@ -442,7 +442,11 @@ class ReleaseNotes(unittest.TestCase):
                 self.assertIn(p["version"], text.splitlines()[0])
                 self.assertIn("not a release and not certified", text)
                 heads = re.findall(r"(?m)^## (.+)$", text)
-                self.assertEqual(heads, ["What is new", "Who should take it", "How to go back", "What is not tested", "Scripts that changed"])
+                base = ["What is new", "Who should take it", "How to go back", "What is not tested", "Scripts that changed"]
+                self.assertIn(heads, (base, base[:1] + ["What gets stricter"] + base[1:]))
+                if "What gets stricter" in heads:
+                    strict = text.split("## What gets stricter\n", 1)[1].split("\n## ", 1)[0]
+                    self.assertTrue(1 <= len([l for l in strict.splitlines() if l.strip()]) <= 6)
                 new = text.split("## What is new\n", 1)[1].split("\n## ", 1)[0]
                 bullets = [l for l in new.splitlines() if l.strip()]
                 self.assertTrue(1 <= len(bullets) <= 8, f"{len(bullets)} lines")

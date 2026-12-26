@@ -6,14 +6,21 @@
 - Onboarding: a first-10-minutes path at the top of START_HERE, a plain glossary, the plugin made optional and an identity check at the start of the first hour.
 - A capture step in the done step for your private Intangible Assets Register, and two shared recipes: `stay-current` (a weekly update check that proposes an upgrade and never installs one) and `weekly-retro`.
 - Review gates, `review_gate.py`: no start on a high-risk plan without a committed devil's advocate GO, and no high-risk merge without an evidenced record from a reviewer who is not the author. They enforce only after you install and protect them.
-- Context tools, all optional: a `CLAUDE.md` form that imports `AGENTS.md` and restates the key rules, meant to be read again from disk after compaction (not yet shown in a real session), `test_digest.py` and `output_trim_hook.py` that keep a test's real exit code, and `ci_poll.py`.
+- Context tools, all optional: a `CLAUDE.md` form that imports `AGENTS.md` and restates the key rules, meant to be read again from disk after compaction (not tested in a real session), `test_digest.py` and `output_trim_hook.py` that keep a test's real exit code, and `ci_poll.py`.
 - Agent copies: `copies_report.py` reports worktrees and scratch folders against a size budget and removes one finished worktree on request; the watchdog can warn about swap and heavy processes.
 - `heavy_run.py` gains `--priority low` and `--max-hold-minutes`; without the new options its behaviour and exit codes are unchanged.
 - Tests for saves that can arrive twice and for failed reads shown as "no data" plus rules for rollouts, severity, blocked cards, release evidence and agent-team conventions.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
 
+## What gets stricter
+- A reviewer running on a different provider's model is required for every highest-risk change and every release, working on the exact commit.
+- The review gate now refuses an agent that is on neither your builders list nor your reviewers list; before, an unknown agent could pass unchecked. It enforces only once you install and protect it.
+- New agent-team conventions and quality tests, for example: every save is tested twice, and a failed read is never shown as "no data".
+- The hook examples in `CONTROL/examples/` change what a hook does as soon as you merge them into your settings: the review gate can refuse an agent start or a merge, and the trim hook rewrites test commands.
+- The first hour now requires scheduling the disk watchdog and installing the copies-report hook, and holds all authenticated work until the agent's own identity is shown.
+
 ## Who should take it
-Take it only if you want to field-test it. If you stay on 8.0.1 and change nothing, nothing breaks. If you take it: name an owner for the register, add its question to your close step and set up the update check. The `CLAUDE.md` change replaces your project's file, so keep the stronger local controls you have. The hooks and scripts are optional: install them as `CONTROL/README.md` says, and prove in a fresh session that a failing test command still shows a failing exit status. If you are still on 8.0.0, update the guard first.
+Take it only if you want to field-test it. If you stay on 8.0.1 and change nothing, nothing breaks. If you take it: name an owner for the register, add its question to your close step and set up the update check. The `CLAUDE.md` change replaces your project's file, so keep the stronger local controls you have. The hooks and scripts are optional: install them as `CONTROL/README.md` says, and prove in a fresh session that a failing test command still shows a failing exit status. If you are still on 8.0.0, update the guard first: copy `CONTROL/scripts/pretool_guard.py` from this package over your copy (and `CONTROL/tests/test_pretool_guard.py` if you keep the tests), then run those tests.
 
 ## How to go back
 Go back to 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1, check it against SHA-256 `e2b632c3d4dbb00126eddcb26978cc4c49633c60a0519ca8cf9cd549196fe298`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step, any hook entry you merged into your settings, the review gates and the copied scripts, and restore your previous `CLAUDE.md`.

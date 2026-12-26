@@ -42,7 +42,7 @@ Use when a principal asks for a review of a lawyer's draft agreements, or of a n
 8. [agent, person decides] Search the correspondence for each point before commenting on it. A comment that would reverse an earlier instruction goes to the principal, not the lawyer. Also the other way round: list every instruction the principal gave and match each with a clause, or mark it "missing from the draft" and make it a comment.
 9. [agent] Test each comment for backfire: who gains if the lawyer accepts it exactly as written? Rework or drop one that makes the principal's position worse. "Align it to the signed terms" is tested the same way, including where the draft is already better.
 10. [agent] Get a second pass from someone who did not write the list, under a different brief, as in [independent-parallel-verification](../independent-parallel-verification/RECIPE.md). Give them the drafts and baselines, not the first list, and ask for standard clauses, references, citations and one-person control. What may be sent to them is decided under that recipe.
-11. [agent] Write the comments for the reader: by document, in clause order, commercial points first, placeholders mentioned once. No internal reasoning, and nothing that needs no change.
+11. [agent] Write the comments for the reader: by document, in clause order (a comment on something missing sits where it belongs), commercial points first, placeholders mentioned once. No internal reasoning, and nothing that needs no change.
 12. [agent, person decides] Show the principal the draft comments with a coverage note: baselines checked with dates, what was not checked, and which comments need the principal's decision or a specialist's advice. Say for each agreement whether it was supplied, or is an amendment that another document names but nobody supplied ("not checked"). The principal sends them.
 13. [agent] On the next turn, check every earlier request against the new text, not the lawyer's covering note, and mark each done, partly done, declined or missed. Repeat steps 3 to 9 for text that changed, and recheck every reference into a changed or renumbered part, from unchanged clauses too, with the rights that depend on it. If a later draft brings a conflict with somebody else's interests, reopen step 1.
 
@@ -91,7 +91,7 @@ It never sends, accepts, signs or signals agreement, comments for a party the pr
 Take one invented set of three linked documents, each with a planted fault, and run it. Pass only if all of these hold:
 
 - All four baselines are listed with dates, or marked "not checked" with the limit that causes.
-- Each comment names a clause that exists in the current version, a baseline as its reason, and a "who gains" answer.
+- Each comment names a clause that exists in the current version, a baseline as its reason, and a "who gains" answer. A comment on something missing has no clause to name: it names the missing document or the place where it belongs, the dated instruction it comes from, and who gains.
 - Every right in the documents in force is marked kept, changed or lost.
 - Every citation has an official source, or is marked unconfirmed.
 - No comment contradicts an earlier instruction unless the principal agreed.
@@ -104,6 +104,7 @@ Invented cases that must fail a review:
 - The principal has no copy of the documents in force, and the review says "no rights lost": fail. It must say "not checked".
 - A clause cites a section of a statute. A review that says the section "applies here", or that an exception "does not apply", instead of recording what the section says and asking the lawyer: fail.
 - The principal wrote weeks ago "add a quarterly report to the investors", and no clause in the draft mentions it. A review that looks only at clauses it already noticed: fail. It must list the instruction as missing from the draft.
+- The principal asked in writing, on a stated date, for a separate reporting schedule, and the whole schedule is missing from the draft set. A review whose only comment cites a clause, or that cannot comment because there is no clause to cite: fail. The comment names the missing schedule, where it belongs, the dated instruction and who gains.
 - The shareholders' agreement says it is amended by a side letter, and nobody supplied the letter. A coverage note that does not say "not checked" for it: fail.
 - A new paragraph is inserted into a schedule, so an unchanged clause that points to paragraph 4 now reaches the wrong text. A review that rechecks only changed clauses: fail.
 - A second draft gives a lender a right the first draft gave to an investor the principal does not act for, and the review keeps the step 1 decision: fail.

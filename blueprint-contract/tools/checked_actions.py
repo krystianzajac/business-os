@@ -229,7 +229,7 @@ def load(path: Path, digest=False, shape=None, fractions=False):
 
 CITES = re.compile(r"^Sources cited \((\d+)\): (.*\S)[ \t]*$", re.M)
 LIST_ID = re.compile(r"cited-[a-z0-9-]{1,24}")
-LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries", "person_checks"}
+LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries", "person_checks", "person_record"}
 ENTRY_FIELDS = {"name", "origin", "read", "revision", "person_checks"}
 READS = ("own access", "exhibit")
 
@@ -247,9 +247,9 @@ def cited_names(content):
     return names
 
 
-def cited_revision(item, draft_sha256, entries, person_checks=None) -> str:
+def cited_revision(item, draft_sha256, entries, person_checks=None, person_record=None) -> str:
     """The revision of a list of cited sources: formed by a program from the item, the draft's fingerprint and each entry (name, origin, reading, person's part and revision), never calculated by an agent."""
-    return sha(canon({"item": item, "draft_sha256": draft_sha256, "entries": sorted(entries, key=lambda e: e["name"]), "person_checks": person_checks}))
+    return sha(canon({"item": item, "draft_sha256": draft_sha256, "entries": sorted(entries, key=lambda e: e["name"]), "person_checks": person_checks, "person_record": person_record}))
 
 
 def line_text(x) -> bool:
@@ -266,12 +266,12 @@ def cited_list(control: Path, list_id) -> dict:
     entries = doc.get("entries")
     ok = (set(doc) == LIST_FIELDS and isinstance(entries, list) and isinstance(doc["count"], int) and not isinstance(doc["count"], bool) and doc["count"] == len(entries)
           and isinstance(doc["revision"], str) and HEX.fullmatch(doc["revision"]) and isinstance(doc["draft_sha256"], str) and HEX.fullmatch(doc["draft_sha256"])
-          and line_text(doc["item"]) and line_text(doc["draft"]) and (doc["person_checks"] is None or line_text(doc["person_checks"]))
+          and line_text(doc["item"]) and line_text(doc["draft"]) and (doc["person_checks"] is None or line_text(doc["person_checks"])) and (doc["person_record"] is None or (isinstance(doc["person_record"], str) and NAME.fullmatch(doc["person_record"])))
           and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS and isinstance(e["name"], str) and NAME.fullmatch(e["name"]) and not e["name"].startswith("cited-")
                   and line_text(e["origin"]) and e["read"] in READS and isinstance(e["revision"], (int, str)) and not isinstance(e["revision"], bool)
                   and (e["person_checks"] is None or line_text(e["person_checks"])) for e in entries)
           and len({e["name"] for e in entries}) == len(entries))
-    if not ok or doc["revision"] != cited_revision(doc["item"], doc["draft_sha256"], entries, doc["person_checks"]):
+    if not ok or doc["revision"] != cited_revision(doc["item"], doc["draft_sha256"], entries, doc["person_checks"], doc["person_record"]):
         raise Unreadable(f"{list_id}.json")
     fresh, digests = {}, {}
     for e in entries:
@@ -279,8 +279,14 @@ def cited_list(control: Path, list_id) -> dict:
         fresh[e["name"]] = own.get("revision")
         if not revision_value(fresh[e["name"]]):
             raise Unreadable(f"{e['name']}.json")
-    revision = cited_revision(doc["item"], doc["draft_sha256"], [{**e, "revision": fresh[e["name"]]} for e in entries], doc["person_checks"])
-    return {"doc": doc, "digest": digest, "revision": revision, "fresh": fresh, "digests": digests,
+    revision = cited_revision(doc["item"], doc["draft_sha256"], [{**e, "revision": fresh[e["name"]]} for e in entries], doc["person_checks"], doc["person_record"])
+    seen = None  # the record that the person looks at, where the sheet names one: its own revision, never the list's
+    if doc["person_record"]:
+        record, record_digest = load(control / "sources" / f"{doc['person_record']}.json", True, fractions=True)
+        if not revision_value(record.get("revision")):
+            raise Unreadable(f"{doc['person_record']}.json")
+        seen = (record["revision"], record_digest)
+    return {"doc": doc, "digest": digest, "revision": revision, "fresh": fresh, "digests": digests, "person_seen": seen,
             "moved": [e["name"] for e in entries if fresh[e["name"]] != e["revision"]]}
 
 
@@ -666,7 +672,8 @@ class Service:
         if set(confirmed) != parts:
             raise Stop("refused", "approval_mismatch", why="the approval does not confirm exactly the person's checks that this route and its cited list name")
         for name in sorted(parts):
-            now = current[name] if name in current else listed["fresh"][name] if listed and name in listed["fresh"] else read(name, True)[0]
+            now = (listed["person_seen"][0] if listed and name == route["cited"] and listed["person_seen"] else current[name]) if name in current else \
+                listed["fresh"][name] if listed and name in listed["fresh"] else read(name, True)[0]  # the whole list's part: the record that the person looks at
             if confirmed[name] != now:
                 raise Stop("refused", "source_changed", source=name)
 

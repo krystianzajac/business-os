@@ -148,8 +148,8 @@ def main(argv=None) -> int:
     if clist:  # the list of the sources that the draft cites: made for this draft, and exactly what its own line names
         if clist["doc"]["draft_sha256"] != fingerprint:
             problems.append(f"the cited list {safe(args.cited_list)} was made for another draft (item {safe(clist['doc']['item'])}, draft {safe(clist['doc']['draft'])})")
-        if {e["name"] for e in entries} & set(names):
-            problems.append("an entry of the cited list has the name of a source of this route (" + safe(", ".join(sorted({e["name"] for e in entries} & set(names)))) + "): the review's line for it would be two things")
+        if cited in {e["name"] for e in entries}:  # a source that the route names AND the draft cites has one line for both; only the list's own name is taken
+            problems.append(f"an entry of the cited list has the list's own name ({safe(cited)}): the review's line for it would be two things")
         said = CA.cited_names(draft["content"])
         have = {e["name"] for e in entries}
         if said is None:
@@ -165,7 +165,13 @@ def main(argv=None) -> int:
         if name not in now:
             problems.append(f"source {safe(name)} in the review is not a source of this route")
     wanted = {**route.get("person_checks", {}), **{e["name"]: e["person_checks"] for e in entries if e["person_checks"]},
-              **({cited: clist["doc"]["person_checks"]} if clist and clist["doc"]["person_checks"] else {})}  # the list's own parts count even if the route's configuration forgot them  # the route's, and those that the list's entries name
+              **({cited: clist["doc"]["person_checks"]} if clist and clist["doc"]["person_checks"] else {})}  # the list's own parts count even if the route's configuration forgot them
+    for e in entries:
+        if e["person_checks"] and route.get("person_checks", {}).get(e["name"], e["person_checks"]) != e["person_checks"]:
+            problems.append(f"{safe(e['name'])} is a source of the route and an entry, and the two name different person's parts")
+    seen = dict(now)  # the revision of what the person looks at: the source itself, or for the whole list the record that the sheet names, not the list's
+    if clist and clist["person_seen"]:
+        seen[cited] = clist["person_seen"][0]  # the route's, and those that the list's entries name
     lines = PERSON.findall(review["content"])
     for name, what in sorted(wanted.items()):
         if lines.count((name, what)) != 1:
@@ -180,8 +186,8 @@ def main(argv=None) -> int:
             problems.append(f"--person-checked names {safe(name)}, which is not a part that this route leaves to a person")
         elif confirmed.get(name) is None:
             problems.append(f"the approver has not named {safe(name)} as checked by a person (--person-checked {safe(name)}=REVISION)")
-        elif confirmed[name] != str(now[name]):
-            problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(now[name])}")
+        elif confirmed[name] != str(seen[name]):
+            problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(seen[name])}")
     for name in route["relies_on"] + [e["name"] for e in entries]:
         if recorded.get(name) != str(now[name]):
             problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
@@ -250,7 +256,7 @@ def main(argv=None) -> int:
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
-              "person_checked": {n: now[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
+              "person_checked": {n: seen[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
               "review_id": review["id"], "review_sha256": review_fingerprint,
               "action_hash": action_hash, **({"duty": duty} if len(duties) > 1 else {}), **({"cited_list": args.cited_list} if cited else {})}
     def shown(text):

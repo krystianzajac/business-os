@@ -77,7 +77,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Planner | Reviewer | An exhibit contains |
 |---|---|---|---|
-| `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin and revision and how the reviewer reads it, as the departments README says |
+| `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin (a system of the route's data column) and its revision or as-of time; the reviewer reads each entry: own access or exhibit; an exhibit holds: the cited record's content, word for word, with its revision or as-of time |
 | `baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
 | `recipients` | `exhibit` | `exhibit` | complete: all recipients of the report, one entry for each with its purpose, and the list's revision; addresses masked |
 | `contract-clauses` | `exhibit` | `exhibit` | the clauses that Legal confirmed, word for word, with the date of the confirmation; a person checks: the contract value |

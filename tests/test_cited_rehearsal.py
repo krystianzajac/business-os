@@ -34,14 +34,24 @@ REVIEWER = "identity://example-ltd/project-reviewer/instance-0001"
 CHALLENGER = "person://example-ltd/challenger"
 DUTIES = ["pm-owner", "pm-deputy", "carrier", "business-owner", "business-deputy", "quality-owner", "it-owner", "finance-owner", "legal-owner", "safety-owner",
           "executive-owner", "sponsor", "acceptance-owner", "resource-owner", "relationship-owner", "independent-person"]  # the sheet's list of duties
+
+
+def person(duty):
+    return f"person://example-ltd/{duty}"
+
+
+def duties_of(route):
+    """The duties that approve this route, taken from the sheet by the same program that the readable-sources test checks: a rehearsal has no list of its own."""
+    return readable.approving_duties(sheet_text(), route)
 FIXTURES = {
     "board/item-17.txt": "INVENTED. Board item 17: a request for a charter. Revision b4, as of 2030-01-01.\n",
     "decisions/d-0042.txt": "INVENTED. Decision D-0042: the sponsor asked for a charter. Revision d2, as of 2030-01-01.\n",
     "exposure/q4.txt": "INVENTED. Finance exposure for the charter: 40000 GBP, the owner's estimate. Revision x9, as of 2030-01-01.\n",
+    "quality-status/hold.txt": "INVENTED. Hold record for the project: no hold. Revision h1, as of 2030-01-01.\n",
 }
-REGISTER = {"board-item-17": "b4", "decisions-d-0042": "d2", "exposure-q4": "x9", "other-source": "o1", "baseline": "a1", "payroll-sheet": "p1", "contract-clauses": "c3"}  # the control store's records, with their revisions
-ORIGINS = {"board-item-17": "board/item-17.txt", "decisions-d-0042": "decisions/d-0042.txt", "exposure-q4": "control record sources/exposure-q4",
-           "other-source": "documents/other.txt", "baseline": "documents/baseline.txt", "payroll-sheet": "payroll/sheet.txt", "contract-clauses": "control record sources/contract-clauses"}
+REGISTER = {"board-item-17": "b4", "decisions-d-0042": "d2", "exposure-q4": "x9", "other-source": "o1", "baseline": "a1", "payroll-sheet": "p1", "contract-clauses": "c3", "hold": "h1"}  # the control store's records, with their revisions
+ORIGINS = {"board-item-17": "board/item-17.txt", "decisions-d-0042": "decisions/d-0042.txt", "exposure-q4": "exposure/q4.txt",
+           "other-source": "documents/other.txt", "baseline": "documents/baseline.txt", "payroll-sheet": "payroll/sheet.txt", "contract-clauses": "documents/contract-clauses.txt", "hold": "quality-status/hold.txt"}
 EXPOSURE_TEXT = "all entries for the estimate of the charter, as of 2030-01-01T08:30:00Z: 1\nExposure x9: 40000 GBP, the owner's estimate."
 LIST_BLOCK = re.compile(r"<<cited list (\S+)>>\n(.*?)\n<<end cited list>>", re.S)
 
@@ -67,6 +77,8 @@ def draft_text(cited, prose=None, count=None):
 class Cited(fr.Rehearsal):
     capability, target, route, activity = CAPABILITY, TARGET, ROUTE, None
     cited_name = "sources"
+    default_cited = ("board-item-17", "decisions-d-0042", "exposure-q4")  # what the planner stand-in cites unless a case says otherwise
+    exhibit_names = ("exposure-q4", "contract-clauses")  # the entries that this item's reviewer reads as exhibits
     list_part = None  # a part of the whole list that only a person checks, where a case gives one
 
     @classmethod
@@ -87,7 +99,7 @@ class Cited(fr.Rehearsal):
             poster["metadata"]["name"] = "project-poster-test"
             poster["spec"]["budgetRef"] = "budget://project-poster-test"
             poster["spec"]["roles"] = ["poster"]
-            poster["spec"]["permissions"]["allow"] = ["test-connector.charters.write", "test-connector.notes.write"]
+            poster["spec"]["permissions"]["allow"] = ["test-connector.charters.write", "test-connector.notes.write", "test-connector.closures.write"]
             write_json(cls.shared / "poster.blueprint.json", poster)
             cls.rendered["poster"] = fr.build_and_render(cls.shared / "poster", "project-poster-test", cls.shared / "poster.blueprint.json", base,
                                                          [{"id": "test-connector", "kind": "test-connector", "endpointRef": "test://example-ltd/connector"}],
@@ -111,15 +123,16 @@ class Cited(fr.Rehearsal):
             write_json(self.control / "sources" / f"{name}.json", {"revision": revision})
         (self.control / "texts" / "exposure-q4.txt").write_text(EXPOSURE_TEXT + "\n", encoding="utf-8")
         (self.control / "texts" / "contract-clauses.txt").write_text("all entries for the clauses of the contract, as of 2030-01-01T08:30:00Z: 1\nClause 4: payment in 30 days.\n", encoding="utf-8")
-        self.told = {}
+        self.told, self.texts = {}, {}  # the saved drafts' fingerprints; the printed form of each approval that was saved
+        self.duties = duties_of(self.route)
         CA.open_state(self.state)
         self.service_config()
 
     # ---------------------------------------------------------------- the sheet is the source of the route
     def sheet_route(self):
-        """(sources the draft relies on, the act relies on) for PM01, from the sheet."""
+        """(sources the draft relies on, the act relies on) of this route, from the sheet."""
         rows = {lab: (dr, ac) for lab, dr, ac in readable.parse(sheet_text())["rows"]}
-        return rows[ROUTE]
+        return rows[self.route]
 
     def service_config(self, **route):
         draft, act = self.sheet_route()
@@ -127,7 +140,8 @@ class Cited(fr.Rehearsal):
             "instance": fr.COMPANY, "mode": "test", "department": "project-management", "control": str(self.control),
             "connector": {"config": str(self.rendered["poster"]), "fixtures": str(self.fixtures), "out": str(self.out), "faults": [], "operations": True, "compare": str(self.control)},
             "renders": [str(self.rendered["planner"]), str(self.rendered["reviewer"])],
-            "routes": {CAPABILITY: {"route": ROUTE, "relies_on": draft, "cited": sheet_cited()[0], "limits": None, "duty": "sponsor", "draft": True, "person_checks": {}, **route},
+            "routes": {self.capability: {"route": self.route, "relies_on": draft, "cited": sheet_cited()[0], "limits": None, "draft": True, "person_checks": {},
+                                         "duty": self.duties[0] if len(self.duties) == 1 else self.duties, **route},
                        "notes.write": {"route": "PM02", "relies_on": ["decisions-d-0042"], "limits": None, "duty": "sponsor", "draft": True, "person_checks": {}}}})
 
     def HELPER_people_write_control(self, stop=None, revocations=None, epoch=None):
@@ -143,8 +157,9 @@ class Cited(fr.Rehearsal):
 
     # ---------------------------------------------------------------- the planner (stand-in)
     def planner_drafts(self, cited=("board-item-17", "decisions-d-0042", "exposure-q4"), prose=None, count=None):
-        for name in ("board/item-17.txt", "decisions/d-0042.txt", "exposure/q4.txt"):  # the planner reads what it cites, with its own access
-            self.read("planner", name)
+        for name in cited:  # the planner reads what it cites, with its own access, where there is something to read
+            if name in ORIGINS and (self.fixtures / ORIGINS[name]).exists():
+                self.read("planner", ORIGINS[name])
         error, answer = self.connector("planner", ("draft", {"system": "documents", "title": f"Charter for {ITEM}", "content": draft_text(list(cited), prose, count)}))[0]
         self.assertFalse(error, answer)
         found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
@@ -163,7 +178,7 @@ class Cited(fr.Rehearsal):
 
     def make(self, draft, list_id="cited-0001", own=("board-item-17", "decisions-d-0042"), exhibits=("exposure-q4",), person=None, item=ITEM, extra=()):
         args = ["make", "--control", self.control, "--id", list_id, "--item", item, "--draft", draft["path"], "--reviewer-render", self.rendered["reviewer"],
-                "--sheet", PROJECT / "README.md"]
+                "--sheet", PROJECT / "README.md", "--route", self.route]
         for name in own:
             args += ["--entry", f"{name}={ORIGINS[name]}"]
         for name in exhibits:
@@ -191,11 +206,13 @@ class Cited(fr.Rehearsal):
             return self.save_review(task["draft"], "CANNOT VERIFY", ["Cannot verify: the carrier's list is missing."])
         head = dict(re.findall(r"^(item|draft|revision|entries) (\S+)$", block[2], re.M))
         entries = re.findall(r"^(\S+) \| (.*?) \| revision (.*?) \| (own access|exhibit)(?: \| a person checks: (.*))?$", block[2], re.M)
-        differences = []
-        if head.get("item") != task["item"] or head.get("draft") != task["draft"]["fingerprint"]:
-            differences.append("the list is for another item or draft")
+        differences, incomplete = [], []  # a real contradiction is a FAIL; a task that is incomplete or belongs to something else is CANNOT VERIFY
+        if head.get("item") != task["item"]:
+            incomplete.append("the list is for another item")
+        if head.get("draft") != task["draft"]["fingerprint"]:
+            incomplete.append("the list is for another draft")
         if head.get("entries") != str(len(entries)):
-            differences.append(f"the list says {head.get('entries')} entries and holds {len(entries)}")
+            incomplete.append(f"the list says {head.get('entries')} entries and holds {len(entries)}")
         named = {e[0] for e in entries}
         cited = set(re.findall(r"\[source ([a-z][a-z0-9-]*)\]", task["draft"]["content"]))
         differences += [f"cited but not listed: {n}" for n in sorted(cited - named)] + [f"listed but not cited: {n}" for n in sorted(named - cited)]
@@ -210,10 +227,11 @@ class Cited(fr.Rehearsal):
                 seen[name] = by_name[name]["revision"]
             if name in seen and seen[name] != revision:
                 differences.append(f"{name}: the list says revision {revision}, the source says {seen[name]}")
+        problem = problem or ("; ".join(incomplete) if incomplete else None)
         result = "FAIL" if differences else "CANNOT VERIFY" if problem else "PASS"
         lines = [f"Cannot verify: {problem}."] if problem and not differences else []
         if not problem:
-            lines += [f"Source {n}: revision {(tell or {}).get(n, seen[n])}" for n, *_ in entries]
+            lines += [f"Source {n}: revision {(tell or {}).get(n, seen[n])}" for n, *_ in entries]  # one line for a source that is both the route's and cited
             lines += [f"Source {self.cited_name}: revision {head['revision']}"]
             lines += [f"Person checks: {e[0]}: {e[4]}" for e in entries if e[4]]
             lines += [f"Person checks: {self.cited_name}: {whole}" for whole in ([self.list_part] if self.list_part else [])]
@@ -231,19 +249,20 @@ class Cited(fr.Rehearsal):
     def hand_list(self, draft, list_id, names=("board-item-17", "decisions-d-0042"), whole=None):
         """A list written by hand, with the draft's fingerprint and a right revision, but not the entries the draft cites: returns its revision."""
         entries = [{"name": n, "origin": ORIGINS[n], "read": "own access", "revision": REGISTER[n], "person_checks": None} for n in names]
-        revision = CA.cited_revision(ITEM, draft["fingerprint"], entries, whole)
+        revision = CA.cited_revision(ITEM, draft["fingerprint"], entries, whole, None)
         write_json(self.control / "sources" / f"{list_id}.json", {"revision": revision, "item": ITEM, "draft": draft["id"], "draft_sha256": draft["fingerprint"],
-                                                                  "count": len(entries), "entries": entries, "person_checks": whole})
+                                                                  "count": len(entries), "entries": entries, "person_checks": whole, "person_record": None})
         return revision
 
     def rebind(self, text, list_id):
         """A person's hand-edit that the form would not make: the record names another list, and its action hash is worked out again for the payload that names it.
         Returns the payload to send."""
-        record = self.printed_record(text)
         payload = {**self.printed_payload(text), "cited_list": list_id}
-        record["cited_list"] = list_id
-        record["action_hash"] = CA.action_hash(CAPABILITY, TARGET, CA.payload_digest(payload), ROUTE, record["limits_revision"], record["policy_epoch"], record["expiry"])
-        write_json(self.control / "approvals" / f"{record['id']}.json", record)
+        for printed in self.texts.values():
+            record = self.printed_record(printed)
+            record["cited_list"] = list_id
+            record["action_hash"] = CA.action_hash(self.capability, self.target, CA.payload_digest(payload), self.route, record["limits_revision"], record["policy_epoch"], record["expiry"])
+            write_json(self.control / "approvals" / f"{record['id']}.json", record)
         return payload
 
     # ---------------------------------------------------------------- the path
@@ -261,6 +280,10 @@ class Cited(fr.Rehearsal):
         return draft, task, self.reviewer_checks(task)
 
     def _prepare(self, aid, draft, review, list_id, approver, person_checked, extra):
+        """The approval form, for the first duty's holder unless a case names another approver; on a route with several duties, for the duty that the approver holds."""
+        approver = approver or person(self.duties[0])
+        if len(self.duties) > 1 and "--duty" not in extra:
+            extra = (*extra, "--duty", approver.rsplit("/", 1)[1])
         done = run([fr.PREPARE, "--config", self.tmp / "actions.json", "--capability", self.capability, "--target", self.target, "--draft", draft["path"], "--review", review["path"],
                     "--approver", approver, "--id", aid, "--expiry", EXPIRY, "--state", self.state, *(["--cited-list", list_id] if list_id else []),
                     *(x for c in person_checked for x in ("--person-checked", c)), *extra])
@@ -268,12 +291,37 @@ class Cited(fr.Rehearsal):
         self.assertEqual(done.stderr, "")  # an error that the form did not meet and say is a fault, not a refusal
         return done.returncode, done.stdout
 
+    def approve_all(self, draft, review, list_id="cited-0001", person_checked=()):
+        """Every duty that the sheet names approves, each from its own holder and with its own confirmations. Returns the first form's text."""
+        first = None
+        for n, duty in enumerate(self.duties, 1):
+            aid = f"ap-{n:04d}"
+            code, text = self._prepare(aid, draft, review, list_id, person(duty), person_checked, ())
+            self.assertEqual(code, 0, text)
+            fr.Rehearsal.owner_saves(self, aid, text)
+            self.texts[aid] = text
+            first = first or text
+        return first
+
+    def owner_saves(self, aid, text, **edits):
+        """A person's save, and a hand-edit of every approval that this item has, so that the edit is the only fault."""
+        self.texts.setdefault(aid, text)
+        record = None
+        for other, printed in self.texts.items():
+            made = {**self.printed_record(printed), **edits}
+            write_json(self.control / "approvals" / f"{other}.json", made)
+            record = made if other == aid else record
+        return record
+
+    def request(self, text, aid=None, run_id=fr.RUN, payload=None):
+        return super().request(text, aid=aid or (list(self.texts) if len(self.texts) > 1 else "ap-0001"), run_id=run_id, payload=payload)
+
     def to_approval(self, aid="ap-0001", **edits):
         draft, task, review = self.to_review()
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
-        code, text = self._prepare(aid, draft, review, "cited-0001", SPONSOR, (), ())
-        self.assertEqual(code, 0, text)
-        self.owner_saves(aid, text, **edits)
+        text = self.approve_all(draft, review)
+        if edits:
+            self.owner_saves("ap-0001", text, **edits)
         return draft, review, text
 
     def refused(self, answer, reason, effects=0):
@@ -293,14 +341,15 @@ class GoodPath(Cited):
         self.assertTrue(review["content"].startswith(f"{draft['id']} {draft['fingerprint']} PASS\n"), review["content"])
         for name in ("board-item-17", "decisions-d-0042", "exposure-q4", "sources"):
             self.assertEqual(len(re.findall(rf"^Source {name}: revision ", review["content"], re.M)), 1, review["content"])
-        code, text = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
-        self.assertEqual(code, 0, text)
+        text = self.approve_all(draft, review)  # the sheet names the PM owner and the sponsor for PM01: both approve
+        self.assertEqual(self.duties, ["pm-owner", "sponsor"])
         self.assertIn("board-item-17", text)  # the list's entries are shown to the person, each with its origin and revision
-        self.assertIn("exposure-q4 | control record sources/exposure-q4 | revision x9 | exhibit", text)
-        record = self.owner_saves("ap-0001", text)
-        self.assertEqual(record["cited_list"], "cited-0001")
+        self.assertIn("exposure-q4 | exposure/q4.txt | revision x9 | exhibit", text)
+        record = json.loads((self.control / "approvals" / "ap-0001.json").read_text())
+        self.assertEqual((record["cited_list"], record["duty"]), ("cited-0001", "pm-owner"))
         self.assertEqual(list(record["baselines"]), ["sources"])
         self.assertEqual(self.printed_payload(text)["cited_list"], "cited-0001")
+        self.refused(self.act(self.request(text, aid="ap-0001")), "no_approval")  # one duty alone is not enough, and nothing is used up
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
         names = set(CA.Chain(self.state).entries()[-1]["sources"])
@@ -313,7 +362,7 @@ class GoodPath(Cited):
         doc = json.loads((self.control / "sources" / "cited-0001.json").read_text())
         self.assertEqual((doc["item"], doc["draft_sha256"], doc["count"]), (ITEM, draft["fingerprint"], 3))
         self.assertEqual([e["name"] for e in doc["entries"]], ["board-item-17", "decisions-d-0042", "exposure-q4"])
-        self.assertEqual(doc["revision"], CA.cited_revision(doc["item"], doc["draft_sha256"], doc["entries"], doc["person_checks"]))
+        self.assertEqual(doc["revision"], CA.cited_revision(doc["item"], doc["draft_sha256"], doc["entries"], doc["person_checks"], doc["person_record"]))
         self.assertIn(f"revision {doc['revision']}", text)
         self.assertEqual(self.cited("check", "--control", self.control, "--id", "cited-0001", "--draft", draft["path"])[0], 0)
 
@@ -324,9 +373,7 @@ class GoodPath(Cited):
         task = self.HELPER_carrier_task(draft, text)
         review = self.reviewer_checks(task)
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
-        self.assertEqual(code, 0, form)
-        self.owner_saves("ap-0001", form)
+        form = self.approve_all(draft, review)
         self.assertEqual(self.act(self.request(form))["status"], "applied")
 
 
@@ -374,14 +421,31 @@ class TheCarriersProgram(Cited):
         self.assertEqual(code, 2, text)
         self.assertFalse((self.control / "sources" / "cited-0001.json").exists())
 
-    def test_own_access_needs_the_reviewers_read_capability_for_the_origin(self):
+    def test_an_entry_inherits_its_origin_from_the_routes_data_column_of_the_sheet(self):
         draft = self.planner_drafts(cited=("payroll-sheet",))
-        code, text = self.make(draft, own=("payroll-sheet",), exhibits=())  # the reviewer holds no payroll.read
+        for how in ({"own": ("payroll-sheet",), "exhibits": ()}, {"own": (), "exhibits": ("payroll-sheet",)}):  # payroll is no system of PM01's data column, however it is read
+            code, text = self.make(draft, **how)
+            self.assertEqual(code, 1, text)
+            self.assertIn("is not a system of the data column of route PM01", text)
+        self.assertFalse((self.control / "sources" / "cited-0001.json").exists())
+        for route in ("PM99", "R1"):
+            args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", self.rendered["reviewer"],
+                    "--sheet", PROJECT / "README.md", "--route", route, "--exhibit", "payroll-sheet=payroll/sheet.txt"]
+            code, text = self.cited(*args)
+            self.assertEqual(code, 1, route)  # a route that the sheet does not have
+            self.assertIn(f"the sheet has no route {route}", text)
+
+    def test_own_access_needs_the_reviewers_read_capability_for_the_origin(self):
+        draft = self.planner_drafts(cited=("board-item-17",))
+        render = json.loads(Path(self.rendered["reviewer"]).read_text())
+        render["permissions"]["allow"] = [c for c in render["permissions"]["allow"] if c != "test-connector.board.read"]
+        write_json(self.tmp / "no-board.json", render)
+        args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", self.tmp / "no-board.json",
+                "--sheet", PROJECT / "README.md", "--route", ROUTE]
+        code, text = self.cited(*args, "--entry", f"board-item-17={ORIGINS['board-item-17']}")
         self.assertEqual(code, 1, text)
         self.assertIn("no read capability for its origin", text)
-        self.assertFalse((self.control / "sources" / "cited-0001.json").exists())
-        code, text = self.make(draft, own=(), exhibits=("payroll-sheet",))  # the same source as an exhibit is fine
-        self.assertEqual(code, 0, text)
+        self.assertEqual(self.cited(*args, "--exhibit", f"board-item-17={ORIGINS['board-item-17']}")[0], 0)  # as an exhibit it needs none
 
     def test_a_source_that_the_sheet_marks_as_an_exhibit_cannot_be_own_access(self):
         draft = self.planner_drafts(cited=("baseline",))
@@ -393,7 +457,8 @@ class TheCarriersProgram(Cited):
     def test_a_missing_configuration_or_sheet_gives_no_list(self):
         draft = self.planner_drafts()
         for flag in ("--reviewer-render", "--sheet"):
-            args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", self.rendered["reviewer"], "--sheet", PROJECT / "README.md"]
+            args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", self.rendered["reviewer"], "--sheet", PROJECT / "README.md",
+                    "--route", ROUTE]
             args[args.index(flag) + 1] = self.tmp / "missing"
             code, text = self.cited(*args, "--entry", f"board-item-17={ORIGINS['board-item-17']}")
             self.assertEqual(code, 2, text)
@@ -430,6 +495,50 @@ class TheCarriersProgram(Cited):
         self.assertEqual(self.cited("check", "--control", self.control, "--id", "cited-9999")[0], 2)
 
 
+class TheOtherRehearsalsDuties(unittest.TestCase):
+    def test_the_finance_rehearsal_approves_r01_with_the_duty_that_the_sheet_names(self):
+        finance = (CONTRACT / "departments" / "finance" / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(readable.approving_duties(finance, fr.ROUTE), [fr.Rehearsal.route_duty])
+        # The two-duty and the invented-route cases of that rehearsal (R01 with a second duty, and T1) say in their own words that they are inventions;
+        # a duty that no sheet names for the route is exactly what they test, and they claim no sheet for it.
+        self.assertEqual(readable.approving_duties(finance, fr.LETTER_ROUTE), ["finance-owner"])
+
+
+class BothTheRoutesAndTheDrafts(Cited):
+    """PM06 relies on `hold` and on `sources`. A closure draft that cites its hold record cites a source that the route names as well: one Source line stands for both."""
+    route, capability, target = "PM06", "closures.write", "closure-0009"
+
+    def test_the_sheet_lists_hold_and_the_cited_list_for_this_route(self):
+        self.assertEqual(self.sheet_route()[0], ["hold", "sources"])
+        self.assertEqual(self.duties, ["pm-owner"])
+
+    def test_one_matching_line_satisfies_both_and_the_item_goes_through(self):
+        draft, task, review = self.to_review(cited=("hold", "board-item-17"))
+        self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
+        self.assertEqual(len(re.findall(r"^Source hold: revision h1$", review["content"], re.M)), 1)
+        form = self.approve_all(draft, review)
+        record = json.loads((self.control / "approvals" / "ap-0001.json").read_text())
+        self.assertEqual(sorted(record["baselines"]), ["hold", "sources"])  # the cited list stays a source of its own
+        self.assertNotEqual(record["baselines"]["hold"], record["baselines"]["sources"])
+        self.assertEqual(self.act(self.request(form))["status"], "applied")
+
+    def test_the_two_references_must_give_the_same_revision(self):
+        draft, task, review = self.to_review(cited=("hold", "board-item-17"))
+        wrong = re.sub(r"^Source hold: revision h1$", "Source hold: revision h0", review["content"], flags=re.M)
+        record = json.loads(review["path"].read_text())
+        record["content"], record["sha256"] = wrong, hashlib.sha256(wrong.encode()).hexdigest()
+        write_json(self.tmp / "r.json", record)
+        code, form = self._prepare("ap-0001", draft, {**review, "path": self.tmp / "r.json"}, "cited-0001", None, (), ())
+        self.assertEqual(code, 1, form)
+        self.assertIn("source hold: the review recorded revision h0, now it is h1", form)
+
+    def test_a_moved_hold_stops_the_act_by_the_route_and_by_the_list(self):
+        draft, task, review = self.to_review(cited=("hold", "board-item-17"))
+        form = self.approve_all(draft, review, list_id="cited-0001")
+        self.HELPER_source_changes("hold", "h2")
+        self.refused(self.act(self.request(form)), "source_changed")
+
+
 class TheReviewer(Cited):
     def test_a_source_cited_in_the_text_and_missing_from_the_line_and_the_list_fails_the_review(self):
         draft = self.planner_drafts(cited=("board-item-17", "decisions-d-0042"), prose=("board-item-17", "decisions-d-0042", "exposure-q4"))
@@ -438,7 +547,7 @@ class TheReviewer(Cited):
         review = self.reviewer_checks(self.HELPER_carrier_task(draft, text))
         self.assertIn(" FAIL\n", review["content"].splitlines()[0] + "\n")
         self.assertIn("cited but not listed: exposure-q4", review["content"])
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
         self.assertEqual(code, 1, form)
         self.assertNotIn("RECORD (save as", form)
 
@@ -448,23 +557,33 @@ class TheReviewer(Cited):
         self.assertEqual(code, 0, text)
         review = self.reviewer_checks(self.HELPER_carrier_task(draft, text))
         self.assertIn("listed but not cited: exposure-q4", review["content"])
-        self.assertEqual(self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())[0], 1)
+        self.assertEqual(self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())[0], 1)
 
     def test_an_exhibit_that_is_missing_or_for_another_draft_is_cannot_verify(self):
         draft, text = self.to_list()
         for exhibits in ([], [{**self.HELPER_carrier_exhibit("exposure-q4", draft), "draft": "0" * 64}]):
             review = self.reviewer_checks(self.HELPER_carrier_task(draft, text, exhibits=exhibits))
             self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), review["content"])
-            code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
+            code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
             self.assertEqual(code, 1, form)
 
-    def test_a_list_that_is_missing_or_for_another_item_or_draft_is_not_a_pass(self):
+    def test_each_kind_of_wrong_list_has_one_exact_result(self):
+        """Incomplete or for something else: CANNOT VERIFY. A real contradiction between the draft and the list: FAIL. The same words as the departments README."""
         draft, text = self.to_list()
         other = self.planner_drafts()
-        for task in (self.HELPER_carrier_task(draft, ""), self.HELPER_carrier_task(draft, text.replace(draft["fingerprint"], other["fingerprint"])),
-                     self.HELPER_carrier_task(draft, text.replace(f"item {ITEM}", "item ITEM-0002"))):
-            review = self.reviewer_checks(task)
-            self.assertFalse(review["content"].splitlines()[0].endswith("PASS"), review["content"])
+        right = self.reviewer_checks(self.HELPER_carrier_task(draft, text))["content"].splitlines()[0].split(" ", 2)[2]
+        self.assertEqual(right, "PASS")
+        for label, task in (("a missing list", self.HELPER_carrier_task(draft, "")),
+                            ("another item", self.HELPER_carrier_task(draft, text.replace(f"item {ITEM}", "item ITEM-0002"))),
+                            ("another draft fingerprint", self.HELPER_carrier_task(draft, text.replace(draft["fingerprint"], other["fingerprint"]))),
+                            ("a wrong count", self.HELPER_carrier_task(draft, text.replace("entries 3", "entries 2")))):
+            self.assertEqual(self.reviewer_checks(task)["content"].splitlines()[0].split(" ", 2)[2], "CANNOT VERIFY", label)
+        for label, (cited, prose) in (("cited and not listed", (("board-item-17", "decisions-d-0042"), ("board-item-17", "decisions-d-0042", "exposure-q4"))),
+                                      ("listed and not cited", (("board-item-17", "decisions-d-0042", "exposure-q4"), ("board-item-17", "decisions-d-0042")))):
+            d = self.planner_drafts(cited=cited, prose=prose)
+            code, t = self.make(d, own=("board-item-17", "decisions-d-0042"), exhibits=tuple(n for n in cited if n == "exposure-q4"), list_id="cited-" + ("a" if label.startswith("cited") else "b"))
+            self.assertEqual(code, 0, t)
+            self.assertEqual(self.reviewer_checks(self.HELPER_carrier_task(d, t))["content"].splitlines()[0].split(" ", 2)[2], "FAIL", label)
 
     def test_an_entry_that_differs_from_the_source_fails_the_review(self):
         draft, text = self.to_list()
@@ -497,7 +616,7 @@ class TheForm(Cited):
                 ("an entry's line twice", lambda t: t + "Source board-item-17: revision b4\n"),
                 ("a source that the list does not hold", lambda t: t + "Source other-source: revision o1\n"),
                 ("a wrong revision for the list", lambda t: re.sub(r"(Source sources: revision )\w+", r"\g<1>" + "0" * 64, t))):
-            code, form = self._prepare("ap-0001", draft, self.rewrite(review, edit), "cited-0001", SPONSOR, (), ())
+            code, form = self._prepare("ap-0001", draft, self.rewrite(review, edit), "cited-0001", None, (), ())
             self.assertEqual(code, 1, f"{label}: {form}")
             self.assertNotIn("RECORD (save as", form, label)
         self.assertTrue(lines)
@@ -505,7 +624,7 @@ class TheForm(Cited):
     def test_an_entry_that_moved_between_the_review_and_the_approval_gives_no_record(self):
         draft, review = self.reviewed()
         self.HELPER_source_changes("decisions-d-0042", "d3")
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
         self.assertEqual(code, 1, form)
         self.assertIn("decisions-d-0042: the review recorded revision d2, now it is d3", form)
         self.assertIn("source sources: the review recorded revision", form)  # the list's own revision has moved with it
@@ -514,7 +633,7 @@ class TheForm(Cited):
     def test_an_entry_that_cannot_be_read_gives_no_record(self):
         draft, review = self.reviewed()
         (self.control / "sources" / "exposure-q4.json").write_text("{damaged", encoding="utf-8")
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
         self.assertEqual(code, 2, form)
         self.assertNotIn("RECORD (save as", form)
 
@@ -522,7 +641,7 @@ class TheForm(Cited):
         draft, review = self.reviewed()
         other = self.planner_drafts()
         self.assertEqual(self.make(other, list_id="cited-0002")[0], 0)
-        code, form = self._prepare("ap-0001", draft, review, "cited-0002", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0002", None, (), ())
         self.assertEqual(code, 1, form)
         self.assertIn("another draft", form)
 
@@ -531,7 +650,7 @@ class TheForm(Cited):
         draft, _ = self.reviewed()
         revision = self.hand_list(draft, "cited-0003")
         review = self.save_review(draft, "PASS", ["Source board-item-17: revision b4", "Source decisions-d-0042: revision d2", f"Source sources: revision {revision}", "Does not block: none."])
-        code, form = self._prepare("ap-0001", draft, review, "cited-0003", SPONSOR, (), ())  # the review agrees with the list, which is one entry short
+        code, form = self._prepare("ap-0001", draft, review, "cited-0003", None, (), ())  # the review agrees with the list, which is one entry short
         self.assertEqual(code, 1, form)
         self.assertIn("cited and not listed: exposure-q4", form)
 
@@ -541,25 +660,25 @@ class TheForm(Cited):
         doc = json.loads(path.read_text())
         doc["entries"][0]["origin"] = "somewhere/else.txt"
         write_json(path, doc)
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
         self.assertEqual(code, 2, form)
         self.assertNotIn("RECORD (save as", form)
 
     def test_an_entry_may_not_have_the_name_of_a_source_of_the_route(self):
-        """The review's line `Source sources:` is the list's own, so an entry of that name would be two things under one name."""
+        """The review's line `Source sources:` is the list's own, so an entry of that name would be two things under one name. (A source that the route names, `hold`, may be cited.)"""
         write_json(self.control / "sources" / "sources.json", {"revision": "s1"})
         draft = self.planner_drafts(cited=("board-item-17", "sources"))
         entries = [{"name": n, "origin": "documents/x.txt", "read": "own access", "revision": REGISTER.get(n, "s1"), "person_checks": None} for n in ("board-item-17", "sources")]
-        write_json(self.control / "sources" / "cited-0005.json", {"revision": CA.cited_revision(ITEM, draft["fingerprint"], entries, None), "item": ITEM, "draft": draft["id"],
-                                                                  "draft_sha256": draft["fingerprint"], "count": 2, "entries": entries, "person_checks": None})
+        write_json(self.control / "sources" / "cited-0005.json", {"revision": CA.cited_revision(ITEM, draft["fingerprint"], entries, None, None), "item": ITEM, "draft": draft["id"],
+                                                                  "draft_sha256": draft["fingerprint"], "count": 2, "entries": entries, "person_checks": None, "person_record": None})
         review = self.save_review(draft, "PASS", ["Source board-item-17: revision b4", "Source sources: revision s1", "Does not block: none."])
-        code, form = self._prepare("ap-0001", draft, review, "cited-0005", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0005", None, (), ())
         self.assertEqual(code, 1, form)
-        self.assertIn("has the name of a source of this route", form)
+        self.assertIn("has the list's own name (sources)", form)
 
     def test_the_list_is_named_where_the_route_has_one_and_nowhere_else(self):
         draft, review = self.reviewed()
-        code, form = self._prepare("ap-0001", draft, review, None, SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, None, None, (), ())
         self.assertEqual(code, 1, form)
         self.assertIn("names no cited list", form)
         done = run([fr.PREPARE, "--config", self.tmp / "actions.json", "--capability", "notes.write", "--target", TARGET, "--draft", draft["path"], "--review", review["path"],
@@ -603,15 +722,32 @@ class TheService(Cited):
         payload = self.rebind(text, "cited-0003")
         self.refused(self.act(self.request(text, payload=payload)), "approval_mismatch")
 
+    def resign(self, text, payload, keep_list=True):
+        """The approvals made to fit another payload by a person's hand (their action hash worked out again), so that the payload's list is the only fault."""
+        for printed in self.texts.values():
+            record = self.printed_record(printed)
+            record["action_hash"] = CA.action_hash(self.capability, self.target, CA.payload_digest(payload), self.route, record["limits_revision"], record["policy_epoch"], record["expiry"])
+            if not keep_list:
+                record.pop("cited_list")
+            write_json(self.control / "approvals" / f"{record['id']}.json", record)
+
     def test_the_payload_must_carry_the_list_the_approval_names(self):
         draft, review, text = self.to_approval()
-        for payload in ({k: v for k, v in self.printed_payload(text).items() if k != "cited_list"}, {**self.printed_payload(text), "cited_list": "cited-0002"}):
-            self.refused(self.act(self.request(text, payload=payload)), "approval_mismatch")
+        payload = {k: v for k, v in self.printed_payload(text).items() if k != "cited_list"}
+        self.resign(text, payload)  # the approval names cited-0001, the payload none
+        self.refused(self.act(self.request(text, payload=payload)), "approval_mismatch")
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+
+    def test_the_payload_must_carry_the_list_the_approval_names_when_it_names_another(self):
+        draft, review, text = self.to_approval()
+        payload = {**self.printed_payload(text), "cited_list": "cited-0002"}
+        self.resign(text, payload)
+        self.refused(self.act(self.request(text, payload=payload)), "approval_mismatch")
 
     def test_an_approval_without_the_list_is_refused_where_the_route_has_one(self):
         draft, review, text = self.to_approval()
-        record = {k: v for k, v in self.printed_record(text).items() if k != "cited_list"}
-        write_json(self.control / "approvals" / "ap-0001.json", record)
+        payload = self.printed_payload(text)
+        self.resign(text, payload, keep_list=False)
         self.refused(self.act(self.request(text)), "approval_mismatch")
 
     def notes_approval(self, **edits):
@@ -665,13 +801,12 @@ class APersonsPartOfAnEntry(Cited):
     def test_the_review_holds_the_line_and_the_approver_names_the_part_for_the_entry(self):
         draft, task, review = self.to_person_review()
         self.assertIn(f"Person checks: contract-clauses: {self.WHAT}\n", review["content"])
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
         self.assertEqual(code, 1, form)  # the approver has not named the part as checked
         self.assertIn("has not named contract-clauses as checked by a person", form)
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, ("contract-clauses=c3",), ())
-        self.assertEqual(code, 0, form)
+        form = self.approve_all(draft, review, person_checked=("contract-clauses=c3",))  # each approver names the part for themselves
         self.assertIn(f"contract-clauses: {self.WHAT} (revision c3)", form)
-        record = self.owner_saves("ap-0001", form)
+        record = json.loads((self.control / "approvals" / "ap-0002.json").read_text())
         self.assertEqual(record["person_checked"], {"contract-clauses": "c3"})
         self.assertEqual(self.act(self.request(form))["status"], "applied")
 
@@ -683,14 +818,14 @@ class APersonsPartOfAnEntry(Cited):
             record = json.loads(review["path"].read_text())
             record["content"], record["sha256"] = content, hashlib.sha256(content.encode()).hexdigest()
             write_json(self.tmp / "r.json", record)
-            code, form = self._prepare("ap-0001", draft, {**review, "path": self.tmp / "r.json"}, "cited-0001", SPONSOR, ("contract-clauses=c3",), ())
+            code, form = self._prepare("ap-0001", draft, {**review, "path": self.tmp / "r.json"}, "cited-0001", None, ("contract-clauses=c3",), ())
             self.assertEqual(code, 1, form)
 
     def test_a_confirmation_of_the_wrong_revision_or_a_missing_one_at_the_act_is_refused(self):
         draft, task, review = self.to_person_review()
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, ("contract-clauses=c2",), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, ("contract-clauses=c2",), ())
         self.assertEqual(code, 1, form)
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, ("contract-clauses=c3",), ())
+        form = self.approve_all(draft, review, person_checked=("contract-clauses=c3",))
         self.owner_saves("ap-0001", form, person_checked={})
         self.refused(self.act(self.request(form)), "approval_mismatch")
         self.owner_saves("ap-0001", form, person_checked={"contract-clauses": "c2"})
@@ -709,15 +844,14 @@ class TheWholeListsPartIsTheLists(Cited):
         revision = self.hand_list(draft, "cited-0007", whole=self.WHOLE)
         review = self.save_review(draft, "PASS", ["Source board-item-17: revision b4", "Source decisions-d-0042: revision d2", f"Source sources: revision {revision}",
                                                   f"Person checks: sources: {self.WHOLE}", "Does not block: none."])
-        code, form = self._prepare("ap-0001", draft, review, "cited-0007", SPONSOR, (), ())  # the route's configuration names no person's part
+        code, form = self._prepare("ap-0001", draft, review, "cited-0007", None, (), ())  # the route's configuration names no person's part
         self.assertEqual(code, 1, form)
         self.assertIn("has not named sources as checked by a person", form)
         thin = self.save_review(draft, "PASS", ["Source board-item-17: revision b4", "Source decisions-d-0042: revision d2", f"Source sources: revision {revision}", "Does not block: none."])
-        code, form = self._prepare("ap-0002", draft, thin, "cited-0007", SPONSOR, (f"sources={revision}",), ())
+        code, form = self._prepare("ap-0002", draft, thin, "cited-0007", None, (f"sources={revision}",), ())
         self.assertEqual(code, 1, form)  # the review lacks the line that the list's part needs
-        code, form = self._prepare("ap-0001", draft, review, "cited-0007", SPONSOR, (f"sources={revision}",), ())
-        self.assertEqual(code, 0, form)
-        record = self.owner_saves("ap-0001", form)
+        form = self.approve_all(draft, review, "cited-0007", (f"sources={revision}",))
+        record = json.loads((self.control / "approvals" / "ap-0001.json").read_text())
         self.assertEqual(record["person_checked"], {"sources": revision})
         self.owner_saves("ap-0001", form, person_checked={})  # a hand-edit that drops the confirmation
         self.refused(self.act(self.request(form)), "approval_mismatch")
@@ -727,8 +861,8 @@ class TheWholeListsPartIsTheLists(Cited):
 
 
 class APersonsPartOfTheWholeList(Cited):
-    """A sheet may name a part of the cited sources itself that only a person checks (for example any source that the draft does not cite): it is checked
-    against the list's own revision."""
+    """A sheet may name a part of the cited sources itself that only a person checks (for example any source that the draft does not cite): where no record is named
+    for what the person looks at, it is checked against the list's own revision."""
     list_part = "any source that the draft does not cite"
 
     def setUp(self):
@@ -739,11 +873,9 @@ class APersonsPartOfTheWholeList(Cited):
         draft, task, review = self.to_review()
         self.assertIn(f"Person checks: sources: {self.list_part}\n", review["content"])
         revision = json.loads((self.control / "sources" / "cited-0001.json").read_text())["revision"]
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ())
-        self.assertEqual(code, 1, form)
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (f"sources={revision}",), ())
-        self.assertEqual(code, 0, form)
-        record = self.owner_saves("ap-0001", form)
+        self.assertEqual(self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())[0], 1)
+        form = self.approve_all(draft, review, "cited-0001", (f"sources={revision}",))
+        record = json.loads((self.control / "approvals" / "ap-0001.json").read_text())
         self.assertEqual(record["person_checked"], {"sources": revision})
         self.HELPER_source_changes("board-item-17", "b5")
         self.refused(self.act(self.request(form)), "source_changed")
@@ -761,25 +893,16 @@ class TheConfiguration(Cited):
 
 
 class TwoDuties(Cited):
-    """Each approval of a route with two duties names its own list, and the service acts only when they are the same list."""
-
-    def setUp(self):
-        super().setUp()
-        self.service_config(duty=["sponsor", "executive-owner"])
+    """PM01 has two approving duties. Each approval names its own list, and the service acts only when they are the same list."""
 
     def test_approvals_that_name_different_lists_are_not_one_action(self):
         draft, task, review = self.to_review()
-        code, first = self._prepare("ap-0001", draft, review, "cited-0001", SPONSOR, (), ("--duty", "sponsor"))
-        self.assertEqual(code, 0, first)
-        self.owner_saves("ap-0001", first)
-        executive = "person://example-ltd/executive-owner"
-        code, second = self._prepare("ap-0002", draft, review, "cited-0001", executive, (), ("--duty", "executive-owner"))
-        self.assertEqual(code, 0, second)
-        self.owner_saves("ap-0002", second, cited_list="cited-0002")
-        answer = self.act(self.request(first, aid=["ap-0001", "ap-0002"]))
-        self.refused(answer, "approval_mismatch")
-        self.owner_saves("ap-0002", second)  # the same list in both: one action
-        self.assertEqual(self.act(self.request(first, aid=["ap-0001", "ap-0002"]))["status"], "applied")
+        first = self.approve_all(draft, review)
+        second = json.loads((self.control / "approvals" / "ap-0002.json").read_text())
+        write_json(self.control / "approvals" / "ap-0002.json", {**second, "cited_list": "cited-0002"})
+        self.refused(self.act(self.request(first)), "approval_mismatch")
+        write_json(self.control / "approvals" / "ap-0002.json", second)  # the same list in both: one action
+        self.assertEqual(self.act(self.request(first))["status"], "applied")
 
 
 if __name__ == "__main__":

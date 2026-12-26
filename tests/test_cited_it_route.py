@@ -25,9 +25,10 @@ IT = CONTRACT / "departments" / "it-cybersecurity"
 CITED = fr.TOOLS / "cited_sources.py"
 CA, run, write_json, EXPIRY, ITEM = fr.CA, fr.run, fr.write_json, fr.EXPIRY, fr.ITEM
 ROUTE, CAPABILITY, TARGET = "IT06", "caps.write", "cap-0007"
-OWNER = "person://example-ltd/it-owner"
+SCOPE = "alerts-scope"  # the record of every alert within the scope of the item, which the person looks at
 DUTIES = ["it-owner", "security-owner", "credential-owner", "incident-commander", "carrier", "business-owner", "finance-owner", "independent-person"]
 ALERTS = {"alert-0412": "2030-01-01T07:55:00Z", "alert-0415": "2030-01-01T08:10:00Z"}
+DUTIES = sorted(set(DUTIES) | {"security-owner"})
 
 
 def sheet_text():
@@ -67,16 +68,17 @@ class ItToApproval(unittest.TestCase):
         self.records.mkdir()
         for name, doc in (("stop", {"revision": 1, "stopped": []}), ("revocations", {"revision": 1, "revoked": []}), ("policy-epoch", {"epoch": 1}), ("limits", {"revision": 1, "caps": {}})):
             write_json(self.control / f"{name}.json", doc)
-        for name, rev in {"policy-epoch": "e5", "revocations": "v2", **ALERTS}.items():
+        for name, rev in {"policy-epoch": "e5", "revocations": "v2", SCOPE: "s1", **ALERTS}.items():
             write_json(self.control / "sources" / f"{name}.json", {"revision": rev})
         CA.open_state(self.state)
         draft_names, _ = {lab: (d, a) for lab, d, a in readable.parse(sheet_text())["rows"]}[ROUTE]
+        self.duties = readable.approving_duties(sheet_text(), ROUTE)  # from the sheet, by a program
         parts = readable.person_checks(sheet_text())
         write_json(self.tmp / "actions.json", {
             "instance": fr.COMPANY, "mode": "test", "department": "it-cybersecurity", "control": str(self.control),
-            "connector": {"config": str(self.rendered["poster"]), "fixtures": str(self.tmp), "out": str(self.tmp / "out"), "faults": [], "operations": True, "compare": str(self.control)},
+            "connector": {"config": str(self.rendered["poster"]), "fixtures": str(self.tmp / "fx"), "out": str(self.tmp / "out"), "faults": [], "operations": True, "compare": str(self.control)},
             "renders": [str(self.rendered["operator"]), str(self.rendered["reviewer"])],
-            "routes": {CAPABILITY: {"route": ROUTE, "relies_on": draft_names, "cited": "alerts", "limits": None, "duty": "it-owner", "draft": True,
+            "routes": {CAPABILITY: {"route": ROUTE, "relies_on": draft_names, "cited": "alerts", "limits": None, "duty": self.duties[0], "draft": True,
                                     "person_checks": {n: parts[n] for n in draft_names if n in parts and not getattr(self, "forgetful", False)}}}})
         self.draft_names, self.parts = draft_names, parts
 
@@ -92,8 +94,8 @@ class ItToApproval(unittest.TestCase):
         return path, hashlib.sha256(path.read_bytes()).hexdigest()
 
     def make(self, path, own=(), exhibits=("alert-0412", "alert-0415")):
-        args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", path, "--reviewer-render", self.rendered["reviewer"], "--sheet", IT / "README.md"]
-        args += [x for n in own for x in ("--entry", f"{n}=alerts/{n}.txt")] + [x for n in exhibits for x in ("--exhibit", f"{n}=control record sources/{n}")]
+        args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", path, "--reviewer-render", self.rendered["reviewer"], "--sheet", IT / "README.md", "--route", ROUTE]
+        args += [x for n in own for x in ("--entry", f"{n}=alerts/{n}.txt")] + [x for n in exhibits for x in ("--exhibit", f"{n}=alerts/{n}.txt")]
         done = run([CITED, *args])
         return done.returncode, done.stdout + done.stderr
 
@@ -103,7 +105,7 @@ class ItToApproval(unittest.TestCase):
         return self.save("review", self.role["reviewer"], "identity://example-ltd/it-reviewer/instance-0001", "\n".join(lines) + "\n", 2)
 
     def prepare(self, draft, review, person_checked=()):
-        done = run([fr.PREPARE, "--config", self.tmp / "actions.json", "--capability", CAPABILITY, "--target", TARGET, "--draft", draft, "--review", review, "--approver", OWNER,
+        done = run([fr.PREPARE, "--config", self.tmp / "actions.json", "--capability", CAPABILITY, "--target", TARGET, "--draft", draft, "--review", review, "--approver", f"person://example-ltd/{self.duties[0]}",
                     "--id", "ap-0001", "--expiry", EXPIRY, "--state", self.state, "--cited-list", "cited-0001", *(x for c in person_checked for x in ("--person-checked", c))])
         self.assertEqual(done.stderr, "")
         return done.returncode, done.stdout
@@ -122,11 +124,14 @@ class ItToApproval(unittest.TestCase):
         code, form = self.prepare(path, review)
         self.assertEqual(code, 1, form)  # the approver has not named the person's part
         self.assertIn("has not named alerts as checked by a person", form)
-        code, form = self.prepare(path, review, [f"alerts={revision}"])
+        code, form = self.prepare(path, review, [f"alerts={revision}"])  # the list's revision is not what the person looks at
+        self.assertEqual(code, 1, form)
+        self.assertIn("the approver saw alerts at revision", form)
+        code, form = self.prepare(path, review, ["alerts=s1"])  # the revision of the record `alerts-scope`: every alert within the scope
         self.assertEqual(code, 0, form)
         record = json.loads(form.split("RECORD (save as", 1)[1].split("\n", 1)[1])
-        self.assertEqual((record["cited_list"], record["baselines"]["alerts"], record["person_checked"]), ("cited-0001", revision, {"alerts": revision}))
-        self.assertIn("alert-0412 | control record sources/alert-0412 |", form)
+        self.assertEqual((record["cited_list"], record["baselines"]["alerts"], record["person_checked"]), ("cited-0001", revision, {"alerts": "s1"}))
+        self.assertIn("alert-0412 | alerts/alert-0412.txt |", form)
 
     def test_the_list_says_the_whole_list_part_itself_and_the_route_need_not(self):
         self.forgetful = True
@@ -139,7 +144,7 @@ class ItToApproval(unittest.TestCase):
         code, form = self.prepare(path, review)
         self.assertEqual(code, 1, form)
         self.assertIn("has not named alerts as checked by a person", form)
-        self.assertEqual(self.prepare(path, review, [f"alerts={doc['revision']}"])[0], 0)
+        self.assertEqual(self.prepare(path, review, ["alerts=s1"])[0], 0)
 
     def test_a_list_whose_whole_list_part_was_taken_out_by_hand_is_damaged(self):
         path, fingerprint = self.draft()
@@ -151,11 +156,60 @@ class ItToApproval(unittest.TestCase):
         code, form = self.prepare(path, self.review(path, fingerprint, revision), [])
         self.assertEqual(code, 2, form)
 
+    def test_a_new_alert_that_nobody_cited_voids_the_confirmation_at_the_form_and_at_the_act(self):
+        path, fingerprint = self.draft()
+        self.assertEqual(self.make(path)[0], 0)
+        doc = json.loads((self.control / "sources" / "cited-0001.json").read_text())
+        review = self.review(path, fingerprint, doc["revision"], extra=[f"Person checks: alerts: {self.parts['alerts']}"])
+        code, form = self.prepare(path, review, ["alerts=s1"])
+        self.assertEqual(code, 0, form)
+        write_json(self.control / "approvals" / "ap-0001.json", json.loads(form.split("RECORD (save as", 1)[1].split("\n", 1)[1]))
+        payload = json.loads(next(x for x in form.splitlines() if x.startswith("Payload the caller must send, exactly: "))[len("Payload the caller must send, exactly: "):])
+        request = {"call": "request_action", "run": "run-1", "approval": "ap-0001", "capability": CAPABILITY, "target": TARGET, "payload": payload}
+        write_json(self.control / "sources" / f"{SCOPE}.json", {"revision": "s2"})  # an alert that the draft does not cite arrives: the list is unchanged
+        self.assertEqual(json.loads((self.control / "sources" / "cited-0001.json").read_text())["revision"], doc["revision"])
+        code, again = self.prepare(path, review, ["alerts=s1"])
+        self.assertEqual(code, 1, again)  # at the form
+        self.assertIn("the approver saw alerts at revision s1, now it is s2", again)
+        answer = self.act(request)  # and at the act
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
+
+    def test_the_act_goes_through_when_nothing_has_moved_with_the_scope_records_revision_confirmed(self):
+        path, fingerprint = self.draft()
+        self.assertEqual(self.make(path)[0], 0)
+        doc = json.loads((self.control / "sources" / "cited-0001.json").read_text())
+        review = self.review(path, fingerprint, doc["revision"], extra=[f"Person checks: alerts: {self.parts['alerts']}"])
+        code, form = self.prepare(path, review, ["alerts=s1"])
+        self.assertEqual(code, 0, form)
+        write_json(self.control / "approvals" / "ap-0001.json", json.loads(form.split("RECORD (save as", 1)[1].split("\n", 1)[1]))
+        payload = json.loads(next(x for x in form.splitlines() if x.startswith("Payload the caller must send, exactly: "))[len("Payload the caller must send, exactly: "):])
+        answer = self.act({"call": "request_action", "run": "run-1", "approval": "ap-0001", "capability": CAPABILITY, "target": TARGET, "payload": payload})
+        self.assertEqual(answer["status"], "applied", answer)  # a recorded test write: the sheet's act (a person fixes or sets a cap) is not performed by the test connector
+
+    def act(self, request):
+        shutil.copytree(CONTRACT / "examples" / "test-fixtures", self.tmp / "fx", dirs_exist_ok=True)
+        done = run([fr.ACTIONS, "role", "--config", self.tmp / "actions.json", "--state", self.state, "--as", "poster", "--now", fr.NOW], input=json.dumps(request))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_the_record_the_person_looks_at_is_named_by_the_list_and_cannot_be_taken_out(self):
+        path, fingerprint = self.draft()
+        (self.control / "sources" / f"{SCOPE}.json").unlink()
+        self.assertEqual(self.make(path)[0], 2)  # no record to look at, no list
+        write_json(self.control / "sources" / f"{SCOPE}.json", {"revision": "s1"})
+        self.assertEqual(self.make(path)[0], 0)
+        listing = self.control / "sources" / "cited-0001.json"
+        doc = json.loads(listing.read_text())
+        self.assertEqual(doc["person_record"], SCOPE)
+        write_json(listing, {**doc, "person_record": None})  # taken out by hand: the revision no longer fits
+        code, form = self.prepare(path, self.review(path, fingerprint, doc["revision"]), ["alerts=s1"])
+        self.assertEqual(code, 2, form)
+
     def test_a_review_without_the_persons_line_is_void(self):
         path, fingerprint = self.draft()
         self.assertEqual(self.make(path)[0], 0)
         revision = json.loads((self.control / "sources" / "cited-0001.json").read_text())["revision"]
-        code, form = self.prepare(path, self.review(path, fingerprint, revision), [f"alerts={revision}"])
+        code, form = self.prepare(path, self.review(path, fingerprint, revision), ["alerts=s1"])
         self.assertEqual(code, 1, form)
         self.assertNotIn("RECORD (save as", form)
 
@@ -164,6 +218,14 @@ class ItToApproval(unittest.TestCase):
         code, text = self.make(path, own=("alert-0412", "alert-0415"), exhibits=())
         self.assertEqual(code, 1, text)
         self.assertIn("no read capability for its origin", text)
+        render = json.loads(Path(self.rendered["reviewer"]).read_text())
+        render["permissions"]["allow"].append("test-connector.alerts.read")  # even a reviewer that could read alerts reads them as exhibits: the sheet's row says so
+        write_json(self.tmp / "reads-alerts.json", render)
+        args = ["make", "--control", str(self.control), "--id", "cited-0001", "--item", ITEM, "--draft", str(path), "--reviewer-render", str(self.tmp / "reads-alerts.json"),
+                "--sheet", str(IT / "README.md"), "--route", ROUTE, "--entry", "alert-0412=alerts/alert-0412.txt", "--entry", "alert-0415=alerts/alert-0415.txt"]
+        done = run([CITED, *args])
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("reads every entry as an exhibit", done.stdout)
 
 
 if __name__ == "__main__":

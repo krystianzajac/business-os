@@ -103,11 +103,23 @@ def exhibit_rule_missing(text: str, reviewer: bool) -> list[str]:
     return [m for m in must if m not in text]
 
 
+def approving_duties(sheet: str, route: str) -> list[str]:
+    """The duties whose holders approve a draft of this route, from the sheet's table "Who approves": the rows for "A draft and its review" and every row whose kind
+    names the route in its closing brackets, in the table's order, each duty once. A rehearsal takes its approvers from here, never from its own list."""
+    found: list[str] = []
+    for r in rows(section(sheet, "Who approves")):
+        bracket = re.search(r"\(([^)]*)\)[^()]*$", r[1])
+        if r[1] == "A draft and its review" or (bracket and route in [x.strip() for x in bracket[1].split(",")]):
+            found += [d for d in names(r[2]) if d not in found]
+    return found
+
+
 def cited_rule_missing(text: str, reviewer: bool) -> list[str]:
     """What the delivered text of a role must say about the list of the sources a draft cites, as departments/README.md has it."""
     must = ["`cited list`"]
     if reviewer:
-        must += ["`<<cited list ID>>`", "`<<end cited list>>`", "cited and not listed", "listed and not cited", "`Source LISTNAME: revision L`", "never PASS", "`a person checks: WHAT`"]
+        must += ["`<<cited list ID>>`", "`<<end cited list>>`", "cited and not listed", "listed and not cited", "`Source LISTNAME: revision L`", "never PASS", "`a person checks: WHAT`",
+                 "the result is CANNOT VERIFY", "is a FAIL (a real contradiction)", "stands for both"]
     else:
         must += ["`Sources cited (N): NAME, NAME`", "carrier makes the list", "missing from the line"]
     return [m for m in must if m not in text]
@@ -195,7 +207,7 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
     for k, (w, r) in sorted(by_key.items()):
         if "`cited list`" in (w.strip(), r.strip()) and w.strip() != r.strip():
             found.append(f"{k}: a `cited list` is the same for both agents")
-        if "`cited list`" in (w.strip(), r.strip()) and holds[k].strip() == "-":
+        if "`cited list`" in (w.strip(), r.strip()) and not re.search(r"the reviewer reads each entry: (?:own access or exhibit|exhibit); an exhibit holds: \S", holds[k]):
             found.append(f"{k}: a `cited list` row does not say what its entries are")
     for k, (w, r) in sorted(by_key.items()):
         if "`exhibit`" in (w.strip(), r.strip()) and (len(holds[k].split()) < 3 or holds[k].strip() == "-"):
@@ -401,6 +413,15 @@ class ReadableSources(unittest.TestCase):
             self.assertTrue(any("same for both" in p for p in problems(split, specs)), f.name)
             bare = sheet.replace(row, "|".join(cells[:4] + [" - "] + cells[5:]), 1)
             self.assertTrue(any("does not say what its entries are" in p for p in problems(bare, specs)), f.name)
+
+    def test_the_approving_duties_come_from_the_sheet_by_a_program(self):
+        project, it, finance = (load(DEPARTMENTS / t)[0] for t in ("project-management", "it-cybersecurity", "finance"))
+        self.assertEqual(approving_duties(project, "PM01"), ["pm-owner", "sponsor"])  # the draft and its review, and the charter
+        self.assertEqual(approving_duties(project, "PM06"), ["pm-owner"])
+        self.assertEqual(approving_duties(it, "IT06"), ["security-owner"])
+        self.assertEqual(approving_duties(finance, "R01"), ["finance-owner"])
+        self.assertEqual(approving_duties(finance, "R02"), ["finance-owner", "legal-owner"])
+        self.assertEqual(approving_duties(project, "NOPE"), ["pm-owner"])
 
     def test_the_rule_for_the_cited_list_is_written_once_and_each_sheet_refers_to_it(self):
         text = (DEPARTMENTS / "README.md").read_text(encoding="utf-8")

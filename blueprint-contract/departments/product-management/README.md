@@ -77,7 +77,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Practitioner | Reviewer | An exhibit contains |
 |---|---|---|---|
-| `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin and revision and how the reviewer reads it, as the departments README says |
+| `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin (a system of the route's data column) and its revision or as-of time; the reviewer reads each entry: own access or exhibit; an exhibit holds: the cited record's content, word for word, with its revision or as-of time |
 | `recipients` | `exhibit` | `exhibit` | complete: all approved recipients, one entry for each with its purpose, and the list's revision; addresses masked |
 | `plan` | `exhibit` | `exhibit` | the frozen plan's revision, its pass rule and its stop rule, word for word |
 | `reservation` | `exhibit` | `exhibit` | the reservation's ID, amount, window and expiry |

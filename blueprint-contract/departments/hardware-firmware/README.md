@@ -81,7 +81,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Engineer | Reviewer | An exhibit contains |
 |---|---|---|---|
-| `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin and revision and how the reviewer reads it, as the departments README says |
+| `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin (a system of the route's data column) and its revision or as-of time; the reviewer reads each entry: own access or exhibit; an exhibit holds: the cited record's content, word for word, with its revision or as-of time |
 | `revision`, `devices`, `outcomes` | `device-register.read` | `device-register.read` | - |
 | `file` | `change-records.read`, `device-register.read` | `change-records.read`, `device-register.read` | - |
 | `hold` | `quality-status.read` | `quality-status.read` | - |

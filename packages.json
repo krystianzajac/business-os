@@ -523,6 +523,18 @@
       ]
     },
     {
+      "id": "review-draft-legal-documents",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/review-draft-legal-documents",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "update-local-overlay",
       "type": "recipe",
       "version": "0.1.0-rc.1",

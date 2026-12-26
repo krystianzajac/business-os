@@ -616,6 +616,13 @@ class RecipeCheckIsOn(Fixture):
                 self.assertTrue(any(f"package {i}: its entry" in e for e in errs), (i, change))
         self.assertRejected("its entry is not a validated")
 
+    def test_a_registry_whose_packages_is_not_a_list_is_refused_by_the_version_check(self):
+        f = self.tmp / "packages.json"
+        good = json.loads(f.read_text(encoding="utf-8"))
+        for shape in ({}, None, "none"):
+            f.write_text(json.dumps({**good, "packages": shape}), encoding="utf-8")
+            self.assertEqual(validate.check_versions(self.tmp), ["packages.json needs a list called packages"], shape)
+
     def test_every_evidence_claim_in_a_bundled_recipe_is_qualified_beside_it(self):
         """Contract S3 leaves this to the checker; this only keeps our own recipes honest."""
         for f in sorted((ROOT / "recipes").glob("*/RECIPE.md")):

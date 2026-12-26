@@ -41,6 +41,18 @@ class Versions(unittest.TestCase):
             rc = check_versions.main(["--root", str(self.tmp)])
         return rc, out.getvalue()
 
+    def test_a_registry_whose_packages_is_not_a_list_is_an_error_not_nothing_to_check(self):
+        for name in ("releases.json", "packages.json"):
+            for shape in ({}, None, "none"):
+                self.reset()
+                f = self.tmp / name
+                d = json.loads(f.read_text(encoding="utf-8"))
+                d["packages"] = shape
+                f.write_text(json.dumps(d), encoding="utf-8")
+                rc, out = self.run_check()
+                self.assertEqual(rc, 2, (name, shape, out))
+                self.assertIn("need a list called packages", out)
+
     def edit(self, name, pid, **fields):
         f = self.tmp / name
         d = json.loads(f.read_text(encoding="utf-8"))

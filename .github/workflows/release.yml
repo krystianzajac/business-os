@@ -50,8 +50,10 @@ jobs:
             pkg="${REF_NAME%-v[0-9]*}"; ver="${REF_NAME#"$pkg"-v}"
             [[ "$ver" =~ ^[0-9]+(\.[0-9]+){1,2}(-rc\.[1-9][0-9]*)?$ ]] || { echo "not a release tag: $REF_NAME"; exit 1; }
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag is not on main"; exit 1; }
-          else
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
             pkg="$INPUT_PACKAGE"; ver=""
+          else
+            echo "unexpected event: $EVENT"; exit 1
           fi
           [[ "$pkg" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "not a package id"; exit 1; }
           echo "package=$pkg" >> "$GITHUB_OUTPUT"
@@ -62,14 +64,21 @@ jobs:
 
       - name: Build and re-verify ZIP
         env:
+          EVENT: ${{ github.event_name }}
           PKG: ${{ steps.which.outputs.package }}
           VER: ${{ steps.which.outputs.version }}
         run: |
-          if [ -n "$VER" ]; then
-            python3 -I -B scripts/package_release.py "$PKG" --out dist --expect-version "$VER"
-          else
-            python3 -I -B scripts/package_release.py "$PKG" --out dist --dry-run
-          fi
+          # The event decides, never whether an output happens to be empty: a tag build needs both outputs, a manual run is a dry run.
+          case "$EVENT" in
+            push)
+              test -n "$PKG" && test -n "$VER" || { echo "a tag build needs a package and a version from the previous step"; exit 1; }
+              python3 -I -B scripts/package_release.py "$PKG" --out dist --expect-version "$VER" ;;
+            workflow_dispatch)
+              test -n "$PKG" || { echo "a manual run needs a package from the previous step"; exit 1; }
+              python3 -I -B scripts/package_release.py "$PKG" --out dist --dry-run ;;
+            *)
+              echo "unexpected event: $EVENT"; exit 1 ;;
+          esac
           ls -l dist
 
       - name: Upload artifact
@@ -87,6 +96,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           VER: ${{ steps.which.outputs.version }}
         run: |
+          test -n "$VER" || { echo "the version from the previous step is missing"; exit 1; }
           mkdir notes
           if [ -f "docs/release-notes/$TAG.md" ]; then cp "docs/release-notes/$TAG.md" notes/notes.md
           elif [[ "$VER" == *-rc.* ]]; then echo "a release candidate needs docs/release-notes/$TAG.md"; exit 1
@@ -129,6 +139,7 @@ jobs:
           PKG: ${{ needs.build.outputs.package }}
           VER: ${{ needs.build.outputs.version }}
         run: |
+          test -n "$PKG" && test -n "$VER" || { echo "the package or the version from the build job is missing"; exit 1; }
           sum="$(cd dist && ls -- *.zip.sha256)"
           case "$PKG" in gtm|quality-management) man=SHA256SUMS.txt ;; *) man=MANIFEST.sha256 ;; esac
           how="To check it, download the ZIP and $sum into one folder and run: shasum -a 256 -c $sum. Then unpack the ZIP and, inside its folder, run: shasum -a 256 -c $man."

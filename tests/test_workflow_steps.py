@@ -55,7 +55,7 @@ class ReleasePackagesLoop(Scratch):
     STEP = "Release packages build and re-verify"
 
     def make(self, releases, packages, fail_on=None):
-        (self.tmp / "scripts").mkdir()
+        (self.tmp / "scripts").mkdir(exist_ok=True)
         stub = self.tmp / "scripts" / "package_release.py"
         stub.write_text("import sys\nopen('calls.txt', 'a').write(sys.argv[1] + '\\n')\nsys.exit(1 if sys.argv[1] == %r else 0)\n" % fail_on)
         (self.tmp / "releases.json").write_text(json.dumps(releases))
@@ -136,8 +136,8 @@ class PackageOfflineTests(Scratch):
 
     def make(self, **files):
         pkg = self.tmp / "playbooks" / "coding"
-        (pkg / "CONTROL" / "tests").mkdir(parents=True)
-        (self.tmp / "scripts").mkdir()
+        (pkg / "CONTROL" / "tests").mkdir(parents=True, exist_ok=True)
+        (self.tmp / "scripts").mkdir(exist_ok=True)
         shutil.copy2(ROOT / "scripts" / "package_tests.py", self.tmp / "scripts" / "package_tests.py")
         for name, body in files.items():
             (pkg / "CONTROL" / "tests" / name).write_text(body)
@@ -187,6 +187,51 @@ class PackageOfflineTests(Scratch):
     def test_a_failing_test_fails(self):
         run = self.run_step(self.make(**{"test_bad.py": self.OK + "    def test_b(self):\n        self.assertTrue(False)\n"}))
         self.assertNotEqual(run.returncode, 0)
+
+    def counted(self, body, allow=None):
+        pkg = self.make(**{"test_sub.py": body})
+        cmd = [sys.executable, "-I", "-B", str(self.tmp / "scripts" / "package_tests.py"), "CONTROL/tests"]
+        if allow:
+            cmd += ["--allow", allow]
+        return subprocess.run(cmd, cwd=pkg, capture_output=True, text=True)
+
+    SUBS = ("import unittest\nclass T(unittest.TestCase):\n    def test_m(self):\n        for i in (0, 1):\n            with self.subTest(i=i):\n"
+            "                %s\n")
+
+    def test_one_passing_and_one_skipped_subtest_is_one_executed_test(self):
+        body = self.SUBS % "self.skipTest('second') if i else self.assertTrue(True)"
+        run = self.counted(body, "test_sub.T.test_m=a subtest may skip here")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("1 tests executed, 1 skipped, 0 failed", run.stdout)
+
+    def test_the_same_mixed_case_fails_when_the_skip_is_not_on_the_list(self):
+        run = self.counted(self.SUBS % "self.skipTest('second') if i else self.assertTrue(True)")
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("NOT ON THE LIST", run.stdout)
+        self.assertIn("1 tests executed", run.stdout)
+
+    def test_a_method_whose_every_subtest_is_skipped_executed_nothing(self):
+        run = self.counted(self.SUBS % "self.skipTest('both')", "test_sub.T.test_m=listed")
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("0 tests executed, 2 skipped", run.stdout)
+        self.assertIn("no test was executed", run.stdout)
+
+    def test_a_skip_in_setup_class_executes_nothing_and_a_listed_one_beside_a_real_test_still_counts_the_real_test(self):
+        body = ("import unittest\nclass A(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls):\n        raise unittest.SkipTest('no fixture')\n"
+                "    def test_x(self):\n        pass\n"
+                "class B(unittest.TestCase):\n    def test_y(self):\n        pass\n")
+        run = self.counted(body, "setUpClass (test_sub.A)=a class may skip here")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("1 tests executed, 1 skipped", run.stdout)
+        run = self.counted(body)
+        self.assertNotEqual(run.returncode, 0)
+
+    def test_a_skipped_method_is_not_executed_and_a_passing_one_beside_it_is(self):
+        body = ("import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n"
+                "    def test_b(self):\n        self.skipTest('b')\n")
+        run = self.counted(body, "test_sub.T.test_b=listed")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("1 tests executed, 1 skipped", run.stdout)
 
     def test_an_allowed_skip_needs_a_reason(self):
         pkg = self.make(**{"test_ok.py": self.OK})

@@ -78,6 +78,42 @@ class Registry(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("no playbook to check", out)
 
+    def registry_with(self, text):
+        tmp = Path(tempfile.mkdtemp(prefix="shape-"))
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "packages.json").write_text(text, encoding="utf-8")
+        return tmp
+
+    def test_a_valid_empty_list_is_the_only_empty_registry_that_is_nothing_due(self):
+        rc, out = run(self.registry_with('{"packages": []}'), "--all")
+        self.assertEqual(rc, 0, out)
+
+    def test_an_empty_object_instead_of_the_list_fails(self):
+        rc, out = run(self.registry_with('{"packages": {}}'), "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("needs a list called packages", out)
+        self.assertNotIn("nothing to check", out)
+
+    def test_a_null_list_fails(self):
+        rc, out = run(self.registry_with('{"packages": null}'), "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("needs a list called packages", out)
+
+    def test_a_text_instead_of_the_list_fails(self):
+        rc, out = run(self.registry_with('{"packages": "none"}'), "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("needs a list called packages", out)
+
+    def test_a_missing_field_fails(self):
+        rc, out = run(self.registry_with("{}"), "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("needs a list called packages", out)
+
+    def test_a_registry_that_is_not_an_object_and_a_list_of_non_objects_fail(self):
+        for text in ("[]", '{"packages": ["coding"]}'):
+            rc, out = run(self.registry_with(text), "--all")
+            self.assertEqual(rc, 1, (text, out))
+
     def test_a_registry_that_lists_candidates_none_of_which_could_be_checked_fails(self):
         tmp = Path(tempfile.mkdtemp(prefix="unchecked-"))
         self.addCleanup(shutil.rmtree, tmp)

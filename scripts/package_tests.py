@@ -5,7 +5,7 @@
 
 It discovers and runs the tests of TESTS_DIR as `python3 -I -B -m unittest discover -s TESTS_DIR` does, then prints how
 many tests ran and how many were skipped, and lists each skip with its reason. A skip passes only when its test id is on
-the short list below (or given with --allow) with a reason; any other skip fails, and so does a run in which no test was
+the short list below (or given with --allow) with a reason (a skipped subtest is listed by its method); any other skip fails, and so does a run in which no test was
 executed. Exit 0: every test passed and every skip is on the list. Exit 1: a test failed, a skip is not on the list, or
 nothing was executed. Exit 2: bad usage.
 """
@@ -22,8 +22,35 @@ ALLOWED = {
 }
 
 
-def test_id(test) -> str:
-    return test.id() if hasattr(test, "id") else str(test)
+class Counted(unittest.TextTestResult):
+    """Counts the test methods that really ran. A method started and then skipped as a whole did not run, and a method whose
+    every subtest was skipped did not run either: it has no pass, no failure and no passing subtest."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ran = set()
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.ran.add(test.id())
+
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        self.ran.add(test.id())          # a passing subtest, or a failing one (which fails the run anyway)
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self.ran.add(test.id())
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self.ran.add(test.id())
+
+
+def skip_name(test) -> str:
+    """The id that the list uses: the method, also for a skipped subtest of it."""
+    inner = getattr(test, "test_case", test)
+    return inner.id() if hasattr(inner, "id") else str(inner)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,10 +65,9 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("--allow needs TEST_ID=REASON, with a reason")
         allowed[name] = reason
     suite = unittest.defaultTestLoader.discover(args.tests_dir)
-    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=unittest.TextTestResult).run(suite)
-    skipped = [(test_id(t), reason) for t, reason in result.skipped]
-    # A skip in setUpClass is reported on a holder, not on a started test: only skipped test methods were counted in testsRun.
-    executed = result.testsRun - sum(1 for t, _ in result.skipped if hasattr(t, "_testMethodName"))
+    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=Counted).run(suite)
+    skipped = [(skip_name(t), reason) for t, reason in result.skipped]
+    executed = len(result.ran)
     print(f"{executed} tests executed, {len(skipped)} skipped, {len(result.failures) + len(result.errors)} failed")
     unlisted = []
     for name, reason in sorted(skipped):

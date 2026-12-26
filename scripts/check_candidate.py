@@ -118,7 +118,13 @@ def main(argv: list[str] | None = None) -> int:
     if bool(args.all) == bool(args.ids):
         ap.error("give --all or one or more package ids")
     root = args.root.resolve()
-    pkgs = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
+    registry = json.loads((root / "packages.json").read_text(encoding="utf-8"))
+    listed = registry.get("packages") if isinstance(registry, dict) else None
+    if not isinstance(listed, list) or not all(isinstance(p, dict) for p in listed):
+        # Only a real list can be empty. Any other shape is a broken registry, never "nothing due".
+        print("RESULT FAIL (packages.json needs a list called packages, of objects)")
+        return 1
+    pkgs = {p["id"]: p for p in listed if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
     ids = sorted(pkgs) if args.all else args.ids
     unknown = [i for i in ids if i not in pkgs]
     if unknown:

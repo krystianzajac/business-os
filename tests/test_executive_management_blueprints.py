@@ -135,7 +135,7 @@ def gates_caught(t: dict[str, str], gates: list[tuple[str, str, str, str]]) -> t
 
 
 # (a) One hash per file.
-REVIEWED = {"README.md": "42e35943f99e23a47e1c52e4d65ea9083a7f59393fd9df3c27715a31921f4ed4", "executive-analyst.blueprint.json": "eb8c9fde4580a13a31602afbb7c6fbdd857369c2b59b2cc12fadae4a8dc49399", "executive-reviewer.blueprint.json": "981ce613217a700e6bc36f4abb53be5fc042eec3f699aefb23c7e1e883c341a7"}
+REVIEWED = {"README.md": "86184c64c1eb142a708762ba6060c0551d4140d6beae1eb3757e6f31fd39ac8d", "executive-analyst.blueprint.json": "20107de31e106fcea0d050664e71c1a39c1db4d6188606c9d6c3fdafa3d447ad", "executive-reviewer.blueprint.json": "6fc85dbaca59b957a3f449c30f7ada65cfaaf1d86e47c245f2f2b3e99790ab95"}
 AGENTS = {"Analyst": "executive-analyst", "Reviewer": "executive-reviewer"}
 FOLDER = folder_of("executive-management", "EXEC_FOLDER")
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")

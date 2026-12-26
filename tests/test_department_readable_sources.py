@@ -103,6 +103,21 @@ def exhibit_rule_missing(text: str, reviewer: bool) -> list[str]:
     return [m for m in must if m not in text]
 
 
+def cited_rule_missing(text: str, reviewer: bool) -> list[str]:
+    """What the delivered text of a role must say about the list of the sources a draft cites, as departments/README.md has it."""
+    must = ["`cited list`"]
+    if reviewer:
+        must += ["`<<cited list ID>>`", "`<<end cited list>>`", "cited and not listed", "listed and not cited", "`Source LISTNAME: revision L`", "never PASS", "`a person checks: WHAT`"]
+    else:
+        must += ["`Sources cited (N): NAME, NAME`", "carrier makes the list", "missing from the line"]
+    return [m for m in must if m not in text]
+
+
+def cited_sheets() -> list[Path]:
+    """The teams whose sheet marks a source `cited list`."""
+    return [f for f in folders() if any(names(w) == ["cited list"] for _, w, _, _ in parse(load(f)[0])["table"])]
+
+
 def number_rule_missing(text: str, reviewer: bool) -> list[str]:
     """What the delivered text of a role must say about the number a limit applies to, and (for a reviewer) about every line that the approval form demands of a review."""
     if not reviewer:
@@ -150,8 +165,10 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             found.append(f"{key}: {who} has no way to read it")
         elif words == ["exhibit"]:
             return
-        elif cell.strip() == "route data" and kind == "source":
+        elif words == ["cited list"] and kind == "source":
             return
+        elif cell.strip() == "route data":
+            found.append(f"{key}: `route data` stands for no record: the sources a draft cites are a `cited list`")
         elif not words:
             found.append(f"{key}: {who} has an unreadable cell {cell!r}")
         else:
@@ -175,6 +192,11 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             continue
         for who, cell in zip(("worker", "reviewer"), by_key[key]):
             check(key, who, cell, "act only")
+    for k, (w, r) in sorted(by_key.items()):
+        if "`cited list`" in (w.strip(), r.strip()) and w.strip() != r.strip():
+            found.append(f"{k}: a `cited list` is the same for both agents")
+        if "`cited list`" in (w.strip(), r.strip()) and holds[k].strip() == "-":
+            found.append(f"{k}: a `cited list` row does not say what its entries are")
     for k, (w, r) in sorted(by_key.items()):
         if "`exhibit`" in (w.strip(), r.strip()) and (len(holds[k].split()) < 3 or holds[k].strip() == "-"):
             found.append(f"{k}: an exhibit is marked, and the row does not say what it contains")
@@ -360,6 +382,53 @@ class ReadableSources(unittest.TestCase):
                         self.assertTrue(number_rule_missing(text.replace(part, "x"), reviewer), part)
                     roles += 1
             self.assertEqual(roles, 22)
+
+    def test_the_sources_a_draft_cites_are_a_cited_list_in_every_sheet_that_has_them(self):
+        found = {f.name for f in cited_sheets()}
+        self.assertEqual(found, {"executive-management", "hardware-firmware", "product-management", "project-management"})
+        for f in folders():
+            self.assertNotIn("route data", "\n".join(x for x in section(load(f)[0], SECTION).splitlines() if x.startswith("|")), f.name)  # no collective source is left without a record
+
+    def test_the_check_fails_for_a_collective_source_with_no_record_and_for_a_list_read_two_ways(self):
+        for f in cited_sheets():
+            sheet, specs = load(f)
+            row = next(x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and names(x.split("|")[2]) == ["cited list"])
+            cells = row.split("|")
+            self.assertEqual(problems(sheet, specs), [], f.name)
+            old = sheet.replace(row, "|".join(cells[:2] + [" route data ", " route data "] + cells[4:]), 1)
+            self.assertTrue(any("stands for no record" in p for p in problems(old, specs)), f.name)
+            split = sheet.replace(row, "|".join(cells[:3] + [" `exhibit` "] + cells[4:]), 1)
+            self.assertTrue(any("same for both" in p for p in problems(split, specs)), f.name)
+            bare = sheet.replace(row, "|".join(cells[:4] + [" - "] + cells[5:]), 1)
+            self.assertTrue(any("does not say what its entries are" in p for p in problems(bare, specs)), f.name)
+
+    def test_the_rule_for_the_cited_list_is_written_once_and_each_sheet_refers_to_it(self):
+        text = (DEPARTMENTS / "README.md").read_text(encoding="utf-8")
+        part = text.split("\n### The sources the draft cites\n", 1)[1].split("\n## ", 1)[0].split("\n### ", 1)[0]
+        for needed in ("`Sources cited (N): NAME, NAME`", "cited_sources.py", "<<cited list ID>>", "<<end cited list>>", "`source_changed`", "`source_unreadable`", "`approval_mismatch`",
+                       "cited and not listed", "listed and not cited", "`--cited-list`", "`Source LISTNAME: revision L`", "a person checks"):
+            self.assertIn(needed, part)
+        for f in cited_sheets():
+            sheet = load(f)[0]
+            self.assertIn("(../README.md#the-sources-the-draft-cites)", section(sheet, SECTION), f.name)
+            self.assertNotIn("<<cited list", sheet, f.name)  # the mechanism is not copied into a sheet
+            self.assertNotIn("Sources cited (", sheet, f.name)
+
+    def test_every_role_of_a_team_with_a_cited_list_is_told_how_to_cite_and_how_to_check_it(self):
+        with tempfile.TemporaryDirectory(prefix="delivered-") as tmp:
+            roles = 0
+            for f in cited_sheets():
+                for path in sorted(f.glob("*.blueprint.json")):
+                    spec = json.loads(path.read_text(encoding="utf-8"))["spec"]
+                    reviewer = spec["roles"] == ["reviewer"]
+                    text = delivered(f, path, Path(tmp))
+                    self.assertEqual(cited_rule_missing(text, reviewer), [], f"{f.name} {spec['roles'][0]}")
+                    lines = text.split("\n")
+                    self.assertTrue(len(lines) <= 40 and all(0 < len(x) <= 1000 for x in lines), f"{f.name} {spec['roles'][0]}")
+                    for part in cited_rule_missing("", reviewer):  # the check is real: without the sentence, or one of its parts, it refuses
+                        self.assertTrue(cited_rule_missing(text.replace(part, "x"), reviewer), part)
+                    roles += 1
+            self.assertEqual(roles, 8)
 
     def test_a_person_check_source_is_in_the_draft_column_of_every_row_that_lists_it(self):
         found = 0

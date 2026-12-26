@@ -47,7 +47,7 @@ TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
                  "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
-                 "person_checked": (dict,), "duty": TEXT},
+                 "person_checked": (dict,), "duty": TEXT, "cited_list": TEXT},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
               "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int,), "count": (int,)},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
@@ -59,7 +59,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
 SHAPE = {"stop": {"revision", "stopped"}, "revocations": {"revision", "revoked"}, "policy-epoch": {"epoch"}, "limits": {"revision", "caps"}}
 PERSON_CALLS = {"list_held", "record_outcome"}
 OLD_SCHEMES = {"test", "person", "identity"}
-SAME_ACTION = ("action_hash", "expiry", "limits_revision", "policy_epoch", "baselines", "draft_sha256", "review_id", "review_sha256", "prepared_by", "person_checked")
+SAME_ACTION = ("action_hash", "expiry", "limits_revision", "policy_epoch", "baselines", "draft_sha256", "review_id", "review_sha256", "prepared_by", "person_checked", "cited_list")
 HOOKS = False  # test hooks (below) are honoured in test mode only
 
 
@@ -194,7 +194,7 @@ def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
-OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty"}}  # absent in an approval for a route that names no person's check, or only one duty
+OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty", "cited_list"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
 
 
 def revision_value(v) -> bool:
@@ -225,6 +225,63 @@ def load(path: Path, digest=False, shape=None, fractions=False):
     if not isinstance(doc, dict) or (shape and not shaped(doc, shape)):
         raise Unreadable(path.name)
     return (doc, hashlib.sha256(raw).hexdigest()) if digest else doc
+
+
+CITES = re.compile(r"^Sources cited \((\d+)\): (.*\S)[ \t]*$", re.M)
+LIST_ID = re.compile(r"cited-[a-z0-9-]{1,24}")
+LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries"}
+ENTRY_FIELDS = {"name", "origin", "read", "revision", "person_checks"}
+READS = ("own access", "exhibit")
+
+
+def cited_names(content):
+    """The sources that a draft names on its one line `Sources cited (N): NAME, NAME` (`none` for N = 0): a list of names, once each, N of them (a name that is no
+    record's is found when the names are compared with the list's entries). None if the draft has not exactly one such line, or the line is not well formed. A source cited only in the draft's prose is not found here: that is the reviewer's check."""
+    lines = CITES.findall(content) if isinstance(content, str) else []
+    if len(lines) != 1:
+        return None
+    number, rest = lines[0]
+    names = [] if rest == "none" else rest.split(", ")
+    if any(n.startswith("cited-") for n in names) or len(set(names)) != len(names) or int(number) != len(names):
+        return None
+    return names
+
+
+def cited_revision(item, draft_sha256, entries) -> str:
+    """The revision of a list of cited sources: formed by a program from the item, the draft's fingerprint and each entry (name, origin, reading, person's part and revision), never calculated by an agent."""
+    return sha(canon({"item": item, "draft_sha256": draft_sha256, "entries": sorted(entries, key=lambda e: e["name"])}))
+
+
+def line_text(x) -> bool:
+    return isinstance(x, str) and bool(x.strip()) and x == x.strip() and "|" not in x and "<<" not in x and not any(unicodedata.category(c)[0] == "C" for c in x)
+
+
+def cited_list(control: Path, list_id) -> dict:
+    """A list of the sources that a draft cites, as the carrier's program made it (`sources/ID.json`), read now together with every entry's own record. The list must
+    be whole and its stored revision must be the one its recorded entries give. Returns the list, the revision it has now (which moves with any entry), the entries'
+    revisions and digests now, and the entries that have moved since the list was made. Unreadable, naming the record, if anything is missing or damaged."""
+    if not isinstance(list_id, str) or not LIST_ID.fullmatch(list_id):
+        raise Unreadable(str(list_id)[:40])
+    doc, digest = load(control / "sources" / f"{list_id}.json", True, fractions=True)
+    entries = doc.get("entries")
+    ok = (set(doc) == LIST_FIELDS and isinstance(entries, list) and isinstance(doc["count"], int) and not isinstance(doc["count"], bool) and doc["count"] == len(entries)
+          and isinstance(doc["revision"], str) and HEX.fullmatch(doc["revision"]) and isinstance(doc["draft_sha256"], str) and HEX.fullmatch(doc["draft_sha256"])
+          and line_text(doc["item"]) and line_text(doc["draft"])
+          and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS and isinstance(e["name"], str) and NAME.fullmatch(e["name"]) and not e["name"].startswith("cited-")
+                  and line_text(e["origin"]) and e["read"] in READS and isinstance(e["revision"], (int, str)) and not isinstance(e["revision"], bool)
+                  and (e["person_checks"] is None or line_text(e["person_checks"])) for e in entries)
+          and len({e["name"] for e in entries}) == len(entries))
+    if not ok or doc["revision"] != cited_revision(doc["item"], doc["draft_sha256"], entries):
+        raise Unreadable(f"{list_id}.json")
+    fresh, digests = {}, {}
+    for e in entries:
+        own, digests[e["name"]] = load(control / "sources" / f"{e['name']}.json", True, fractions=True)
+        fresh[e["name"]] = own.get("revision")
+        if not revision_value(fresh[e["name"]]):
+            raise Unreadable(f"{e['name']}.json")
+    revision = cited_revision(doc["item"], doc["draft_sha256"], [{**e, "revision": fresh[e["name"]]} for e in entries])
+    return {"doc": doc, "digest": digest, "revision": revision, "fresh": fresh, "digests": digests,
+            "moved": [e["name"] for e in entries if fresh[e["name"]] != e["revision"]]}
 
 
 def fsync_dir(path: Path):
@@ -526,6 +583,11 @@ class Service:
                 isinstance(rec[f"{w}_sha256"], str) and HEX.fullmatch(rec[f"{w}_sha256"]) and payload.get(f"{w}_sha256") == rec[f"{w}_sha256"] for w in ("draft", "review"))
             if not bound:
                 raise Stop("refused", "approval_mismatch", why="the approval's draft or review fingerprint is missing, or the payload carries another")
+        if route["cited"]:  # the approval names the list of the sources the draft cites, and the payload carries the same one: the caller chooses nothing
+            if not (isinstance(rec.get("cited_list"), str) and isinstance(payload, dict) and payload.get("cited_list") == rec["cited_list"]):
+                raise Stop("refused", "approval_mismatch", why="the approval's cited list is missing, or the payload carries another")
+        elif "cited_list" in rec or (isinstance(payload, dict) and "cited_list" in payload):
+            raise Stop("refused", "approval_mismatch", why="this route has no cited list")
         duties = {}  # which approval stands for which duty: each duty has exactly one, and a missing duty means that none of them is used
         for r in recs:
             duty = r.get("duty", route["_duties"][0] if len(route["_duties"]) == 1 else None)
@@ -584,20 +646,46 @@ class Service:
                     raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies: the value and the cap must both be whole numbers of zero or more")
                 if rev != rec["limits_revision"] or value > cap:
                     raise Stop("refused", "over_limit")
+        current, listed = {}, None  # the revisions now; and, on a route with a cited list, that list read together with each of its entries
         for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was
-            rev, _ = read(name, True)
+            if name == route["cited"]:
+                listed = self.cited(c, rec, payload)
+                rev = listed["revision"]
+            else:
+                rev, _ = read(name, True)
+            current[name] = rev
             if name not in rec["baselines"]:
                 raise Stop("refused", "baseline_missing", source=name)
             if rev != rec["baselines"][name]:
-                raise Stop("refused", "source_changed", source=name)
+                raise Stop("refused", "source_changed", source=name, **({"moved": listed["moved"]} if listed and name == route["cited"] else {}))
         for name in route["act_only"]:  # what only the act relies on: a successful read now, and nothing older
             read(name, True)
         confirmed = rec.get("person_checked", {})  # a person's statement, not proof: that they checked the part the reviewer could not, at this revision
-        if set(confirmed) != set(route["person_checks"]):
-            raise Stop("refused", "approval_mismatch", why="the approval does not confirm exactly the person's checks that this route names")
-        for name in route["person_checks"]:
-            if confirmed[name] != read(name, True)[0]:
+        parts = set(route["person_checks"]) | ({e["name"] for e in listed["doc"]["entries"] if e["person_checks"]} if listed else set())  # the route's, and those of the list's entries
+        if set(confirmed) != parts:
+            raise Stop("refused", "approval_mismatch", why="the approval does not confirm exactly the person's checks that this route and its cited list name")
+        for name in sorted(parts):
+            now = current[name] if name in current else listed["fresh"][name] if listed and name in listed["fresh"] else read(name, True)[0]
+            if confirmed[name] != now:
                 raise Stop("refused", "source_changed", source=name)
+
+    def cited(self, c, rec, payload):
+        """The list that the approval names, read now with every entry's own record: it must be whole, made for this draft, and hold exactly the sources the approved draft cites."""
+        try:
+            listed = cited_list(self.control, rec.get("cited_list"))
+        except Unreadable as exc:
+            raise Stop("refused", "source_unreadable", unreadable=str(exc)[:80]) from None
+        doc = listed["doc"]
+        if doc["draft_sha256"] != rec["draft_sha256"] or payload.get("draft_sha256") != doc["draft_sha256"]:
+            raise Stop("refused", "approval_mismatch", why="the cited list was made for another draft")
+        named = cited_names(payload.get("draft"))
+        if named is None or sorted(named) != sorted(e["name"] for e in doc["entries"]):  # the payload's text is the approved text: the action hash covers it
+            raise Stop("refused", "approval_mismatch", why="the cited list does not hold the sources that the approved draft cites")
+        at = self.now()
+        c["sources"][f"source:{rec['cited_list']}"] = {"revision": doc["revision"], "digest": listed["digest"], "read_at": at}
+        for name, rev in listed["fresh"].items():  # each entry as a source of its own: the connector compares it too, and the receipt shows it
+            c["sources"][f"source:{name}"] = {"revision": rev, "digest": listed["digests"][name], "read_at": at}
+        return listed
 
     def claim_and_send(self, c, req, route, recs, ids, key, intent, system, action, digest):
         with self.lock(f"i-{intent}"):
@@ -846,15 +934,17 @@ def configuration(path: Path) -> dict:
             refuse_start("roles and people come from the rendered configuration (its roles and its accountable list), not from this file")
         ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) - {"act_only", "draft", "person_checks"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
+              and all(set(r) - {"act_only", "draft", "person_checks", "cited"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
                       and duty_names(r["duty"]) is not None and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       and isinstance(r.get("person_checks", {}), dict) and set(r.get("person_checks", {})) <= set(r["relies_on"])
                       and all(isinstance(w, str) and w.strip() and "\n" not in w for w in r.get("person_checks", {}).values())
+                      and (r.get("cited") is None or (r["cited"] in r["relies_on"] and r.get("draft") is True))  # a cited list belongs to a draft-bound route, and is one of its sources
                       for r in cfg["routes"].values()))
         for r in cfg["routes"].values():
             r.setdefault("act_only", [])
             r.setdefault("person_checks", {})
+            r.setdefault("cited", None)
             r["_duties"] = duty_names(r["duty"])
         roles = list(rendered["roles"])
         accountable = rendered["company"].get("accountable", [])

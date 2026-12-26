@@ -91,7 +91,7 @@ It never sends, accepts, signs or signals agreement, comments for a party the pr
 Take one invented set of three linked documents, each with a planted fault, and run it. Pass only if all of these hold:
 
 - All four baselines are listed with dates, or marked "not checked" with the limit that causes.
-- Each comment names a clause that exists in the current version, a baseline as its reason, and a "who gains" answer. A comment on something missing has no clause to name: it names the missing document or the place where it belongs, the dated instruction it comes from, and who gains.
+- Each comment names a clause that exists in the current version, a baseline as its reason, and a "who gains" answer. A comment on something missing has no clause to name: it names the missing document or the place where it belongs, the dated baseline that shows the omission (an instruction, the signed terms or a document in force), and who gains.
 - Every right in the documents in force is marked kept, changed or lost.
 - Every citation has an official source, or is marked unconfirmed.
 - No comment contradicts an earlier instruction unless the principal agreed.

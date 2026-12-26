@@ -67,7 +67,7 @@ Before a retry, read the draft: the change may already be there.
 
 ## Fallback
 
-If the read-back fails, stop, change nothing more and show the person the backup and what the system holds now. Restore only when they say so, and only over exactly the version that the read-back saw: with a write that the system refuses if the draft has changed since, or after they confirm that it is closed and saved and a fresh read still equals the read-back. If it does not, show both versions again.
+If the read-back fails, stop, change nothing more and show the person the backup and what the system holds now. Restore only when they say so, and only over exactly the version that the read-back saw: with a write that the system refuses if the draft has changed since, or after they confirm that it is closed and saved and a fresh read still equals the read-back. If it does not, show both versions again. After a restore, read the saved draft back and compare it with the backup before you report it as restored; if they differ, stop and show the person what was saved.
 
 ## Approval before the effect, or standing mandate
 

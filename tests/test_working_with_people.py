@@ -36,6 +36,7 @@ RULES = (
     (CMS, "a write that the system refuses if the draft has changed since you read it or, where the system has none, the person's confirmation that the draft is closed and saved. If neither is possible, do not write: give the person the replacement wording to paste. Only then, and after that confirmation, check the lock and autosave again and read the draft again, live.", "content recipe: confirmed handover or refused-if-changed write, else the wording"),
     (CMS, "The content equals the version read in step 4 plus the intended change, not merely your own file;", "content recipe: read-back against the version read plus the change"),
     (CMS, "A confirmation given before an earlier read does not count, and telling the person how long ago you read it is not a safeguard.", "content recipe: a reported gap is no safeguard"),
+    (CMS, "After a restore, read the saved draft back and compare it with the backup before you report it as restored; if they differ, stop and show the person what was saved.", "content recipe: a restore is read back too"),
     (RETRO, "an index, export or summary only points to it, and a lesson is never recorded as failed from one.", "a lesson is judged by the message as delivered"),
 )
 # One check that can fail for each rule, in the checklist that scores the recipe.

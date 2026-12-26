@@ -41,6 +41,8 @@ import sys
 from pathlib import Path
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
+# a server and a path, or a path from the root; nothing shorter names a place
+ADDRESS = re.compile(r"(https|ssh)://([^/\s@]+@)?[^/\s@:]+(:[0-9]+)?/[^/\s]\S*|(file://)?/[^/\s][^\r\n]*")
 
 
 class Stop(Exception):
@@ -71,8 +73,8 @@ def destination(root: Path, remote: str) -> str:
     for rule in filter(None, rules.stdout.split("\0")):
         if reads[0].startswith(rule.partition("\n")[2]):
             raise Stop(13, f"a Git rule (insteadOf or pushInsteadOf) would rewrite the address of {remote}")
-    if not re.match(r"(https|ssh|file)://|/", reads[0]):
-        raise Stop(13, f"the address of {remote} is not a complete one (https://, ssh://, file:// or an absolute path)")
+    if not ADDRESS.fullmatch(reads[0]):
+        raise Stop(13, f"the address of {remote} is not a complete one (https:// or ssh:// with a server and a path, or a path from the root)")
     if git(root, "remote", "get-url", reads[0]).returncode == 0:     # Git looks an address up as a remote's name first
         raise Stop(13, f"the address of {remote} is also the name of a configured remote")
     return reads[0]

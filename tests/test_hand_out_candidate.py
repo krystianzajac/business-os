@@ -203,9 +203,24 @@ class HandOut(unittest.TestCase):
                 self.assertEqual(code, expected, out)
                 self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
 
-    def test_an_incomplete_address_stops(self):
-        ir.git(self.repo, "config", "remote.origin.url", os.path.relpath(self.bare, self.repo))
-        self.assertEqual(self.go()[0], 13)
+    def test_an_incomplete_address_stops_before_the_first_fetch(self):
+        bad = ["https://", "https:///", "https://host", "https://host/", "https:///path", "https://@/path", "https://user@/path", "https://:443/path",
+               "ssh://", "ssh://host", "ssh://git@/path", "file://", "file:///", "file://host/path", "/", "//", " ", "http://host/path", "git://host/path",
+               "host:path", "ext::sh -c x", "../remote.git", os.path.relpath(self.bare, self.repo)]
+        real, calls = hand_out_candidate.git, []
+        def watch(root, *args):
+            calls.append(args[0])
+            return real(root, *args)
+        for address in bad:
+            with self.subTest(address=address):
+                ir.git(self.repo, "config", "remote.origin.url", address)
+                calls.clear()
+                with mock.patch.object(hand_out_candidate, "git", watch):
+                    code, out = self.go()
+                self.assertEqual(code, 13, out)
+                self.assertFalse({"fetch", "ls-remote", "push", "update-ref"} & set(calls), calls)
+        for address in ("https://github.com/owner/name", "https://github.com/owner/name.git", "https://user@host:8443/a/b", "ssh://git@host/a", "/srv/a b.git", "file:///srv/a.git"):
+            self.assertTrue(hand_out_candidate.ADDRESS.fullmatch(address), address)
 
     def test_an_unknown_remote_stops(self):
         self.assertEqual(self.go("--remote", "nope")[0], 13)

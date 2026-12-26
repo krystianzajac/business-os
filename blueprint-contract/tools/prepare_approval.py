@@ -62,9 +62,9 @@ def family(instance) -> str:
     return m[1] if m else ""
 
 
-def read_record(path):
+def read_record(raw):
     """A saved connector record whose own `sha256` matches its text, else None."""
-    doc = json.loads(Path(path).read_bytes())
+    doc = json.loads(raw)
     ok = isinstance(doc, dict) and all(isinstance(doc.get(f), str) for f in FIELDS) and hashlib.sha256(doc["content"].encode("utf-8")).hexdigest() == doc["sha256"]
     return doc if ok else None
 
@@ -81,8 +81,9 @@ def main(argv=None) -> int:
     if route is None or not route.get("draft") or not CA.TIME.fullmatch(args.expiry) or not CA.ID.fullmatch(args.id):
         return fail(2, "REFUSED: no draft-bound route for that capability, or the expiry or the ID is malformed.")
     try:
-        raw = Path(args.draft).read_bytes()
-        draft, review = read_record(args.draft), read_record(args.review)
+        # each file is read once: what is checked, shown and fingerprinted is the same bytes
+        raw, review_raw = Path(args.draft).read_bytes(), Path(args.review).read_bytes()
+        draft, review = read_record(raw), read_record(review_raw)
         control = Path(cfg["control"])
         names = route["relies_on"] + route["act_only"]
         docs = {n: CA.load(control / "sources" / f"{n}.json", fractions=True) for n in names}
@@ -96,7 +97,7 @@ def main(argv=None) -> int:
     if draft is None or review is None:
         return fail(1, "NO RECORD. A saved file is damaged: its own sha256 does not match its text, or a field is missing.")
     fingerprint = hashlib.sha256(raw).hexdigest()
-    review_fingerprint = hashlib.sha256(Path(args.review).read_bytes()).hexdigest()
+    review_fingerprint = hashlib.sha256(review_raw).hexdigest()
     preparer, reviewer = draft["role"], review["role"]  # from the files the connector wrote, not from the command line
     first = review["content"].splitlines()[0].split() if review["content"] else []
     problems = []

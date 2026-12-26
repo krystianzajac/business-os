@@ -16,8 +16,10 @@ third identity (`poster`) that no Finance Blueprint describes. That is a stand-i
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -29,6 +31,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -630,6 +633,42 @@ class Refusals(Rehearsal):
         before_record = text.split("RECORD (save as")[0].splitlines()
         self.assertIn("| " + note, before_record)  # behind the same prefix as the draft, before the record
         self.assertIn(review["fingerprint"], text)
+
+    def test_each_saved_file_is_read_once_so_text_and_fingerprint_belong_together(self):
+        """The draft and the review are swapped for others after the first read: what is shown and what is fingerprinted are still the same bytes."""
+        self.seed_memory()
+        draft, task, review = self.path_to_review()
+        tool = load_tool("finance_rehearsal_prepare", PREPARE)
+        files = {str(self.out / "records" / f"{r['id']}.json"): [] for r in (draft, review)}
+        real = {name: Path(name).read_bytes() for name in files}
+
+        def once(path):
+            if str(path) not in files:
+                return Path.open(path, "rb").read()
+            files[str(path)].append(1)
+            return real[str(path)] if len(files[str(path)]) == 1 else b'{"swapped": true}'
+        shown = io.StringIO()
+        with mock.patch.object(tool.Path, "read_bytes", once), contextlib.redirect_stdout(shown):
+            code = tool.main(["--config", str(self.tmp / "actions.json"), "--capability", CAPABILITY, "--target", TARGET, "--draft", str(self.out / "records" / f"{draft['id']}.json"),
+                              "--review", str(self.out / "records" / f"{review['id']}.json"), "--approver", OWNER, "--id", "ap-0001", "--expiry", EXPIRY])
+        self.assertEqual(code, 0, shown.getvalue())
+        self.assertEqual([len(reads) for reads in files.values()], [1, 1])
+        record = self.printed_record(shown.getvalue())
+        self.assertEqual([record["draft_sha256"], record["review_sha256"]], [hashlib.sha256(b).hexdigest() for b in real.values()])
+
+    def test_an_error_while_the_error_is_being_recorded_is_held_once_a_claim_exists(self):
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        for key, status in (("f" * 64, "held"), (None, "refused")):
+            def breaks(service, c, req):
+                c["key"] = key
+                raise RuntimeError("injected")
+            shown, asked = io.StringIO(), io.TextIOWrapper(io.BytesIO(json.dumps(self.request(text)).encode()))
+            with mock.patch.object(CA.Service, "request_action", breaks), mock.patch.object(CA.Service, "finish", side_effect=RuntimeError), \
+                    mock.patch.object(CA.sys, "stdin", asked), contextlib.redirect_stdout(shown):
+                CA.main(["role", "--config", str(self.tmp / "actions.json"), "--state", str(self.state), "--as", "poster", "--now", NOW])
+            answer = json.loads(shown.getvalue())
+            self.assertEqual((answer["status"], answer["reason"], answer["receipt"], answer["operation"]), (status, "receipt_failed", None, key))
 
     def test_a_revoked_approval_id_or_mandate_gives_no_record(self):
         self.seed_memory()

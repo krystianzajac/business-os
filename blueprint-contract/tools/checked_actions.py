@@ -370,7 +370,7 @@ class Service:
         try:
             r = self.chain.append(self.entry(c, "receipt", status, reason, outcome, reference, evidence), self.now())
         except (OSError, Broken):
-            return self.lost(c) if c.get("sent") else {"status": "refused", "reason": "receipt_failed", "receipt": None, "operation": c.get("key")}
+            return self.lost(c) if c.get("sent") else {"status": "held" if status == "held" else "refused", "reason": "receipt_failed", "receipt": None, "operation": c.get("key")}
         return {"status": status, "reason": reason, "receipt": r["id"], "operation": c.get("key"), "reference": reference, **more}
 
     def lost(self, c) -> dict:

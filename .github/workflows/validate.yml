@@ -47,9 +47,11 @@ jobs:
       - name: Each plugin is what this commit builds or, once published, what its release tag holds
         run: python3 -I -B scripts/build_plugin.py --check
 
+      # The same discovery as `-m unittest discover`, but it prints each skipped test with its reason and fails on a skip that
+      # is not on the short list in scripts/package_tests.py, and on a run that executed no test.
       - name: Coding playbook offline tests (empty environment)
         working-directory: playbooks/coding
-        run: env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B -m unittest discover -s CONTROL/tests
+        run: env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" python3 -I -B ../../scripts/package_tests.py CONTROL/tests
 
       - name: GTM playbook offline checks (empty environment)
         working-directory: ${{ runner.temp }}
@@ -104,6 +106,7 @@ jobs:
       - name: Release packages build and re-verify
         run: |
           ids="$(python3 -I -c 'import json; print(" ".join([p["id"] for p in json.load(open("releases.json"))["packages"]] + [p["id"] for p in json.load(open("packages.json"))["packages"] if p["type"] == "playbook" and p["status"] == "candidate" and p.get("manifest")]))')"
+          test -n "$ids"
           for p in $ids; do python3 -I -B scripts/package_release.py "$p" --dry-run --out "$RUNNER_TEMP/dist"; done
 
       - name: Tree unchanged by validation

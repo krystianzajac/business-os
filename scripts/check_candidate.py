@@ -21,10 +21,12 @@ For each candidate with a manifest:
 Usage: python3 -I scripts/check_candidate.py [--root PATH] [--contract FILE] (--all | ID ...)
 A digest match says only that the copy is the pinned revision; it does not assert compatibility.
 
-A registered candidate whose folder is missing fails.
+A registered candidate whose folder is missing fails. With --all, a registry that lists no playbook is a pass that says so,
+and a registry that lists playbooks of which none could be checked is a failure.
 
 Exit status: 0 all checks run passed, 1 a check failed, 2 bad usage or unknown package,
 3 strict mode (--contract) selected a package with nothing to verify.
+With --all and no --contract, an empty registry exits 0 with a line that says so.
 """
 from __future__ import annotations
 
@@ -116,14 +118,30 @@ def main(argv: list[str] | None = None) -> int:
     if bool(args.all) == bool(args.ids):
         ap.error("give --all or one or more package ids")
     root = args.root.resolve()
-    pkgs = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
+    registry = json.loads((root / "packages.json").read_text(encoding="utf-8"))
+    listed = registry.get("packages") if isinstance(registry, dict) else None
+    if not isinstance(listed, list) or not all(isinstance(p, dict) for p in listed):
+        # Only a real list can be empty. Any other shape is a broken registry, never "nothing due".
+        print("RESULT FAIL (packages.json needs a list called packages, of objects)")
+        return 1
+    for n, p in enumerate(listed, 1):
+        # The fields that decide whether an entry is due must be there before anything is decided.
+        missing = [k for k in ("id", "type", "status") if not isinstance(p.get(k), str) or not p[k].strip()]
+        if missing:
+            print(f"RESULT FAIL (packages.json entry {n} needs a non-empty text for: {', '.join(missing)})")
+            return 1
+    pkgs = {p["id"]: p for p in listed if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
     ids = sorted(pkgs) if args.all else args.ids
     unknown = [i for i in ids if i not in pkgs]
     if unknown:
         print(f"ERROR: not a candidate or contract-pinning playbook in packages.json: {', '.join(unknown)}")
         return 2
     if not ids:
-        # A check that finds nothing to check must never report success.
+        if args.all and args.contract is None:
+            # The registry decides: it lists no candidate and no contract-pinning playbook, so nothing was due.
+            print("RESULT OK (packages.json lists no candidate and no playbook that pins a contract, so there was nothing to check)")
+            return 0
+        # A check that was asked for something and finds nothing to check must never report success.
         print("RESULT FAIL (no playbook to check in packages.json)")
         return 1
     failed = nothing = checked = False
@@ -167,6 +185,10 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     if failed:
         print("RESULT FAIL")
+        return 1
+    if args.all and args.contract is None and not checked:
+        # The registry lists playbooks, yet none had a manifest to check: that is not success.
+        print(f"RESULT FAIL (packages.json lists {len(ids)} playbook(s) and none had a manifest to check)")
         return 1
     print("RESULT", "DIGEST OK (contract digest matches the pinned revision)" if args.contract is not None else f"CONTENT OK ({NO_CONTRACT})")
     return 0

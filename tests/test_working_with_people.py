@@ -33,6 +33,9 @@ RULES = (
     (TEAMS, "A further pass takes a different brief; the same brief again widens nothing.", "a further pass takes a different brief"),
     (TEAMS, "remove every sentence that explains your own choices and neither asks the recipient for anything nor tells them something they need.", "working notes stay out of the draft"),
     (CMS, "Say that nothing else changed only after this comparison.", "comparison before claiming nothing else changed, in the content recipe"),
+    (CMS, "or with a write that the system refuses if the draft has changed since the version read in step 4. If neither is possible, do not write: give the person the replacement wording to paste.", "content recipe: confirmed handover or refused-if-changed write, else the wording"),
+    (CMS, "The content equals the version read in step 4 plus the intended change, not merely your own file;", "content recipe: read-back against the version read plus the change"),
+    (CMS, "Telling the person how long ago you read it is not a safeguard.", "content recipe: a reported gap is no safeguard"),
     (RETRO, "an index, export or summary only points to it, and a lesson is never recorded as failed from one.", "a lesson is judged by the message as delivered"),
 )
 # One check that can fail for each rule, in the checklist that scores the recipe.

@@ -22,7 +22,7 @@ the draft's text line by line behind `| `, so that a draft cannot imitate this f
 real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
 is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
 rendered files, or from another instance family; the review lacks, rewords or adds a `Person checks: SOURCE: what` line for a part that the route's
-configuration says only a person checks, or claims that part with a `Source` line; an earlier attempt of the same action was applied (already done) or is held
+configuration says only a person checks, or names that part anywhere but that line (a claim); an earlier attempt of the same action was applied (already done) or is held
 (first somebody settles it); an amount or a count is over its cap, has no cap, is missing where the route limits it, or is not confirmed by exactly one
 `Amount checked: N` or `Count checked: N` line of the review; the duty is not one of the route's, is already approved, or the person already approved this
 action for another duty; the approver has not named each such part as checked with the
@@ -140,8 +140,8 @@ def main(argv=None) -> int:
     for name, what in sorted(wanted.items()):
         if lines.count((name, what)) != 1:
             problems.append(f"the review does not hold exactly one line 'Person checks: {safe(name)}: {safe(what)}', so it is void")
-        if name in recorded:
-            problems.append(f"the review claims {safe(name)} with a Source line, but only a person checks it, so it is void")
+        if sum(what.lower() in line.lower() for line in review["content"].splitlines()) != 1:
+            problems.append(f"the review names {safe(what)} outside its Person checks line, which claims a part that only a person checks, so it is void")
     for name, what in sorted(set(lines) - {(n, w) for n, w in wanted.items()}):
         problems.append(f"the review has a line 'Person checks: {safe(name)}: {safe(what)}' that the route's configuration does not name, so it is void")
     confirmed = dict(c.partition("=")[::2] for c in args.person_checked)
@@ -155,8 +155,6 @@ def main(argv=None) -> int:
         elif confirmed[name] != str(now[name]):
             problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(now[name])}")
     for name in route["relies_on"]:
-        if name in wanted:
-            continue
         if recorded.get(name) != str(now[name]):
             problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
     if {"all", cfg["department"], route["route"], args.capability} & set(stop["stopped"]):
@@ -235,6 +233,7 @@ def main(argv=None) -> int:
         for a in shown_items:
             out.append(f"  {a['state']}, {safe(a['at'])}, receipt {safe(a['receipt'] or 'none')}" + (f", reference {safe(a['reference'])}" if a["reference"] else "")
                        + (f", reason {safe(a['reason'])}" if a.get("reason") else "") + (f", approver {safe(a['approver'])}" if a["approver"] else "")
+                       + "".join(f", {k} {a[k]}" for k in ("amount", "count") if k in a)
                        + ("" if a["kind"] == "claim" or a["capability"] == args.capability else f", {safe(a['capability'])}"))
         if len(items) > len(shown_items):
             out.append(f"  and {len(items) - len(shown_items)} older ones.")
@@ -245,17 +244,24 @@ def main(argv=None) -> int:
         done = "; ".join(f"{safe(d)} by {safe(covered[d]['approver'])} ({safe(covered[d]['id'])})" for d in duties if d in covered) or "none"
         needs = [f"Approvals needed: {safe(', '.join(duties))}, each from a different person; one alone is not enough.", f"Approved so far: {done}.",
                  "Still missing after this record: " + ("; ".join(f"{safe(d)} (held by {safe(', '.join(sorted(cfg['_holders'][d])))})" for d in left) or "none") + "."]
+    done = [a for a in similar if a["state"] in ("applied", "held")]  # never cut by the limit that holds for the others
+    others = [a for a in similar if a not in done]
+    warning = ([f"Something has already been carried out for this target: {len(done)} attempt(s) with other content, applied or held (a held one may have taken effect). "
+                "No refusal: a second, different entry can be right. Read them first:"] + listed("", done)[1:]) if done else []
     repeat = [f"REPEAT: an earlier attempt of this action was proven not applied (receipt {safe(a['receipt'] or 'none')}); this record is for a repeat." for a in same[-1:] if a["state"] == "not_applied"]
     lines, review_lines = shown(draft["content"]), shown(review["content"])
     caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([
         "WHAT YOU WOULD APPROVE (this tool approves nothing; you save the record below yourself)",
+        *warning,
         *(["A PERSON CHECKS THESE, NOT THE REVIEWER. You named each as checked, at the revision shown; that is your statement, not proof:"]
-          + [f"  {safe(n)}: {safe(w)} (revision {safe(confirmed[n])})" for n, w in sorted(wanted.items())] if wanted else []),
+          + [f"  {safe(n)}: {safe(w)} (revision {safe(confirmed[n])})" for n, w in sorted(wanted.items())]
+          + (["Every approver has to look at these for themselves: each approval holds its own confirmation, and the service acts only when they are the same."] if len(duties) > 1 else [])
+          if wanted else []),
         f"Action: {safe(args.capability)} on {safe(args.target)}, route {safe(route['route'])}, once, until {safe(args.expiry)} (UTC), by role {safe(', '.join(cfg['_roles']))}.",
         *numbers, *needs, *repeat,
         *listed("Earlier attempts of this action (same capability, target and content): ", same),
-        *listed("Similar attempts (same target, other content): ", similar, 5),
+        *listed("Other similar attempts (same target, other content; any that was carried out or held is listed at the top): ", others, 5),
         f"Draft {safe(draft['id'])} by role {safe(preparer)}, fingerprint {fingerprint} (SHA-256 of the saved file).",
         f"Content of the draft: {len(lines)} lines, {len(draft['content'])} characters; each line follows behind '| ', with unusual characters shown escaped:",
         *("| " + safe(line) for line in lines),

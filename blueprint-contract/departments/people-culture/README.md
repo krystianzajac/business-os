@@ -78,7 +78,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Specialist | Reviewer | An exhibit contains |
 |---|---|---|---|
-| `revocations` | `exhibit` | `exhibit` | the entries that name this route or role, with their state, word for word |
+| `revocations` | `exhibit` | `exhibit` | complete: all revocation entries that name this route or role, with their state, word for word |
 | `capacity-baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
 | `plan` | `exhibit` | `exhibit` | the frozen plan's revision and the criteria that the draft uses, word for word; no person's data |
 | `request-receipt` | `exhibit` | `exhibit` | the request ID and arrival date only; a person checks: anything about the case |

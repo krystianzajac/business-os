@@ -49,7 +49,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
                  "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
                  "person_checked": (dict,), "duty": TEXT},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
-              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
+              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int,), "count": (int,)},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
     "marker": {"operation": TEXT, "at": TEXT},
     "receipt": {"kind": TEXT, "call": TEXT, "operation": MAYBE, "role": TEXT, "run": MAYBE, "mode": TEXT, "capability": MAYBE, "target": MAYBE,
@@ -194,7 +194,7 @@ def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
-OPTIONAL = {"approval": {"person_checked", "duty"}}  # absent in an approval for a route that names no person's check, or only one duty
+OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty"}}  # absent in an approval for a route that names no person's check, or only one duty
 
 
 def revision_value(v) -> bool:
@@ -617,7 +617,8 @@ class Service:
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
                 self.look_at_approval(c, recs)  # waiting for the locks can take a while: the approvals are read again, directly before the claim
                 claim = {"key": key, "operation": key, "approval": ",".join(sorted(ids)), "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
-                         "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now()}
+                         "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now(),
+                         **{k: req["payload"][k] for k in ("amount", "count") if isinstance(req["payload"], dict) and whole(req["payload"].get(k))}}  # so that a person's form can show it
                 try:
                     full_disk("claim")
                     create(self.claims / f"{key}.json", claim)
@@ -803,7 +804,8 @@ def attempts(state: Path) -> list:
         first = next((e for e in entries if e["operation"] == key and e["kind"] == "receipt"), None)  # the attempt's own receipt, not a later `asked_again`
         found.append({"kind": "claim", "capability": claim["capability"], "target": claim["target"], "payload_hash": claim["payload_hash"],
                       "state": closed["outcome"] if proven else "held", "at": claim["at"], "receipt": first and first["id"],
-                      "reference": closed and closed["reference"], "approver": first and first["approver"]})
+                      "reference": closed and closed["reference"], "approver": first and first["approver"],
+                      **{k: claim[k] for k in ("amount", "count") if k in claim}})
     for e in entries:
         if e["kind"] == "receipt" and e["decision"] == "refused" and e["operation"] is None and e["capability"] is not None and e["target"] is not None:
             found.append({"kind": "refusal", "capability": e["capability"], "target": e["target"], "action_hash": e["action_hash"], "state": "refused",

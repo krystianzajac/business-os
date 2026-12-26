@@ -77,9 +77,9 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Support | Reviewer | An exhibit contains |
 |---|---|---|---|
-| `revocations` | `exhibit` | `exhibit` | the entries that name this case, route or actor, word for word, with their dates |
-| `stop` | `exhibit` | `exhibit` | the state and scope of the stop for this route and item |
-| `limits` | `exhibit` | `exhibit` | the owner's caps and conditions for this route, word for word, with the revision |
+| `revocations` | `exhibit` | `exhibit` | complete: all revocation entries that name this case, route or actor, word for word, with their dates |
+| `stop` | `exhibit` | `exhibit` | complete: all stop entries for this route and item, with their state and scope |
+| `limits` | `exhibit` | `exhibit` | complete: all of the owner's caps and conditions for this route, word for word, with the revision |
 | `terms-register` | `exhibit` | `exhibit` | the register entry for these terms: version, review date and who must receive the notice |
 | `article-basis` | `help-articles.read` | `help-articles.read` | - |
 | `entitlement` | `entitlements.read` | `entitlements.read` | - |

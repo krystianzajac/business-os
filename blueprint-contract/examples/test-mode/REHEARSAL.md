@@ -35,7 +35,7 @@
 **Run it** (about a minute, offline, standard library only): `python3 -I -B -m unittest discover -s tests -p "test_finance_rehearsal.py"`
 
 **What doesn't fit yet.**
-- No team's route is rehearsed in the person's-check case; the scripted reviewer compares revisions and the structured lines, not whether the draft's content is right. Its route T1 is invented and no team has it. The act of a letter is a person's send, which the test connector cannot carry out, so that case ends at the approval record and at the service's refusals; no send was made or claimed. Only R01 runs to `applied`.
+- No team's route is rehearsed in the person's-check case; the scripted reviewer compares revisions and the structured lines, not whether the draft's content is right. It finds a gap in a complete exhibit because it knows the case's own invented record; that a reviewer would notice one in a real record is not shown. Its route T1 is invented and no team has it. The act of a letter is a person's send, which the test connector cannot carry out, so that case ends at the approval record and at the service's refusals; no send was made or claimed. Only R01 runs to `applied`.
 - Every source exists twice, as a connector record without a revision and a control record with one; nothing links them.
 - Memory in test mode lets a role read only what it may write; `list` needs the `shadow:` prefix that `propose` does not ; the reviewer's protected scope breaks `init`; no role can write the baseline, record or decision scopes; person names differ from `person://`; no tool notices a stale note.
 - A limit binds only a payload key named `amount` or `count`; R01 lists none.

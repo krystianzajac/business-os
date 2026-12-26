@@ -861,7 +861,7 @@ def main(argv=None) -> int:
             # a claim exists: the send may or may not have happened, so the outcome is unknown; none yet: nothing was sent
             answer = svc.finish(c, "held", "internal_error", "unknown", evidence=detail) if c["key"] else svc.finish(c, "refused", "source_unreadable", evidence=detail)
         except Exception:
-            answer = {"status": "refused", "reason": "receipt_failed", "receipt": None, "operation": c.get("key")}
+            answer = {"status": "held" if c["key"] else "refused", "reason": "receipt_failed", "receipt": None, "operation": c["key"]}
     print(json.dumps(answer))
     return 0
 

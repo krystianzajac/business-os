@@ -98,7 +98,7 @@ def payload_digest(payload) -> str:
     return sha(canon(payload))
 
 
-def strict(raw: bytes):
+def strict(raw: bytes, fractions=False):
     """One reading only: UTF-8, no key twice, no number with a fraction or exponent, no NaN, and every string encodable."""
     def pairs(items):
         keys = [k for k, _ in items]
@@ -108,7 +108,7 @@ def strict(raw: bytes):
 
     def refuse(_):
         raise ValueError("a number that is not an integer")
-    doc = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_float=refuse, parse_constant=refuse)
+    doc = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_float=float if fractions else refuse, parse_constant=refuse)
 
     def walk(x):
         if isinstance(x, str):
@@ -135,13 +135,13 @@ def shaped(doc, name) -> bool:
         isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items())
 
 
-def load(path: Path, digest=False, shape=None):
+def load(path: Path, digest=False, shape=None, fractions=False):
     """A JSON object from a file that is not a link (with digest=True also the SHA-256 of its bytes). Anything damaged, missing or odd is Unreadable."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
         with os.fdopen(fd, "rb") as f:
             raw = f.read()
-        doc = strict(raw)
+        doc = strict(raw, fractions)
     except (OSError, ValueError, UnicodeError, RecursionError):
         raise Unreadable(path.name) from None
     if not isinstance(doc, dict) or (shape and not shaped(doc, shape)):
@@ -390,9 +390,9 @@ class Service:
 
     # ---- reads of what the decision rests on ----
     def rd(self, name, source=False):
-        """A control record has a fixed shape. A business source may have fields of its own, whatever their names or types; it needs a revision."""
-        doc, digest = load(self.control / ("sources" if source else "") / f"{name}.json", True)
-        rev = doc.get("epoch" if name == "policy-epoch" else "revision")
+        """A control record has a fixed shape. A business source may have fields of its own, whatever their names or types, fractions included, and may share a name with a control record; it needs a revision."""
+        doc, digest = load(self.control / ("sources" if source else "") / f"{name}.json", True, fractions=source)
+        rev = doc.get("epoch" if name == "policy-epoch" and not source else "revision")
         if isinstance(rev, bool) or not isinstance(rev, (int, str)):
             raise Unreadable(name)
         if not source and (set(doc) != SHAPE[name] or any(
@@ -460,7 +460,7 @@ class Service:
             try:
                 rev, doc, digest = self.rd(name, source)
             except Unreadable:
-                raise Stop("refused", "stopped" if name == "stop" else "source_unreadable", unreadable=name) from None
+                raise Stop("refused", "stopped" if name == "stop" and not source else "source_unreadable", unreadable=name) from None
             c["sources"][f"source:{name}" if source else name] = {"revision": rev, "digest": digest, "read_at": self.now()}
             return rev, doc
         c["sources"] = {}

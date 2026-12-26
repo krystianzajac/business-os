@@ -710,6 +710,22 @@ class Routes(Case):
         self.approve("b", cap="ledger.update", target="J-2", payload={"text": "x"}, baselines={"ledger-balance": "x1"})
         self.expect(self.ask(aid="b", cap="ledger.update", target="J-2", payload={"text": "x"}), "refused", "source_unreadable", 1)
 
+    def test_a_business_source_may_share_a_name_with_a_control_record_and_hold_fractions(self):
+        for n, name in enumerate(("policy-epoch", "stop", "revocations", "limits"), 1):
+            self.cfg["routes"]["ledger.update"].update(relies_on=[name], act_only=[])
+            self.config()
+            source = self.control / "sources" / f"{name}.json"
+            source.write_text('{"revision": "v1", "unit_price": 2.5, "rate": 1e-3}')
+            self.approve(f"n{n}", cap="ledger.update", target=f"S-{n}", payload={"text": "x"}, baselines={name: "v1"})
+            self.expect(self.ask(aid=f"n{n}", cap="ledger.update", target=f"S-{n}", payload={"text": "x"}), "applied", None, n)
+            for text in ('{"epoch": 1}', '{"revision": 1.5}', '{"revision": "v1", "x": NaN}', '{"revision": "v1", "revision": "v1"}'):
+                source.write_text(text)
+                self.approve(f"m{n}", cap="ledger.update", target=f"M-{n}", payload={"text": "x"}, baselines={name: "v1"})
+                self.expect(self.ask(aid=f"m{n}", cap="ledger.update", target=f"M-{n}", payload={"text": "x"}), "refused", "source_unreadable", n)
+        self.set("limits", {"revision": 1, "caps": {"sends": {"max_count": 10.5}}})  # a control record keeps whole numbers only
+        self.approve("w", cap="ledger.send", target="W-1", payload={"count": 1})
+        self.expect(self.ask(aid="w", cap="ledger.send", target="W-1", payload={"count": 1}), "refused", "source_unreadable", 4)
+
     def test_no_operation_id_before_a_claim_over_every_refusal_reason(self):
         def cfg(**more):
             self.cfg["connector"].update(more)

@@ -29,13 +29,13 @@
 | Asked twice | recorded result; another approval `approval_used` | 1 |
 | Crash after the send | `held`; a person records `applied`, reference from the lookup | 1 |
 | Mandate exhibit missing, incomplete, doubled, read late, or for another item, draft, route or activity; a draft that states another mandate revision; a mandate whose content does not cover the route or amount at the right revision | CANNOT VERIFY; FAIL; no record | 0 |
-| A real route with a part the reviewer may not see (Finance R02, customer checks: a reminder draft, and the extract of the customer record): structured review lines missing, reworded or doubled; the revision moved between review and approval; confirmation missing or wrong; numeric, text and wordy revision labels; the activity; a completeness exhibit with a missing entry, a wrong count or entries left out | no record, or `source_changed`; all right: PASS with `Source crm` and a `Person checks:` line, the approver's named confirmation, and the saved approval record. The person's send is not run | 0 |
+| A person's check on an invented route T1 (a reminder letter, an activity "reminder note"): structured review lines missing, reworded or doubled; the revision moved between review and approval; confirmation missing or wrong; numeric, text and wordy revision labels; a draft that contradicts the exhibit in the revision; a completeness exhibit with a missing entry, a blank line, a repeated entry or a wrong count | no record, or `source_changed`; all right: PASS with `Source crm` and a `Person checks:` line, the approver's named confirmation, and the saved approval record. The person's send is not run | 0 |
 | Outdated note in memory | reviewer FAIL, no record; the note stays until a correction is approved | 0 |
 
 **Run it** (about a minute, offline, standard library only): `python3 -I -B -m unittest discover -s tests -p "test_finance_rehearsal.py"`
 
 **What doesn't fit yet.**
-- The sheet's act for R02 is that a person sends the reminder. The test connector cannot carry out a send, so that case ends at the approval record and at the service's refusals; no send was made or claimed. Only R01 runs to `applied`.
+- No team's route is rehearsed in the person's-check case; the scripted reviewer compares revisions and the structured lines, not whether the draft's content is right. Its route T1 is invented and no team has it. The act of a letter is a person's send, which the test connector cannot carry out, so that case ends at the approval record and at the service's refusals; no send was made or claimed. Only R01 runs to `applied`.
 - Every source exists twice, as a connector record without a revision and a control record with one; nothing links them.
 - Memory in test mode lets a role read only what it may write; `list` needs the `shadow:` prefix that `propose` does not ; the reviewer's protected scope breaks `init`; no role can write the baseline, record or decision scopes; person names differ from `person://`; no tool notices a stale note.
 - A limit binds only a payload key named `amount` or `count`; R01 lists none.

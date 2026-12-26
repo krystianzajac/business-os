@@ -32,11 +32,13 @@ SPEC = importlib.util.spec_from_file_location("checked_actions_under_test", TOOL
 CA = importlib.util.module_from_spec(SPEC)
 sys.path.insert(0, str(TOOL.parent))
 SPEC.loader.exec_module(CA)
-ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": None},
+ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": None, "duty": "finance-owner"},
           "ledger.pay": {"route": "payments", "relies_on": ["ledger-balance"], "limits": "amount"},
           "ledger.update": {"route": "updates", "relies_on": ["ledger-balance"], "act_only": ["ledger-rates"], "limits": None},
           "ledger.send": {"route": "sends", "relies_on": [], "limits": "count"},
           "documents.draft": {"route": "drafts", "relies_on": [], "limits": None}}
+for _route in ROUTES.values():
+    _route["duty"] = "finance-owner"  # the duty whose holders may approve; the holders are in the rendered file
 WITH_BASELINE = ("ledger.pay", "ledger.update")
 
 
@@ -51,12 +53,13 @@ class Case(unittest.TestCase):
         (self.control / "approvals").mkdir(parents=True)
         (self.control / "sources").mkdir()
         self.conn = self.tmp / "connector.json"
-        self.conn.write_text(json.dumps(base.config(WRITER, external=True)), encoding="utf-8")
+        rendered = base.config(WRITER, role="clerk", external=True)  # roles and people come from the rendered file
+        rendered["company"]["accountable"] = [{"duty": "finance-owner", "personRef": "person://ann"}, {"duty": "finance-owner", "personRef": "person://bob"}]
+        self.conn.write_text(json.dumps(rendered), encoding="utf-8")
         self.cfg = {"instance": "example-ltd", "mode": "test", "department": "finance", "control": str(self.control),
                     "connector": {"config": str(self.conn), "fixtures": str(self.fixtures), "out": str(self.out), "faults": list(self.faults),
                                   "operations": True, "compare": str(self.control)},
-                    "roles": {"clerk": {"allow": ["ledger.write", "ledger.pay", "ledger.update", "ledger.send", "documents.draft"]}, "other": {"allow": ["ledger.write"]}},
-                    "people": ["person://ann", "person://bob"], "routes": copy.deepcopy(ROUTES)}
+                    "routes": copy.deepcopy(ROUTES)}
         self.config()
         self.defaults()
 
@@ -83,7 +86,7 @@ class Case(unittest.TestCase):
         base_lines = {"ledger-balance": "b1"} if cap in WITH_BASELINE and baselines is None else (baselines or {})
         h = hashed or CA.action_hash(cap, target, CA.payload_digest(payload), ROUTES[cap]["route"], limits, epoch, expiry)
         rec = {"id": aid, "approver": approver, "prepared_by": prepared_by, "action_hash": h, "expiry": expiry, "limits_revision": limits,
-               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines}
+               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines, "draft_sha256": None, "review_id": None, "review_sha256": None}
         (self.control / "approvals" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
         return aid
 
@@ -733,7 +736,7 @@ class Routes(Case):
         cases = {
             "no_credential": lambda n: dict(run_as="ghost"),
             "mode_forbids": lambda n: (self.cfg.update(mode="shadow"), self.config(), {})[2],
-            "not_allowed": lambda n: dict(run_as="other", cap="ledger.pay"),
+            "not_allowed": lambda n: dict(cap="ledger.delete"),
             "no_approval": lambda n: dict(aid=None),
             "approval_mismatch": lambda n: (self.approve(f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target="other"))[1],
             "approval_expired": lambda n: (self.approve(f"a{n}", target=f"T{n}", expiry=f"{YEAR - 1}-01-01T00:00:00Z"), dict(aid=f"a{n}", target=f"T{n}"))[1],

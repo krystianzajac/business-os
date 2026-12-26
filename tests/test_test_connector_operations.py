@@ -828,7 +828,7 @@ class DefaultModeIsUnchanged(base.Case):
             (False, "INVENTED. A fixture that looks like an operation record.\n"),
             (True, "NOT FOUND: no such record. Use list to see the names."),
             (False, "--- ledger/O-1 ---\nINVENTED. A fixture that looks like an operation record.\n"),
-            (False, "Saved D-1 in documents. SHA-256 " + hashlib.sha256(b"Draft text").hexdigest() + ". DRAFT. Not sent, not posted, not approved. A person must act on it."),
+            (False, "Saved D-1 in documents. SHA-256 " + hashlib.sha256((self.out / "records" / "D-1.json").read_bytes()).hexdigest() + ". DRAFT. Not sent, not posted, not approved. A person must act on it."),
             (False, "W-1: RECORDED ONLY. Nothing was sent, nothing outside changed and no approval was checked."),
             (False, "W-2: RECORDED ONLY. Nothing was sent, nothing outside changed and no approval was checked."),
             (True, "REFUSED: mail.send is not on your access list."),

@@ -292,7 +292,10 @@ def check_merge_rule(root: Path) -> list[str]:
 
 def check_versions(root: Path) -> list[str]:
     errs = []
-    for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"]:
+    registry = json.loads((root / "packages.json").read_text(encoding="utf-8"))
+    if not isinstance(registry, dict) or not isinstance(registry.get("packages"), list):
+        return ["packages.json needs a list called packages"]
+    for p in registry["packages"]:
         f = root / p["path"] / "RECIPE.md"
         if p.get("type") == "recipe" and not (p.get("entry") == "RECIPE.md" and f.is_file() and re.fullmatch(r"recipes/(?!recipe-contract$)[a-z0-9-]+", p["path"])):
             errs.append(f"package {p['id']}: its entry is not a validated recipes/<name>/RECIPE.md")

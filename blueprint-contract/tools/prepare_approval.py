@@ -164,7 +164,8 @@ def main(argv=None) -> int:
             problems.append(f"source {safe(name)} is recorded more than once in the review")
         if name not in now:
             problems.append(f"source {safe(name)} in the review is not a source of this route")
-    wanted = {**route.get("person_checks", {}), **{e["name"]: e["person_checks"] for e in entries if e["person_checks"]}}  # the route's, and those that the list's entries name
+    wanted = {**route.get("person_checks", {}), **{e["name"]: e["person_checks"] for e in entries if e["person_checks"]},
+              **({cited: clist["doc"]["person_checks"]} if clist and clist["doc"]["person_checks"] else {})}  # the list's own parts count even if the route's configuration forgot them  # the route's, and those that the list's entries name
     lines = PERSON.findall(review["content"])
     for name, what in sorted(wanted.items()):
         if lines.count((name, what)) != 1:

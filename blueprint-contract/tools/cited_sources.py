@@ -9,7 +9,8 @@ Usage (standard library only, no network):
 A draft names every source it cites on one line of its own, `Sources cited (N): NAME, NAME` (`Sources cited (0): none` for none). `make` reads that line from
 the saved draft, so the carrier cannot leave a source out or add one: the entries it is given must be exactly those names, each read now from its record in
 CONTROL (`sources/NAME.json`, which must have a revision). `--entry` is a source that the reviewer reads with its own access, `--exhibit` one that it reads as an
-exhibit, `--person-checks` the part of an entry that only a person checks (a person's check, as the sheet's tables name it). ORIGIN says where the carrier read the
+exhibit, `--person-checks` the part of an entry that only a person checks, which must be exactly the words of the sheet's table (`a person checks: WHAT`) for a source
+that it marks, and nothing for one that it does not; where the sheet marks the whole list, this program writes that part into the list itself. ORIGIN says where the carrier read the
 source (for `--entry`, `SYSTEM/path`: the system is the first part). How the reviewer reads an entry is checked, not believed: `--reviewer-render` is the reviewer's
 rendered configuration, and an `--entry` needs `SYSTEM.read` on its access list; `--sheet` is the team's sheet, and a source that its table marks `exhibit` for the
 reviewer cannot be listed as own access. The list is written once, as `sources/cited-ID.json`, tied to the item and to the draft's fingerprint (the SHA-256 of the saved file), with a revision that
@@ -62,9 +63,27 @@ def exhibits_of(sheet_path) -> set:
     return found
 
 
+def sheet_parts(sheet_path):
+    """({source: WHAT} for every row of the sheet's table that says `a person checks: WHAT`, the sources whose reviewer cell is `cited list`)."""
+    text = Path(sheet_path).read_text(encoding="utf-8")
+    part = text.split("\n## How each source is read\n", 1)[1].split("\n## ", 1)[0]
+    parts, lists = {}, set()
+    for line in part.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not (line.startswith("| `") and len(cells) >= 4):
+            continue
+        names = re.findall(r"`([^`]+)`", cells[0])
+        said = re.search(r"a person checks:\s*(\S.*)$", cells[3])
+        parts.update({n: said[1].strip() for n in names} if said else {})
+        if cells[2] == "`cited list`":
+            lists |= set(names)
+    return parts, lists
+
+
 def block(list_id, doc, revision=None) -> str:
     """The list as it goes into a task: plain lines between two markers, each entry on a line of its own."""
     lines = [f"<<cited list {list_id}>>", f"item {doc['item']}", f"draft {doc['draft_sha256']}", f"revision {revision or doc['revision']}", f"entries {doc['count']}"]
+    lines += [f"whole list | a person checks: {doc['person_checks']}"] if doc["person_checks"] else []
     lines += [f"{e['name']} | {e['origin']} | revision {e['revision']} | {e['read']}" + (f" | a person checks: {e['person_checks']}" if e["person_checks"] else "") for e in doc["entries"]]
     return "\n".join(lines + ["<<end cited list>>"])
 
@@ -101,6 +120,7 @@ def make(args) -> int:
     problems = []
     try:
         allowed, marked = reviewer_reads(args.reviewer_render), exhibits_of(args.sheet)
+        sheet_part, sheet_lists = sheet_parts(args.sheet)
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         print("REFUSED: the reviewer's rendered configuration or the team's sheet cannot be read, so how the reviewer reads an entry cannot be checked.")
         return 2
@@ -112,6 +132,10 @@ def make(args) -> int:
             problems.append(f"{name} is listed as own access, and the sheet marks it as an exhibit for the reviewer")
     if set(own) & set(exhibits):
         problems.append("an entry is both read with own access and as an exhibit")
+    for name in sorted(said):  # a person's part is the sheet's: exactly its words for every source it marks, and none for a source it does not
+        if parts.get(name) != sheet_part.get(name):
+            what = "gives none" if name not in parts else "gives other words" if name in sheet_part else "names a part that the sheet does not"
+            problems.append(f"the sheet's person's check for {name} is {sheet_part.get(name)!r}, and the carrier {what} ({parts.get(name)!r})")
     if set(parts) - set(origins):
         problems.append("a person's check is named for " + ", ".join(sorted(set(parts) - set(origins))) + ", which is no entry")
     if set(said) - set(origins):
@@ -131,8 +155,9 @@ def make(args) -> int:
             print(f"REFUSED: the source {name} cannot be read from the control store, or has no revision.")
             return 2
         entries.append({"name": name, "origin": origins[name], "read": "exhibit" if name in exhibits else "own access", "revision": revision, "person_checks": parts.get(name)})
-    doc = {"item": args.item, "draft": draft["id"], "draft_sha256": fingerprint, "count": len(entries), "entries": entries,
-           "revision": CA.cited_revision(args.item, fingerprint, entries)}
+    whole = next((sheet_part[n] for n in sorted(sheet_lists) if n in sheet_part), None)  # the sheet's part for the whole list, written by this program
+    doc = {"item": args.item, "draft": draft["id"], "draft_sha256": fingerprint, "count": len(entries), "entries": entries, "person_checks": whole,
+           "revision": CA.cited_revision(args.item, fingerprint, entries, whole)}
     try:
         CA.create(control / "sources" / f"{args.id}.json", doc)
     except FileExistsError:

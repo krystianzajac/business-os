@@ -229,7 +229,7 @@ def load(path: Path, digest=False, shape=None, fractions=False):
 
 CITES = re.compile(r"^Sources cited \((\d+)\): (.*\S)[ \t]*$", re.M)
 LIST_ID = re.compile(r"cited-[a-z0-9-]{1,24}")
-LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries"}
+LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries", "person_checks"}
 ENTRY_FIELDS = {"name", "origin", "read", "revision", "person_checks"}
 READS = ("own access", "exhibit")
 
@@ -247,9 +247,9 @@ def cited_names(content):
     return names
 
 
-def cited_revision(item, draft_sha256, entries) -> str:
+def cited_revision(item, draft_sha256, entries, person_checks=None) -> str:
     """The revision of a list of cited sources: formed by a program from the item, the draft's fingerprint and each entry (name, origin, reading, person's part and revision), never calculated by an agent."""
-    return sha(canon({"item": item, "draft_sha256": draft_sha256, "entries": sorted(entries, key=lambda e: e["name"])}))
+    return sha(canon({"item": item, "draft_sha256": draft_sha256, "entries": sorted(entries, key=lambda e: e["name"]), "person_checks": person_checks}))
 
 
 def line_text(x) -> bool:
@@ -266,12 +266,12 @@ def cited_list(control: Path, list_id) -> dict:
     entries = doc.get("entries")
     ok = (set(doc) == LIST_FIELDS and isinstance(entries, list) and isinstance(doc["count"], int) and not isinstance(doc["count"], bool) and doc["count"] == len(entries)
           and isinstance(doc["revision"], str) and HEX.fullmatch(doc["revision"]) and isinstance(doc["draft_sha256"], str) and HEX.fullmatch(doc["draft_sha256"])
-          and line_text(doc["item"]) and line_text(doc["draft"])
+          and line_text(doc["item"]) and line_text(doc["draft"]) and (doc["person_checks"] is None or line_text(doc["person_checks"]))
           and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS and isinstance(e["name"], str) and NAME.fullmatch(e["name"]) and not e["name"].startswith("cited-")
                   and line_text(e["origin"]) and e["read"] in READS and isinstance(e["revision"], (int, str)) and not isinstance(e["revision"], bool)
                   and (e["person_checks"] is None or line_text(e["person_checks"])) for e in entries)
           and len({e["name"] for e in entries}) == len(entries))
-    if not ok or doc["revision"] != cited_revision(doc["item"], doc["draft_sha256"], entries):
+    if not ok or doc["revision"] != cited_revision(doc["item"], doc["draft_sha256"], entries, doc["person_checks"]):
         raise Unreadable(f"{list_id}.json")
     fresh, digests = {}, {}
     for e in entries:
@@ -279,7 +279,7 @@ def cited_list(control: Path, list_id) -> dict:
         fresh[e["name"]] = own.get("revision")
         if not revision_value(fresh[e["name"]]):
             raise Unreadable(f"{e['name']}.json")
-    revision = cited_revision(doc["item"], doc["draft_sha256"], [{**e, "revision": fresh[e["name"]]} for e in entries])
+    revision = cited_revision(doc["item"], doc["draft_sha256"], [{**e, "revision": fresh[e["name"]]} for e in entries], doc["person_checks"])
     return {"doc": doc, "digest": digest, "revision": revision, "fresh": fresh, "digests": digests,
             "moved": [e["name"] for e in entries if fresh[e["name"]] != e["revision"]]}
 
@@ -661,7 +661,8 @@ class Service:
         for name in route["act_only"]:  # what only the act relies on: a successful read now, and nothing older
             read(name, True)
         confirmed = rec.get("person_checked", {})  # a person's statement, not proof: that they checked the part the reviewer could not, at this revision
-        parts = set(route["person_checks"]) | ({e["name"] for e in listed["doc"]["entries"] if e["person_checks"]} if listed else set())  # the route's, and those of the list's entries
+        parts = set(route["person_checks"]) | ({e["name"] for e in listed["doc"]["entries"] if e["person_checks"]} | ({route["cited"]} if listed["doc"]["person_checks"] else set()) if listed else set())
+        # the route's, those of the list's entries, and the whole list's: what the list holds counts even if the route's configuration has forgotten it
         if set(confirmed) != parts:
             raise Stop("refused", "approval_mismatch", why="the approval does not confirm exactly the person's checks that this route and its cited list name")
         for name in sorted(parts):

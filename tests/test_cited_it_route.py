@@ -77,7 +77,7 @@ class ItToApproval(unittest.TestCase):
             "connector": {"config": str(self.rendered["poster"]), "fixtures": str(self.tmp), "out": str(self.tmp / "out"), "faults": [], "operations": True, "compare": str(self.control)},
             "renders": [str(self.rendered["operator"]), str(self.rendered["reviewer"])],
             "routes": {CAPABILITY: {"route": ROUTE, "relies_on": draft_names, "cited": "alerts", "limits": None, "duty": "it-owner", "draft": True,
-                                    "person_checks": {n: parts[n] for n in draft_names if n in parts}}}})
+                                    "person_checks": {n: parts[n] for n in draft_names if n in parts and not getattr(self, "forgetful", False)}}}})
         self.draft_names, self.parts = draft_names, parts
 
     def save(self, name, role, instance, content, number):
@@ -127,6 +127,29 @@ class ItToApproval(unittest.TestCase):
         record = json.loads(form.split("RECORD (save as", 1)[1].split("\n", 1)[1])
         self.assertEqual((record["cited_list"], record["baselines"]["alerts"], record["person_checked"]), ("cited-0001", revision, {"alerts": revision}))
         self.assertIn("alert-0412 | control record sources/alert-0412 |", form)
+
+    def test_the_list_says_the_whole_list_part_itself_and_the_route_need_not(self):
+        self.forgetful = True
+        self.setUp()  # the route's configuration now names no person's part
+        path, fingerprint = self.draft()
+        self.assertEqual(self.make(path)[0], 0)
+        doc = json.loads((self.control / "sources" / "cited-0001.json").read_text())
+        self.assertEqual(doc["person_checks"], self.parts["alerts"])  # written by the program from the sheet
+        review = self.review(path, fingerprint, doc["revision"], extra=[f"Person checks: alerts: {self.parts['alerts']}"])
+        code, form = self.prepare(path, review)
+        self.assertEqual(code, 1, form)
+        self.assertIn("has not named alerts as checked by a person", form)
+        self.assertEqual(self.prepare(path, review, [f"alerts={doc['revision']}"])[0], 0)
+
+    def test_a_list_whose_whole_list_part_was_taken_out_by_hand_is_damaged(self):
+        path, fingerprint = self.draft()
+        self.assertEqual(self.make(path)[0], 0)
+        listing = self.control / "sources" / "cited-0001.json"
+        doc = json.loads(listing.read_text())
+        revision = doc["revision"]
+        write_json(listing, {**doc, "person_checks": None})  # the revision stays
+        code, form = self.prepare(path, self.review(path, fingerprint, revision), [])
+        self.assertEqual(code, 2, form)
 
     def test_a_review_without_the_persons_line_is_void(self):
         path, fingerprint = self.draft()

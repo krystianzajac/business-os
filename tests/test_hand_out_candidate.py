@@ -137,6 +137,58 @@ class HandOut(unittest.TestCase):
         code, out = self.go()
         self.assertEqual(code, 12, out)
 
+    def tags_at(self, bare):
+        return ir.git(bare, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/tags")
+
+    def other_bare(self):
+        other = self.tmp / "other.git"
+        ir.git(self.tmp, "clone", "-q", "--bare", str(self.bare), str(other))
+        return other
+
+    def test_only_the_one_tag_arrives_even_when_git_is_set_to_send_others(self):
+        ir.git(self.repo, "config", "push.followTags", "true")
+        ir.git(self.repo, "config", "tag.gpgSign", "true")
+        ir.git(self.repo, "-c", "tag.gpgSign=false", "tag", "-a", "-m", "unrelated", "unrelated", self.first)
+        code, out = self.go()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.tags_at(self.bare), f"{TAG} {self.sha}")
+
+    def test_several_or_differing_addresses_stop_before_anything_is_written(self):
+        other = self.other_bare()
+        cases = {
+            "two push addresses": [("remote.origin.pushurl", str(self.bare)), ("remote.origin.pushurl", str(other))],
+            "another push address": [("remote.origin.pushurl", str(other))],
+            "two addresses": [("remote.origin.url", str(other))],
+            "a rule that rewrites the push": [(f"url.{other}.pushInsteadOf", str(self.bare))],
+            "a rule that rewrites both": [(f"url.{other}.insteadOf", str(self.bare))],
+        }
+        for why, settings in cases.items():
+            with self.subTest(why=why):
+                before = (self.repo / ".git" / "config").read_text()
+                for key, value in settings:
+                    ir.git(self.repo, "config", "--add", key, value)
+                code, out = self.go()
+                (self.repo / ".git" / "config").write_text(before)
+                if why == "a rule that rewrites both":      # both sides become the same other address: one address, read and written alike
+                    self.assertEqual(code, 0, out)
+                    self.assertEqual(self.tags_at(other), f"{TAG} {self.sha}")
+                    self.assertEqual(self.tags_at(self.bare), "")
+                    continue
+                self.assertEqual(code, 13, out)
+                self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
+
+    def test_a_chain_of_rewriting_rules_stops(self):
+        other = self.other_bare()
+        ir.git(self.repo, "config", "remote.origin.url", "short:x")
+        ir.git(self.repo, "config", f"url.{self.bare}.insteadOf", "short:x")
+        ir.git(self.repo, "config", f"url.{other}.insteadOf", str(self.bare))
+        code, out = self.go()
+        self.assertEqual(code, 13, out)
+        self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
+
+    def test_an_unknown_remote_stops(self):
+        self.assertEqual(self.go("--remote", "nope")[0], 13)
+
     def test_the_dry_run_does_everything_but_the_push_and_leaves_no_tag(self):
         code, out = self.go("--dry-run")
         self.assertEqual(code, 0, out)

@@ -17,9 +17,11 @@ It stops at the first step that is not right, with the exit code of that step, a
   10 the tag does not name the commit
   11 the push was refused
   12 the remote returned another commit for the tag than the one pushed
+  13 the remote is not one address: it has none, several, a push address that differs, or a Git rule would rewrite it
    2 usage: unknown package, or not a prepared candidate
 
-Order: clean checkout; HEAD equals the commit; the commit is on <remote>/main; the tags are fetched; the tag exists neither here
+Order: clean checkout; HEAD equals the commit; the remote is one address, and every later read, the push and the read-back use
+exactly that address, whatever the checkout's push settings say; the commit is on <remote>/main; the tags are fetched; the tag exists neither here
 nor there (before the checks, because an existing tag always fails check_versions and would hide the cause); validate and
 check_versions; the local tag is made; the build; the tag is compared with the commit; the tag is pushed;
 its commit is read back. A failed build, or a tag that does not name the commit, removes only the local tag this run made.
@@ -54,6 +56,23 @@ def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return run(["git", *args], root)
 
 
+def destination(root: Path, remote: str) -> str:
+    """The one address to read from and to push to. Anything ambiguous is a stop, before a tag exists anywhere."""
+    urls = [git(root, "remote", "get-url", *kind, "--all", remote) for kind in ((), ("--push",))]
+    if any(u.returncode != 0 for u in urls):
+        raise Stop(13, f"{remote!r} is not a remote of this checkout")
+    reads, writes = (u.stdout.split("\n")[:-1] for u in urls)
+    if len(reads) != 1 or reads != writes:
+        raise Stop(13, f"{remote} has {len(reads)} fetch and {len(writes)} push addresses, and they must be one and the same")
+    rules = git(root, "config", "--null", "--get-regexp", r"^url\..*\.(push)?insteadof$")
+    if rules.returncode not in (0, 1):
+        raise Stop(13, "the rules that rewrite addresses cannot be read")
+    for rule in filter(None, rules.stdout.split("\0")):
+        if reads[0].startswith(rule.partition("\n")[2]):
+            raise Stop(13, f"a Git rule (insteadOf or pushInsteadOf) would rewrite the address of {remote}")
+    return reads[0]
+
+
 def say(step: str, text: str = "ok") -> None:
     print(f"{step}: {text}")
 
@@ -76,18 +95,20 @@ def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: 
     if head != commit:
         raise Stop(4, f"HEAD is {head[:12] or 'unknown'}, not the commit given ({commit[:12]})")
     say("HEAD is the commit", commit[:12])
-    fetched = git(root, "fetch", "--quiet", remote, f"+refs/heads/main:refs/remotes/{remote}/main")
+    dest = destination(root, remote)
+    say("one address", re.sub(r"//[^/@]*@", "//", dest))
+    fetched = git(root, "fetch", "--quiet", "--no-prune", "--no-tags", dest, f"+refs/heads/main:refs/remotes/{remote}/main")
     if fetched.returncode != 0:
         raise Stop(8, f"cannot read {remote}/main: {fetched.stderr.strip()}")
     if git(root, "merge-base", "--is-ancestor", commit, f"refs/remotes/{remote}/main").returncode != 0:
         raise Stop(5, f"{commit[:12]} is not on {remote}/main")
     say(f"commit is on {remote}/main")
-    fetched = git(root, "fetch", "--quiet", "--tags", remote)
+    fetched = git(root, "fetch", "--quiet", "--no-prune", "--tags", dest)
     if fetched.returncode != 0:
         raise Stop(8, f"cannot fetch the tags of {remote}: {fetched.stderr.strip()}")
     if git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
         raise Stop(7, f"tag {tag} exists here already")
-    listed = git(root, "ls-remote", remote, f"refs/tags/{tag}")
+    listed = git(root, "ls-remote", dest, f"refs/tags/{tag}")
     if listed.returncode != 0:
         raise Stop(8, f"cannot read the tags of {remote}: {listed.stderr.strip()}")
     if listed.stdout.strip():
@@ -99,7 +120,7 @@ def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: 
             raise Stop(6, f"{script} exited {r.returncode}: " + " | ".join(l for l in r.stdout.splitlines() if l.startswith("FAIL"))[:600])
     say("validate and check_versions", "exit 0")
 
-    made = git(root, "tag", tag, commit)
+    made = git(root, "update-ref", f"refs/tags/{tag}", commit, "0" * 40)   # a plain tag, only if it is new, whatever the signing settings say
     if made.returncode != 0:
         raise Stop(7, f"cannot make tag {tag}: {made.stderr.strip()}")
 
@@ -120,10 +141,10 @@ def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: 
     if dry_run:
         drop()
         return f"DRY RUN PASS {tag} {commit}: everything but the push; the tag made here is removed"
-    pushed = git(root, "push", remote, f"refs/tags/{tag}:refs/tags/{tag}")
+    pushed = git(root, "push", "--no-follow-tags", "--recurse-submodules=no", dest, f"refs/tags/{tag}:refs/tags/{tag}")
     if pushed.returncode != 0:
         raise Stop(11, f"the push of {tag} was refused: {pushed.stderr.strip()[:400]}; the local tag stays")
-    back = git(root, "ls-remote", remote, f"refs/tags/{tag}")
+    back = git(root, "ls-remote", dest, f"refs/tags/{tag}")
     if back.returncode != 0:
         raise Stop(8, f"pushed, but cannot read {tag} back from {remote}: {back.stderr.strip()}")
     got = back.stdout.split()[0] if back.stdout.split() else ""

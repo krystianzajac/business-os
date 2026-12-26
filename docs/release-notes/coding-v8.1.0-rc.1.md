@@ -4,14 +4,13 @@
 
 ## What is new
 - Onboarding: a first-10-minutes path at the top of START_HERE, a plain glossary, the plugin made optional and an identity check at the start of the first hour.
-- A capture step in the done step for your private Intangible Assets Register, and two shared recipes: `stay-current` (a weekly update check that proposes an upgrade and never installs one) and `weekly-retro`.
+- A capture step in the done step for your private Intangible Assets Register, and two shared recipes: `stay-current` (a weekly update check that proposes an upgrade and never installs one) and `weekly-retro`. The shared recipe `agent-teams` has new rules for agents that prepare work for people: give the exact link, deliver only inside the approved audience, one writer at a time on a shared draft, and say what "checked" covers and what it does not. Every existing approval stays.
 - Review gates, `review_gate.py`: no start on a high-risk plan without a committed devil's advocate GO, and no high-risk merge without an evidenced record from a reviewer who is not the author. They enforce only after you install and protect them.
 - Context tools, all optional: a `CLAUDE.md` form that imports `AGENTS.md` and restates the key rules, meant to be read again from disk after compaction (not tested in a real session), `test_digest.py` and `output_trim_hook.py` that keep a test's real exit code, and `ci_poll.py`.
 - Agent copies: `copies_report.py` reports worktrees and scratch folders against a size budget and removes one finished worktree on request; the watchdog can warn about swap and heavy processes.
 - `heavy_run.py` gains `--priority low` and `--max-hold-minutes`; without the new options its behaviour and exit codes are unchanged.
 - Tests for saves that can arrive twice and for failed reads shown as "no data" plus rules for rollouts, severity, blocked cards, release evidence and agent-team conventions.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
-- The shared recipe `agent-teams` has new rules for agents that prepare work for people: give the exact link, deliver only inside the approved audience, one writer at a time on a shared draft, and say what "checked" covers and what it does not. Every existing approval stays.
 
 ## What gets stricter
 - A reviewer running on a different provider's model is required for every highest-risk change and every release, working on the exact commit.

@@ -8,10 +8,9 @@
 - The recipe `ai-ready-website`: a dated report on how one site looks to search crawlers and to AI agents, with a read-only audit script. The brief no longer advises FAQ markup and says nobody should promise citations on the strength of markup.
 - Review and research rules: a review that removes a claim sweeps every companion piece; an ideas list is not a commission; one decision owner for each tool.
 - Four short sales and marketing methods and two additions, none of which adds a gate, a role or an approval: introductions and a buying-signal log, lead magnets, reading public reviews of alternatives, a webinar step and a booking-page check.
-- Text-only updates to the recipes on cold-email campaigns, contact and pipeline history, follow-up routes and recurring responsibilities, and two new draft recipes, `update-local-overlay` and `screen-and-enrich-contact-list`.
+- Text-only updates to the recipes on cold-email campaigns, contact and pipeline history, follow-up routes and recurring responsibilities, and two new draft recipes, `update-local-overlay` and `screen-and-enrich-contact-list`. The recipe `edit-cms-draft-safely` is stricter: the agent writes to a shared draft only after the person confirms that it is closed and saved, or with a write the system refuses if the draft has changed. Otherwise the person gets the wording to paste.
 - A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
-- The recipe `edit-cms-draft-safely` is stricter: the agent writes to a shared draft only after the person confirms that it is closed and saved, or with a write the system refuses if the draft has changed. Otherwise the person gets the wording to paste.
 
 ## What gets stricter
 - Nothing is drafted from an ideas list or backlog until the owner asks, or an approved plan or standing mandate names the deliverable.

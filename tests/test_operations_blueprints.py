@@ -1190,9 +1190,9 @@ PINS: dict[str, str] = {
     "start Reviewer 27": "af7058dff378",
     "start Reviewer 28": "849db3da849c",
     "start Reviewer 29": "2d040ff87fcc",
-    "start Reviewer 30": "ac98a8d388b3",
+    "start Reviewer 30": "3d6a9680037b",
     "start Reviewer 31": "b3787fc1829c",
-    "start Reviewer 32": "84bfa11b1662",
+    "start Reviewer 32": "d1f04a8f193b",
     # PINS-END
 }
 OPPOSITE.update({"records the revision of each source": "skips the revision of each source", "each source that the act relies on": "any one source that the act relies on",
@@ -1599,7 +1599,7 @@ class ReviewedText(unittest.TestCase):
     REVIEWED = {
         "README.md": "cf978b4b7de8105969edc65758953678a8ceebefe3ced1f0ce64bc1f4bc5f76e",
         "operations-coordinator.blueprint.json": "8db28d4b874f215345280ff94d9aae28c460f400b189940c7d0ab212c22cb56c",
-        "operations-reviewer.blueprint.json": "47f2c1c6e81b3f6250f29820dd2a1b0d857377ed297be0d67460611a5ff1da37",
+        "operations-reviewer.blueprint.json": "f4f5671d68d70000a6cb188c63ad687d72c6ff56409a983cd0f4d5ee59f6b79c",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

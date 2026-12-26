@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "blueprint-contract" / "tools"))
 import blueprint  # noqa: E402
 
 SECTION = "How each source is read"
-EXHIBIT_FIELDS = ("exhibit", "from", "revision", "read at", "item", "draft", "route", "activity", "content", "left out")
+EXHIBIT_FIELDS = ("exhibit", "from", "revision", "read at", "item", "draft", "route", "activity", "content", "entries left out", "fields withheld")
 
 
 def folders() -> list[Path]:
@@ -174,6 +174,9 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
                 found.append(f"{k}: `a person checks` says nothing about what")
             if by_key[k][1].strip() != "`exhibit`":
                 found.append(f"{k}: `a person checks` stands on a row that is not an exhibit for the reviewer")
+    for k, h in sorted(holds.items()):  # a list is given as its entries: whoever checks membership needs them, so a revision alone does not stand for it
+        if re.search(r"\bor (?:its|the list's|the) revision\b", h):
+            found.append(f"{k}: an exhibit may not give a revision in place of the entries")
     checks = person_checks(sheet)
     complete = completeness(sheet)
     for source in sorted(complete):
@@ -344,6 +347,15 @@ class ReadableSources(unittest.TestCase):
                             changed = sheet.replace(cell, "|".join(parts), 1)
                             self.assertTrue(any(source in p for p in problems(changed, specs)), f"{f.name} {label} column {column}")
         self.assertGreaterEqual(found, 11)
+
+    def test_a_list_is_never_given_as_its_revision_alone(self):
+        for f in folders():
+            sheet, specs = load(f)
+            for source in completeness(sheet):
+                row = next(x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and names(x.split("|")[1]) == [source])
+                cells = row.split("|")
+                changed = sheet.replace(row, "|".join(cells[:4] + [cells[4].rstrip() + ", or its revision "] + cells[5:]), 1)
+                self.assertTrue(any(source in p and "revision" in p for p in problems(changed, specs)), f"{f.name} {source}")
 
     def test_a_completeness_exhibit_must_say_all_of_what(self):
         for f in folders():

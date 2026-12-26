@@ -41,7 +41,7 @@ def specs(folder: Path = FOLDER) -> dict[str, dict]:
 REVIEWED = {
     "README.md": "62739de21e0b148b83e75cabb37c0de9c37685260044680ec0cdf9b94332ab49",
     "people-specialist.blueprint.json": "791e4787e166b164a07e761e95aff9c5979f70472c3b3c15d5fb7ce59fded87d",
-    "people-reviewer.blueprint.json": "4a93533c29d763ef29dc28a5aa88879b930253cfdc09481fc1aed96d3b06bf61",
+    "people-reviewer.blueprint.json": "73be80180b3c0eca2b603a3499ecf61bd71ca4e84ed819f9223c40049c373bbf",
 }
 
 

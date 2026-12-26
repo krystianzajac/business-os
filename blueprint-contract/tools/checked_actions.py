@@ -872,12 +872,17 @@ def attempts(state: Path) -> list:
     """Every attempt that the service's own state shows, for a person's form to read. Read only: it takes no lock, creates nothing and writes nothing, and the
     request interface of the service has no call for it. An attempt is a claim (state `applied`, `not_applied` once a person or the connector proved it with
     evidence, else `held`) or a refusal that made no claim. Anything that cannot be read, a chain that does not verify, a link where a folder should be, a record
-    that is damaged or lies under another name: Unreadable or Broken, and the caller must treat it as no answer."""
+    that is damaged or lies under another name, and claims, outcomes and receipts that do not name the same attempts: Unreadable or Broken, and the caller must treat it
+    as no answer. Only a claim in flight may stand alone."""
     folders = {n: state / n for n in ("claims", "outcomes")}
     if state.is_symlink() or not state.is_dir() or any(f.is_symlink() or not f.is_dir() for f in folders.values()):
         raise Unreadable("state")
     entries = Chain(state).entries()
-    found = []
+    receipts = {}  # the receipts of each operation; a claim that is in flight may have none yet
+    for e in entries:
+        if e["operation"] is not None:
+            receipts.setdefault(e["operation"], []).append(e)
+    found, claimed = [], set()
     for p in sorted(folders["claims"].iterdir()):
         if p.name.startswith("."):
             continue  # a claim being written is a file beside it, under another name, until it is linked into place
@@ -889,12 +894,23 @@ def attempts(state: Path) -> list:
         closed = load(out, shape="outcome") if os.path.lexists(out) else None
         if closed is not None and closed["outcome"] not in ("applied", "not_applied"):
             raise Unreadable(out.name)
+        claimed.add(key)
         proven = closed is not None and (closed["outcome"] == "applied" or bool(closed["evidence"].strip()))
+        said = [e for e in receipts.get(key, []) if e["kind"] == "receipt"]
+        # what settled it: the first receipt with that outcome, or the attempt's own call refused before the send. A refusal of a later call about it settles nothing.
+        settled = next((e for e in said if proven and (e["outcome"] == closed["outcome"] or (
+            closed["outcome"] == "not_applied" and e["decision"] == "refused" and e["call"] == claim["call"]))), None)
+        if proven and (settled is None or any(e["outcome"] in ("applied", "not_applied") and e["outcome"] != closed["outcome"] for e in said)):
+            raise Unreadable(f"{out.name}: the receipts do not say the same")  # the service writes the receipt first
         first = next((e for e in entries if e["operation"] == key and e["kind"] == "receipt"), None)  # the attempt's own receipt, not a later `asked_again`
         found.append({"kind": "claim", "capability": claim["capability"], "target": claim["target"], "payload_hash": claim["payload_hash"],
                       "state": closed["outcome"] if proven else "held", "at": claim["at"], "receipt": first and first["id"],
-                      "reference": closed and closed["reference"], "approver": first and first["approver"],
+                      "reference": closed and closed["reference"], "approver": first and first["approver"], "approvals": claim["approval"].split(","),
+                      "settled_by": settled and settled["id"],
                       **{k: claim[k] for k in ("amount", "count") if k in claim}})
+    closed_only = {p.stem for p in folders["outcomes"].iterdir() if not p.name.startswith(".")}
+    if (closed_only | set(receipts)) - claimed:  # an outcome or a receipt whose claim is not here: part of the history is missing, so it is no history
+        raise Unreadable("claims: an attempt that the receipts or the outcomes name is missing")
     for e in entries:
         if e["kind"] == "receipt" and e["decision"] == "refused" and e["operation"] is None and e["capability"] is not None and e["target"] is not None:
             found.append({"kind": "refusal", "capability": e["capability"], "target": e["target"], "action_hash": e["action_hash"], "state": "refused",

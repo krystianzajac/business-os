@@ -72,6 +72,15 @@ The sources: `authority` is the authority record, with the owner's card, its sco
 
 A reader added to a distribution list, or changed, after the owner approved it makes that approval void even where the report text is unchanged: the owner signs off the changed list again before anything is sent. A booking follows the shared booking recipe at the booking step: the calendar is read again and checked for an existing invite with the same title, time and attendees, so an invite created after the draft was approved stops the booking. The proposed attendees must match the owner's recorded agreement: an added or missing attendee, or no recorded agreement, stops the booking, and the agenda draft goes on. Finishing the draft needs none of these reads.
 
+## How each source is read
+
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the analyst and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+
+| Source | Analyst | Reviewer |
+|---|---|---|
+| `authority`, `baseline`, `criteria`, `recipients` | `exhibit` | `exhibit` |
+| `sources` | route data | route data |
+| `stop`, `capacity`, `reservation`, `calendar`, `attendees`, `capability`, `clearances` | act only | act only |
 ## People and routes
 
 The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/executive-management/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft: `executive-owner` with `executive-deputy`, `carrier` with a deputy, `business-owner` with `business-deputy`, `incident-commander` with `incident-deputy`, `finance-owner`, `legal-owner`, `quality-owner`, `it-owner` (identities, the runtime and the stop), `people-owner` and `independent-person`. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.

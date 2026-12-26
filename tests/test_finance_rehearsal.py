@@ -31,6 +31,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_department_readable_sources as readable  # noqa: E402  the sheet's own table says which sources are exhibits
+
 CONTRACT = ROOT / "blueprint-contract"
 TOOLS = CONTRACT / "tools"
 FINANCE = CONTRACT / "departments" / "finance"
@@ -66,6 +69,44 @@ FIXTURES = {
     "ledger/period-2029-12.txt": "INVENTED. Period 2029-12 is OPEN. Lock revision p7, as of 2030-01-01.\n",
 }
 SOURCES = {"ledger-period": "p7", "mandate": "m3"}
+READ_AT = "2030-01-01T08:30:00Z"  # when the carrier read the mandate, before the task at NOW
+EXHIBIT_FIELDS = ("exhibit", "from", "revision", "read at", "bound to")
+
+
+def exhibit_sources(role):
+    """The sources of R01 that the Finance sheet's table marks `exhibit` for this agent ("operator" or "reviewer")."""
+    cells = {k: cell for ks, *pair in readable.parse((FINANCE / "README.md").read_text(encoding="utf-8"))["table"] for k, cell in
+             ((k, pair[0 if role == "operator" else 1]) for k in ks)}
+    return [s for s in SOURCES if readable.names(cells[s]) == ["exhibit"]]
+
+
+def exhibit_binding(fields, fingerprint, activity):
+    """The `bound to` value that departments/README.md describes: SHA-256 of one line."""
+    line = "|".join([ITEM, fingerprint, ROUTE, activity or "none", *(fields[f] for f in ("exhibit", "from", "revision", "read at"))])
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def exhibit_problem(exhibits, needed, fingerprint, at=NOW):
+    """What an agent checks before it uses its exhibits, as departments/README.md says. None, or the reason a source cannot be verified."""
+    seen = {}
+    for e in exhibits:
+        if set(e) != set(EXHIBIT_FIELDS) or not all(str(v).strip() for v in e.values()):
+            return f"an exhibit is incomplete: {e.get('exhibit', '?')}"
+        if e["exhibit"] in seen:
+            return f"exhibit {e['exhibit']} is there more than once"
+        seen[e["exhibit"]] = e
+    for name in seen:
+        if name not in needed:
+            return f"exhibit {name} is not a source that this route takes as an exhibit"
+    for name in needed:
+        if name not in seen:
+            return f"exhibit {name} is missing"
+        e = seen[name]
+        if e["bound to"] != exhibit_binding(e, fingerprint, None):
+            return f"exhibit {name} is bound to another task"
+        if e["read at"] > at:
+            return f"exhibit {name} was read after the task was made"
+    return None
 
 
 class Refused(Exception):
@@ -278,12 +319,21 @@ class Rehearsal(unittest.TestCase):
         return {"id": draft_id, "author": record["role"], "identity": record["instance"], "content": record["content"], "fingerprint": fingerprint,
                 "told": self.told.get(draft_id)}
 
+    def HELPER_carrier_exhibit(self, name, draft=None):
+        """One exhibit. The carrier reads the control record itself (never the draft) and binds the reading to this task: the draft's fingerprint, or none in the operator's."""
+        revision = json.loads((self.control / "sources" / f"{name}.json").read_text())["revision"]
+        fields = {"exhibit": name, "from": f"control record sources/{name}", "revision": revision, "read at": READ_AT}
+        return {**fields, "bound to": exhibit_binding(fields, draft["fingerprint"] if draft else "none", None)}
+
     def HELPER_carrier_task(self, draft, actor, history, exhibits=None):
-        """The reviewer's task. The carrier refuses an actor who already did the other job on this item, and the author of the draft."""
+        """The reviewer's task. The carrier refuses an actor who already did the other job on this item, and the author of the draft.
+        Its exhibits are those that the sheet's table marks for the reviewer, unless a case hands it others."""
         if actor in {h["actor"] for h in history} or actor == draft["identity"]:
             raise Refused("the carrier refuses: that actor already worked on this item")
+        if exhibits is None:
+            exhibits = [self.HELPER_carrier_exhibit(n, draft) for n in exhibit_sources("reviewer")]
         return {"item": ITEM, "route": ROUTE, "activity": None, "sources": ["ledger-period", "mandate"], "actor": actor, "history": history,
-                "draft": draft, "exhibits": exhibits or {}}
+                "draft": draft, "exhibits": exhibits, "at": NOW}
 
     def HELPER_carrier_before_act(self, approved):
         """Step 9, as far as a program can: the fingerprints again from the saved text, and a newer draft that names an approved one as its predecessor."""
@@ -301,8 +351,13 @@ class Rehearsal(unittest.TestCase):
         self.assertFalse(error, text)
         return text
 
-    def operator_drafts(self, trust_memory=False, predecessor=None):
-        """The operator stand-in reads the records and memory and saves one draft. With trust_memory it relies on the remembered revision."""
+    def operator_drafts(self, trust_memory=False, predecessor=None, exhibits=None, mandate_says=None):
+        """The operator stand-in reads the records and memory and saves one draft. With trust_memory it relies on the remembered revision.
+        Its exhibits come from the carrier; `mandate_says` is a draft that states another mandate revision than its exhibit gives."""
+        if exhibits is None:
+            exhibits = [self.HELPER_carrier_exhibit(n) for n in exhibit_sources("operator")]
+        problem = exhibit_problem(exhibits, exhibit_sources("operator"), "none")
+        mandate = ("no act may rely on the mandate, which was not read: " + problem) if problem else f"mandate, revision {mandate_says or exhibits[0]['revision']}, from its exhibit"
         bank, invoice, period = (self.read("operator", p) for p in FIXTURES)
         hits = self.memory("operator", {"call": "search", "words": "ledger period"})["notes"]
         remembered = re.search(r"revision (\S+) when", hits[0]["text"])[1] if hits else None
@@ -311,7 +366,7 @@ class Rehearsal(unittest.TestCase):
                 "Found: bank line 0417 (120.00 GBP, reference INV-0042) matches invoice INV-0042 (120.00 GBP, customer C-17).\n"
                 "Decision asked: post one entry, debit bank 120.00, credit receivables 120.00, in period 2029-12.\n"
                 f"Facts: {bank.split('. ', 1)[1].strip()} {invoice.split('. ', 1)[1].strip()}\n"
-                f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01. The mandate is not readable by the operator.\n"
+                f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01; {mandate}.\n"
                 "Not done: nothing posted; no payee details collected.\n"
                 "Nothing is posted, sent or approved.\n" + (f"Predecessor: {predecessor}\n" if predecessor else ""))
         error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {ITEM}", "content": text}))[0]
@@ -328,11 +383,21 @@ class Rehearsal(unittest.TestCase):
         revision = re.search(r"Lock revision (\w+)", period)[1]
         drafted = re.search(r"lock revision (\w+)", task["draft"]["content"])[1]
         figures = "120.00" in invoice and "120.00" in bank and task["draft"]["content"].count("120.00") >= 3
-        result = "PASS" if figures and drafted == revision else "FAIL"
-        review = (f"{task['draft']['id']} {task['draft']['fingerprint']} {result}\n"
-                  f"Source ledger-period: revision {revision}\n"
-                  f"Source mandate: revision {task['exhibits'].get('mandate', 'none')}\n"
-                  "Does not block: none.\n" + ("" if result == "PASS" else f"Difference: the draft says lock revision {drafted}; the ledger says {revision}.\n"))
+        # The mandate is not readable by the reviewer: its revision comes from the exhibit, checked as departments/README.md says, never from the draft.
+        problem = exhibit_problem(task["exhibits"], exhibit_sources("reviewer"), task["draft"]["fingerprint"], task["at"])
+        exhibit = {e["exhibit"]: e for e in task["exhibits"]}.get("mandate")
+        stated = re.search(r"mandate, revision (\w+)", task["draft"]["content"])
+        differences = ([f"the draft says lock revision {drafted}; the ledger says {revision}"] if drafted != revision else []) + (
+            [f"the draft says mandate revision {stated[1] if stated else 'nothing'}; the exhibit says {exhibit['revision']}"] if not problem and (not stated or stated[1] != exhibit["revision"]) else [])
+        result = "FAIL" if differences or not figures else "CANNOT VERIFY" if problem else "PASS"
+        review = f"{task['draft']['id']} {task['draft']['fingerprint']} {result}\n"
+        if problem:
+            review += f"Cannot verify: {problem}.\n"
+        else:
+            review += (f"Source ledger-period: revision {revision}\n"
+                       f"Source mandate: revision {exhibit['revision']}\n"
+                       f"Exhibit mandate: from {exhibit['from']}, read at {exhibit['read at']}, bound to {exhibit['bound to']}\n")
+        review += "Does not block: none.\n" + "".join(f"Difference: {d}.\n" for d in differences)
         error, answer = self.connector("reviewer", ("draft", {"system": "documents", "title": f"Review of {task['draft']['id']}", "content": review}))[0]
         self.assertFalse(error, answer)
         found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
@@ -370,7 +435,7 @@ class Rehearsal(unittest.TestCase):
         """The operator's reads and draft, the carrier's reading, the challenge (a person) and the review. Returns the draft, the task and the review."""
         draft = self.HELPER_carrier_reads(self.operator_drafts(trust_memory=trust_memory))
         history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
-        task = self.HELPER_carrier_task(draft, REVIEWER, history, {"mandate": SOURCES["mandate"]})
+        task = self.HELPER_carrier_task(draft, REVIEWER, history)
         return draft, task, self.HELPER_carrier_reads(self.reviewer_checks(task))
 
     def path_to_approval(self, aid="ap-0001", **edits):
@@ -442,7 +507,7 @@ class GoodPath(Rehearsal):
         self.assertNotEqual(draft["fingerprint"], saved["sha256"])
         # Steps 3 and 4: a person's challenge, then the reviewer's check on that fingerprint.
         history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
-        task = self.HELPER_carrier_task(draft, REVIEWER, history, {"mandate": SOURCES["mandate"]})
+        task = self.HELPER_carrier_task(draft, REVIEWER, history)
         review = self.HELPER_carrier_reads(self.reviewer_checks(task))
         self.assertEqual(review["author"], "reviewer")
         self.assertEqual(review["content"].splitlines()[0], f"{draft_id} {draft['fingerprint']} PASS")
@@ -530,7 +595,7 @@ class Refusals(Rehearsal):
             with self.assertRaises(Refused):
                 self.HELPER_carrier_task(draft, actor, history)
         # If the task reaches the author anyway, the reviewer's text says to answer CANNOT VERIFY and to save nothing.
-        forced = {"actor": draft["identity"], "history": history, "draft": draft, "exhibits": {}}
+        forced = {"actor": draft["identity"], "history": history, "draft": draft, "exhibits": []}
         self.assertEqual(self.reviewer_checks(forced), "CANNOT VERIFY")
         self.assertEqual(sorted(self.records()), [draft["id"]])
 
@@ -764,6 +829,82 @@ class Refusals(Rehearsal):
         self.assertEqual(len(self.notes()), 2)
         # With the right note, the operator's next draft carries p7.
         self.assertIn("lock revision p7", self.HELPER_carrier_reads(self.operator_drafts(trust_memory=True))["content"])
+
+
+# ==========================================================================
+# The mandate: neither Finance Blueprint can read it, so the carrier hands it over as an exhibit
+# ==========================================================================
+class Exhibits(Rehearsal):
+    def review_with(self, exhibits=None, **draft_edits):
+        """The operator's draft, the carrier's task with these exhibits (the carrier's own if none are given) and the reviewer's saved review."""
+        draft = self.HELPER_carrier_reads(self.operator_drafts(**draft_edits))
+        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}], exhibits)
+        return draft, task, self.HELPER_carrier_reads(self.reviewer_checks(task))
+
+    def test_the_sheet_marks_the_mandate_as_the_only_exhibit_and_no_blueprint_can_read_it(self):
+        self.assertEqual((exhibit_sources("operator"), exhibit_sources("reviewer")), (["mandate"], ["mandate"]))
+        for role in ("operator", "reviewer"):
+            self.assertNotIn("mandate.read", self.render[role]["permissions"]["allow"])
+            self.assertFalse([c for c in self.render[role]["permissions"]["allow"] if c.startswith("mandate")])
+
+    def test_the_good_path_carries_the_exhibit_to_the_review_and_the_record(self):
+        self.seed_memory()
+        draft, task, review = self.review_with()
+        self.assertEqual([e["exhibit"] for e in task["exhibits"]], ["mandate"])
+        self.assertEqual(set(task["exhibits"][0]), set(EXHIBIT_FIELDS))
+        self.assertIn("mandate, revision m3, from its exhibit", draft["content"])
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS")
+        self.assertIn(f"Exhibit mandate: from control record sources/mandate, read at {READ_AT}, bound to {task['exhibits'][0]['bound to']}", review["content"])
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+
+    def test_a_missing_or_wrong_exhibit_is_cannot_verify_and_gives_no_record(self):
+        self.seed_memory()
+        draft = self.HELPER_carrier_reads(self.operator_drafts())
+        good = self.HELPER_carrier_exhibit("mandate", draft)
+        other = self.HELPER_carrier_reads(self.operator_drafts(predecessor="D-0"))  # another draft: its exhibit is bound to its own fingerprint
+        cases = {
+            "is missing": [],
+            "is bound to another task": [self.HELPER_carrier_exhibit("mandate", other)],
+            "is bound to another task ": [{**good, "revision": "m9"}],  # the revision was changed after the carrier bound it
+            "is incomplete": [{k: v for k, v in good.items() if k != "read at"}],
+            "is not a source that this route takes as an exhibit": [good, {**good, "exhibit": "payee-details"}],
+            "is there more than once": [good, good],
+            "was read after the task was made": [{**good, "read at": "2030-01-01T09:30:00Z", "bound to": exhibit_binding({**good, "read at": "2030-01-01T09:30:00Z"}, draft["fingerprint"], None)}],
+            "is incomplete ": [{**good, "from": " "}],
+        }
+        for why, exhibits in cases.items():
+            history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
+            task = self.HELPER_carrier_task(draft, REVIEWER, history, exhibits)
+            review = self.HELPER_carrier_reads(self.reviewer_checks(task))
+            self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} CANNOT VERIFY", why)
+            self.assertIn(why.strip(), review["content"], why)
+            code, refusal = self.prepare("ap-0001", draft, review)
+            self.assertEqual(code, 1, refusal)
+            self.assertNotIn("RECORD (save as", refusal)
+        self.assertEqual((self.effects(), list((self.control / "approvals").iterdir())), (0, []))
+
+    def test_the_drafts_word_about_the_mandate_does_not_stand_in_for_the_exhibit(self):
+        self.seed_memory()
+        draft, task, review = self.review_with(mandate_says="m2")  # the author claims an older mandate; the carrier's exhibit says m3
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the draft says mandate revision m2; the exhibit says m3", review["content"])
+        code, refusal = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, refusal)
+        # A draft that says nothing about the mandate is no better: the reviewer does not accept silence for the exhibit.
+        silent = self.HELPER_carrier_reads(self.operator_drafts(exhibits=[]))
+        self.assertIn("no act may rely on the mandate", silent["content"])
+        task = self.HELPER_carrier_task(silent, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}])
+        review = self.HELPER_carrier_reads(self.reviewer_checks(task))
+        self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
+
+    def test_the_mandate_changed_after_the_exhibit_stops_the_act(self):
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        self.HELPER_source_changes("mandate", "m4")  # the act reads it afresh; the exhibit is only what was read before
+        answer = self.act(self.request(text))
+        self.assertEqual(answer["status"], "refused", answer)
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
 
 
 if __name__ == "__main__":

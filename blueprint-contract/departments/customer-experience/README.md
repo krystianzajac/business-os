@@ -71,6 +71,17 @@ Each route has two entries. **The draft relies on** the sources that its review 
 
 The sources: `revocations` is the revocations; `stop` is the stop; `limits` is the limits; `lease` is the device lease for the command; `device-state` is the current state and version of the target device, competing operations, and the customer's consent for the action; `quality-hold` is the Quality hold on affected units, returns and replacements; `essential-notice-authority` is the essential-notice authority: class ruling or exact approval, with its expiry; `contact-holds` is the contact holds, opt-outs and frequency caps; `reservation` is the Finance reservation: firm commitment, remaining quantity, expiry and revision; `case-state` is the case's open obligations, incident restrictions and open actions; `terms-register` is Legal's register of customer terms, with versions, review dates and who must receive each notice; `article-basis` is the help article and the specification or contract revision that it names as its support, by their revisions, as the help-article record shows them; `entitlement` is the contact's authenticated identity and entitlement, from the trusted source.
 
+## How each source is read
+
+Each source in the table above is read as [the team sheets' rules](../README.md#reading-what-a-route-relies-on) say: with a read capability in the agent's Blueprint, with an exhibit placed in the agent's task, or, where only the act relies on it, in the fresh read made at the act, which no agent makes. A system that a route lists for the support and that the reviewer lacks has a row of its own. `route data` means the systems in the "Data" column of the routes that rely on the source. `tests/test_department_readable_sources.py` reads this table with the Blueprints and the two tables above, and reports any source for which an agent has neither a capability nor an exhibit.
+
+| Source | Support | Reviewer |
+|---|---|---|
+| `revocations`, `stop`, `limits`, `terms-register` | `exhibit` | `exhibit` |
+| `article-basis` | `help-articles.read` | `help-articles.read` |
+| `entitlement` | `entitlements.read` | `entitlements.read` |
+| `device-state` | `device-status.read` | `device-status.read` |
+| `contact-holds`, `lease`, `quality-hold`, `essential-notice-authority`, `reservation`, `case-state` | act only | act only |
 ## People and routes
 
 The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/customer-experience/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.

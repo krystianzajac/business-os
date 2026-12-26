@@ -343,7 +343,7 @@ class Rehearsal(unittest.TestCase):
 
     def HELPER_carrier_exhibit(self, name, draft=None):
         """One exhibit. The carrier reads the control record and its text itself (never the draft) and writes the task's own words into it: item, draft, route, activity."""
-        revision = json.loads((self.control / "sources" / f"{name}.json").read_text())["revision"]
+        revision = str(json.loads((self.control / "sources" / f"{name}.json").read_text())["revision"])  # an exhibit is text, whatever the source's own type
         text = (self.control / "texts" / f"{name}.txt").read_text().strip()
         withheld = sheet_person_checks([name]).get(name)
         return {"exhibit": name, "from": f"control record sources/{name}", "revision": revision, "read at": READ_AT, "item": ITEM,
@@ -1177,6 +1177,32 @@ class PersonChecks(Rehearsal):
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"]), ("applied", None), answer)
         self.assertEqual((self.effects(), self.sends()), (1, 1))
+
+    def test_a_whole_number_revision_and_a_text_revision_both_go_to_applied(self):
+        for number, revision in enumerate((12, "r12", "12"), 1):
+            write_json(self.control / "sources" / "crm.json", {"revision": revision})
+            draft, task, review = self.reviewed()
+            self.assertEqual([e["revision"] for e in task["exhibits"] if e["exhibit"] == "crm"], [str(revision)])
+            aid = f"ap-000{number}"
+            code, text = self.prepare(aid, draft, review, person_checked=[f"crm={revision}"])
+            self.assertEqual(code, 0, text)
+            record = self.printed_record(text)
+            self.assertEqual((record["person_checked"], record["baselines"]["crm"]), ({"crm": revision}, revision))  # the source's own type, not the text typed
+            self.assertIs(type(record["person_checked"]["crm"]), type(revision))
+            self.owner_saves(aid, text)
+            answer = self.act(self.request(text, aid=aid, run_id=f"run-{number}"))
+            self.assertEqual((answer["status"], answer["reason"]), ("applied", None), (revision, answer))
+            self.assertEqual(self.effects(), 1)
+            # the next round starts from a clean world
+            self.setUp()
+
+    def test_a_confirmation_of_another_text_for_the_same_number_is_refused(self):
+        write_json(self.control / "sources" / "crm.json", {"revision": 12})
+        draft, task, review = self.reviewed()
+        for wrong in ("12.0", "012", "twelve", "r12"):
+            code, text = self.prepare("ap-0001", draft, review, person_checked=[f"crm={wrong}"])
+            self.assertEqual(code, 1, (wrong, text))
+            self.assertIn("now it is 12", text)
 
     def test_a_wrong_or_stale_confirmation_gives_no_record_and_no_act(self):
         draft, task, review = self.reviewed()

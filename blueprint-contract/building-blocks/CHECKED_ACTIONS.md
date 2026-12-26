@@ -43,6 +43,7 @@ A named person calls `list_held` and `record_outcome(operation, applied | not_ap
 | 3 | Limits lowered, or `policy-epoch` raised, after the approval | `over_limit` or `epoch_changed` |
 | 4 | Text unchanged; a source the act relies on has changed | `source_changed`; nothing sent |
 | 4a | A route with a person's check: the confirmation missing, one more than the route names, or at an older revision than the source has now | `approval_mismatch`; `approval_mismatch`; `source_changed`; nothing sent |
+| 4b | An approval records a revision as the source gives it, text or a whole number (a number stays a number); one that is a boolean, a list or a fraction, in a baseline or in a person's confirmation | The number is accepted and the act applied; the others are a damaged approval (`source_unreadable`) or refused; nothing sent |
 | 5 | A source unreadable; a baseline missing where the draft relied on it | `source_unreadable`; `baseline_missing` |
 | 6 | `stop` set after approval; `stop` unreadable | `stopped` both times |
 | 7 | An approval or mandate listed in `revocations` | `revoked` |

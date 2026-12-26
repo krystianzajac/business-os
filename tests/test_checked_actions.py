@@ -257,6 +257,23 @@ class Refusals(Case):
             else:
                 self.assertEqual(answer["status"], "applied", answer)
 
+    def test_row_04b_the_revisions_an_approval_records_are_text_or_whole_numbers(self):
+        self.cfg["routes"]["ledger.pay"]["person_checks"] = {"ledger-balance": "the full balance"}
+        self.config()
+        pay = {"amount": 5}
+        self.source("ledger-balance", 12)  # a whole-number revision: the record carries the number, and so the act compares like with like
+        self.approve("n", cap="ledger.pay", payload=pay, baselines={"ledger-balance": 12}, person_checked={"ledger-balance": 12})
+        self.assertEqual(self.ask(aid="n", cap="ledger.pay", payload=pay)["status"], "applied")
+        before = self.effects()
+        for aid, baselines, confirmed in (("t", {"ledger-balance": 12}, {"ledger-balance": "12"}), ("b", {"ledger-balance": True}, {"ledger-balance": 12}),
+                                         ("c", {"ledger-balance": 12}, {"ledger-balance": True}), ("l", {"ledger-balance": 12}, {"ledger-balance": [12]}),
+                                         ("f", {"ledger-balance": 12}, {"ledger-balance": 1.5}), ("g", {"ledger-balance": [12]}, {"ledger-balance": 12})):
+            self.approve(aid, cap="ledger.pay", payload=pay, baselines=baselines, person_checked=confirmed)
+            answer = self.ask(aid=aid, cap="ledger.pay", payload=pay)
+            self.assertEqual(answer["status"], "refused", (aid, answer))
+            self.assertIn(answer["reason"], ("source_unreadable", "source_changed", "approval_mismatch"), (aid, answer))
+        self.assertEqual(self.effects(), before)
+
     def test_row_05_a_source_unreadable_a_baseline_missing(self):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
         (self.control / "sources" / "ledger-balance.json").write_text("{not json", encoding="utf-8")

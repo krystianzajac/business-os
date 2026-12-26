@@ -156,7 +156,7 @@ def main(argv=None) -> int:
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
-              "person_checked": {n: confirmed[n] for n in sorted(wanted)},
+              "person_checked": {n: now[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
               "review_id": review["id"], "review_sha256": review_fingerprint,
               "action_hash": CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)}
     def shown(text):

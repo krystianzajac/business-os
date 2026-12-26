@@ -187,11 +187,20 @@ def whole(x) -> bool:
 OPTIONAL = {"approval": {"person_checked"}}  # absent in an approval for a route that names no person's check
 
 
+def revision_value(v) -> bool:
+    """A revision is text or a whole number, as the source file gives it: never a boolean, a list or a fraction."""
+    return isinstance(v, (str, int)) and not isinstance(v, bool)
+
+
 def shaped(doc, name) -> bool:
     spec = SHAPES[name]
     optional = OPTIONAL.get(name, set())
-    return isinstance(doc, dict) and set(spec) - optional <= set(doc) <= set(spec) and all(
-        isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items() if k in doc)
+    if not (isinstance(doc, dict) and set(spec) - optional <= set(doc) <= set(spec)):
+        return False
+    if not all(isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items() if k in doc):
+        return False
+    # the revisions that an approval records (the sources' own values) are text or whole numbers, so a damaged one is a damaged approval
+    return name != "approval" or all(revision_value(v) for k in ("baselines", "person_checked") for v in doc.get(k, {}).values())
 
 
 def load(path: Path, digest=False, shape=None, fractions=False):

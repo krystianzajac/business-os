@@ -67,14 +67,30 @@ class Registry(unittest.TestCase):
             self.assertIs(c["required"], True)
             self.assertIs(c["available_to_installers"], False)
 
-    def test_finding_no_playbook_at_all_is_a_failure(self):
+    def test_an_empty_registry_is_a_pass_that_says_so_unless_a_contract_was_asked_for(self):
         tmp = Path(tempfile.mkdtemp(prefix="none-"))
         self.addCleanup(shutil.rmtree, tmp)
         (tmp / "packages.json").write_text('{"packages": []}', encoding="utf-8")
-        for extra in ((), ("--contract", str(ROOT / "core/v0.2-candidate/COMMON_ARCHITECTURE.md"))):
-            rc, out = run(tmp, *extra, "--all")
-            self.assertEqual(rc, 1, out)
-            self.assertIn("no playbook to check", out)
+        rc, out = run(tmp, "--all")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("nothing to check", out)
+        rc, out = run(tmp, "--contract", str(ROOT / "core/v0.2-candidate/COMMON_ARCHITECTURE.md"), "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no playbook to check", out)
+
+    def test_a_registry_that_lists_candidates_none_of_which_could_be_checked_fails(self):
+        tmp = Path(tempfile.mkdtemp(prefix="unchecked-"))
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "candidates" / NOTHING).mkdir(parents=True)
+        (tmp / "candidates" / NOTHING / "README.md").write_text("# Fixture candidate\n", encoding="utf-8")
+        entry = {"id": NOTHING, "type": "playbook", "version": "0.0-candidate", "status": "candidate", "path": f"candidates/{NOTHING}",
+                 "entry": "README.md", "requires": []}
+        (tmp / "packages.json").write_text(json.dumps({"packages": [entry]}), encoding="utf-8")
+        rc, out = run(tmp, "--all")
+        self.assertEqual(rc, 1, out)
+        self.assertIn(f"NOTHING TO VERIFY {NOTHING}", out)
+        self.assertIn("none had a manifest to check", out)
+        self.assertEqual(run(tmp, NOTHING)[0], 0)     # a package asked for by name is still only named
 
     def test_the_ci_contract_step_covers_all_nine_and_fails_when_it_finds_none(self):
         # Runs the step's own commands from the workflow, as GitHub does (bash -e).

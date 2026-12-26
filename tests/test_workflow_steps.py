@@ -233,6 +233,43 @@ class PackageOfflineTests(Scratch):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("1 tests executed, 1 skipped", run.stdout)
 
+    KIND = "import unittest\nclass T(unittest.TestCase):\n%s"
+
+    def kind(self, methods, allow=None):
+        return self.counted(self.KIND % methods, allow)
+
+    def test_each_kind_of_outcome_is_counted_as_unittest_reports_it(self):
+        cases = (
+            ("    def test_a(self):\n        pass\n", 0, "1 tests executed, 0 skipped, 0 failed (passed 1, failed 0, errors 0, expected failures 0, unexpected successes 0)"),
+            ("    def test_a(self):\n        self.assertTrue(False)\n", 1, "1 tests executed, 0 skipped, 1 failed (passed 0, failed 1, errors 0, expected failures 0, unexpected successes 0)"),
+            ("    def test_a(self):\n        raise RuntimeError('x')\n", 1, "1 tests executed, 0 skipped, 1 failed (passed 0, failed 0, errors 1, expected failures 0, unexpected successes 0)"),
+            ("    @unittest.expectedFailure\n    def test_a(self):\n        self.assertTrue(False)\n", 0,
+             "1 tests executed, 0 skipped, 0 failed (passed 0, failed 0, errors 0, expected failures 1, unexpected successes 0)"),
+            ("    @unittest.expectedFailure\n    def test_a(self):\n        pass\n", 1,
+             "1 tests executed, 0 skipped, 1 failed (passed 0, failed 0, errors 0, expected failures 0, unexpected successes 1)"),
+        )
+        for methods, code, line in cases:
+            with self.subTest(line=line):
+                run = self.kind(methods)
+                self.assertEqual(run.returncode, code, run.stdout + run.stderr)
+                self.assertIn(line, run.stdout)
+                shutil.rmtree(self.tmp / "playbooks")
+
+    def test_a_skipped_method_is_counted_as_skipped_and_not_executed(self):
+        run = self.kind("    def test_a(self):\n        pass\n    def test_b(self):\n        self.skipTest('b')\n", "test_sub.T.test_b=listed")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("1 tests executed, 1 skipped, 0 failed (passed 1,", run.stdout)
+
+    def test_a_mixed_run_adds_up_to_the_tests_unittest_ran(self):
+        methods = ("    def test_p(self):\n        pass\n    def test_f(self):\n        self.assertTrue(False)\n"
+                   "    def test_e(self):\n        raise RuntimeError('x')\n    @unittest.expectedFailure\n    def test_x(self):\n        self.assertTrue(False)\n"
+                   "    @unittest.expectedFailure\n    def test_u(self):\n        pass\n    def test_s(self):\n        self.skipTest('s')\n")
+        run = self.kind(methods, "test_sub.T.test_s=listed")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("Ran 6 tests", run.stderr)
+        self.assertIn("5 tests executed, 1 skipped, 3 failed (passed 1, failed 1, errors 1, expected failures 1, unexpected successes 1)", run.stdout)
+        self.assertNotIn("add up", run.stdout)
+
     def test_an_allowed_skip_needs_a_reason(self):
         pkg = self.make(**{"test_ok.py": self.OK})
         run = subprocess.run([sys.executable, "-I", "-B", str(self.tmp / "scripts" / "package_tests.py"), "CONTROL/tests", "--allow", "test_ok.T.test_a="],

@@ -109,6 +109,26 @@ class Registry(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("needs a list called packages", out)
 
+    def test_an_entry_without_the_fields_that_decide_whether_it_is_due_is_an_error_naming_its_position(self):
+        good = {"id": "x", "type": "recipe", "status": "released"}
+        cases = (('{"packages": [{}]}', 1, "id, type, status"),
+                 (json.dumps({"packages": [good, {k: v for k, v in good.items() if k != "type"}]}), 2, "entry 2 needs a non-empty text for: type"),
+                 (json.dumps({"packages": [{**good, "status": ""}]}), 1, "status"),
+                 (json.dumps({"packages": [{**good, "id": "  "}]}), 1, "id"),
+                 (json.dumps({"packages": [{**good, "type": 7}]}), 1, "type"))
+        for text, position, needle in cases:
+            with self.subTest(text=text):
+                rc, out = run(self.registry_with(text), "--all")
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"entry {position}", out)
+                self.assertIn(needle, out)
+                self.assertNotIn("nothing to check", out)
+
+    def test_a_complete_entry_that_is_not_a_candidate_is_nothing_due(self):
+        rc, out = run(self.registry_with(json.dumps({"packages": [{"id": "x", "type": "recipe", "status": "released"}]})), "--all")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("nothing to check", out)
+
     def test_a_registry_that_is_not_an_object_and_a_list_of_non_objects_fail(self):
         for text in ("[]", '{"packages": ["coding"]}'):
             rc, out = run(self.registry_with(text), "--all")

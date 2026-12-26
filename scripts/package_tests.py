@@ -23,28 +23,34 @@ ALLOWED = {
 
 
 class Counted(unittest.TextTestResult):
-    """Counts the test methods that really ran. A method started and then skipped as a whole did not run, and a method whose
-    every subtest was skipped did not run either: it has no pass, no failure and no passing subtest."""
+    """Keeps every outcome unittest reports. A test method that ran is a pass, a failure, an error, an expected failure (ran,
+    does not fail) or an unexpected success (ran, fails); one that did not run was skipped, as a whole or in every subtest.
+    A skip in setUpClass and an error there are on a holder that is not a started test and are not part of the sum."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.ran = set()
+        self.passed, self.ran_by_subtest = set(), set()
 
     def addSuccess(self, test):
         super().addSuccess(test)
-        self.ran.add(test.id())
+        self.passed.add(test.id())
 
     def addSubTest(self, test, subtest, err):
         super().addSubTest(test, subtest, err)
-        self.ran.add(test.id())          # a passing subtest, or a failing one (which fails the run anyway)
+        self.ran_by_subtest.add(test.id())   # a passing subtest (err is None) or a failing one: the method ran
 
-    def addFailure(self, test, err):
-        super().addFailure(test, err)
-        self.ran.add(test.id())
-
-    def addError(self, test, err):
-        super().addError(test, err)
-        self.ran.add(test.id())
+    def counts(self):
+        def real(t):
+            return hasattr(t, "_testMethodName")
+        failed = {skip_name(t) for t, _ in self.failures if real(t)}
+        errors = {skip_name(t) for t, _ in self.errors if real(t)} - failed
+        expected = {skip_name(t) for t, _ in self.expectedFailures if real(t)}
+        unexpected = {skip_name(t) for t in self.unexpectedSuccesses}
+        passed = (self.passed | self.ran_by_subtest) - failed - errors - expected - unexpected
+        ran = passed | failed | errors | expected | unexpected
+        skipped_methods = {skip_name(t) for t, _ in self.skipped if real(t)} - ran
+        return {"passed": len(passed), "failed": len(failed), "errors": len(errors), "expected_failures": len(expected),
+                "unexpected_successes": len(unexpected), "skipped_methods": len(skipped_methods)}
 
 
 def skip_name(test) -> str:
@@ -67,8 +73,14 @@ def main(argv: list[str] | None = None) -> int:
     suite = unittest.defaultTestLoader.discover(args.tests_dir)
     result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=Counted).run(suite)
     skipped = [(skip_name(t), reason) for t, reason in result.skipped]
-    executed = len(result.ran)
-    print(f"{executed} tests executed, {len(skipped)} skipped, {len(result.failures) + len(result.errors)} failed")
+    n = result.counts()
+    executed = n["passed"] + n["failed"] + n["errors"] + n["expected_failures"] + n["unexpected_successes"]
+    bad = n["failed"] + n["errors"] + n["unexpected_successes"]
+    print(f"{executed} tests executed, {len(skipped)} skipped, {bad} failed (passed {n['passed']}, failed {n['failed']}, errors {n['errors']}, "
+          f"expected failures {n['expected_failures']}, unexpected successes {n['unexpected_successes']})")
+    if executed + n["skipped_methods"] != result.testsRun:
+        print(f"RESULT FAIL (the outcomes add up to {executed + n['skipped_methods']}, unittest ran {result.testsRun})")
+        return 1
     unlisted = []
     for name, reason in sorted(skipped):
         why = allowed.get(name)
@@ -76,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         if not why:
             unlisted.append(name)
     if not result.wasSuccessful():
-        print("RESULT FAIL (a test failed)")
+        print("RESULT FAIL (a test failed or succeeded unexpectedly)")
         return 1
     if executed < 1:
         print("RESULT FAIL (no test was executed)")

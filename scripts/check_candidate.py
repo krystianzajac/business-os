@@ -124,6 +124,12 @@ def main(argv: list[str] | None = None) -> int:
         # Only a real list can be empty. Any other shape is a broken registry, never "nothing due".
         print("RESULT FAIL (packages.json needs a list called packages, of objects)")
         return 1
+    for n, p in enumerate(listed, 1):
+        # The fields that decide whether an entry is due must be there before anything is decided.
+        missing = [k for k in ("id", "type", "status") if not isinstance(p.get(k), str) or not p[k].strip()]
+        if missing:
+            print(f"RESULT FAIL (packages.json entry {n} needs a non-empty text for: {', '.join(missing)})")
+            return 1
     pkgs = {p["id"]: p for p in listed if p.get("type") == "playbook" and (p.get("status") == "candidate" or p.get("common_contract"))}
     ids = sorted(pkgs) if args.all else args.ids
     unknown = [i for i in ids if i not in pkgs]

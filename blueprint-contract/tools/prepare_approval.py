@@ -3,14 +3,20 @@
 
 Usage (standard library only, no network):
   prepare_approval.py --config CONFIG.json --capability CAP --target TARGET --draft D-1.json --review D-2.json \\
-      --approver person://X --prepared-by ROLE --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--mandate ID]
+      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--mandate ID]
 
-CONFIG is the checked-actions configuration. The draft and the review are the saved files of the test connector. It reads the draft, the route
-and the sources now, and prints two things: in plain words what would be approved, and the finished approval record (action hash, baselines
-and the draft's fingerprint, the SHA-256 of the draft file's bytes). The person reads the first, and saves the second as
-`approvals/ID.json` in the control store, which this program never writes. It prints no record, and exits 1, when the review is not a PASS on
-this draft's fingerprint, when a source differs from the revision the review recorded, when a stop is set, or when the approver or preparer
-is not allowed. Exit 2: the configuration or an input cannot be read.
+CONFIG is the checked-actions configuration. The draft and the review are the saved files of the test connector; who prepared the draft and who
+reviewed it are read from those files (their `role`), never from the command line. It reads the draft, the review, the route and the sources
+now, and prints two things: in plain words what would be approved, and, as the last block, the finished approval record (action hash,
+baselines and the draft's fingerprint, the SHA-256 of the draft file's bytes). The person reads the first, and saves the second as
+`approvals/ID.json` in the control store, which this program never writes.
+
+Everything that comes from a file is shown escaped (control, format, line-separator and non-ASCII space characters as \\x.. or \\u....), and
+the draft's text line by line behind `| `, so that a draft cannot imitate this form: the one line that starts with `RECORD (save as` is the
+real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
+is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
+rendered files, or from another instance family; a source is recorded twice or is not one of the route's; a source differs from the revision the
+review recorded; a stop is set; or the approver is not allowed. Exit 2: the configuration or an input cannot be read.
 """
 from __future__ import annotations
 
@@ -19,12 +25,27 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checked_actions as CA  # noqa: E402
 
 RECORDED = re.compile(r"^Source (\S+): revision (\S+)$", re.M)
+FIELDS = ("id", "instance", "role", "system", "action", "content", "sha256")
+
+
+def safe(x) -> str:
+    """Text that came from a file, made visible: nothing in it can move the cursor, hide a character, reorder a line or end a line."""
+    out = []
+    for ch in str(x):
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch != " " and (unicodedata.category(ch)[0] in "CZ"):
+            out.append(f"\\x{ord(ch):02x}" if ord(ch) < 256 else f"\\u{ord(ch):04x}" if ord(ch) < 0x10000 else f"\\U{ord(ch):08x}")
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def fail(code, *lines):
@@ -32,9 +53,22 @@ def fail(code, *lines):
     return code
 
 
+def family(instance) -> str:
+    """`identity://example-ltd/finance-operator/instance-1` belongs to the family `example-ltd`."""
+    m = re.match(r"identity://([^/]+)/", instance)
+    return m[1] if m else ""
+
+
+def read_record(path):
+    """A saved connector record whose own `sha256` matches its text, else None."""
+    doc = json.loads(Path(path).read_bytes())
+    ok = isinstance(doc, dict) and all(isinstance(doc.get(f), str) for f in FIELDS) and hashlib.sha256(doc["content"].encode("utf-8")).hexdigest() == doc["sha256"]
+    return doc if ok else None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Prepare an approval for a person to read and save")
-    for name in ("config", "capability", "target", "draft", "review", "approver", "prepared-by", "id", "expiry"):
+    for name in ("config", "capability", "target", "draft", "review", "approver", "id", "expiry"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
     args = ap.parse_args(argv)
@@ -44,46 +78,69 @@ def main(argv=None) -> int:
         return fail(2, "REFUSED: no draft-bound route for that capability, or the expiry or the ID is malformed.")
     try:
         raw = Path(args.draft).read_bytes()
-        draft, review = json.loads(raw), json.loads(Path(args.review).read_bytes())
+        draft, review = read_record(args.draft), read_record(args.review)
         control = Path(cfg["control"])
-        now = {n: CA.load(control / "sources" / f"{n}.json", fractions=True)["revision"] for n in route["relies_on"] + route["act_only"]}
+        names = route["relies_on"] + route["act_only"]
+        now = {n: CA.load(control / "sources" / f"{n}.json", fractions=True)["revision"] for n in names}
         stop = CA.load(control / "stop.json")
         epoch = CA.load(control / "policy-epoch.json")["epoch"]
         limits = CA.load(control / "limits.json")
     except (OSError, ValueError, KeyError, CA.Unreadable) as exc:
-        return fail(2, f"REFUSED: something to read is missing or damaged ({exc.__class__.__name__}: {exc}).")
+        return fail(2, f"REFUSED: something to read is missing or damaged ({exc.__class__.__name__}: {safe(exc)}).")
+    if draft is None or review is None:
+        return fail(1, "NO RECORD. A saved file is damaged: its own sha256 does not match its text, or a field is missing.")
     fingerprint = hashlib.sha256(raw).hexdigest()
-    first = review["content"].splitlines()[0].split() if review.get("content") else []
+    preparer, reviewer = draft["role"], review["role"]  # from the files the connector wrote, not from the command line
+    first = review["content"].splitlines()[0].split() if review["content"] else []
     problems = []
     if first != [draft["id"], fingerprint, "PASS"]:
-        problems.append(f"the review does not open with '{draft['id']} {fingerprint} PASS': it is not a PASS on this draft's fingerprint")
-    recorded = dict(RECORDED.findall(review.get("content", "")))
+        problems.append(f"the review does not open with '{safe(draft['id'])} {fingerprint} PASS': it is not a PASS on this draft's fingerprint")
+    if CA.same_name(reviewer, preparer):
+        problems.append(f"the review comes from the same role as the draft ({safe(reviewer)})")
+    if CA.same_name(reviewer, args.approver):
+        problems.append(f"the review comes from the approver ({safe(reviewer)})")
+    for who, role in (("draft", preparer), ("review", reviewer)):
+        if role not in cfg["_known_roles"]:
+            problems.append(f"the {who}'s role ({safe(role)}) is not a role of the rendered files")
+    if not family(draft["instance"]) or family(draft["instance"]) != family(review["instance"]):
+        problems.append(f"the draft ({safe(draft['instance'])}) and the review ({safe(review['instance'])}) are not of one instance family")
+    found = RECORDED.findall(review["content"])
+    recorded = dict(found)
+    for name in sorted({n for n, _ in found}):
+        if sum(1 for n, _ in found if n == name) > 1:
+            problems.append(f"source {safe(name)} is recorded more than once in the review")
+        if name not in names:
+            problems.append(f"source {safe(name)} in the review is not a source of this route")
     for name in route["relies_on"]:
         if recorded.get(name) != str(now[name]):
-            problems.append(f"source {name}: the review recorded revision {recorded.get(name)}, now it is {now[name]}")
+            problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
     if {"all", cfg["department"], route["route"], args.capability} & set(stop["stopped"]):
         problems.append("a stop is set for this route")
-    problem = CA.people_problem(cfg, route, args.approver, args.prepared_by, "")
+    problem = CA.people_problem(cfg, route, args.approver, preparer, "")
     if problem:
-        problems.append(problem)
+        problems.append(safe(problem))
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
     payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"]}
-    record = {"id": args.id, "approver": args.approver, "prepared_by": args.prepared_by, "expiry": args.expiry,
+    record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
               "action_hash": CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)}
-    caps = limits["caps"].get(route["route"]) or "none set for this route"
+    lines = draft["content"].split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([
         "WHAT YOU WOULD APPROVE (this tool approves nothing; you save the record below yourself)",
-        f"Action: {args.capability} on {args.target}, route {route['route']}, once, until {args.expiry}.",
-        f"Draft {draft['id']}, fingerprint {fingerprint} (SHA-256 of the saved file), checked by {review['id']}: PASS on that fingerprint.",
-        "Content, word for word:", draft["content"].rstrip("\n"),
-        "Sources the draft relied on, as the review recorded them and as they are now: "
-        + ", ".join(f"{n} revision {now[n]}" for n in route["relies_on"]),
-        "Sources only the act relies on, read now: " + (", ".join(f"{n} revision {now[n]}" for n in route["act_only"]) or "none"),
-        f"Limits: revision {limits['revision']}, caps {caps}. Policy epoch {epoch}. Stop: none for this route.",
-        f"Approver {args.approver}, duty {route['duty']}. Prepared by {args.prepared_by}.",
+        f"Action: {safe(args.capability)} on {safe(args.target)}, route {safe(route['route'])}, once, until {safe(args.expiry)}.",
+        f"Draft {safe(draft['id'])} by role {safe(preparer)}, fingerprint {fingerprint} (SHA-256 of the saved file).",
+        f"Review {safe(review['id'])} by role {safe(reviewer)}: PASS on that fingerprint.",
+        f"Content: {len(lines)} lines, {len(draft['content'])} characters; each line follows behind '| ', with unusual characters shown escaped:",
+        *("| " + safe(line) for line in lines),
+        "Sources the draft relied on, as the review recorded them and as they are now: " + ", ".join(f"{safe(n)} revision {safe(now[n])}" for n in route["relies_on"]),
+        "Sources only the act relies on, read now: " + (", ".join(f"{safe(n)} revision {safe(now[n])}" for n in route["act_only"]) or "none"),
+        f"Limits: revision {safe(limits['revision'])}, caps {caps}. Policy epoch {safe(epoch)}. Stop: none for this route.",
+        f"Approver {safe(args.approver)}, duty {safe(route['duty'])}. Prepared by {safe(preparer)}.",
         "Payload the caller must send, exactly: " + CA.canon(payload),
         "", f"RECORD (save as approvals/{args.id}.json)", json.dumps(record, indent=1, sort_keys=True)]))
     return 0

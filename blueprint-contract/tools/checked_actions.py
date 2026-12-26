@@ -162,9 +162,17 @@ def internal_reference_keys() -> set:
     return keys
 
 
+# The schemes that the contract, its examples and the shipped Blueprints use for what is held elsewhere, and none of which reaches a network. The
+# schema's `ref` pattern allows any scheme (https://bank.example/x too), so a value is dropped from the scan only if its scheme is on this list.
+INTERNAL_SCHEMES = {"budget", "identity", "person", "mandate", "registry", "system", "test"}
+
+
 def without_references(doc, keys):
+    """The document without the values of reference fields whose scheme is an internal one; any other value stays and is scanned."""
+    def internal(v):
+        return isinstance(v, str) and re.match(r"([A-Za-z][A-Za-z0-9+.-]*):\/\/", v) is not None and v.split("://", 1)[0] in INTERNAL_SCHEMES
     if isinstance(doc, dict):
-        return {k: without_references(v, keys) for k, v in doc.items() if k not in keys}
+        return {k: without_references(v, keys) for k, v in doc.items() if not (k in keys and internal(v))}
     if isinstance(doc, list):
         return [without_references(v, keys) for v in doc]
     return doc
@@ -758,9 +766,10 @@ def configuration(path: Path) -> dict:
         holders = {}
         for a in accountable:
             holders.setdefault(a["duty"], set()).add(a["personRef"])
-        known = set(roles) | {a["personRef"] for a in accountable}
+        known_roles = set(roles)
         for path in cfg.get("renders", []):  # the other agents of the team: their roles may have prepared a draft
-            known |= set(strict(Path(path).read_bytes())["roles"])
+            known_roles |= set(strict(Path(path).read_bytes())["roles"])
+        known = known_roles | {a["personRef"] for a in accountable}
         allow = set(rendered["permissions"]["allow"])
     except (KeyError, TypeError, OSError, ValueError, AttributeError):
         ok = False
@@ -771,7 +780,7 @@ def configuration(path: Path) -> dict:
             refuse_start(f"the connector's access list does not hold {cap}, which a route needs")
         if not holders.get(r["duty"]):
             refuse_start(f"the duty {r['duty']} of route {r['route']} is assigned to nobody in the rendered configuration")
-    cfg["_roles"], cfg["_holders"], cfg["_known"] = roles, holders, known
+    cfg["_roles"], cfg["_holders"], cfg["_known"], cfg["_known_roles"] = roles, holders, known, known_roles
     cfg["_people"] = {p for people in holders.values() for p in people}
     return cfg
 

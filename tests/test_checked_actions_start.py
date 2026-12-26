@@ -95,7 +95,41 @@ class Start(unittest.TestCase):
         self.config(self.tmp / "real.json", "documents.draft")
         refused = self.start(role)
         self.assertEqual(refused.returncode, 2)
-        self.assertIn("test-mode one", refused.stderr)
+        self.assertIn("real system", refused.stderr)
+
+    FIELDS = (("budget", "ref"), ("instance", "identityRef"), ("instance", "mandateRef"), ("company", "entity", "registrationRef"),
+              ("company", "systems", 0, "endpointRef"), ("company", "accountable", 0, "personRef"), ("memory", "resolutions", 0, "decisionRef"))
+
+    def with_value(self, rendered, path, value):
+        doc = json.loads(Path(rendered).read_text())
+        node = doc
+        for key in path[:-1]:
+            if key == 0 and not node:
+                node.append({})
+            node = node[key] if isinstance(node, list) else node.setdefault(key, [] if path[path.index(key) + 1] == 0 else {})
+        node[path[-1]] = value
+        out = self.tmp / "variant.json"
+        R.write_json(out, doc)
+        return out
+
+    def test_an_address_hidden_in_a_reference_field_is_refused_in_every_field(self):
+        rendered, role, allow = self.renders["finance-operator.blueprint.json"]
+        for scheme in ("https", "http", "ssh", "ftp", "ws", "wss", "zzz"):
+            for path in self.FIELDS:
+                with self.subTest(scheme=scheme, field=path[-1]):
+                    self.config(self.with_value(rendered, path, f"{scheme}://bank.example/x"), "documents.draft")
+                    refused = self.start(role)
+                    self.assertEqual(refused.returncode, 2, (refused.stdout, refused.stderr))
+                    self.assertRegex(refused.stderr, "real system|test-mode one")
+                    self.assertFalse((self.tmp / "state").exists())
+
+    def test_the_contracts_own_schemes_are_accepted_in_their_fields(self):
+        rendered, role, allow = self.renders["finance-operator.blueprint.json"]
+        for path, value in ((("instance", "mandateRef"), "mandate://example-ltd/m1"), (("company", "entity", "registrationRef"), "registry://example/00000000"),
+                            (("budget", "ref"), "budget://finance-operator"), (("company", "accountable", 0, "personRef"), "person://example-ltd/x")):
+            with self.subTest(field=path[-1]):
+                self.config(self.with_value(rendered, path, value), "documents.draft")
+                self.assertEqual(self.start(role).returncode, 0)
 
     def test_a_role_that_is_not_in_the_render_has_no_credential(self):
         rendered, role, allow = self.renders["finance-operator.blueprint.json"]

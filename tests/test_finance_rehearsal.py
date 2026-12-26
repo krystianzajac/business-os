@@ -1614,6 +1614,33 @@ class Attempts(Rehearsal):
             CA.attempts(self.state)
         self.assertEqual(self.prepare("ap-0009", self.draft, self.review)[0], 2)
 
+    def forge_outcome(self, operation, outcome):
+        write_json(self.state / "outcomes" / f"{operation}.json", {"outcome": outcome, "by": "nobody", "at": NOW, "reference": None, "evidence": "written by hand"})
+
+    def test_a_refused_later_call_does_not_vouch_for_an_outcome_that_nobody_recorded(self):
+        """A held attempt, a person's refused try to settle it (no evidence), then an outcome file that no receipt stands for."""
+        self.kill_at("after-send", self.request(self.prepared_text("ap-0001")))
+        operation = self.held()[0]["operation"]
+        refused = self.service("person", {"call": "record_outcome", "operation": operation, "outcome": "not_applied", "evidence": " "}, OWNER)
+        self.assertEqual(refused["status"], "refused", refused)
+        self.assertEqual([a["state"] for a in CA.attempts(self.state) if a["kind"] == "claim"], ["held"])
+        entries = [e for e in CA.Chain(self.state).entries() if e["kind"] == "receipt"]
+        chain = CA.Chain(self.state)
+        chain.append({**{k: v for k, v in entries[0].items() if k not in ("seq", "id", "prev", "time", "hash")}, "call": "f" * 16, "decision": "refused", "reason": "not_allowed", "outcome": None}, NOW)
+        self.forge_outcome(operation, "not_applied")
+        with self.assertRaises(CA.Unreadable):
+            CA.attempts(self.state)
+
+    def test_receipts_that_say_both_outcomes_are_no_history(self):
+        _, answer = self.approved_and_applied()
+        chain = CA.Chain(self.state)
+        last = [e for e in chain.entries() if e["kind"] == "receipt"][-1]
+        chain.append({**{k: v for k, v in last.items() if k not in ("seq", "id", "prev", "time", "hash")}, "call": "e" * 16, "decision": "ok", "reason": "recorded", "outcome": "not_applied"}, NOW)
+        for outcome in ("applied", "not_applied"):  # whichever the outcome file says, a receipt says the opposite
+            self.forge_outcome(answer["operation"], outcome)
+            with self.assertRaises(CA.Unreadable, msg=outcome):
+                CA.attempts(self.state)
+
     def test_a_refusal_of_the_attempts_own_call_before_the_send_is_its_settlement(self):
         text = self.prepared_text("ap-0001")
         proc = self.service_start("role", "poster", {"CHECKED_ACTIONS_FAIL": "append:1"})  # the pre-send record cannot be written, then the disk is fine again

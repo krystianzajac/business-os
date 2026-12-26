@@ -17,8 +17,8 @@ It stops at the first step that is not right, with the exit code of that step, a
   10 the tag does not name the commit
   11 the push was refused
   12 the remote returned another commit for the tag than the one pushed
-  13 the remote is not one address: it has none, several, a push address that differs, an incomplete address,
-     one that is also the name of another remote, or one that a Git rule would rewrite
+  13 the remote is not exactly one address, the repository that releases.json names (https, with or without .git), or Git could take
+     that address for another one: a push address that differs, a rule that rewrites it, a remote with that name
    2 usage: unknown package, or not a prepared candidate
 
 Order: clean checkout; HEAD equals the commit; the remote is one address, and every later read, the push and the read-back use
@@ -41,8 +41,6 @@ import sys
 from pathlib import Path
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
-# a server and a path, or a path from the root; nothing shorter names a place
-ADDRESS = re.compile(r"(https|ssh)://([^/\s@]+@)?[^/\s@:]+(:[0-9]+)?/[^/\s]\S*|(file://)?/[^/\s][^\r\n]*")
 
 
 class Stop(Exception):
@@ -59,6 +57,14 @@ def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return run(["git", *args], root)
 
 
+def approved(root: Path) -> set[str]:
+    """The only place a candidate is handed out to: the repository releases.json names, as it is or with .git at the end."""
+    repository = json.loads((root / "releases.json").read_text(encoding="utf-8")).get("repository")
+    if not isinstance(repository, str) or not repository.startswith("https://"):
+        raise Stop(13, "releases.json names no repository address")
+    return {repository, repository + ".git"}
+
+
 def destination(root: Path, remote: str) -> str:
     """The one address to read from and to push to. Anything ambiguous is a stop, before a tag exists anywhere."""
     urls = [git(root, "remote", "get-url", *kind, "--all", remote) for kind in ((), ("--push",))]
@@ -73,8 +79,8 @@ def destination(root: Path, remote: str) -> str:
     for rule in filter(None, rules.stdout.split("\0")):
         if reads[0].startswith(rule.partition("\n")[2]):
             raise Stop(13, f"a Git rule (insteadOf or pushInsteadOf) would rewrite the address of {remote}")
-    if not ADDRESS.fullmatch(reads[0]):
-        raise Stop(13, f"the address of {remote} is not a complete one (https:// or ssh:// with a server and a path, or a path from the root)")
+    if reads[0] not in approved(root):
+        raise Stop(13, f"the address of {remote} is not the repository named in releases.json, character for character")
     if git(root, "remote", "get-url", reads[0]).returncode == 0:     # Git looks an address up as a remote's name first
         raise Stop(13, f"the address of {remote} is also the name of a configured remote")
     return reads[0]

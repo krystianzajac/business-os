@@ -3,9 +3,11 @@
 Run: python3 -I -m unittest discover -s tests -p test_hand_out_candidate.py
 """
 import io
+import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -38,6 +40,10 @@ class HandOut(unittest.TestCase):
         ir.git(self.repo, "remote", "add", "origin", str(self.bare))
         ir.git(self.repo, "push", "-q", "origin", "main")
         self.sha = ir.git(self.repo, "rev-parse", "HEAD")
+        self.approved = {str(self.bare)}            # stands in for the public repository; test_the_register_names_... uses the real rule
+        self.rule = mock.patch.object(hand_out_candidate, "approved", lambda root: self.approved)
+        self.rule.start()
+        self.addCleanup(mock.patch.stopall)
 
     def commit_all(self, message, push=False):
         ir.git(self.repo, "add", "-A")
@@ -121,6 +127,7 @@ class HandOut(unittest.TestCase):
 
     def test_a_remote_that_cannot_be_read_is_a_stop_never_no_tag(self):
         ir.git(self.repo, "remote", "set-url", "origin", str(self.tmp / "nowhere.git"))
+        self.approved.add(str(self.tmp / "nowhere.git"))
         code, out = self.go()
         self.assertEqual(code, 8, out)
         self.assertEqual(self.local_tag(), "")
@@ -169,11 +176,6 @@ class HandOut(unittest.TestCase):
                     ir.git(self.repo, "config", "--add", key, value)
                 code, out = self.go()
                 (self.repo / ".git" / "config").write_text(before)
-                if why == "a rule that rewrites both":      # both sides become the same other address: one address, read and written alike
-                    self.assertEqual(code, 0, out)
-                    self.assertEqual(self.tags_at(other), f"{TAG} {self.sha}")
-                    self.assertEqual(self.tags_at(self.bare), "")
-                    continue
                 self.assertEqual(code, 13, out)
                 self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
 
@@ -198,29 +200,48 @@ class HandOut(unittest.TestCase):
             with self.subTest(why=why):
                 ir.git(self.repo, "config", "remote.origin.url", address)
                 ir.git(self.repo, "config", f"remote.{address}.url", str(other))
+                self.approved.add(address)
                 code, out = self.go()
                 (self.repo / ".git" / "config").write_text(before)
                 self.assertEqual(code, expected, out)
                 self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
 
-    def test_an_incomplete_address_stops_before_the_first_fetch(self):
-        bad = ["https://", "https:///", "https://host", "https://host/", "https:///path", "https://@/path", "https://user@/path", "https://:443/path",
-               "ssh://", "ssh://host", "ssh://git@/path", "file://", "file:///", "file://host/path", "/", "//", " ", "http://host/path", "git://host/path",
-               "host:path", "ext::sh -c x", "../remote.git", os.path.relpath(self.bare, self.repo)]
+    def test_the_register_names_the_only_place_and_any_other_address_stops_before_the_first_fetch(self):
+        self.rule.stop()
+        named = json.loads((self.repo / "releases.json").read_text(encoding="utf-8"))["repository"]
+        self.assertEqual(hand_out_candidate.approved(self.repo), {named, named + ".git"})
         real, calls = hand_out_candidate.git, []
-        def watch(root, *args):
+
+        def watch(root, *args):                      # nothing leaves this machine: a fetch is recorded and answered with a failure
             calls.append(args[0])
-            return real(root, *args)
-        for address in bad:
+            return real(root, *args) if args[0] not in ("fetch", "ls-remote", "push") else subprocess.CompletedProcess(args, 1, "", "offline")
+
+        def go(address):
+            ir.git(self.repo, "config", "remote.origin.url", address)
+            calls.clear()
+            with mock.patch.object(hand_out_candidate, "git", watch):
+                return self.go()
+        other = ["https://", "https://host", "https://example.invalid?view=/repo", "https://example.invalid/?q=example", "https://example.invalid/#/repo",
+                 "https://[2001:db8::1]/repo", "ssh://git@[2001:db8::1]:2222/repo", "file://", "/", " ", "host:path", "ext::sh -c x", str(self.bare),
+                 named + "/", named + ".git/", named + "-2", named + "?x", named + "#x", " " + named, named.upper(), named.replace("https://", "http://"),
+                 named.replace("https://", "https://user@"), named.replace("https://", "ssh://git@"), named.rsplit("/", 1)[0]]
+        for address in other:
             with self.subTest(address=address):
-                ir.git(self.repo, "config", "remote.origin.url", address)
-                calls.clear()
-                with mock.patch.object(hand_out_candidate, "git", watch):
-                    code, out = self.go()
+                code, out = go(address)
                 self.assertEqual(code, 13, out)
                 self.assertFalse({"fetch", "ls-remote", "push", "update-ref"} & set(calls), calls)
-        for address in ("https://github.com/owner/name", "https://github.com/owner/name.git", "https://user@host:8443/a/b", "ssh://git@host/a", "/srv/a b.git", "file:///srv/a.git"):
-            self.assertTrue(hand_out_candidate.ADDRESS.fullmatch(address), address)
+        for address in (named, named + ".git"):
+            with self.subTest(address=address):
+                code, out = go(address)
+                self.assertEqual((code, calls[-1]), (8, "fetch"), out)      # accepted: it got as far as the first read
+
+    def test_a_register_without_a_repository_stops(self):
+        self.rule.stop()
+        for value in (None, "", "/srv/a.git", 7):
+            (self.tmp / "releases.json").write_text(json.dumps({"repository": value}))
+            with self.assertRaises(hand_out_candidate.Stop) as stop:
+                hand_out_candidate.approved(self.tmp)
+            self.assertEqual(stop.exception.code, 13)
 
     def test_an_unknown_remote_stops(self):
         self.assertEqual(self.go("--remote", "nope")[0], 13)

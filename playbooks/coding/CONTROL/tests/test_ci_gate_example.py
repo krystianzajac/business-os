@@ -19,8 +19,8 @@ JQ_GUARD = '($web == "false" and'
 PAGE = (ROOT / 'OPERATIONS/GITHUB.md').read_text(encoding='utf-8')
 
 
-def blocks():
-    return re.findall(r'```yaml\n(.*?)```', PAGE, re.S)
+def blocks(kind='yaml'):
+    return re.findall(r'```' + kind + r'\n(.*?)```', PAGE, re.S)
 
 
 def run_block(step):
@@ -38,9 +38,9 @@ def env_gate():
 
 
 def json_gate():
-    found = [b for b in blocks() if 'toJSON(needs)' in b]
+    found = [b for b in blocks('sh') if 'toJSON(needs)' in b]
     assert len(found) == 1, 'expected exactly one example that reads toJSON(needs)'
-    return run_block(found[0])
+    return found[0]
 
 
 def run_env_gate(script, **given):

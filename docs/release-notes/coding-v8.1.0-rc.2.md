@@ -28,5 +28,5 @@ None of the rules has been tried in a real project. The new test checks the word
 Coming from 8.0.1, also read the list of scripts in the notes of rc.1 (35 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.1.md. rc.2 adds only the two below.
 
 No script changed in rc.2. Everything else that changed in the package is text, listed in its `CHANGELOG.md`.
-- `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `c08e93b293e03495406e107ce35428849df3a4b0ec9ca5e4faa6870f44496cff` (new: runs the two example gates of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs; it needs `jq`)
+- `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `1cbe2c8947fb7bd1a26d371ae4fc0c4a571d9029f9299d536913ebb1e3200773` (new: runs the two example gates of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs; it needs `jq`)
 - `CONTROL/tests/test_v69_consistency.py`, SHA-256 `526a93c33652710453a38644ab70b833d819e0ec7bbb0fe8ba2e47b0343f1d1b` (a test; it checks the version number)

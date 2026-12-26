@@ -467,8 +467,8 @@ class Service:
             caps = doc["caps"].get(route["route"], {})
             cap = caps.get(f"max_{kind}") if isinstance(caps, dict) else None
             value = payload.get(kind) if isinstance(payload, dict) else None
-            if isinstance(value, bool) or not isinstance(value, int) or not isinstance(cap, int):
-                raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies and the payload has no whole-number {kind}")
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0 or not isinstance(cap, int):
+                raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies and the payload has no whole-number {kind} of zero or more")
             if rev != rec["limits_revision"] or value > cap:
                 raise Stop("refused", "over_limit")
         for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was

@@ -657,6 +657,9 @@ class Routes(Case):
         self.expect(self.ask(aid="b", cap="ledger.send", target="J-2", payload=many), "refused", "over_limit", 1)
         self.approve("c", cap="ledger.send", target="J-3", payload={"amount": 1})  # the route limits a count, an amount is not one
         self.expect(self.ask(aid="c", cap="ledger.send", target="J-3", payload={"amount": 1}), "refused", "not_allowed", 1)
+        for n, (cap, payload) in enumerate((("ledger.send", {"count": -1000000}), ("ledger.pay", {"amount": -1000000}))):  # below the cap, and no way round it
+            self.approve(f"neg{n}", cap=cap, target=f"J-9{n}", payload=payload)
+            self.expect(self.ask(aid=f"neg{n}", cap=cap, target=f"J-9{n}", payload=payload), "refused", "not_allowed", 1)
         self.approve("d", cap="ledger.send", target="J-4", payload={"count": True})
         self.expect(self.ask(aid="d", cap="ledger.send", target="J-4", payload={"count": True}), "refused", "not_allowed", 1)
         self.approve("e", cap="ledger.send", target="J-5", payload=one)

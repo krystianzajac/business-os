@@ -3,7 +3,7 @@
 
 Usage (standard library only, no network):
   prepare_approval.py --config CONFIG.json --capability CAP --target TARGET --draft D-1.json --review D-2.json \\
-      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--mandate ID]
+      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--mandate ID] [--person-checked SOURCE=REVISION ...]
 
 CONFIG is the checked-actions configuration. The draft and the review are the saved files of the test connector; who prepared the draft and who
 reviewed it are read from those files (their `role`), never from the command line. It reads the draft, the review, the route and the sources
@@ -15,7 +15,9 @@ Everything that comes from a file is shown escaped (control, format, line-separa
 the draft's text line by line behind `| `, so that a draft cannot imitate this form: the one line that starts with `RECORD (save as` is the
 real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
 is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
-rendered files, or from another instance family; a source is recorded twice or is not one of the route's; a source differs from the revision the
+rendered files, or from another instance family; the review lacks, rewords or adds a `Person checks: SOURCE: what` line for a part that the route's
+configuration says only a person checks, or claims that part with a `Source` line; the approver has not named each such part as checked with the
+revision of the source now (`--person-checked SOURCE=REVISION`, a statement, not proof); a source is recorded twice or is not one of the route's; a source differs from the revision the
 review recorded; a stop is set; or the approver is not allowed. Exit 2: the configuration or an input cannot be read.
 """
 from __future__ import annotations
@@ -31,6 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checked_actions as CA  # noqa: E402
 
+PERSON = re.compile(r"^Person checks: (\S+): (.*\S)[ \t]*$", re.M)
 RECORDED = re.compile(r"^Source (\S+): revision (.*\S)[ \t]*$", re.M)  # the whole field: a revision may be an as-of time with spaces
 FIELDS = ("id", "instance", "role", "system", "action", "content", "sha256")
 
@@ -71,6 +74,7 @@ def main(argv=None) -> int:
     for name in ("config", "capability", "target", "draft", "review", "approver", "id", "expiry"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
+    ap.add_argument("--person-checked", action="append", default=[], metavar="SOURCE=REVISION")
     args = ap.parse_args(argv)
     cfg = CA.configuration(Path(args.config))
     route = cfg["routes"].get(args.capability)
@@ -114,7 +118,28 @@ def main(argv=None) -> int:
             problems.append(f"source {safe(name)} is recorded more than once in the review")
         if name not in names:
             problems.append(f"source {safe(name)} in the review is not a source of this route")
+    wanted = route.get("person_checks", {})
+    lines = PERSON.findall(review["content"])
+    for name, what in sorted(wanted.items()):
+        if lines.count((name, what)) != 1:
+            problems.append(f"the review does not hold exactly one line 'Person checks: {safe(name)}: {safe(what)}', so it is void")
+        if name in recorded:
+            problems.append(f"the review claims {safe(name)} with a Source line, but only a person checks it, so it is void")
+    for name, what in sorted(set(lines) - {(n, w) for n, w in wanted.items()}):
+        problems.append(f"the review has a line 'Person checks: {safe(name)}: {safe(what)}' that the route's configuration does not name, so it is void")
+    confirmed = dict(c.partition("=")[::2] for c in args.person_checked)
+    if len(confirmed) != len(args.person_checked) or not all(confirmed.values()):
+        problems.append("a --person-checked is repeated or has no revision")
+    for name in sorted(set(wanted) | set(confirmed)):
+        if name not in wanted:
+            problems.append(f"--person-checked names {safe(name)}, which is not a part that this route leaves to a person")
+        elif confirmed.get(name) is None:
+            problems.append(f"the approver has not named {safe(name)} as checked by a person (--person-checked {safe(name)}=REVISION)")
+        elif confirmed[name] != str(now[name]):
+            problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(now[name])}")
     for name in route["relies_on"]:
+        if name in wanted:
+            continue
         if recorded.get(name) != str(now[name]):
             problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
     if {"all", cfg["department"], route["route"], args.capability} & set(stop["stopped"]):
@@ -130,6 +155,7 @@ def main(argv=None) -> int:
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
+              "person_checked": {n: confirmed[n] for n in sorted(wanted)},
               "review_id": review["id"], "review_sha256": review_fingerprint,
               "action_hash": CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)}
     def shown(text):
@@ -141,6 +167,8 @@ def main(argv=None) -> int:
     caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([
         "WHAT YOU WOULD APPROVE (this tool approves nothing; you save the record below yourself)",
+        *(["A PERSON CHECKS THESE, NOT THE REVIEWER. You named each as checked, at the revision shown; that is your statement, not proof:"]
+          + [f"  {safe(n)}: {safe(w)} (revision {safe(confirmed[n])})" for n, w in sorted(wanted.items())] if wanted else []),
         f"Action: {safe(args.capability)} on {safe(args.target)}, route {safe(route['route'])}, once, until {safe(args.expiry)} (UTC), by role {safe(', '.join(cfg['_roles']))}.",
         f"Draft {safe(draft['id'])} by role {safe(preparer)}, fingerprint {fingerprint} (SHA-256 of the saved file).",
         f"Content of the draft: {len(lines)} lines, {len(draft['content'])} characters; each line follows behind '| ', with unusual characters shown escaped:",

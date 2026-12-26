@@ -1098,7 +1098,7 @@ PINS: dict[str, str] = {
     "step 4": "a2303ab0bbb6",
     "step 5": "b5dbe7875b7a",
     "step 6": "6b0905cbd556",
-    "step 7": "25ece201389c",
+    "step 7": "780c8c3a8de1",
     "step 8": "ff8d31a8faa1",
     "step 9": "b634f43883e2",
     "section Credentials (rule 1)": "42327ead1c00",
@@ -1588,7 +1588,7 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "d923415d7438cd535c9d318923a1bdec5bad304ec74c2e897dada86bc59e4b1d",
+        "README.md": "1ec09fd635c109574b0e4da8685705f1611c2c3f5f426cfa056c36fa3f221303",
         "operations-coordinator.blueprint.json": "9133a94b150ff9f3c53d91a06f9c3e0ae39734b574eef61b904831f4f3135284",
         "operations-reviewer.blueprint.json": "e51ad8eff7bec508ec3fc9c71ec889c129bdc825b506ca8b6161f718e6610480",
     }

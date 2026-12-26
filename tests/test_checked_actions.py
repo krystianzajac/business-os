@@ -82,11 +82,13 @@ class Case(unittest.TestCase):
         (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": revision}), encoding="utf-8")
 
     def approve(self, aid="ap1", cap="ledger.write", target="J-1", payload=PAY, expiry=EXPIRY, epoch=1, limits=1, approver="person://ann",
-                prepared_by="clerk", withdrawn=False, baselines=None, hashed=None):
+                prepared_by="clerk", withdrawn=False, baselines=None, hashed=None, person_checked=None):
         base_lines = {"ledger-balance": "b1"} if cap in WITH_BASELINE and baselines is None else (baselines or {})
         h = hashed or CA.action_hash(cap, target, CA.payload_digest(payload), ROUTES[cap]["route"], limits, epoch, expiry)
         rec = {"id": aid, "approver": approver, "prepared_by": prepared_by, "action_hash": h, "expiry": expiry, "limits_revision": limits,
                "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines, "draft_sha256": None, "review_id": None, "review_sha256": None}
+        if person_checked is not None:
+            rec["person_checked"] = person_checked
         (self.control / "approvals" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
         return aid
 
@@ -241,6 +243,19 @@ class Refusals(Case):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
         self.source("ledger-balance", "b2")
         self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 5}), "refused", "source_changed", 0)
+
+    def test_row_04a_a_persons_check_needs_the_persons_confirmation_at_the_revision_now(self):
+        self.cfg["routes"]["ledger.pay"]["person_checks"] = {"ledger-balance": "the full balance"}
+        self.config()
+        pay = {"amount": 5}
+        for aid, confirmed, reason in (("a", {"ledger-balance": "b1"}, None), ("b", None, "approval_mismatch"), ("c", {}, "approval_mismatch"),
+                                       ("d", {"ledger-balance": "b1", "ledger-rates": "r1"}, "approval_mismatch"), ("e", {"ledger-balance": "b0"}, "source_changed")):
+            self.approve(aid, cap="ledger.pay", payload=pay, person_checked=confirmed)
+            answer = self.ask(aid=aid, cap="ledger.pay", payload=pay)
+            if reason:
+                self.expect(answer, "refused", reason, 1)  # the one effect is the first, right approval's
+            else:
+                self.assertEqual(answer["status"], "applied", answer)
 
     def test_row_05_a_source_unreadable_a_baseline_missing(self):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})

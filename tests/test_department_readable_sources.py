@@ -107,6 +107,12 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
     for k, (w, r) in sorted(by_key.items()):
         if "`exhibit`" in (w.strip(), r.strip()) and (len(holds[k].split()) < 3 or holds[k].strip() == "-"):
             found.append(f"{k}: an exhibit is marked, and the row does not say what it contains")
+    for k, h in sorted(holds.items()):
+        if "a person checks" in h:
+            if not re.search(r"a person checks:\s*\S", h):
+                found.append(f"{k}: `a person checks` says nothing about what")
+            if by_key[k][1].strip() != "`exhibit`":
+                found.append(f"{k}: `a person checks` stands on a row that is not an exhibit for the reviewer")
     for d in sorted(domains):
         if f"{d}.read" not in held["worker"]:
             found.append(f"{d}: a route lists it and the worker cannot read it: no {d}.read")
@@ -118,6 +124,16 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             check(d, "reviewer", by_key[d][1], "domain")
             if by_key[d][1].strip() != "`exhibit`":
                 found.append(f"{d}: the reviewer does not hold {d}.read, so its cell must be `exhibit`")
+    return found
+
+
+def person_checks(sheet: str) -> dict[str, str]:
+    """The parts that the sheet withholds from the reviewer, as {source: what}: the words after `a person checks:` in the table's last column."""
+    found = {}
+    for ks, _, _, holds in parse(sheet)["table"]:
+        marked = re.search(r"a person checks:\s*(\S.*)$", holds)
+        if marked:
+            found.update({k: marked[1].strip() for k in ks})
     return found
 
 
@@ -199,6 +215,31 @@ class ReadableSources(unittest.TestCase):
                 for empty in (" - ", "  ", " everything "):
                     changed = sheet.replace(row, "|".join(cells[:4] + [empty] + cells[5:]), 1)
                     self.assertTrue(any(names(cells[1])[0] in p and "contains" in p for p in problems(changed, specs)), f"{f.name} {cells[1]} {empty!r}")
+
+    def test_the_parts_withheld_from_the_reviewer_are_named_and_checked(self):
+        found = {f.name: person_checks(load(f)[0]) for f in folders()}
+        self.assertTrue(any(found.values()))
+        for f in folders():
+            sheet, specs = load(f)
+            for source, what in person_checks(sheet).items():
+                self.assertTrue(what, f.name)
+                row = next(x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and names(x.split("|")[1]) == [source])
+                for broken in (row.replace("a person checks:", "a person checks"), row.replace("a person checks: " + what, "")):
+                    changed = sheet.replace(row, broken, 1)
+                    self.assertTrue(problems(changed, specs) or person_checks(changed).get(source) != what, f"{f.name} {source}")
+                cells = row.split("|")
+                plain = sheet.replace(row, "|".join(cells[:3] + [" `ledger.read` "] + cells[4:]), 1)
+                self.assertTrue(any("a person checks" in p for p in problems(plain, specs)), f"{f.name} {source}")
+
+    def test_every_reviewer_start_text_says_how_a_withheld_part_is_named(self):
+        for f in folders():
+            sheet, _ = load(f)
+            if "\n## What each agent is told at the start\n" not in sheet:
+                continue
+            reviewer = re.search(r"^### Reviewer\n\n```text\n(.*?)\n```$", sheet, flags=re.M | re.S)[1]
+            self.assertIn("`Person checks: SOURCE: what`", reviewer, f.name)
+            self.assertIn("never claim to have checked it", reviewer, f.name)
+            self.assertNotIn("for a person to check", reviewer, f.name)  # the earlier wording, which made such an item CANNOT VERIFY for good
 
     def test_the_check_fails_for_a_new_source_in_a_table(self):
         for f in folders():

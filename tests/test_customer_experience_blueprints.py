@@ -347,7 +347,7 @@ PINS: dict[str, str] = {
     "step 4": "a2303ab0bbb6",
     "step 5": "7c3a03c0d747",
     "step 6": "6b0905cbd556",
-    "step 7": "414a6c702fa5",
+    "step 7": "2205f0db56a4",
     "step 8": "cf1dbf2a9b3d",
     "step 9": "d195658cb143",
     "section Credentials (rule 1)": "42327ead1c00",

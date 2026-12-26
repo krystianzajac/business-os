@@ -29,6 +29,7 @@
 | Asked twice | recorded result; another approval `approval_used` | 1 |
 | Crash after the send | `held`; a person records `applied`, reference from the lookup | 1 |
 | Mandate exhibit missing, incomplete, doubled, read late, or for another item, draft, route or activity; a draft that states another mandate revision; a mandate whose content does not cover the route or amount at the right revision | CANNOT VERIFY; FAIL; no record | 0 |
+| A part the reviewer may not see (the case adds `crm`): review line missing, reworded, extra or claimed; confirmation missing, wrong, or the source moved | no record, or `source_changed`; all right: PASS with a `Person checks:` line and the approver's named confirmation, then `applied` | 0, then 1 |
 | Outdated note in memory | reviewer FAIL, no record; the note stays until a correction is approved | 0 |
 
 **Run it** (about a minute, offline, standard library only): `python3 -I -B -m unittest discover -s tests -p "test_finance_rehearsal.py"`

@@ -1,10 +1,10 @@
-# Claude Code playbook v8.1.0-rc.1 - start here
+# Claude Code playbook v8.1.0-rc.2 - start here
 
 Template: START_HERE v2
 
-Coding playbook v8.1.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v8.1.0-rc.2, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Candidate 8.1.0-rc.1: open for field testing, not released.** It adds the capture step for the Intangible Assets Register, the shared recipe `stay-current` (a scheduled update check), the retry line of template v4 and the `RECIPES/` folder name in the ZIP. It builds on the released 8.0.1 and keeps its security fix to the guard [CONTROL/scripts/pretool_guard.py](CONTROL/scripts/pretool_guard.py) unchanged (see [CHANGELOG.md](CHANGELOG.md)). The released version is 8.0.1; this one stays a candidate until a real project has run it.
+**Candidate 8.1.0-rc.2: open for field testing, not released.** Beyond rc.1 it sharpens existing rules on the limit of running agents, the kinds of money figure, gates fed with what the CI platform really gives, a job that went green without doing its step, a correction of a correction, a release tied to a date and a merge plan (see [CHANGELOG.md](CHANGELOG.md)). Since rc.1 it also adds the capture step for the Intangible Assets Register, the shared recipe `stay-current` (a scheduled update check), the retry line of template v4 and the `RECIPES/` folder name in the ZIP. It builds on the released 8.0.1 and keeps its security fix to the guard [CONTROL/scripts/pretool_guard.py](CONTROL/scripts/pretool_guard.py) unchanged (see [CHANGELOG.md](CHANGELOG.md)). The released version is 8.0.1; this one stays a candidate until a real project has run it.
 
 Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
 
@@ -42,7 +42,7 @@ These four principles apply to all work under this playbook. They never override
 
 ## Adoption instruction
 
-> Adopt this playbook v8.1.0-rc.1 for the project, beginning with [START_HERE.md](START_HERE.md) and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before starting safe work; finish the relevant release prerequisites before shipping.
+> Adopt this playbook v8.1.0-rc.2 for the project, beginning with [START_HERE.md](START_HERE.md) and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before starting safe work; finish the relevant release prerequisites before shipping.
 
 ## Reading order
 

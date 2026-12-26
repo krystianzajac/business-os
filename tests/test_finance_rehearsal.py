@@ -107,18 +107,25 @@ def sheet_person_checks(names):
     return {n: marked[n] for n in names if n in marked}
 
 
+def read_as(line):
+    """The letters and digits of a line, as words: what a reader takes from it. Spaces, case, marks and characters that show nothing make no difference."""
+    text = unicodedata.normalize("NFKC", line).casefold()
+    shown = "".join(c if unicodedata.category(c)[0] in "LN" and c != "\u3164" and c != "\u1160" else "" if unicodedata.category(c) in ("Cf", "Mn", "Me") else " " for c in text)
+    return " ".join(shown.split())
+
+
 def entries_problem(content):
     """The one place where the number in a complete exhibit's header is compared with the entries supplied, for every such exhibit (the mandate too). An entry is a line with
-    something visible in it: a line that is empty, or holds only spaces, tabs or invisible characters, is no entry and makes the exhibit incomplete, and so does the same line twice.
+    a letter or a digit in it: any other line is a blank line and makes the exhibit incomplete, and so do two lines that read the same.
     None, or why the exhibit proves nothing about completeness."""
     body = content.split("\n")[1:-1]  # between the opening and the closing line of the block
     header = re.fullmatch(r"all entries for .+, as of .+: (\d+)", body[0]) if body else None
     if not header:
         return "it has no header that says how many"
     lines = body[1:]
-    if any(not any(unicodedata.category(c)[0] not in "CZ" for c in line) for line in lines):
+    if not all(map(read_as, lines)):
         return "it holds a blank line"
-    if len(set(lines)) != len(lines):
+    if len(set(map(read_as, lines))) != len(lines):
         return "it holds the same entry twice"
     if int(header[1]) != len(lines):
         return f"the header says {header[1]} and {len(lines)} entries are supplied"
@@ -1201,6 +1208,15 @@ class Exhibits(Rehearsal):
         # A blank line added next to the real entry is an exhibit that contains one, so it is incomplete too, even when the count matches.
         extra = {**good, "content": good["content"].replace(clause, clause + "\n\u200b")}
         self.assertIn("blank line", entries_problem(extra["content"]))
+        # An entry has a letter or a digit in it, and two entries that read the same are one entry, whatever else is in the line.
+        two = "<<exhibit x>>\nall entries for entity X, as of 2030-01-01T08:30:00Z: 2\nVAT return due 2030-02-07\n{}\n<<end exhibit>>"
+        for line in ("\ufe0f", "\u3164", "\u2800", "\u034f", "-", " . ", "|", "\u0301"):
+            self.assertEqual(entries_problem(two.format(line)), "it holds a blank line", ascii(line))
+        for line in ("VAT return due 2030-02-07 ", " VAT return due 2030-02-07", "VAT  return due 2030-02-07", "VAT return due\u00a02030-02-07", "VAT\u200b return due 2030-02-07",
+                     "VAT return due 2030-02-07\ufe0f", "vat return due 2030-02-07", "\uff36AT return due 2030-02-07"):
+            self.assertEqual(entries_problem(two.format(line)), "it holds the same entry twice", ascii(line))
+        for line in ("Annual accounts due 2030-09-30", "VAT return due 2030-05-07", "\u0104 7"):
+            self.assertIsNone(entries_problem(two.format(line)), ascii(line))
         # The same entry twice counts as one and makes the exhibit incomplete, whatever the header says.
         header = "all entries for entity X, as of 2030-01-01T08:30:00Z"
         for count in (1, 2):

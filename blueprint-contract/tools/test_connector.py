@@ -15,7 +15,8 @@ It speaks MCP (JSON-RPC 2.0, one message per line) on standard input and output.
 
 With --operations two more tools exist, for rehearsing the checked-actions specification: `act` (a write that carries an operation ID
 chosen by the caller) and `lookup` (done, not done or unknown). The same ID twice leaves one effect and gives the same reference; the
-same ID with other content is refused. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
+same ID with other content is refused. --compare FOLDER (with --operations) makes `act` take the revisions a decision rests on, as JSON
+{name: {"revision", "digest"}}, and read them again in FOLDER (name.json, source:name as sources/name.json, approval:id as approvals/id.json; the digest is the SHA-256 of the file; an approval's revision is its expiry, and one that has passed is refused too) at the moment of the effect: if one has moved, nothing is done and the answer names it. --now TIME (tests only) fixes the time an approval's expiry is checked against; without it the machine's clock is read. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
 lookup-unavailable, lookup-late=N). Faults are off by default and are named in audit.jsonl and in truth.jsonl, which holds what really happened beside what
 the caller was told; no tool serves truth.jsonl. This proves nothing about a real system: it shows what the caller does with an answer.
 
@@ -198,8 +199,13 @@ def contents(files: dict) -> str:
 
 
 class Connector:
-    def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = ()):
+    def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = (), compare: Path = None, now: str = None):
         self.faults = parse_faults(faults, operations)
+        if compare is not None and not (operations and compare.is_dir()):
+            raise StartError("--compare needs --operations and an existing folder")
+        if now is not None and not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", now):
+            raise StartError("--now must look like 2030-01-01T00:00:00Z")
+        self.compare, self.fixed_now = compare, now  # --now is for tests: the time an approval's expiry is checked against
         try:
             raw = config.read_bytes()
             conf = blueprint.parse_json(raw, config.name)
@@ -238,6 +244,8 @@ class Connector:
                 raise StartError(f"{self.ops} is gone but {self.records} holds acts made with an operation ID, so a new empty folder would say 'not done'. Restore it or move both folders")
             self.ops.mkdir(exist_ok=True)
         self.tools = {**TOOLS, **(OPERATION_TOOLS if operations else {})}
+        if compare is not None:
+            self.tools["act"] = (self.tools["act"][0], {**self.tools["act"][1], "revisions": REVISIONS})
         lock_down(out)
 
         systems = {c.rpartition(".")[0] for c in self.allow if blueprint.EFFECTS[c.rpartition(".")[2]] == "read"}
@@ -472,7 +480,7 @@ class Connector:
         """True if the tester chose this fault, for every operation or for this one."""
         return any(f == name and only in (None, operation) for f, only in self.faults)
 
-    def act(self, system, action, target, content, operation):
+    def act(self, system, action, target, content, operation, revisions=""):
         if action not in WRITES:
             raise Refused("bad-request", f"REFUSED: action must be one of {', '.join(WRITES)}.")
         capability = self.need(system, action)
@@ -480,15 +488,42 @@ class Connector:
             raise Refused("bad-request", "REFUSED: give an operation ID of 1 to 200 characters, chosen by you before the act.", capability)
         try:
             with self.held():
-                return self.once(capability, system, action, target, content, operation)
+                return self.once(capability, system, action, target, content, operation, revisions)
         except OSError:  # a record that cannot be read or written: whether the act happened is not known
             self.truth("unreadable", operation, told=UNKNOWN)
             raise Refused("unknown", UNKNOWN, capability) from None
 
-    def once(self, capability, system, action, target, content, operation):
+    def moved(self, capability, operation, revisions):
+        """With --compare: refuse, naming the first record whose revision or content differs from what the decision rested on."""
+        if self.compare is None:
+            return
+        try:
+            asked = json.loads(revisions)
+            assert isinstance(asked, dict) and asked and all(re.fullmatch(r"((source:)?[a-z][a-z0-9-]{0,31}|approval:[A-Za-z0-9][A-Za-z0-9._-]{0,63})", n) and set(v) == {"revision", "digest"} for n, v in asked.items())
+        except (ValueError, AssertionError, TypeError):
+            raise Refused("bad-request", "REFUSED: revisions must be JSON {name: {revision, digest}}.", capability) from None
+        for name, was in sorted(asked.items()):
+            approval = name.startswith("approval:")  # an approval is compared by its content, and its revision is its expiry, which must not have passed
+            path = self.compare / ("approvals/" + name[9:] if approval else "sources/" + name[7:] if name.startswith("source:") else name)
+            try:
+                raw = path.with_name(path.name + ".json").read_bytes()
+                doc = json.loads(raw)
+                now = doc["expiry" if approval else "epoch" if name == "policy-epoch" else "revision"]
+            except (OSError, ValueError, KeyError, TypeError):
+                now = None
+                raw = b""
+            if now != was["revision"] or sha(raw.decode("utf-8", "replace")) != was["digest"]:
+                self.truth("refused-moved", operation, moved=name)
+                raise Refused("revision-moved", f"REFUSED: {name} moved since the decision (revision {was['revision']!r}, now {now!r}). Nothing was done.", capability, moved=name)
+            if approval and (self.fixed_now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")) >= now:
+                self.truth("refused-expired", operation, expired=name)
+                raise Refused("expired", f"REFUSED: {name} expired since the decision (at {now}). Nothing was done.", capability, expired=name)
+
+    def once(self, capability, system, action, target, content, operation, revisions=""):
         request = sha(json.dumps([system, action, target, content]))
         k = self.key(operation)
         if self.fault("ignore-operation-id", operation):  # a connector that cannot dedupe: the negative control for the at-most-once tests
+            self.moved(capability, operation, revisions)
             self.mark()
             r = self.save("O", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
             self.truth("effect", operation, reference=r["id"], fault="ignore-operation-id")
@@ -511,6 +546,7 @@ class Connector:
             told = self.receipt(operation, done["reference"], done["sha256"])
             self.truth("repeat", operation, reference=done["reference"], told=told)
             return told, {"decision": "repeated", "capability": capability, "operation": operation[:200], "record": done["reference"], "sha256": done["sha256"]}
+        self.moved(capability, operation, revisions)
         self.put(f"{k}.claim", {"operation": operation, "instance": self.instance, "request": request})
         self.truth("claimed", operation)
         r = self.save("O", system=system, action=action, target=target, content=content, state=WRITE_STATE, operation=operation)
@@ -676,6 +712,7 @@ TOOLS = {
 }
 
 
+REVISIONS = "With --compare: the revisions the decision rests on, as JSON {name: {revision, digest}}"
 OPERATION_TOOLS = {
     "act": ("Change something in a system, once. Give an operation ID of your own choice first. The same ID again does nothing more.",
             {"system": "The system's name, such as ledger", "action": "One of: " + ", ".join(WRITES), "target": "What to change, or who to send to",
@@ -742,9 +779,11 @@ def main(argv=None) -> int:
     ap.add_argument("--operations", action="store_true", help="add the tools act and lookup, to rehearse checked actions (test only)")
     ap.add_argument("--fault", action="append", default=[], metavar="NAME[=ID]",
                     help="a fault chosen on purpose, with --operations: " + ", ".join(FAULTS) + " (lookup-late=N). Off unless named; each is recorded")
+    ap.add_argument("--compare", type=Path, metavar="FOLDER", help="with --operations: act takes revisions and refuses if one has moved in FOLDER at the moment of the effect")
+    ap.add_argument("--now", help="for tests only: the time an approval's expiry is checked against (with --compare); otherwise the machine's clock")
     args = ap.parse_args(argv)
     try:
-        connector = Connector(args.config, args.fixtures, args.out, args.playbook, args.operations, tuple(args.fault))
+        connector = Connector(args.config, args.fixtures, args.out, args.playbook, args.operations, tuple(args.fault), args.compare, args.now)
     except StartError as exc:
         print(f"test connector: refusing to start: {exc}", file=sys.stderr)
         return 2

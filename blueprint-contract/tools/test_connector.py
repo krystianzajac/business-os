@@ -198,6 +198,12 @@ def contents(files: dict) -> str:
     return blueprint.digest({name: sha(text) for name, text in files.items()})
 
 
+
+def revision_of_members(doc):
+    """The revision of a source that is a set of members, formed by the checked-actions service's own function, so that the two cannot differ."""
+    import checked_actions
+    return checked_actions.revision_of(doc)
+
 class Connector:
     def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = (), compare: Path = None, now: str = None):
         self.faults = parse_faults(faults, operations)
@@ -511,7 +517,7 @@ class Connector:
             try:
                 raw = path.with_name(path.name + ".json").read_bytes()
                 doc = json.loads(raw)
-                now = doc["expiry" if approval else "epoch" if name == "policy-epoch" else "revision"]
+                now = doc["expiry" if approval else "epoch" if name == "policy-epoch" else "revision"] if "members" not in doc else revision_of_members(doc)  # a set: formed from its members
             except (OSError, ValueError, KeyError, TypeError):
                 now = None
                 raw = b""

@@ -67,7 +67,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | PM09 | `reservations`, `sources` | `reservations`, `sources`, `revocations`, `stop`, `hold` |
 | PM10 | `hold`, `reservations` | `hold`, `reservations`, `revocations`, `stop` |
 
-The sources: `sources` is the sources the draft cites, each with its as-of date, which the carrier's list for the item stands for; `baseline` is the approved baseline revision; `hold` is the hold record and its revision; `reservations` is the capacity reservations with their expiry; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds; `recipients` is the exact recipient list of a customer report, or its revision, which the relationship owner approves with the report; `contract-clauses` is Legal's confirmation of the contract clauses that the report states; `site-readiness` is the survey, permit, site-ready and proof records that the gate relies on.
+The sources: `sources` is the sources the draft cites, each with its as-of date, which the carrier's list for the item stands for; `baseline` is the approved baseline revision; `hold` is the hold record and its revision; `reservations` is the capacity reservations with their expiry; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds; `recipients` is the exact recipient list of a customer report, or its revision, which the relationship owner approves with the report; `contract-clauses` is Legal's confirmation of the contract clauses that the report states; `site-readiness` is the survey, permit, site-ready and proof records that the gate relies on. `contract` is the contract that holds the value, with its revision: the person looks at it, and no route relies on it.
 
 A reader added to a customer report's recipient list, or changed, after the relationship owner approved it makes that approval void even where the report text is unchanged: the list is approved again before anything is sent.
 
@@ -80,7 +80,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `sources` | `cited list` | `cited list` | the item's list: one entry for each source that the draft cites, with its origin (a system of the route's data column) and its revision or as-of time; the reviewer reads each entry: own access or exhibit; an exhibit holds: the cited record's content, word for word, with its revision or as-of time |
 | `baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
 | `recipients` | `exhibit` | `exhibit` | complete: all recipients of the report, one entry for each with its purpose, and the list's revision; addresses masked |
-| `contract-clauses` | `exhibit` | `exhibit` | the clauses that Legal confirmed, word for word, with the date of the confirmation; a person checks: the contract value |
+| `contract-clauses` | `exhibit` | `exhibit` | the clauses that Legal confirmed, word for word, with the date of the confirmation; the person looks at the record `contract`; a person checks: the contract value |
 | `hold` | `quality-status.read` | `quality-status.read` | - |
 | `reservations` | `capacity.read` | `capacity.read` | - |
 | `revocations`, `stop`, `site-readiness` | act only | act only | - |

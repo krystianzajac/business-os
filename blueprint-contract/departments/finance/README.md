@@ -98,7 +98,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 |---|---|---|---|
 | `ledger-period` | `ledger.read` | `ledger.read` | - |
 | `mandate` | `exhibit` | `exhibit` | complete: all clauses, revocations and stop entries of the mandate for this route and this amount, word for word: scope, caps and expiry |
-| `payroll-input` | `exhibit` | `exhibit` | People's approved input for the run: totals and counts only; a person checks: each person's pay |
+| `payroll-input` | `exhibit` | `exhibit` | People's approved input for the run: totals and counts only; the person looks at the record `payroll-input`; a person checks: each person's pay |
 | `filing-calendar` | `exhibit` | `exhibit` | complete: all confirmed filing entries for the entity under review, with due dates and the adviser's confirmation; a duties list is complete only if every entry is there |
 | `recipient-list` | `exhibit` | `exhibit` | complete: all named recipients, their purpose and the scope each may see; contact details masked |
 | `billing-event` | `contracts.read`, `invoices.read` | `contracts.read`, `invoices.read` | - |
@@ -107,7 +107,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `budget-baseline` | `budget.read` | `budget.read` | - |
 | `facility-terms` | `contracts.read` | `contracts.read` | - |
 | `share-register` | `share-register.read` | `share-register.read` | - |
-| `crm` | `crm.read` | `exhibit` | the customer record fields that the draft cites, word for word, contact details masked; a person checks: the contact details |
+| `crm` | `crm.read` | `exhibit` | the customer record fields that the draft cites, word for word, contact details masked; the person looks at the record `crm`; a person checks: the contact details |
 | `approval-record`, `action-state`, `contact-policy`, `reservation`, `hold`, `one-signer-decision`, `send-queue`, `claim-record` | act only | act only | - |
 ## What each agent is told at the start
 

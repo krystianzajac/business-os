@@ -108,12 +108,15 @@ def main(argv=None) -> int:
         control = Path(cfg["control"])
         names = route["relies_on"] + route["act_only"]
         docs = {n: CA.load(control / "sources" / f"{n}.json", fractions=True) for n in names if n != cited}
-        now = {n: d["revision"] for n, d in docs.items()}
+        now = {n: CA.revision_of(d) for n, d in docs.items()}
         clist = CA.cited_list(control, args.cited_list) if cited else None
         if clist:
             docs[cited] = {"cited list": args.cited_list, "revision": clist["revision"], "entries": clist["doc"]["count"]}
             now[cited] = clist["revision"]
-            now.update({k: v for k, v in clist["fresh"].items() if k not in now})  # an entry never takes the place of a source of the route; the form refuses such a list below
+            now.update({k: v for k, v in clist["fresh"].items() if k not in now})
+        # the record that the person looks at, for each part that names one: the route's (from the sheet), an entry's, never one that the approver picks
+        asked = set(route.get("person_records", {}).values()) | ({e["person_record"] for e in clist["doc"]["entries"] if e["person_record"]} if clist else set())
+        looked = {r: CA.revision_of(CA.load(control / "sources" / f"{r}.json", fractions=True)) for r in asked}  # an entry never takes the place of a source of the route; the form refuses such a list below
         revoked = CA.load(control / "revocations.json")["revoked"]
         stop = CA.load(control / "stop.json")
         epoch = CA.load(control / "policy-epoch.json")["epoch"]
@@ -169,7 +172,12 @@ def main(argv=None) -> int:
     for e in entries:
         if e["person_checks"] and route.get("person_checks", {}).get(e["name"], e["person_checks"]) != e["person_checks"]:
             problems.append(f"{safe(e['name'])} is a source of the route and an entry, and the two name different person's parts")
-    seen = dict(now)  # the revision of what the person looks at: the source itself, or for the whole list the record that the sheet names, not the list's
+    seen = dict(now)
+    for name in wanted:  # the revision of the record that the part names, where the sheet names one other than the source itself
+        record = next((e["person_record"] for e in entries if e["name"] == name), None) or route.get("person_records", {}).get(name)
+        if record:
+            seen[name] = looked[record]
+    # (and for the whole list, the record that the list names:) the revision of what the person looks at: the source itself, or for the whole list the record that the sheet names, not the list's
     if clist and clist["person_seen"]:
         seen[cited] = clist["person_seen"][0]  # the route's, and those that the list's entries name
     lines = PERSON.findall(review["content"])

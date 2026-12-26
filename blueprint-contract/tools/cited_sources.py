@@ -68,7 +68,7 @@ def sheet_parts(sheet_path):
     """({source: WHAT} for every row of the sheet's table that says `a person checks: WHAT`, the sources whose reviewer cell is `cited list`)."""
     text = Path(sheet_path).read_text(encoding="utf-8")
     part = text.split("\n## How each source is read\n", 1)[1].split("\n## ", 1)[0]
-    parts, lists = {}, set()
+    parts, lists, records = {}, set(), {}
     for line in part.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if not (line.startswith("| `") and len(cells) >= 4):
@@ -76,9 +76,11 @@ def sheet_parts(sheet_path):
         names = re.findall(r"`([^`]+)`", cells[0])
         said = re.search(r"a person checks:\s*(\S.*)$", cells[3])
         parts.update({n: said[1].strip() for n in names} if said else {})
+        where = re.search(r"the person looks at the record `([^`]+)`", cells[3])
+        records.update({n: where[1] for n in names} if where and said else {})
         if cells[2] == "`cited list`":
             lists |= set(names)
-    return parts, lists
+    return parts, lists, records
 
 
 def route_data(sheet_path, route):
@@ -146,7 +148,7 @@ def make(args) -> int:
     problems = []
     try:
         allowed, marked = reviewer_reads(args.reviewer_render), exhibits_of(args.sheet)
-        sheet_part, sheet_lists = sheet_parts(args.sheet)
+        sheet_part, sheet_lists, sheet_record = sheet_parts(args.sheet)
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         print("REFUSED: the reviewer's rendered configuration or the team's sheet cannot be read, so how the reviewer reads an entry cannot be checked.")
         return 2
@@ -186,17 +188,25 @@ def make(args) -> int:
     entries = []
     for name in said:
         try:
-            revision = CA.load(control / "sources" / f"{name}.json", fractions=True).get("revision")
+            revision = CA.revision_of(CA.load(control / "sources" / f"{name}.json", fractions=True))
         except CA.Unreadable:
             revision = None
         if not CA.revision_value(revision):
             print(f"REFUSED: the source {name} cannot be read from the control store, or has no revision.")
             return 2
-        entries.append({"name": name, "origin": origins[name], "read": "exhibit" if name in exhibits else "own access", "revision": revision, "person_checks": parts.get(name)})
+        if parts.get(name) and sheet_record.get(name) != name:  # the record that the person looks at, where it is not the source itself, must be readable now
+            try:
+                if not CA.revision_value(CA.revision_of(CA.load(control / "sources" / f"{sheet_record[name]}.json", fractions=True))):
+                    raise CA.Unreadable(name)
+            except (CA.Unreadable, KeyError):
+                print(f"REFUSED: the record {sheet_record.get(name)}, which the person looks at for {name}, cannot be read or has no revision.")
+                return 2
+        entries.append({"name": name, "origin": origins[name], "read": "exhibit" if name in exhibits else "own access", "revision": revision, "person_checks": parts.get(name),
+                        "person_record": sheet_record.get(name) if parts.get(name) else None})
     whole = next((sheet_part[n] for n in sorted(sheet_lists) if n in sheet_part), None)  # the sheet's part for the whole list, written by this program
     if whole and person_record:  # what the person looks at has a record and a revision of its own, which must be readable now
         try:
-            if not CA.revision_value(CA.load(control / "sources" / f"{person_record}.json", fractions=True).get("revision")):
+            if not CA.revision_value(CA.revision_of(CA.load(control / "sources" / f"{person_record}.json", fractions=True))):
                 raise CA.Unreadable(person_record)
         except CA.Unreadable:
             print(f"REFUSED: the record {person_record}, which the person looks at, cannot be read or has no revision.")

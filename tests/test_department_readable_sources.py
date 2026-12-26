@@ -222,6 +222,12 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
         if re.search(r"\bor (?:its|the list's|the) revision\b", h):
             found.append(f"{k}: an exhibit may not give a revision in place of the entries")
     checks = person_checks(sheet)
+    seen_records = person_records(sheet)
+    for source in sorted(checks):  # a person's part names the record that the person looks at: its revision is what the approver confirms
+        if source not in seen_records:
+            found.append(f"{source}: `a person checks` does not name the record that the person looks at (\"the person looks at the record `NAME`\")")
+    for source in sorted(set(seen_records) - set(checks)):
+        found.append(f"{source}: names a record that the person looks at, and no part that a person checks")
     complete = completeness(sheet)
     for source in sorted(complete):
         if not re.match(r"complete: all \S", holds[source]):
@@ -255,6 +261,16 @@ def person_checks(sheet: str) -> dict[str, str]:
         marked = re.search(r"a person checks:\s*(\S.*)$", holds)
         if marked:
             found.update({k: marked[1].strip() for k in ks})
+    return found
+
+
+def person_records(sheet: str) -> dict[str, str]:
+    """The record that the person looks at for each part that only a person checks, as {source: record}: the name after "the person looks at the record" in the table's last column."""
+    found = {}
+    for ks, _, _, holds in parse(sheet)["table"]:
+        marked = re.search(r"the person looks at the record `([^`]+)`", holds)
+        if marked:
+            found.update({k: marked[1] for k in ks})
     return found
 
 
@@ -413,6 +429,18 @@ class ReadableSources(unittest.TestCase):
             self.assertTrue(any("same for both" in p for p in problems(split, specs)), f.name)
             bare = sheet.replace(row, "|".join(cells[:4] + [" - "] + cells[5:]), 1)
             self.assertTrue(any("does not say what its entries are" in p for p in problems(bare, specs)), f.name)
+
+    def test_every_person_check_names_the_record_the_person_looks_at(self):
+        total = 0
+        for f in folders():
+            sheet, specs = load(f)
+            for source, what in person_checks(sheet).items():
+                total += 1
+                self.assertIn(source, person_records(sheet), f.name)
+                row = next(x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and names(x.split("|")[1]) == [source])
+                changed = sheet.replace(row, re.sub(r"the person looks at the record `[^`]+`; ", "", row), 1)
+                self.assertTrue(any(source in p and "does not name the record" in p for p in problems(changed, specs)), f"{f.name} {source}")
+        self.assertEqual(total, 7)
 
     def test_the_approving_duties_come_from_the_sheet_by_a_program(self):
         project, it, finance = (load(DEPARTMENTS / t)[0] for t in ("project-management", "it-cybersecurity", "finance"))

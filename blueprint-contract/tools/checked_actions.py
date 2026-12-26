@@ -197,6 +197,20 @@ def whole(x) -> bool:
 OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty", "cited_list"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
 
 
+def revision_of(doc):
+    """The revision of a business source. A source that is a set holds its `members` (each an ID and a revision), and the program forms the set's revision from
+    them, so that a changed or an added member moves it and nobody types it: any `revision` beside members counts for nothing. Else the source's own `revision`."""
+    if not isinstance(doc, dict):
+        raise Unreadable("a source")
+    if "members" not in doc:
+        return doc.get("revision")
+    members = doc["members"]
+    if not (isinstance(members, list) and all(isinstance(m, dict) and set(m) == {"id", "revision"} and isinstance(m["id"], str) and revision_value(m["revision"]) for m in members)
+            and len({m["id"] for m in members}) == len(members)):
+        raise Unreadable("a set of members")
+    return sha(canon(sorted(({"id": m["id"], "revision": m["revision"]} for m in members), key=lambda m: m["id"])))
+
+
 def revision_value(v) -> bool:
     """A revision is text or a whole number, as the source file gives it: never a boolean, a list or a fraction."""
     return isinstance(v, (str, int)) and not isinstance(v, bool)
@@ -230,7 +244,7 @@ def load(path: Path, digest=False, shape=None, fractions=False):
 CITES = re.compile(r"^Sources cited \((\d+)\): (.*\S)[ \t]*$", re.M)
 LIST_ID = re.compile(r"cited-[a-z0-9-]{1,24}")
 LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries", "person_checks", "person_record"}
-ENTRY_FIELDS = {"name", "origin", "read", "revision", "person_checks"}
+ENTRY_FIELDS = {"name", "origin", "read", "revision", "person_checks", "person_record"}
 READS = ("own access", "exhibit")
 
 
@@ -269,23 +283,24 @@ def cited_list(control: Path, list_id) -> dict:
           and line_text(doc["item"]) and line_text(doc["draft"]) and (doc["person_checks"] is None or line_text(doc["person_checks"])) and (doc["person_record"] is None or (isinstance(doc["person_record"], str) and NAME.fullmatch(doc["person_record"])))
           and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS and isinstance(e["name"], str) and NAME.fullmatch(e["name"]) and not e["name"].startswith("cited-")
                   and line_text(e["origin"]) and e["read"] in READS and isinstance(e["revision"], (int, str)) and not isinstance(e["revision"], bool)
-                  and (e["person_checks"] is None or line_text(e["person_checks"])) for e in entries)
+                  and (e["person_checks"] is None or line_text(e["person_checks"]))
+                  and (e["person_record"] is None or (isinstance(e["person_record"], str) and NAME.fullmatch(e["person_record"]))) for e in entries)
           and len({e["name"] for e in entries}) == len(entries))
     if not ok or doc["revision"] != cited_revision(doc["item"], doc["draft_sha256"], entries, doc["person_checks"], doc["person_record"]):
         raise Unreadable(f"{list_id}.json")
     fresh, digests = {}, {}
     for e in entries:
         own, digests[e["name"]] = load(control / "sources" / f"{e['name']}.json", True, fractions=True)
-        fresh[e["name"]] = own.get("revision")
+        fresh[e["name"]] = revision_of(own)
         if not revision_value(fresh[e["name"]]):
             raise Unreadable(f"{e['name']}.json")
     revision = cited_revision(doc["item"], doc["draft_sha256"], [{**e, "revision": fresh[e["name"]]} for e in entries], doc["person_checks"], doc["person_record"])
     seen = None  # the record that the person looks at, where the sheet names one: its own revision, never the list's
     if doc["person_record"]:
         record, record_digest = load(control / "sources" / f"{doc['person_record']}.json", True, fractions=True)
-        if not revision_value(record.get("revision")):
+        seen = (revision_of(record), record_digest)
+        if not revision_value(seen[0]):
             raise Unreadable(f"{doc['person_record']}.json")
-        seen = (record["revision"], record_digest)
     return {"doc": doc, "digest": digest, "revision": revision, "fresh": fresh, "digests": digests, "person_seen": seen,
             "moved": [e["name"] for e in entries if fresh[e["name"]] != e["revision"]]}
 
@@ -535,7 +550,7 @@ class Service:
     def rd(self, name, source=False):
         """A control record has a fixed shape. A business source may have fields of its own, whatever their names or types, fractions included, and may share a name with a control record; it needs a revision."""
         doc, digest = load(self.control / ("sources" if source else "") / f"{name}.json", True, fractions=source)
-        rev = doc.get("epoch" if name == "policy-epoch" and not source else "revision")
+        rev = revision_of(doc) if source else doc.get("epoch" if name == "policy-epoch" else "revision")
         if isinstance(rev, bool) or not isinstance(rev, (int, str)):
             raise Unreadable(name)
         if not source and (set(doc) != SHAPE[name] or any(
@@ -672,8 +687,13 @@ class Service:
         if set(confirmed) != parts:
             raise Stop("refused", "approval_mismatch", why="the approval does not confirm exactly the person's checks that this route and its cited list name")
         for name in sorted(parts):
-            now = (listed["person_seen"][0] if listed and name == route["cited"] and listed["person_seen"] else current[name]) if name in current else \
-                listed["fresh"][name] if listed and name in listed["fresh"] else read(name, True)[0]  # the whole list's part: the record that the person looks at
+            record = (next((e["person_record"] for e in listed["doc"]["entries"] if e["name"] == name), None) if listed else None) or route["person_records"].get(name)
+            if listed and name == route["cited"] and listed["person_seen"]:
+                now = listed["person_seen"][0]  # the whole list's part: the record that the person looks at
+            elif record:
+                now = read(record, True)[0]  # a part names the record that the person looks at: its revision is what was confirmed
+            else:
+                now = current[name] if name in current else listed["fresh"][name] if listed and name in listed["fresh"] else read(name, True)[0]
             if confirmed[name] != now:
                 raise Stop("refused", "source_changed", source=name)
 
@@ -959,17 +979,20 @@ def configuration(path: Path) -> dict:
             refuse_start("roles and people come from the rendered configuration (its roles and its accountable list), not from this file")
         ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) - {"act_only", "draft", "person_checks", "cited"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
+              and all(set(r) - {"act_only", "draft", "person_checks", "person_records", "cited"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
                       and duty_names(r["duty"]) is not None and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       and isinstance(r.get("person_checks", {}), dict) and set(r.get("person_checks", {})) <= set(r["relies_on"])
                       and all(isinstance(w, str) and w.strip() and "\n" not in w for w in r.get("person_checks", {}).values())
+                      and isinstance(r.get("person_records", {}), dict) and set(r.get("person_records", {})) <= set(r.get("person_checks", {}))
+                      and all(isinstance(v, str) and NAME.fullmatch(v) for v in r.get("person_records", {}).values())
                       and (r.get("cited") is None or (r["cited"] in r["relies_on"] and r.get("draft") is True))  # a cited list belongs to a draft-bound route, and is one of its sources
                       for r in cfg["routes"].values()))
         for r in cfg["routes"].values():
             r.setdefault("act_only", [])
             r.setdefault("person_checks", {})
             r.setdefault("cited", None)
+            r.setdefault("person_records", {})
             r["_duties"] = duty_names(r["duty"])
         roles = list(rendered["roles"])
         accountable = rendered["company"].get("accountable", [])

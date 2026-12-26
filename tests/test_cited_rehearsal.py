@@ -49,7 +49,7 @@ FIXTURES = {
     "exposure/q4.txt": "INVENTED. Finance exposure for the charter: 40000 GBP, the owner's estimate. Revision x9, as of 2030-01-01.\n",
     "quality-status/hold.txt": "INVENTED. Hold record for the project: no hold. Revision h1, as of 2030-01-01.\n",
 }
-REGISTER = {"board-item-17": "b4", "decisions-d-0042": "d2", "exposure-q4": "x9", "other-source": "o1", "baseline": "a1", "payroll-sheet": "p1", "contract-clauses": "c3", "hold": "h1"}  # the control store's records, with their revisions
+REGISTER = {"board-item-17": "b4", "decisions-d-0042": "d2", "exposure-q4": "x9", "other-source": "o1", "baseline": "a1", "payroll-sheet": "p1", "contract-clauses": "c3", "hold": "h1", "contract": "k1"}  # the control store's records, with their revisions
 ORIGINS = {"board-item-17": "board/item-17.txt", "decisions-d-0042": "decisions/d-0042.txt", "exposure-q4": "exposure/q4.txt",
            "other-source": "documents/other.txt", "baseline": "documents/baseline.txt", "payroll-sheet": "payroll/sheet.txt", "contract-clauses": "documents/contract-clauses.txt", "hold": "quality-status/hold.txt"}
 EXPOSURE_TEXT = "all entries for the estimate of the charter, as of 2030-01-01T08:30:00Z: 1\nExposure x9: 40000 GBP, the owner's estimate."
@@ -248,7 +248,7 @@ class Cited(fr.Rehearsal):
 
     def hand_list(self, draft, list_id, names=("board-item-17", "decisions-d-0042"), whole=None):
         """A list written by hand, with the draft's fingerprint and a right revision, but not the entries the draft cites: returns its revision."""
-        entries = [{"name": n, "origin": ORIGINS[n], "read": "own access", "revision": REGISTER[n], "person_checks": None} for n in names]
+        entries = [{"name": n, "origin": ORIGINS[n], "read": "own access", "revision": REGISTER[n], "person_checks": None, "person_record": None} for n in names]
         revision = CA.cited_revision(ITEM, draft["fingerprint"], entries, whole, None)
         write_json(self.control / "sources" / f"{list_id}.json", {"revision": revision, "item": ITEM, "draft": draft["id"], "draft_sha256": draft["fingerprint"],
                                                                   "count": len(entries), "entries": entries, "person_checks": whole, "person_record": None})
@@ -668,7 +668,7 @@ class TheForm(Cited):
         """The review's line `Source sources:` is the list's own, so an entry of that name would be two things under one name. (A source that the route names, `hold`, may be cited.)"""
         write_json(self.control / "sources" / "sources.json", {"revision": "s1"})
         draft = self.planner_drafts(cited=("board-item-17", "sources"))
-        entries = [{"name": n, "origin": "documents/x.txt", "read": "own access", "revision": REGISTER.get(n, "s1"), "person_checks": None} for n in ("board-item-17", "sources")]
+        entries = [{"name": n, "origin": "documents/x.txt", "read": "own access", "revision": REGISTER.get(n, "s1"), "person_checks": None, "person_record": None} for n in ("board-item-17", "sources")]
         write_json(self.control / "sources" / "cited-0005.json", {"revision": CA.cited_revision(ITEM, draft["fingerprint"], entries, None, None), "item": ITEM, "draft": draft["id"],
                                                                   "draft_sha256": draft["fingerprint"], "count": 2, "entries": entries, "person_checks": None, "person_record": None})
         review = self.save_review(draft, "PASS", ["Source board-item-17: revision b4", "Source sources: revision s1", "Does not block: none."])
@@ -787,6 +787,7 @@ class APersonsPartOfAnEntry(Cited):
         draft, text = self.to_list(cited=self.CITED, person={"contract-clauses": self.WHAT})
         doc = json.loads((self.control / "sources" / "cited-0001.json").read_text())
         self.assertEqual({e["name"]: e["person_checks"] for e in doc["entries"]}, {"board-item-17": None, "decisions-d-0042": None, "contract-clauses": self.WHAT})
+        self.assertEqual({e["name"]: e["person_record"] for e in doc["entries"]}, {"board-item-17": None, "decisions-d-0042": None, "contract-clauses": "contract"})  # the record that the sheet names
 
     def test_the_carrier_cannot_leave_the_part_out_reword_it_or_add_one(self):
         draft = self.planner_drafts(cited=self.CITED)
@@ -804,10 +805,10 @@ class APersonsPartOfAnEntry(Cited):
         code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, (), ())
         self.assertEqual(code, 1, form)  # the approver has not named the part as checked
         self.assertIn("has not named contract-clauses as checked by a person", form)
-        form = self.approve_all(draft, review, person_checked=("contract-clauses=c3",))  # each approver names the part for themselves
-        self.assertIn(f"contract-clauses: {self.WHAT} (revision c3)", form)
+        form = self.approve_all(draft, review, person_checked=("contract-clauses=k1",))  # each approver names the part for themselves
+        self.assertIn(f"contract-clauses: {self.WHAT} (revision k1)", form)
         record = json.loads((self.control / "approvals" / "ap-0002.json").read_text())
-        self.assertEqual(record["person_checked"], {"contract-clauses": "c3"})
+        self.assertEqual(record["person_checked"], {"contract-clauses": "k1"})
         self.assertEqual(self.act(self.request(form))["status"], "applied")
 
     def test_a_missing_or_reworded_line_voids_the_review(self):
@@ -818,17 +819,17 @@ class APersonsPartOfAnEntry(Cited):
             record = json.loads(review["path"].read_text())
             record["content"], record["sha256"] = content, hashlib.sha256(content.encode()).hexdigest()
             write_json(self.tmp / "r.json", record)
-            code, form = self._prepare("ap-0001", draft, {**review, "path": self.tmp / "r.json"}, "cited-0001", None, ("contract-clauses=c3",), ())
+            code, form = self._prepare("ap-0001", draft, {**review, "path": self.tmp / "r.json"}, "cited-0001", None, ("contract-clauses=k1",), ())
             self.assertEqual(code, 1, form)
 
     def test_a_confirmation_of_the_wrong_revision_or_a_missing_one_at_the_act_is_refused(self):
         draft, task, review = self.to_person_review()
-        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, ("contract-clauses=c2",), ())
+        code, form = self._prepare("ap-0001", draft, review, "cited-0001", None, ("contract-clauses=k0",), ())
         self.assertEqual(code, 1, form)
-        form = self.approve_all(draft, review, person_checked=("contract-clauses=c3",))
+        form = self.approve_all(draft, review, person_checked=("contract-clauses=k1",))
         self.owner_saves("ap-0001", form, person_checked={})
         self.refused(self.act(self.request(form)), "approval_mismatch")
-        self.owner_saves("ap-0001", form, person_checked={"contract-clauses": "c2"})
+        self.owner_saves("ap-0001", form, person_checked={"contract-clauses": "k0"})
         self.refused(self.act(self.request(form)), "source_changed")
 
 

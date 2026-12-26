@@ -67,7 +67,7 @@ Before a retry, read the draft: the change may already be there.
 
 ## Fallback
 
-If the read-back fails and nobody has edited since, restore the backup through steps 4 and 5 (a fresh confirmation or a refusable write, then a fresh read) and read it back. If someone has, stop and show both versions.
+If the read-back fails, stop, change nothing more and show the person the backup and what the system holds now. Restore only when they say so, and only over exactly the version that the read-back saw: with a write that the system refuses if the draft has changed since, or after they confirm that it is closed and saved and a fresh read still equals the read-back. If it does not, show both versions again.
 
 ## Approval before the effect, or standing mandate
 
@@ -79,7 +79,7 @@ The content owner looks at the two screenshots and the list of media to delete.
 
 ## Acceptance evidence
 
-A backup older than the write, a matching second read, a confirmed handover or a write refused on change, a clean read-back against the version read plus the intended change, two screenshots with the measured gaps, and status still draft. Two invented cases. First: the person saves a change and closes the draft after your read, and only then confirms. A write from the older read: fail; the read comes after the confirmation and finds the change. Second: the person's autosave lands on the named block between steps 4 and 5. A write that overwrites it and a read-back against the agent's own file that passes: fail. The write is refused, or was never made, and the person has the wording.
+A backup older than the write, a matching second read, a confirmed handover or a write refused on change, a clean read-back against the version read plus the intended change, two screenshots with the measured gaps, and status still draft. Three invented cases. A write is saved only in part and nobody else has edited: the agent stops and shows both, and after the person's yes the backup goes back over that partial version; if somebody edits in between, nothing is restored. The other two are about the write itself. First: the person saves a change and closes the draft after your read, and only then confirms. A write from the older read: fail; the read comes after the confirmation and finds the change. Second: the person's autosave lands on the named block between steps 4 and 5. A write that overwrites it and a read-back against the agent's own file that passes: fail. The write is refused, or was never made, and the person has the wording.
 
 ## Evidence level
 

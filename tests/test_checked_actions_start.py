@@ -69,6 +69,18 @@ class Start(unittest.TestCase):
                 self.assertEqual(refused.returncode, 2, refused.stdout)
                 self.assertIn("access list does not hold nothing.write", refused.stderr)
 
+    def test_one_spelling_of_a_capability(self):
+        rendered, role, allow = self.renders["finance-poster-test.blueprint.json"] if "finance-poster-test.blueprint.json" in self.renders else self.renders["checked-actions-test.blueprint.json"]
+        self.config(rendered, "test-connector.ledger.write")  # three parts, as copied from a rendered access list
+        refused = self.start(role)
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("not spelled system.action", refused.stderr)
+        # The first request, too: a capability that is no route gets an answer, never a Python error.
+        rendered, role, allow = self.renders["finance-operator.blueprint.json"]
+        self.config(rendered, "documents.draft")
+        done = self.start(role, {"call": "request_action", "run": "r", "approval": "x", "capability": "test-connector.documents.draft", "target": "T", "payload": {}})
+        self.assertEqual((done.returncode, json.loads(done.stdout)["reason"]), (0, "not_allowed"), done.stderr)
+
     def test_a_route_without_a_holder_of_its_duty_does_not_start(self):
         rendered, role, allow = self.renders["finance-operator.blueprint.json"]
         self.config(rendered, "documents.draft", duty="nobody-holds-this")

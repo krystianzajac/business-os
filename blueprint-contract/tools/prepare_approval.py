@@ -2,8 +2,8 @@
 """Prepare an approval for a person to read and save. Test mode, reference implementation. It approves nothing and writes nothing.
 
 Usage (standard library only, no network):
-  prepare_approval.py --config CONFIG.json --capability CAP --target TARGET --draft D-1.json --review D-2.json \\
-      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--mandate ID] [--person-checked SOURCE=REVISION ...]
+  prepare_approval.py --config CONFIG.json --state STATE --capability CAP --target TARGET --draft D-1.json --review D-2.json \\
+      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--duty DUTY] [--mandate ID] [--person-checked SOURCE=REVISION ...]
 
 CONFIG is the checked-actions configuration. The draft and the review are the saved files of the test connector; who prepared the draft and who
 reviewed it are read from those files (their `role`), never from the command line. It reads the draft, the review, the route and the sources
@@ -11,14 +11,24 @@ now, and prints two things: in plain words what would be approved, and, as the l
 baselines and the fingerprints of the draft and of the review, the SHA-256 of each file's bytes). The person reads the first, and saves the second as
 `approvals/ID.json` in the control store, which this program never writes.
 
+It shows three more things that the decision depends on. First, every earlier attempt of the same action (same capability, target and content) and, apart,
+the similar ones (same target, other content), read from the service's own STATE folder, read only: the form has no call on the service and writes nothing
+there. Second, an amount or a count that the draft names in a field of its own (never read out of its text) beside the route's cap and what is left up to
+it. Third, for a route that names several duties, who has approved, who is still missing and that one approval alone is not enough; `--duty` says which duty
+this record is for.
+
 Everything that comes from a file is shown escaped (control, format, line-separator and non-ASCII space characters as \\x.. or \\u....), and
 the draft's text line by line behind `| `, so that a draft cannot imitate this form: the one line that starts with `RECORD (save as` is the
 real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
 is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
 rendered files, or from another instance family; the review lacks, rewords or adds a `Person checks: SOURCE: what` line for a part that the route's
-configuration says only a person checks, or claims that part with a `Source` line; the approver has not named each such part as checked with the
+configuration says only a person checks, or claims that part with a `Source` line; an earlier attempt of the same action was applied (already done) or is held
+(first somebody settles it); an amount or a count is over its cap, has no cap, is missing where the route limits it, or is not confirmed by exactly one
+`Amount checked: N` or `Count checked: N` line of the review; the duty is not one of the route's, is already approved, or the person already approved this
+action for another duty; the approver has not named each such part as checked with the
 revision of the source now (`--person-checked SOURCE=REVISION`, a statement, not proof); a source is recorded twice or is not one of the route's; a source differs from the revision the
-review recorded; a stop is set; or the approver is not allowed. Exit 2: the configuration or an input cannot be read.
+review recorded; a stop is set; or the approver is not allowed. Exit 2: the configuration or an input cannot be read, the service's state included (a state that is missing,
+damaged, or whose receipt chain does not verify gives no record).
 """
 from __future__ import annotations
 
@@ -71,9 +81,10 @@ def read_record(raw):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Prepare an approval for a person to read and save")
-    for name in ("config", "capability", "target", "draft", "review", "approver", "id", "expiry"):
+    for name in ("config", "state", "capability", "target", "draft", "review", "approver", "id", "expiry"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
+    ap.add_argument("--duty", help="which duty of the route this approval is for (needed when the route names several)")
     ap.add_argument("--person-checked", action="append", default=[], metavar="SOURCE=REVISION")
     args = ap.parse_args(argv)
     cfg = CA.configuration(Path(args.config))
@@ -92,12 +103,17 @@ def main(argv=None) -> int:
         stop = CA.load(control / "stop.json")
         epoch = CA.load(control / "policy-epoch.json")["epoch"]
         limits = CA.load(control / "limits.json")
-    except (OSError, ValueError, KeyError, CA.Unreadable) as exc:
+        history = CA.attempts(Path(args.state))
+        given = [CA.load(p, shape="approval") for p in sorted((control / "approvals").iterdir()) if not p.name.startswith(".")] if len(route["_duties"]) > 1 else []
+    except (OSError, ValueError, KeyError, CA.Unreadable, CA.Broken) as exc:
         return fail(2, f"REFUSED: something to read is missing or damaged ({exc.__class__.__name__}: {safe(exc)}).")
     if draft is None or review is None:
         return fail(1, "NO RECORD. A saved file is damaged: its own sha256 does not match its text, or a field is missing.")
     fingerprint = hashlib.sha256(raw).hexdigest()
     review_fingerprint = hashlib.sha256(review_raw).hexdigest()
+    named = {k: draft[k] for k in ("amount", "count") if CA.whole(draft.get(k))}  # numbers that the draft names in fields of its own, never read from its text
+    payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint, **named}
+    action_hash = CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)
     preparer, reviewer = draft["role"], review["role"]  # from the files the connector wrote, not from the command line
     first = review["content"].splitlines()[0].split() if review["content"] else []
     problems = []
@@ -147,23 +163,89 @@ def main(argv=None) -> int:
         problems.append("a stop is set for this route")
     if {args.id, args.mandate} & set(revoked):
         problems.append("this approval ID or this mandate is in the revocations")
-    problem = CA.people_problem(cfg, route, args.approver, preparer, "")
-    if problem:
-        problems.append(safe(problem))
+    duties = route["_duties"]
+    duty = args.duty or (duties[0] if len(duties) == 1 else None)
+    if duty is None:
+        problems.append("the route needs approvals for several duties and the command line names no duty (--duty)")
+    elif duty not in duties:
+        problems.append(f"{safe(duty)} is not a duty of this route ({safe(', '.join(duties))})")
+    else:
+        problem = CA.people_problem(cfg, route, args.approver, preparer, "", duty)
+        if problem:
+            problems.append(safe(problem))
+    covered = {}  # who has already approved this very action, by duty: an approval that is withdrawn or revoked is not an approval
+    for other in given:
+        if other["id"] != args.id and other["action_hash"] == action_hash and other["withdrawn"] is False and not {other["id"], other["mandate"]} & set(revoked):
+            covered[other.get("duty")] = other
+    if duty in covered:
+        problems.append(f"the duty {safe(duty)} is already approved by {safe(covered[duty]['approver'])} ({safe(covered[duty]['id'])}), so this adds nothing")
+    for other_duty, other in covered.items():
+        if CA.same_name(other["approver"], args.approver):
+            problems.append(f"{safe(args.approver)} has already approved this action for the duty {safe(other_duty)}; each duty needs a different person")
+    same = [a for a in history if a["target"] == args.target and a["capability"] == args.capability
+            and (a["payload_hash"] == CA.payload_digest(payload) if a["kind"] == "claim" else a["action_hash"] == action_hash)]
+    similar = [a for a in history if a not in same and a["target"] == args.target and (a["kind"] == "claim" or a["capability"] == args.capability)]
+    for a in same:
+        what = f"(receipt {safe(a['receipt'] or 'none')}" + (f", reference {safe(a['reference'])}" if a["reference"] else "") + ")"
+        if a["state"] == "applied":
+            problems.append(f"an earlier attempt of this action was applied {what}: it is already done")
+        elif a["state"] == "held":
+            problems.append(f"an earlier attempt of this action is held, its outcome unknown {what}: first somebody must settle it (list_held, record_outcome)")
+    for kind in ("amount", "count"):
+        if draft.get(kind) is not None and kind not in named:
+            problems.append(f"the draft's {kind} is not a whole number of zero or more")
+    for kind in ("amount", "count"):  # the reviewer confirms each number the draft names against its text, and no other
+        said = re.findall(rf"^{kind.capitalize()} checked: (.*\S)[ \t]*$", review["content"], re.M)
+        if kind in named and said != [str(named[kind])]:
+            problems.append(f"the review does not hold exactly one line '{kind.capitalize()} checked: {named[kind]}' to confirm the draft's {kind} against its text")
+        if kind not in named and said:
+            problems.append(f"the review has a line '{kind.capitalize()} checked' for a {kind} that the draft does not name")
+    numbers = []
+    caps = limits["caps"].get(route["route"])
+    caps = caps if isinstance(caps, dict) else {}
+    for kind in sorted(set(named) | ({route["limits"]} if route["limits"] else set())):
+        cap, label, unit = caps.get(f"max_{kind}"), kind.capitalize(), caps.get("currency" if kind == "amount" else "unit")
+        if kind not in named:
+            problems.append(f"the route limits the {kind}, and the draft names no {kind} in a field of its own (its text is never read for one)")
+        if not CA.whole(cap):
+            problems.append(f"no cap for the {kind} on route {safe(route['route'])}: the limits record holds no whole number max_{kind}")
+        if unit is not None and not (isinstance(unit, str) and unit.strip()):
+            problems.append(f"the limits record names a {'currency' if kind == 'amount' else 'unit'} that is not text")
+        if kind in named and CA.whole(cap) and named[kind] > cap:
+            problems.append(f"the {kind} {named[kind]} is over the cap {cap}")
+        if kind in named and CA.whole(cap) and (unit is None or isinstance(unit, str)):
+            tail = f" {safe(unit)}" if unit else ""
+            numbers.append(f"{label}: {named[kind]}{tail}, cap {cap}{tail}, {cap - named[kind]}{tail} left up to the cap.")
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
-    payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint}
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
               "person_checked": {n: now[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
               "review_id": review["id"], "review_sha256": review_fingerprint,
-              "action_hash": CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)}
+              "action_hash": action_hash, **({"duty": duty} if len(duties) > 1 else {})}
     def shown(text):
         lines = text.split("\n")
         if lines and lines[-1] == "":
             lines.pop()
         return lines
+    def listed(label, items, limit=None):
+        shown_items = items if limit is None else items[-limit:]
+        out = [label + (f"{len(items)}." if items else "none.")]
+        for a in shown_items:
+            out.append(f"  {a['state']}, {safe(a['at'])}, receipt {safe(a['receipt'] or 'none')}" + (f", reference {safe(a['reference'])}" if a["reference"] else "")
+                       + (f", reason {safe(a['reason'])}" if a.get("reason") else "") + (f", approver {safe(a['approver'])}" if a["approver"] else "")
+                       + ("" if a["kind"] == "claim" or a["capability"] == args.capability else f", {safe(a['capability'])}"))
+        if len(items) > len(shown_items):
+            out.append(f"  and {len(items) - len(shown_items)} older ones.")
+        return out
+    needs = []
+    if len(duties) > 1:
+        left = [d for d in duties if d != duty and d not in covered]
+        done = "; ".join(f"{safe(d)} by {safe(covered[d]['approver'])} ({safe(covered[d]['id'])})" for d in duties if d in covered) or "none"
+        needs = [f"Approvals needed: {safe(', '.join(duties))}, each from a different person; one alone is not enough.", f"Approved so far: {done}.",
+                 "Still missing after this record: " + ("; ".join(f"{safe(d)} (held by {safe(', '.join(sorted(cfg['_holders'][d])))})" for d in left) or "none") + "."]
+    repeat = [f"REPEAT: an earlier attempt of this action was proven not applied (receipt {safe(a['receipt'] or 'none')}); this record is for a repeat." for a in same[-1:] if a["state"] == "not_applied"]
     lines, review_lines = shown(draft["content"]), shown(review["content"])
     caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([
@@ -171,6 +253,9 @@ def main(argv=None) -> int:
         *(["A PERSON CHECKS THESE, NOT THE REVIEWER. You named each as checked, at the revision shown; that is your statement, not proof:"]
           + [f"  {safe(n)}: {safe(w)} (revision {safe(confirmed[n])})" for n, w in sorted(wanted.items())] if wanted else []),
         f"Action: {safe(args.capability)} on {safe(args.target)}, route {safe(route['route'])}, once, until {safe(args.expiry)} (UTC), by role {safe(', '.join(cfg['_roles']))}.",
+        *numbers, *needs, *repeat,
+        *listed("Earlier attempts of this action (same capability, target and content): ", same),
+        *listed("Similar attempts (same target, other content): ", similar, 5),
         f"Draft {safe(draft['id'])} by role {safe(preparer)}, fingerprint {fingerprint} (SHA-256 of the saved file).",
         f"Content of the draft: {len(lines)} lines, {len(draft['content'])} characters; each line follows behind '| ', with unusual characters shown escaped:",
         *("| " + safe(line) for line in lines),
@@ -180,7 +265,7 @@ def main(argv=None) -> int:
         "Sources the draft relied on, as the review recorded them and as they are now: " + "; ".join(f"{safe(n)} = {safe(CA.canon(docs[n]))}" for n in route["relies_on"]),
         "Sources only the act relies on, read now: " + ("; ".join(f"{safe(n)} = {safe(CA.canon(docs[n]))}" for n in route["act_only"]) or "none"),
         f"Limits: revision {safe(limits['revision'])}, caps {caps}. Policy epoch {safe(epoch)}. Stop: none for this route.",
-        f"Approver {safe(args.approver)}, duty {safe(route['duty'])}. Prepared by {safe(preparer)}.",
+        f"Approver {safe(args.approver)}, duty {safe(duty)}. Prepared by {safe(preparer)}.",
         "Payload the caller must send, exactly: " + CA.canon(payload),
         "", f"RECORD (save as approvals/{args.id}.json)", json.dumps(record, indent=1, sort_keys=True)]))
     return 0

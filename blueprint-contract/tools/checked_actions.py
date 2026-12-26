@@ -47,7 +47,7 @@ TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
                  "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
-                 "person_checked": (dict,)},
+                 "person_checked": (dict,), "duty": TEXT},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
               "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
@@ -59,6 +59,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
 SHAPE = {"stop": {"revision", "stopped"}, "revocations": {"revision", "revoked"}, "policy-epoch": {"epoch"}, "limits": {"revision", "caps"}}
 PERSON_CALLS = {"list_held", "record_outcome"}
 OLD_SCHEMES = {"test", "person", "identity"}
+SAME_ACTION = ("action_hash", "expiry", "limits_revision", "policy_epoch", "baselines", "draft_sha256", "review_id", "review_sha256", "prepared_by", "person_checked")
 HOOKS = False  # test hooks (below) are honoured in test mode only
 
 
@@ -131,10 +132,19 @@ def same_name(a, b) -> bool:
     return last(a) == last(b)
 
 
-def people_problem(cfg, route, approver, prepared_by, role):
-    """Why this approver and preparer are not allowed for the route, or None. The names come from the rendered configuration only."""
-    if not isinstance(approver, str) or approver not in cfg["_holders"][route["duty"]]:
-        return f"the approver does not hold the duty {route['duty']} in the rendered configuration"
+def duty_names(x):
+    """A route's `duty`: one name, or a list of different names (each needs its own approval). The list of names, or None if it is neither."""
+    names = [x] if isinstance(x, str) else x
+    if isinstance(names, list) and names and all(isinstance(n, str) and NAME.fullmatch(n) for n in names) and len(set(names)) == len(names):
+        return names
+    return None
+
+
+def people_problem(cfg, route, approver, prepared_by, role, duty=None):
+    """Why this approver and preparer are not allowed for the route (for one of its duties), or None. The names come from the rendered configuration only."""
+    duty = duty or route["_duties"][0]
+    if not isinstance(approver, str) or approver not in cfg["_holders"].get(duty, ()):
+        return f"the approver does not hold the duty {duty} in the rendered configuration"
     if not isinstance(prepared_by, str) or not any(same_name(prepared_by, k) for k in cfg["_known"]):
         return "prepared_by is neither a role nor a person of the rendered configuration"
     if same_name(approver, prepared_by) or same_name(approver, role):
@@ -184,7 +194,7 @@ def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
-OPTIONAL = {"approval": {"person_checked"}}  # absent in an approval for a route that names no person's check
+OPTIONAL = {"approval": {"person_checked", "duty"}}  # absent in an approval for a route that names no person's check, or only one duty
 
 
 def revision_value(v) -> bool:
@@ -488,38 +498,57 @@ class Service:
         system, action = cap.split(".")
         if action == "draft":
             return self.draft(c, system, target, payload, route)
-        aid = req["approval"]
-        if not isinstance(aid, str) or not ID.fullmatch(aid):
+        given = req["approval"]
+        ids = [given] if isinstance(given, str) else given if isinstance(given, list) else []  # one approval, or a list: one for each duty of the route
+        if not ids or not all(isinstance(i, str) and ID.fullmatch(i) for i in ids):
             raise Stop("refused", "no_approval")
-        try:
-            rec = load(self.control / "approvals" / f"{aid}.json", shape="approval")
-        except Unreadable:
-            raise Stop("refused", "no_approval" if not (self.control / "approvals" / f"{aid}.json").exists() else "source_unreadable") from None
-        if rec["id"] != aid or not TIME.fullmatch(rec["expiry"]):
-            raise Stop("refused", "source_unreadable", why="the approval record is damaged")
-        c["approver"], c["epoch"], c["limits_revision"] = rec["approver"], rec["policy_epoch"], rec["limits_revision"]
+        if len(set(ids)) != len(ids) or len(ids) > len(route["_duties"]):
+            raise Stop("refused", "not_allowed", why="an approval is named twice, or there are more approvals than duties")
+        recs = []
+        for aid in ids:
+            try:
+                rec = load(self.control / "approvals" / f"{aid}.json", shape="approval")
+            except Unreadable:
+                raise Stop("refused", "no_approval" if not (self.control / "approvals" / f"{aid}.json").exists() else "source_unreadable") from None
+            if rec["id"] != aid or not TIME.fullmatch(rec["expiry"]):
+                raise Stop("refused", "source_unreadable", why="the approval record is damaged")
+            recs.append(rec)
+        rec = recs[0]
+        c["approver"], c["epoch"], c["limits_revision"] = ", ".join(sorted(r["approver"] for r in recs)), rec["policy_epoch"], rec["limits_revision"]
         digest = payload_digest(payload)
         c["hash"] = h = action_hash(cap, target, digest, route["route"], rec["limits_revision"], rec["policy_epoch"], rec["expiry"])
-        key = sha(f"{aid}\n{h}")  # kept to ourselves: the answer and the receipt carry it only once a claim exists or was found
-        if h != rec["action_hash"]:
-            raise Stop("refused", "approval_mismatch")
+        key = sha("\n".join(sorted(ids)) + "\n" + h)  # kept to ourselves: the answer and the receipt carry it only once a claim exists or was found
+        if any(r["action_hash"] != action_hash(cap, target, digest, route["route"], r["limits_revision"], r["policy_epoch"], r["expiry"]) for r in recs) or any(
+                {k: r.get(k) for k in SAME_ACTION} != {k: rec.get(k) for k in SAME_ACTION} for r in recs[1:]):  # each fits the request, and all are one action
+            raise Stop("refused", "approval_mismatch", **({"why": "the approvals are not for exactly the same action"} if len(recs) > 1 else {}))
         if route.get("draft"):  # an approval bound to a reviewed draft: the draft's and the review's fingerprints, and the review's ID, must be the payload's
             bound = isinstance(payload, dict) and payload.get("review_id") == rec["review_id"] and all(
                 isinstance(rec[f"{w}_sha256"], str) and HEX.fullmatch(rec[f"{w}_sha256"]) and payload.get(f"{w}_sha256") == rec[f"{w}_sha256"] for w in ("draft", "review"))
             if not bound:
                 raise Stop("refused", "approval_mismatch", why="the approval's draft or review fingerprint is missing, or the payload carries another")
+        duties = {}  # which approval stands for which duty: each duty has exactly one, and a missing duty means that none of them is used
+        for r in recs:
+            duty = r.get("duty", route["_duties"][0] if len(route["_duties"]) == 1 else None)
+            if duty not in route["_duties"] or duty in duties:
+                raise Stop("refused", "not_allowed", why="an approval names no duty of this route, or a duty has two approvals")
+            duties[duty] = r
         if os.path.lexists(self.claims / f"{key}.json"):
-            return self.replay(c, key, aid)
+            return self.replay(c, key)
+        if len(duties) < len(route["_duties"]):
+            raise Stop("refused", "no_approval", missing=[d for d in route["_duties"] if d not in duties])
         if self.locked(key):  # any other request, past this point, is refused; the one asked again above still gets its recorded result
             raise Stop("refused", "receipt_failed", why="an earlier send has no recorded outcome")
-        problem = people_problem(self.cfg, route, rec["approver"], rec["prepared_by"], c["who"])
-        if problem:
-            raise Stop("refused", "not_allowed", why=problem)
-        if rec["withdrawn"] is not False:
+        for duty, r in duties.items():
+            problem = people_problem(self.cfg, route, r["approver"], r["prepared_by"], c["who"], duty)
+            if problem:
+                raise Stop("refused", "not_allowed", why=problem)
+        if any(same_name(a["approver"], b["approver"]) for n, a in enumerate(recs) for b in recs[n + 1:]):
+            raise Stop("refused", "not_allowed", why="one person stands for two duties")
+        if any(r["withdrawn"] is not False for r in recs):
             raise Stop("refused", "approval_withdrawn")
-        if self.now() >= rec["expiry"]:
+        if any(self.now() >= r["expiry"] for r in recs):
             raise Stop("refused", "approval_expired")
-        self.fresh(c, route, rec, payload)
+        self.fresh(c, route, recs, payload)
         hook(self.state, "before-claim")
         dedupes, compares = self.abilities()  # asked of the connector, not declared by us
         if not dedupes:
@@ -527,9 +556,9 @@ class Service:
         if not compares:
             raise Stop("refused", "connector_cannot_compare")
         intent = sha(canon([cap, target, digest, route["route"]]))
-        return self.claim_and_send(c, req, route, rec, aid, key, intent, system, action, digest)
+        return self.claim_and_send(c, req, route, recs, ids, key, intent, system, action, digest)
 
-    def fresh(self, c, route, rec, payload):
+    def fresh(self, c, route, recs, payload):
         """Rule 3, read now: stop, revocations, policy-epoch, limits where the route lists them, and each source the act relies on."""
         def read(name, source=False):
             try:
@@ -538,10 +567,10 @@ class Service:
                 raise Stop("refused", "stopped" if name == "stop" and not source else "source_unreadable", unreadable=name) from None
             c["sources"][f"source:{name}" if source else name] = {"revision": rev, "digest": digest, "read_at": self.now()}
             return rev, doc
-        c["sources"] = {}
+        rec, c["sources"] = recs[0], {}  # what the approvals record about the action is the same in all of them
         if self.stopped(route["route"], c["capability"], read("stop")[1]):
             raise Stop("refused", "stopped")
-        if {rec["id"], rec["mandate"]} & set(read("revocations")[1]["revoked"]):
+        if {x for r in recs for x in (r["id"], r["mandate"])} & set(read("revocations")[1]["revoked"]):
             raise Stop("refused", "revoked")
         if read("policy-epoch")[0] != rec["policy_epoch"]:
             raise Stop("refused", "epoch_changed")
@@ -570,10 +599,10 @@ class Service:
             if confirmed[name] != read(name, True)[0]:
                 raise Stop("refused", "source_changed", source=name)
 
-    def claim_and_send(self, c, req, route, rec, aid, key, intent, system, action, digest):
+    def claim_and_send(self, c, req, route, recs, ids, key, intent, system, action, digest):
         with self.lock(f"i-{intent}"):
             if os.path.lexists(self.claims / f"{key}.json"):
-                return self.replay(c, key, aid)
+                return self.replay(c, key)
             for p in self.claims.iterdir():  # the same intent under another approval is a retry: only after a person proved it did not happen
                 if p.name.startswith("."):
                     continue
@@ -583,9 +612,11 @@ class Service:
                     raise Stop("refused", "claim_failed", why="a claim file is damaged") from None
                 if other.get("intent") == intent and not self.proved_not_applied(other.get("key")):
                     raise Stop("refused", "approval_used", why="an earlier attempt of this action stands")
+                if set(other["approval"].split(",")) & set(ids):  # an approval is used up with the claim it was in, whatever came of it
+                    raise Stop("refused", "approval_used", why="an approval of this request is used up in an earlier claim")
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
-                self.look_at_approval(c, rec, aid)  # waiting for the locks can take a while: the approval is read again, directly before the claim
-                claim = {"key": key, "operation": key, "approval": aid, "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
+                self.look_at_approval(c, recs)  # waiting for the locks can take a while: the approvals are read again, directly before the claim
+                claim = {"key": key, "operation": key, "approval": ",".join(sorted(ids)), "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
                          "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now()}
                 try:
                     full_disk("claim")
@@ -593,21 +624,22 @@ class Service:
                 except OSError:
                     raise Stop("refused", "claim_failed") from None
                 c["key"] = key
-                return self.send(c, req, route, rec, key, system, action)
+                return self.send(c, req, route, recs, key, system, action)
 
-    def look_at_approval(self, c, rec, aid):
-        """The approval, read again: withdrawn, unchanged, not expired. Its expiry and a digest of it go with the send, for the connector to compare."""
-        try:
-            again, digest = load(self.control / "approvals" / f"{aid}.json", True, "approval")
-        except Unreadable:
-            raise Stop("refused", "source_unreadable", why="the approval cannot be read again") from None
-        if again.get("withdrawn") is not False:
-            raise Stop("refused", "approval_withdrawn")
-        if again != rec:
-            raise Stop("refused", "approval_mismatch", why="the approval changed after it was read")
-        if self.now() >= rec["expiry"]:
-            raise Stop("refused", "approval_expired", why="it expired before the claim")
-        c["sources"][f"approval:{aid}"] = {"revision": rec["expiry"], "digest": digest, "read_at": self.now()}
+    def look_at_approval(self, c, recs):
+        """Each approval, read again: withdrawn, unchanged, not expired. Its expiry and a digest of it go with the send, for the connector to compare."""
+        for rec in recs:
+            try:
+                again, digest = load(self.control / "approvals" / f"{rec['id']}.json", True, "approval")
+            except Unreadable:
+                raise Stop("refused", "source_unreadable", why="the approval cannot be read again") from None
+            if again.get("withdrawn") is not False:
+                raise Stop("refused", "approval_withdrawn")
+            if again != rec:
+                raise Stop("refused", "approval_mismatch", why="the approval changed after it was read")
+            if self.now() >= rec["expiry"]:
+                raise Stop("refused", "approval_expired", why="it expired before the claim")
+            c["sources"][f"approval:{rec['id']}"] = {"revision": rec["expiry"], "digest": digest, "read_at": self.now()}
 
     def proved_not_applied(self, key) -> bool:
         o = self.outcome(key)
@@ -622,7 +654,7 @@ class Service:
                                                        "evidence": f"no send was attempted: {reason}"})
         return ans
 
-    def send(self, c, req, route, rec, key, system, action):
+    def send(self, c, req, route, recs, key, system, action):
         hook(self.state, "after-claim")
         try:
             self.chain.append(self.entry(c, "claim", "claimed"), self.now())  # the pre-send record
@@ -634,8 +666,8 @@ class Service:
             return {n: [v["revision"], c["sources"][n]["revision"]] if v["revision"] != c["sources"][n]["revision"] else {"content_changed_under_revision": v["revision"]}
                     for n, v in first.items() if n in c["sources"] and (v["revision"], v["digest"]) != (c["sources"][n]["revision"], c["sources"][n]["digest"])}
         try:
-            self.fresh(c, route, rec, req["payload"])  # the last look repeats every decision, and compares the content as well as the revision
-            self.look_at_approval(c, rec, rec["id"])  # the approval counts up to the last reversible point
+            self.fresh(c, route, recs, req["payload"])  # the last look repeats every decision, and compares the content as well as the revision
+            self.look_at_approval(c, recs)  # the approvals count up to the last reversible point
         except Stop as s:
             return self.unsent(c, key, s.reason, "not_applied", **{**s.detail, **({"changed": moved()} if moved() else {})})
         if moved():
@@ -667,7 +699,7 @@ class Service:
             fsync_dir(self.sending)
         return ans
 
-    def replay(self, c, key, aid):
+    def replay(self, c, key):
         """Asked again, by the same role in the same run: the recorded result, and nothing is sent."""
         try:
             claim = load(self.claims / f"{key}.json", shape="claim")
@@ -746,6 +778,39 @@ class Service:
             raise Stop("refused", "not_allowed", why="no such held attempt, or it is in flight") from None
 
 
+def attempts(state: Path) -> list:
+    """Every attempt that the service's own state shows, for a person's form to read. Read only: it takes no lock, creates nothing and writes nothing, and the
+    request interface of the service has no call for it. An attempt is a claim (state `applied`, `not_applied` once a person or the connector proved it with
+    evidence, else `held`) or a refusal that made no claim. Anything that cannot be read, a chain that does not verify, a link where a folder should be, a record
+    that is damaged or lies under another name: Unreadable or Broken, and the caller must treat it as no answer."""
+    folders = {n: state / n for n in ("claims", "outcomes")}
+    if state.is_symlink() or not state.is_dir() or any(f.is_symlink() or not f.is_dir() for f in folders.values()):
+        raise Unreadable("state")
+    entries = Chain(state).entries()
+    found = []
+    for p in sorted(folders["claims"].iterdir()):
+        if p.name.startswith("."):
+            continue  # a claim being written is a file beside it, under another name, until it is linked into place
+        claim = load(p, shape="claim")
+        key = claim["key"]
+        if p.name != f"{key}.json":
+            raise Unreadable(p.name)
+        out = folders["outcomes"] / f"{key}.json"
+        closed = load(out, shape="outcome") if os.path.lexists(out) else None
+        if closed is not None and closed["outcome"] not in ("applied", "not_applied"):
+            raise Unreadable(out.name)
+        proven = closed is not None and (closed["outcome"] == "applied" or bool(closed["evidence"].strip()))
+        first = next((e for e in entries if e["operation"] == key and e["kind"] == "receipt"), None)  # the attempt's own receipt, not a later `asked_again`
+        found.append({"kind": "claim", "capability": claim["capability"], "target": claim["target"], "payload_hash": claim["payload_hash"],
+                      "state": closed["outcome"] if proven else "held", "at": claim["at"], "receipt": first and first["id"],
+                      "reference": closed and closed["reference"], "approver": first and first["approver"]})
+    for e in entries:
+        if e["kind"] == "receipt" and e["decision"] == "refused" and e["operation"] is None and e["capability"] is not None and e["target"] is not None:
+            found.append({"kind": "refusal", "capability": e["capability"], "target": e["target"], "action_hash": e["action_hash"], "state": "refused",
+                          "at": e["time"], "receipt": e["id"], "reference": None, "approver": e["approver"], "reason": e["reason"]})
+    return sorted(found, key=lambda a: (a["at"], a["receipt"] or ""))
+
+
 def configuration(path: Path) -> dict:
     """Refuses to start (exit 2) unless this is a test set-up that names nothing real and holds no credential."""
     try:
@@ -780,7 +845,7 @@ def configuration(path: Path) -> dict:
         ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
               and all(set(r) - {"act_only", "draft", "person_checks"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
-                      and isinstance(r["duty"], str) and NAME.fullmatch(r["duty"]) and isinstance(r.get("draft", False), bool)
+                      and duty_names(r["duty"]) is not None and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       and isinstance(r.get("person_checks", {}), dict) and set(r.get("person_checks", {})) <= set(r["relies_on"])
                       and all(isinstance(w, str) and w.strip() and "\n" not in w for w in r.get("person_checks", {}).values())
@@ -788,6 +853,7 @@ def configuration(path: Path) -> dict:
         for r in cfg["routes"].values():
             r.setdefault("act_only", [])
             r.setdefault("person_checks", {})
+            r["_duties"] = duty_names(r["duty"])
         roles = list(rendered["roles"])
         accountable = rendered["company"].get("accountable", [])
         holders = {}
@@ -807,8 +873,9 @@ def configuration(path: Path) -> dict:
             refuse_start(f"the capability {cap} of a route is not spelled system.action")
         if (cap if cap.startswith("test-connector.") else "test-connector." + cap) not in allow:
             refuse_start(f"the connector's access list does not hold {cap}, which a route needs")
-        if not holders.get(r["duty"]):
-            refuse_start(f"the duty {r['duty']} of route {r['route']} is assigned to nobody in the rendered configuration")
+        for duty in r["_duties"]:
+            if not holders.get(duty):
+                refuse_start(f"the duty {duty} of route {r['route']} is assigned to nobody in the rendered configuration")
     cfg["_roles"], cfg["_holders"], cfg["_known"], cfg["_known_roles"] = roles, holders, known, known_roles
     cfg["_people"] = {p for people in holders.values() for p in people}
     return cfg

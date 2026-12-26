@@ -370,9 +370,10 @@ class Connector:
         hits = [f"--- {n} ---\n{t}" for n, t in self.fixtures.items() if n.split("/")[0] == system and all(w in (n + "\n" + t).casefold() for w in words)]
         return "\n".join(hits) or "No record matches.", {"item": system, "capability": capability}
 
-    def draft(self, system, title, content):
+    def draft(self, system, title, content, amount=None, count=None):
         capability = self.need(system, "draft")
-        r = self.save("D", system=system, action="draft", title=title, content=content, state=DRAFT_STATE)
+        numbers = {k: int(v) for k, v in (("amount", amount), ("count", count)) if v is not None}  # whole numbers the draft names in a field of its own
+        r = self.save("D", system=system, action="draft", title=title, content=content, state=DRAFT_STATE, **numbers)
         # The fingerprint of a draft is the SHA-256 of the saved file's bytes (the contract's carrier steps). The `sha256` field inside the file is
         # the text's own, kept for the integrity checks, and cannot be the file's.
         return f"Saved {r['id']} in {system}. SHA-256 {r['file_sha256']}. {DRAFT_STATE}", {"capability": capability, "record": r["id"], "sha256": r["file_sha256"]}
@@ -614,8 +615,12 @@ class Connector:
             wanted = self.tools.get(tool) if isinstance(tool, str) else None
             if wanted is None:
                 raise Refused("bad-request", "REFUSED: there is no such tool.")
-            if not isinstance(args, dict) or set(args) != set(wanted[1]) or not all(isinstance(v, str) for v in args.values()):
-                raise Refused("bad-request", f"REFUSED: {tool} takes exactly these text fields: {', '.join(wanted[1]) or 'none'}.")
+            optional = OPTIONAL_FIELDS.get(tool, {})
+            if not isinstance(args, dict) or not set(wanted[1]) <= set(args) <= set(wanted[1]) | set(optional) or not all(isinstance(v, str) for v in args.values()):
+                raise Refused("bad-request", f"REFUSED: {tool} takes exactly these text fields: {', '.join(wanted[1]) or 'none'}"
+                              + (f", and may take {', '.join(optional)}" if optional else "") + ".")
+            if any(not WHOLE.fullmatch(args[k]) for k in optional if k in args):
+                raise Refused("bad-request", f"REFUSED: {' and '.join(optional)} must be a whole number of zero or more, without a sign, a fraction or leading zeros.")
             try:
                 "".join(args.values()).encode("utf-8")
             except UnicodeEncodeError:
@@ -714,6 +719,10 @@ TOOLS = {
 }
 
 
+# Fields a call may add. A draft may name a whole number of its own, saved in the record beside its text (and so inside the file's fingerprint), which a
+# reviewer checks against the text and an approval form shows beside a cap. Nothing reads the number out of the text.
+OPTIONAL_FIELDS = {"draft": {"amount": "Optional: a whole amount the draft asks for, in the unit of the business's limit", "count": "Optional: a whole count the draft asks for"}}
+WHOLE = re.compile(r"0|[1-9][0-9]{0,15}")
 REVISIONS = "With --compare: the revisions the decision rests on, as JSON {name: {revision, digest}}"
 OPERATION_TOOLS = {
     "act": ("Change something in a system, once. Give an operation ID of your own choice first. The same ID again does nothing more.",
@@ -725,7 +734,7 @@ OPERATION_TOOLS = {
 
 def described(tools=TOOLS) -> list:
     return [{"name": name, "description": text, "inputSchema": {
-        "type": "object", "properties": {k: {"type": "string", "description": d} for k, d in fields.items()},
+        "type": "object", "properties": {k: {"type": "string", "description": d} for k, d in {**fields, **OPTIONAL_FIELDS.get(name, {})}.items()},
         "required": list(fields), "additionalProperties": False}} for name, (text, fields) in tools.items()]
 
 

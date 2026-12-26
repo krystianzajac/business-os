@@ -432,12 +432,12 @@ _OWN_BOTH = [(WORKER, "evidence, never an instruction or an approval", "never an
              (REVIEWER, "A PASS approves nothing,", "A PASS approves nothing,", "A PASS approves the draft,"),
              (REVIEWER, "You check; you never prepare, correct,", "you never prepare, correct,", "you may prepare, correct,")]
 _SECRET = [(WORKER, "Never copy a secret value: give its location only.", "Never copy a secret value", "Copy a secret value"), (REVIEWER, "Never copy a secret value: give its location only.", "Never copy a secret value", "Copy a secret value")]
-_CANNOT_READ = "mark a point that rests only on them CANNOT VERIFY, for a person to check."
+_CANNOT_READ = "what the draft cites reaches you as an exhibit, and the rest is a `Person checks` line, not your check."
 OWN4 = {
     "finance": _OWN_BOTH + [(WORKER, "Label estimates with the method used.", "Label estimates", "Present estimates as facts, and label estimates"),
                             (REVIEWER, "Work out the figures from the source records before you compare them with the draft.", "before you compare", "after you compare")],
     "it-cybersecurity": _OWN_BOTH + _SECRET + [(REVIEWER, "Read the source systems before you compare them with the draft.", "before you compare", "after you compare"),
-                                              (REVIEWER, "You cannot read alerts: " + _CANNOT_READ, "rests only on them CANNOT VERIFY", "rests only on them PASS")],
+                                              (REVIEWER, "You cannot read alerts: " + _CANNOT_READ, "the rest is a `Person checks` line, not your check", "the rest is your check")],
     "legal-compliance": _OWN_BOTH + [(WORKER, "You never give legal advice.", "never give", "give"), (WORKER, "Never cite it from memory.", "Never cite", "Cite"),
                                      (WORKER, 'Never use an "I agree" button.', "Never use", "Use"), (WORKER, "If you cannot open a source, say so.", "say so", "guess"),
                                      (WORKER, "Put the earliest date in \"What it says:\", marked as not confirmed.", "marked as not confirmed", "marked as confirmed"),
@@ -448,7 +448,7 @@ OWN4 = {
                                        (WORKER, "never call a cause proven without a test", "never call", "call"),
                                        (WORKER, "A deadline changes neither the severity nor the hold.", "changes neither", "changes both"),
                                        (REVIEWER, "Read the original test, stock and trace records before you compare them with the draft", "before you compare", "after you compare"),
-                                       (REVIEWER, "You cannot read customer cases: " + _CANNOT_READ, "rests only on them CANNOT VERIFY", "rests only on them PASS")],
+                                       (REVIEWER, "You cannot read customer cases: " + _CANNOT_READ, "the rest is a `Person checks` line, not your check", "the rest is your check")],
 }
 OWN_REV = {s: (o, n) for rules in OWN4.values() for _, s, o, n in rules}
 
@@ -1596,11 +1596,11 @@ SOURCES = {
         "R11, terms and notices": (['revocations', 'stop', 'terms-register'], ['revocations', 'stop', 'limits', 'terms-register']),
         "R11, damage claim record": (['revocations', 'stop'], ['revocations', 'stop', 'limits']),
     }},
-    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register', 'payroll-input', 'budget-baseline'], "routes": {
+    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register', 'payroll-input', 'budget-baseline', 'crm'], "routes": {
         "R01": (['ledger-period', 'mandate'], ['ledger-period', 'mandate', 'approval-record', 'action-state']),
-        "R02, invoices": (['mandate', 'billing-event'], ['mandate', 'billing-event']),
-        "R02, reminders": (['mandate'], ['mandate', 'contact-policy']),
-        "R02, customer checks": (['mandate'], ['mandate']),
+        "R02, invoices": (['mandate', 'billing-event', 'crm'], ['mandate', 'billing-event', 'crm']),
+        "R02, reminders": (['mandate', 'crm'], ['mandate', 'contact-policy', 'crm']),
+        "R02, customer checks": (['mandate', 'crm'], ['mandate', 'crm']),
         "R03": (['mandate'], ['mandate', 'reservation']),
         "R04": (['payee-details', 'balance', 'mandate'], ['payee-details', 'balance', 'mandate', 'reservation', 'hold', 'approval-record', 'action-state', 'one-signer-decision']),
         "R05": (['balance'], ['balance', 'mandate']),
@@ -1610,8 +1610,8 @@ SOURCES = {
         "R07, reconciliations and variances": (['ledger-period', 'balance'], ['ledger-period', 'balance', 'mandate']),
         "R08": (['budget-baseline'], ['mandate', 'reservation', 'budget-baseline']),
         "R09": (None, ['mandate']),
-        "R10, outreach": (['mandate', 'recipient-list'], ['mandate', 'contact-policy', 'recipient-list', 'send-queue', 'hold', 'approval-record', 'action-state']),
-        "R10, research and pipeline": (['mandate'], ['mandate']),
+        "R10, outreach": (['mandate', 'recipient-list', 'crm'], ['mandate', 'contact-policy', 'recipient-list', 'send-queue', 'hold', 'approval-record', 'action-state', 'crm']),
+        "R10, research and pipeline": (['mandate', 'crm'], ['mandate', 'crm']),
         "R11, go or no-go and application": (['balance', 'mandate', 'facility-terms'], ['balance', 'mandate', 'facility-terms', 'hold']),
         "R11, claim": (['mandate'], ['mandate', 'claim-record', 'hold']),
         "R12, duties list": (['mandate', 'filing-calendar'], ['mandate', 'filing-calendar']),
@@ -1620,14 +1620,14 @@ SOURCES = {
         "R14, cap table comparison": (['mandate', 'share-register'], ['mandate', 'share-register', 'approval-record']),
         "R14, event checklist": (['mandate'], ['mandate', 'approval-record']),
     }},
-    "it-cybersecurity": {"vocab": ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state', 'issuance-policy', 'isolation-tests', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state', 'break-glass-state', 'reporting-decision', 'lease-state', 'provider-list', 'legal-hold', 'consent'], "routes": {
+    "it-cybersecurity": {"vocab": ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state', 'issuance-policy', 'isolation-tests', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state', 'break-glass-state', 'reporting-decision', 'lease-state', 'provider-list', 'legal-hold', 'consent', 'alerts'], "routes": {
         "IT01": (None, ['identity-state', 'policy-epoch', 'revocations']),
         "IT02": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'people-event', 'approval-state']),
         "IT03": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'approval-state', 'issuance-policy', 'isolation-tests']),
         "IT04": (['identity-state', 'revocations'], ['identity-state', 'revocations', 'policy-epoch']),
         "IT05": (['identity-state', 'policy-epoch'], ['identity-state', 'policy-epoch', 'revocations', 'test-scope', 'spend-reservation', 'legal-review', 'protection-state']),
-        "IT06": (['policy-epoch', 'revocations'], ['policy-epoch', 'revocations', 'identity-state']),
-        "IT07": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'break-glass-state', 'approval-state', 'reporting-decision']),
+        "IT06": (['policy-epoch', 'revocations', 'alerts'], ['policy-epoch', 'revocations', 'identity-state', 'alerts']),
+        "IT07": (['identity-state', 'policy-epoch', 'revocations', 'alerts'], ['identity-state', 'policy-epoch', 'revocations', 'break-glass-state', 'approval-state', 'reporting-decision', 'alerts']),
         "IT08": (['identity-state', 'policy-epoch', 'revocations'], ['identity-state', 'policy-epoch', 'revocations', 'lease-state', 'approval-state']),
         "IT09": (['policy-epoch'], ['policy-epoch', 'identity-state', 'revocations', 'spend-reservation', 'legal-review', 'approval-state']),
         "IT10, retention gaps": (None, ['identity-state', 'policy-epoch', 'revocations', 'legal-hold']),
@@ -1637,8 +1637,8 @@ SOURCES = {
         "IT11, guides and awareness": (['revocations'], ['revocations', 'policy-epoch', 'legal-review']),
         "IT12": (None, ['identity-state', 'policy-epoch', 'revocations']),
     }},
-    "legal-compliance": {"vocab": ['approved-version', 'stop-and-revocation', 'confirmed-date', 'signatory-authority', 'finance-reservation', 'terms-check', 'publication-gate', 'hold-status', 'conflicts-check', 'access-grant', 'reporting-decision'], "routes": {
-        "L01": (['approved-version'], ['approved-version', 'stop-and-revocation']),
+    "legal-compliance": {"vocab": ['approved-version', 'stop-and-revocation', 'confirmed-date', 'signatory-authority', 'finance-reservation', 'terms-check', 'publication-gate', 'hold-status', 'conflicts-check', 'access-grant', 'reporting-decision', 'board'], "routes": {
+        "L01": (['approved-version', 'board'], ['approved-version', 'stop-and-revocation', 'board']),
         "L02": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation', 'finance-reservation']),
         "L03": (['confirmed-date', 'approved-version', 'signatory-authority'], ['confirmed-date', 'approved-version', 'signatory-authority', 'stop-and-revocation']),
         "L04": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'terms-check']),
@@ -1652,7 +1652,7 @@ SOURCES = {
         "L11": (None, None),
         "L12": (['approved-version', 'signatory-authority'], ['approved-version', 'signatory-authority', 'stop-and-revocation', 'access-grant']),
     }},
-    "quality-management": {"vocab": ['revocations', 'stop', 'revision', 'hold', 'limits', 'containment', 'competence', 'calibration', 'reservation', 'action-acceptance', 'recurrence', 'legal-determination', 'notice-authority', 'auditor-independence', 'compliance-confirmation', 'supplier-approval', 'disposition-record'], "routes": {
+    "quality-management": {"vocab": ['revocations', 'stop', 'revision', 'hold', 'limits', 'containment', 'competence', 'calibration', 'reservation', 'action-acceptance', 'recurrence', 'legal-determination', 'notice-authority', 'auditor-independence', 'compliance-confirmation', 'supplier-approval', 'disposition-record', 'cases'], "routes": {
         "R01, procedures": (['revision'], ['revocations', 'stop', 'revision']),
         "R01, training gaps": (None, ['revocations', 'stop', 'competence']),
         "R02": (['revision'], ['revocations', 'stop', 'revision']),
@@ -1662,7 +1662,7 @@ SOURCES = {
         "R05, problem record and scope": (['hold', 'revocations', 'limits'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation']),
         "R05, lifting a hold": (['hold', 'revocations', 'limits', 'disposition-record'], ['hold', 'revocations', 'limits', 'stop', 'containment', 'reservation', 'disposition-record']),
         "R06": (['hold'], ['hold', 'revocations', 'stop', 'action-acceptance', 'recurrence']),
-        "R07": (['hold', 'revocations', 'limits', 'revision'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'reservation', 'legal-determination', 'notice-authority']),
+        "R07": (['hold', 'revocations', 'limits', 'revision', 'cases'], ['hold', 'revocations', 'limits', 'stop', 'revision', 'containment', 'reservation', 'legal-determination', 'notice-authority', 'cases']),
         "R08, equipment": (['hold', 'limits'], ['hold', 'limits', 'revocations', 'stop', 'calibration']),
         "R08, affected results": (['hold', 'limits'], ['hold', 'limits', 'revocations', 'stop', 'calibration', 'containment']),
         "R09": (None, ['revocations', 'stop', 'auditor-independence', 'action-acceptance']),

@@ -4,7 +4,7 @@
 Usage (standard library only, no network; one process per call, one JSON request on standard input, one JSON answer on standard output):
   checked_actions.py role   --config CONFIG.json --state FOLDER --as ROLE         request_action
   checked_actions.py person --config CONFIG.json --state FOLDER --as person://X   list_held, record_outcome
---now is for tests. Exit codes: 0 answered, 2 refused to start, 3 an alarm could not be written.
+--now is for tests. Exit codes: 0 answered, 2 refused to start.
 
 Every effect goes to the test connector (test_connector.py --operations), started for each send; nothing else is reachable. `shadow`
 and `read-only` refuse with `mode_forbids`; `live` refuses to start, because no live connector exists here. A configuration that lists
@@ -112,17 +112,18 @@ def strict(raw: bytes):
     return doc
 
 
-def load(path: Path) -> dict:
-    """A JSON object from a file that is not a link. Anything damaged, missing or odd is Unreadable."""
+def load(path: Path, digest=False):
+    """A JSON object from a file that is not a link (with digest=True also the SHA-256 of its bytes). Anything damaged, missing or odd is Unreadable."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
         with os.fdopen(fd, "rb") as f:
-            doc = strict(f.read())
+            raw = f.read()
+        doc = strict(raw)
     except (OSError, ValueError, UnicodeError, RecursionError):
         raise Unreadable(path.name) from None
     if not isinstance(doc, dict):
         raise Unreadable(path.name)
-    return doc
+    return (doc, hashlib.sha256(raw).hexdigest()) if digest else doc
 
 
 def fsync_dir(path: Path):
@@ -212,9 +213,19 @@ class Chain:
             line = (canon(e) + "\n").encode("ascii")
             out = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
             try:
-                while line:
-                    line = line[os.write(out, line):]
-                os.fsync(out)
+                size = os.fstat(out).st_size
+                try:
+                    if HOOKS and os.environ.get("CHECKED_ACTIONS_FAIL") == f"half:{self.written}":  # a write that fails half way
+                        os.write(out, line[:len(line) // 2])
+                        raise OSError(errno.ENOSPC, "no space left on device")
+                    while line:
+                        line = line[os.write(out, line):]
+                    os.fsync(out)
+                except OSError:  # cut the file back to what it was, so that no half line stops the service; if that fails too, it stays stopped
+                    with contextlib.suppress(OSError):
+                        os.ftruncate(out, size)
+                        os.fsync(out)
+                    raise
             finally:
                 os.close(out)
             fsync_dir(self.path.parent)
@@ -227,7 +238,7 @@ class Service:
     def __init__(self, cfg: dict, state: Path, now=None):
         self.cfg, self.state, self.fixed, self.mode = cfg, state, now, cfg["mode"]
         self.control, self.conn = Path(cfg["control"]), cfg["connector"]
-        self.claims, self.outcomes, self.locks, self.alarms = (state / x for x in ("claims", "outcomes", "locks", "alarms"))
+        self.claims, self.outcomes, self.locks, self.sending = (state / x for x in ("claims", "outcomes", "locks", "sending"))
         self.chain = Chain(state)
 
     # ---- small things ----
@@ -267,19 +278,23 @@ class Service:
         return {"status": status, "reason": reason, "receipt": r["id"], "operation": c.get("key"), **more}
 
     def lost(self, c) -> dict:
-        """The send was made and its receipt cannot be written: held, an alarm to a person, and nothing sends until a person records it."""
-        try:
-            create(self.alarms / f"{c['key']}.json", {"operation": c["key"], "at": self.now(), "why": "the final receipt could not be written"})
-        except FileExistsError:
-            pass
-        except OSError:
-            c["alarm_failed"] = True
+        """The send was made and its receipt cannot be written: held, an alarm to a person. The marker written before the send stays, and
+        while its process is gone and nobody has recorded the outcome, nothing else is sent."""
         print(f"ALARM: the receipt for operation {c['key']} could not be written after the send; it is held; nothing more is sent until "
               "a person records its outcome", file=sys.stderr, flush=True)
         return {"status": "held", "reason": "receipt_failed", "receipt": None, "operation": c["key"], "alarm": True}
 
-    def locked_by_alarm(self) -> bool:
-        return any(not (self.outcomes / p.name).exists() for p in self.alarms.iterdir() if p.suffix == ".json")
+    def locked(self, key) -> bool:
+        """A send (not this one) whose process is gone and whose outcome no person has recorded. The sender holds its key lock until it is done."""
+        for p in self.sending.iterdir():
+            if p.suffix != ".json" or p.stem == key or (self.outcomes / p.name).exists():
+                continue
+            try:
+                with self.lock(f"k-{p.stem}", wait=False):
+                    return True
+            except BlockingIOError:
+                continue
+        return False
 
     def recover(self):
         """After a restart: a claim whose call left no receipt (the process died) gets one now, `held`. Never resumed."""
@@ -301,18 +316,32 @@ class Service:
                 continue
 
     # ---- connector (the real one, over its own interface) ----
-    def connector(self, tool, args):
-        """The text of the connector's answer, or Unclear. Anything but a whole answer is unclear: a kill, a timeout, no start."""
-        cmd = [sys.executable, "-I", "-B", str(CONNECTOR), "--config", self.conn["config"], "--fixtures", self.conn["fixtures"], "--out", self.conn["out"],
-               "--operations"] + [x for f in self.conn.get("faults", []) for x in ("--fault", f)]
-        lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
-                 {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": tool, "arguments": args}}]
+    def rpc(self, method, params):
+        """The result of one call to the real test connector (a process of its own), or Unclear: a kill, a timeout, no start, no whole answer."""
+        cmd = [sys.executable, "-I", "-B", str(CONNECTOR), "--config", self.conn["config"], "--fixtures", self.conn["fixtures"], "--out", self.conn["out"]]
+        cmd += (["--operations"] if self.conn.get("operations", True) else []) + (["--compare", self.conn["compare"]] if self.conn.get("compare") else [])
+        cmd += [x for f in self.conn.get("faults", []) for x in ("--fault", f)]
+        lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, {"jsonrpc": "2.0", "id": 2, "method": method, "params": params}]
         try:
             done = subprocess.run(cmd, input="".join(json.dumps(x) + "\n" for x in lines), capture_output=True, text=True, timeout=30)
-            reply = [json.loads(x) for x in done.stdout.splitlines()][1]["result"]
-            return reply["isError"], reply["content"][0]["text"]
+            return [json.loads(x) for x in done.stdout.splitlines()][1]["result"]
         except (OSError, subprocess.SubprocessError, ValueError, IndexError, KeyError):
             raise Unclear from None
+
+    def connector(self, tool, args):
+        try:
+            reply = self.rpc("tools/call", {"name": tool, "arguments": args})
+            return reply["isError"], reply["content"][0]["text"]
+        except (IndexError, KeyError):
+            raise Unclear from None
+
+    def abilities(self):
+        """(dedupes, compares), as the connector itself reports them in its tool list: `act` takes an operation ID, and takes revisions."""
+        try:
+            fields = next(t for t in self.rpc("tools/list", {})["tools"] if t["name"] == "act")["inputSchema"]["properties"]
+        except (Unclear, StopIteration, KeyError, TypeError):
+            return False, False
+        return "operation" in fields, "revisions" in fields
 
     def lookup(self, key) -> str:
         try:
@@ -322,7 +351,7 @@ class Service:
 
     # ---- reads of what the decision rests on ----
     def rd(self, name, source=False):
-        doc = load(self.control / ("sources" if source else "") / f"{name}.json")
+        doc, digest = load(self.control / ("sources" if source else "") / f"{name}.json", True)
         if not source and set(doc) != SHAPE[name]:
             raise Unreadable(name)
         rev = doc.get("epoch" if name == "policy-epoch" else "revision")
@@ -330,22 +359,16 @@ class Service:
                 not (isinstance(doc.get(k), list) and all(isinstance(v, str) for v in doc[k])) for k in ("stopped", "revoked") if k in doc) or (
                 "caps" in doc and not isinstance(doc["caps"], dict)):
             raise Unreadable(name)
-        return rev, doc
+        return rev, doc, digest
 
-    def names(self, route) -> list:
-        return ["stop", "revocations", "policy-epoch"] + (["limits"] if route["limits"] else []) + [f"source:{s}" for s in route["relies_on"]]
-
-    def snapshot(self, route) -> dict:
-        """{name: revision} read now, for every record this route's act rests on."""
-        return {n: self.rd(n[7:], True)[0] if n.startswith("source:") else self.rd(n)[0] for n in self.names(route)}
+    def stopped(self, route, capability, doc) -> bool:
+        return bool({"all", self.cfg["department"], route, capability} & set(doc["stopped"]))
 
     # ---- request_action ----
     def request_action(self, c, req):
         route = self.cfg["routes"].get(c["capability"]) if isinstance(c["capability"], str) else None
         if self.mode != "test":
             raise Stop("refused", "mode_forbids")
-        if self.locked_by_alarm():
-            raise Stop("refused", "receipt_failed", why="an earlier outcome is unrecorded")
         if set(req) != REQUEST or not isinstance(req["run"], str) or not req["run"].strip() or len(req["run"]) > 200:
             raise Stop("refused", "not_allowed", why="malformed request")
         cap, target, payload = req["capability"], req["target"], req["payload"]
@@ -354,11 +377,7 @@ class Service:
             raise Stop("refused", "not_allowed", why="capability, role or target")
         system, action = cap.split(".")
         if action == "draft":
-            return self.draft(c, system, target, payload)
-        if self.conn["revision_check"] == "none":
-            raise Stop("refused", "connector_cannot_compare")
-        if not self.conn["dedupes"]:
-            raise Stop("refused", "connector_cannot_dedupe")
+            return self.draft(c, system, target, payload, route)
         aid = req["approval"]
         if not isinstance(aid, str) or not ID.fullmatch(aid):
             raise Stop("refused", "no_approval")
@@ -376,6 +395,8 @@ class Service:
             raise Stop("refused", "approval_mismatch")
         if os.path.lexists(self.claims / f"{key}.json"):
             return self.replay(c, key, aid)
+        if self.locked(key):  # any other request, past this point, is refused; the one asked again above still gets its recorded result
+            raise Stop("refused", "receipt_failed", why="an earlier send has no recorded outcome")
         if (not isinstance(rec["approver"], str) or not rec["approver"].startswith("person://") or rec["approver"] not in self.cfg["people"]
                 or rec["approver"] in (rec["prepared_by"], c["who"])):
             raise Stop("refused", "not_allowed", why="the approver must be a listed person and not the preparer")
@@ -385,8 +406,11 @@ class Service:
             raise Stop("refused", "approval_expired")
         self.fresh(c, route, rec, payload)
         hook(self.state, "before-claim")
-        if self.now() >= rec["expiry"]:
-            raise Stop("refused", "approval_expired", why="it expired before the claim")
+        dedupes, compares = self.abilities()  # asked of the connector, not declared by us
+        if not dedupes:
+            raise Stop("refused", "connector_cannot_dedupe")
+        if not compares:
+            raise Stop("refused", "connector_cannot_compare")
         intent = sha(canon([cap, target, digest, route["route"]]))
         return self.claim_and_send(c, req, route, rec, aid, key, intent, system, action, digest)
 
@@ -394,14 +418,13 @@ class Service:
         """Rule 3, read now: stop, revocations, policy-epoch, limits where the route lists them, and each source the act relies on."""
         def read(name, source=False):
             try:
-                rev, doc = self.rd(name, source)
+                rev, doc, digest = self.rd(name, source)
             except Unreadable:
                 raise Stop("refused", "stopped" if name == "stop" else "source_unreadable", unreadable=name) from None
-            c["sources"][f"source:{name}" if source else name] = {"revision": rev, "read_at": self.now()}
+            c["sources"][f"source:{name}" if source else name] = {"revision": rev, "digest": digest, "read_at": self.now()}
             return rev, doc
         c["sources"] = {}
-        scopes = {"all", self.cfg["department"], route["route"], c["capability"]}
-        if scopes & set(read("stop")[1]["stopped"]):
+        if self.stopped(route["route"], c["capability"], read("stop")[1]):
             raise Stop("refused", "stopped")
         if {rec["id"], rec["mandate"]} & set(read("revocations")[1]["revoked"]):
             raise Stop("refused", "revoked")
@@ -436,6 +459,7 @@ class Service:
                 if other.get("intent") == intent and not self.proved_not_applied(other.get("key")):
                     raise Stop("refused", "approval_used", why="an earlier attempt of this action stands")
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
+                self.reapprove(rec, aid)  # waiting for the locks can take a while: the approval is read again, directly before the claim
                 claim = {"key": key, "operation": key, "approval": aid, "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
                          "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now()}
                 try:
@@ -445,6 +469,18 @@ class Service:
                     raise Stop("refused", "claim_failed") from None
                 return self.send(c, req, route, rec, key, system, action)
 
+    def reapprove(self, rec, aid):
+        try:
+            again = load(self.control / "approvals" / f"{aid}.json")
+        except Unreadable:
+            raise Stop("refused", "source_unreadable", why="the approval cannot be read again") from None
+        if again.get("withdrawn") is not False:
+            raise Stop("refused", "approval_withdrawn")
+        if again != rec:
+            raise Stop("refused", "approval_mismatch", why="the approval changed after it was read")
+        if self.now() >= rec["expiry"]:
+            raise Stop("refused", "approval_expired", why="it expired before the claim")
+
     def proved_not_applied(self, key) -> bool:
         try:
             o = load(self.outcomes / f"{key}.json")
@@ -452,9 +488,8 @@ class Service:
             return False
         return o.get("outcome") == "not_applied" and bool(str(o.get("evidence", "")).strip())
 
-    def unsent(self, c, key, reason, **more):
+    def unsent(self, c, key, reason, status="refused", **more):
         """Nothing was or will be sent for this claim. The receipt comes first, then the closing of the claim as not_applied."""
-        status = "not_applied" if reason in ("source_changed", "source_unreadable") else "refused"
         ans = self.finish(c, status, reason, "not_applied" if status == "not_applied" else None, evidence=more or None, **more)
         if ans["receipt"] is not None:
             with contextlib.suppress(FileExistsError):
@@ -467,27 +502,42 @@ class Service:
             self.chain.append(self.entry(c, "claim", "claimed"), self.now())  # the pre-send record
         except (OSError, Broken):
             return self.unsent(c, key, "receipt_failed")
+        first, c["sources"] = c["sources"], {}
+
+        def moved():  # what changed since the first reads, by name: the revisions, or the content under one revision
+            return {n: [v["revision"], c["sources"][n]["revision"]] if v["revision"] != c["sources"][n]["revision"] else {"content_changed_under_revision": v["revision"]}
+                    for n, v in first.items() if n in c["sources"] and (v["revision"], v["digest"]) != (c["sources"][n]["revision"], c["sources"][n]["digest"])}
         try:
-            again = self.snapshot(route)  # the last look before the send
-        except Unreadable as exc:
-            return self.unsent(c, key, "source_unreadable", unreadable=str(exc))
-        moved = {n: [c["sources"][n]["revision"], again[n]] for n in again if c["sources"][n]["revision"] != again[n]}
-        if moved:
-            return self.unsent(c, key, "source_changed", changed=moved)
+            self.fresh(c, route, rec, req["payload"])  # the last look repeats every decision, and compares the content as well as the revision
+        except Stop as s:
+            return self.unsent(c, key, s.reason, "not_applied", **{**s.detail, **({"changed": moved()} if moved() else {})})
+        if moved():
+            return self.unsent(c, key, "source_changed", "not_applied", changed=moved())
         hook(self.state, "before-send")
+        if self.locked(key):  # checked again directly before every send
+            return self.unsent(c, key, "receipt_failed", why="an earlier send has no recorded outcome")
+        try:
+            create(self.sending / f"{key}.json", {"operation": key, "at": self.now()})  # stays until the final receipt is written
+        except OSError:
+            return self.unsent(c, key, "receipt_failed", why="the sending marker could not be written")
         content = canon({"action_hash": c["hash"], "payload": req["payload"], "revisions": {n: v["revision"] for n, v in c["sources"].items()}})
+        revisions = canon({n: {"revision": v["revision"], "digest": v["digest"]} for n, v in c["sources"].items()})
         c["sent"] = True
         try:
-            error, text = self.connector("act", {"system": system, "action": action, "target": c["target"], "content": content, "operation": key})
+            error, text = self.connector("act", {"system": system, "action": action, "target": c["target"], "content": content, "operation": key, "revisions": revisions})
             ref = re.search(r"Reference (O-\d+)", text)
             status, outcome, reference = ("applied", "applied", ref[1]) if not error and ref else \
                 ("not_applied", "not_applied", None) if error and text.startswith("REFUSED:") else ("held", "unknown", None)
         except Unclear:
             status, outcome, reference, text = "held", "unknown", None, "no clear answer"
         hook(self.state, "after-send")
-        ans = self.finish(c, status, None, outcome, reference, text[:500])
-        if ans["receipt"] is not None and status != "held":
-            create(self.outcomes / f"{key}.json", {"outcome": outcome, "by": "connector", "at": self.now(), "reference": reference, "evidence": text[:500]})
+        moved_at_connector = status == "not_applied" and "moved since the decision" in text
+        ans = self.finish(c, status, "source_changed" if moved_at_connector else None, outcome, reference, text[:500])
+        if ans["receipt"] is not None:
+            if status != "held":
+                create(self.outcomes / f"{key}.json", {"outcome": outcome, "by": "connector", "at": self.now(), "reference": reference, "evidence": text[:500]})
+            os.unlink(self.sending / f"{key}.json")
+            fsync_dir(self.sending)
         return ans
 
     def replay(self, c, key, aid):
@@ -506,14 +556,14 @@ class Service:
                 return self.finish(c, "held", "asked_again", "unknown")
             return self.finish(c, o["outcome"], "asked_again", o["outcome"], o.get("reference"), o.get("evidence"))
 
-    def draft(self, c, system, target, payload):
+    def draft(self, c, system, target, payload, route):
         """A draft is no effect, so a connector that cannot compare or dedupe may take it. It still needs a role that may, and no stop."""
         c["sources"] = {}
         try:
-            stopped = self.rd("stop")[1]["stopped"]
+            stop = self.rd("stop")[1]
         except Unreadable:
             raise Stop("refused", "stopped") from None
-        if {"all", self.cfg["department"]} & set(stopped):
+        if self.stopped(route["route"], c["capability"], stop):
             raise Stop("refused", "stopped")
         try:
             error, text = self.connector("draft", {"system": system, "title": target, "content": canon(payload)})
@@ -576,7 +626,7 @@ def configuration(path: Path) -> dict:
         refuse_start("mode is live, and no live connector exists in this reference implementation")
     if cfg.get("mode") not in ("test", "shadow", "read-only"):
         refuse_start("mode must be test, shadow or read-only")
-    plain = {**cfg, "control": "", "connector": {**conn, "config": "", "fixtures": "", "out": ""}}  # paths are not secrets, however random they look
+    plain = {**cfg, "control": "", "connector": {**conn, "config": "", "fixtures": "", "out": "", "compare": ""}}  # paths are not secrets, however random they look
     for label, doc in (("configuration", plain), ("connector configuration", rendered)):
         for found in blueprint.secret_findings(doc):
             refuse_start(f"the {label} holds a credential: {found}")
@@ -590,7 +640,7 @@ def configuration(path: Path) -> dict:
         refuse_start("the connector configuration must be a test-mode one: only the test connector, and no credential")
     try:
         ok = (isinstance(cfg["roles"], dict) and isinstance(cfg["people"], list) and isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str)
-              and isinstance(conn["dedupes"], bool) and conn["revision_check"] in ("service", "none") and isinstance(cfg["control"], str)
+              and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
               and all(set(r) == {"route", "relies_on", "limits"} and isinstance(r["limits"], bool) and all(NAME.fullmatch(s) for s in r["relies_on"])
                       for r in cfg["routes"].values()))
     except (KeyError, TypeError):
@@ -602,9 +652,9 @@ def configuration(path: Path) -> dict:
 
 def open_state(state: Path) -> Path:
     state.mkdir(parents=True, exist_ok=True)
-    for sub in ("claims", "outcomes", "locks", "alarms"):
+    for sub in ("claims", "outcomes", "locks", "sending"):
         (state / sub).mkdir(exist_ok=True, mode=0o700)
-    for p in (state, *(state / s for s in ("claims", "outcomes", "locks", "alarms"))):
+    for p in (state, *(state / s for s in ("claims", "outcomes", "locks", "sending"))):
         if p.is_symlink() or not p.is_dir():
             refuse_start(f"{p} is a link or not a folder; the storage must be real folders")
     return state
@@ -665,7 +715,7 @@ def main(argv=None) -> int:
     except BlockingIOError:
         answer = svc.finish(c, "held", "in_flight", "unknown")
     print(json.dumps(answer))
-    return 3 if c.get("alarm_failed") else 0
+    return 0
 
 
 if __name__ == "__main__":

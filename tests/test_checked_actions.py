@@ -50,7 +50,7 @@ class Case(unittest.TestCase):
         self.conn.write_text(json.dumps(base.config(WRITER, external=True)), encoding="utf-8")
         self.cfg = {"instance": "example-ltd", "mode": "test", "department": "finance", "control": str(self.control),
                     "connector": {"config": str(self.conn), "fixtures": str(self.fixtures), "out": str(self.out), "faults": list(self.faults),
-                                  "dedupes": True, "revision_check": "service"},
+                                  "operations": True, "compare": str(self.control)},
                     "roles": {"clerk": {"allow": ["ledger.write", "ledger.pay", "documents.draft"]}, "other": {"allow": ["ledger.write"]}},
                     "people": ["person://ann", "person://bob"], "routes": copy.deepcopy(ROUTES)}
         self.config()
@@ -242,12 +242,12 @@ class Refusals(Case):
 
 
 class Sends(Case):
-    def moved_during_the_pause(self, change, seconds, **kw):
-        """The change is made while the process waits between its fresh reads and its claim."""
-        p, data = self.start(self.request(**kw), env={"CHECKED_ACTIONS_AT": f"before-claim:{seconds}"})
+    def moved_during_the_pause(self, change, seconds, point="before-claim", **kw):
+        """The change is made while the process waits at the named point."""
+        p, data = self.start(self.request(**kw), env={"CHECKED_ACTIONS_AT": f"{point}:{seconds}"})
         p.stdin.write(data + b"\n")
         p.stdin.close()
-        self.reached("before-claim", p)
+        self.reached(point, p)
         change()
         out = json.loads(p.stdout.read())
         p.wait()
@@ -256,7 +256,6 @@ class Sends(Case):
         return out
 
     def test_row_08_a_source_or_stop_changes_before_the_send_also_during_a_slow_claim(self):
-        """Read as: the service's own last read, since the test connector cannot compare revisions (see 8a and the README)."""
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
         ans = self.moved_during_the_pause(lambda: self.source("ledger-balance", "b2"), 5, aid="a", cap="ledger.pay", payload={"amount": 5})
         self.expect(ans, "not_applied", "source_changed", 0)
@@ -264,18 +263,83 @@ class Sends(Case):
         self.source("ledger-balance", "b1")
         self.approve("b")
         ans = self.moved_during_the_pause(lambda: self.set("stop", {"revision": 2, "stopped": ["all"]}), 1, aid="b")
+        self.expect(ans, "not_applied", "stopped", 0)
+        self.assertEqual(self.acts(), 0)  # the connector was never asked to act
+
+    def test_row_08_the_connector_refuses_a_change_after_the_last_look_and_names_it(self):
+        self.approve("a", cap="ledger.pay", payload={"amount": 5})
+        ans = self.moved_during_the_pause(lambda: self.source("ledger-balance", "b2"), 2, "before-send", aid="a", cap="ledger.pay", payload={"amount": 5})
         self.expect(ans, "not_applied", "source_changed", 0)
-        self.assertEqual(self.receipts()[-1]["evidence"]["changed"], {"stop": [1, 2]})
-        self.assertFalse((self.out / "audit.jsonl").exists())  # the connector was never called
+        self.assertEqual(self.acts(), 1)  # the send was made, and the connector refused it
+        self.assertIn("source:ledger-balance", self.receipts()[-1]["evidence"])
+        self.assertEqual([x["moved"] for x in self.truth() if x["event"] == "refused-moved"], ["source:ledger-balance"])
+        self.source("ledger-balance", "b1")
+        self.approve("b", target="J-2")
+        ans = self.moved_during_the_pause(lambda: self.set("stop", {"revision": 2, "stopped": []}), 2, "before-send", aid="b", target="J-2")
+        self.expect(ans, "not_applied", "source_changed", 0)  # a stop's revision moved, though nothing is stopped
+        self.assertEqual([x["moved"] for x in self.truth() if x["event"] == "refused-moved"], ["source:ledger-balance", "stop"])
+
+    def test_row_08_the_last_look_repeats_every_decision_and_compares_content_too(self):
+        self.approve("a", target="J-1")
+        ans = self.moved_during_the_pause(lambda: self.set("stop", {"revision": 1, "stopped": ["finance"]}), 1, aid="a", target="J-1")
+        self.expect(ans, "not_applied", "stopped", 0)  # stop set without raising its revision
+        self.set("stop", {"revision": 1, "stopped": []})
+        self.approve("b", target="J-2")
+        ans = self.moved_during_the_pause(lambda: self.set("revocations", {"revision": 1, "revoked": ["b"]}), 1, aid="b", target="J-2")
+        self.expect(ans, "not_applied", "revoked", 0)
+        self.set("revocations", {"revision": 1, "revoked": []})
+        self.approve("c", cap="ledger.pay", payload={"amount": 5})
+        ans = self.moved_during_the_pause(lambda: (self.control / "sources" / "ledger-balance.json").write_text('{"revision": "b1", "balance": 0}'), 1,
+                                          aid="c", cap="ledger.pay", payload={"amount": 5})
+        self.expect(ans, "not_applied", "source_changed", 0)  # the same revision, other content
+        self.assertEqual(self.receipts()[-1]["evidence"]["changed"], {"source:ledger-balance": {"content_changed_under_revision": "b1"}})
+
+    def test_the_approval_is_read_again_under_the_lock_directly_before_the_claim(self):
+        self.approve("a")
+        ans = self.moved_during_the_pause(lambda: self.approve("a", withdrawn=True), 2, aid="a")
+        self.expect(ans, "refused", "approval_withdrawn", 0)
+        self.approve("b", target="J-2")
+        ans = self.moved_during_the_pause(lambda: self.approve("b", target="J-2", approver="person://bob"), 2, aid="b", target="J-2")
+        self.expect(ans, "refused", "approval_mismatch", 0)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+
+    def test_a_send_already_past_the_first_check_is_refused_when_another_send_lost_its_receipt(self):
+        self.approve("a")
+        self.approve("b", target="J-2")
+        p, data = self.start(self.request("b", target="J-2", run="run-b"), env={"CHECKED_ACTIONS_AT": "before-send:3"})
+        p.stdin.write(data + b"\n")
+        p.stdin.close()
+        self.reached("before-send", p)
+        lost = self.ask(aid="a", receipts=0, env={"CHECKED_ACTIONS_FAIL": "append:2"})
+        self.assertEqual(lost["status"], "held")
+        late = json.loads(p.stdout.read())
+        p.wait()
+        for pipe in (p.stdout, p.stderr):
+            pipe.close()
+        self.expect(late, "refused", "receipt_failed", 1)  # B was past its first check; the lock is read again before its send
+
+    def test_a_half_written_receipt_line_is_cut_back_and_the_service_goes_on(self):
+        ans = self.ask(aid=None, receipts=0, env={"CHECKED_ACTIONS_FAIL": "half:1"})
+        self.assertEqual((ans["status"], ans["reason"], ans["receipt"]), ("refused", "receipt_failed", None))
+        self.assertEqual(CA.Chain(self.state).entries(), [])
+        self.expect(self.ask(aid=None), "refused", "no_approval", 0)
+
+    def test_a_draft_obeys_a_stop_of_its_route_or_capability(self):
+        for scope in ("drafts", "documents.draft", "finance", "all"):
+            self.set("stop", {"revision": 1, "stopped": [scope]})
+            self.expect(self.ask(aid="x", cap="documents.draft", target="T", payload={"text": "d"}), "refused", "stopped", 0)
+        self.set("stop", {"revision": 1, "stopped": ["journal"]})
+        self.expect(self.ask(aid="x", cap="documents.draft", target="T", payload={"text": "d"}), "applied")
 
     def test_row_08a_a_connector_that_cannot_compare_takes_drafts_only(self):
-        self.cfg["connector"]["revision_check"] = "none"
+        del self.cfg["connector"]["compare"]  # the connector's tool list then shows no revisions
         self.config()
         self.approve("a")
         self.expect(self.ask(aid="a"), "refused", "connector_cannot_compare", 0)
+        self.assertEqual(self.acts(), 0)
         self.expect(self.ask(aid="x", cap="documents.draft", target="A title", payload={"text": "Draft"}), "applied", None, 0)
         self.assertEqual([p.name for p in (self.out / "records").glob("*.json")], ["D-1.json"])
-        self.cfg["connector"].update(revision_check="service", dedupes=False)
+        self.cfg["connector"]["operations"] = False  # no operation ID either
         self.config()
         self.expect(self.ask(aid="a"), "refused", "connector_cannot_dedupe", 0)
 
@@ -309,11 +373,12 @@ class Sends(Case):
         self.approve("a")
         self.killed_at("before-send", aid="a")
         self.assertEqual((self.effects(), len(self.receipts()), len(self.receipts("claim"))), (0, 0, 1))
+        self.assertEqual(self.acts(), 0)
         again = self.ask(aid="a", receipts=2)  # the dead call's receipt is made on restart, and this call's own
         self.expect(again, "held", "asked_again", 0)
         self.assertEqual([e["decision"] for e in self.receipts()], ["held", "held"])
         self.expect(self.ask(aid="a", receipts=1), "held", "asked_again", 0)  # nothing sends it again, however often it is asked
-        self.assertFalse((self.out / "audit.jsonl").exists())
+        self.assertEqual(self.acts(), 0)
 
     def test_row_12_crash_after_the_send_before_the_outcome_is_written(self):
         self.approve("a")
@@ -383,7 +448,7 @@ class Sends(Case):
 
     def test_row_16_a_connector_that_ignores_the_operation_id_is_caught_by_the_effect_count(self):
         def send_twice(faults):
-            self.cfg["connector"]["faults"] = faults
+            self.cfg["connector"].update(faults=faults, compare="")
             shutil.rmtree(self.out, ignore_errors=True)
             svc = CA.Service(self.cfg, self.state)
             args = {"system": "ledger", "action": "write", "target": "J-1", "content": "x", "operation": "same-id"}
@@ -461,7 +526,7 @@ class Sends(Case):
         self.approve("a")
         ans = self.ask(aid="a", env={"CHECKED_ACTIONS_FAIL": "append:1"})  # the pre-send record fails, as on a full disk
         self.expect(ans, "refused", "receipt_failed", 0)
-        self.assertFalse((self.out / "audit.jsonl").exists())
+        self.assertEqual(self.acts(), 0)
         self.assertEqual(len(self.receipts("claim")), 0)
         self.expect(self.ask(aid="a"), "not_applied", "asked_again", 0)  # the claim stands, closed as never sent
         self.assertEqual(self.truth(), [])
@@ -472,11 +537,11 @@ class Sends(Case):
         self.assertEqual((ans["status"], ans["reason"], ans["receipt"], ans["alarm"]), ("held", "receipt_failed", None, True))
         self.assertIn("ALARM", self.stderr)
         self.assert_one_effect()
-        self.assertEqual([p.name for p in (self.state / "alarms").iterdir()], [f"{self.key('a')}.json"])
+        self.assertEqual([p.name for p in (self.state / "sending").iterdir()], [f"{self.key('a')}.json"])  # the marker made before the send stays
         self.approve("b", target="J-2")
         later = self.ask(aid="b", target="J-2", receipts=2)  # the earlier call's missing receipt is made first, then this one
         self.expect(later, "refused", "receipt_failed", 1)
-        self.assertEqual(self.ask(aid="a")["reason"], "receipt_failed")  # every later request, the same one too
+        self.expect(self.ask(aid="a"), "held", "asked_again", 1)  # the same request asked again still gets its recorded state
         self.person("record_outcome", operation=self.key("a"), outcome="applied", evidence="the ledger shows entry O-1")
         self.expect(self.ask(aid="b", target="J-2"), "applied", None, 2)
 
@@ -556,7 +621,7 @@ class Borders(Case):
     def test_a_claim_file_that_is_empty_or_half_written_is_held_and_nothing_is_sent(self):
         self.approve("a")
         self.state.mkdir(exist_ok=True)
-        for sub in ("claims", "outcomes", "locks", "alarms"):
+        for sub in ("claims", "outcomes", "locks", "sending"):
             (self.state / sub).mkdir(exist_ok=True)
         claim = self.state / "claims" / f"{self.key('a')}.json"
         for damage in (b"", b'{"key": "abc", "approv'):
@@ -570,7 +635,7 @@ class Borders(Case):
     def test_a_full_disk_when_the_claim_is_written_means_no_send(self):
         self.approve("a")
         self.expect(self.ask(aid="a", env={"CHECKED_ACTIONS_FAIL": "claim"}), "refused", "claim_failed", 0)
-        self.assertFalse((self.out / "audit.jsonl").exists())
+        self.assertEqual(self.acts(), 0)
         self.expect(self.ask(aid="a"), "applied", None, 1)  # no claim was made, so the approval is still whole
 
     def test_links_in_the_storage_folder_are_refused(self):

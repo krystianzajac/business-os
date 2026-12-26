@@ -450,11 +450,14 @@ class GoodPath(Rehearsal):
         self.assertEqual(self.HELPER_carrier_before_act({draft_id: draft["fingerprint"]}), "clear")
         code, text = self.prepare("ap-0001", draft, review)
         self.assertEqual(code, 0, text)
-        self.assertIn("Content: 7 lines,", text)
-        self.assertEqual([l[2:] for l in text.splitlines() if l.startswith("| ")], saved["content"].rstrip("\n").split("\n"))
-        self.assertIn("ledger-period revision p7, mandate revision m3", text)
+        self.assertIn("Content of the draft: 7 lines,", text)
+        shown = [l[2:] for l in text.splitlines() if l.startswith("| ")]
+        self.assertEqual(shown, saved["content"].rstrip("\n").split("\n") + review["content"].rstrip("\n").split("\n"))  # the draft, then the whole review
+        self.assertIn("Does not block: none.", shown)
+        self.assertIn('ledger-period = {"revision":"p7"}; mandate = {"revision":"m3"}', text)
         record = self.printed_record(text)
         self.assertEqual((record["baselines"], record["draft_sha256"], record["withdrawn"]), (SOURCES, draft["fingerprint"], False))
+        self.assertEqual((record["review_id"], record["review_sha256"]), (review["id"], review["fingerprint"]))
         self.assertEqual(list((self.control / "approvals").iterdir()), [])  # the tool wrote nothing
         self.owner_saves("ap-0001", text)
         # Step 9 and the act: the carrier's check, then the service's own fresh reads, claim, send and receipt.
@@ -513,6 +516,112 @@ class Refusals(Rehearsal):
         path = self.out / "records" / f"{draft['id']}.json"
         path.write_bytes(path.read_bytes().replace(b"120.00", b"121.00", 1))
         self.assertEqual(self.HELPER_carrier_before_act(approved), f"void: {draft['id']} changed")
+
+    def test_the_whole_review_reaches_the_person(self):
+        self.seed_memory()
+        draft = self.HELPER_carrier_reads(self.operator_drafts())
+        note = "Does not block: the rate is an estimate; ask the adviser."
+        review = self.review_of(draft, f"Source ledger-period: revision p7\nSource mandate: revision m3\n{note}\n")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        before_record = text.split("RECORD (save as")[0].splitlines()
+        self.assertIn("| " + note, before_record)  # behind the same prefix as the draft, before the record
+        self.assertIn(review["fingerprint"], text)
+
+    def test_a_revoked_approval_id_or_mandate_gives_no_record(self):
+        self.seed_memory()
+        draft, task, review = self.path_to_review()
+        self.HELPER_people_write_control(revocations={"revision": 2, "revoked": ["ap-0001"]})
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, text)
+        self.assertIn("revocations", text)
+
+    def test_a_review_changed_or_replaced_after_the_approval_voids_it(self):
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        approved = {draft["id"]: draft["fingerprint"], review["id"]: review["fingerprint"]}
+        self.assertEqual(self.HELPER_carrier_before_act(approved), "clear")
+        # Another review with the same first line, from the same reviewer: the payload that names it is another action.
+        other = self.review_of(draft, "Source ledger-period: revision p7\nSource mandate: revision m3\nDoes not block: a different reservation.\n")
+        self.assertEqual(other["content"].splitlines()[0], review["content"].splitlines()[0])
+        replaced = {**self.printed_payload(text), "review_id": other["id"], "review_sha256": other["fingerprint"]}
+        answer = self.act(self.request(text, payload=replaced))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"))
+        # The same review file changed in place after the approval: the carrier sees it, and so does the service when the payload follows the file.
+        path = self.out / "records" / f"{review['id']}.json"
+        path.write_bytes(path.read_bytes().replace(b"Does not block: none", b"Does not block: all"))
+        self.assertEqual(self.HELPER_carrier_before_act(approved), f"void: {review['id']} changed")
+        changed = {**self.printed_payload(text), "review_sha256": self.HELPER_carrier_reads(review["id"])["fingerprint"]}
+        answer = self.act(self.request(text, payload=changed))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"))
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+        self.assertEqual(self.receipts(), [("receipt", "refused", "approval_mismatch", None)] * 2)
+
+    def test_an_approval_that_names_another_review_than_its_payload(self):
+        """The action hash fits the payload, but the record's own review fields were edited: the explicit check catches what the hash does not."""
+        self.seed_memory()
+        draft, review, text = self.path_to_approval(review_sha256="0" * 64)
+        answer = self.act(self.request(text))
+        self.expect(answer, "refused", "approval_mismatch", 0, [("receipt", "refused", "approval_mismatch", None)], 2)
+        self.owner_saves("ap-0002", text, id="ap-0002", review_id="D-99")
+        answer = self.act(self.request(text, aid="ap-0002"))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"))
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+
+    def test_a_revision_may_hold_spaces(self):
+        self.seed_memory()
+        draft = self.HELPER_carrier_reads(self.operator_drafts())
+        for revision, written in (("2030-01-01 09:00 UTC", "2030-01-01 09:00 UTC"), ("2030-01-01 09:00 UTC", "2030-01-01 09:00 UTC   "),
+                                  ("as of revision 7 at noon", "as of revision 7 at noon")):
+            write_json(self.control / "sources" / "ledger-period.json", {"revision": revision})
+            review = self.review_of(draft, f"Source ledger-period: revision {written}\nSource mandate: revision m3\n")
+            code, text = self.prepare("ap-0001", draft, review)
+            self.assertEqual(code, 0, text)
+            self.assertEqual(self.printed_record(text)["baselines"]["ledger-period"], revision)
+        # A different revision with the same start is still a difference.
+        write_json(self.control / "sources" / "ledger-period.json", {"revision": "2030-01-01 09:00 UTC+1"})
+        code, text = self.prepare("ap-0002", draft, self.review_of(draft, "Source ledger-period: revision 2030-01-01 09:00 UTC\nSource mandate: revision m3\n"))
+        self.assertEqual(code, 1, text)
+        self.assertIn("recorded revision 2030-01-01 09:00 UTC, now it is 2030-01-01 09:00 UTC+1", text)
+        # And the service holds the same string to the same string.
+        write_json(self.control / "sources" / "ledger-period.json", {"revision": "2030-01-01 09:00 UTC"})
+        review = self.review_of(draft, "Source ledger-period: revision 2030-01-01 09:00 UTC\nSource mandate: revision m3\n")
+        code, text = self.prepare("ap-0003", draft, review)
+        self.owner_saves("ap-0003", text)
+        self.assertEqual(self.act(self.request(text, aid="ap-0003"))["status"], "applied")
+
+    def injected(self, point, effects, status, reason):
+        """An error nobody expected, at a named point of the first request: an answer, a receipt, and no more effects than the point allows."""
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        proc = self.service_start("role", "poster", {"CHECKED_ACTIONS_RAISE": point})
+        out, err = proc.communicate(json.dumps(self.request(text)).encode(), timeout=120)
+        self.assertEqual(proc.returncode, 0, err.decode())  # no traceback
+        answer = json.loads(out)
+        self.assertEqual((answer["status"], answer["reason"]), (status, reason), answer)
+        self.assertIsNotNone(answer["receipt"])
+        self.assertEqual((self.effects(), self.sends()), (effects, effects))
+        last = CA.Chain(self.state).entries()[-1]
+        self.assertEqual((last["kind"], last["decision"], last["reason"]), ("receipt", status, reason))
+        self.assertEqual(json.loads(last["evidence"]), {"why": "internal error: RuntimeError"})
+        again = self.act(self.request(text))
+        if status == "held":  # a claim stands: asked again it is held, and nothing is sent again
+            self.assertEqual((again["status"], again["reason"]), ("held", "asked_again"))
+            self.assertEqual((self.effects(), self.sends()), (effects, effects))
+        else:  # nothing was claimed, so the same approval still works
+            self.assertEqual(again["status"], "applied")
+
+    def test_an_error_before_the_claim_gets_an_answer_and_a_receipt(self):
+        self.injected("before-claim", 0, "refused", "source_unreadable")
+
+    def test_an_error_after_the_claim_gets_an_answer_and_a_receipt(self):
+        self.injected("after-claim", 0, "held", "internal_error")
+
+    def test_an_error_before_the_send_gets_an_answer_and_a_receipt(self):
+        self.injected("before-send", 0, "held", "internal_error")
+
+    def test_an_error_after_the_send_gets_an_answer_and_a_receipt(self):
+        self.injected("after-send", 1, "held", "internal_error")
 
     def test_the_approval_must_carry_the_reviewed_fingerprint(self):
         self.seed_memory()

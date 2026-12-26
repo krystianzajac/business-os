@@ -2,7 +2,7 @@
 
 **Real and not.** Five tools are real and run through their own command lines: `blueprint.py` (validate, manifest, render), `test_connector.py`, `shared_memory.py`, `checked_actions.py` and `prepare_approval.py`. Every agent and person is a short scripted stand-in with fixed, invented answers. **No model is called.** The carrier, control records, overlay, binding and memory configuration are helpers, named `HELPER_...`. This shows that the parts fit, not that an agent works well.
 
-**The route.** R01 of the [Finance team sheet](../../departments/finance/README.md): the team drafts a ledger entry and a person posts it. It is the simplest route whose act changes one record, with no payee, limit or second signer. The sheet gives the team no write access, so "a person posts it" is played by the checked-actions service, called by a third role (`poster`) that no Finance Blueprint describes. No Finance authority is changed. The service takes its roles, people and the approving duty (`finance-owner`) from the rendered files.
+**The route.** R01 of the [Finance team sheet](../../departments/finance/README.md): the team drafts a ledger entry and a person posts it. It is the simplest route whose act changes one record, with no payee, limit or second signer. The sheet gives the team no write access, so "a person posts it" is played by the checked-actions service, called by a third role (`poster`) that no Finance Blueprint describes. No Finance authority is changed. The service's configuration names the duty that must approve R01 (`finance-owner`); the rendered files supply the roles and the people who hold the duty.
 
 | # | Step | Who | Tool | What stops it |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@
 | 3 | Read the whole draft; fingerprint (SHA-256 of the file) | carrier (helper) | none | a draft is served to its author only |
 | 4 | Challenge, then check, by different actors | person; reviewer | connector `read`, `draft` | the carrier refuses an actor who already worked on it; CANNOT VERIFY; FAIL on a differing source |
 | 5 | Check again | carrier (helper) | none | changed text, or a newer draft naming it, voids review and approval |
-| 6 | Approval of exactly this action | finance owner | `prepare_approval.py` prints; the person saves | no record unless a PASS on this fingerprint from another role and sources match; then `approval_mismatch`, `approval_withdrawn`, `not_allowed` |
+| 6 | Approval of exactly this action, bound to draft and review | finance owner | `prepare_approval.py` prints both in full; the person saves | no record unless a PASS on this fingerprint from another role and sources match; then `approval_mismatch`, `approval_withdrawn`, `not_allowed` |
 | 7 | Checked action | `poster` | `request_action` | `stopped`, `source_changed`, `baseline_missing`, `approval_used` |
 | 8 | Unknown outcome | finance owner | `list_held`, `record_outcome` | nothing is sent again until a person records it; the reference comes from the lookup |
 | 9 | Outcome into memory | operator proposes, owner approves | memory `propose`, `approve` | no source, a secret shape, a changed byte |
@@ -19,7 +19,8 @@
 | Case | Result | Effects |
 |---|---|---|
 | Good path | `applied`; asked again, the same answer; outcome in memory | 1 |
-| Draft changed after the review | carrier voids; the tool refuses the old review; `approval_mismatch` | 0 |
+| An unexpected error, at four points | an answer and a receipt: `refused`, or `held` once claimed | 0 or 1 |
+| Draft or review changed or replaced after the approval | carrier voids; `approval_mismatch` | 0 |
 | Reviewer is the author, the approver, a stranger or of another family | no task, or no record | 0 |
 | Wrong approver | no record; a record edited by hand: `not_allowed` | 0 |
 | Approval withdrawn; stop set | `approval_withdrawn`; `stopped`, and the same approval works once lifted | 0, then 1 |

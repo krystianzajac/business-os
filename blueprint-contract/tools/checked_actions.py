@@ -46,7 +46,7 @@ NONE = type(None)
 TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
-                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE},
+                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
               "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
@@ -230,6 +230,8 @@ def create(path: Path, data: dict):
 
 def hook(state: Path, point: str):
     """CHECKED_ACTIONS_AT=point[:seconds or @time]: stop here, so that a test can kill the process or change a record meanwhile."""
+    if HOOKS and os.environ.get("CHECKED_ACTIONS_RAISE") == point:  # an error nobody expected, at this point (a test)
+        raise RuntimeError("injected")
     at = os.environ.get("CHECKED_ACTIONS_AT", "") if HOOKS else ""
     if at.split(":")[0] == point:
         (state / f"reached-{point}").write_text("x")
@@ -487,9 +489,11 @@ class Service:
         key = sha(f"{aid}\n{h}")  # kept to ourselves: the answer and the receipt carry it only once a claim exists or was found
         if h != rec["action_hash"]:
             raise Stop("refused", "approval_mismatch")
-        if route.get("draft") and not (isinstance(rec["draft_sha256"], str) and HEX.fullmatch(rec["draft_sha256"]) and isinstance(payload, dict)
-                                       and payload.get("draft_sha256") == rec["draft_sha256"]):
-            raise Stop("refused", "approval_mismatch", why="the approval's draft fingerprint is missing, or the payload carries another")
+        if route.get("draft"):  # an approval bound to a reviewed draft: the draft's and the review's fingerprints, and the review's ID, must be the payload's
+            bound = isinstance(payload, dict) and payload.get("review_id") == rec["review_id"] and all(
+                isinstance(rec[f"{w}_sha256"], str) and HEX.fullmatch(rec[f"{w}_sha256"]) and payload.get(f"{w}_sha256") == rec[f"{w}_sha256"] for w in ("draft", "review"))
+            if not bound:
+                raise Stop("refused", "approval_mismatch", why="the approval's draft or review fingerprint is missing, or the payload carries another")
         if os.path.lexists(self.claims / f"{key}.json"):
             return self.replay(c, key, aid)
         if self.locked(key):  # any other request, past this point, is refused; the one asked again above still gets its recorded result
@@ -776,6 +780,8 @@ def configuration(path: Path) -> dict:
     if not ok:
         refuse_start("the configuration lacks a field, or has one of the wrong form")
     for cap, r in cfg["routes"].items():
+        if not CAP.fullmatch(cap):  # one spelling, system.action: refused here, so that no later code splits a name by itself
+            refuse_start(f"the capability {cap} of a route is not spelled system.action")
         if (cap if cap.startswith("test-connector.") else "test-connector." + cap) not in allow:
             refuse_start(f"the connector's access list does not hold {cap}, which a route needs")
         if not holders.get(r["duty"]):
@@ -849,6 +855,13 @@ def main(argv=None) -> int:
         answer = svc.finish(c, s.status, s.reason, evidence=s.detail or None, **s.detail)
     except BlockingIOError:
         answer = svc.finish(c, "held", "in_flight", "unknown")
+    except Exception as exc:  # no request ends in an error without an answer and a receipt
+        detail = {"why": f"internal error: {exc.__class__.__name__}"}
+        try:
+            # a claim exists: the send may or may not have happened, so the outcome is unknown; none yet: nothing was sent
+            answer = svc.finish(c, "held", "internal_error", "unknown", evidence=detail) if c["key"] else svc.finish(c, "refused", "source_unreadable", evidence=detail)
+        except Exception:
+            answer = {"status": "refused", "reason": "receipt_failed", "receipt": None, "operation": c.get("key")}
     print(json.dumps(answer))
     return 0
 

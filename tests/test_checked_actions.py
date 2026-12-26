@@ -86,7 +86,7 @@ class Case(unittest.TestCase):
         base_lines = {"ledger-balance": "b1"} if cap in WITH_BASELINE and baselines is None else (baselines or {})
         h = hashed or CA.action_hash(cap, target, CA.payload_digest(payload), ROUTES[cap]["route"], limits, epoch, expiry)
         rec = {"id": aid, "approver": approver, "prepared_by": prepared_by, "action_hash": h, "expiry": expiry, "limits_revision": limits,
-               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines, "draft_sha256": None}
+               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines, "draft_sha256": None, "review_id": None, "review_sha256": None}
         (self.control / "approvals" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
         return aid
 

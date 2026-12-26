@@ -8,7 +8,7 @@ Usage (standard library only, no network):
 CONFIG is the checked-actions configuration. The draft and the review are the saved files of the test connector; who prepared the draft and who
 reviewed it are read from those files (their `role`), never from the command line. It reads the draft, the review, the route and the sources
 now, and prints two things: in plain words what would be approved, and, as the last block, the finished approval record (action hash,
-baselines and the draft's fingerprint, the SHA-256 of the draft file's bytes). The person reads the first, and saves the second as
+baselines and the fingerprints of the draft and of the review, the SHA-256 of each file's bytes). The person reads the first, and saves the second as
 `approvals/ID.json` in the control store, which this program never writes.
 
 Everything that comes from a file is shown escaped (control, format, line-separator and non-ASCII space characters as \\x.. or \\u....), and
@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checked_actions as CA  # noqa: E402
 
-RECORDED = re.compile(r"^Source (\S+): revision (\S+)$", re.M)
+RECORDED = re.compile(r"^Source (\S+): revision (.*\S)[ \t]*$", re.M)  # the whole field: a revision may be an as-of time with spaces
 FIELDS = ("id", "instance", "role", "system", "action", "content", "sha256")
 
 
@@ -81,7 +81,9 @@ def main(argv=None) -> int:
         draft, review = read_record(args.draft), read_record(args.review)
         control = Path(cfg["control"])
         names = route["relies_on"] + route["act_only"]
-        now = {n: CA.load(control / "sources" / f"{n}.json", fractions=True)["revision"] for n in names}
+        docs = {n: CA.load(control / "sources" / f"{n}.json", fractions=True) for n in names}
+        now = {n: d["revision"] for n, d in docs.items()}
+        revoked = CA.load(control / "revocations.json")["revoked"]
         stop = CA.load(control / "stop.json")
         epoch = CA.load(control / "policy-epoch.json")["epoch"]
         limits = CA.load(control / "limits.json")
@@ -90,6 +92,7 @@ def main(argv=None) -> int:
     if draft is None or review is None:
         return fail(1, "NO RECORD. A saved file is damaged: its own sha256 does not match its text, or a field is missing.")
     fingerprint = hashlib.sha256(raw).hexdigest()
+    review_fingerprint = hashlib.sha256(Path(args.review).read_bytes()).hexdigest()
     preparer, reviewer = draft["role"], review["role"]  # from the files the connector wrote, not from the command line
     first = review["content"].splitlines()[0].split() if review["content"] else []
     problems = []
@@ -116,29 +119,37 @@ def main(argv=None) -> int:
             problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
     if {"all", cfg["department"], route["route"], args.capability} & set(stop["stopped"]):
         problems.append("a stop is set for this route")
+    if {args.id, args.mandate} & set(revoked):
+        problems.append("this approval ID or this mandate is in the revocations")
     problem = CA.people_problem(cfg, route, args.approver, preparer, "")
     if problem:
         problems.append(safe(problem))
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
-    payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"]}
+    payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint}
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
+              "review_id": review["id"], "review_sha256": review_fingerprint,
               "action_hash": CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)}
-    lines = draft["content"].split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
+    def shown(text):
+        lines = text.split("\n")
+        if lines and lines[-1] == "":
+            lines.pop()
+        return lines
+    lines, review_lines = shown(draft["content"]), shown(review["content"])
     caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([
         "WHAT YOU WOULD APPROVE (this tool approves nothing; you save the record below yourself)",
-        f"Action: {safe(args.capability)} on {safe(args.target)}, route {safe(route['route'])}, once, until {safe(args.expiry)}.",
+        f"Action: {safe(args.capability)} on {safe(args.target)}, route {safe(route['route'])}, once, until {safe(args.expiry)} (UTC), by role {safe(', '.join(cfg['_roles']))}.",
         f"Draft {safe(draft['id'])} by role {safe(preparer)}, fingerprint {fingerprint} (SHA-256 of the saved file).",
-        f"Review {safe(review['id'])} by role {safe(reviewer)}: PASS on that fingerprint.",
-        f"Content: {len(lines)} lines, {len(draft['content'])} characters; each line follows behind '| ', with unusual characters shown escaped:",
+        f"Content of the draft: {len(lines)} lines, {len(draft['content'])} characters; each line follows behind '| ', with unusual characters shown escaped:",
         *("| " + safe(line) for line in lines),
-        "Sources the draft relied on, as the review recorded them and as they are now: " + ", ".join(f"{safe(n)} revision {safe(now[n])}" for n in route["relies_on"]),
-        "Sources only the act relies on, read now: " + (", ".join(f"{safe(n)} revision {safe(now[n])}" for n in route["act_only"]) or "none"),
+        f"The whole review {safe(review['id'])} by role {safe(reviewer)}, fingerprint {review_fingerprint}: {len(review_lines)} lines, {len(review['content'])} characters, the same way "
+        "(a reservation of the reviewer is in it):",
+        *("| " + safe(line) for line in review_lines),
+        "Sources the draft relied on, as the review recorded them and as they are now: " + "; ".join(f"{safe(n)} = {safe(CA.canon(docs[n]))}" for n in route["relies_on"]),
+        "Sources only the act relies on, read now: " + ("; ".join(f"{safe(n)} = {safe(CA.canon(docs[n]))}" for n in route["act_only"]) or "none"),
         f"Limits: revision {safe(limits['revision'])}, caps {caps}. Policy epoch {safe(epoch)}. Stop: none for this route.",
         f"Approver {safe(args.approver)}, duty {safe(route['duty'])}. Prepared by {safe(preparer)}.",
         "Payload the caller must send, exactly: " + CA.canon(payload),

@@ -31,7 +31,9 @@ Standard library only, read-only, no credentials. Rules:
      and so are the licence files. The tag, not the record, decides: a record without its tag, a tag without its record, a
      checkout without tags (a shallow clone), and a Git or recipe lookup that fails are errors, never a pass. A genuine
      step to the next -rc.N has no tag yet and starts free. A checkout without a .git folder has nothing to read and is
-     skipped unless a record needs it.
+     skipped unless a record needs it. This check is offline and sees the tags as of this checkout: it cannot see a tag
+     that the remote has and this checkout lacks, and prints one line that says so. The places that read the remote are
+     scripts/hand_out_candidate.py, which fetches the tags first, and the hosted jobs, which fetch the full history.
   6. No package ships a review or evidence record for a different version. A file whose name contains
      REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
      every package, if it names any version anywhere, it carries the line
@@ -379,6 +381,9 @@ def main(argv: list[str] | None = None) -> int:
             errs += package_file_errors(base, p["path"], version)
     for e in errs:
         print(f"FAIL {e}")
+    if any("-rc." in str(p.get("version")) and p.get("published") is not True for p in rel.get("packages", [])):
+        print("NOTE tags as of this checkout: a tag that the remote has and this checkout lacks is not seen here "
+              "(scripts/hand_out_candidate.py and the hosted job read the remote)")
     print("RESULT", "FAIL" if errs else "PASS", f"({len(errs)} problem(s))")
     return 1 if errs else 0
 

@@ -1,0 +1,161 @@
+"""scripts/hand_out_candidate.py against an invented repository and a local bare remote: each case stops at its own step.
+
+Run: python3 -I -m unittest discover -s tests -p test_hand_out_candidate.py
+"""
+import io
+import os
+import shutil
+import stat
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
+import hand_out_candidate  # noqa: E402
+import invented_repo as ir  # noqa: E402
+
+TAG = "sample-v1.2.0-rc.1"
+
+
+class HandOut(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="hand-out-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        patcher = mock.patch.dict(os.environ, ir.GIT_ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.repo = ir.make_repo(self.tmp / "repo")
+        self.first = ir.git(self.repo, "rev-parse", "HEAD")
+        (self.repo / "scripts" / "note.txt").write_text("a second commit, so that a different commit exists\n")
+        self.commit_all("second")
+        self.bare = self.tmp / "remote.git"
+        ir.git(self.tmp, "init", "-q", "--bare", "-b", "main", str(self.bare))
+        ir.git(self.repo, "remote", "add", "origin", str(self.bare))
+        ir.git(self.repo, "push", "-q", "origin", "main")
+        self.sha = ir.git(self.repo, "rev-parse", "HEAD")
+
+    def commit_all(self, message, push=False):
+        ir.git(self.repo, "add", "-A")
+        ir.git(self.repo, "commit", "-q", "-m", message)
+        if push:
+            ir.git(self.repo, "push", "-q", "origin", "main")
+        self.sha = ir.git(self.repo, "rev-parse", "HEAD")
+
+    def go(self, *extra, commit=None, package="sample"):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = hand_out_candidate.main([package, "--commit", commit or self.sha, "--root", str(self.repo), "--out", "dist", *extra])
+        return code, buf.getvalue()
+
+    def remote_tag(self):
+        return ir.git(self.repo, "ls-remote", "origin", f"refs/tags/{TAG}")
+
+    def local_tag(self):
+        return ir.git(self.repo, "tag", "--list", TAG)
+
+    def hook(self, name, body):
+        f = self.bare / "hooks" / name
+        f.write_text("#!/bin/sh\n" + body + "\n")
+        f.chmod(f.stat().st_mode | stat.S_IXUSR)
+
+    def test_success_pushes_the_tag_and_reads_it_back(self):
+        code, out = self.go()
+        self.assertEqual(code, 0, out)
+        self.assertIn("HAND-OUT PASS", out)
+        self.assertTrue(self.remote_tag().startswith(self.sha), self.remote_tag())
+        self.assertEqual(self.local_tag(), TAG)
+        self.assertTrue(list((self.repo / "dist").glob("*.zip")))
+
+    def test_a_dirty_file_stops_before_anything_is_made(self):
+        (self.repo / "playbooks" / "sample" / "KNOWN_LIMITS.md").write_text("changed\n")
+        code, out = self.go()
+        self.assertEqual(code, 3, out)
+        self.assertEqual((self.local_tag(), self.remote_tag()), ("", ""))
+
+    def test_an_untracked_file_is_dirty_too(self):
+        (self.repo / "stray.txt").write_text("x")
+        self.assertEqual(self.go()[0], 3)
+
+    def test_head_must_be_the_commit_given(self):
+        self.assertEqual(self.go(commit=self.first)[0], 4)
+        self.assertEqual(self.local_tag(), "")
+
+    def test_the_commit_must_be_on_origin_main(self):
+        (self.repo / "scripts" / "note.txt").write_text("not pushed\n")
+        self.commit_all("local only")
+        code, out = self.go()
+        self.assertEqual(code, 5, out)
+        self.assertEqual(self.remote_tag(), "")
+
+    def test_a_failing_check_stops_before_the_tag(self):
+        (self.repo / "scripts" / "check_versions.py").write_text("import sys\nprint('FAIL invented')\nsys.exit(1)\n")
+        self.commit_all("break the check", push=True)
+        code, out = self.go()
+        self.assertEqual(code, 6, out)
+        self.assertEqual((self.local_tag(), self.remote_tag()), ("", ""))
+
+    def test_a_failed_build_removes_only_the_tag_it_made_and_pushes_nothing(self):
+        (self.repo / "scripts" / "package_release.py").write_text("import sys\nsys.exit(1)\n")
+        self.commit_all("break the build", push=True)
+        code, out = self.go()
+        self.assertEqual(code, 9, out)
+        self.assertEqual((self.local_tag(), self.remote_tag()), ("", ""))
+
+    def test_a_tag_already_here_is_never_touched(self):
+        ir.git(self.repo, "tag", TAG, self.first)
+        code, out = self.go()
+        self.assertEqual(code, 7, out)
+        self.assertEqual(ir.git(self.repo, "rev-parse", TAG), self.first)
+        self.assertEqual(self.remote_tag(), "")
+
+    def test_a_tag_already_on_the_remote_is_never_replaced(self):
+        ir.git(self.repo, "push", "-q", "origin", f"{self.first}:refs/tags/{TAG}")
+        code, out = self.go()
+        self.assertEqual(code, 7, out)
+        self.assertTrue(self.remote_tag().startswith(self.first))
+
+    def test_a_remote_that_cannot_be_read_is_a_stop_never_no_tag(self):
+        ir.git(self.repo, "remote", "set-url", "origin", str(self.tmp / "nowhere.git"))
+        code, out = self.go()
+        self.assertEqual(code, 8, out)
+        self.assertEqual(self.local_tag(), "")
+
+    def test_a_refused_push_keeps_the_local_tag_and_says_so(self):
+        self.hook("pre-receive", "exit 1")
+        code, out = self.go()
+        self.assertEqual(code, 11, out)
+        self.assertEqual(self.local_tag(), TAG)
+        self.assertEqual(self.remote_tag(), "")
+
+    def test_a_remote_that_returns_another_commit_is_caught(self):
+        self.hook("post-receive", f"git update-ref refs/tags/{TAG} {self.first}")
+        code, out = self.go()
+        self.assertEqual(code, 12, out)
+
+    def test_the_dry_run_does_everything_but_the_push_and_leaves_no_tag(self):
+        code, out = self.go("--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("DRY RUN PASS", out)
+        self.assertEqual((self.local_tag(), self.remote_tag()), ("", ""))
+        self.assertTrue(list((self.repo / "dist").glob("*.zip")))
+        self.assertEqual(self.go()[0], 0)           # the real run still works afterwards
+
+    def test_an_unknown_package_and_a_bad_commit_are_usage_errors(self):
+        self.assertEqual(self.go(package="nope")[0], 2)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(hand_out_candidate.main(["sample", "--commit", "abc", "--root", str(self.repo)]), 2)
+
+    def test_it_never_forces_deletes_a_remote_tag_or_publishes(self):
+        text = (ROOT / "scripts" / "hand_out_candidate.py").read_text(encoding="utf-8")
+        for forbidden in ("--force", "--delete", "push\", remote, f\":", "gh ", "release publish", "--mirror"):
+            self.assertNotIn(forbidden, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

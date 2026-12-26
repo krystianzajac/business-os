@@ -13,20 +13,22 @@ import io
 import json
 import os
 import re
-import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 import check_versions  # noqa: E402
+import invented_repo as ir  # noqa: E402
 import package_release  # noqa: E402
 
 WORKFLOW = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
@@ -170,34 +172,51 @@ class WorkflowSteps(Scratch):
         self.assertIn("at most three tags", WORKFLOW)
 
 
-class CandidateTagBuild(Scratch):
-    """package_release.py, with the git-dependent source check replaced: the registries and the package are real."""
+class Fixture(Scratch):
+    """An invented repository (tests/invented_repo.py): the numbers and the registries are the test's own, never the live ones."""
+
+    RECIPES = ("alpha", "beta")
+    TAG = "sample-v1.2.0-rc.1"
 
     def setUp(self):
         super().setUp()
-        self.root = self.tmp / "repo"
-        self.root.mkdir()
-        for name in ("releases.json", "packages.json", "LICENSE", "LICENSING.md", "DISCLAIMER.md", "KNOWN_LIMITS.md"):
-            shutil.copy2(ROOT / name, self.root / name)
-        for folder in ("LICENSES", "recipes", "core", "playbooks/finance"):
-            shutil.copytree(ROOT / folder, self.root / folder, ignore=shutil.ignore_patterns("__pycache__"))
-        for name, fake in (("check_source", mock.Mock(return_value=[])), ("git_object", mock.Mock(return_value=COMMIT)),
-                           ("in_commit", lambda root, ref, path: (root / path).exists())):
-            patcher = mock.patch.object(package_release, name, fake)
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        self.out = self.tmp / "out"
+        patcher = mock.patch.dict(os.environ, ir.GIT_ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.root = ir.make_repo(self.tmp / "repo", recipes=self.RECIPES)
+        self.handed = ir.git(self.root, "rev-parse", "HEAD")
 
-    def edit(self, name, **fields):
+    def commit(self, message):
+        ir.git(self.root, "add", "-A")
+        ir.git(self.root, "commit", "-q", "-m", message)
+        return ir.git(self.root, "rev-parse", "HEAD")
+
+    def edit(self, name, fn):
         f = self.root / name
         d = json.loads(f.read_text(encoding="utf-8"))
-        next(p for p in d["packages"] if p["id"] == "finance").update(fields)
-        f.write_text(json.dumps(d), encoding="utf-8")
+        fn(next(p for p in d["packages"] if p["id"] == "sample"))
+        f.write_text(json.dumps(d, indent=2), encoding="utf-8")
 
-    def build(self, *extra):
+    def append(self, rel, text="\nOne more line.\n"):
+        with (self.root / rel).open("a", encoding="utf-8") as f:
+            f.write(text)
+
+
+class CandidateTagBuild(Fixture):
+    """package_release.py on the invented repository: the real checks, the test's own unpublished number."""
+
+    RECIPES = ()          # a built recipe needs the full recipe header; the version checks of Record do not
+
+    def setUp(self):
+        super().setUp()
+        self.out = self.tmp / "out"
+
+    def build(self, *extra, tagged=True):
+        if tagged and not ir.git(self.root, "tag", "--list", self.TAG):
+            ir.git(self.root, "tag", self.TAG)
         buf = io.StringIO()
         with redirect_stdout(buf):
-            code = package_release.main(["finance", "--root", str(self.root), "--out", str(self.out), "--commit", COMMIT, *extra])
+            code = package_release.main(["sample", "--root", str(self.root), "--out", str(self.out), "--commit", ir.git(self.root, "rev-parse", "HEAD"), *extra])
         return code, buf.getvalue()
 
     def refused(self, code_wanted, needle, *extra):
@@ -211,10 +230,9 @@ class CandidateTagBuild(Scratch):
         self.assertEqual(code, 0, out)
         self.assertIn("CANDIDATE BUILD PASS", out)
         self.assertNotIn("RELEASE BUILD", out)
-        import zipfile
         with zipfile.ZipFile(next(self.out.glob("*.zip"))) as zf:
             source = zf.read(next(n for n in zf.namelist() if n.endswith("/SOURCE.txt"))).decode("utf-8")
-        self.assertIn("Release candidate tag: finance-v1.2.0-rc.1.", source)
+        self.assertIn("Release candidate tag: sample-v1.2.0-rc.1.", source)
         self.assertIn("not certified", source)
         self.assertNotIn("Candidate: not released, no release tag", source)
         self.assertIn("Version: 1.2.0-rc.1", source)
@@ -223,7 +241,7 @@ class CandidateTagBuild(Scratch):
         self.refused(2, "--dry-run")
 
     def test_the_candidate_mode_is_unchanged(self):
-        code, out = self.build("--dry-run")
+        code, out = self.build("--dry-run", tagged=False)
         self.assertEqual(code, 0, out)
         self.assertIn("DRY RUN PASS", out)
 
@@ -234,80 +252,53 @@ class CandidateTagBuild(Scratch):
 
     def test_a_candidate_tag_for_a_released_version_is_refused(self):
         """The entry is the released 1.1.1: the same candidate tag names a number that was released."""
-        d = json.loads((self.root / "releases.json").read_text(encoding="utf-8"))
-        entry = next(p for p in d["packages"] if p["id"] == "finance")
-        entry.update(version="1.1.1", status="released", published=True)
-        entry.pop("last_published")
-        (self.root / "releases.json").write_text(json.dumps(d), encoding="utf-8")
+        def release(p):
+            p.update(version="1.1.1", status="released", published=True, tag="sample-v1.1.1")
+            p.pop("last_published")
+        self.edit("releases.json", release)
         self.refused(1, "does not match pinned version", "--expect-version", "1.1.1-rc.1")
 
     def test_a_published_entry_that_carries_rc_is_refused(self):
-        self.edit("releases.json", published=True, status="released")
+        self.edit("releases.json", lambda p: p.update(published=True, status="released"))
         self.refused(2, "must say 'release prepared' and not published", "--expect-version", "1.2.0-rc.1")
 
     def test_a_registry_that_says_candidate_is_refused(self):
-        self.edit("packages.json", status="candidate")
+        self.edit("packages.json", lambda p: p.update(status="candidate"))
         self.refused(2, "packages.json must say 'release prepared'", "--expect-version", "1.2.0-rc.1")
 
     def test_a_released_version_whose_registry_says_candidate_is_refused(self):
-        d = json.loads((self.root / "releases.json").read_text(encoding="utf-8"))
-        entry = next(p for p in d["packages"] if p["id"] == "finance")
-        entry.update(version="1.2.0", status="released", published=True)
-        entry.pop("last_published")
-        (self.root / "releases.json").write_text(json.dumps(d), encoding="utf-8")
-        self.edit("packages.json", version="1.2.0", status="candidate")
+        def release(p):
+            p.update(version="1.2.0", status="released", published=True)
+            p.pop("last_published")
+        self.edit("releases.json", release)
+        self.edit("packages.json", lambda p: p.update(version="1.2.0", status="candidate"))
         self.refused(1, "packages.json says 'candidate'", "--expect-version", "1.2.0")
 
     def test_a_number_that_was_handed_out_is_not_built_again(self):
-        self.edit("releases.json", candidate_release={"tag": "finance-v1.2.0-rc.1"})
+        self.edit("releases.json", lambda p: p.update(candidate_release={"tag": self.TAG}))
         self.refused(2, "handed out already", "--expect-version", "1.2.0-rc.1")
 
 
-class Record(Scratch):
-    """check_versions.py on a real git history: the candidate_release record and the fixed number."""
-
-    TAG = "finance-v1.2.0-rc.1"
+class Record(Fixture):
+    """check_versions.py on the invented repository's own history: the candidate_release record and the fixed number."""
 
     def setUp(self):
         super().setUp()
-        self.root = self.tmp / "repo"
-        self.root.mkdir()
-        for name in ("releases.json", "packages.json", "README.md", "LICENSE", "LICENSING.md", "DISCLAIMER.md"):
-            shutil.copy2(ROOT / name, self.root / name)
-        for folder in ("LICENSES", "recipes"):
-            shutil.copytree(ROOT / folder, self.root / folder, ignore=shutil.ignore_patterns("__pycache__"))
-        for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]:
-            if (ROOT / p["path"]).is_dir() and not (self.root / p["path"]).exists():
-                shutil.copytree(ROOT / p["path"], self.root / p["path"], ignore=shutil.ignore_patterns("__pycache__"))
-        git(self.root, "init", "-q")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "handed out")
-        self.handed = git(self.root, "rev-parse", "HEAD")
-        for p in json.loads((self.root / "releases.json").read_text(encoding="utf-8"))["packages"]:
-            if p.get("last_published"):
-                git(self.root, "tag", p["last_published"]["tag"], self.handed)   # a full clone holds every released tag
-        git(self.root, "tag", self.TAG, self.handed)
-        self.record = {"version": "1.2.0-rc.1", "tag": self.TAG, "release_url": f"https://github.com/krystianzajac/business-os/releases/tag/{self.TAG}",
-                       "release_date": "2026-12-26", "commit": self.handed, "asset": {"name": "Finance-and-fundraising-playbook-v1.2.0-rc.1.zip", "sha256": "a" * 64}}
+        ir.git(self.root, "tag", self.TAG, self.handed)
+        self.record = {"version": "1.2.0-rc.1", "tag": self.TAG, "release_url": f"{ir.REPOSITORY}/releases/tag/{self.TAG}",
+                       "release_date": "2026-12-26", "commit": self.handed, "asset": {"name": "Sample-playbook-v1.2.0-rc.1.zip", "sha256": "a" * 64}}
         self.set_record(self.record)
-        with (self.root / "README.md").open("a", encoding="utf-8") as f:
-            f.write(f"\nPublished candidate: {self.TAG}\n")
+        self.append("README.md", f"\nPublished candidate: {self.TAG}\n")
         self.commit("record")
 
-    def commit(self, message):
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", message)
-
     def set_record(self, record, **entry):
-        f = self.root / "releases.json"
-        d = json.loads(f.read_text(encoding="utf-8"))
-        e = next(p for p in d["packages"] if p["id"] == "finance")
-        e.update(entry)
-        if record is None:
-            e.pop("candidate_release", None)
-        else:
-            e["candidate_release"] = record
-        f.write_text(json.dumps(d, indent=2), encoding="utf-8")
+        def update(p):
+            p.update(entry)
+            if record is None:
+                p.pop("candidate_release", None)
+            else:
+                p["candidate_release"] = record
+        self.edit("releases.json", update)
 
     def check(self):
         buf = io.StringIO()
@@ -324,71 +315,61 @@ class Record(Scratch):
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
-    def test_a_recorded_candidate_passes_and_is_still_not_released(self):
-        self.passes()
+    def test_a_recorded_candidate_passes_says_what_it_cannot_see_and_is_still_not_released(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE tags as of this checkout", out)
         d = json.loads((self.root / "releases.json").read_text(encoding="utf-8"))
-        entry = next(p for p in d["packages"] if p["id"] == "finance")
-        self.assertFalse(entry["published"])
-        self.assertEqual(entry["status"], "release prepared")
+        self.assertFalse(d["packages"][0]["published"])
+        self.assertEqual(d["packages"][0]["status"], "release prepared")
 
     def test_a_file_of_the_package_changed_after_the_hand_out_fails(self):
-        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
-            f.write("\nOne more line.\n")
+        self.append("playbooks/sample/KNOWN_LIMITS.md")
         self.commit("change")
-        self.fails("its number is fixed: playbooks/finance/COOKBOOK.md")
+        self.fails("its number is fixed: playbooks/sample/KNOWN_LIMITS.md")
 
     def test_the_same_change_not_yet_committed_fails_too(self):
-        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
-            f.write("\nOne more line.\n")
-        self.fails("playbooks/finance/COOKBOOK.md")
+        self.append("playbooks/sample/KNOWN_LIMITS.md")
+        self.fails("playbooks/sample/KNOWN_LIMITS.md")
 
     def test_a_new_file_in_the_package_fails(self):
-        (self.root / "playbooks/finance/NEW.md").write_text("new\n")
-        self.fails("playbooks/finance/NEW.md")
+        (self.root / "playbooks/sample/NEW.md").write_text("new\n")
+        self.fails("playbooks/sample/NEW.md")
 
     def test_the_change_log_is_a_file_of_the_package_too(self):
-        with (self.root / "playbooks/finance/CHANGELOG.md").open("a", encoding="utf-8") as f:
-            f.write("\nx\n")
+        self.append("playbooks/sample/CHANGELOG.md")
         self.commit("change")
-        self.fails("playbooks/finance/CHANGELOG.md")
+        self.fails("playbooks/sample/CHANGELOG.md")
 
     def test_a_recipe_the_zip_carries_fails_and_one_it_does_not_carry_passes(self):
-        with (self.root / "recipes/copywriting/RECIPE.md").open("a", encoding="utf-8") as f:
-            f.write("\nx\n")
+        self.append("recipes/alpha/RECIPE.md")
         self.commit("recipe")
-        self.fails("recipes/copywriting/RECIPE.md")
-        git(self.root, "reset", "-q", "--hard", "HEAD~1")
-        with (self.root / "recipes/council-session/RECIPE.md").open("a", encoding="utf-8") as f:
-            f.write("\nx\n")
-        self.commit("other recipe")
+        self.fails("recipes/alpha/RECIPE.md")
+        ir.git(self.root, "reset", "-q", "--hard", "HEAD~1")
+        self.append("recipes/not-in-the-list.md")
         self.passes()
 
     def test_a_licence_file_changed_fails(self):
-        with (self.root / "DISCLAIMER.md").open("a", encoding="utf-8") as f:
-            f.write("\nx\n")
+        self.append("DISCLAIMER.md")
         self.commit("licence")
         self.fails("DISCLAIMER.md")
 
-    def test_another_package_and_the_registries_may_change(self):
-        with (self.root / "playbooks/gtm/COOKBOOK.md").open("a", encoding="utf-8") as f:
-            f.write("\nx\n")
-        self.commit("other package")
+    def test_files_outside_the_package_may_change(self):
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "x.md").write_text("x\n")
+        self.append("README.md")
+        self.commit("elsewhere")
         self.passes()
-
-    def test_the_next_number_has_no_record_and_the_old_record_must_go(self):
-        d = json.loads((self.root / "releases.json").read_text(encoding="utf-8"))
-        self.assertIn("candidate_release", next(p for p in d["packages"] if p["id"] == "finance"))
-        self.set_record(dict(self.record, version="1.2.0-rc.0"))
-        self.fails("is not the entry's '1.2.0-rc.1'")
 
     def test_a_malformed_record_is_refused(self):
         cases = {
-            "tag": dict(self.record, tag="finance-v1.2.0"),
+            "version": dict(self.record, version="1.2.0-rc.0"),
+            "tag": dict(self.record, tag="sample-v1.2.0"),
             "release_url": dict(self.record, release_url="https://example.invalid/x"),
             "release_date": dict(self.record, release_date="26 December"),
             "commit": dict(self.record, commit="abc"),
             "asset sha": dict(self.record, asset={"name": self.record["asset"]["name"], "sha256": "xyz"}),
-            "asset name": dict(self.record, asset={"name": "Finance.zip", "sha256": "a" * 64}),
+            "asset name": dict(self.record, asset={"name": "Sample.zip", "sha256": "a" * 64}),
         }
         for label, rec in cases.items():
             with self.subTest(label):
@@ -414,49 +395,39 @@ class Record(Scratch):
         self.fails("is not the commit tag")
 
     def test_a_tag_that_moved_fails_and_one_where_it_was_passes(self):
-        git(self.root, "tag", "-f", self.TAG, "HEAD")
+        ir.git(self.root, "tag", "-f", self.TAG, "HEAD")
         self.fails("is not the commit tag")
-        git(self.root, "tag", "-f", self.TAG, self.handed)
+        ir.git(self.root, "tag", "-f", self.TAG, self.handed)
         self.passes()
 
     def test_losing_the_record_at_the_same_version_does_not_unfreeze_the_package(self):
         self.set_record(None)
-        self.fails(f"tag {self.TAG} exists, but releases.json finance has no candidate_release")
-        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
-            f.write("\nOne more line.\n")
+        self.fails(f"tag {self.TAG} exists, but releases.json sample has no candidate_release")
+        self.append("playbooks/sample/KNOWN_LIMITS.md")
         self.commit("change")
-        self.fails("its number is fixed: playbooks/finance/COOKBOOK.md")
+        self.fails("its number is fixed: playbooks/sample/KNOWN_LIMITS.md")
 
     def test_a_changed_recipe_list_fails_even_when_the_files_did_not_change(self):
-        f = self.root / "packages.json"
-        d = json.loads(f.read_text(encoding="utf-8"))
-        e = next(p for p in d["packages"] if p["id"] == "finance")
-        e["recipes"] = [r for r in e["recipes"] if r != "copywriting"]
-        f.write_text(json.dumps(d), encoding="utf-8")
+        self.edit("packages.json", lambda p: p.update(recipes=["alpha"]))
         self.commit("recipe list")
         self.fails("the recipe list differs from tag")
 
     def test_a_changed_package_path_fails(self):
-        f = self.root / "packages.json"
-        d = json.loads(f.read_text(encoding="utf-8"))
-        next(p for p in d["packages"] if p["id"] == "finance")["path"] = "playbooks/elsewhere"
-        f.write_text(json.dumps(d), encoding="utf-8")
+        self.edit("packages.json", lambda p: p.update(path="playbooks/elsewhere"))
         self.commit("path")
-        self.fails("but tag finance-v1.2.0-rc.1 holds it at 'playbooks/finance'")
+        self.fails("but tag sample-v1.2.0-rc.1 holds it at 'playbooks/sample'")
 
     def test_a_record_without_its_tag_fails(self):
-        git(self.root, "tag", "-d", self.TAG)
+        ir.git(self.root, "tag", "-d", self.TAG)
         self.fails(f"tag {self.TAG} does not exist here")
 
     def test_tags_that_were_not_fetched_are_an_error_not_a_pass(self):
-        for p in json.loads((self.root / "releases.json").read_text(encoding="utf-8"))["packages"]:
-            if p["id"] == "finance":
-                git(self.root, "tag", "-d", p["last_published"]["tag"])
+        ir.git(self.root, "tag", "-d", "sample-v1.1.1")
         self.fails("the tags were not fetched")
 
     def test_a_shallow_clone_is_an_error_not_a_pass(self):
         shallow = self.tmp / "shallow"
-        git(self.tmp, "clone", "-q", "--depth", "1", f"file://{self.root}", str(shallow))
+        ir.git(self.tmp, "clone", "-q", "--depth", "1", f"file://{self.root}", str(shallow))
         self.root = shallow
         self.fails("a shallow clone has no tags")
 
@@ -465,10 +436,9 @@ class Record(Scratch):
         self.fails("Git cannot read this checkout")
 
     def test_a_genuine_step_to_the_next_candidate_starts_free(self):
-        """rc.2 has no tag yet: the package may change, the old record is gone, and the freeze names no rc.2 tag."""
-        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
-            f.write("\nOne more line.\n")
-        self.set_record(None, version="1.2.0-rc.2")
+        """rc.2 has no tag yet: the package may change, the old record is gone, and no freeze message names it."""
+        self.append("playbooks/sample/KNOWN_LIMITS.md")
+        self.set_record(None, version="1.2.0-rc.2", tag="sample-v1.2.0-rc.2")
         self.commit("rc.2")
         code, out = self.check()
         for freeze in ("its number is fixed", "does not exist here", "exists, but", "is not the commit tag", "recipe list differs"):
@@ -476,68 +446,34 @@ class Record(Scratch):
         self.assertNotIn("candidate_release", out)
 
     def test_a_candidate_that_became_a_final_release_is_no_longer_frozen(self):
-        self.set_record(None, published=True, status="released", version="1.2.0")
-        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
-            f.write("\nOne more line.\n")
+        def release(p):
+            p.update(version="1.2.0", status="released", published=True, tag="sample-v1.2.0")
+            p.pop("candidate_release", None)
+            p.pop("last_published", None)
+        self.edit("releases.json", release)
+        self.append("playbooks/sample/KNOWN_LIMITS.md")
         self.commit("final")
         code, out = self.check()
-        self.assertNotIn("its number is fixed", out)
-        self.assertNotIn("candidate_release", out)
+        for freeze in ("its number is fixed", "exists, but", "candidate_release"):
+            self.assertNotIn(freeze, out)
 
-    def test_the_repository_itself_holds_no_record_yet_or_a_valid_one(self):
-        with redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(check_versions.main(["--root", str(ROOT)]), 0, out.getvalue())
+    def test_the_first_hand_out_is_recorded_through_the_checks(self):
+        """From a state with the tag and no record, one change that adds the record and the README line passes."""
+        self.set_record(None)
+        self.fails("has no candidate_release")
+        self.set_record(self.record)
+        self.passes()
 
 
-class PushSequence(Scratch):
-    """The git commands of candidates/README.md, run in order against an empty bare repository."""
-
-    def commands(self, tag, commit):
+class PublishedInstructions(unittest.TestCase):
+    def test_the_instructions_name_the_program_and_keep_the_limits(self):
         text = (ROOT / "candidates" / "README.md").read_text(encoding="utf-8")
-        block = text.split("### Publishing a release candidate", 1)[1].split("```sh\n", 1)[1].split("```", 1)[0]
-        lines = [l.replace("<tag>", tag).replace("<full commit>", commit) for l in block.splitlines() if l.startswith("git ")]
-        return [shlex.split(l) for l in lines]
-
-    def test_the_documented_sequence_pushes_the_verified_tag_and_reads_it_back(self):
-        remote = self.tmp / "remote.git"
-        git(self.tmp, "init", "-q", "--bare", str(remote))
-        work = self.tmp / "work"
-        work.mkdir()
-        git(work, "init", "-q")
-        (work / "f").write_text("x")
-        git(work, "add", "f")
-        git(work, "commit", "-q", "-m", "approved")
-        commit = git(work, "rev-parse", "HEAD")
-        git(work, "remote", "add", "origin", str(remote))
-        tag = "finance-v1.2.0-rc.1"
-        steps = self.commands(tag, commit)
-        self.assertEqual([c[1] for c in steps], ["tag", "rev-parse", "ls-remote", "push", "ls-remote"])
-        outputs = []
-        for cmd in steps:
-            r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", **GIT_ENV})
-            self.assertEqual(r.returncode, 0, f"{cmd}: {r.stderr}")
-            outputs.append(r.stdout.strip())
-        self.assertEqual(outputs[1], commit)        # the local tag names the approved commit
-        self.assertEqual(outputs[2], "")            # not on the remote yet
-        self.assertTrue(outputs[4].startswith(commit), outputs[4])   # read back from the remote
-        self.assertEqual(git(work, "rev-parse", f"{tag}^{{commit}}"), commit)    # the local tag is still there
-
-    def test_deleting_the_tag_before_the_push_is_the_fault_the_sequence_avoids(self):
-        work = self.tmp / "w2"
-        work.mkdir()
-        git(work, "init", "-q")
-        (work / "f").write_text("x")
-        git(work, "add", "f")
-        git(work, "commit", "-q", "-m", "c")
-        git(work, "init", "-q", "--bare", str(self.tmp / "r2.git"))
-        git(work, "remote", "add", "origin", str(self.tmp / "r2.git"))
-        r = subprocess.run(["git", "push", "origin", "refs/tags/nope"], cwd=work, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", **GIT_ENV})
-        self.assertNotEqual(r.returncode, 0)
-
-    def test_the_instructions_keep_the_tag_until_it_is_pushed(self):
-        text = (ROOT / "candidates" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("only if the build fails", text)
+        self.assertIn("scripts/hand_out_candidate.py", text)
         self.assertIn("at most three tags", text)
+        self.assertNotIn("git tag -d", text)       # no hand-typed deletion step: the program removes only a tag it made
+        header = (ROOT / "scripts" / "hand_out_candidate.py").read_text(encoding="utf-8")
+        for code in range(3, 13):
+            self.assertRegex(header, rf"(?m)^\s+{code} ")
 
 
 class ReleaseNotes(unittest.TestCase):
@@ -560,17 +496,19 @@ class ReleaseNotes(unittest.TestCase):
         self.assertEqual(self.missing_notes(json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"], have), [])
 
     def test_a_candidate_that_graduates_needs_no_notes_and_its_old_notes_may_stay(self):
-        packages = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]
-        have = {f"{p['tag']}.md" for p in packages if "-rc." in p["version"]}
-        self.assertTrue(have)
-        n0 = len(self.current_candidates(packages))
-        finance = next(p for p in packages if p["id"] == "finance")
-        finance.update(version="1.2.0", tag="finance-v1.2.0", status="released", published=True)
-        finance.pop("last_published", None)
-        self.assertEqual(self.missing_notes(packages, have), [])                       # the old notes stay, none is demanded
-        self.assertEqual(len(self.current_candidates(packages)), n0 - 1)               # the count follows the registry, it is not a fixed number
-        self.assertNotIn("finance", [p["id"] for p in self.current_candidates(packages)])
-        self.assertEqual(self.missing_notes(packages, have - {"coding-v8.1.0-rc.1.md"}), ["coding-v8.1.0-rc.1.md"])
+        """Its own data: three candidates, then one graduates, then another steps to rc.2. The live registry is not read."""
+        def entry(pid, version, published=False):
+            return {"id": pid, "version": version, "tag": f"{pid}-v{version}", "published": published}
+        have = {"a-v1.0.0-rc.1.md", "b-v2.0.0-rc.1.md", "c-v3.0.0-rc.1.md"}
+        packages = [entry("a", "1.0.0-rc.1"), entry("b", "2.0.0-rc.1"), entry("c", "3.0.0-rc.1"), entry("d", "4.0.0", True)]
+        self.assertEqual(len(self.current_candidates(packages)), 3)
+        self.assertEqual(self.missing_notes(packages, have), [])
+        packages[0] = entry("a", "1.0.0", True)                                         # a graduates
+        self.assertEqual([p["id"] for p in self.current_candidates(packages)], ["b", "c"])
+        self.assertEqual(self.missing_notes(packages, have), [])                       # its old note stays, nothing is demanded for it
+        packages[1] = entry("b", "2.0.0-rc.2")                                          # b steps to the next candidate
+        self.assertEqual(self.missing_notes(packages, have), ["b-v2.0.0-rc.2.md"])    # the new number needs its own note
+        self.assertEqual(self.missing_notes(packages, have | {"b-v2.0.0-rc.2.md"}), [])
 
     def test_each_note_has_the_sections_a_business_owner_needs(self):
         for p in self.candidates():
@@ -590,8 +528,8 @@ class ReleaseNotes(unittest.TestCase):
                 self.assertTrue(1 <= len(bullets) <= 8, f"{len(bullets)} lines")
                 self.assertTrue(all(l.startswith("- ") for l in bullets), bullets)
                 back = text.split("## How to go back\n", 1)[1].split("\n## ", 1)[0]
-                last = p["last_published"]
-                for needle in (last["asset"]["name"], last["asset"]["sha256"], last["release_url"]):
+                last = p.get("last_published")
+                for needle in ((last["asset"]["name"], last["asset"]["sha256"], last["release_url"]) if last else ()):
                     self.assertIn(needle, back)
                 if p["id"] not in ("coding", "gtm"):
                     self.assertIn("No real business", text.split("## What is not tested\n", 1)[1])

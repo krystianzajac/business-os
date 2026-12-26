@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Hand out a release candidate: make its tag, prove the build from that tag, push exactly that tag, read it back.
+
+Standard library only. Run it in a clean checkout of the approved commit of main:
+
+    python3 -I -B scripts/hand_out_candidate.py PACKAGE_ID --commit FULL_SHA [--remote origin] [--out dist] [--dry-run]
+
+It stops at the first step that is not right, with the exit code of that step, and says which step it was:
+
+   3 the checkout is not clean (any change or untracked file)
+   4 HEAD is not the commit given
+   5 the commit is not on <remote>/main (read from the remote now)
+   6 validate.py or check_versions.py did not exit 0 (the tags were fetched from the remote first, so they see its tags)
+   7 the tag exists, locally or on the remote
+   8 the remote cannot be read (a fetch, listing or read-back failed): it is never taken as "no tag"
+   9 the build with --expect-version failed
+  10 the tag does not name the commit
+  11 the push was refused
+  12 the remote returned another commit for the tag than the one pushed
+   2 usage: unknown package, or not a prepared candidate
+
+Order: clean checkout; HEAD equals the commit; the commit is on <remote>/main; the tags are fetched; the tag exists neither here
+nor there (before the checks, because an existing tag always fails check_versions and would hide the cause); validate and
+check_versions; the local tag is made; the build; the tag is compared with the commit; the tag is pushed;
+its commit is read back. A failed build, or a tag that does not name the commit, removes only the local tag this run made.
+--dry-run does everything except the push, and removes the tag it made. The tool never forces a push, never deletes a remote
+tag and never publishes the draft release that the pushed tag starts: publishing is a decision under GOVERNANCE.md.
+
+Exit status: 0 the tag is on the remote at the commit.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+COMMIT = re.compile(r"[0-9a-f]{40}")
+
+
+class Stop(Exception):
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+
+
+def git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return run(["git", *args], root)
+
+
+def say(step: str, text: str = "ok") -> None:
+    print(f"{step}: {text}")
+
+
+def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: bool) -> str:
+    try:
+        entry = next(p for p in json.loads((root / "releases.json").read_text(encoding="utf-8"))["packages"] if p.get("id") == pid)
+    except (OSError, ValueError, StopIteration, KeyError):
+        raise Stop(2, f"{pid!r} is not a package in releases.json here")
+    version = str(entry.get("version"))
+    if "-rc." not in version or entry.get("published") is True or entry.get("status") != "release prepared":
+        raise Stop(2, f"{pid} {version} is not a prepared, unpublished candidate")
+    tag = f"{pid}-v{version}"
+
+    dirty = git(root, "status", "--porcelain=v1", "--untracked-files=all")
+    if dirty.returncode != 0 or dirty.stdout.strip():
+        raise Stop(3, "the checkout is not clean: " + (", ".join(l[3:] for l in dirty.stdout.splitlines()[:5]) or "git status failed"))
+    say("clean checkout")
+    head = git(root, "rev-parse", "--verify", "HEAD").stdout.strip()
+    if head != commit:
+        raise Stop(4, f"HEAD is {head[:12] or 'unknown'}, not the commit given ({commit[:12]})")
+    say("HEAD is the commit", commit[:12])
+    fetched = git(root, "fetch", "--quiet", remote, f"+refs/heads/main:refs/remotes/{remote}/main")
+    if fetched.returncode != 0:
+        raise Stop(8, f"cannot read {remote}/main: {fetched.stderr.strip()}")
+    if git(root, "merge-base", "--is-ancestor", commit, f"refs/remotes/{remote}/main").returncode != 0:
+        raise Stop(5, f"{commit[:12]} is not on {remote}/main")
+    say(f"commit is on {remote}/main")
+    fetched = git(root, "fetch", "--quiet", "--tags", remote)
+    if fetched.returncode != 0:
+        raise Stop(8, f"cannot fetch the tags of {remote}: {fetched.stderr.strip()}")
+    if git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
+        raise Stop(7, f"tag {tag} exists here already")
+    listed = git(root, "ls-remote", remote, f"refs/tags/{tag}")
+    if listed.returncode != 0:
+        raise Stop(8, f"cannot read the tags of {remote}: {listed.stderr.strip()}")
+    if listed.stdout.strip():
+        raise Stop(7, f"tag {tag} exists on {remote} already")
+    say("tag is new", tag)
+    for script in ("validate.py", "check_versions.py"):
+        r = run([sys.executable, "-I", "-B", str(root / "scripts" / script)], root)
+        if r.returncode != 0:
+            raise Stop(6, f"{script} exited {r.returncode}: " + " | ".join(l for l in r.stdout.splitlines() if l.startswith("FAIL"))[:600])
+    say("validate and check_versions", "exit 0")
+
+    made = git(root, "tag", tag, commit)
+    if made.returncode != 0:
+        raise Stop(7, f"cannot make tag {tag}: {made.stderr.strip()}")
+
+    def drop() -> None:
+        git(root, "tag", "-d", tag)          # only the tag this run made
+
+    built = run([sys.executable, "-I", "-B", str(root / "scripts" / "package_release.py"), pid, "--commit", commit,
+                 "--expect-version", version, "--out", out], root)
+    if built.returncode != 0 or "CANDIDATE BUILD PASS" not in built.stdout:
+        drop()
+        raise Stop(9, f"the build exited {built.returncode}: " + " | ".join(built.stdout.splitlines()[-3:])[:600])
+    say("build", built.stdout.strip().splitlines()[-1][:120])
+    named = git(root, "rev-parse", f"refs/tags/{tag}^{{commit}}").stdout.strip()
+    if named != commit:
+        drop()
+        raise Stop(10, f"tag {tag} names {named[:12] or 'nothing'}, not {commit[:12]}")
+    say("tag names the commit")
+    if dry_run:
+        drop()
+        return f"DRY RUN PASS {tag} {commit}: everything but the push; the tag made here is removed"
+    pushed = git(root, "push", remote, f"refs/tags/{tag}:refs/tags/{tag}")
+    if pushed.returncode != 0:
+        raise Stop(11, f"the push of {tag} was refused: {pushed.stderr.strip()[:400]}; the local tag stays")
+    back = git(root, "ls-remote", remote, f"refs/tags/{tag}")
+    if back.returncode != 0:
+        raise Stop(8, f"pushed, but cannot read {tag} back from {remote}: {back.stderr.strip()}")
+    got = back.stdout.split()[0] if back.stdout.split() else ""
+    if got != commit:
+        raise Stop(12, f"{remote} returned {got[:12] or 'nothing'} for {tag}, not {commit[:12]}")
+    return f"HAND-OUT PASS {tag} {commit}: pushed and read back from {remote}. Publishing the draft is a separate decision"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Hand out a release candidate")
+    ap.add_argument("package")
+    ap.add_argument("--commit", required=True)
+    ap.add_argument("--remote", default="origin")
+    ap.add_argument("--out", default="dist")
+    ap.add_argument("--root", default=Path(__file__).resolve().parent.parent, type=Path)
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+    if not COMMIT.fullmatch(args.commit):
+        print("FAIL --commit must be the full 40-character commit")
+        return 2
+    try:
+        print(hand_out(args.root.resolve(), args.package, args.commit, args.remote, args.out, args.dry_run))
+    except Stop as stop:
+        print(f"FAIL ({stop.code}) {stop}")
+        return stop.code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

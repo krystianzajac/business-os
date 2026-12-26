@@ -25,15 +25,18 @@ ROOT = Path(__file__).resolve().parent.parent
 TOOL = Path(os.environ.get("CHECKED_ACTIONS_TOOL") or ROOT / "blueprint-contract" / "tools" / "checked_actions.py")
 NOW = "2030-01-01T00:00:00Z"
 EXPIRY = "2030-01-02T00:00:00Z"
-WRITER = ["ledger.write", "ledger.pay", "ledger.read", "documents.draft"]
+WRITER = ["ledger.write", "ledger.pay", "ledger.update", "ledger.send", "ledger.read", "documents.draft"]
 PAY = {"text": "Post 10.00"}
 SPEC = importlib.util.spec_from_file_location("checked_actions_under_test", TOOL)
 CA = importlib.util.module_from_spec(SPEC)
 sys.path.insert(0, str(TOOL.parent))
 SPEC.loader.exec_module(CA)
-ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": False},
-          "ledger.pay": {"route": "payments", "relies_on": ["ledger-balance"], "limits": True},
-          "documents.draft": {"route": "drafts", "relies_on": [], "limits": False}}
+ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": None},
+          "ledger.pay": {"route": "payments", "relies_on": ["ledger-balance"], "limits": "amount"},
+          "ledger.update": {"route": "updates", "relies_on": ["ledger-balance"], "act_only": ["ledger-rates"], "limits": None},
+          "ledger.send": {"route": "sends", "relies_on": [], "limits": "count"},
+          "documents.draft": {"route": "drafts", "relies_on": [], "limits": None}}
+WITH_BASELINE = ("ledger.pay", "ledger.update")
 
 
 class Case(unittest.TestCase):
@@ -51,14 +54,18 @@ class Case(unittest.TestCase):
         self.cfg = {"instance": "example-ltd", "mode": "test", "department": "finance", "control": str(self.control),
                     "connector": {"config": str(self.conn), "fixtures": str(self.fixtures), "out": str(self.out), "faults": list(self.faults),
                                   "operations": True, "compare": str(self.control)},
-                    "roles": {"clerk": {"allow": ["ledger.write", "ledger.pay", "documents.draft"]}, "other": {"allow": ["ledger.write"]}},
+                    "roles": {"clerk": {"allow": ["ledger.write", "ledger.pay", "ledger.update", "ledger.send", "documents.draft"]}, "other": {"allow": ["ledger.write"]}},
                     "people": ["person://ann", "person://bob"], "routes": copy.deepcopy(ROUTES)}
         self.config()
+        self.defaults()
+
+    def defaults(self):
         self.set("stop", {"revision": 1, "stopped": []})
         self.set("revocations", {"revision": 1, "revoked": []})
         self.set("policy-epoch", {"epoch": 1})
-        self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1000}}})
+        self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1000}, "sends": {"max_count": 10}}})
         self.source("ledger-balance", "b1")
+        self.source("ledger-rates", "r1")
 
     # ---- the people's side: configuration, control records and approvals ----
     def config(self):
@@ -72,7 +79,7 @@ class Case(unittest.TestCase):
 
     def approve(self, aid="ap1", cap="ledger.write", target="J-1", payload=PAY, expiry=EXPIRY, epoch=1, limits=1, approver="person://ann",
                 prepared_by="clerk", withdrawn=False, baselines=None, hashed=None):
-        base_lines = {"ledger-balance": "b1"} if cap == "ledger.pay" and baselines is None else (baselines or {})
+        base_lines = {"ledger-balance": "b1"} if cap in WITH_BASELINE and baselines is None else (baselines or {})
         h = hashed or CA.action_hash(cap, target, CA.payload_digest(payload), ROUTES[cap]["route"], limits, epoch, expiry)
         rec = {"id": aid, "approver": approver, "prepared_by": prepared_by, "action_hash": h, "expiry": expiry, "limits_revision": limits,
                "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines}
@@ -174,6 +181,19 @@ class Case(unittest.TestCase):
             self.assertLess(time.monotonic(), end)
             time.sleep(0.02)
 
+    def moved_during_the_pause(self, change, seconds, point="before-claim", now=NOW, **kw):
+        """The change is made while the process waits at the named point."""
+        p, data = self.start(self.request(**kw), now=now, env={"CHECKED_ACTIONS_AT": f"{point}:{seconds}"})
+        p.stdin.write(data + b"\n")
+        p.stdin.close()
+        self.reached(point, p)
+        change()
+        out = json.loads(p.stdout.read())
+        p.wait()
+        for pipe in (p.stdout, p.stderr):
+            pipe.close()
+        return out
+
     def killed_at(self, point, **kw):
         """A real kill (SIGKILL) of the process, at the named point."""
         p, data = self.start(self.request(**kw), env={"CHECKED_ACTIONS_AT": point})
@@ -242,19 +262,6 @@ class Refusals(Case):
 
 
 class Sends(Case):
-    def moved_during_the_pause(self, change, seconds, point="before-claim", **kw):
-        """The change is made while the process waits at the named point."""
-        p, data = self.start(self.request(**kw), env={"CHECKED_ACTIONS_AT": f"{point}:{seconds}"})
-        p.stdin.write(data + b"\n")
-        p.stdin.close()
-        self.reached(point, p)
-        change()
-        out = json.loads(p.stdout.read())
-        p.wait()
-        for pipe in (p.stdout, p.stderr):
-            pipe.close()
-        return out
-
     def test_row_08_a_source_or_stop_changes_before_the_send_also_during_a_slow_claim(self):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
         ans = self.moved_during_the_pause(lambda: self.source("ledger-balance", "b2"), 5, aid="a", cap="ledger.pay", payload={"amount": 5})
@@ -534,7 +541,7 @@ class Sends(Case):
     def test_row_20a_the_final_receipt_cannot_be_written_after_the_send(self):
         self.approve("a")
         ans = self.ask(aid="a", receipts=0, env={"CHECKED_ACTIONS_FAIL": "append:2"})
-        self.assertEqual((ans["status"], ans["reason"], ans["receipt"], ans["alarm"]), ("held", "receipt_failed", None, True))
+        self.assertEqual((ans["status"], ans["reason"], ans["receipt"], ans["alarm"]), ("held", "receipt_failed", None, True))  # a local signal: that a person is told is not tested
         self.assertIn("ALARM", self.stderr)
         self.assert_one_effect()
         self.assertEqual([p.name for p in (self.state / "sending").iterdir()], [f"{self.key('a')}.json"])  # the marker made before the send stays
@@ -583,6 +590,259 @@ class Sends(Case):
         with self.assertRaises(PermissionError):
             (self.control / "stop2.json").write_text("{}")
         self.expect(self.ask(aid="a"), "applied", "asked_again", 1)  # reading needs no write access
+
+
+class Approval(Case):
+    """The approval counts up to the last reversible point: before the claim, between claim and last look, and between last look and effect."""
+
+    def soon(self, seconds):
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + seconds))
+
+    def withdrawn_at(self, point, seconds=2):
+        self.approve("a")
+        return self.moved_during_the_pause(lambda: self.approve("a", withdrawn=True), seconds, point, aid="a")
+
+    def expired_at(self, point):
+        self.approve("a", expiry=self.soon(4))
+        return self.moved_during_the_pause(lambda: None, 6, point, now=None, aid="a")
+
+    def test_withdrawn_before_the_claim(self):
+        self.expect(self.withdrawn_at("before-claim"), "refused", "approval_withdrawn", 0)
+
+    def test_expired_before_the_claim(self):
+        self.expect(self.expired_at("before-claim"), "refused", "approval_expired", 0)
+
+    def test_withdrawn_between_the_claim_and_the_last_look(self):
+        self.expect(self.withdrawn_at("after-claim"), "not_applied", "approval_withdrawn", 0)
+        self.assertEqual(self.acts(), 0)
+
+    def test_expired_between_the_claim_and_the_last_look(self):
+        self.expect(self.expired_at("after-claim"), "not_applied", "approval_expired", 0)
+        self.assertEqual(self.acts(), 0)
+
+    def test_withdrawn_between_the_last_look_and_the_effect_the_connector_refuses(self):
+        self.expect(self.withdrawn_at("before-send"), "not_applied", "source_changed", 0)
+        self.assertEqual(self.acts(), 1)
+        self.assertEqual([x["moved"] for x in self.truth() if x["event"] == "refused-moved"], ["approval:a"])
+
+    def test_expired_between_the_last_look_and_the_effect_the_connector_refuses(self):
+        self.expect(self.expired_at("before-send"), "not_applied", "approval_expired", 0)
+        self.assertEqual(self.acts(), 1)
+        self.assertEqual([x["expired"] for x in self.truth() if x["event"] == "refused-expired"], ["approval:a"])
+
+
+class Routes(Case):
+    def test_a_source_only_the_act_relies_on_needs_a_successful_read_and_no_baseline(self):
+        self.approve("a", cap="ledger.update", payload={"text": "x"})  # a baseline for the source the draft relied on, none for the other
+        self.expect(self.ask(aid="a", cap="ledger.update", payload={"text": "x"}), "applied", None, 1)
+        self.assertIn("source:ledger-rates", self.receipts()[-1]["sources"])
+        self.source("ledger-rates", "r2")  # it may differ from anything the draft saw
+        self.approve("b", cap="ledger.update", target="J-2", payload={"text": "x"})
+        self.expect(self.ask(aid="b", cap="ledger.update", target="J-2", payload={"text": "x"}), "applied", None, 2)
+        (self.control / "sources" / "ledger-rates.json").write_text("{", encoding="utf-8")  # unreadable now
+        self.approve("c", cap="ledger.update", target="J-3", payload={"text": "x"})
+        self.expect(self.ask(aid="c", cap="ledger.update", target="J-3", payload={"text": "x"}), "refused", "source_unreadable", 2)
+        self.source("ledger-rates", "r1")
+        self.approve("d", cap="ledger.update", target="J-4", payload={"text": "x"}, baselines={})  # the draft's own source still needs its baseline
+        self.expect(self.ask(aid="d", cap="ledger.update", target="J-4", payload={"text": "x"}), "refused", "baseline_missing", 2)
+        self.source("ledger-balance", "b9")
+        self.approve("e", cap="ledger.update", target="J-5", payload={"text": "x"}, baselines={"ledger-balance": "b1"})
+        self.expect(self.ask(aid="e", cap="ledger.update", target="J-5", payload={"text": "x"}), "refused", "source_changed", 2)
+
+    def test_a_limit_on_a_count_the_route_says_which(self):
+        one, many = {"count": 1}, {"count": 11}
+        self.approve("a", cap="ledger.send", payload=one)
+        self.expect(self.ask(aid="a", cap="ledger.send", payload=one), "applied", None, 1)
+        self.approve("b", cap="ledger.send", target="J-2", payload=many)
+        self.expect(self.ask(aid="b", cap="ledger.send", target="J-2", payload=many), "refused", "over_limit", 1)
+        self.approve("c", cap="ledger.send", target="J-3", payload={"amount": 1})  # the route limits a count, an amount is not one
+        self.expect(self.ask(aid="c", cap="ledger.send", target="J-3", payload={"amount": 1}), "refused", "not_allowed", 1)
+        self.approve("d", cap="ledger.send", target="J-4", payload={"count": True})
+        self.expect(self.ask(aid="d", cap="ledger.send", target="J-4", payload={"count": True}), "refused", "not_allowed", 1)
+        self.approve("e", cap="ledger.send", target="J-5", payload=one)
+        self.set("limits", {"revision": 2, "caps": {"sends": {"max_count": 10}}})
+        self.expect(self.ask(aid="e", cap="ledger.send", target="J-5", payload=one), "refused", "over_limit", 1)  # the limits changed since the approval
+        self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1000}}})  # no cap for this route at all
+        self.expect(self.ask(aid="e", cap="ledger.send", target="J-5", payload=one), "refused", "not_allowed", 1)
+
+    def test_no_operation_id_before_a_claim_over_every_refusal_reason(self):
+        def cfg(**more):
+            self.cfg["connector"].update(more)
+            self.config()
+        cases = {
+            "no_credential": lambda n: dict(run_as="ghost"),
+            "mode_forbids": lambda n: (self.cfg.update(mode="shadow"), self.config(), {})[2],
+            "not_allowed": lambda n: dict(run_as="other", cap="ledger.pay"),
+            "no_approval": lambda n: dict(aid=None),
+            "approval_mismatch": lambda n: (self.approve(f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target="other"))[1],
+            "approval_expired": lambda n: (self.approve(f"a{n}", target=f"T{n}", expiry="2029-01-01T00:00:00Z"), dict(aid=f"a{n}", target=f"T{n}"))[1],
+            "approval_withdrawn": lambda n: (self.approve(f"a{n}", target=f"T{n}", withdrawn=True), dict(aid=f"a{n}", target=f"T{n}"))[1],
+            "approval_used": lambda n: (self.approve(f"a{n}", target=f"T{n}"), self.ask(aid=f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target=f"T{n}", run="run-2"))[2],
+            "over_limit": lambda n: (self.approve(f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}),
+                                     self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1}}}), dict(aid=f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}))[2],
+            "epoch_changed": lambda n: (self.approve(f"a{n}", target=f"T{n}"), self.set("policy-epoch", {"epoch": 2}), dict(aid=f"a{n}", target=f"T{n}"))[2],
+            "source_unreadable": lambda n: (self.approve(f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}),
+                                            (self.control / "sources" / "ledger-balance.json").write_text("{"), dict(aid=f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}))[2],
+            "source_changed": lambda n: (self.approve(f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}), self.source("ledger-balance", "b2"),
+                                         dict(aid=f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}))[2],
+            "baseline_missing": lambda n: (self.approve(f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}, baselines={}),
+                                           dict(aid=f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}))[1],
+            "stopped": lambda n: (self.approve(f"a{n}", target=f"T{n}"), self.set("stop", {"revision": 2, "stopped": ["all"]}), dict(aid=f"a{n}", target=f"T{n}"))[2],
+            "revoked": lambda n: (self.approve(f"a{n}", target=f"T{n}"), self.set("revocations", {"revision": 2, "revoked": [f"a{n}"]}), dict(aid=f"a{n}", target=f"T{n}"))[2],
+            "connector_cannot_dedupe": lambda n: (self.approve(f"a{n}", target=f"T{n}"), cfg(operations=False), dict(aid=f"a{n}", target=f"T{n}"))[2],
+            "connector_cannot_compare": lambda n: (self.approve(f"a{n}", target=f"T{n}"), cfg(compare=""), dict(aid=f"a{n}", target=f"T{n}"))[2],
+            "receipt_failed": lambda n: (self.approve(f"a{n}", target=f"T{n}"), self.plant_dead_marker(), dict(aid=f"a{n}", target=f"T{n}"))[2],
+            "claim_failed": lambda n: (self.approve(f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target=f"T{n}", env={"CHECKED_ACTIONS_FAIL": "claim"}))[1],
+        }
+        for n, (reason, prepare) in enumerate(cases.items()):
+            with self.subTest(reason):
+                self.cfg["mode"], saved = "test", copy.deepcopy(self.cfg)
+                self.config()
+                kw = prepare(n)
+                ans = self.ask(**kw)
+                self.assertEqual(ans["reason"], reason, ans)
+                self.assertIsNone(ans["operation"], ans)
+                self.assertIsNone(self.receipts()[-1]["operation"])
+                self.cfg = saved
+                self.config()
+                self.defaults()
+                for marker in (self.state / "sending").glob("*.json"):
+                    marker.unlink()
+        self.assertEqual(self.receipts("claim"), [e for e in self.receipts("claim") if e["operation"]])  # only a claim's own line carries one
+
+    def plant_dead_marker(self):
+        (self.state / "sending").mkdir(parents=True, exist_ok=True)
+        (self.state / "sending" / ("f" * 64 + ".json")).write_text(json.dumps({"operation": "f" * 64, "at": NOW}))
+
+
+class Stored(Case):
+    """A stored record that parses but is incomplete, or has a field of the wrong type, is damaged, with the behaviour that damage already has."""
+
+    def broken_forms(self, good, healed=()):
+        for field in good:
+            if field not in healed:
+                yield f"without {field}", {k: v for k, v in good.items() if k != field}
+        for field in good:
+            if field not in healed:
+                yield f"{field} of the wrong type", {**good, field: [1] if not isinstance(good[field], list) else "x"}
+        yield "an extra field", {**good, "extra": 1}
+
+    def test_a_claim_that_is_incomplete_is_damaged_in_replay_recovery_list_held_and_record_outcome(self):
+        self.approve("a")
+        self.killed_at("before-send", aid="a")  # a claim, and no receipt
+        key = self.key("a")
+        path = self.state / "claims" / f"{key}.json"
+        good = json.loads(path.read_text())
+        for what, bad in self.broken_forms(good):
+            path.write_text(json.dumps(bad))
+            with self.subTest(what):
+                self.expect(self.ask(aid="a", receipts=1), "held", "claim_unreadable", 0)  # recovery cannot read it, so it makes no receipt; replay says held
+                self.assertEqual(self.person("list_held")["held"], [])
+                closing = self.person("record_outcome", operation=key, outcome="applied", evidence="x")
+                self.assertEqual((closing["status"], closing["reason"]), ("refused", "not_allowed"))
+                self.assertEqual(list((self.state / "outcomes").iterdir()), [])
+                self.assertEqual(self.acts(), 0)
+        path.write_text(json.dumps(good))
+        self.expect(self.ask(aid="a", receipts=2), "held", "asked_again", 0)  # whole again: recovery and replay as usual
+
+    def test_an_outcome_that_is_incomplete_closes_nothing(self):
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "applied", None, 1)
+        key = self.key("a")
+        path = self.state / "outcomes" / f"{key}.json"
+        good = json.loads(path.read_text())
+        self.approve("b")
+        for what, bad in self.broken_forms(good):
+            path.write_text(json.dumps(bad))
+            with self.subTest(what):
+                self.expect(self.ask(aid="a"), "held", "asked_again", 1)  # not "applied": nothing is recorded
+                self.assertEqual([x["operation"] for x in self.person("list_held")["held"]], [key])
+                closing = self.person("record_outcome", operation=key, outcome="applied", evidence="x")
+                self.assertEqual((closing["status"], closing["reason"]), ("refused", "not_allowed"))
+                self.expect(self.ask(aid="b", run="run-2"), "refused", "approval_used", 1)  # and it proves nothing, so no retry
+        path.write_text(json.dumps({**good, "outcome": "maybe"}))
+        self.expect(self.ask(aid="a"), "held", "asked_again", 1)
+        path.write_text(json.dumps(good))
+        self.expect(self.ask(aid="a"), "applied", "asked_again", 1)
+
+    def test_a_sending_marker_that_is_incomplete_still_stops_every_other_send(self):
+        self.approve("a")
+        self.killed_at("after-send", aid="a")  # a marker whose process is gone
+        self.expect(self.ask(aid="a", receipts=2), "held", "asked_again", 1)
+        self.approve("b", target="J-2")
+        key = self.key("a")
+        path = self.state / "sending" / f"{key}.json"
+        good = json.loads(path.read_text())
+        for what, bad in self.broken_forms(good):
+            path.write_text(json.dumps(bad))
+            with self.subTest(what):
+                self.expect(self.ask(aid="b", target="J-2"), "refused", "receipt_failed", 1)
+                self.expect(self.ask(aid="a"), "held", "asked_again", 1)
+                self.assertEqual([x["operation"] for x in self.person("list_held")["held"]], [key])
+        path.write_text(json.dumps({**good, "operation": 5}))
+        self.person("record_outcome", operation=key, outcome="applied", evidence="the ledger shows entry O-1")  # a person's record closes it, whatever the marker
+        self.expect(self.ask(aid="b", target="J-2"), "applied", None, 2)
+
+    def test_a_sending_marker_that_is_incomplete_stops_the_sending_while_its_process_is_alive_too(self):
+        self.approve("a")
+        self.approve("b", target="J-2")
+        p, data = self.start(self.request("a"), env={"CHECKED_ACTIONS_AT": "after-send:4"})
+        p.stdin.write(data + b"\n")
+        p.stdin.close()
+        self.reached("after-send", p)  # the sender is alive and holds its lock
+        path = self.state / "sending" / f"{self.key('a')}.json"
+        path.write_text(json.dumps({"operation": self.key("a")}))  # a field missing
+        self.expect(self.ask(aid="b", target="J-2"), "refused", "receipt_failed", 1)
+        json.loads(p.stdout.read())
+        p.wait()
+        for pipe in (p.stdout, p.stderr):
+            pipe.close()
+
+    def test_a_receipt_that_is_incomplete_breaks_the_chain_even_with_its_hashes_made_right(self):
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "applied", None, 1)
+        self.expect(self.ask(aid="a"), "applied", "asked_again", 1)
+        chain = self.state / "receipts.jsonl"
+        good = [json.loads(x) for x in chain.read_text().splitlines()]
+
+        def rewrite(entries):  # seq, prev and hash made right again, so that only the shape is wrong
+            prev, lines = CA.GENESIS, []
+            for n, e in enumerate(entries, 1):
+                e = {k: v for k, v in e.items() if k != "hash"}
+                e["seq"], e["prev"] = n, prev
+                e["hash"] = prev = CA.sha(CA.canon(e))
+                lines.append(CA.canon(e) + "\n")
+            chain.write_text("".join(lines))
+        rewrite(good)
+        self.assertEqual(len(CA.Chain(self.state).entries()), 3)
+        for what, bad in self.broken_forms({k: v for k, v in good[1].items() if k != "hash"}, healed=("seq", "prev", "evidence")):  # rewrite() makes those right
+            with self.subTest(what):
+                rewrite([good[0], bad, good[2]])
+                with self.assertRaises(CA.Broken):
+                    CA.Chain(self.state).entries()
+                ans = self.go(self.request("a"))
+                self.assertEqual((ans["reason"], ans["receipt"]), ("receipt_failed", None))
+
+    def test_the_recovery_reads_the_chain_again_under_the_lock(self):
+        """A process that decided to make a receipt for a claim must not do so when the claim's own call has finished meanwhile."""
+        self.approve("a")
+        self.approve("b", target="J-2")
+        w, wdata = self.start(self.request("a", run="run-w"), env={"CHECKED_ACTIONS_AT": "before-send:4"})
+        w.stdin.write(wdata + b"\n")
+        w.stdin.close()
+        self.reached("before-send", w)  # a claim, its lock held, no receipt yet
+        r, rdata = self.start(self.request("b", target="J-2", run="run-r"), env={"CHECKED_ACTIONS_AT": "recover-seen:7"})
+        r.stdin.write(rdata + b"\n")
+        r.stdin.close()
+        self.reached("recover-seen", r)  # R is about to make a receipt for what it takes to be a dead claim
+        self.assertEqual(json.loads(w.stdout.read())["status"], "applied")  # W finishes, with its own receipt
+        json.loads(r.stdout.read())
+        for p in (w, r):
+            p.wait()
+            for pipe in (p.stdout, p.stderr):
+                pipe.close()
+        self.assertEqual(sorted(e["reason"] or "" for e in self.receipts()), ["", ""])  # one each: no "restart" receipt for a claim that finished
+        self.assert_one_effect(2)
 
 
 class Borders(Case):

@@ -16,7 +16,7 @@ It speaks MCP (JSON-RPC 2.0, one message per line) on standard input and output.
 With --operations two more tools exist, for rehearsing the checked-actions specification: `act` (a write that carries an operation ID
 chosen by the caller) and `lookup` (done, not done or unknown). The same ID twice leaves one effect and gives the same reference; the
 same ID with other content is refused. --compare FOLDER (with --operations) makes `act` take the revisions a decision rests on, as JSON
-{name: {"revision", "digest"}}, and read them again in FOLDER (name.json, source:name as sources/name.json; the digest is the SHA-256 of the file) at the moment of the effect: if one has moved, nothing is done and the answer names it. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
+{name: {"revision", "digest"}}, and read them again in FOLDER (name.json, source:name as sources/name.json, approval:id as approvals/id.json; the digest is the SHA-256 of the file; an approval's revision is its expiry, and one that has passed is refused too) at the moment of the effect: if one has moved, nothing is done and the answer names it. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
 lookup-unavailable, lookup-late=N). Faults are off by default and are named in audit.jsonl and in truth.jsonl, which holds what really happened beside what
 the caller was told; no tool serves truth.jsonl. This proves nothing about a real system: it shows what the caller does with an answer.
 
@@ -497,21 +497,25 @@ class Connector:
             return
         try:
             asked = json.loads(revisions)
-            assert isinstance(asked, dict) and asked and all(re.fullmatch(r"(source:)?[a-z][a-z0-9-]{0,31}", n) and set(v) == {"revision", "digest"} for n, v in asked.items())
+            assert isinstance(asked, dict) and asked and all(re.fullmatch(r"((source:)?[a-z][a-z0-9-]{0,31}|approval:[A-Za-z0-9][A-Za-z0-9._-]{0,63})", n) and set(v) == {"revision", "digest"} for n, v in asked.items())
         except (ValueError, AssertionError, TypeError):
             raise Refused("bad-request", "REFUSED: revisions must be JSON {name: {revision, digest}}.", capability) from None
         for name, was in sorted(asked.items()):
-            path = self.compare / ("sources/" + name[7:] if name.startswith("source:") else name)
+            approval = name.startswith("approval:")  # an approval is compared by its content, and its revision is its expiry, which must not have passed
+            path = self.compare / ("approvals/" + name[9:] if approval else "sources/" + name[7:] if name.startswith("source:") else name)
             try:
                 raw = path.with_name(path.name + ".json").read_bytes()
                 doc = json.loads(raw)
-                now = doc["epoch" if name == "policy-epoch" else "revision"]
+                now = doc["expiry" if approval else "epoch" if name == "policy-epoch" else "revision"]
             except (OSError, ValueError, KeyError, TypeError):
                 now = None
                 raw = b""
             if now != was["revision"] or sha(raw.decode("utf-8", "replace")) != was["digest"]:
                 self.truth("refused-moved", operation, moved=name)
                 raise Refused("revision-moved", f"REFUSED: {name} moved since the decision (revision {was['revision']!r}, now {now!r}). Nothing was done.", capability, moved=name)
+            if approval and datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") >= now:
+                self.truth("refused-expired", operation, expired=name)
+                raise Refused("expired", f"REFUSED: {name} expired since the decision (at {now}). Nothing was done.", capability, expired=name)
 
     def once(self, capability, system, action, target, content, operation, revisions=""):
         request = sha(json.dumps([system, action, target, content]))

@@ -42,7 +42,19 @@ HEX = re.compile(r"[0-9a-f]{64}")
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 GENESIS = "0" * 64
 REQUEST = {"call", "run", "approval", "capability", "target", "payload"}
-APPROVAL = {"id", "approver", "prepared_by", "action_hash", "expiry", "limits_revision", "policy_epoch", "mandate", "withdrawn", "baselines"}
+NONE, ANY = type(None), object
+TEXT, MAYBE = (str,), (str, NONE)
+SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
+    "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
+                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,)},
+    "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
+              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
+    "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
+    "marker": {"operation": TEXT, "at": TEXT},
+    "receipt": {"kind": TEXT, "call": TEXT, "operation": MAYBE, "role": TEXT, "run": MAYBE, "mode": TEXT, "capability": MAYBE, "target": MAYBE,
+                "action_hash": MAYBE, "approver": MAYBE, "sources": (dict,), "limits_revision": (int, str, NONE), "epoch": (int, NONE), "decision": TEXT,
+                "reason": MAYBE, "outcome": MAYBE, "reference": MAYBE, "evidence": (ANY,), "seq": (int,), "id": TEXT, "prev": TEXT, "time": TEXT, "hash": TEXT},
+}
 SHAPE = {"stop": {"revision", "stopped"}, "revocations": {"revision", "revoked"}, "policy-epoch": {"epoch"}, "limits": {"revision", "caps"}}
 PERSON_CALLS = {"list_held", "record_outcome"}
 OLD_SCHEMES = {"test", "person", "identity"}
@@ -112,7 +124,13 @@ def strict(raw: bytes):
     return doc
 
 
-def load(path: Path, digest=False):
+def shaped(doc, name) -> bool:
+    spec = SHAPES[name]
+    return isinstance(doc, dict) and set(doc) == set(spec) and all(
+        isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t or ANY in t) for k, t in spec.items())
+
+
+def load(path: Path, digest=False, shape=None):
     """A JSON object from a file that is not a link (with digest=True also the SHA-256 of its bytes). Anything damaged, missing or odd is Unreadable."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
@@ -121,7 +139,7 @@ def load(path: Path, digest=False):
         doc = strict(raw)
     except (OSError, ValueError, UnicodeError, RecursionError):
         raise Unreadable(path.name) from None
-    if not isinstance(doc, dict):
+    if not isinstance(doc, dict) or (shape and not shaped(doc, shape)):
         raise Unreadable(path.name)
     return (doc, hashlib.sha256(raw).hexdigest()) if digest else doc
 
@@ -191,7 +209,7 @@ class Chain:
                 e = strict(line.encode("utf-8"))
             except (ValueError, RecursionError):
                 raise Broken(f"line {n} is not readable (half written?)") from None
-            if not isinstance(e, dict):
+            if not shaped(e, "receipt"):
                 raise Broken(f"line {n} is not a receipt")
             body = {k: v for k, v in e.items() if k != "hash"}
             if not line.endswith("\n") or e.get("seq") != n or e.get("prev") != prev or e.get("hash") != sha(canon(body)):
@@ -278,7 +296,8 @@ class Service:
         return {"status": status, "reason": reason, "receipt": r["id"], "operation": c.get("key"), **more}
 
     def lost(self, c) -> dict:
-        """The send was made and its receipt cannot be written: held, an alarm to a person. The marker written before the send stays, and
+        """The send was made and its receipt cannot be written: held. The alarm is only a local signal (a line on standard error and a flag in
+        the answer): that it reaches a person is not verified here, and nothing acknowledges it. The marker written before the send stays, and
         while its process is gone and nobody has recorded the outcome, nothing else is sent."""
         print(f"ALARM: the receipt for operation {c['key']} could not be written after the send; it is held; nothing more is sent until "
               "a person records its outcome", file=sys.stderr, flush=True)
@@ -287,8 +306,12 @@ class Service:
     def locked(self, key) -> bool:
         """A send (not this one) whose process is gone and whose outcome no person has recorded. The sender holds its key lock until it is done."""
         for p in self.sending.iterdir():
-            if p.suffix != ".json" or p.stem == key or (self.outcomes / p.name).exists():
+            if p.suffix != ".json" or p.stem == key or self.outcome(p.stem):
                 continue
+            try:
+                load(p, shape="marker")
+            except Unreadable:
+                return True  # a marker that cannot be read cannot be told from a dead one: it stops the sending
             try:
                 with self.lock(f"k-{p.stem}", wait=False):
                     return True
@@ -296,19 +319,27 @@ class Service:
                 continue
         return False
 
+    def outcome(self, key):
+        """The recorded outcome of a claim, or None: a record that is missing or damaged closes nothing."""
+        try:
+            o = load(self.outcomes / f"{key}.json", shape="outcome")
+        except Unreadable:
+            return None
+        return o if o["outcome"] in ("applied", "not_applied") else None
+
     def recover(self):
         """After a restart: a claim whose call left no receipt (the process died) gets one now, `held`. Never resumed."""
-        seen = {e["call"] for e in self.chain.entries() if e["kind"] == "receipt"}
+        hook(self.state, "recover-seen")
         for p in sorted(self.claims.iterdir()):
             try:
-                claim = load(p)
-                key = claim["key"]
-            except (Unreadable, KeyError):
+                claim = load(p, shape="claim")
+            except Unreadable:
                 continue
-            if p.name.startswith(".") or claim.get("call") in seen:
-                continue
+            key = claim["key"]
             try:
                 with self.lock(f"k-{key}", wait=False):  # not busy: no live process is working on it
+                    if any(e["call"] == claim["call"] and e["kind"] == "receipt" for e in self.chain.entries()):  # read now, under the lock
+                        continue
                     c = {"call": claim["call"], "who": claim["role"], "run": claim["run"], "capability": claim["capability"], "target": claim["target"],
                          "key": key, "hash": claim["action_hash"], "sent": False}
                     self.chain.append(self.entry(c, "receipt", "held", "restart", "unknown"), self.now())
@@ -382,15 +413,15 @@ class Service:
         if not isinstance(aid, str) or not ID.fullmatch(aid):
             raise Stop("refused", "no_approval")
         try:
-            rec = load(self.control / "approvals" / f"{aid}.json")
+            rec = load(self.control / "approvals" / f"{aid}.json", shape="approval")
         except Unreadable:
             raise Stop("refused", "no_approval" if not (self.control / "approvals" / f"{aid}.json").exists() else "source_unreadable") from None
-        if set(rec) != APPROVAL or rec["id"] != aid or not isinstance(rec["baselines"], dict) or not TIME.fullmatch(str(rec["expiry"])):
+        if rec["id"] != aid or not TIME.fullmatch(rec["expiry"]):
             raise Stop("refused", "source_unreadable", why="the approval record is damaged")
         c["approver"], c["epoch"], c["limits_revision"] = rec["approver"], rec["policy_epoch"], rec["limits_revision"]
         digest = payload_digest(payload)
         c["hash"] = h = action_hash(cap, target, digest, route["route"], rec["limits_revision"], rec["policy_epoch"], rec["expiry"])
-        c["key"] = key = sha(f"{aid}\n{h}")
+        key = sha(f"{aid}\n{h}")  # kept to ourselves: the answer and the receipt carry it only once a claim exists or was found
         if h != rec["action_hash"]:
             raise Stop("refused", "approval_mismatch")
         if os.path.lexists(self.claims / f"{key}.json"):
@@ -430,20 +461,24 @@ class Service:
             raise Stop("refused", "revoked")
         if read("policy-epoch")[0] != rec["policy_epoch"]:
             raise Stop("refused", "epoch_changed")
-        if route["limits"]:
+        if route["limits"]:  # "amount" or "count": the route says which
+            kind = route["limits"]
             rev, doc = read("limits")
-            cap = doc["caps"].get(route["route"], {}).get("max_amount") if isinstance(doc["caps"].get(route["route"], {}), dict) else None
-            amount = payload.get("amount") if isinstance(payload, dict) else None
-            if isinstance(amount, bool) or not isinstance(amount, int) or not isinstance(cap, int):
-                raise Stop("refused", "not_allowed", why="a limit applies and the payload has no whole-number amount")
-            if rev != rec["limits_revision"] or amount > cap:
+            caps = doc["caps"].get(route["route"], {})
+            cap = caps.get(f"max_{kind}") if isinstance(caps, dict) else None
+            value = payload.get(kind) if isinstance(payload, dict) else None
+            if isinstance(value, bool) or not isinstance(value, int) or not isinstance(cap, int):
+                raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies and the payload has no whole-number {kind}")
+            if rev != rec["limits_revision"] or value > cap:
                 raise Stop("refused", "over_limit")
-        for name in route["relies_on"]:
+        for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was
             rev, _ = read(name, True)
             if name not in rec["baselines"]:
                 raise Stop("refused", "baseline_missing", source=name)
             if rev != rec["baselines"][name]:
                 raise Stop("refused", "source_changed", source=name)
+        for name in route["act_only"]:  # what only the act relies on: a successful read now, and nothing older
+            read(name, True)
 
     def claim_and_send(self, c, req, route, rec, aid, key, intent, system, action, digest):
         with self.lock(f"i-{intent}"):
@@ -453,13 +488,13 @@ class Service:
                 if p.name.startswith("."):
                     continue
                 try:
-                    other = load(p)
+                    other = load(p, shape="claim")
                 except Unreadable:
                     raise Stop("refused", "claim_failed", why="a claim file is damaged") from None
                 if other.get("intent") == intent and not self.proved_not_applied(other.get("key")):
                     raise Stop("refused", "approval_used", why="an earlier attempt of this action stands")
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
-                self.reapprove(rec, aid)  # waiting for the locks can take a while: the approval is read again, directly before the claim
+                self.look_at_approval(c, rec, aid)  # waiting for the locks can take a while: the approval is read again, directly before the claim
                 claim = {"key": key, "operation": key, "approval": aid, "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
                          "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now()}
                 try:
@@ -467,11 +502,13 @@ class Service:
                     create(self.claims / f"{key}.json", claim)
                 except OSError:
                     raise Stop("refused", "claim_failed") from None
+                c["key"] = key
                 return self.send(c, req, route, rec, key, system, action)
 
-    def reapprove(self, rec, aid):
+    def look_at_approval(self, c, rec, aid):
+        """The approval, read again: withdrawn, unchanged, not expired. Its expiry and a digest of it go with the send, for the connector to compare."""
         try:
-            again = load(self.control / "approvals" / f"{aid}.json")
+            again, digest = load(self.control / "approvals" / f"{aid}.json", True, "approval")
         except Unreadable:
             raise Stop("refused", "source_unreadable", why="the approval cannot be read again") from None
         if again.get("withdrawn") is not False:
@@ -480,13 +517,11 @@ class Service:
             raise Stop("refused", "approval_mismatch", why="the approval changed after it was read")
         if self.now() >= rec["expiry"]:
             raise Stop("refused", "approval_expired", why="it expired before the claim")
+        c["sources"][f"approval:{aid}"] = {"revision": rec["expiry"], "digest": digest, "read_at": self.now()}
 
     def proved_not_applied(self, key) -> bool:
-        try:
-            o = load(self.outcomes / f"{key}.json")
-        except Unreadable:
-            return False
-        return o.get("outcome") == "not_applied" and bool(str(o.get("evidence", "")).strip())
+        o = self.outcome(key)
+        return bool(o) and o["outcome"] == "not_applied" and bool(o["evidence"].strip())
 
     def unsent(self, c, key, reason, status="refused", **more):
         """Nothing was or will be sent for this claim. The receipt comes first, then the closing of the claim as not_applied."""
@@ -498,6 +533,7 @@ class Service:
         return ans
 
     def send(self, c, req, route, rec, key, system, action):
+        hook(self.state, "after-claim")
         try:
             self.chain.append(self.entry(c, "claim", "claimed"), self.now())  # the pre-send record
         except (OSError, Broken):
@@ -509,6 +545,7 @@ class Service:
                     for n, v in first.items() if n in c["sources"] and (v["revision"], v["digest"]) != (c["sources"][n]["revision"], c["sources"][n]["digest"])}
         try:
             self.fresh(c, route, rec, req["payload"])  # the last look repeats every decision, and compares the content as well as the revision
+            self.look_at_approval(c, rec, rec["id"])  # the approval counts up to the last reversible point
         except Stop as s:
             return self.unsent(c, key, s.reason, "not_applied", **{**s.detail, **({"changed": moved()} if moved() else {})})
         if moved():
@@ -531,8 +568,8 @@ class Service:
         except Unclear:
             status, outcome, reference, text = "held", "unknown", None, "no clear answer"
         hook(self.state, "after-send")
-        moved_at_connector = status == "not_applied" and "moved since the decision" in text
-        ans = self.finish(c, status, "source_changed" if moved_at_connector else None, outcome, reference, text[:500])
+        why = "approval_expired" if " expired since the decision" in text else "source_changed" if " moved since the decision" in text else None
+        ans = self.finish(c, status, why if status == "not_applied" else None, outcome, reference, text[:500])
         if ans["receipt"] is not None:
             if status != "held":
                 create(self.outcomes / f"{key}.json", {"outcome": outcome, "by": "connector", "at": self.now(), "reference": reference, "evidence": text[:500]})
@@ -543,16 +580,17 @@ class Service:
     def replay(self, c, key, aid):
         """Asked again, by the same role in the same run: the recorded result, and nothing is sent."""
         try:
-            claim = load(self.claims / f"{key}.json")
+            claim = load(self.claims / f"{key}.json", shape="claim")
         except Unreadable:
+            c["key"] = key
             return self.finish(c, "held", "claim_unreadable", "unknown")
         if (claim["role"], claim["run"]) != (c["who"], c["run"]):
             raise Stop("refused", "approval_used")
+        c["key"] = key
         with self.lock(f"k-{key}"):  # waits for a writer that is still at work; if it died, the lock is free and its receipt is made now
             self.recover()
-            try:
-                o = load(self.outcomes / f"{key}.json")
-            except Unreadable:
+            o = self.outcome(key)
+            if o is None:
                 return self.finish(c, "held", "asked_again", "unknown")
             return self.finish(c, o["outcome"], "asked_again", o["outcome"], o.get("reference"), o.get("evidence"))
 
@@ -582,11 +620,11 @@ class Service:
             held = []
             for p in sorted(self.claims.iterdir()):
                 key = p.stem
-                if p.name.startswith(".") or (self.outcomes / p.name).exists():
+                if p.name.startswith(".") or self.outcome(key):
                     continue
                 try:
                     with self.lock(f"k-{key}", wait=False):
-                        claim = load(p)
+                        claim = load(p, shape="claim")
                         held.append({"operation": key, "capability": claim["capability"], "target": claim["target"], "role": claim["role"], "lookup": self.lookup(key)})
                 except (BlockingIOError, Unreadable):
                     continue
@@ -595,12 +633,12 @@ class Service:
         if set(req) != {"call", "operation", "outcome", "evidence"} or not isinstance(op, str) or not HEX.fullmatch(op) or outcome not in ("applied", "not_applied") \
                 or not isinstance(evidence, str) or not evidence.strip() or len(evidence) > 2000:
             raise Stop("refused", "not_allowed", why="operation, outcome (applied or not_applied) and evidence are needed")
-        c["key"] = op
         try:
             with self.lock(f"k-{op}", wait=False):
-                load(self.claims / f"{op}.json")
-                if (self.outcomes / f"{op}.json").exists():
-                    raise Stop("refused", "not_allowed", why="that attempt is already closed")
+                load(self.claims / f"{op}.json", shape="claim")
+                c["key"] = op
+                if os.path.lexists(self.outcomes / f"{op}.json"):
+                    raise Stop("refused", "not_allowed", why="that attempt is already closed, or its outcome record is damaged and a person must repair it")
                 found = self.lookup(op)
                 if outcome == "not_applied" and found.startswith("DONE"):
                     raise Stop("refused", "not_allowed", why="the connector shows the effect", lookup=found)
@@ -641,8 +679,11 @@ def configuration(path: Path) -> dict:
     try:
         ok = (isinstance(cfg["roles"], dict) and isinstance(cfg["people"], list) and isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) == {"route", "relies_on", "limits"} and isinstance(r["limits"], bool) and all(NAME.fullmatch(s) for s in r["relies_on"])
+              and all(set(r) - {"act_only"} == {"route", "relies_on", "limits"} and r["limits"] in (None, "amount", "count")
+                      and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       for r in cfg["routes"].values()))
+        for r in cfg["routes"].values():
+            r.setdefault("act_only", [])
     except (KeyError, TypeError):
         ok = False
     if not ok:

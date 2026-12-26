@@ -591,7 +591,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "3e4dfec602083c27aaf72890b8077b690daaeabc5e79d80533a72809fa657a4f",
+      "manifest_sha256": "8e51b0b44a3e79fc1ef43fb9df33ec087e3faa75c5b18f32dc48b5fd2a31fe33",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -825,7 +825,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "8faa6031c3793b023d7cac0304412f7de3365b7a326ea02bf3c24d79065ce23b",
+      "manifest_sha256": "854ac41680b9c4bface0ffee6678ebcc45fc1f392f904360372985f8c386aae2",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

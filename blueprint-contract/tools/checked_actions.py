@@ -811,7 +811,8 @@ def attempts(state: Path) -> list:
         # what settled it: the first receipt with that outcome, or the attempt's own call refused before the send. A refusal of a later call about it settles nothing.
         settled = next((e for e in said if proven and (e["outcome"] == closed["outcome"] or (
             closed["outcome"] == "not_applied" and e["decision"] == "refused" and e["call"] == claim["call"]))), None)
-        if proven and (settled is None or any(e["outcome"] in ("applied", "not_applied") and e["outcome"] != closed["outcome"] for e in said)):
+        contrary = closed is not None and any(e["outcome"] in ("applied", "not_applied") and e["outcome"] != closed["outcome"] for e in said)
+        if contrary or (proven and settled is None):  # a receipt that says the opposite counts whether or not the saved outcome has evidence
             raise Unreadable(f"{out.name}: the receipts do not say the same")  # the service writes the receipt first
         first = next((e for e in entries if e["operation"] == key and e["kind"] == "receipt"), None)  # the attempt's own receipt, not a later `asked_again`
         found.append({"kind": "claim", "capability": claim["capability"], "target": claim["target"], "payload_hash": claim["payload_hash"],

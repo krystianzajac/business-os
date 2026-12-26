@@ -1614,6 +1614,23 @@ class Attempts(Rehearsal):
             CA.attempts(self.state)
         self.assertEqual(self.prepare("ap-0009", self.draft, self.review)[0], 2)
 
+    def test_a_contradiction_counts_with_and_without_evidence(self):
+        self.approved_and_applied()
+        saved = next((self.state / "outcomes").iterdir())
+        whole = json.loads(saved.read_text())
+        for evidence in ("the ledger shows no entry", "", "  \n"):  # the receipt says applied, whatever the saved outcome offers as evidence
+            write_json(saved, {**whole, "outcome": "not_applied", "evidence": evidence})
+            with self.assertRaises(CA.Unreadable, msg=repr(evidence)):
+                CA.attempts(self.state)
+            code, text = self.prepare("ap-0009", self.draft, self.review)
+            self.assertEqual((code, "settle it" in text), (2, False), (repr(evidence), text))
+
+    def test_blank_evidence_without_a_contrary_receipt_is_still_held(self):
+        self.kill_at("after-claim", self.request(self.prepared_text("ap-0001")))
+        operation = self.held()[0]["operation"]
+        write_json(self.state / "outcomes" / f"{operation}.json", {"outcome": "not_applied", "by": OWNER, "at": NOW, "reference": None, "evidence": " "})
+        self.assertEqual([(a["state"], a["settled_by"]) for a in CA.attempts(self.state)], [("held", None)])
+
     def test_a_refusal_of_the_attempts_own_call_before_the_send_is_its_settlement(self):
         text = self.prepared_text("ap-0001")
         proc = self.service_start("role", "poster", {"CHECKED_ACTIONS_FAIL": "append:1"})  # the pre-send record cannot be written, then the disk is fine again

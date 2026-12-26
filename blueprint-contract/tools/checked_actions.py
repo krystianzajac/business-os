@@ -1,0 +1,772 @@
+#!/usr/bin/env python3
+"""Checked actions, reference implementation of building-blocks/CHECKED_ACTIONS.md, for `test` mode only. Not run in a business.
+
+Usage (standard library only, no network; one process per call, one JSON request on standard input, one JSON answer on standard output):
+  checked_actions.py role   --config CONFIG.json --state FOLDER --as ROLE         request_action
+  checked_actions.py person --config CONFIG.json --state FOLDER --as person://X   list_held, record_outcome
+--now is for tests. Exit codes: 0 answered, 2 refused to start.
+
+Every effect goes to the test connector (test_connector.py --operations), started for each send; nothing else is reachable. `shadow`
+and `read-only` refuse with `mode_forbids`; `live` refuses to start, because no live connector exists here. A configuration that lists
+a real system or a credential does not start.
+
+A reference implementation, not an access control. It runs as one machine user over plain files: whoever can write the state folder,
+the control records or the configuration can change what it does, and nothing here proves who a caller is. See the README, "Limits".
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import datetime
+import errno
+import fcntl
+import hashlib
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import blueprint  # noqa: E402  (sibling module: its secret patterns)
+
+CONNECTOR = Path(__file__).resolve().parent / "test_connector.py"
+NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")
+ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+CAP = re.compile(r"[a-z][a-z0-9-]{0,31}\.[a-z]{2,16}")
+HEX = re.compile(r"[0-9a-f]{64}")
+TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+GENESIS = "0" * 64
+REQUEST = {"call", "run", "approval", "capability", "target", "payload"}
+NONE = type(None)
+TEXT, MAYBE = (str,), (str, NONE)
+SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
+    "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
+                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,)},
+    "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
+              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
+    "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
+    "marker": {"operation": TEXT, "at": TEXT},
+    "receipt": {"kind": TEXT, "call": TEXT, "operation": MAYBE, "role": TEXT, "run": MAYBE, "mode": TEXT, "capability": MAYBE, "target": MAYBE,
+                "action_hash": MAYBE, "approver": MAYBE, "sources": (dict,), "limits_revision": (int, str, NONE), "epoch": (int, NONE), "decision": TEXT,
+                "reason": MAYBE, "outcome": MAYBE, "reference": MAYBE, "evidence": MAYBE, "seq": (int,), "id": TEXT, "prev": TEXT, "time": TEXT, "hash": TEXT},
+}
+SHAPE = {"stop": {"revision", "stopped"}, "revocations": {"revision", "revoked"}, "policy-epoch": {"epoch"}, "limits": {"revision", "caps"}}
+PERSON_CALLS = {"list_held", "record_outcome"}
+OLD_SCHEMES = {"test", "person", "identity"}
+HOOKS = False  # test hooks (below) are honoured in test mode only
+
+
+class Stop(Exception):
+    """A decision taken before anything is sent."""
+
+    def __init__(self, status, reason=None, **detail):
+        super().__init__(status)
+        self.status, self.reason, self.detail = status, reason, detail
+
+
+class Unreadable(Exception):
+    pass
+
+
+class Broken(Exception):
+    """The receipt chain does not verify."""
+
+
+class Unclear(Exception):
+    """The connector did not give a clear answer."""
+
+
+def canon(x) -> str:
+    return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def action_hash(capability, target, payload_digest, route, limits_revision, epoch, expiry) -> str:
+    return sha(canon({"capability": capability, "target": target, "payload": payload_digest, "route": route,
+                      "limits": limits_revision, "epoch": epoch, "expiry": expiry}))
+
+
+def payload_digest(payload) -> str:
+    return sha(canon(payload))
+
+
+def strict(raw: bytes, fractions=False):
+    """One reading only: UTF-8, no key twice, no number with a fraction or exponent, no NaN, and every string encodable."""
+    def pairs(items):
+        keys = [k for k, _ in items]
+        if len(keys) != len(set(keys)):
+            raise ValueError("a key twice")
+        return dict(items)
+
+    def refuse(_):
+        raise ValueError("a number that is not an integer")
+    doc = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_float=float if fractions else refuse, parse_constant=refuse)
+
+    def walk(x):
+        if isinstance(x, str):
+            x.encode("utf-8")
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                walk(k)
+                walk(v)
+    walk(doc)
+    return doc
+
+
+def whole(x) -> bool:
+    """A JSON integer of zero or more, never a boolean: the one rule for a configured cap and for a requested amount or count."""
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
+def shaped(doc, name) -> bool:
+    spec = SHAPES[name]
+    return isinstance(doc, dict) and set(doc) == set(spec) and all(
+        isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items())
+
+
+def load(path: Path, digest=False, shape=None, fractions=False):
+    """A JSON object from a file that is not a link (with digest=True also the SHA-256 of its bytes). Anything damaged, missing or odd is Unreadable."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            raw = f.read()
+        doc = strict(raw, fractions)
+    except (OSError, ValueError, UnicodeError, RecursionError):
+        raise Unreadable(path.name) from None
+    if not isinstance(doc, dict) or (shape and not shaped(doc, shape)):
+        raise Unreadable(path.name)
+    return (doc, hashlib.sha256(raw).hexdigest()) if digest else doc
+
+
+def fsync_dir(path: Path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def create(path: Path, data: dict):
+    """Whole or not at all, and only once: written beside under another name, synced, linked into place (which fails if the name is
+    taken), then the folder is synced. A half-written file is never at the name. FileExistsError if there is one already."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write((canon(data) + "\n").encode("ascii"))
+            f.flush()
+            os.fsync(f.fileno())
+        os.link(tmp, path)
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+    fsync_dir(path.parent)
+
+
+def hook(state: Path, point: str):
+    """CHECKED_ACTIONS_AT=point[:seconds or @time]: stop here, so that a test can kill the process or change a record meanwhile."""
+    at = os.environ.get("CHECKED_ACTIONS_AT", "") if HOOKS else ""
+    if at.split(":")[0] == point:
+        (state / f"reached-{point}").write_text("x")
+        wait = at.partition(":")[2]  # seconds, or @<time> to wake at one moment, so that many processes can be released together
+        time.sleep(max(0.0, float(wait[1:]) - time.time()) if wait.startswith("@") else float(wait or 3600))
+
+
+def full_disk(what: str, n: int = 0):
+    """CHECKED_ACTIONS_FAIL=claim, or append:N (the N-th receipt written by this process): that write fails, as on a full disk."""
+    if HOOKS and os.environ.get("CHECKED_ACTIONS_FAIL") in (what, f"{what}:{n}"):
+        raise OSError(errno.ENOSPC, "no space left on device")
+
+
+def refuse_start(why):
+    print(f"checked actions: refusing to start: {why}", file=sys.stderr)
+    sys.exit(2)
+
+
+class Chain:
+    """receipts.jsonl: one line per receipt, each holding the hash of the one before and its own."""
+
+    def __init__(self, folder: Path):
+        self.path, self.lock, self.written = folder / "receipts.jsonl", folder / "receipts.lock", 0
+
+    def entries(self) -> list:
+        try:
+            with os.fdopen(os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+                lines = f.read().decode("utf-8").splitlines(True)
+        except FileNotFoundError:
+            lines = []
+        except (OSError, UnicodeError):
+            raise Broken("unreadable") from None
+        out, prev = [], GENESIS
+        for n, line in enumerate(lines, 1):
+            try:
+                e = strict(line.encode("utf-8"))
+            except (ValueError, RecursionError):
+                raise Broken(f"line {n} is not readable (half written?)") from None
+            if not shaped(e, "receipt"):
+                raise Broken(f"line {n} is not a receipt")
+            body = {k: v for k, v in e.items() if k != "hash"}
+            if not line.endswith("\n") or e.get("seq") != n or e.get("prev") != prev or e.get("hash") != sha(canon(body)):
+                raise Broken(f"line {n} was changed, or one before it was removed")
+            out.append(e)
+            prev = e["hash"]
+        return out
+
+    def append(self, entry: dict, now: str) -> dict:
+        self.written += 1
+        full_disk("append", self.written)
+        fd = os.open(self.lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            done = self.entries()
+            e = {**entry, "seq": len(done) + 1, "id": f"r-{len(done) + 1:06d}", "prev": done[-1]["hash"] if done else GENESIS,
+                 "time": max(now, done[-1]["time"]) if done else now}
+            e["hash"] = sha(canon(e))
+            line = (canon(e) + "\n").encode("ascii")
+            out = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+            try:
+                size = os.fstat(out).st_size
+                try:
+                    if HOOKS and os.environ.get("CHECKED_ACTIONS_FAIL") == f"half:{self.written}":  # a write that fails half way
+                        os.write(out, line[:len(line) // 2])
+                        raise OSError(errno.ENOSPC, "no space left on device")
+                    while line:
+                        line = line[os.write(out, line):]
+                    os.fsync(out)
+                except OSError:  # cut the file back to what it was, so that no half line stops the service; if that fails too, it stays stopped
+                    with contextlib.suppress(OSError):
+                        os.ftruncate(out, size)
+                        os.fsync(out)
+                    raise
+            finally:
+                os.close(out)
+            fsync_dir(self.path.parent)
+            return e
+        finally:
+            os.close(fd)
+
+
+class Service:
+    def __init__(self, cfg: dict, state: Path, now=None):
+        self.cfg, self.state, self.fixed, self.mode = cfg, state, now, cfg["mode"]
+        self.control, self.conn = Path(cfg["control"]), cfg["connector"]
+        self.claims, self.outcomes, self.locks, self.sending = (state / x for x in ("claims", "outcomes", "locks", "sending"))
+        self.chain = Chain(state)
+
+    # ---- small things ----
+    def now(self) -> str:
+        return self.fixed or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    @contextlib.contextmanager
+    def lock(self, name, wait=True):
+        """flock on a file of its own; the system frees it when the process dies. wait=False gives up after a minute (Busy)."""
+        fd = os.open(self.locks / name, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            end = time.monotonic() + 60
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if not wait or time.monotonic() > end:
+                        raise
+                    time.sleep(0.02)
+            yield
+        finally:
+            os.close(fd)
+
+    def entry(self, c, kind, decision, reason=None, outcome=None, reference=None, evidence=None) -> dict:
+        return {"kind": kind, "call": c["call"], "operation": c.get("key"), "role": c["who"], "run": c["run"], "mode": self.mode,
+                "capability": c["capability"], "target": c["target"], "action_hash": c.get("hash"), "approver": c.get("approver"),
+                "sources": c.get("sources", {}), "limits_revision": c.get("limits_revision"), "epoch": c.get("epoch"),
+                "decision": decision, "reason": reason, "outcome": outcome, "reference": reference, "evidence": evidence}
+
+    def finish(self, c, status, reason=None, outcome=None, reference=None, evidence=None, **more) -> dict:
+        """The call's one receipt, then the answer. A receipt that cannot be written is never claimed. Its evidence has one of two forms: null,
+        or text (what a connector or a person said; for a refusal, the detail as canonical JSON text)."""
+        if isinstance(evidence, (dict, list)):
+            evidence = canon(evidence)
+        try:
+            r = self.chain.append(self.entry(c, "receipt", status, reason, outcome, reference, evidence), self.now())
+        except (OSError, Broken):
+            return self.lost(c) if c.get("sent") else {"status": "refused", "reason": "receipt_failed", "receipt": None, "operation": c.get("key")}
+        return {"status": status, "reason": reason, "receipt": r["id"], "operation": c.get("key"), **more}
+
+    def lost(self, c) -> dict:
+        """The send was made and its receipt cannot be written: held. The alarm is only a local signal (a line on standard error and a flag in
+        the answer): that it reaches a person is not verified here, and nothing acknowledges it. The marker written before the send stays, and
+        while its process is gone and nobody has recorded the outcome, nothing else is sent."""
+        print(f"ALARM: the receipt for operation {c['key']} could not be written after the send; it is held; nothing more is sent until "
+              "a person records its outcome", file=sys.stderr, flush=True)
+        return {"status": "held", "reason": "receipt_failed", "receipt": None, "operation": c["key"], "alarm": True}
+
+    def locked(self, key) -> bool:
+        """A send (not this one) whose process is gone and whose outcome no person has recorded. The sender holds its key lock until it is done."""
+        for p in self.sending.iterdir():
+            if p.suffix != ".json" or p.stem == key or self.outcome(p.stem):
+                continue
+            try:
+                load(p, shape="marker")
+            except Unreadable:
+                return True  # a marker that cannot be read cannot be told from a dead one: it stops the sending
+            try:
+                with self.lock(f"k-{p.stem}", wait=False):
+                    return True
+            except BlockingIOError:
+                continue
+        return False
+
+    def outcome(self, key):
+        """The recorded outcome of a claim, or None: a record that is missing or damaged closes nothing."""
+        try:
+            o = load(self.outcomes / f"{key}.json", shape="outcome")
+        except Unreadable:
+            return None
+        return o if o["outcome"] in ("applied", "not_applied") else None
+
+    def recover(self):
+        """After a restart: a claim whose call left no receipt (the process died) gets one now, `held`. Never resumed."""
+        hook(self.state, "recover-seen")
+        for p in sorted(self.claims.iterdir()):
+            try:
+                claim = load(p, shape="claim")
+            except Unreadable:
+                continue
+            key = claim["key"]
+            try:
+                with self.lock(f"k-{key}", wait=False):  # not busy: no live process is working on it
+                    if any(e["call"] == claim["call"] and e["kind"] == "receipt" for e in self.chain.entries()):  # read now, under the lock
+                        continue
+                    c = {"call": claim["call"], "who": claim["role"], "run": claim["run"], "capability": claim["capability"], "target": claim["target"],
+                         "key": key, "hash": claim["action_hash"], "sent": False}
+                    self.chain.append(self.entry(c, "receipt", "held", "restart", "unknown"), self.now())
+            except BlockingIOError:
+                continue
+
+    # ---- connector (the real one, over its own interface) ----
+    def rpc(self, method, params):
+        """The result of one call to the real test connector (a process of its own), or Unclear: a kill, a timeout, no start, no whole answer."""
+        cmd = [sys.executable, "-I", "-B", str(CONNECTOR), "--config", self.conn["config"], "--fixtures", self.conn["fixtures"], "--out", self.conn["out"]]
+        cmd += (["--operations"] if self.conn.get("operations", True) else []) + (["--compare", self.conn["compare"]] if self.conn.get("compare") else [])
+        cmd += [x for f in self.conn.get("faults", []) for x in ("--fault", f)] + (["--now", self.fixed] if self.fixed else [])
+        lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, {"jsonrpc": "2.0", "id": 2, "method": method, "params": params}]
+        try:
+            done = subprocess.run(cmd, input="".join(json.dumps(x) + "\n" for x in lines), capture_output=True, text=True, timeout=30)
+            return [json.loads(x) for x in done.stdout.splitlines()][1]["result"]
+        except (OSError, subprocess.SubprocessError, ValueError, IndexError, KeyError):
+            raise Unclear from None
+
+    def connector(self, tool, args):
+        try:
+            reply = self.rpc("tools/call", {"name": tool, "arguments": args})
+            return reply["isError"], reply["content"][0]["text"]
+        except (IndexError, KeyError):
+            raise Unclear from None
+
+    def abilities(self):
+        """(dedupes, compares), as the connector itself reports them in its tool list: `act` takes an operation ID, and takes revisions."""
+        try:
+            fields = next(t for t in self.rpc("tools/list", {})["tools"] if t["name"] == "act")["inputSchema"]["properties"]
+        except (Unclear, StopIteration, KeyError, TypeError):
+            return False, False
+        return "operation" in fields, "revisions" in fields
+
+    def lookup(self, key) -> str:
+        try:
+            return self.connector("lookup", {"operation": key})[1]
+        except Unclear:
+            return "no answer"
+
+    # ---- reads of what the decision rests on ----
+    def rd(self, name, source=False):
+        """A control record has a fixed shape. A business source may have fields of its own, whatever their names or types, fractions included, and may share a name with a control record; it needs a revision."""
+        doc, digest = load(self.control / ("sources" if source else "") / f"{name}.json", True, fractions=source)
+        rev = doc.get("epoch" if name == "policy-epoch" and not source else "revision")
+        if isinstance(rev, bool) or not isinstance(rev, (int, str)):
+            raise Unreadable(name)
+        if not source and (set(doc) != SHAPE[name] or any(
+                not (isinstance(doc.get(k), list) and all(isinstance(v, str) for v in doc[k])) for k in ("stopped", "revoked") if k in doc)
+                or ("caps" in doc and not isinstance(doc["caps"], dict))):
+            raise Unreadable(name)
+        return rev, doc, digest
+
+    def stopped(self, route, capability, doc) -> bool:
+        return bool({"all", self.cfg["department"], route, capability} & set(doc["stopped"]))
+
+    # ---- request_action ----
+    def request_action(self, c, req):
+        route = self.cfg["routes"].get(c["capability"]) if isinstance(c["capability"], str) else None
+        if self.mode != "test":
+            raise Stop("refused", "mode_forbids")
+        if set(req) != REQUEST or not isinstance(req["run"], str) or not req["run"].strip() or len(req["run"]) > 200:
+            raise Stop("refused", "not_allowed", why="malformed request")
+        cap, target, payload = req["capability"], req["target"], req["payload"]
+        if (route is None or cap not in self.cfg["roles"].get(c["who"], {}).get("allow", []) or not isinstance(target, str) or not 0 < len(target) <= 200
+                or unicodedata.normalize("NFC", target) != target or any(unicodedata.category(ch)[0] == "C" for ch in target)):
+            raise Stop("refused", "not_allowed", why="capability, role or target")
+        system, action = cap.split(".")
+        if action == "draft":
+            return self.draft(c, system, target, payload, route)
+        aid = req["approval"]
+        if not isinstance(aid, str) or not ID.fullmatch(aid):
+            raise Stop("refused", "no_approval")
+        try:
+            rec = load(self.control / "approvals" / f"{aid}.json", shape="approval")
+        except Unreadable:
+            raise Stop("refused", "no_approval" if not (self.control / "approvals" / f"{aid}.json").exists() else "source_unreadable") from None
+        if rec["id"] != aid or not TIME.fullmatch(rec["expiry"]):
+            raise Stop("refused", "source_unreadable", why="the approval record is damaged")
+        c["approver"], c["epoch"], c["limits_revision"] = rec["approver"], rec["policy_epoch"], rec["limits_revision"]
+        digest = payload_digest(payload)
+        c["hash"] = h = action_hash(cap, target, digest, route["route"], rec["limits_revision"], rec["policy_epoch"], rec["expiry"])
+        key = sha(f"{aid}\n{h}")  # kept to ourselves: the answer and the receipt carry it only once a claim exists or was found
+        if h != rec["action_hash"]:
+            raise Stop("refused", "approval_mismatch")
+        if os.path.lexists(self.claims / f"{key}.json"):
+            return self.replay(c, key, aid)
+        if self.locked(key):  # any other request, past this point, is refused; the one asked again above still gets its recorded result
+            raise Stop("refused", "receipt_failed", why="an earlier send has no recorded outcome")
+        if (not isinstance(rec["approver"], str) or not rec["approver"].startswith("person://") or rec["approver"] not in self.cfg["people"]
+                or rec["approver"] in (rec["prepared_by"], c["who"])):
+            raise Stop("refused", "not_allowed", why="the approver must be a listed person and not the preparer")
+        if rec["withdrawn"] is not False:
+            raise Stop("refused", "approval_withdrawn")
+        if self.now() >= rec["expiry"]:
+            raise Stop("refused", "approval_expired")
+        self.fresh(c, route, rec, payload)
+        hook(self.state, "before-claim")
+        dedupes, compares = self.abilities()  # asked of the connector, not declared by us
+        if not dedupes:
+            raise Stop("refused", "connector_cannot_dedupe")
+        if not compares:
+            raise Stop("refused", "connector_cannot_compare")
+        intent = sha(canon([cap, target, digest, route["route"]]))
+        return self.claim_and_send(c, req, route, rec, aid, key, intent, system, action, digest)
+
+    def fresh(self, c, route, rec, payload):
+        """Rule 3, read now: stop, revocations, policy-epoch, limits where the route lists them, and each source the act relies on."""
+        def read(name, source=False):
+            try:
+                rev, doc, digest = self.rd(name, source)
+            except Unreadable:
+                raise Stop("refused", "stopped" if name == "stop" and not source else "source_unreadable", unreadable=name) from None
+            c["sources"][f"source:{name}" if source else name] = {"revision": rev, "digest": digest, "read_at": self.now()}
+            return rev, doc
+        c["sources"] = {}
+        if self.stopped(route["route"], c["capability"], read("stop")[1]):
+            raise Stop("refused", "stopped")
+        if {rec["id"], rec["mandate"]} & set(read("revocations")[1]["revoked"]):
+            raise Stop("refused", "revoked")
+        if read("policy-epoch")[0] != rec["policy_epoch"]:
+            raise Stop("refused", "epoch_changed")
+        kinds = {k for k in ("amount", "count") if isinstance(payload, dict) and k in payload} | ({route["limits"]} if route["limits"] else set())
+        if kinds:  # an amount or a count is limited wherever the route names a limit or the payload carries one
+            rev, doc = read("limits")
+            caps = doc["caps"].get(route["route"], {})
+            for kind in sorted(kinds):
+                value, cap = (payload.get(kind) if isinstance(payload, dict) else None), (caps.get(f"max_{kind}") if isinstance(caps, dict) else None)
+                if not (whole(value) and whole(cap)):  # one rule for both: a whole number of zero or more, and never a boolean
+                    raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies: the value and the cap must both be whole numbers of zero or more")
+                if rev != rec["limits_revision"] or value > cap:
+                    raise Stop("refused", "over_limit")
+        for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was
+            rev, _ = read(name, True)
+            if name not in rec["baselines"]:
+                raise Stop("refused", "baseline_missing", source=name)
+            if rev != rec["baselines"][name]:
+                raise Stop("refused", "source_changed", source=name)
+        for name in route["act_only"]:  # what only the act relies on: a successful read now, and nothing older
+            read(name, True)
+
+    def claim_and_send(self, c, req, route, rec, aid, key, intent, system, action, digest):
+        with self.lock(f"i-{intent}"):
+            if os.path.lexists(self.claims / f"{key}.json"):
+                return self.replay(c, key, aid)
+            for p in self.claims.iterdir():  # the same intent under another approval is a retry: only after a person proved it did not happen
+                if p.name.startswith("."):
+                    continue
+                try:
+                    other = load(p, shape="claim")
+                except Unreadable:
+                    raise Stop("refused", "claim_failed", why="a claim file is damaged") from None
+                if other.get("intent") == intent and not self.proved_not_applied(other.get("key")):
+                    raise Stop("refused", "approval_used", why="an earlier attempt of this action stands")
+            with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
+                self.look_at_approval(c, rec, aid)  # waiting for the locks can take a while: the approval is read again, directly before the claim
+                claim = {"key": key, "operation": key, "approval": aid, "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
+                         "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now()}
+                try:
+                    full_disk("claim")
+                    create(self.claims / f"{key}.json", claim)
+                except OSError:
+                    raise Stop("refused", "claim_failed") from None
+                c["key"] = key
+                return self.send(c, req, route, rec, key, system, action)
+
+    def look_at_approval(self, c, rec, aid):
+        """The approval, read again: withdrawn, unchanged, not expired. Its expiry and a digest of it go with the send, for the connector to compare."""
+        try:
+            again, digest = load(self.control / "approvals" / f"{aid}.json", True, "approval")
+        except Unreadable:
+            raise Stop("refused", "source_unreadable", why="the approval cannot be read again") from None
+        if again.get("withdrawn") is not False:
+            raise Stop("refused", "approval_withdrawn")
+        if again != rec:
+            raise Stop("refused", "approval_mismatch", why="the approval changed after it was read")
+        if self.now() >= rec["expiry"]:
+            raise Stop("refused", "approval_expired", why="it expired before the claim")
+        c["sources"][f"approval:{aid}"] = {"revision": rec["expiry"], "digest": digest, "read_at": self.now()}
+
+    def proved_not_applied(self, key) -> bool:
+        o = self.outcome(key)
+        return bool(o) and o["outcome"] == "not_applied" and bool(o["evidence"].strip())
+
+    def unsent(self, c, key, reason, status="refused", **more):
+        """Nothing was or will be sent for this claim. The receipt comes first, then the closing of the claim as not_applied."""
+        ans = self.finish(c, status, reason, "not_applied" if status == "not_applied" else None, evidence=more or None, **more)
+        if ans["receipt"] is not None:
+            with contextlib.suppress(FileExistsError):
+                create(self.outcomes / f"{key}.json", {"outcome": "not_applied", "by": "service", "at": self.now(), "reference": None,
+                                                       "evidence": f"no send was attempted: {reason}"})
+        return ans
+
+    def send(self, c, req, route, rec, key, system, action):
+        hook(self.state, "after-claim")
+        try:
+            self.chain.append(self.entry(c, "claim", "claimed"), self.now())  # the pre-send record
+        except (OSError, Broken):
+            return self.unsent(c, key, "receipt_failed")
+        first, c["sources"] = c["sources"], {}
+
+        def moved():  # what changed since the first reads, by name: the revisions, or the content under one revision
+            return {n: [v["revision"], c["sources"][n]["revision"]] if v["revision"] != c["sources"][n]["revision"] else {"content_changed_under_revision": v["revision"]}
+                    for n, v in first.items() if n in c["sources"] and (v["revision"], v["digest"]) != (c["sources"][n]["revision"], c["sources"][n]["digest"])}
+        try:
+            self.fresh(c, route, rec, req["payload"])  # the last look repeats every decision, and compares the content as well as the revision
+            self.look_at_approval(c, rec, rec["id"])  # the approval counts up to the last reversible point
+        except Stop as s:
+            return self.unsent(c, key, s.reason, "not_applied", **{**s.detail, **({"changed": moved()} if moved() else {})})
+        if moved():
+            return self.unsent(c, key, "source_changed", "not_applied", changed=moved())
+        hook(self.state, "before-send")
+        if self.locked(key):  # checked again directly before every send
+            return self.unsent(c, key, "receipt_failed", why="an earlier send has no recorded outcome")
+        try:
+            create(self.sending / f"{key}.json", {"operation": key, "at": self.now()})  # stays until the final receipt is written
+        except OSError:
+            return self.unsent(c, key, "receipt_failed", why="the sending marker could not be written")
+        content = canon({"action_hash": c["hash"], "payload": req["payload"], "revisions": {n: v["revision"] for n, v in c["sources"].items()}})
+        revisions = canon({n: {"revision": v["revision"], "digest": v["digest"]} for n, v in c["sources"].items()})
+        c["sent"] = True
+        try:
+            error, text = self.connector("act", {"system": system, "action": action, "target": c["target"], "content": content, "operation": key, "revisions": revisions})
+            ref = re.search(r"Reference (O-\d+)", text)
+            status, outcome, reference = ("applied", "applied", ref[1]) if not error and ref else \
+                ("not_applied", "not_applied", None) if error and text.startswith("REFUSED:") else ("held", "unknown", None)
+        except Unclear:
+            status, outcome, reference, text = "held", "unknown", None, "no clear answer"
+        hook(self.state, "after-send")
+        why = "approval_expired" if " expired since the decision" in text else "source_changed" if " moved since the decision" in text else None
+        ans = self.finish(c, status, why if status == "not_applied" else None, outcome, reference, text[:500])
+        if ans["receipt"] is not None:
+            if status != "held":
+                create(self.outcomes / f"{key}.json", {"outcome": outcome, "by": "connector", "at": self.now(), "reference": reference, "evidence": text[:500]})
+            os.unlink(self.sending / f"{key}.json")
+            fsync_dir(self.sending)
+        return ans
+
+    def replay(self, c, key, aid):
+        """Asked again, by the same role in the same run: the recorded result, and nothing is sent."""
+        try:
+            claim = load(self.claims / f"{key}.json", shape="claim")
+        except Unreadable:
+            c["key"] = key
+            return self.finish(c, "held", "claim_unreadable", "unknown")
+        if (claim["role"], claim["run"]) != (c["who"], c["run"]):
+            raise Stop("refused", "approval_used")
+        c["key"] = key
+        with self.lock(f"k-{key}"):  # waits for a writer that is still at work; if it died, the lock is free and its receipt is made now
+            self.recover()
+            o = self.outcome(key)
+            if o is None:
+                return self.finish(c, "held", "asked_again", "unknown")
+            return self.finish(c, o["outcome"], "asked_again", o["outcome"], o.get("reference"), o.get("evidence"))
+
+    def draft(self, c, system, target, payload, route):
+        """A draft is no effect, so a connector that cannot compare or dedupe may take it. It still needs a role that may, and no stop."""
+        c["sources"] = {}
+        try:
+            stop = self.rd("stop")[1]
+        except Unreadable:
+            raise Stop("refused", "stopped") from None
+        if self.stopped(route["route"], c["capability"], stop):
+            raise Stop("refused", "stopped")
+        try:
+            error, text = self.connector("draft", {"system": system, "title": target, "content": canon(payload)})
+        except Unclear:
+            return self.finish(c, "held", "no clear answer", "unknown")
+        return self.finish(c, "refused" if error else "applied", "not_allowed" if error else None, None if error else "draft saved", None, text[:500])
+
+    # ---- people ----
+    def person(self, c, req):
+        if self.mode != "test":
+            raise Stop("refused", "mode_forbids")
+        if c["who"] not in self.cfg["people"]:
+            raise Stop("refused", "no_credential")
+        self.recover()
+        if req["call"] == "list_held":
+            held = []
+            for p in sorted(self.claims.iterdir()):
+                key = p.stem
+                if p.name.startswith(".") or self.outcome(key):
+                    continue
+                try:
+                    with self.lock(f"k-{key}", wait=False):
+                        claim = load(p, shape="claim")
+                        held.append({"operation": key, "capability": claim["capability"], "target": claim["target"], "role": claim["role"], "lookup": self.lookup(key)})
+                except (BlockingIOError, Unreadable):
+                    continue
+            return self.finish(c, "ok", None, None, None, canon(held), held=held)
+        op, outcome, evidence = req.get("operation"), req.get("outcome"), req.get("evidence")
+        if set(req) != {"call", "operation", "outcome", "evidence"} or not isinstance(op, str) or not HEX.fullmatch(op) or outcome not in ("applied", "not_applied") \
+                or not isinstance(evidence, str) or not evidence.strip() or len(evidence) > 2000:
+            raise Stop("refused", "not_allowed", why="operation, outcome (applied or not_applied) and evidence are needed")
+        try:
+            with self.lock(f"k-{op}", wait=False):
+                load(self.claims / f"{op}.json", shape="claim")
+                c["key"] = op
+                if os.path.lexists(self.outcomes / f"{op}.json"):
+                    raise Stop("refused", "not_allowed", why="that attempt is already closed, or its outcome record is damaged and a person must repair it")
+                found = self.lookup(op)
+                if outcome == "not_applied" and found.startswith("DONE"):
+                    raise Stop("refused", "not_allowed", why="the connector shows the effect", lookup=found)
+                c["approver"] = c["who"]
+                ans = self.finish(c, "ok", "recorded", outcome, None, evidence, recorded=outcome)
+                if ans["receipt"] is None:
+                    return ans
+                create(self.outcomes / f"{op}.json", {"outcome": outcome, "by": c["who"], "at": self.now(), "reference": None, "evidence": evidence})
+                return ans
+        except (BlockingIOError, Unreadable):
+            raise Stop("refused", "not_allowed", why="no such held attempt, or it is in flight") from None
+
+
+def configuration(path: Path) -> dict:
+    """Refuses to start (exit 2) unless this is a test set-up that names nothing real and holds no credential."""
+    try:
+        cfg = strict(path.read_bytes())
+        conn = cfg["connector"]
+        rendered = strict(Path(conn["config"]).read_bytes())
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+        refuse_start(f"the configuration cannot be read ({exc.__class__.__name__})")
+    if cfg.get("mode") == "live":
+        refuse_start("mode is live, and no live connector exists in this reference implementation")
+    if cfg.get("mode") not in ("test", "shadow", "read-only"):
+        refuse_start("mode must be test, shadow or read-only")
+    plain = {**cfg, "control": "", "connector": {**conn, "config": "", "fixtures": "", "out": "", "compare": ""}}  # paths are not secrets, however random they look
+    for label, doc in (("configuration", plain), ("connector configuration", rendered)):
+        for found in blueprint.secret_findings(doc):
+            refuse_start(f"the {label} holds a credential: {found}")
+    text = canon([cfg, rendered])
+    for scheme in re.findall(r'"([A-Za-z][A-Za-z0-9+.-]*):\/\/', text):
+        if scheme not in OLD_SCHEMES:
+            refuse_start(f"the configuration lists a real system ({scheme}://)")
+    company = rendered.get("company", {}) if isinstance(rendered, dict) else {}
+    if (any(s.get("kind") != "test-connector" or not str(s.get("endpointRef", "")).startswith("test://") for s in company.get("systems", [{}]))
+            or company.get("credentialRefs") or rendered.get("instance", {}).get("secretRefs") or rendered.get("instance", {}).get("mode") != "test"):
+        refuse_start("the connector configuration must be a test-mode one: only the test connector, and no credential")
+    try:
+        ok = (isinstance(cfg["roles"], dict) and isinstance(cfg["people"], list) and isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str)
+              and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
+              and all(set(r) - {"act_only"} == {"route", "relies_on", "limits"} and r["limits"] in (None, "amount", "count")
+                      and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
+                      for r in cfg["routes"].values()))
+        for r in cfg["routes"].values():
+            r.setdefault("act_only", [])
+    except (KeyError, TypeError):
+        ok = False
+    if not ok:
+        refuse_start("the configuration lacks a field, or has one of the wrong form")
+    return cfg
+
+
+def open_state(state: Path) -> Path:
+    state.mkdir(parents=True, exist_ok=True)
+    for sub in ("claims", "outcomes", "locks", "sending"):
+        (state / sub).mkdir(exist_ok=True, mode=0o700)
+    for p in (state, *(state / s for s in ("claims", "outcomes", "locks", "sending"))):
+        if p.is_symlink() or not p.is_dir():
+            refuse_start(f"{p} is a link or not a folder; the storage must be real folders")
+    return state
+
+
+def main(argv=None) -> int:
+    global HOOKS
+    ap = argparse.ArgumentParser(description="Checked actions with receipts: reference implementation, test mode only")
+    ap.add_argument("kind", choices=("role", "person"))
+    ap.add_argument("--config", required=True, type=Path)
+    ap.add_argument("--state", required=True, type=Path)
+    ap.add_argument("--as", dest="who", required=True)
+    ap.add_argument("--now", help="for tests")
+    args = ap.parse_args(argv)
+    cfg = configuration(args.config)
+    state = open_state(args.state)
+    if Path(cfg["control"]).resolve() in (state.resolve(), *state.resolve().parents) or state.resolve() in Path(cfg["control"]).resolve().parents:
+        refuse_start("the control records and the state must be separate folders")
+    HOOKS = cfg["mode"] == "test"
+    svc = Service(cfg, state, args.now)
+    try:
+        req = strict(sys.stdin.buffer.readline())
+        req = req if isinstance(req, dict) else None
+    except (ValueError, RecursionError):
+        req = None
+    ok = req is not None
+
+    def text(name):  # what a receipt may say about a field of a request that may be damaged
+        x = req.get(name) if ok else None
+        return x if isinstance(x, str) and len(x) <= 200 else None
+    c = {"call": secrets.token_hex(8), "who": args.who, "key": None, "run": text("run"), "capability": text("capability"), "target": text("target"),
+         "sent": False, "sources": {}}
+    try:
+        try:
+            tip = svc.chain.entries()
+        except Broken as exc:
+            print(json.dumps({"status": "refused", "reason": "receipt_failed", "receipt": None, "chain": str(exc)}))
+            return 0
+        if tip and svc.now() < tip[-1]["time"]:
+            raise Stop("refused", "source_unreadable", why="the clock is earlier than the newest receipt")
+        if not ok:
+            raise Stop("refused", "not_allowed", why="the request is not one JSON object")
+        call = req.get("call")
+        if args.kind == "role" and call == "request_action":
+            if svc.mode == "test":
+                svc.recover()
+            if args.who not in cfg["roles"]:
+                raise Stop("refused", "no_credential")
+            answer = svc.request_action(c, req)
+        elif args.kind == "person" and call in PERSON_CALLS:
+            answer = svc.person(c, req)
+        elif call in PERSON_CALLS or call == "request_action":
+            raise Stop("refused", "no_credential")
+        else:
+            raise Stop("refused", "not_allowed", why="no such call")
+    except Stop as s:
+        answer = svc.finish(c, s.status, s.reason, evidence=s.detail or None, **s.detail)
+    except BlockingIOError:
+        answer = svc.finish(c, "held", "in_flight", "unknown")
+    print(json.dumps(answer))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

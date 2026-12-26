@@ -30,6 +30,7 @@ import sys
 import tempfile
 import time
 import unittest
+from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
@@ -153,6 +154,12 @@ def exhibit_problem(exhibits, needed, fingerprint, at=NOW, route=ROUTE, activity
         if e["read at"] > at:
             return f"exhibit {name} was read after the task was made"
     return None
+
+
+def named_problem(kind, value, text):
+    """The number in the draft's own field against the one in its text, exactly: 120.75 in the text is not 120. None, or the difference."""
+    same = re.fullmatch(r"\d+(\.\d+)?", text) and Decimal(text) == value
+    return None if same else f"the draft's {kind} field says {value}; its text says {text}"
 
 
 def mandate_covers(content, route, amount):
@@ -505,8 +512,8 @@ class Rehearsal(unittest.TestCase):
         exhibit = by_name.get("mandate")
         uncovered = mandate_covers(exhibit["content"], task["route"], amount) if exhibit and not problem else None
         named = {k: task["draft"][k] for k in ("amount", "count") if task["draft"].get(k) is not None}
-        in_text = {"amount": int(float(amount)), "count": int((re.search(r"Entries to post: (\d+)", task["draft"]["content"]) or [0, -1])[1])}
-        wrong = [f"the draft's {k} field says {v}; its text says {in_text[k]}" for k, v in named.items() if v != in_text[k]]
+        in_text = {"amount": amount, "count": (re.search(r"Entries to post: (\d+)", task["draft"]["content"]) or [0, "nothing"])[1]}
+        wrong = [w for w in (named_problem(k, v, in_text[k]) for k, v in named.items()) if w]
         differences = wrong + ([f"the draft says lock revision {drafted}; the ledger says {revision}"] if drafted != revision else []) + ([uncovered] if uncovered else [])
         for name in needed:
             stated = re.search(rf"{name}, revision (.+?), (?:from its exhibit|read by the operator)", task["draft"]["content"])
@@ -732,7 +739,8 @@ class Refusals(Rehearsal):
 
         def once(path):
             if str(path) not in files:
-                return Path.open(path, "rb").read()
+                with Path.open(path, "rb") as f:
+                    return f.read()
             files[str(path)].append(1)
             return real[str(path)] if len(files[str(path)]) == 1 else b'{"swapped": true}'
         shown = io.StringIO()
@@ -1548,6 +1556,56 @@ class Attempts(Rehearsal):
         answer = self.act(self.request(again, aid="ap-0002", run_id="run-again"))
         self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
 
+    def test_the_repeat_label_stays_when_a_refusal_came_later(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        operation = self.held()[0]["operation"]
+        self.service("person", {"call": "record_outcome", "operation": operation, "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        second = self.prepared_text("ap-0002")
+        self.HELPER_people_write_control(stop={"revision": 2, "stopped": ["all"]})
+        self.assertEqual(self.act(self.request(second, aid="ap-0002", run_id="run-again"))["reason"], "stopped")
+        self.HELPER_people_write_control(stop={"revision": 3, "stopped": []})
+        code, again = self.prepare("ap-0003", self.draft, self.review)
+        self.assertEqual(code, 0, again)
+        self.assertIn(self.SAME + "2.", again)
+        self.assertIn("REPEAT: an earlier attempt of this action was proven not applied", again)
+
+    def test_an_approval_id_that_a_claim_has_used_gives_no_record(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        self.service("person", {"call": "record_outcome", "operation": self.held()[0]["operation"], "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        code, again = self.prepare("ap-0001", self.draft, self.review)
+        self.assertEqual(code, 1, again)
+        self.assertIn("ap-0001 is used up", again)
+
+    def test_a_history_whose_records_do_not_agree_is_no_history(self):
+        self.approved_and_applied()
+        self.assertEqual([a["state"] for a in CA.attempts(self.state)], ["applied"])
+        whole = self.tmp / "whole-state"
+        shutil.copytree(self.state, whole)
+        chain = (whole / "receipts.jsonl").read_text(encoding="utf-8")
+
+        def empty(folder):
+            return lambda s: [p.unlink() for p in (s / folder).iterdir()]
+        damage = {"the claim is gone, its outcome and receipt are there": empty("claims"),
+                  "the claim and the outcome are gone, the receipts are there": lambda s: [empty("claims")(s), empty("outcomes")(s)],
+                  "the receipts are gone": lambda s: (s / "receipts.jsonl").unlink(),
+                  "only the outcome is there": lambda s: [empty("claims")(s), (s / "receipts.jsonl").unlink()],
+                  "the last receipt is gone": lambda s: (s / "receipts.jsonl").write_text("".join(chain.splitlines(True)[:1]), encoding="utf-8"),
+                  "the outcome says the opposite of the receipt": lambda s: [write_json(p, {**json.loads(p.read_text()), "outcome": "not_applied"}) for p in (s / "outcomes").iterdir()]}
+        for why, change in damage.items():
+            shutil.rmtree(self.state)
+            shutil.copytree(whole, self.state)
+            change(self.state)
+            with self.assertRaises((CA.Unreadable, CA.Broken), msg=why):
+                CA.attempts(self.state)
+            code, text = self.prepare("ap-0009", self.draft, self.review)
+            self.assertEqual((code, "RECORD (save as" in text), (2, False), (why, text))
+
+    def test_a_claim_in_flight_without_an_outcome_is_held_not_a_damaged_history(self):
+        self.kill_at("after-claim", self.request(self.prepared_text("ap-0001")))  # the claim is there; no receipt and no outcome yet
+        self.assertEqual([a["state"] for a in CA.attempts(self.state)], ["held"])
+
     def test_a_not_applied_without_evidence_is_not_proof_and_stays_held(self):
         text = self.prepared_text("ap-0001")
         self.kill_at("after-claim", self.request(text))
@@ -1697,6 +1755,11 @@ class Amounts(Rehearsal):
         self.assertTrue(failed["content"].splitlines()[0].endswith("FAIL"), failed["content"])
         self.assertEqual(self.prepare("ap-0002", wrong, failed)[0], 1)
 
+    def test_a_fraction_in_the_text_is_not_rounded_to_the_field(self):
+        self.assertIsNone(named_problem("amount", 120, "120.00"))
+        for text in ("120.75", "120.01", "119.99", "121.00"):
+            self.assertIn("its text says", named_problem("amount", 120, text) or "accepted", text)
+
     def test_the_amount_of_an_attempt_already_carried_out_for_the_target_is_shown(self):
         draft, review = self.reviewed(amount=120)
         code, text = self.prepare("ap-0001", draft, review)
@@ -1838,6 +1901,22 @@ class Duties(Rehearsal):
         (self.control / "approvals" / "junk.json").write_text("{", encoding="utf-8")
         code, text = self.prepare("ap-0001", self.draft, self.review, duty="finance-owner")
         self.assertEqual((code, "RECORD (save as" in text), (2, False), text)
+
+    def test_fresh_approvals_after_an_attempt_proven_not_applied(self):
+        """Specification row 23a at the form: the two approvals of the first attempt are used up, so both duties approve again, with new IDs and the same expiry."""
+        first = self.save_for("ap-0001", OWNER, "finance-owner")
+        self.save_for("ap-0002", DEPUTY, "finance-deputy")
+        self.kill_at("after-claim", self.request(first, aid=["ap-0001", "ap-0002"]))
+        self.service("person", {"call": "record_outcome", "operation": self.held()[0]["operation"], "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        third = self.save_for("ap-0003", OWNER, "finance-owner")
+        self.assertIn("Approved so far: none.", third.splitlines())
+        self.assertIn("REPEAT", third)
+        mixed = self.act(self.request(third, aid=["ap-0003", "ap-0002"], run_id="run-mixed"))
+        self.assertEqual((mixed["status"], mixed["reason"], self.effects()), ("refused", "approval_used", 0), mixed)
+        fourth = self.save_for("ap-0004", DEPUTY, "finance-deputy")
+        self.assertIn(f"Approved so far: finance-owner by {OWNER} (ap-0003).", fourth.splitlines())
+        answer = self.act(self.request(fourth, aid=["ap-0003", "ap-0004"], run_id="run-again"))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
 
     def test_one_person_cannot_stand_for_two_duties_at_the_service(self):
         first = self.save_for("ap-0001", OWNER, "finance-owner")

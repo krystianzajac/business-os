@@ -169,9 +169,12 @@ def main(argv=None) -> int:
         problem = CA.people_problem(cfg, route, args.approver, preparer, "", duty)
         if problem:
             problems.append(safe(problem))
-    covered = {}  # who has already approved this very action, by duty: an approval that is withdrawn or revoked is not an approval
+    used = {i for a in history if a["kind"] == "claim" for i in a["approvals"]}  # an approval is used up with the claim it was in, whatever came of it
+    if args.id in used:
+        problems.append(f"the approval {safe(args.id)} is used up in an earlier attempt: a new approval needs a new ID")
+    covered = {}  # who has already approved this very action, by duty: an approval that is used up, withdrawn or revoked is not an approval
     for other in given:
-        if other["id"] != args.id and other["action_hash"] == action_hash and other["withdrawn"] is False and not {other["id"], other["mandate"]} & set(revoked):
+        if other["id"] != args.id and other["id"] not in used and other["action_hash"] == action_hash and other["withdrawn"] is False and not {other["id"], other["mandate"]} & set(revoked):
             covered[other.get("duty")] = other
     if duty in covered:
         problems.append(f"the duty {safe(duty)} is already approved by {safe(covered[duty]['approver'])} ({safe(covered[duty]['id'])}), so this adds nothing")
@@ -246,7 +249,7 @@ def main(argv=None) -> int:
     others = [a for a in similar if a not in done]
     warning = ([f"Something has already been carried out for this target: {len(done)} attempt(s) with other content, applied or held (a held one may have taken effect). "
                 "No refusal: a second, different entry can be right. Read them first:"] + listed("", done)[1:]) if done else []
-    repeat = [f"REPEAT: an earlier attempt of this action was proven not applied (receipt {safe(a['receipt'] or 'none')}); this record is for a repeat." for a in same[-1:] if a["state"] == "not_applied"]
+    repeat = [f"REPEAT: an earlier attempt of this action was proven not applied (receipt {safe(a['receipt'] or 'none')}); this record is for a repeat." for a in [c for c in same if c["kind"] == "claim" and c["state"] == "not_applied"][-1:]]
     lines, review_lines = shown(draft["content"]), shown(review["content"])
     caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([

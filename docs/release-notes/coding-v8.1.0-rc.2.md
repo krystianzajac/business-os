@@ -22,11 +22,11 @@ Take it only if you want to field-test it. If you stay on 8.0.1 and change nothi
 Go back to 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1, check it against SHA-256 `e2b632c3d4dbb00126eddcb26978cc4c49633c60a0519ca8cf9cd549196fe298`, and replace the folder.
 
 ## What is not tested
-None of the rules has been tried in a real project. The new test checks the wording and runs one example gate in a shell; it does not show how GitHub hands over an unset output. The limit on running agents, the kinds of money figure, the realistic delay, the rehearsal with a shifted clock and the merge plan are judged by the lead or a reviewer. This version has had no independent review.
+None of the rules has been tried in a real project. The new test checks the wording and runs the two steps of the example gate in a shell, one reading its inputs from `env` and one reading the whole `needs` object; it does not show how GitHub hands over an unset output. The limit on running agents, the kinds of money figure, the realistic delay, the rehearsal with a shifted clock and the merge plan are judged by the lead or a reviewer. This version has had no independent review.
 
 ## Scripts that changed
 Coming from 8.0.1, also read the list of scripts in the notes of rc.1 (35 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.1.md. rc.2 adds only the two below.
 
 No script changed in rc.2. Everything else that changed in the package is text, listed in its `CHANGELOG.md`.
-- `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `1cbe2c8947fb7bd1a26d371ae4fc0c4a571d9029f9299d536913ebb1e3200773` (new: runs the two example gates of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs; it needs `jq`)
+- `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `37cc3a0ef39bca4bbf470f50a499b2f287b79fe327062b77a43a5dd6a365847b` (new: runs the two example gates of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs; it needs `jq`)
 - `CONTROL/tests/test_v69_consistency.py`, SHA-256 `526a93c33652710453a38644ab70b833d819e0ec7bbb0fe8ba2e47b0343f1d1b` (a test; it checks the version number)

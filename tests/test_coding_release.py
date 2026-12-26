@@ -80,9 +80,9 @@ class EverySectionIsThere(Words):
         """True when a page still names a candidate number it should not: any number but the registry's, and the one before it
         only on the pages that keep history."""
         text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", text)       # the recipe table states each recipe's own version
-        text = text.replace(current, current.split("-rc.")[0])
-        if name in self.HISTORY:
-            text = text.replace("8.1.0-rc.1", "8.1.0")
+        keep = {current} | ({"8.1.0-rc.1"} if name in self.HISTORY else set())
+        # Whole tokens only: rc.20 is not rc.2 and rc.10 is not rc.1.
+        text = re.sub(r"(?<![0-9.])8\.1\.0-rc\.\d+(?![\w]|\.\d)", lambda m: "8.1.0" if m.group(0) in keep else m.group(0), text)
         return re.search(self.STALE, text) is not None
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
@@ -98,6 +98,15 @@ class EverySectionIsThere(Words):
         self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.1: open for field testing", current))
         self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, 25 December 2026", current))
         self.assertFalse(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % current, current))
+
+    def test_a_longer_number_with_the_same_start_is_not_the_candidate(self):
+        current = self.current_candidate()
+        self.assertEqual(current, "8.1.0-rc.2")
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.20: open for field testing", current))
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.2.1: open for field testing", current))
+        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.10, 25 December 2026", current))
+        self.assertTrue(self.stale_in("VALIDATION.md", "carried from 8.1.0-rc.10", current))
+        self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, then v8.1.0-rc.2.", current))
 
     def test_every_file_the_changed_pages_name_exists(self):
         seen = 0

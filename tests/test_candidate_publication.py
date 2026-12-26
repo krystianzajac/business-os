@@ -390,6 +390,13 @@ class Record(Fixture):
         (self.root / "README.md").write_text("no tag here\n")
         self.fails(f"README.md does not name {self.TAG}")
 
+    def test_the_readme_must_name_the_whole_tag_not_a_longer_one_that_starts_with_it(self):
+        for longer in ("0", ".1", "9"):
+            (self.root / "README.md").write_text(f"{self.TAG}{longer} is out\n")
+            self.fails(f"README.md does not name {self.TAG}")
+        (self.root / "README.md").write_text(f"Candidate {self.TAG}, then more. See {self.TAG}.\n")
+        self.passes()
+
     def test_a_record_that_names_another_commit_than_its_tag_fails(self):
         self.set_record(dict(self.record, commit="1" * 40))
         self.fails("is not the commit tag")

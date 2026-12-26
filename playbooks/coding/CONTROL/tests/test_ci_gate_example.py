@@ -19,8 +19,8 @@ JQ_GUARD = '($web == "false" and'
 PAGE = (ROOT / 'OPERATIONS/GITHUB.md').read_text(encoding='utf-8')
 
 
-def blocks(kind='yaml'):
-    return re.findall(r'```' + kind + r'\n(.*?)```', PAGE, re.S)
+def blocks():
+    return re.findall(r'```yaml\n(.*?)```', PAGE, re.S)
 
 
 def run_block(step):
@@ -30,17 +30,23 @@ def run_block(step):
     return '\n'.join(l[indent:] for l in lines)
 
 
-def env_gate():
+def gate_steps():
+    """The steps of the one example's gate job, as separate texts."""
     found = [b for b in blocks() if '\n  gate:\n' in b]
     assert len(found) == 1, 'expected exactly one example with a gate job'
-    step = found[0].split('\n  gate:\n')[1]
-    return re.findall(r'^\s+([A-Z0-9_]+): \$\{\{ needs\.', step, re.M), run_block(step)
+    return re.split(r'(?m)^      - ', found[0].split('\n  gate:\n')[1])[1:]
+
+
+def env_gate():
+    steps = [s for s in gate_steps() if 'toJSON(needs)' not in s]
+    assert len(steps) == 1, 'expected exactly one step that reads its inputs from env'
+    return re.findall(r'^\s+([A-Z0-9_]+): \$\{\{ needs\.', steps[0], re.M), run_block(steps[0])
 
 
 def json_gate():
-    found = [b for b in blocks('sh') if 'toJSON(needs)' in b]
-    assert len(found) == 1, 'expected exactly one example that reads toJSON(needs)'
-    return found[0]
+    steps = [s for s in gate_steps() if 'toJSON(needs)' in s]
+    assert len(steps) == 1, 'expected exactly one step that reads toJSON(needs)'
+    return run_block(steps[0])
 
 
 def run_env_gate(script, **given):

@@ -118,14 +118,13 @@ jobs:
         run: |
           test "$CHANGES" = success
           if [ "$WEB" = true ]; then test "$E2E" = success; else test "$WEB" = false && test "$E2E" = skipped; fi
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          printf '%s' "$NEEDS" | jq -e '.changes.result == "success" and (.changes.outputs.web as $web | ($web == "true" and .["web-e2e"].result == "success") or ($web == "false" and .["web-e2e"].result == "skipped"))'
 ```
 
-Give the gate the inputs in the forms the platform gives them. In a step that sets `WEB: ${{ needs.changes.outputs.web }}` in `env`, an output nobody set (the job that sets it failed or was skipped) arrives as an empty string [S22]. Read as a whole object (`toJSON(needs)`), in the event file, or by a script with no such `env` line, it is absent: there is no key at all. Missing, empty and absent are three spellings of "unknown", and the gate fails on each of them, for every one of its inputs and not only for `WEB`. The gate above reads its inputs from `env`; this one reads the whole object:
-
-```sh
-# the step sets NEEDS: ${{ toJSON(needs) }} in env
-printf '%s' "$NEEDS" | jq -e '.changes.result == "success" and (.changes.outputs.web as $web | ($web == "true" and .["web-e2e"].result == "success") or ($web == "false" and .["web-e2e"].result == "skipped"))'
-```
+Give the gate the inputs in the forms the platform gives them. In a step that sets `WEB: ${{ needs.changes.outputs.web }}` in `env`, an output nobody set (the job that sets it failed or was skipped) arrives as an empty string [S22]. Read as a whole object (`toJSON(needs)`), in the event file, or by a script with no such `env` line, it is absent: there is no key at all. Missing, empty and absent are three spellings of "unknown", and the gate fails on each of them, for every one of its inputs and not only for `WEB`. The first step of the gate above reads its inputs from `env`; the second, which would do instead of it, reads the whole object, so each form is a step of one workflow that the page's checks can validate.
 
 A required job that cannot do its real step (a missing secret, a missing configuration value, no access) fails in its first line, for example `test -n "$BACKUP_URL"`; it never skips the step and ends green. `CONTROL/tests/test_ci_gate_example.py` runs both gates with every input set, empty and absent, and with the guard of each removed.
 

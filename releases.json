@@ -30,7 +30,7 @@
       "version": "8.1.0-rc.2",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "900acc7ca4db949dc5c50c37e3e54cefc4ac4cb0ffab4d4d8a94dab93b50a4ba",
+      "manifest_sha256": "880ccfcffd8f371c691c370582e4c5089ba0d729bf15eaeb86a4a6146aa6f61b",
       "file_count": 145,
       "status": "release prepared",
       "published": false,

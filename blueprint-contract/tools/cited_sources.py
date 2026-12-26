@@ -3,14 +3,16 @@
 
 Usage (standard library only, no network):
   cited_sources.py make  --control CONTROL --id cited-ID --item ITEM --draft D-1.json \\
-      [--entry NAME=ORIGIN ...] [--exhibit NAME=ORIGIN ...] [--person-checks NAME=WHAT ...]
+      --reviewer-render REVIEWER.json --sheet SHEET.md [--entry NAME=ORIGIN ...] [--exhibit NAME=ORIGIN ...] [--person-checks NAME=WHAT ...]
   cited_sources.py check --control CONTROL --id cited-ID [--draft D-1.json]
 
 A draft names every source it cites on one line of its own, `Sources cited (N): NAME, NAME` (`Sources cited (0): none` for none). `make` reads that line from
 the saved draft, so the carrier cannot leave a source out or add one: the entries it is given must be exactly those names, each read now from its record in
 CONTROL (`sources/NAME.json`, which must have a revision). `--entry` is a source that the reviewer reads with its own access, `--exhibit` one that it reads as an
 exhibit, `--person-checks` the part of an entry that only a person checks (a person's check, as the sheet's tables name it). ORIGIN says where the carrier read the
-source. The list is written once, as `sources/cited-ID.json`, tied to the item and to the draft's fingerprint (the SHA-256 of the saved file), with a revision that
+source (for `--entry`, `SYSTEM/path`: the system is the first part). How the reviewer reads an entry is checked, not believed: `--reviewer-render` is the reviewer's
+rendered configuration, and an `--entry` needs `SYSTEM.read` on its access list; `--sheet` is the team's sheet, and a source that its table marks `exhibit` for the
+reviewer cannot be listed as own access. The list is written once, as `sources/cited-ID.json`, tied to the item and to the draft's fingerprint (the SHA-256 of the saved file), with a revision that
 this program forms from its content; nobody calculates it. It is never overwritten or edited: a changed draft or a moved source needs a new list under a new ID.
 It prints the list as the carrier puts it into the agents' tasks. `check` reads the list and every entry again and says which entries have moved since it was made.
 
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +42,24 @@ def pairs(items, flag):
             return None
         out[name] = text
     return out
+
+
+def reviewer_reads(render_path) -> set:
+    """The capabilities on the reviewer's rendered access list."""
+    doc = json.loads(Path(render_path).read_text(encoding="utf-8"))
+    return set(doc["permissions"]["allow"])
+
+
+def exhibits_of(sheet_path) -> set:
+    """The sources that the sheet's table "How each source is read" marks `exhibit` for the reviewer (its third column)."""
+    text = Path(sheet_path).read_text(encoding="utf-8")
+    part = text.split("\n## How each source is read\n", 1)[1].split("\n## ", 1)[0]
+    found = set()
+    for line in part.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("| `") and len(cells) >= 3 and cells[2] == "`exhibit`":
+            found |= set(re.findall(r"`([^`]+)`", cells[0]))
+    return found
 
 
 def block(list_id, doc, revision=None) -> str:
@@ -78,6 +99,17 @@ def make(args) -> int:
         return 1
     origins = {**own, **exhibits}
     problems = []
+    try:
+        allowed, marked = reviewer_reads(args.reviewer_render), exhibits_of(args.sheet)
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        print("REFUSED: the reviewer's rendered configuration or the team's sheet cannot be read, so how the reviewer reads an entry cannot be checked.")
+        return 2
+    for name, origin in sorted(own.items()):  # own access is checked against the reviewer's configuration and the sheet, not believed
+        system = origin.split("/", 1)[0] if "/" in origin else ""
+        if not {f"{system}.read", f"test-connector.{system}.read"} & allowed:  # a test-mode render prefixes every capability with its connector
+            problems.append(f"{name} is listed as own access, and the reviewer's configuration has no read capability for its origin ({origin})")
+        if name in marked:
+            problems.append(f"{name} is listed as own access, and the sheet marks it as an exhibit for the reviewer")
     if set(own) & set(exhibits):
         problems.append("an entry is both read with own access and as an exhibit")
     if set(parts) - set(origins):
@@ -142,7 +174,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Make, and check again, the list of the sources that a draft cites")
     sub = ap.add_subparsers(dest="command", required=True)
     m = sub.add_parser("make")
-    for name in ("control", "id", "item", "draft"):
+    for name in ("control", "id", "item", "draft", "reviewer-render", "sheet"):
         m.add_argument("--" + name, required=True)
     for name in ("entry", "exhibit", "person-checks"):
         m.add_argument("--" + name, action="append", default=[], metavar="NAME=TEXT")

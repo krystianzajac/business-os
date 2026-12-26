@@ -39,9 +39,9 @@ FIXTURES = {
     "decisions/d-0042.txt": "INVENTED. Decision D-0042: the sponsor asked for a charter. Revision d2, as of 2030-01-01.\n",
     "exposure/q4.txt": "INVENTED. Finance exposure for the charter: 40000 GBP, the owner's estimate. Revision x9, as of 2030-01-01.\n",
 }
-REGISTER = {"board-item-17": "b4", "decisions-d-0042": "d2", "exposure-q4": "x9", "other-source": "o1"}  # the control store's records, with their revisions
+REGISTER = {"board-item-17": "b4", "decisions-d-0042": "d2", "exposure-q4": "x9", "other-source": "o1", "baseline": "a1", "payroll-sheet": "p1"}  # the control store's records, with their revisions
 ORIGINS = {"board-item-17": "board/item-17.txt", "decisions-d-0042": "decisions/d-0042.txt", "exposure-q4": "control record sources/exposure-q4",
-           "other-source": "documents/other.txt"}
+           "other-source": "documents/other.txt", "baseline": "documents/baseline.txt", "payroll-sheet": "payroll/sheet.txt"}
 EXPOSURE_TEXT = "all entries for the estimate of the charter, as of 2030-01-01T08:30:00Z: 1\nExposure x9: 40000 GBP, the owner's estimate."
 LIST_BLOCK = re.compile(r"<<cited list (\S+)>>\n(.*?)\n<<end cited list>>", re.S)
 
@@ -161,7 +161,8 @@ class Cited(fr.Rehearsal):
         return done.returncode, done.stdout + done.stderr
 
     def make(self, draft, list_id="cited-0001", own=("board-item-17", "decisions-d-0042"), exhibits=("exposure-q4",), person=None, item=ITEM, extra=()):
-        args = ["make", "--control", self.control, "--id", list_id, "--item", item, "--draft", draft["path"]]
+        args = ["make", "--control", self.control, "--id", list_id, "--item", item, "--draft", draft["path"], "--reviewer-render", self.rendered["reviewer"],
+                "--sheet", PROJECT / "README.md"]
         for name in own:
             args += ["--entry", f"{name}={ORIGINS[name]}"]
         for name in exhibits:
@@ -371,6 +372,30 @@ class TheCarriersProgram(Cited):
         code, text = self.make(draft)
         self.assertEqual(code, 2, text)
         self.assertFalse((self.control / "sources" / "cited-0001.json").exists())
+
+    def test_own_access_needs_the_reviewers_read_capability_for_the_origin(self):
+        draft = self.planner_drafts(cited=("payroll-sheet",))
+        code, text = self.make(draft, own=("payroll-sheet",), exhibits=())  # the reviewer holds no payroll.read
+        self.assertEqual(code, 1, text)
+        self.assertIn("no read capability for its origin", text)
+        self.assertFalse((self.control / "sources" / "cited-0001.json").exists())
+        code, text = self.make(draft, own=(), exhibits=("payroll-sheet",))  # the same source as an exhibit is fine
+        self.assertEqual(code, 0, text)
+
+    def test_a_source_that_the_sheet_marks_as_an_exhibit_cannot_be_own_access(self):
+        draft = self.planner_drafts(cited=("baseline",))
+        code, text = self.make(draft, own=("baseline",), exhibits=())  # documents.read is held; the sheet says exhibit
+        self.assertEqual(code, 1, text)
+        self.assertIn("the sheet marks it as an exhibit", text)
+        self.assertEqual(self.make(draft, own=(), exhibits=("baseline",))[0], 0)
+
+    def test_a_missing_configuration_or_sheet_gives_no_list(self):
+        draft = self.planner_drafts()
+        for flag in ("--reviewer-render", "--sheet"):
+            args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", self.rendered["reviewer"], "--sheet", PROJECT / "README.md"]
+            args[args.index(flag) + 1] = self.tmp / "missing"
+            code, text = self.cited(*args, "--entry", f"board-item-17={ORIGINS['board-item-17']}")
+            self.assertEqual(code, 2, text)
 
     def test_a_list_is_never_overwritten_or_edited(self):
         draft, text = self.to_list()

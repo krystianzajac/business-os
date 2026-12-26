@@ -165,7 +165,7 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             found.append(f"{key}: {who} has no way to read it")
         elif words == ["exhibit"]:
             return
-        elif words == ["cited list"] and kind == "source":
+        elif words == ["cited list"] and kind in ("source", "domain"):
             return
         elif cell.strip() == "route data":
             found.append(f"{key}: `route data` stands for no record: the sources a draft cites are a `cited list`")
@@ -204,8 +204,8 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
         if "a person checks" in h:
             if not re.search(r"a person checks:\s*\S", h):
                 found.append(f"{k}: `a person checks` says nothing about what")
-            if by_key[k][1].strip() != "`exhibit`":
-                found.append(f"{k}: `a person checks` stands on a row that is not an exhibit for the reviewer")
+            if by_key[k][1].strip() not in ("`exhibit`", "`cited list`"):
+                found.append(f"{k}: `a person checks` stands on a row that is not an exhibit or a cited list for the reviewer")
     for k, h in sorted(holds.items()):  # a list is given as its entries: whoever checks membership needs them, so a revision alone does not stand for it
         if re.search(r"\bor (?:its|the list's|the) revision\b", h):
             found.append(f"{k}: an exhibit may not give a revision in place of the entries")
@@ -231,8 +231,8 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             found.append(f"{d}: a route lists it, and the reviewer has neither {d}.read nor a row")
         else:
             check(d, "reviewer", by_key[d][1], "domain")
-            if by_key[d][1].strip() != "`exhibit`":
-                found.append(f"{d}: the reviewer does not hold {d}.read, so its cell must be `exhibit`")
+            if by_key[d][1].strip() not in ("`exhibit`", "`cited list`"):
+                found.append(f"{d}: the reviewer does not hold {d}.read, so its cell must be `exhibit` or a `cited list` of exhibits")
     return found
 
 
@@ -385,7 +385,7 @@ class ReadableSources(unittest.TestCase):
 
     def test_the_sources_a_draft_cites_are_a_cited_list_in_every_sheet_that_has_them(self):
         found = {f.name for f in cited_sheets()}
-        self.assertEqual(found, {"executive-management", "hardware-firmware", "product-management", "project-management"})
+        self.assertEqual(found, {"executive-management", "hardware-firmware", "it-cybersecurity", "product-management", "project-management"})
         for f in folders():
             self.assertNotIn("route data", "\n".join(x for x in section(load(f)[0], SECTION).splitlines() if x.startswith("|")), f.name)  # no collective source is left without a record
 
@@ -411,8 +411,9 @@ class ReadableSources(unittest.TestCase):
         for f in cited_sheets():
             sheet = load(f)[0]
             self.assertIn("(../README.md#the-sources-the-draft-cites)", section(sheet, SECTION), f.name)
-            self.assertNotIn("<<cited list", sheet, f.name)  # the mechanism is not copied into a sheet
-            self.assertNotIn("Sources cited (", sheet, f.name)
+            prose = re.sub(r"```text\n.*?\n```", "", sheet, flags=re.S)  # a sheet that holds its start texts has the rule there, as the roles are told it
+            self.assertNotIn("<<cited list", prose, f.name)  # the mechanism is not copied into a sheet
+            self.assertNotIn("Sources cited (", prose, f.name)
 
     def test_every_role_of_a_team_with_a_cited_list_is_told_how_to_cite_and_how_to_check_it(self):
         with tempfile.TemporaryDirectory(prefix="delivered-") as tmp:
@@ -428,7 +429,7 @@ class ReadableSources(unittest.TestCase):
                     for part in cited_rule_missing("", reviewer):  # the check is real: without the sentence, or one of its parts, it refuses
                         self.assertTrue(cited_rule_missing(text.replace(part, "x"), reviewer), part)
                     roles += 1
-            self.assertEqual(roles, 8)
+            self.assertEqual(roles, 10)
 
     def test_a_person_check_source_is_in_the_draft_column_of_every_row_that_lists_it(self):
         found = 0

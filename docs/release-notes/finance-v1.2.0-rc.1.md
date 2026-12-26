@@ -11,6 +11,7 @@
 - Every urgent duty has a named usual recipient in the rows of the accountable finance owner, the Legal owner and the IT owner. No new row.
 - The fundraising route and three shared recipes get text-only additions (message tone by relationship tier, a list of unsent drafts after a milestone, past roles read from a primary record), and a new draft recipe screens and enriches a contact list.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
+- The recipe `screen-and-enrich-contact-list` merges two contact records only if neither has changed since the agent read it.
 
 ## What gets stricter
 - The spend request and the payment-run checklist now ask for the approver's own approval record before the run; an agent leaves that field blank.

@@ -11,6 +11,7 @@
 - Text-only updates to the recipes on cold-email campaigns, contact and pipeline history, follow-up routes and recurring responsibilities, and two new draft recipes, `update-local-overlay` and `screen-and-enrich-contact-list`.
 - A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
+- The recipe `edit-cms-draft-safely` is stricter: the agent writes to a shared draft only after the person confirms that it is closed and saved, or with a write the system refuses if the draft has changed. Otherwise the person gets the wording to paste.
 
 ## What gets stricter
 - Nothing is drafted from an ideas list or backlog until the owner asks, or an approved plan or standing mandate names the deliverable.

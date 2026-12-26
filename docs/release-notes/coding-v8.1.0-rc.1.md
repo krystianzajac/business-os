@@ -11,6 +11,7 @@
 - `heavy_run.py` gains `--priority low` and `--max-hold-minutes`; without the new options its behaviour and exit codes are unchanged.
 - Tests for saves that can arrive twice and for failed reads shown as "no data" plus rules for rollouts, severity, blocked cards, release evidence and agent-team conventions.
 - The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
+- The shared recipe `agent-teams` has new rules for agents that prepare work for people: give the exact link, deliver only inside the approved audience, one writer at a time on a shared draft, and say what "checked" covers and what it does not. Every existing approval stays.
 
 ## What gets stricter
 - A reviewer running on a different provider's model is required for every highest-risk change and every release, working on the exact commit.

@@ -578,6 +578,7 @@ class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
             ("Set one limit on running agents in the setup record, from the model's usage limit and the machine", "Set a limit of three running agents in the setup record, whatever the model's usage limit and the machine"),
             ("The limit counts every agent that draws on the same usage limit: builders, reviewers, verifiers, scouts, the Devil's Advocate and any helper that a helper starts", "The limit counts the builders"),
             ("Only the lead starts or wakes an agent, and only below the limit", "Any agent starts or wakes an agent, also above the limit"),
+            ("Until a team has set and recorded its own limit, the limit is three running agents, reviewers and verifiers included", "Until a team has set and recorded its own limit, there is no limit"),
             ("Each figure in it names its source and its kind: measured (read from the provider's billing), estimated (calculated), limit (a cap that was set) or requested (a cap an agent asked for)", "Each figure in it is a plain number"),
             ("A limit or a request is never reported as spend, and a figure that could not be read is reported \"not read\", never as zero", "A limit or a request is reported as spend, and a figure that could not be read is reported as zero"),
             ("A reviewer rejects a report that says a budget is used up while citing only a limit or a request", "A reviewer accepts a report that says a budget is used up while citing only a limit or a request"),
@@ -587,6 +588,7 @@ class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
         ("AGENTS/lead.md", (
             ("count the agents running now, reviewers and verifiers included, against the limit in the setup record", "count only the builders running now against the limit in the setup record"),
             ("an agent that would be over it waits", "an agent that would be over it starts anyway"),
+            ("which is three until the team has recorded its own", "which is whatever the lead finds convenient until the team has recorded its own"),
             ("\"the budget is used up\" is said only of a measured figure, never of a limit or a request", "\"the budget is used up\" is said of any figure, a limit or a request included"),
             ("a missing billing read is reported \"not read\", never as zero", "a missing billing read is reported as zero"),
         )),

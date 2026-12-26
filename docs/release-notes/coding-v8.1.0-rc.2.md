@@ -3,7 +3,7 @@
 **A release candidate for field testing. It is not a release and not certified.** It builds on 8.0.1 and leaves the pre-tool guard (`CONTROL/scripts/pretool_guard.py`) exactly as it is in 8.0.1. It contains everything in rc.1 and sharpens seven existing rules. No script changed; one test was added. Scripts, tests and example settings files listed at the end: 2.
 
 ## What is new
-- One limit on running agents, set by each team from its model's usage limit and its machine. It counts builders, reviewers, verifiers, scouts, the devil's advocate and any helper a helper starts. Only the lead starts or wakes an agent, and only below the limit. The starting figure of two or three writers is gone: each team sets its own.
+- One limit on running agents, set by each team from its model's usage limit and its machine. It counts builders, reviewers, verifiers, scouts, the devil's advocate and any helper a helper starts. Only the lead starts or wakes an agent, and only below the limit. The starting figure of two or three writers is gone: each team sets and records its own limit, and until it has done so the limit is three running agents, reviewers and verifiers included.
 - Every money figure in a report names its source and its kind: measured, estimated, limit or requested. A limit or a request is never reported as spend, and a figure that could not be read is "not read", never zero.
 - A gate is tested with the inputs the CI platform really gives it, including what it leaves out: an output nobody set is absent, not an empty string, and the gate fails on absent or empty. The new test `CONTROL/tests/test_ci_gate_example.py` runs the example gate that way.
 - A required job that cannot do its real step (missing configuration, secret or access) fails; "skipped" is allowed only for a truly optional step and is never counted as a pass. Monitors and backup reports read the step that does the work, not the job's colour. "Verified" names the full commit and what ran on it.
@@ -25,6 +25,8 @@ Go back to 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/
 None of the rules has been tried in a real project. The new test checks the wording and runs one example gate in a shell; it does not show how GitHub hands over an unset output. The limit on running agents, the kinds of money figure, the realistic delay, the rehearsal with a shifted clock and the merge plan are judged by the lead or a reviewer. This version has had no independent review.
 
 ## Scripts that changed
-No script changed. Everything else that changed in the package is text, listed in its `CHANGELOG.md`.
+Coming from 8.0.1, also read the list of scripts in the notes of rc.1 (35 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.1.md. rc.2 adds only the two below.
+
+No script changed in rc.2. Everything else that changed in the package is text, listed in its `CHANGELOG.md`.
 - `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `ab4f873038dda384c4a647393eca326532263d068e670cf914b3ded435ea9240` (new: runs the example gate of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs)
 - `CONTROL/tests/test_v69_consistency.py`, SHA-256 `526a93c33652710453a38644ab70b833d819e0ec7bbb0fe8ba2e47b0343f1d1b` (a test; it checks the version number)

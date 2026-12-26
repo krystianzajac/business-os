@@ -67,11 +67,37 @@ class EverySectionIsThere(Words):
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
+    STALE = r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md"
+    HISTORY = ("CHANGELOG.md", "VALIDATION.md")      # the pages that say what an earlier candidate was
+
+    @staticmethod
+    def current_candidate():
+        """The playbook's own candidate number, from the registry."""
+        entry = next(p for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "coding")
+        return entry["version"]
+
+    def stale_in(self, name: str, text: str, current: str) -> bool:
+        """True when a page still names a candidate number it should not: any number but the registry's, and the one before it
+        only on the pages that keep history."""
+        text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", text)       # the recipe table states each recipe's own version
+        text = text.replace(current, current.split("-rc.")[0])
+        if name in self.HISTORY:
+            text = text.replace("8.1.0-rc.1", "8.1.0")
+        return re.search(self.STALE, text) is not None
+
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
+        current = self.current_candidate()
+        self.assertRegex(current, r"^8\.1\.0-rc\.\d+$")
         for page in PLAYBOOK.rglob("*.md"):
-            text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", page.read_text(encoding="utf-8"))     # the recipe table states each recipe's own version
-            text = re.sub(r"8\.1\.0-rc\.\d+", "8.1.0", text)                              # the playbook's own release candidate
-            self.assertNotRegex(text, r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md", page.name)
+            self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
+
+    def test_an_unknown_candidate_number_is_found_on_any_page_and_the_earlier_one_only_where_history_is_kept(self):
+        current = self.current_candidate()
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.999: open for field testing", current))
+        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.999, 26 December 2026", current))
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.1: open for field testing", current))
+        self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, 25 December 2026", current))
+        self.assertFalse(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % current, current))
 
     def test_every_file_the_changed_pages_name_exists(self):
         seen = 0
@@ -579,6 +605,7 @@ class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
             ("The limit counts every agent that draws on the same usage limit: builders, reviewers, verifiers, scouts, the Devil's Advocate and any helper that a helper starts", "The limit counts the builders"),
             ("Only the lead starts or wakes an agent, and only below the limit", "Any agent starts or wakes an agent, also above the limit"),
             ("Until a team has set and recorded its own limit, the limit is three running agents, reviewers and verifiers included", "Until a team has set and recorded its own limit, there is no limit"),
+            ("While a patrol is scheduled, the limit reserves one place for it: the lead fills at most the limit minus one (with three, two other agents), the scheduler starts the patrol without asking the lead", "While a patrol is scheduled, the lead may fill the whole limit and starts the patrol itself"),
             ("Each figure in it names its source and its kind: measured (read from the provider's billing), estimated (calculated), limit (a cap that was set) or requested (a cap an agent asked for)", "Each figure in it is a plain number"),
             ("A limit or a request is never reported as spend, and a figure that could not be read is reported \"not read\", never as zero", "A limit or a request is reported as spend, and a figure that could not be read is reported as zero"),
             ("A reviewer rejects a report that says a budget is used up while citing only a limit or a request", "A reviewer accepts a report that says a budget is used up while citing only a limit or a request"),
@@ -595,16 +622,22 @@ class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
         ("CORE_RULES.md", (
             ("Limits and requests are not spend; unread is not zero.", "Limits and requests are spend; unread is zero."),
         )),
+        ("AGENTS/devils-advocate.md", (
+            ("in the one place that the limit on running agents reserves for the scheduled patrol of the Devil's Advocate", "in whatever place the lead has free"),
+            ("started by a scheduler and not by the lead", "started by the lead"),
+        )),
         ("FORMS/TASK_CARD.md", (("Every brief carries: \"Start no agent and wake none; ask the lead.\"", "Every brief carries: \"Start any agent you need and wake any reviewer.\""),)),
         ("BOOTSTRAP/QUALITY_BASELINE.md", (
-            ("an output nobody set is absent, never an empty string, and the gate treats absent and empty as unknown and fails", "an output nobody set is an empty string, and the gate treats empty as not changed and passes"),
+            ("an output nobody set is an empty string in an `env` line that reads it from a context, and absent (no key) when the whole object, the event file or a script without that line reads it", "an output nobody set is always an empty string, whoever reads it"),
+            ("Missing, empty and absent are three spellings of \"unknown\", and the gate fails on each", "Missing and absent are unknown and fail, and empty passes"),
             ("A double of a service answers after a realistic delay, not at once", "A double of a service answers at once, not after a realistic delay"),
             ("an instant answer is a finding at review", "an instant answer is no finding at review"),
             ("repeats the action (a second press of Enter, a second tap) before the answer arrives", "repeats the action only after the answer has arrived"),
             ("one effect, and a question is never confirmed unread", "two effects, and the second press confirms a question unread"),
         )),
         ("OPERATIONS/GITHUB.md", (
-            ("An output nobody set, because the job that sets it failed or was skipped, is absent, not an empty string", "An output nobody set, because the job that sets it failed or was skipped, is an empty string, not absent"),
+            ("arrives as an empty string [S22]. Read as a whole object (`toJSON(needs)`), in the event file, or by a script with no such `env` line, it is absent: there is no key at all", "arrives as an absent key. Read as a whole object, it is an empty string"),
+            ("and the gate fails on each of them, for every one of its inputs and not only for `WEB`", "and the gate fails on absent only, and only for `WEB`"),
             ("fails in its first line, for example `test -n \"$BACKUP_URL\"`; it never skips the step and ends green", "runs on without its value, skips the step when it is missing and ends green"),
         )),
         ("CONTROL/RELEASE_ENFORCEMENT.md", (
@@ -625,6 +658,35 @@ class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
             ("either passes every gate check at each intermediate state, or, when the final commit contains everything, merges that tested end state directly", "merges each bundle in turn, whatever state lies between"),
         )),
     )
+
+    # Each page that says the lead alone starts agents: that statement, and the one exception beside it.
+    PATROL = (
+        ("MASTER_PLAYBOOK.md", "Only the lead starts or wakes an agent, and only below the limit", "the lead cannot refuse, delay or use up that place"),
+        ("AGENTS/lead.md", "an agent that would be over it waits", "the lead cannot refuse, delay or use up that place"),
+        ("FORMS/TASK_CARD.md", "Start no agent and wake none; ask the lead.", "the scheduled patrol of the Devil's Advocate, which the scheduler starts without a brief from the lead"),
+        ("AGENTS/README.md", "Only the lead starts agents", "which the lead cannot refuse, delay or use up"),
+        ("AGENTS/devils-advocate.md", "started by a scheduler and not by the lead", "the lead cannot refuse, delay or use up that place"),
+    )
+
+    @staticmethod
+    def patrol_gaps(pages, rules):
+        """Pages where the statement and its exception are not both there, in one paragraph."""
+        out = []
+        for name, statement, exception in rules:
+            text = pages[name]
+            i, j = text.find(statement), text.find(exception)
+            if i < 0 or j < 0 or "\n\n" in text[min(i, j):max(i, j)]:
+                out.append(name)
+        return out
+
+    def test_the_lead_only_rule_and_the_scheduled_patrol_exception_stand_together_on_every_page(self):
+        pages = {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, _, _ in self.PATROL}
+        self.assertEqual(self.patrol_gaps(pages, self.PATROL), [])
+        for name, statement, exception in self.PATROL:
+            for cut in (exception, statement):
+                broken = dict(pages)
+                broken[name] = pages[name].replace(cut, "")
+                self.assertEqual(self.patrol_gaps(broken, self.PATROL), [name], (name, cut))
 
     def test_the_validation_page_states_the_real_number_of_held_sentences(self):
         held = sum(len(pairs) for _, pairs in self.RULES)

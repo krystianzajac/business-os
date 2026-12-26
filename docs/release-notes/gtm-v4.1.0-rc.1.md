@@ -1,6 +1,6 @@
 # Universal GTM Playbook v4.1.0-rc.1: release candidate
 
-**A release candidate for field testing. It is not a release and not certified.** The text of the playbook changes; the one new script is in a shared recipe and is listed at the end.
+**A release candidate for field testing. It is not a release and not certified.** The text of the playbook changes. Scripts listed at the end: 2, both in shared recipes and both new in this ZIP.
 
 ## What is new
 - The buyer lens: the recipe `buyer-lens-check` tests one idea against your main buyer, with matching additions to the ideal customer profile, buyer personas, pricing form and records.

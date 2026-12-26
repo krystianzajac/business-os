@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -282,6 +283,10 @@ class Record(Scratch):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", "handed out")
         self.handed = git(self.root, "rev-parse", "HEAD")
+        for p in json.loads((self.root / "releases.json").read_text(encoding="utf-8"))["packages"]:
+            if p.get("last_published"):
+                git(self.root, "tag", p["last_published"]["tag"], self.handed)   # a full clone holds every released tag
+        git(self.root, "tag", self.TAG, self.handed)
         self.record = {"version": "1.2.0-rc.1", "tag": self.TAG, "release_url": f"https://github.com/krystianzajac/business-os/releases/tag/{self.TAG}",
                        "release_date": "2026-12-26", "commit": self.handed, "asset": {"name": "Finance-and-fundraising-playbook-v1.2.0-rc.1.zip", "sha256": "a" * 64}}
         self.set_record(self.record)
@@ -375,8 +380,6 @@ class Record(Scratch):
         self.assertIn("candidate_release", next(p for p in d["packages"] if p["id"] == "finance"))
         self.set_record(dict(self.record, version="1.2.0-rc.0"))
         self.fails("is not the entry's '1.2.0-rc.1'")
-        self.set_record(None)
-        self.passes()
 
     def test_a_malformed_record_is_refused(self):
         cases = {
@@ -406,33 +409,168 @@ class Record(Scratch):
         (self.root / "README.md").write_text("no tag here\n")
         self.fails(f"README.md does not name {self.TAG}")
 
-    def test_a_commit_that_is_not_in_the_history_fails_with_a_clear_message(self):
+    def test_a_record_that_names_another_commit_than_its_tag_fails(self):
         self.set_record(dict(self.record, commit="1" * 40))
-        self.fails("not in this clone's history")
-
-    def test_a_tag_that_points_elsewhere_fails_and_one_that_points_there_passes(self):
-        git(self.root, "tag", self.TAG, "HEAD")
         self.fails("is not the commit tag")
-        git(self.root, "tag", "-d", self.TAG)
-        git(self.root, "tag", self.TAG, self.handed)
+
+    def test_a_tag_that_moved_fails_and_one_where_it_was_passes(self):
+        git(self.root, "tag", "-f", self.TAG, "HEAD")
+        self.fails("is not the commit tag")
+        git(self.root, "tag", "-f", self.TAG, self.handed)
         self.passes()
+
+    def test_losing_the_record_at_the_same_version_does_not_unfreeze_the_package(self):
+        self.set_record(None)
+        self.fails(f"tag {self.TAG} exists, but releases.json finance has no candidate_release")
+        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
+            f.write("\nOne more line.\n")
+        self.commit("change")
+        self.fails("its number is fixed: playbooks/finance/COOKBOOK.md")
+
+    def test_a_changed_recipe_list_fails_even_when_the_files_did_not_change(self):
+        f = self.root / "packages.json"
+        d = json.loads(f.read_text(encoding="utf-8"))
+        e = next(p for p in d["packages"] if p["id"] == "finance")
+        e["recipes"] = [r for r in e["recipes"] if r != "copywriting"]
+        f.write_text(json.dumps(d), encoding="utf-8")
+        self.commit("recipe list")
+        self.fails("the recipe list differs from tag")
+
+    def test_a_changed_package_path_fails(self):
+        f = self.root / "packages.json"
+        d = json.loads(f.read_text(encoding="utf-8"))
+        next(p for p in d["packages"] if p["id"] == "finance")["path"] = "playbooks/elsewhere"
+        f.write_text(json.dumps(d), encoding="utf-8")
+        self.commit("path")
+        self.fails("but tag finance-v1.2.0-rc.1 holds it at 'playbooks/finance'")
+
+    def test_a_record_without_its_tag_fails(self):
+        git(self.root, "tag", "-d", self.TAG)
+        self.fails(f"tag {self.TAG} does not exist here")
+
+    def test_tags_that_were_not_fetched_are_an_error_not_a_pass(self):
+        for p in json.loads((self.root / "releases.json").read_text(encoding="utf-8"))["packages"]:
+            if p["id"] == "finance":
+                git(self.root, "tag", "-d", p["last_published"]["tag"])
+        self.fails("the tags were not fetched")
+
+    def test_a_shallow_clone_is_an_error_not_a_pass(self):
+        shallow = self.tmp / "shallow"
+        git(self.tmp, "clone", "-q", "--depth", "1", f"file://{self.root}", str(shallow))
+        self.root = shallow
+        self.fails("a shallow clone has no tags")
+
+    def test_a_git_lookup_that_fails_is_an_error(self):
+        (self.root / ".git" / "HEAD").write_text("garbage\n")
+        self.fails("Git cannot read this checkout")
+
+    def test_a_genuine_step_to_the_next_candidate_starts_free(self):
+        """rc.2 has no tag yet: the package may change, the old record is gone, and the freeze names no rc.2 tag."""
+        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
+            f.write("\nOne more line.\n")
+        self.set_record(None, version="1.2.0-rc.2")
+        self.commit("rc.2")
+        code, out = self.check()
+        for freeze in ("its number is fixed", "does not exist here", "exists, but", "is not the commit tag", "recipe list differs"):
+            self.assertNotIn(freeze, out)
+        self.assertNotIn("candidate_release", out)
+
+    def test_a_candidate_that_became_a_final_release_is_no_longer_frozen(self):
+        self.set_record(None, published=True, status="released", version="1.2.0")
+        with (self.root / "playbooks/finance/COOKBOOK.md").open("a", encoding="utf-8") as f:
+            f.write("\nOne more line.\n")
+        self.commit("final")
+        code, out = self.check()
+        self.assertNotIn("its number is fixed", out)
+        self.assertNotIn("candidate_release", out)
 
     def test_the_repository_itself_holds_no_record_yet_or_a_valid_one(self):
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(check_versions.main(["--root", str(ROOT)]), 0, out.getvalue())
 
 
+class PushSequence(Scratch):
+    """The git commands of candidates/README.md, run in order against an empty bare repository."""
+
+    def commands(self, tag, commit):
+        text = (ROOT / "candidates" / "README.md").read_text(encoding="utf-8")
+        block = text.split("### Publishing a release candidate", 1)[1].split("```sh\n", 1)[1].split("```", 1)[0]
+        lines = [l.replace("<tag>", tag).replace("<full commit>", commit) for l in block.splitlines() if l.startswith("git ")]
+        return [shlex.split(l) for l in lines]
+
+    def test_the_documented_sequence_pushes_the_verified_tag_and_reads_it_back(self):
+        remote = self.tmp / "remote.git"
+        git(self.tmp, "init", "-q", "--bare", str(remote))
+        work = self.tmp / "work"
+        work.mkdir()
+        git(work, "init", "-q")
+        (work / "f").write_text("x")
+        git(work, "add", "f")
+        git(work, "commit", "-q", "-m", "approved")
+        commit = git(work, "rev-parse", "HEAD")
+        git(work, "remote", "add", "origin", str(remote))
+        tag = "finance-v1.2.0-rc.1"
+        steps = self.commands(tag, commit)
+        self.assertEqual([c[1] for c in steps], ["tag", "rev-parse", "ls-remote", "push", "ls-remote"])
+        outputs = []
+        for cmd in steps:
+            r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", **GIT_ENV})
+            self.assertEqual(r.returncode, 0, f"{cmd}: {r.stderr}")
+            outputs.append(r.stdout.strip())
+        self.assertEqual(outputs[1], commit)        # the local tag names the approved commit
+        self.assertEqual(outputs[2], "")            # not on the remote yet
+        self.assertTrue(outputs[4].startswith(commit), outputs[4])   # read back from the remote
+        self.assertEqual(git(work, "rev-parse", f"{tag}^{{commit}}"), commit)    # the local tag is still there
+
+    def test_deleting_the_tag_before_the_push_is_the_fault_the_sequence_avoids(self):
+        work = self.tmp / "w2"
+        work.mkdir()
+        git(work, "init", "-q")
+        (work / "f").write_text("x")
+        git(work, "add", "f")
+        git(work, "commit", "-q", "-m", "c")
+        git(work, "init", "-q", "--bare", str(self.tmp / "r2.git"))
+        git(work, "remote", "add", "origin", str(self.tmp / "r2.git"))
+        r = subprocess.run(["git", "push", "origin", "refs/tags/nope"], cwd=work, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", **GIT_ENV})
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_the_instructions_keep_the_tag_until_it_is_pushed(self):
+        text = (ROOT / "candidates" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("only if the build fails", text)
+        self.assertIn("at most three tags", text)
+
+
 class ReleaseNotes(unittest.TestCase):
     PAIR = re.compile(r"`([^`]+)`, SHA-256 `([0-9a-f]{64})`")
 
-    def candidates(self):
-        return [p for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"] if "-rc." in p["version"]]
+    @staticmethod
+    def current_candidates(packages):
+        """Entries that are candidates now: an -rc.N version that is not published."""
+        return [p for p in packages if "-rc." in p["version"] and p.get("published") is not True]
 
-    def test_there_are_notes_for_every_prepared_candidate_and_for_nothing_else(self):
-        want = {f"{p['tag']}.md" for p in self.candidates()}
+    @staticmethod
+    def missing_notes(packages, have):
+        return sorted(f"{p['tag']}.md" for p in ReleaseNotes.current_candidates(packages) if f"{p['tag']}.md" not in have)
+
+    def candidates(self):
+        return self.current_candidates(json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"])
+
+    def test_every_current_candidate_has_notes(self):
         have = {f.name for f in (ROOT / "docs" / "release-notes").glob("*.md")}
-        self.assertGreaterEqual(len(want), 11)
-        self.assertEqual(have, want)
+        self.assertEqual(self.missing_notes(json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"], have), [])
+
+    def test_a_candidate_that_graduates_needs_no_notes_and_its_old_notes_may_stay(self):
+        packages = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]
+        have = {f"{p['tag']}.md" for p in packages if "-rc." in p["version"]}
+        self.assertTrue(have)
+        n0 = len(self.current_candidates(packages))
+        finance = next(p for p in packages if p["id"] == "finance")
+        finance.update(version="1.2.0", tag="finance-v1.2.0", status="released", published=True)
+        finance.pop("last_published", None)
+        self.assertEqual(self.missing_notes(packages, have), [])                       # the old notes stay, none is demanded
+        self.assertEqual(len(self.current_candidates(packages)), n0 - 1)               # the count follows the registry, it is not a fixed number
+        self.assertNotIn("finance", [p["id"] for p in self.current_candidates(packages)])
+        self.assertEqual(self.missing_notes(packages, have - {"coding-v8.1.0-rc.1.md"}), ["coding-v8.1.0-rc.1.md"])
 
     def test_each_note_has_the_sections_a_business_owner_needs(self):
         for p in self.candidates():
@@ -468,7 +606,10 @@ class ReleaseNotes(unittest.TestCase):
                     f = ROOT / "recipes" / path[len("RECIPES/"):] if path.startswith("RECIPES/") else ROOT / p["path"] / path
                     self.assertTrue(f.is_file(), f"{path} is not a file")
                     self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), digest, path)
-                self.assertTrue(pairs or "No script" in section, "a note names no script and does not say there is none")
+                self.assertTrue(pairs, "a note names no script")
+                said = re.search(r"Scripts[^.\n]* listed at the end: (\d+)", text)
+                self.assertTrue(said, "a note does not say how many scripts it lists")
+                self.assertEqual(int(said.group(1)), len(pairs), f"{p['id']}: the note says {said.group(1)}, lists {len(pairs)}")
 
     def test_the_change_logs_checksums_are_those_of_the_files_too(self):
         for p in self.candidates():

@@ -1,6 +1,6 @@
 # Customer experience playbook v1.2.0-rc.1: release candidate
 
-**A release candidate for field testing. It is not a release and not certified.** The text of the playbook changes; the scripts that change are listed at the end.
+**A release candidate for field testing. It is not a release and not certified.** The text of the playbook changes; the scripts that change are listed at the end. Scripts listed at the end: 2.
 
 ## What is new
 - A capture step in the done step: before closing, the agent asks whether the work made something new and hard to copy, and drafts an entry for your private Intangible Assets Register for you to approve.

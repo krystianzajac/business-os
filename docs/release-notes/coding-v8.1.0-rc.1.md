@@ -1,6 +1,6 @@
 # Coding Playbook v8.1.0-rc.1: release candidate
 
-**A release candidate for field testing. It is not a release and not certified.** It builds on 8.0.1 and leaves the pre-tool guard (`CONTROL/scripts/pretool_guard.py`) exactly as it is in 8.0.1.
+**A release candidate for field testing. It is not a release and not certified.** It builds on 8.0.1 and leaves the pre-tool guard (`CONTROL/scripts/pretool_guard.py`) exactly as it is in 8.0.1. Scripts, tests and example settings files listed at the end: 35.
 
 ## What is new
 - Onboarding: a first-10-minutes path at the top of START_HERE, a plain glossary, the plugin made optional and an identity check at the start of the first hour.

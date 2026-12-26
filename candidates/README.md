@@ -25,4 +25,17 @@ Each candidate is versioned `X.Y.Z-rc.N` ([`core/VERSIONING.md`](../core/VERSION
 
 ### Publishing a release candidate
 
-A release candidate of a package that already has a release (`releases.json` says "release prepared", `X.Y.Z-rc.N`) is handed out the same way, as a pre-release, after the same approval of the exact commit. Its notes are `docs/release-notes/<tag>.md`, in the commit the tag points at. Before the tag is pushed: with every tag fetched, run `python3 -I scripts/validate.py` and `python3 -I scripts/check_versions.py`; make the tag locally, then run `python3 -I -B scripts/package_release.py <id> --commit <full commit> --expect-version X.Y.Z-rc.N` (it prints `CANDIDATE BUILD PASS`), check the tag as in step 3, delete the local tag and push it. **Push at most three tags at a time:** GitHub starts no workflow when more than three tags arrive in one push, and a tag that did not start a build must be checked again before it is repeated. The draft release is a pre-release and never "Latest". After it is published and its ZIP is downloaded again and checked, record it in `releases.json` as `candidate_release` and name the tag in README.md, in one pull request (core/VERSIONING.md, "Candidates"). A change to the package after that needs the next `-rc.N`.
+A release candidate of a package that already has a release (`releases.json` says "release prepared", `X.Y.Z-rc.N`) is handed out the same way, as a pre-release, after the same approval of the exact commit. Its notes are `docs/release-notes/<tag>.md`, in the commit the tag points at, and every current candidate needs its own (notes of earlier candidates may stay). Before the tag exists, check out the approved commit of `main` with every tag fetched and run `python3 -I scripts/validate.py` and `python3 -I scripts/check_versions.py`. Then build and verify from the local tag, push exactly that tag, and read its commit back from the remote:
+
+```sh
+git tag <tag> <full commit>
+python3 -I -B scripts/package_release.py <id> --commit <full commit> --expect-version <X.Y.Z-rc.N>
+git rev-parse "<tag>^{commit}"
+git ls-remote origin "refs/tags/<tag>"
+git push origin "refs/tags/<tag>"
+git ls-remote origin "refs/tags/<tag>"
+```
+
+The build prints `CANDIDATE BUILD PASS`. `git rev-parse` must print the approved full commit, and the first `git ls-remote` must print nothing (the tag is not on GitHub yet). After the push the second `git ls-remote` must print the same full commit. Delete the local tag (`git tag -d <tag>`) only if the build fails; otherwise it stays, because it is the evidence of what was pushed. **Push at most three tags at a time:** GitHub starts no workflow when more than three tags arrive in one push, and a tag that did not start a build must be checked again before it is repeated. The draft release is a pre-release and never "Latest".
+
+Record the hand-out in one pull request, after the release is published and its ZIP is downloaded again and checked: `candidate_release` in `releases.json` and the tag named in README.md (core/VERSIONING.md, "Candidates"). From the moment the tag exists, `scripts/check_versions.py` holds the package, its recipe list and its recipes to the tag, whatever the registry says, so until that pull request is merged only it can pass. The check needs every tag: a checkout without them (a shallow clone) fails, and the hosted jobs that run it fetch the full history. A change to the package after the hand-out needs the next `-rc.N`.

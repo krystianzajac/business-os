@@ -70,7 +70,7 @@ class EverySectionIsThere(Words):
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         for page in PLAYBOOK.rglob("*.md"):
             text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", page.read_text(encoding="utf-8"))     # the recipe table states each recipe's own version
-            text = text.replace("8.1.0-rc.1", "8.1.0")                              # the playbook's own release candidate
+            text = re.sub(r"8\.1\.0-rc\.\d+", "8.1.0", text)                              # the playbook's own release candidate
             self.assertNotRegex(text, r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md", page.name)
 
     def test_every_file_the_changed_pages_name_exists(self):
@@ -566,6 +566,67 @@ class SavesRolloutsAndReads(GateAndSilenceRules):
     def test_the_validation_page_states_the_real_number_of_held_sentences(self):
         held = sum(len(pairs) for _, pairs in self.RULES)
         self.assertIn("holds %d sentences that decide something" % held, (PLAYBOOK / "VALIDATION.md").read_text(encoding="utf-8"))
+
+
+class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
+    """Rules on the limit of running agents, the kinds of money figure, gates fed with the platform's real inputs, a green job
+    that did nothing, a correction of a correction, a dated release and a merge plan. Same check as above."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    RULES = (
+        ("MASTER_PLAYBOOK.md", (
+            ("Set one limit on running agents in the setup record, from the model's usage limit and the machine", "Set a limit of three running agents in the setup record, whatever the model's usage limit and the machine"),
+            ("The limit counts every agent that draws on the same usage limit: builders, reviewers, verifiers, scouts, the Devil's Advocate and any helper that a helper starts", "The limit counts the builders"),
+            ("Only the lead starts or wakes an agent, and only below the limit", "Any agent starts or wakes an agent, also above the limit"),
+            ("Each figure in it names its source and its kind: measured (read from the provider's billing), estimated (calculated), limit (a cap that was set) or requested (a cap an agent asked for)", "Each figure in it is a plain number"),
+            ("A limit or a request is never reported as spend, and a figure that could not be read is reported \"not read\", never as zero", "A limit or a request is reported as spend, and a figure that could not be read is reported as zero"),
+            ("A reviewer rejects a report that says a budget is used up while citing only a limit or a request", "A reviewer accepts a report that says a budget is used up while citing only a limit or a request"),
+            ("So is a required job that ended green without doing its real step, because its configuration or access was missing", "A required job that ended green without doing its real step is no finding, because its configuration or access was missing"),
+            ("the reviewer reads the step that does the work, not the job's colour", "the reviewer reads the job's colour, not the step that does the work"),
+        )),
+        ("AGENTS/lead.md", (
+            ("count the agents running now, reviewers and verifiers included, against the limit in the setup record", "count only the builders running now against the limit in the setup record"),
+            ("an agent that would be over it waits", "an agent that would be over it starts anyway"),
+            ("\"the budget is used up\" is said only of a measured figure, never of a limit or a request", "\"the budget is used up\" is said of any figure, a limit or a request included"),
+            ("a missing billing read is reported \"not read\", never as zero", "a missing billing read is reported as zero"),
+        )),
+        ("CORE_RULES.md", (
+            ("Limits and requests are not spend; unread is not zero.", "Limits and requests are spend; unread is zero."),
+        )),
+        ("FORMS/TASK_CARD.md", (("Every brief carries: \"Start no agent and wake none; ask the lead.\"", "Every brief carries: \"Start any agent you need and wake any reviewer.\""),)),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", (
+            ("an output nobody set is absent, never an empty string, and the gate treats absent and empty as unknown and fails", "an output nobody set is an empty string, and the gate treats empty as not changed and passes"),
+            ("A double of a service answers after a realistic delay, not at once", "A double of a service answers at once, not after a realistic delay"),
+            ("an instant answer is a finding at review", "an instant answer is no finding at review"),
+            ("repeats the action (a second press of Enter, a second tap) before the answer arrives", "repeats the action only after the answer has arrived"),
+            ("one effect, and a question is never confirmed unread", "two effects, and the second press confirms a question unread"),
+        )),
+        ("OPERATIONS/GITHUB.md", (
+            ("An output nobody set, because the job that sets it failed or was skipped, is absent, not an empty string", "An output nobody set, because the job that sets it failed or was skipped, is an empty string, not absent"),
+            ("fails in its first line, for example `test -n \"$BACKUP_URL\"`; it never skips the step and ends green", "runs on without its value, skips the step when it is missing and ends green"),
+        )),
+        ("CONTROL/RELEASE_ENFORCEMENT.md", (
+            ("\"Verified\" names the full commit and what ran on it.", "\"Verified\" names no commit and no run."),
+            ("a report that says \"verified\" after only the nearest tests is rejected", "a report that says \"verified\" after only the nearest tests is accepted"),
+            ("is also rehearsed with the clock set to that day and across the nightly boundary, inside test containers only: the clock of a shared machine is never changed", "is rehearsed with the clock of the day it happens to run, on the shared machine itself"),
+            ("and neither does a job that ended green without doing its real step (remove its configuration and it must fail)", "and a job that ended green without doing its real step is a PASS"),
+        )),
+        ("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", (
+            ("A backup job that skipped its real step (its configuration or access was missing) and ended green counts as failed", "A backup job that skipped its real step (its configuration or access was missing) and ended green counts as working"),
+            ("reads the file made, its age and its size from the store, not the job's colour", "reads the job's colour, not the file made, its age and its size"),
+        )),
+        (CONV, (
+            ("A correction of a correction gets the same look as the first change, in the real interface (a browser or a device)", "A correction of a correction is checked by unit tests alone"),
+            ("the same reviewer looks at the difference after each round", "a new reviewer looks at everything after each round"),
+            ("it fails when that is missing, never skips its real step and ends green", "it skips its real step and ends green when that is missing"),
+            ("\"Skipped\" is allowed only for a step that is truly optional, is named as skipped, and is never counted as a pass in a summary", "\"Skipped\" counts as a pass in a summary"),
+            ("either passes every gate check at each intermediate state, or, when the final commit contains everything, merges that tested end state directly", "merges each bundle in turn, whatever state lies between"),
+        )),
+    )
+
+    def test_the_validation_page_states_the_real_number_of_held_sentences(self):
+        held = sum(len(pairs) for _, pairs in self.RULES)
+        self.assertIn("holds %d sentences that decide something" % held, (PLAYBOOK / "VALIDATION.md").read_text(encoding="utf-8").replace("\n", " "))
 
 
 class Guards(unittest.TestCase):

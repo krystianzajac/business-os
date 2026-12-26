@@ -120,6 +120,8 @@ jobs:
           if [ "$WEB" = true ]; then test "$E2E" = success; else test "$WEB" = false && test "$E2E" = skipped; fi
 ```
 
+Give the gate the inputs the platform really gives it. An output nobody set, because the job that sets it failed or was skipped, is absent, not an empty string, so the gate above fails on an absent or empty `WEB`, and on `E2E` skipped while its paths changed. A required job that cannot do its real step (a missing secret, a missing configuration value, no access) fails in its first line, for example `test -n "$BACKUP_URL"`; it never skips the step and ends green. `CONTROL/tests/test_ci_gate_example.py` runs the gate above with each input set, absent and empty, and with its guard removed.
+
 ### Rule 3. No second full run on `main` after a merge
 
 A commit that passed its pull request checks, or better the merge queue, does not need the full suite again on `main`. Those runs only repeat checks that the pull request has just passed. Run the full suite on `pull_request` and `merge_group`, and give `push` to `main` only a light smoke check. Run `push` only on the protected integration and production branches, never on every branch as well as `pull_request`: that tests the same commit twice. Deploy workflows run on merge, not on every pull request update, unless the preview they build is actually used for review.

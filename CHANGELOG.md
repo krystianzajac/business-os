@@ -10,15 +10,15 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
 
-## Release candidates: Coding 8.1.0-rc.1, GTM 4.1.0-rc.1 and nine department playbooks 1.2.0-rc.1 (open for field testing, not released)
+## Release candidates: Coding 8.1.0-rc.2, GTM 4.1.0-rc.1 and nine department playbooks 1.2.0-rc.1 (open for field testing, not released)
 
 | Package | Candidate | Released version it follows |
 |---|---|---|
-| Coding playbook | 8.1.0-rc.1 | 8.0.1 |
+| Coding playbook | 8.1.0-rc.2 | 8.0.1 |
 | Universal GTM playbook | 4.1.0-rc.1 | 4.0.1 |
 | Nine department playbooks | 1.2.0-rc.1 | 1.1.1 |
 
-Coding 8.1.0-rc.1 builds on the released 8.0.1 and keeps its pre-tool guard unchanged.
+Coding 8.1.0-rc.2 builds on the released 8.0.1 and keeps its pre-tool guard unchanged.
 
 New and compatible, so a minor version each. A shared template for a private Intangible Assets Register and a capture step in each playbook's done step. A shared recipe, `copywriting`, for any text another person will read (text only, also loadable as an open skill; every department playbook but Coding points to it). A shared recipe, `stay-current`, for a scheduled check that a newer version exists. It is read-only: it ends at a proposal, compares both file lists of the package (the manifest and the bundled files in `SOURCE.txt`, `RECIPES/` included) and marks scripts high risk; installation is a separate procedure the owner authorises from a reviewed action list bound to the package's SHA-256. `releases.json` keeps the last published version of each package beside its candidate, in a `last_published` record, so an installation on a released version still finds its upgrade path while the next version is a candidate. The retry line of the agents page (template AGENTS/README v4): a warning nobody confirms goes to the next eligible recipient. In release ZIPs the shared recipes folder is `RECIPES/`. The recipe `brief-and-scope` links to `FORMS/`, not `TEMPLATES/`. GTM also adds the buyer lens (the recipe `buyer-lens-check`, contributed by JonGardeniaTech under CC BY-SA 4.0). Each change log entry has a section "What is risky in this upgrade": the parts that are text only and the scripts that changed, with their SHA-256.
 

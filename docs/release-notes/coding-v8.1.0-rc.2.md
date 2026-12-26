@@ -1,0 +1,30 @@
+# Coding Playbook v8.1.0-rc.2: release candidate
+
+**A release candidate for field testing. It is not a release and not certified.** It builds on 8.0.1 and leaves the pre-tool guard (`CONTROL/scripts/pretool_guard.py`) exactly as it is in 8.0.1. It contains everything in rc.1 and sharpens seven existing rules. No script changed; one test was added. Scripts, tests and example settings files listed at the end: 2.
+
+## What is new
+- One limit on running agents, set by each team from its model's usage limit and its machine. It counts builders, reviewers, verifiers, scouts, the devil's advocate and any helper a helper starts. Only the lead starts or wakes an agent, and only below the limit. The starting figure of two or three writers is gone: each team sets its own.
+- Every money figure in a report names its source and its kind: measured, estimated, limit or requested. A limit or a request is never reported as spend, and a figure that could not be read is "not read", never zero.
+- A gate is tested with the inputs the CI platform really gives it, including what it leaves out: an output nobody set is absent, not an empty string, and the gate fails on absent or empty. The new test `CONTROL/tests/test_ci_gate_example.py` runs the example gate that way.
+- A required job that cannot do its real step (missing configuration, secret or access) fails; "skipped" is allowed only for a truly optional step and is never counted as a pass. Monitors and backup reports read the step that does the work, not the job's colour. "Verified" names the full commit and what ran on it.
+- A correction of a correction gets the same look in the real interface, and test doubles answer after a realistic delay, with one test of a second press before the answer arrives.
+- A release tied to a date is rehearsed with the clock set to that day and across the nightly boundary, in test containers only.
+- A merge plan of dependent bundles either passes every gate check at each intermediate state or merges the tested end state directly.
+
+## What gets stricter
+- A reviewer rejects a green required job that did not do its real step, a "verified" that names only the nearest tests, and "the budget is used up" when only a limit or a request is cited.
+- A test double with an instant answer in a flow that confirms, saves, sends or pays is a review finding.
+
+## Who should take it
+Take it only if you want to field-test it. If you stay on 8.0.1 and change nothing, nothing breaks. If you take it, set the limit on running agents in your setup record, add the one brief line to your brief template, and check that each required job in your workflows fails when its configuration is missing.
+
+## How to go back
+Go back to 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1, check it against SHA-256 `e2b632c3d4dbb00126eddcb26978cc4c49633c60a0519ca8cf9cd549196fe298`, and replace the folder.
+
+## What is not tested
+None of the rules has been tried in a real project. The new test checks the wording and runs one example gate in a shell; it does not show how GitHub hands over an unset output. The limit on running agents, the kinds of money figure, the realistic delay, the rehearsal with a shifted clock and the merge plan are judged by the lead or a reviewer. This version has had no independent review.
+
+## Scripts that changed
+No script changed. Everything else that changed in the package is text, listed in its `CHANGELOG.md`.
+- `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `ab4f873038dda384c4a647393eca326532263d068e670cf914b3ded435ea9240` (new: runs the example gate of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs)
+- `CONTROL/tests/test_v69_consistency.py`, SHA-256 `526a93c33652710453a38644ab70b833d819e0ec7bbb0fe8ba2e47b0343f1d1b` (a test; it checks the version number)

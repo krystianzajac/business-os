@@ -4,7 +4,7 @@ Template: VALIDATION v1
 
 ## What was tested
 
-This page keeps two groups of results apart. **Inherited from 8.0.0** are the results of 15 December 2026, from the pull request branch of 8.0.0, by the engineer who wrote the move: they describe 8.0.0, were not re-run for 8.1.0-rc.1 unless the second group says so, and say nothing about the scripts and tests that 8.1.0-rc.1 adds. **This revision, 8.1.0-rc.1** are the checks of 17 December 2026, below. All of them prove structure, wording and offline behaviour, not that the rules work in a project, and none is an independent review.
+This page keeps two groups of results apart. **Inherited from 8.0.0** are the results of 15 December 2026, from the pull request branch of 8.0.0, by the engineer who wrote the move: they describe 8.0.0, were not re-run for 8.1.0-rc.1 unless the second group says so, and say nothing about the scripts and tests that 8.1.0-rc.1 adds. **This revision, 8.1.0-rc.2** are the checks of 26 December 2026, below; the checks of 8.1.0-rc.1 (17 December 2026) follow them and were not repeated for the text that rc.2 did not change. All of them prove structure, wording and offline behaviour, not that the rules work in a project, and none is an independent review.
 
 ### Inherited from 8.0.0
 
@@ -17,7 +17,15 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
-### This revision, 8.1.0-rc.1 (17 December 2026)
+### This revision, 8.1.0-rc.2 (26 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.2 changes no script: it adds one test and sharpens existing rules in text.
+
+- **Example gate run as a shell** (`OPERATIONS/GITHUB.md` rule 2, `CONTROL/tests/test_ci_gate_example.py`, 11 tests, offline, standard library, `/bin/bash`): the gate is read from the page and run with each input set, absent (left out of the environment) and empty. An output nobody set, an empty one, a failed job that sets the output, and paths changed with the job skipped or failed each end non-zero; with its guard removed the same gate ends zero on the absent and empty cases, so the test can fail. TESTED LOCALLY, on macOS only. It does not show that GitHub hands an unset output over in either form.
+- **Package offline tests** (`python3 -I -B -m unittest discover -s CONTROL/tests`, empty environment): 780 tests, PASS.
+- **Text rules sharpened in the pages they belong to** (the limit on running agents, the kinds of money figure, a gate fed with the platform's real inputs, a job that went green without doing its step, a correction of a correction, a release tied to a date, a merge plan): a repository test (`tests/test_coding_release.py`, `RunningAgentsMoneyGatesAndMergePlans`) holds 32 sentences that decide something, each once in its page and found missing when removed or reversed. Nothing checks the rules themselves: the limit on running agents, the kinds of money figure, the realistic delay in a test double, the rehearsal with a shifted clock and the merge plan are SPECIFIED and judged by the lead or a reviewer; no real project has run them.
+
+### Carried from 8.1.0-rc.1 (17 December 2026)
 
 Run on the pull request branch of the candidate, at the head named in the change record of the pull request, by the engineer who prepared it. The counts below are of that run only.
 

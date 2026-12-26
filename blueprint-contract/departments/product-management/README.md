@@ -78,7 +78,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | Source | Practitioner | Reviewer | An exhibit contains |
 |---|---|---|---|
 | `sources` | route data | route data | - |
-| `recipients` | `exhibit` | `exhibit` | complete: all approved recipients or the list's revision, with each one's purpose; addresses masked |
+| `recipients` | `exhibit` | `exhibit` | complete: all approved recipients, one entry for each with its purpose, and the list's revision; addresses masked |
 | `plan` | `exhibit` | `exhibit` | the frozen plan's revision, its pass rule and its stop rule, word for word |
 | `reservation` | `exhibit` | `exhibit` | the reservation's ID, amount, window and expiry |
 | `permission` | `contact-permissions.read` | `contact-permissions.read` | - |

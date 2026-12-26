@@ -81,7 +81,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `authority` | `exhibit` | `exhibit` | complete: all of the owner's cards and every revocation of them for this route, word for word, with scope and expiry |
 | `baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures the draft compares with it, word for word |
 | `criteria` | `exhibit` | `exhibit` | the role's criteria and evidence window as frozen, word for word, with the revision |
-| `recipients` | `exhibit` | `exhibit` | complete: all approved recipients of the distribution list or its revision, with each one's purpose and scope; addresses masked |
+| `recipients` | `exhibit` | `exhibit` | complete: all approved recipients of the distribution list, one entry for each with its purpose and scope, and the list's revision; addresses masked |
 | `sources` | route data | route data | - |
 | `stop`, `capacity`, `reservation`, `calendar`, `attendees`, `capability`, `clearances` | act only | act only | - |
 ## People and routes

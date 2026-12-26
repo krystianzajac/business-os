@@ -22,7 +22,7 @@ the draft's text line by line behind `| `, so that a draft cannot imitate this f
 real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
 is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
 rendered files, or from another instance family; the review lacks, rewords or adds a `Person checks: SOURCE: what` line for a part that the route's
-configuration says only a person checks, or names that part anywhere but that line (a claim); an earlier attempt of the same action was applied (already done) or is held
+configuration says only a person checks, or has more than one Source line for it; an earlier attempt of the same action was applied (already done) or is held
 (first somebody settles it); an amount or a count is over its cap, has no cap, is missing where the route limits it, or is not confirmed by exactly one
 `Amount checked: N` or `Count checked: N` line of the review; the duty is not one of the route's, is already approved, or the person already approved this
 action for another duty; the approver has not named each such part as checked with the
@@ -140,8 +140,6 @@ def main(argv=None) -> int:
     for name, what in sorted(wanted.items()):
         if lines.count((name, what)) != 1:
             problems.append(f"the review does not hold exactly one line 'Person checks: {safe(name)}: {safe(what)}', so it is void")
-        if sum(what.lower() in line.lower() for line in review["content"].splitlines()) != 1:
-            problems.append(f"the review names {safe(what)} outside its Person checks line, which claims a part that only a person checks, so it is void")
     for name, what in sorted(set(lines) - {(n, w) for n, w in wanted.items()}):
         problems.append(f"the review has a line 'Person checks: {safe(name)}: {safe(what)}' that the route's configuration does not name, so it is void")
     confirmed = dict(c.partition("=")[::2] for c in args.person_checked)

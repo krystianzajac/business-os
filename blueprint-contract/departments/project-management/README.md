@@ -79,7 +79,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 |---|---|---|---|
 | `sources` | route data | route data | - |
 | `baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
-| `recipients` | `exhibit` | `exhibit` | complete: all recipients of the report or the list's revision, with each one's purpose; addresses masked |
+| `recipients` | `exhibit` | `exhibit` | complete: all recipients of the report, one entry for each with its purpose, and the list's revision; addresses masked |
 | `contract-clauses` | `exhibit` | `exhibit` | the clauses that Legal confirmed, word for word, with the date of the confirmation; a person checks: the contract value |
 | `hold` | `quality-status.read` | `quality-status.read` | - |
 | `reservations` | `capacity.read` | `capacity.read` | - |

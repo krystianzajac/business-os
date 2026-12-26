@@ -1190,9 +1190,9 @@ PINS: dict[str, str] = {
     "start Reviewer 27": "af7058dff378",
     "start Reviewer 28": "849db3da849c",
     "start Reviewer 29": "2d040ff87fcc",
-    "start Reviewer 30": "ac98a8d388b3",
+    "start Reviewer 30": "3d6a9680037b",
     "start Reviewer 31": "b3787fc1829c",
-    "start Reviewer 32": "84bfa11b1662",
+    "start Reviewer 32": "d1f04a8f193b",
     "start Reviewer 33": "c102ce61baab",
     # PINS-END
 }
@@ -1600,7 +1600,7 @@ class ReviewedText(unittest.TestCase):
     REVIEWED = {
         "README.md": "cf978b4b7de8105969edc65758953678a8ceebefe3ced1f0ce64bc1f4bc5f76e",
         "operations-coordinator.blueprint.json": "7e25a56b4652ce292f2d6c87e472102fb311d09666f8ef096d4f2f184f64882a",
-        "operations-reviewer.blueprint.json": "e4c3b34bd0434da2faf684fcdf6f3fff576dfb5a22d60b6b0cf1e2b6cf239497",
+        "operations-reviewer.blueprint.json": "66a5988444e874c6d6c694b915205e79c20cb02c72b8776aa56cf7f14d7e3d9a",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

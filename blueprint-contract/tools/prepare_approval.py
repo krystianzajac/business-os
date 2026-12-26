@@ -249,7 +249,7 @@ def main(argv=None) -> int:
     others = [a for a in similar if a not in done]
     warning = ([f"Something has already been carried out for this target: {len(done)} attempt(s) with other content, applied or held (a held one may have taken effect). "
                 "No refusal: a second, different entry can be right. Read them first:"] + listed("", done)[1:]) if done else []
-    repeat = [f"REPEAT: an earlier attempt of this action was proven not applied (receipt {safe(a['receipt'] or 'none')}); this record is for a repeat." for a in [c for c in same if c["kind"] == "claim" and c["state"] == "not_applied"][-1:]]
+    repeat = [f"REPEAT: an earlier attempt of this action was proven not applied (receipt {safe(a['settled_by'])}); this record is for a repeat." for a in [c for c in same if c["kind"] == "claim" and c["state"] == "not_applied"][-1:]]
     lines, review_lines = shown(draft["content"]), shown(review["content"])
     caps = safe(limits["caps"].get(route["route"]) or "none set for this route")
     print("\n".join([

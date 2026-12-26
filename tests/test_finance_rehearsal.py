@@ -1602,6 +1602,36 @@ class Attempts(Rehearsal):
             code, text = self.prepare("ap-0009", self.draft, self.review)
             self.assertEqual((code, "RECORD (save as" in text), (2, False), (why, text))
 
+    def test_a_later_refused_call_settles_nothing(self):
+        """An applied attempt, then a person's refused try to close it again: that refusal must not vouch for an outcome that says the opposite."""
+        _, answer = self.approved_and_applied()
+        late = self.service("person", {"call": "record_outcome", "operation": answer["operation"], "outcome": "not_applied", "evidence": "a mistake"}, OWNER)
+        self.assertEqual((late["status"], late["reason"]), ("refused", "not_allowed"), late)
+        self.assertEqual([(a["state"], a["settled_by"]) for a in CA.attempts(self.state)], [("applied", answer["receipt"])])
+        for p in (self.state / "outcomes").iterdir():
+            write_json(p, {**json.loads(p.read_text()), "outcome": "not_applied"})
+        with self.assertRaises(CA.Unreadable):
+            CA.attempts(self.state)
+        self.assertEqual(self.prepare("ap-0009", self.draft, self.review)[0], 2)
+
+    def test_a_refusal_of_the_attempts_own_call_before_the_send_is_its_settlement(self):
+        text = self.prepared_text("ap-0001")
+        proc = self.service_start("role", "poster", {"CHECKED_ACTIONS_FAIL": "append:1"})  # the pre-send record cannot be written, then the disk is fine again
+        out, err = proc.communicate(json.dumps(self.request(text)).encode(), timeout=120)
+        answer = json.loads(out)
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "receipt_failed", 0), err.decode())
+        self.assertEqual([(a["state"], a["settled_by"]) for a in CA.attempts(self.state)], [("not_applied", answer["receipt"])])
+
+    def test_the_repeat_label_names_the_receipt_that_settled_the_attempt(self):
+        text = self.prepared_text("ap-0001")
+        self.kill_at("after-claim", self.request(text))
+        settled = self.service("person", {"call": "record_outcome", "operation": self.held()[0]["operation"], "outcome": "not_applied", "evidence": "the ledger shows no entry"}, OWNER)
+        code, again = self.prepare("ap-0002", self.draft, self.review)
+        self.assertEqual(code, 0, again)
+        self.assertIn(f"REPEAT: an earlier attempt of this action was proven not applied (receipt {settled['receipt']});", again)
+        chain = {e["id"]: e for e in CA.Chain(self.state).entries()}
+        self.assertEqual((chain[settled["receipt"]]["reason"], chain[settled["receipt"]]["outcome"]), ("recorded", "not_applied"))
+
     def test_a_claim_in_flight_without_an_outcome_is_held_not_a_damaged_history(self):
         self.kill_at("after-claim", self.request(self.prepared_text("ap-0001")))  # the claim is there; no receipt and no outcome yet
         self.assertEqual([a["state"] for a in CA.attempts(self.state)], ["held"])

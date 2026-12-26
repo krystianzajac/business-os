@@ -10,10 +10,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
-def half_of_a_pair(node) -> bool:
-    """`@name.setter`, `@name.getter`, `@name.deleter` (a property in parts) and `@overload`: the same name again on purpose. Any other decorator hides nothing."""
-    names = [d.attr if isinstance(d, ast.Attribute) else getattr(d, "id", "") for d in node.decorator_list]
-    return any(n in ("setter", "getter", "deleter", "overload") for n in names)
+def accessor_of(node, earlier) -> bool:
+    """`@v.setter`, `@v.getter` or `@v.deleter` on `def v`, where the earlier `v` is a property or another accessor of it: one thing in parts, not a second definition."""
+    def names(n):
+        return {(d.value.id, d.attr) if isinstance(d, ast.Attribute) and isinstance(d.value, ast.Name) else getattr(d, "id", None) for d in n.decorator_list}
+    accessors = {(node.name, part) for part in ("setter", "getter", "deleter")}
+    return bool(names(node) & accessors) and bool(names(earlier) & (accessors | {"property"}))
 
 
 def duplicates(source: str) -> list:
@@ -22,10 +24,10 @@ def duplicates(source: str) -> list:
     for place in [tree] + [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]:
         seen = {}
         for node in place.body:
-            if isinstance(node, DEFINITIONS) and not half_of_a_pair(node):
-                if node.name in seen:
-                    found.append((getattr(place, "name", "module"), node.name, seen[node.name], node.lineno))
-                seen[node.name] = node.lineno
+            if isinstance(node, DEFINITIONS):
+                if node.name in seen and not accessor_of(node, seen[node.name]):
+                    found.append((getattr(place, "name", "module"), node.name, seen[node.name].lineno, node.lineno))
+                seen[node.name] = node
     return found
 
 
@@ -43,6 +45,11 @@ class NoDuplicateNames(unittest.TestCase):
         skipped = "import unittest\nclass A:\n def test_x(self): pass\n @unittest.skip('later')\n def test_x(self): pass\n"
         self.assertEqual(duplicates(skipped), [("A", "test_x", 3, 5)])
         self.assertEqual(duplicates("class A:\n @staticmethod\n def f(): pass\n @staticmethod\n def f(): pass\n"), [("A", "f", 3, 5)])
+        for name in ("setter", "getter", "deleter", "overload", "other.setter"):  # an unrelated decorator with the same spelling
+            plain = f"class A:\n def test_x(self): pass\n @{name}\n def test_x(self): pass\n"
+            self.assertEqual(duplicates(plain), [("A", "test_x", 2, 4)], name)
+        no_property = "class A:\n def v(self): pass\n @v.setter\n def v(self, x): pass\n"
+        self.assertEqual(duplicates(no_property), [("A", "v", 2, 4)])  # nothing here is a property
         pair = "class A:\n @property\n def v(self): pass\n @v.setter\n def v(self, x): pass\n"
         self.assertEqual(duplicates(pair), [])  # a property and its setter are one thing in two halves
 

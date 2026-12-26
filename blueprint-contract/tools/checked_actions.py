@@ -42,7 +42,7 @@ HEX = re.compile(r"[0-9a-f]{64}")
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 GENESIS = "0" * 64
 REQUEST = {"call", "run", "approval", "capability", "target", "payload"}
-NONE, ANY = type(None), object
+NONE = type(None)
 TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
@@ -53,7 +53,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
     "marker": {"operation": TEXT, "at": TEXT},
     "receipt": {"kind": TEXT, "call": TEXT, "operation": MAYBE, "role": TEXT, "run": MAYBE, "mode": TEXT, "capability": MAYBE, "target": MAYBE,
                 "action_hash": MAYBE, "approver": MAYBE, "sources": (dict,), "limits_revision": (int, str, NONE), "epoch": (int, NONE), "decision": TEXT,
-                "reason": MAYBE, "outcome": MAYBE, "reference": MAYBE, "evidence": (ANY,), "seq": (int,), "id": TEXT, "prev": TEXT, "time": TEXT, "hash": TEXT},
+                "reason": MAYBE, "outcome": MAYBE, "reference": MAYBE, "evidence": MAYBE, "seq": (int,), "id": TEXT, "prev": TEXT, "time": TEXT, "hash": TEXT},
 }
 SHAPE = {"stop": {"revision", "stopped"}, "revocations": {"revision", "revoked"}, "policy-epoch": {"epoch"}, "limits": {"revision", "caps"}}
 PERSON_CALLS = {"list_held", "record_outcome"}
@@ -124,10 +124,15 @@ def strict(raw: bytes):
     return doc
 
 
+def whole(x) -> bool:
+    """A JSON integer of zero or more, never a boolean: the one rule for a configured cap and for a requested amount or count."""
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
 def shaped(doc, name) -> bool:
     spec = SHAPES[name]
     return isinstance(doc, dict) and set(doc) == set(spec) and all(
-        isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t or ANY in t) for k, t in spec.items())
+        isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items())
 
 
 def load(path: Path, digest=False, shape=None):
@@ -288,7 +293,10 @@ class Service:
                 "decision": decision, "reason": reason, "outcome": outcome, "reference": reference, "evidence": evidence}
 
     def finish(self, c, status, reason=None, outcome=None, reference=None, evidence=None, **more) -> dict:
-        """The call's one receipt, then the answer. A receipt that cannot be written is never claimed."""
+        """The call's one receipt, then the answer. A receipt that cannot be written is never claimed. Its evidence has one of two forms: null,
+        or text (what a connector or a person said; for a refusal, the detail as canonical JSON text)."""
+        if isinstance(evidence, (dict, list)):
+            evidence = canon(evidence)
         try:
             r = self.chain.append(self.entry(c, "receipt", status, reason, outcome, reference, evidence), self.now())
         except (OSError, Broken):
@@ -351,7 +359,7 @@ class Service:
         """The result of one call to the real test connector (a process of its own), or Unclear: a kill, a timeout, no start, no whole answer."""
         cmd = [sys.executable, "-I", "-B", str(CONNECTOR), "--config", self.conn["config"], "--fixtures", self.conn["fixtures"], "--out", self.conn["out"]]
         cmd += (["--operations"] if self.conn.get("operations", True) else []) + (["--compare", self.conn["compare"]] if self.conn.get("compare") else [])
-        cmd += [x for f in self.conn.get("faults", []) for x in ("--fault", f)]
+        cmd += [x for f in self.conn.get("faults", []) for x in ("--fault", f)] + (["--now", self.fixed] if self.fixed else [])
         lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, {"jsonrpc": "2.0", "id": 2, "method": method, "params": params}]
         try:
             done = subprocess.run(cmd, input="".join(json.dumps(x) + "\n" for x in lines), capture_output=True, text=True, timeout=30)
@@ -382,13 +390,14 @@ class Service:
 
     # ---- reads of what the decision rests on ----
     def rd(self, name, source=False):
+        """A control record has a fixed shape. A business source may have fields of its own, whatever their names or types; it needs a revision."""
         doc, digest = load(self.control / ("sources" if source else "") / f"{name}.json", True)
-        if not source and set(doc) != SHAPE[name]:
-            raise Unreadable(name)
         rev = doc.get("epoch" if name == "policy-epoch" else "revision")
-        if isinstance(rev, bool) or not isinstance(rev, (int, str)) or any(
-                not (isinstance(doc.get(k), list) and all(isinstance(v, str) for v in doc[k])) for k in ("stopped", "revoked") if k in doc) or (
-                "caps" in doc and not isinstance(doc["caps"], dict)):
+        if isinstance(rev, bool) or not isinstance(rev, (int, str)):
+            raise Unreadable(name)
+        if not source and (set(doc) != SHAPE[name] or any(
+                not (isinstance(doc.get(k), list) and all(isinstance(v, str) for v in doc[k])) for k in ("stopped", "revoked") if k in doc)
+                or ("caps" in doc and not isinstance(doc["caps"], dict))):
             raise Unreadable(name)
         return rev, doc, digest
 
@@ -461,16 +470,16 @@ class Service:
             raise Stop("refused", "revoked")
         if read("policy-epoch")[0] != rec["policy_epoch"]:
             raise Stop("refused", "epoch_changed")
-        if route["limits"]:  # "amount" or "count": the route says which
-            kind = route["limits"]
+        kinds = {k for k in ("amount", "count") if isinstance(payload, dict) and k in payload} | ({route["limits"]} if route["limits"] else set())
+        if kinds:  # an amount or a count is limited wherever the route names a limit or the payload carries one
             rev, doc = read("limits")
             caps = doc["caps"].get(route["route"], {})
-            cap = caps.get(f"max_{kind}") if isinstance(caps, dict) else None
-            value = payload.get(kind) if isinstance(payload, dict) else None
-            if isinstance(value, bool) or not isinstance(value, int) or value < 0 or not isinstance(cap, int):
-                raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies and the payload has no whole-number {kind} of zero or more")
-            if rev != rec["limits_revision"] or value > cap:
-                raise Stop("refused", "over_limit")
+            for kind in sorted(kinds):
+                value, cap = (payload.get(kind) if isinstance(payload, dict) else None), (caps.get(f"max_{kind}") if isinstance(caps, dict) else None)
+                if not (whole(value) and whole(cap)):  # one rule for both: a whole number of zero or more, and never a boolean
+                    raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies: the value and the cap must both be whole numbers of zero or more")
+                if rev != rec["limits_revision"] or value > cap:
+                    raise Stop("refused", "over_limit")
         for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was
             rev, _ = read(name, True)
             if name not in rec["baselines"]:

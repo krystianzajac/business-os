@@ -23,8 +23,9 @@ import test_test_connector as base
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOL = Path(os.environ.get("CHECKED_ACTIONS_TOOL") or ROOT / "blueprint-contract" / "tools" / "checked_actions.py")
-NOW = "2030-01-01T00:00:00Z"
-EXPIRY = "2030-01-02T00:00:00Z"
+YEAR = int(os.environ.get("CHECKED_ACTIONS_TEST_YEAR", "2030"))  # the tests must not depend on today's date: run with 2020 and with 2040 too
+NOW = f"{YEAR}-01-01T00:00:00Z"
+EXPIRY = f"{YEAR}-01-02T00:00:00Z"
 WRITER = ["ledger.write", "ledger.pay", "ledger.update", "ledger.send", "ledger.read", "documents.draft"]
 PAY = {"text": "Post 10.00"}
 SPEC = importlib.util.spec_from_file_location("checked_actions_under_test", TOOL)
@@ -217,7 +218,7 @@ class Refusals(Case):
         self.expect(self.ask(aid="ap1", cap="ledger.pay", payload={"amount": 1}), "refused", "approval_mismatch", 0)  # another capability
 
     def test_row_02_expired_withdrawn_already_used(self):
-        self.approve("old", expiry="2029-12-31T00:00:00Z")
+        self.approve("old", expiry=f"{YEAR - 1}-12-31T00:00:00Z")
         self.expect(self.ask(aid="old"), "refused", "approval_expired", 0)
         self.approve("gone", withdrawn=True)
         self.expect(self.ask(aid="gone"), "refused", "approval_withdrawn", 0)
@@ -266,7 +267,7 @@ class Sends(Case):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
         ans = self.moved_during_the_pause(lambda: self.source("ledger-balance", "b2"), 5, aid="a", cap="ledger.pay", payload={"amount": 5})
         self.expect(ans, "not_applied", "source_changed", 0)
-        self.assertEqual(self.receipts()[-1]["evidence"]["changed"], {"source:ledger-balance": ["b1", "b2"]})  # the receipt names the revisions
+        self.assertEqual(json.loads(self.receipts()[-1]["evidence"])["changed"], {"source:ledger-balance": ["b1", "b2"]})  # the receipt names the revisions
         self.source("ledger-balance", "b1")
         self.approve("b")
         ans = self.moved_during_the_pause(lambda: self.set("stop", {"revision": 2, "stopped": ["all"]}), 1, aid="b")
@@ -299,7 +300,7 @@ class Sends(Case):
         ans = self.moved_during_the_pause(lambda: (self.control / "sources" / "ledger-balance.json").write_text('{"revision": "b1", "balance": 0}'), 1,
                                           aid="c", cap="ledger.pay", payload={"amount": 5})
         self.expect(ans, "not_applied", "source_changed", 0)  # the same revision, other content
-        self.assertEqual(self.receipts()[-1]["evidence"]["changed"], {"source:ledger-balance": {"content_changed_under_revision": "b1"}})
+        self.assertEqual(json.loads(self.receipts()[-1]["evidence"])["changed"], {"source:ledger-balance": {"content_changed_under_revision": "b1"}})
 
     def test_the_approval_is_read_again_under_the_lock_directly_before_the_claim(self):
         self.approve("a")
@@ -668,6 +669,47 @@ class Routes(Case):
         self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1000}}})  # no cap for this route at all
         self.expect(self.ask(aid="e", cap="ledger.send", target="J-5", payload=one), "refused", "not_allowed", 1)
 
+    def caps(self, route, **caps):
+        self.set("limits", {"revision": 1, "caps": {route: caps}})
+
+    def test_an_amount_or_a_count_in_the_payload_is_limited_whatever_the_route_names(self):
+        self.caps("journal", max_amount=100)  # the route names no limit; the payload carries an amount
+        for n, (payload, status, reason) in enumerate([({"amount": 5}, "applied", None), ({"amount": 100}, "applied", None), ({"amount": 101}, "refused", "over_limit"),
+                                                       ({"amount": -1}, "refused", "not_allowed"), ({"amount": True}, "refused", "not_allowed"),
+                                                       ({"amount": "5"}, "refused", "not_allowed")]):
+            with self.subTest(payload=payload):
+                self.approve(f"a{n}", target=f"J-{n}", payload=payload)
+                self.expect(self.ask(aid=f"a{n}", target=f"J-{n}", payload=payload), status, reason)
+        self.caps("journal")  # no cap at all for that kind
+        self.approve("nocap", target="J-x", payload={"amount": 5})
+        self.expect(self.ask(aid="nocap", target="J-x", payload={"amount": 5}), "refused", "not_allowed")
+        self.caps("journal", max_amount=100, max_count=2)  # an amount and a count together: each against its own cap
+        for n, (payload, status, reason) in enumerate([({"amount": 5, "count": 2}, "applied", None), ({"amount": 5, "count": 3}, "refused", "over_limit"),
+                                                       ({"amount": 500, "count": 1}, "refused", "over_limit"), ({"amount": 5, "count": -1}, "refused", "not_allowed")]):
+            with self.subTest(payload=payload):
+                self.approve(f"b{n}", target=f"K-{n}", payload=payload)
+                self.expect(self.ask(aid=f"b{n}", target=f"K-{n}", payload=payload), status, reason)
+
+    def test_a_cap_that_is_negative_a_boolean_or_text_refuses_and_a_fraction_makes_the_record_unreadable(self):
+        for n, cap in enumerate((-1, True, "10")):
+            self.caps("journal", max_amount=cap)
+            self.approve(f"a{n}", target=f"J-{n}", payload={"amount": 0})
+            with self.subTest(cap=cap):
+                self.expect(self.ask(aid=f"a{n}", target=f"J-{n}", payload={"amount": 0}), "refused", "not_allowed")
+        (self.control / "limits.json").write_text('{"revision": 1, "caps": {"journal": {"max_amount": 10.5}}}')
+        self.approve("f", target="J-f", payload={"amount": 1})
+        self.expect(self.ask(aid="f", target="J-f", payload={"amount": 1}), "refused", "source_unreadable")
+
+    def test_a_business_source_has_fields_of_its_own_and_needs_only_a_revision(self):
+        odd = {"stopped": True, "revoked": "yes", "caps": 5, "epoch": [1], "stop": None}
+        for name in ("ledger-balance", "ledger-rates"):
+            (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": "x1" if name == "ledger-balance" else "r1", **odd}))
+        self.approve("a", cap="ledger.update", payload={"text": "x"}, baselines={"ledger-balance": "x1"})
+        self.expect(self.ask(aid="a", cap="ledger.update", payload={"text": "x"}), "applied", None, 1)
+        (self.control / "sources" / "ledger-rates.json").write_text(json.dumps({"stopped": True}))  # no revision: unreadable
+        self.approve("b", cap="ledger.update", target="J-2", payload={"text": "x"}, baselines={"ledger-balance": "x1"})
+        self.expect(self.ask(aid="b", cap="ledger.update", target="J-2", payload={"text": "x"}), "refused", "source_unreadable", 1)
+
     def test_no_operation_id_before_a_claim_over_every_refusal_reason(self):
         def cfg(**more):
             self.cfg["connector"].update(more)
@@ -678,7 +720,7 @@ class Routes(Case):
             "not_allowed": lambda n: dict(run_as="other", cap="ledger.pay"),
             "no_approval": lambda n: dict(aid=None),
             "approval_mismatch": lambda n: (self.approve(f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target="other"))[1],
-            "approval_expired": lambda n: (self.approve(f"a{n}", target=f"T{n}", expiry="2029-01-01T00:00:00Z"), dict(aid=f"a{n}", target=f"T{n}"))[1],
+            "approval_expired": lambda n: (self.approve(f"a{n}", target=f"T{n}", expiry=f"{YEAR - 1}-01-01T00:00:00Z"), dict(aid=f"a{n}", target=f"T{n}"))[1],
             "approval_withdrawn": lambda n: (self.approve(f"a{n}", target=f"T{n}", withdrawn=True), dict(aid=f"a{n}", target=f"T{n}"))[1],
             "approval_used": lambda n: (self.approve(f"a{n}", target=f"T{n}"), self.ask(aid=f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target=f"T{n}", run="run-2"))[2],
             "over_limit": lambda n: (self.approve(f"a{n}", cap="ledger.pay", target=f"T{n}", payload={"amount": 5}),
@@ -818,13 +860,25 @@ class Stored(Case):
             chain.write_text("".join(lines))
         rewrite(good)
         self.assertEqual(len(CA.Chain(self.state).entries()), 3)
-        for what, bad in self.broken_forms({k: v for k, v in good[1].items() if k != "hash"}, healed=("seq", "prev", "evidence")):  # rewrite() makes those right
+        for what, bad in self.broken_forms({k: v for k, v in good[1].items() if k != "hash"}, healed=("seq", "prev")):  # rewrite() makes those right; evidence has a form like every other field
             with self.subTest(what):
                 rewrite([good[0], bad, good[2]])
                 with self.assertRaises(CA.Broken):
                     CA.Chain(self.state).entries()
                 ans = self.go(self.request("a"))
                 self.assertEqual((ans["reason"], ans["receipt"]), ("receipt_failed", None))
+
+    def test_the_evidence_of_a_receipt_is_null_or_text_in_every_receipt_the_program_writes(self):
+        self.approve("a", cap="ledger.pay", payload={"amount": 5})
+        self.ask(aid="a", cap="ledger.pay", payload={"amount": 5})  # applied: the connector's text
+        self.ask(aid=None)  # a refusal with no detail: null
+        self.approve("b", cap="ledger.pay", target="J-2", payload={"amount": 5}, baselines={})
+        self.ask(aid="b", cap="ledger.pay", target="J-2", payload={"amount": 5})  # a refusal with detail: text
+        self.set("stop", {"revision": 2, "stopped": []})
+        self.person("list_held")
+        forms = {type(e["evidence"]) for e in self.receipts()}
+        self.assertEqual(forms, {str, type(None)})
+        self.assertEqual(json.loads([e["evidence"] for e in self.receipts() if e["reason"] == "baseline_missing"][0]), {"source": "ledger-balance"})
 
     def test_the_recovery_reads_the_chain_again_under_the_lock(self):
         """A process that decided to make a receipt for a claim must not do so when the claim's own call has finished meanwhile."""
@@ -859,8 +913,8 @@ class Borders(Case):
 
     def test_the_clock_going_backwards_stops_everything(self):
         self.approve("a")
-        self.expect(self.ask(aid="a", target="J-2", now="2030-01-01T00:00:05Z"), "refused", "approval_mismatch", 0)
-        self.expect(self.ask(aid="a", now="2030-01-01T00:00:01Z"), "refused", "source_unreadable", 0)
+        self.expect(self.ask(aid="a", target="J-2", now=f"{YEAR}-01-01T00:00:05Z"), "refused", "approval_mismatch", 0)
+        self.expect(self.ask(aid="a", now=f"{YEAR}-01-01T00:00:01Z"), "refused", "source_unreadable", 0)
         times = [e["time"] for e in CA.Chain(self.state).entries()]
         self.assertEqual(times, sorted(times))
 
@@ -924,7 +978,7 @@ class Borders(Case):
     def test_an_approval_edited_after_it_was_made_no_longer_fits(self):
         self.approve("a")
         rec = json.loads((self.control / "approvals" / "a.json").read_text())
-        rec["expiry"] = "2031-01-01T00:00:00Z"  # the hash covers the expiry
+        rec["expiry"] = f"{YEAR + 1}-01-01T00:00:00Z"  # the hash covers the expiry
         (self.control / "approvals" / "a.json").write_text(json.dumps(rec))
         self.expect(self.ask(aid="a"), "refused", "approval_mismatch", 0)
 

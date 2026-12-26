@@ -16,7 +16,7 @@ It speaks MCP (JSON-RPC 2.0, one message per line) on standard input and output.
 With --operations two more tools exist, for rehearsing the checked-actions specification: `act` (a write that carries an operation ID
 chosen by the caller) and `lookup` (done, not done or unknown). The same ID twice leaves one effect and gives the same reference; the
 same ID with other content is refused. --compare FOLDER (with --operations) makes `act` take the revisions a decision rests on, as JSON
-{name: {"revision", "digest"}}, and read them again in FOLDER (name.json, source:name as sources/name.json, approval:id as approvals/id.json; the digest is the SHA-256 of the file; an approval's revision is its expiry, and one that has passed is refused too) at the moment of the effect: if one has moved, nothing is done and the answer names it. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
+{name: {"revision", "digest"}}, and read them again in FOLDER (name.json, source:name as sources/name.json, approval:id as approvals/id.json; the digest is the SHA-256 of the file; an approval's revision is its expiry, and one that has passed is refused too) at the moment of the effect: if one has moved, nothing is done and the answer names it. --now TIME (tests only) fixes the time an approval's expiry is checked against; without it the machine's clock is read. --fault chooses a fault on purpose (lose-answer, crash-after-act, ignore-operation-id,
 lookup-unavailable, lookup-late=N). Faults are off by default and are named in audit.jsonl and in truth.jsonl, which holds what really happened beside what
 the caller was told; no tool serves truth.jsonl. This proves nothing about a real system: it shows what the caller does with an answer.
 
@@ -199,11 +199,13 @@ def contents(files: dict) -> str:
 
 
 class Connector:
-    def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = (), compare: Path = None):
+    def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = (), compare: Path = None, now: str = None):
         self.faults = parse_faults(faults, operations)
         if compare is not None and not (operations and compare.is_dir()):
             raise StartError("--compare needs --operations and an existing folder")
-        self.compare = compare
+        if now is not None and not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", now):
+            raise StartError("--now must look like 2030-01-01T00:00:00Z")
+        self.compare, self.fixed_now = compare, now  # --now is for tests: the time an approval's expiry is checked against
         try:
             raw = config.read_bytes()
             conf = blueprint.parse_json(raw, config.name)
@@ -513,7 +515,7 @@ class Connector:
             if now != was["revision"] or sha(raw.decode("utf-8", "replace")) != was["digest"]:
                 self.truth("refused-moved", operation, moved=name)
                 raise Refused("revision-moved", f"REFUSED: {name} moved since the decision (revision {was['revision']!r}, now {now!r}). Nothing was done.", capability, moved=name)
-            if approval and datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") >= now:
+            if approval and (self.fixed_now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")) >= now:
                 self.truth("refused-expired", operation, expired=name)
                 raise Refused("expired", f"REFUSED: {name} expired since the decision (at {now}). Nothing was done.", capability, expired=name)
 
@@ -778,9 +780,10 @@ def main(argv=None) -> int:
     ap.add_argument("--fault", action="append", default=[], metavar="NAME[=ID]",
                     help="a fault chosen on purpose, with --operations: " + ", ".join(FAULTS) + " (lookup-late=N). Off unless named; each is recorded")
     ap.add_argument("--compare", type=Path, metavar="FOLDER", help="with --operations: act takes revisions and refuses if one has moved in FOLDER at the moment of the effect")
+    ap.add_argument("--now", help="for tests only: the time an approval's expiry is checked against (with --compare); otherwise the machine's clock")
     args = ap.parse_args(argv)
     try:
-        connector = Connector(args.config, args.fixtures, args.out, args.playbook, args.operations, tuple(args.fault), args.compare)
+        connector = Connector(args.config, args.fixtures, args.out, args.playbook, args.operations, tuple(args.fault), args.compare, args.now)
     except StartError as exc:
         print(f"test connector: refusing to start: {exc}", file=sys.stderr)
         return 2

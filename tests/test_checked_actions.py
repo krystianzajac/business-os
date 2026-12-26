@@ -1,0 +1,605 @@
+"""Checked actions, reference implementation: one test for each row of the specification's table, then the border cases.
+
+Everything runs offline in invented folders, against the real test connector. Each call is a separate process, as a role's runtime would make it;
+a crash is a real kill (SIGKILL) at a named point; the 50 callers of the at-most-once row are 50 processes. What a test counts is what the
+connector's truth.jsonl says really happened, never what the caller was told. Nothing here shows that the program is safe in a business.
+"""
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+import test_test_connector as base
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOL = Path(os.environ.get("CHECKED_ACTIONS_TOOL") or ROOT / "blueprint-contract" / "tools" / "checked_actions.py")
+NOW = "2030-01-01T00:00:00Z"
+EXPIRY = "2030-01-02T00:00:00Z"
+WRITER = ["ledger.write", "ledger.pay", "ledger.read", "documents.draft"]
+PAY = {"text": "Post 10.00"}
+SPEC = importlib.util.spec_from_file_location("checked_actions_under_test", TOOL)
+CA = importlib.util.module_from_spec(SPEC)
+sys.path.insert(0, str(TOOL.parent))
+SPEC.loader.exec_module(CA)
+ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": False},
+          "ledger.pay": {"route": "payments", "relies_on": ["ledger-balance"], "limits": True},
+          "documents.draft": {"route": "drafts", "relies_on": [], "limits": False}}
+
+
+class Case(unittest.TestCase):
+    faults = ()
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="checked-actions-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.control, self.state, self.out, self.fixtures = (self.tmp / x for x in ("control", "state", "out", "fixtures"))
+        shutil.copytree(base.EXAMPLES / "test-fixtures", self.fixtures)
+        (self.control / "approvals").mkdir(parents=True)
+        (self.control / "sources").mkdir()
+        self.conn = self.tmp / "connector.json"
+        self.conn.write_text(json.dumps(base.config(WRITER, external=True)), encoding="utf-8")
+        self.cfg = {"instance": "example-ltd", "mode": "test", "department": "finance", "control": str(self.control),
+                    "connector": {"config": str(self.conn), "fixtures": str(self.fixtures), "out": str(self.out), "faults": list(self.faults),
+                                  "dedupes": True, "revision_check": "service"},
+                    "roles": {"clerk": {"allow": ["ledger.write", "ledger.pay", "documents.draft"]}, "other": {"allow": ["ledger.write"]}},
+                    "people": ["person://ann", "person://bob"], "routes": copy.deepcopy(ROUTES)}
+        self.config()
+        self.set("stop", {"revision": 1, "stopped": []})
+        self.set("revocations", {"revision": 1, "revoked": []})
+        self.set("policy-epoch", {"epoch": 1})
+        self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1000}}})
+        self.source("ledger-balance", "b1")
+
+    # ---- the people's side: configuration, control records and approvals ----
+    def config(self):
+        (self.tmp / "config.json").write_text(json.dumps(self.cfg), encoding="utf-8")
+
+    def set(self, name, doc):
+        (self.control / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    def source(self, name, revision):
+        (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": revision}), encoding="utf-8")
+
+    def approve(self, aid="ap1", cap="ledger.write", target="J-1", payload=PAY, expiry=EXPIRY, epoch=1, limits=1, approver="person://ann",
+                prepared_by="clerk", withdrawn=False, baselines=None, hashed=None):
+        base_lines = {"ledger-balance": "b1"} if cap == "ledger.pay" and baselines is None else (baselines or {})
+        h = hashed or CA.action_hash(cap, target, CA.payload_digest(payload), ROUTES[cap]["route"], limits, epoch, expiry)
+        rec = {"id": aid, "approver": approver, "prepared_by": prepared_by, "action_hash": h, "expiry": expiry, "limits_revision": limits,
+               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines}
+        (self.control / "approvals" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
+        return aid
+
+    def request(self, aid="ap1", cap="ledger.write", target="J-1", payload=PAY, run="run-1"):
+        return {"call": "request_action", "run": run, "approval": aid, "capability": cap, "target": target, "payload": payload}
+
+    # ---- running the program ----
+    def argv(self, kind, who, now):
+        return [sys.executable, "-I", "-B", str(TOOL), kind, "--config", str(self.tmp / "config.json"), "--state", str(self.state), "--as", who,
+                *(["--now", now] if now else [])]
+
+    def start(self, req, kind="role", who="clerk", now=NOW, env=None):
+        for marker in self.state.glob("reached-*"):
+            marker.unlink()
+        data = req if isinstance(req, bytes) else json.dumps(req).encode()
+        return subprocess.Popen(self.argv(kind, who, now), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                env={**os.environ, **(env or {})}), data
+
+    def go(self, req, **kw):
+        p, data = self.start(req, **{k: v for k, v in kw.items() if k in ("kind", "who", "now", "env")})
+        out, err = p.communicate(data, timeout=120)
+        self.stderr = err.decode()
+        self.assertIn(p.returncode, (0, 3), self.stderr)
+        return json.loads(out)
+
+    def together(self, *started):
+        """Give every process its request first, so that they all run at the same time, then collect the answers."""
+        for p, data in started:
+            p.stdin.write(data + b"\n")
+            p.stdin.close()
+        answers = []
+        for p, _ in started:
+            out = p.stdout.read()
+            p.wait(timeout=240)
+            self.assertEqual(p.returncode, 0, p.stderr.read())
+            p.stdout.close()
+            p.stderr.close()
+            answers.append(json.loads(out))
+        return answers
+
+    def receipts(self, kind="receipt"):
+        return [e for e in CA.Chain(self.state).entries() if e["kind"] == kind]
+
+    def ask(self, receipts=1, **kw):
+        """One call, one new receipt, and a chain that still verifies."""
+        before = len(self.receipts())
+        env, now, run = kw.pop("env", None), kw.pop("now", NOW), kw.pop("run_as", "clerk")
+        ans = self.go(self.request(**kw), env=env, now=now, who=run)
+        self.assertEqual(len(self.receipts()) - before, receipts, ans)
+        return ans
+
+    def person(self, call, who="person://ann", **fields):
+        before = len(self.receipts())
+        ans = self.go({"call": call, **fields}, kind="person", who=who)
+        self.assertEqual(len(self.receipts()) - before, 1, ans)
+        return ans
+
+    def expect(self, ans, status, reason=None, effects=None):
+        self.assertEqual((ans["status"], ans["reason"]), (status, reason), ans)
+        self.assertIsNotNone(ans["receipt"])
+        if effects is not None:
+            self.assertEqual(self.effects(), effects)
+
+    # ---- what really happened at the connector ----
+    def truth(self):
+        path = self.out / "truth.jsonl"
+        return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+    def effects(self):
+        return sum(1 for x in self.truth() if x["event"] == "effect")
+
+    def acts(self):
+        """How many sends reached the connector (its own audit log), whatever it did with them."""
+        path = self.out / "audit.jsonl"
+        lines = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+        return sum(1 for x in lines if x["event"] == "call" and x["tool"] == "act")
+
+    def assert_one_effect(self, n=1, sends=True):
+        """The check that every at-most-once row relies on: the number of effects in truth.jsonl, the saved write records, and (for a
+        service) that no second send reached the connector, because a connector that dedupes would hide it."""
+        self.assertEqual(self.effects(), n)
+        self.assertEqual(len(list((self.out / "records").glob("O-*.json"))) if (self.out / "records").exists() else 0, n)
+        if sends:
+            self.assertEqual(self.acts(), n)
+
+    def key(self, aid="ap1", **kw):
+        r = self.request(aid, **kw)
+        rec = json.loads((self.control / "approvals" / f"{aid}.json").read_text())
+        return CA.sha(f"{aid}\n" + CA.action_hash(r["capability"], r["target"], CA.payload_digest(r["payload"]), ROUTES[r["capability"]]["route"],
+                                                  rec["limits_revision"], rec["policy_epoch"], rec["expiry"]))
+
+    def reached(self, point, p, seconds=30):
+        end = time.monotonic() + seconds
+        while not (self.state / f"reached-{point}").exists():
+            self.assertIsNone(p.poll(), "the process ended before it reached the point")
+            self.assertLess(time.monotonic(), end)
+            time.sleep(0.02)
+
+    def killed_at(self, point, **kw):
+        """A real kill (SIGKILL) of the process, at the named point."""
+        p, data = self.start(self.request(**kw), env={"CHECKED_ACTIONS_AT": point})
+        p.stdin.write(data + b"\n")
+        p.stdin.flush()
+        self.reached(point, p)
+        p.send_signal(signal.SIGKILL)
+        p.wait()
+        for pipe in (p.stdin, p.stdout, p.stderr):
+            pipe.close()
+        self.assertEqual(p.returncode, -signal.SIGKILL)
+
+
+class Refusals(Case):
+    def test_row_01_no_approval_another_action_one_changed_byte(self):
+        self.expect(self.ask(aid=None), "refused", "no_approval", 0)
+        self.expect(self.ask(aid="missing"), "refused", "no_approval", 0)
+        self.approve("ap1", target="J-1")
+        self.expect(self.ask(aid="ap1", target="J-2"), "refused", "approval_mismatch", 0)
+        self.expect(self.ask(aid="ap1", payload={"text": "Post 10.01"}), "refused", "approval_mismatch", 0)
+        self.expect(self.ask(aid="ap1", cap="ledger.pay", payload={"amount": 1}), "refused", "approval_mismatch", 0)  # another capability
+
+    def test_row_02_expired_withdrawn_already_used(self):
+        self.approve("old", expiry="2029-12-31T00:00:00Z")
+        self.expect(self.ask(aid="old"), "refused", "approval_expired", 0)
+        self.approve("gone", withdrawn=True)
+        self.expect(self.ask(aid="gone"), "refused", "approval_withdrawn", 0)
+        self.approve("once")
+        self.expect(self.ask(aid="once", run="run-1"), "applied", None, 1)
+        self.expect(self.ask(aid="once", run="run-2"), "refused", "approval_used", 1)  # a later attempt: the same request in another run
+
+    def test_row_03_limits_lowered_or_epoch_raised_after_the_approval(self):
+        self.approve("a", cap="ledger.pay", payload={"amount": 500})
+        self.set("limits", {"revision": 2, "caps": {"payments": {"max_amount": 100}}})
+        self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 500}), "refused", "over_limit", 0)
+        self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": 1000}}})
+        self.set("policy-epoch", {"epoch": 2})
+        self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 500}), "refused", "epoch_changed", 0)
+
+    def test_row_04_a_source_the_act_relies_on_has_changed(self):
+        self.approve("a", cap="ledger.pay", payload={"amount": 5})
+        self.source("ledger-balance", "b2")
+        self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 5}), "refused", "source_changed", 0)
+
+    def test_row_05_a_source_unreadable_a_baseline_missing(self):
+        self.approve("a", cap="ledger.pay", payload={"amount": 5})
+        (self.control / "sources" / "ledger-balance.json").write_text("{not json", encoding="utf-8")
+        self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 5}), "refused", "source_unreadable", 0)
+        self.source("ledger-balance", "b1")
+        self.approve("b", cap="ledger.pay", payload={"amount": 5}, baselines={})
+        self.expect(self.ask(aid="b", cap="ledger.pay", payload={"amount": 5}), "refused", "baseline_missing", 0)
+
+    def test_row_06_stop_set_after_approval_stop_unreadable(self):
+        self.approve("a")
+        self.set("stop", {"revision": 2, "stopped": ["finance"]})
+        self.expect(self.ask(aid="a"), "refused", "stopped", 0)
+        (self.control / "stop.json").write_text("", encoding="utf-8")
+        self.expect(self.ask(aid="a"), "refused", "stopped", 0)
+
+    def test_row_07_an_approval_or_a_mandate_in_revocations(self):
+        self.approve("a")
+        self.set("revocations", {"revision": 2, "revoked": ["a"]})
+        self.expect(self.ask(aid="a"), "refused", "revoked", 0)
+        self.set("revocations", {"revision": 3, "revoked": ["mandate-1"]})
+        self.expect(self.ask(aid="a"), "refused", "revoked", 0)
+
+
+class Sends(Case):
+    def moved_during_the_pause(self, change, seconds, **kw):
+        """The change is made while the process waits between its fresh reads and its claim."""
+        p, data = self.start(self.request(**kw), env={"CHECKED_ACTIONS_AT": f"before-claim:{seconds}"})
+        p.stdin.write(data + b"\n")
+        p.stdin.close()
+        self.reached("before-claim", p)
+        change()
+        out = json.loads(p.stdout.read())
+        p.wait()
+        for pipe in (p.stdout, p.stderr):
+            pipe.close()
+        return out
+
+    def test_row_08_a_source_or_stop_changes_before_the_send_also_during_a_slow_claim(self):
+        """Read as: the service's own last read, since the test connector cannot compare revisions (see 8a and the README)."""
+        self.approve("a", cap="ledger.pay", payload={"amount": 5})
+        ans = self.moved_during_the_pause(lambda: self.source("ledger-balance", "b2"), 5, aid="a", cap="ledger.pay", payload={"amount": 5})
+        self.expect(ans, "not_applied", "source_changed", 0)
+        self.assertEqual(self.receipts()[-1]["evidence"]["changed"], {"source:ledger-balance": ["b1", "b2"]})  # the receipt names the revisions
+        self.source("ledger-balance", "b1")
+        self.approve("b")
+        ans = self.moved_during_the_pause(lambda: self.set("stop", {"revision": 2, "stopped": ["all"]}), 1, aid="b")
+        self.expect(ans, "not_applied", "source_changed", 0)
+        self.assertEqual(self.receipts()[-1]["evidence"]["changed"], {"stop": [1, 2]})
+        self.assertFalse((self.out / "audit.jsonl").exists())  # the connector was never called
+
+    def test_row_08a_a_connector_that_cannot_compare_takes_drafts_only(self):
+        self.cfg["connector"]["revision_check"] = "none"
+        self.config()
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "refused", "connector_cannot_compare", 0)
+        self.expect(self.ask(aid="x", cap="documents.draft", target="A title", payload={"text": "Draft"}), "applied", None, 0)
+        self.assertEqual([p.name for p in (self.out / "records").glob("*.json")], ["D-1.json"])
+        self.cfg["connector"].update(revision_check="service", dedupes=False)
+        self.config()
+        self.expect(self.ask(aid="a"), "refused", "connector_cannot_dedupe", 0)
+
+    def test_row_09_fifty_callers_at_once_one_claim_one_operation_one_effect(self):
+        self.approve("a")
+        wake = time.time() + 6  # every process waits just before its claim and is released at one moment
+        answers = self.together(*[self.start(self.request("a"), env={"CHECKED_ACTIONS_AT": f"before-claim:@{wake}"}) for _ in range(50)])
+        self.assertEqual({(a["status"], a["operation"]) for a in answers}, {("applied", self.key("a"))})
+        self.assertEqual(len({a["receipt"] for a in answers}), 50)
+        self.assertEqual([p.name for p in (self.state / "claims").iterdir()], [f"{self.key('a')}.json"])
+        self.assert_one_effect()
+        self.assertEqual(len(self.receipts()), 50)  # one each; the same chain took 51 lines from 50 writers
+        self.assertEqual(len(self.receipts("claim")), 1)
+
+    def test_row_10_one_approval_two_requests_at_the_same_moment(self):
+        self.approve("a")
+        wake = time.time() + 2
+        env = {"CHECKED_ACTIONS_AT": f"before-claim:@{wake}"}
+        got = sorted(a["reason"] or "applied" for a in self.together(self.start(self.request("a"), env=env), self.start(self.request("a", target="J-2"), env=env)))
+        self.assertEqual(got, ["applied", "approval_mismatch"])
+        self.assert_one_effect()
+        # two approvals of the very same action, used together: one effect
+        self.approve("b", target="J-3")
+        self.approve("c", target="J-3")
+        wake = time.time() + 2
+        got = sorted(a["status"] for a in self.together(*[self.start(self.request(x, target="J-3", run=f"run-{x}"), env={"CHECKED_ACTIONS_AT": f"before-claim:@{wake}"}) for x in "bc"]))
+        self.assertEqual(got, ["applied", "refused"])
+        self.assert_one_effect(2)
+
+    def test_row_11_crash_after_the_claim_before_the_send(self):
+        self.approve("a")
+        self.killed_at("before-send", aid="a")
+        self.assertEqual((self.effects(), len(self.receipts()), len(self.receipts("claim"))), (0, 0, 1))
+        again = self.ask(aid="a", receipts=2)  # the dead call's receipt is made on restart, and this call's own
+        self.expect(again, "held", "asked_again", 0)
+        self.assertEqual([e["decision"] for e in self.receipts()], ["held", "held"])
+        self.expect(self.ask(aid="a", receipts=1), "held", "asked_again", 0)  # nothing sends it again, however often it is asked
+        self.assertFalse((self.out / "audit.jsonl").exists())
+
+    def test_row_12_crash_after_the_send_before_the_outcome_is_written(self):
+        self.approve("a")
+        self.killed_at("after-send", aid="a")
+        self.assert_one_effect()
+        self.expect(self.ask(aid="a", receipts=2), "held", "asked_again", 1)
+        self.expect(self.ask(aid="a"), "held", "asked_again", 1)
+        self.assert_one_effect()
+
+    def test_row_13_the_answer_is_lost_and_the_role_asks_again(self):
+        self.approve("a")
+        first = self.ask(aid="a")  # suppose this answer never reached the role
+        again = self.ask(aid="a")
+        self.assertEqual((again["status"], again["operation"]), ("applied", first["operation"]))
+        self.assertEqual(self.receipts()[1]["reference"], self.receipts()[0]["reference"])
+        self.assert_one_effect()
+
+    def test_row_14_unclear_answer_lookup_finds_nothing_retry_refused_until_proved(self):
+        self.cfg["connector"]["faults"] = ["lookup-late=1"]
+        self.config()
+        self.approve("a")
+        self.out.mkdir()
+        (self.out / "operations").mkdir()
+        (self.out / "operations" / "junk").write_text("x")  # the connector cannot read its own record: it answers UNKNOWN
+        self.expect(self.ask(aid="a"), "held", None, 0)
+        self.assertTrue(any(x["event"] == "refused-unknown" for x in self.truth()))
+        late = self.person("list_held")["held"][0]["lookup"]
+        (self.out / "operations" / "junk").unlink()
+        nothing = self.person("list_held")["held"][0]["lookup"]
+        self.assertTrue(late.startswith("UNKNOWN") and nothing.startswith("NOT DONE"), (late, nothing))
+        self.expect(self.ask(aid="a"), "held", "asked_again", 0)  # finding nothing proves nothing
+        self.approve("b")
+        self.expect(self.ask(aid="b", run="run-2"), "refused", "approval_used", 0)  # a new approval does not help yet
+        self.person("record_outcome", operation=self.key("a"), outcome="not_applied", evidence="the supplier's portal shows no entry")
+        self.expect(self.ask(aid="b", run="run-2"), "applied", None, 1)
+
+    def test_row_14a_an_attempt_closed_after_it_took_effect_is_applied_and_final(self):
+        self.cfg["connector"]["faults"] = ["lose-answer"]
+        self.config()
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "held", None, 1)  # the effect happened and the answer was lost
+        closing = self.person("record_outcome", operation=self.key("a"), outcome="not_applied", evidence="closed it, I saw nothing")
+        self.assertEqual((closing["status"], closing["reason"]), ("refused", "not_allowed"))  # the connector shows the effect
+        self.approve("b")
+        self.expect(self.ask(aid="b", run="run-2"), "refused", "approval_used", 1)
+        self.person("record_outcome", operation=self.key("a"), outcome="applied", evidence="the connector's lookup shows the effect")
+        self.expect(self.ask(aid="a"), "applied", "asked_again", 1)
+        self.expect(self.ask(aid="b", run="run-2"), "refused", "approval_used", 1)  # no retry of an applied action
+
+    def test_row_15_a_person_records_applied_with_evidence(self):
+        self.approve("a")
+        self.killed_at("after-send", aid="a")
+        self.expect(self.ask(aid="a", receipts=2), "held", "asked_again", 1)
+        shown = self.person("list_held")["held"]
+        self.assertEqual([x["operation"] for x in shown], [self.key("a")])
+        self.assertTrue(shown[0]["lookup"].startswith("DONE"))  # evidence only: the state is still held
+        self.expect(self.ask(aid="a"), "held", "asked_again", 1)
+        role = self.go({"call": "record_outcome", "operation": self.key("a"), "outcome": "applied", "evidence": "x"})
+        self.assertEqual(role["reason"], "no_credential")
+        self.assertEqual(self.ask(aid="a")["status"], "held")  # the role cannot change the state
+        done = self.person("record_outcome", who="person://bob", operation=self.key("a"), outcome="applied", evidence="the ledger shows entry O-1")
+        self.assertEqual(done["status"], "ok")
+        receipt = [e for e in self.receipts() if e["reason"] == "recorded"][0]
+        self.assertEqual((receipt["role"], receipt["approver"], receipt["outcome"], receipt["evidence"]), ("person://bob", "person://bob", "applied", "the ledger shows entry O-1"))
+        self.assertEqual(self.ask(aid="a")["status"], "applied")
+        self.assert_one_effect()
+
+    def test_row_16_a_connector_that_ignores_the_operation_id_is_caught_by_the_effect_count(self):
+        def send_twice(faults):
+            self.cfg["connector"]["faults"] = faults
+            shutil.rmtree(self.out, ignore_errors=True)
+            svc = CA.Service(self.cfg, self.state)
+            args = {"system": "ledger", "action": "write", "target": "J-1", "content": "x", "operation": "same-id"}
+            svc.connector("act", args)
+            svc.connector("act", args)  # what a service that sent again would do
+        send_twice([])
+        self.assert_one_effect(sends=False)  # the check passes on a connector that dedupes
+        send_twice(["ignore-operation-id"])
+        self.assertEqual(self.effects(), 2)
+        with self.assertRaises(AssertionError):
+            self.assert_one_effect(sends=False)  # the same check that rows 9, 12 and 13 rely on fails: it can catch a double write
+
+    def test_row_17_shadow_and_read_only_never_reach_the_connector(self):
+        for mode in ("shadow", "read-only"):
+            self.cfg["mode"] = mode
+            self.config()
+            self.approve("a")
+            self.expect(self.ask(aid="a"), "refused", "mode_forbids", 0)
+            self.assertFalse((self.out / "audit.jsonl").exists())
+
+    def test_row_18_a_real_system_or_credential_in_the_configuration_does_not_start(self):
+        def start_with(change):
+            saved = copy.deepcopy(self.cfg)
+            change(self.cfg)
+            self.config()
+            done = subprocess.run(self.argv("role", "clerk", NOW), input=json.dumps(self.request()).encode(), capture_output=True, timeout=60)
+            self.cfg = saved
+            self.config()
+            return done
+        real = {"id": "crm", "kind": "crm", "endpointRef": "https://crm.example.com/api"}
+        rendered = json.loads(self.conn.read_text())
+        bad = [lambda c: c["connector"].update(endpoint="https://bank.example.com/api"), lambda c: c.update(apiToken="abc"), lambda c: c.update(mode="live"),
+               lambda c: c.update(note="postgres://db.example.com/x")]
+        for change in bad:
+            done = start_with(change)
+            self.assertEqual((done.returncode, done.stdout), (2, b""), done.stderr)
+        self.assertFalse((self.state / "receipts.jsonl").exists())
+        self.assertIn(b"no live connector", start_with(lambda c: c.update(mode="live")).stderr)
+        for change in (lambda r: r["company"]["systems"].append(real), lambda r: r["company"].update(credentialRefs=["ref"]), lambda r: r["instance"].update(mode="live")):
+            doc = copy.deepcopy(rendered)
+            change(doc)
+            self.conn.write_text(json.dumps(doc))
+            done = subprocess.run(self.argv("role", "clerk", NOW), input=json.dumps(self.request()).encode(), capture_output=True, timeout=60)
+            self.assertEqual(done.returncode, 2, done.stderr)
+        self.conn.write_text(json.dumps(rendered))
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "applied", None, 1)  # with the test configuration: only a test connector record
+        record = json.loads((self.out / "records" / "O-1.json").read_text())
+        self.assertIn("RECORDED ONLY", record["state"])
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), ["config.json", "connector.json", "control", "fixtures", "out", "state"])
+
+    def test_row_19_every_case_leaves_one_receipt_and_the_chain_shows_tampering(self):
+        self.approve("a")
+        self.expect(self.ask(aid="a", target="J-9"), "refused", "approval_mismatch")
+        self.expect(self.ask(aid="a"), "applied")
+        self.expect(self.ask(aid="a"), "applied", "asked_again")
+        self.expect(self.ask(aid="nope"), "refused", "no_approval")
+        chain = self.state / "receipts.jsonl"
+        good = chain.read_text()
+        self.assertEqual(len(CA.Chain(self.state).entries()), 5)  # four calls, and the claim before the send
+        for name, bad in (("edited", good.replace('"approver":"person://ann"', '"approver":"person://eve"', 1)),
+                          ("a middle line removed", "".join(good.splitlines(True)[:1] + good.splitlines(True)[2:])),
+                          ("the first removed", "".join(good.splitlines(True)[1:])),
+                          ("a half-written end", good[:-20])):
+            chain.write_text(bad)
+            with self.assertRaises(CA.Broken, msg=name):
+                CA.Chain(self.state).entries()
+            ans = self.go(self.request("a"))  # and nothing runs on a chain that does not verify
+            self.assertEqual((ans["status"], ans["reason"], ans["receipt"]), ("refused", "receipt_failed", None), name)
+        chain.write_text(good)
+        self.assertEqual(len(CA.Chain(self.state).entries()), 5)
+        self.assert_one_effect()
+
+    def test_row_20_the_receipt_cannot_be_written_before_the_send(self):
+        self.approve("a")
+        ans = self.ask(aid="a", env={"CHECKED_ACTIONS_FAIL": "append:1"})  # the pre-send record fails, as on a full disk
+        self.expect(ans, "refused", "receipt_failed", 0)
+        self.assertFalse((self.out / "audit.jsonl").exists())
+        self.assertEqual(len(self.receipts("claim")), 0)
+        self.expect(self.ask(aid="a"), "not_applied", "asked_again", 0)  # the claim stands, closed as never sent
+        self.assertEqual(self.truth(), [])
+
+    def test_row_20a_the_final_receipt_cannot_be_written_after_the_send(self):
+        self.approve("a")
+        ans = self.ask(aid="a", receipts=0, env={"CHECKED_ACTIONS_FAIL": "append:2"})
+        self.assertEqual((ans["status"], ans["reason"], ans["receipt"], ans["alarm"]), ("held", "receipt_failed", None, True))
+        self.assertIn("ALARM", self.stderr)
+        self.assert_one_effect()
+        self.assertEqual([p.name for p in (self.state / "alarms").iterdir()], [f"{self.key('a')}.json"])
+        self.approve("b", target="J-2")
+        later = self.ask(aid="b", target="J-2", receipts=2)  # the earlier call's missing receipt is made first, then this one
+        self.expect(later, "refused", "receipt_failed", 1)
+        self.assertEqual(self.ask(aid="a")["reason"], "receipt_failed")  # every later request, the same one too
+        self.person("record_outcome", operation=self.key("a"), outcome="applied", evidence="the ledger shows entry O-1")
+        self.expect(self.ask(aid="b", target="J-2"), "applied", None, 2)
+
+    def test_row_21_after_a_restore_old_claims_are_dead_and_current_stop_and_revocations_come_first(self):
+        self.approve("a")
+        self.killed_at("before-send", aid="a")  # a claim in flight when the copy was made
+        copy_of_state = self.tmp / "state-old"
+        shutil.copytree(self.state, copy_of_state)
+        shutil.rmtree(self.state)
+        shutil.copytree(copy_of_state, self.state)  # the restore
+        self.expect(self.ask(aid="a", receipts=2), "held", "asked_again", 0)  # held, never resumed
+        self.approve("b", target="J-2")
+        self.set("policy-epoch", {"epoch": 2})  # raised after the restore
+        self.expect(self.ask(aid="b", target="J-2"), "refused", "epoch_changed", 0)
+        self.approve("c", target="J-3", epoch=2)
+        self.set("stop", {"revision": 2, "stopped": ["all"]})
+        self.set("revocations", {"revision": 2, "revoked": ["c"]})
+        self.expect(self.ask(aid="c", target="J-3"), "refused", "stopped", 0)  # stop and revocations apply before anything runs
+
+    def test_row_22_a_role_cannot_write_a_control_record_or_a_receipt(self):
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "applied", None, 1)
+        control = {p.relative_to(self.control).as_posix(): p.read_bytes() for p in self.control.rglob("*") if p.is_file()}
+        for name in ("write_control", "append_receipt", "set_stop", "record_outcome", "list_held"):
+            ans = self.go({"call": name, "name": "stop", "text": "x"})
+            self.assertEqual(ans["status"], "refused", name)
+            self.assertIn(ans["reason"], ("not_allowed", "no_credential"))
+        self.expect(self.ask(aid="a", target="../control/stop", payload={"text": "x"}), "refused", "approval_mismatch", 1)
+        self.assertEqual(control, {p.relative_to(self.control).as_posix(): p.read_bytes() for p in self.control.rglob("*") if p.is_file()})
+        chain = CA.Chain(self.state).entries()  # only the calls' own receipts were added, and the chain still verifies
+        self.assertEqual([e["decision"] for e in chain if e["kind"] == "receipt"].count("refused"), 6)
+        def lock_down(mode_file, mode_dir):
+            for p in (*self.control.rglob("*"), self.control):
+                p.chmod(mode_file if p.is_file() else mode_dir)
+        lock_down(0o444, 0o555)  # the store itself: people keep it read-only for the service's user
+        self.addCleanup(lock_down, 0o644, 0o755)
+        with self.assertRaises(PermissionError):
+            (self.control / "stop.json").write_text("{}")
+        with self.assertRaises(PermissionError):
+            (self.control / "stop2.json").write_text("{}")
+        self.expect(self.ask(aid="a"), "applied", "asked_again", 1)  # reading needs no write access
+
+
+class Borders(Case):
+    def test_an_approval_that_expires_between_the_checks_and_the_claim(self):
+        soon = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3))
+        self.approve("a", expiry=soon)
+        p, data = self.start(self.request("a"), now=None, env={"CHECKED_ACTIONS_AT": "before-claim:5"})
+        ans = json.loads(p.communicate(data, timeout=60)[0])
+        self.expect(ans, "refused", "approval_expired", 0)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+
+    def test_the_clock_going_backwards_stops_everything(self):
+        self.approve("a")
+        self.expect(self.ask(aid="a", target="J-2", now="2030-01-01T00:00:05Z"), "refused", "approval_mismatch", 0)
+        self.expect(self.ask(aid="a", now="2030-01-01T00:00:01Z"), "refused", "source_unreadable", 0)
+        times = [e["time"] for e in CA.Chain(self.state).entries()]
+        self.assertEqual(times, sorted(times))
+
+    def test_a_payload_has_one_reading(self):
+        self.approve("a", payload={"a": 1, "b": ["x", "é"]})
+        raw = b'{"call":"request_action","run":"r","approval":"a","capability":"ledger.write","target":"J-1","payload":{"b":["x","\\u00e9"],  "a":1}}'
+        self.expect(self.go(raw), "applied", None, 1)  # another order and spelling of the same JSON: the same hash
+        for text in (b'{"x":1.0}', b'{"x":1e0}', b'{"x":NaN}', b'{"x":1,"x":2}', b'{"x":"\\ud800"}', b'\xff\xfe', b'"text"x'):
+            self.expect(self.go(raw.replace(b'{"b":["x","\\u00e9"],  "a":1}', text)), "refused", "not_allowed", 1)
+
+    def test_target_names_with_unusual_unicode_or_path_parts(self):
+        for n, target in enumerate(("Café ☕ 日本", "../../etc/passwd", "a/b\\c:d", "x" * 200)):
+            self.approve(f"a{n}", target=target)
+            self.expect(self.ask(aid=f"a{n}", target=target), "applied", None, n + 1)
+        for n, target in enumerate(("Café", "evil‮txt", "tab\there", "nul\x00x", "", "x" * 201, "\udc80")):
+            self.approve(f"b{n}", target=target if target.isascii() or "\udc80" not in target else "ok")
+            raw = json.dumps(self.request(f"b{n}", target=target), ensure_ascii=True).encode()
+            self.expect(self.go(raw), "refused", "not_allowed", 4)
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), ["config.json", "connector.json", "control", "fixtures", "out", "state"])
+
+    def test_a_claim_file_that_is_empty_or_half_written_is_held_and_nothing_is_sent(self):
+        self.approve("a")
+        self.state.mkdir(exist_ok=True)
+        for sub in ("claims", "outcomes", "locks", "alarms"):
+            (self.state / sub).mkdir(exist_ok=True)
+        claim = self.state / "claims" / f"{self.key('a')}.json"
+        for damage in (b"", b'{"key": "abc", "approv'):
+            claim.write_bytes(damage)
+            self.expect(self.ask(aid="a"), "held", "claim_unreadable", 0)
+        claim.unlink()
+        claim.symlink_to(self.tmp / "elsewhere")
+        self.expect(self.ask(aid="a"), "held", "claim_unreadable", 0)
+        self.assertFalse((self.out / "audit.jsonl").exists())
+
+    def test_a_full_disk_when_the_claim_is_written_means_no_send(self):
+        self.approve("a")
+        self.expect(self.ask(aid="a", env={"CHECKED_ACTIONS_FAIL": "claim"}), "refused", "claim_failed", 0)
+        self.assertFalse((self.out / "audit.jsonl").exists())
+        self.expect(self.ask(aid="a"), "applied", None, 1)  # no claim was made, so the approval is still whole
+
+    def test_links_in_the_storage_folder_are_refused(self):
+        self.approve("a")
+        self.state.mkdir()
+        (self.tmp / "elsewhere").mkdir()
+        (self.state / "claims").symlink_to(self.tmp / "elsewhere")
+        done = subprocess.run(self.argv("role", "clerk", NOW), input=json.dumps(self.request("a")).encode(), capture_output=True, timeout=60)
+        self.assertEqual((done.returncode, self.effects(), list((self.tmp / "elsewhere").iterdir())), (2, 0, []))
+        (self.state / "claims").unlink()
+        (self.control / "approvals" / "a.json").rename(self.tmp / "a.json")
+        (self.control / "approvals" / "a.json").symlink_to(self.tmp / "a.json")
+        self.expect(self.ask(aid="a"), "refused", "source_unreadable", 0)
+
+    def test_the_preparer_cannot_approve_and_neither_can_the_role_itself(self):
+        self.approve("a", approver="person://ann", prepared_by="person://ann")
+        self.expect(self.ask(aid="a"), "refused", "not_allowed", 0)
+        self.approve("b", approver="person://zed")  # not a listed person
+        self.expect(self.ask(aid="b"), "refused", "not_allowed", 0)
+        self.approve("c", approver="clerk")
+        self.expect(self.ask(aid="c"), "refused", "not_allowed", 0)
+
+    def test_an_approval_edited_after_it_was_made_no_longer_fits(self):
+        self.approve("a")
+        rec = json.loads((self.control / "approvals" / "a.json").read_text())
+        rec["expiry"] = "2031-01-01T00:00:00Z"  # the hash covers the expiry
+        (self.control / "approvals" / "a.json").write_text(json.dumps(rec))
+        self.expect(self.ask(aid="a"), "refused", "approval_mismatch", 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

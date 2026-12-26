@@ -44,7 +44,7 @@ class CandidateMode(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
         inventory = json.loads((self.root / "releases.json").read_text(encoding="utf-8"))["packages"]
-        self.candidates = [p["id"] for p in inventory if "-rc." in p["version"]]
+        self.candidates = [p["id"] for p in inventory if "-rc." in p["version"] and p.get("published") is not True]
 
     def build(self, pid, *extra):
         return run([pid, "--root", str(self.root), "--out", str(self.out), "--commit", COMMIT, *extra])
@@ -55,10 +55,6 @@ class CandidateMode(unittest.TestCase):
         with zipfile.ZipFile(zips[0]) as zf:
             names = zf.namelist()
             return zf.read(next(n for n in names if n.endswith("/SOURCE.txt"))).decode("utf-8")
-
-    def test_there_are_prepared_candidates_to_check(self):
-        self.assertIn("coding", self.candidates)
-        self.assertGreaterEqual(len(self.candidates), 10)
 
     def test_the_ordinary_build_refuses_every_prepared_candidate(self):
         for pid in self.candidates:
@@ -91,15 +87,17 @@ class CandidateMode(unittest.TestCase):
                 code, out = self.build(pid, *([] if pid == "design-kit" else ["--dry-run"]))
                 self.assertEqual(code, 0, out)
                 self.assertEqual(sc.source_identity(self.source()), (pid, inventory[pid]["version"]))
-        shutil.rmtree(self.out, ignore_errors=True)
-        self.assertEqual(self.build("coding", "--dry-run")[0], 0)
-        package, installed = sc.source_identity(self.source())
-        self.assertEqual((package, installed), ("coding", "8.1.0-rc.1"))
-        entry = json.loads(json.dumps(inventory[package]))
-        entry.update(version="8.1.0", published=True, status="released", asset={"name": "Coding-Playbook-v8.1.0.zip", "sha256": "3" * 64})
-        entry.pop("last_published")
-        self.assertEqual(sc.proposal(entry, installed), ("8.1.0", "Coding-Playbook-v8.1.0.zip", "3" * 64))
-        self.assertEqual(sc.proposal(entry, "8.0.0")[0], "8.1.0")      # an 8.0.0 install is still offered 8.1.0
+        for pid in self.candidates:
+            with self.subTest(pid=pid):
+                shutil.rmtree(self.out, ignore_errors=True)
+                self.assertEqual(self.build(pid, "--dry-run")[0], 0)
+                package, installed = sc.source_identity(self.source())
+                self.assertEqual((package, installed), (pid, inventory[pid]["version"]))
+                final = installed.split("-rc.")[0]
+                entry = json.loads(json.dumps(inventory[pid]))
+                entry.update(version=final, published=True, status="released", asset={"name": f"{pid}-v{final}.zip", "sha256": "3" * 64})
+                entry.pop("last_published", None)
+                self.assertEqual(sc.proposal(entry, installed), (final, f"{pid}-v{final}.zip", "3" * 64))     # the release is offered to the candidate's installation
 
     def test_a_final_version_is_still_a_release_build(self):
         """The release build, not the candidate mode, builds a published release: its archive names the tag and the output says so."""

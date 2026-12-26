@@ -4,7 +4,7 @@ Template: CHANGELOG v1
 
 ## Changes
 
-#### v4.1.0-rc.1 | 16 December 2026 (open for field testing)
+#### v4.1.0-rc.1 | 24 December 2026 (open for field testing)
 ##### If you are on 4.0.1
 Nothing breaks if you change nothing. To adopt it, keep the Intangible Assets Register in a private place with controlled access, name its owner, add its question to your done step, and set up the update check. A candidate is for field testing: stay on 4.0.1 unless you want to test.
 
@@ -23,7 +23,7 @@ Nothing breaks if you change nothing. To adopt it, keep the Intangible Assets Re
 
 ##### What is risky in this upgrade
 Text only (low risk): 32 documents and forms changed, which a person reads and judges: `AGENTS/README.md`, `AGENTS/writer.md`, `BOOTSTRAP/FIRST_HOUR.md`, `COMMON/COMPATIBILITY.md`, `COOKBOOK.md`, `FORMS/README.md`, `FORMS/BRAND_BOOK.md`, `FORMS/BUYER_PERSONAS.md`, `FORMS/CAMPAIGN_BRIEF.md`, `FORMS/IDEAL_CUSTOMER_PROFILE.md`, `FORMS/PRICING_AND_PACKAGING.md`, `FORMS/RECORDS.md`, `FORMS/SEO_AND_AI_SEARCH_BRIEF.md`, `KNOWN_LIMITS.md`, `MASTER_PLAYBOOK.md`, `NOTICE.md`, `OPERATIONS/MARKETING_METHODS.md`, `OPERATIONS/REVIEW_AND_APPROVALS.md`, `OPERATIONS/SALES_METHODS.md`, `OPERATIONS/WORK_ENGINE.md`, `REVIEW.md`, `ROUTES.md`, `ROUTES/campaign-launch.md`, `ROUTES/creative-video.md`, `ROUTES/market-research.md`, `ROUTES/meetings-handover.md`, `ROUTES/organic-social.md`, `ROUTES/outbound.md`, `ROUTES/positioning-offer.md`, `ROUTES/website-search.md`, `START_HERE.md`, `VALIDATION.md`. The checksum lists were rebuilt. The shared recipe `copywriting` is text only: a document, with a `SKILL.md` that holds the same text, and no script.
-Scripts that changed (high risk): one is added to the ZIP, the read-only audit script of the shared recipe `ai-ready-website` (`RECIPES/ai-ready-website/scripts/site_audit.py`). It sends only read requests to the one site the owner names, makes at most six, and changes nothing; the recipe stays a draft: prepare and show.
+Scripts that changed (high risk): one is added to the ZIP, the read-only audit script of the shared recipe `ai-ready-website` (`RECIPES/ai-ready-website/scripts/site_audit.py`, SHA-256 `1fc781f2c1db02d337a5b393e030ae386d19e40580e2f9ffd6892019ce84f860`). It sends only read requests to the one site the owner names, makes at most six, and changes nothing; the recipe stays a draft: prepare and show. Shared recipe scripts in the ZIP (copied unchanged from `recipes/`, not in the package manifest; the ZIP's `SOURCE.txt` lists every file with its SHA-256): `RECIPES/weekly-retro/scripts/check_retro.py`, SHA-256 `9a1d202921381d8fd527be15d8fedb90081d3a50bcb889c34ceca6b41c7b8f1e` (new in this ZIP: it checks a weekly retro's register of changes, reads one file and sends nothing).
 
 #### v4.0.1 | 16 December 2026
 ##### If you are on 4.0.0

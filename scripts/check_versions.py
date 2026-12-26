@@ -22,6 +22,18 @@ Standard library only, read-only, no credentials. Rules:
      with its tag, release URL, release date and asset (name and SHA-256), so that an installation on it still
      finds its upgrade path while the next version is a candidate (recipes/stay-current). The record is a final
      version, older than the entry's own, with its own tag; a published entry holds none, because it is the record.
+  5b. A candidate that has been handed out (its tag or ZIP is published) is recorded in "candidate_release" on its
+     unpublished releases.json entry: version (the entry's own), tag, release URL, release date, the full commit the tag
+     points at, and the ZIP (name and SHA-256). It never makes the entry "released" or published. The record may exist only
+     for the entry's own -rc.N, and README.md must name its tag.
+  5c. A candidate's number is fixed while its tag exists and its version is still the package's current version: the
+     package files, the recipe list and the recipes, as the tagged commit holds them, are byte for byte those of this tree,
+     and so are the licence files. The tag, not the record, decides: a record without its tag, a tag without its record, a
+     checkout without tags (a shallow clone), and a Git or recipe lookup that fails are errors, never a pass. A genuine
+     step to the next -rc.N has no tag yet and starts free. A checkout without a .git folder has nothing to read and is
+     skipped unless a record needs it. This check is offline and sees the tags as of this checkout: it cannot see a tag
+     that the remote has and this checkout lacks, and prints one line that says so. The places that read the remote are
+     scripts/hand_out_candidate.py, which fetches the tags first, and the hosted jobs, which fetch the full history.
   6. No package ships a review or evidence record for a different version. A file whose name contains
      REVIEW or EVIDENCE (any case) and ends in .md: its title may name only the package's version; and, in
      every package, if it names any version anywhere, it carries the line
@@ -40,8 +52,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import io
 import re
+import subprocess
 import sys
+import tarfile
+import tempfile
 from pathlib import Path
 
 N = r"(?:0|[1-9][0-9]*)"
@@ -150,6 +166,104 @@ def last_published_errors(pid: str, entry: dict) -> list[str]:
     return errs
 
 
+def git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+
+def candidate_release_errors(root: Path, pid: str, entry: dict, reg: dict, repository: str, readme: str) -> list[str]:
+    """Rules 5b and 5c."""
+    rec = entry.get("candidate_release")
+    if rec is None:
+        return []
+    where = f"releases.json {pid}: candidate_release"
+    version = entry.get("version")
+    if entry.get("published") is True or "-rc." not in str(version):
+        return [f"{where} on an entry that is not an unpublished candidate; a published release is its own record"]
+    if not isinstance(rec, dict):
+        return [f"{where} is not an object"]
+    errs = []
+    if rec.get("version") != version:
+        errs.append(f"{where} version {rec.get('version')!r} is not the entry's {version!r}: a record of an earlier candidate is removed when the number rises")
+    tag = f"{pid}-v{version}"
+    if rec.get("tag") != tag:
+        errs.append(f"{where} tag {rec.get('tag')!r} is not {tag}")
+    asset = rec.get("asset")
+    if not isinstance(asset, dict) or not asset.get("name") or not re.fullmatch(r"[0-9a-f]{64}", str(asset.get("sha256"))):
+        errs.append(f"{where} needs an asset with a name and a 64-character SHA-256")
+    elif not str(asset["name"]).endswith(".zip") or "-rc." not in str(asset["name"]):
+        errs.append(f"{where} asset {asset['name']!r} is not the ZIP of this candidate")
+    if rec.get("release_url") != f"{repository}/releases/tag/{tag}":
+        errs.append(f"{where} release_url is not {repository}/releases/tag/{tag}")
+    if not re.fullmatch(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]", str(rec.get("release_date"))):
+        errs.append(f"{where} needs its release date as YYYY-MM-DD")
+    commit = str(rec.get("commit"))
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        errs.append(f"{where} needs the full 40-character commit the tag points at")
+    if tag not in readme:
+        errs.append(f"README.md does not name {tag}: the tables must say that this candidate is published")
+    return errs
+
+
+def freeze_errors(root: Path, pid: str, entry: dict, reg: dict) -> list[str]:
+    """Rule 5c. The freeze comes from the tag, never from the registry's record: while an unpublished candidate's version is the
+    package's current version and its tag exists, the package, its recipe list and those recipes are byte for byte the tag's."""
+    version = str(entry.get("version"))
+    if entry.get("published") is True or "-rc." not in version:
+        return []
+    tag, rec, where = f"{pid}-v{version}", entry.get("candidate_release"), f"{pid} {version}"
+    if not (root / ".git").exists():
+        return [f"releases.json {pid}: candidate_release, but this is not a Git checkout, so the tag cannot be read"] if rec is not None else []
+    if git(root, "rev-parse", "--git-dir").returncode != 0:
+        return [f"{where}: Git cannot read this checkout, so the freeze cannot be checked"]
+    if git(root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        return [f"{where}: a shallow clone has no tags to read: fetch the full history and every tag (fetch-depth: 0)"]
+    last = (entry.get("last_published") or {}).get("tag")
+    if last and git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{last}").returncode != 0:
+        return [f"{where}: tag {last} is missing, so the tags were not fetched: fetch every tag before this check (fetch-depth: 0)"]
+    tagged = git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}").stdout.strip()
+    if not tagged:
+        return [f"releases.json {pid}: candidate_release, but tag {tag} does not exist here (a record needs its tag; fetch every tag)"] if rec is not None else []
+    errs = []
+    if rec is None:
+        errs.append(f"tag {tag} exists, but releases.json {pid} has no candidate_release: record the hand-out in the next pull request, "
+                    "and until it is merged only that pull request can pass")
+    elif rec.get("commit") != tagged:
+        errs.append(f"releases.json {pid}: candidate_release commit {str(rec.get('commit'))[:12]} is not the commit tag {tag} points at ({tagged[:12]})")
+    if git(root, "merge-base", "--is-ancestor", tagged, "HEAD").returncode != 0:
+        return errs + [f"tag {tag} ({tagged[:12]}) is not an ancestor of this commit"]
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import package_release  # here, not at the top: it imports this module
+    archive = subprocess.run(["git", "-C", str(root), "archive", tagged, "packages.json", "recipes"], capture_output=True)
+    if archive.returncode != 0:
+        return errs + [f"{where}: Git could not read packages.json and recipes at tag {tag}"]
+    with tempfile.TemporaryDirectory(prefix="tagged-") as tmp:
+        try:
+            with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
+                tar.extractall(Path(tmp), **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+            then = next((p for p in json.loads((Path(tmp) / "packages.json").read_text(encoding="utf-8"))["packages"] if p.get("id") == pid), None)
+        except (OSError, ValueError, KeyError, tarfile.TarError):
+            then = None
+        if not then or not then.get("path"):
+            return errs + [f"{where}: tag {tag} holds no packages.json entry with a path for this package"]
+        before, e1 = package_release.package_recipes(Path(tmp), {"id": pid, "version": version}, then)
+    now, e2 = package_release.package_recipes(root, {"id": pid, "version": version}, reg)
+    if e1 or e2:
+        return errs + [f"{where}: a recipe lookup failed ({'; '.join((e1 + e2)[:2])})"]
+    if then["path"] != reg.get("path"):
+        errs.append(f"{where}: the package path is {reg.get('path')!r}, but tag {tag} holds it at {then['path']!r}")
+    if before != now:
+        errs.append(f"{where}: the recipe list differs from tag {tag}'s: {sorted(set(before) ^ set(now))}")
+    paths = [then["path"], *(f"recipes/{r}" for r in before), "LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES"]
+    diff, other = git(root, "diff", "--name-only", tagged, "--", *paths), git(root, "ls-files", "--others", "--exclude-standard", "--", *paths)
+    if diff.returncode != 0 or other.returncode != 0:
+        return errs + [f"{where}: Git could not compare this tree with tag {tag}"]
+    changed = set(diff.stdout.split()) | set(other.stdout.split())
+    if changed:
+        shown = ", ".join(sorted(changed)[:5]) + (f" and {len(changed) - 5} more" if len(changed) > 5 else "")
+        errs.append(f"{where} was handed out at {tagged[:12]} (tag {tag}), and its number is fixed: {shown} changed since. Make the next -rc.N (core/VERSIONING.md)")
+    return errs
+
+
 def package_file_errors(base: Path, shown: str, version: str) -> list[str]:
     errs = []
     want = named(version)
@@ -190,6 +304,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: cannot read the registries: {exc}")
         return 2
     errs: list[str] = []
+    try:
+        readme = (root / "README.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        readme = ""
     core = rel.get("core", {})
     errs += form_errors("releases.json", "core", core.get("version"), "released", False)
     released: dict[str, dict] = {}
@@ -201,6 +319,13 @@ def main(argv: list[str] | None = None) -> int:
         errs += form_errors("releases.json", pid, version, status, (pid, version) in LEGACY and status == "released")
         released[pid] = {"version": version, "status": status, "manifest": p.get("manifest")}
         errs += last_published_errors(pid, p)
+        reg_entry = next((r for r in reg.get("packages", []) if r.get("id") == pid), {})
+        if p.get("candidate_release") is not None:
+            errs += candidate_release_errors(root, pid, p, reg_entry, str(rel.get("repository", "")), readme)
+        if reg_entry.get("path"):
+            errs += freeze_errors(root, pid, p, reg_entry)
+        elif p.get("candidate_release") is not None:
+            errs.append(f"releases.json {pid}: candidate_release, but no packages.json entry with a path")
         tag = p.get("tag")
         if tag is not None and tag != f"{pid}-v{version}":
             errs.append(f"releases.json {pid}: tag {tag!r} is not {pid}-v{version}")
@@ -256,6 +381,9 @@ def main(argv: list[str] | None = None) -> int:
             errs += package_file_errors(base, p["path"], version)
     for e in errs:
         print(f"FAIL {e}")
+    if any("-rc." in str(p.get("version")) and p.get("published") is not True for p in rel.get("packages", [])):
+        print("NOTE tags as of this checkout: a tag that the remote has and this checkout lacks is not seen here "
+              "(scripts/hand_out_candidate.py and the hosted job read the remote)")
     print("RESULT", "FAIL" if errs else "PASS", f"({len(errs)} problem(s))")
     return 1 if errs else 0
 

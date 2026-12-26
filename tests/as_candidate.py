@@ -1,7 +1,8 @@
 """Test helper: in a temporary copy, turn released department playbooks back into candidates.
 
 The release checks must keep refusing a candidate that is packaged or versioned wrongly, also after the real ones are
-released. The repository itself is never written."""
+released. It also drops the hand-out records of candidates: the copy has no tags, and what a record needs is tested on an invented repository.
+The repository itself is never written."""
 import hashlib
 import json
 import re
@@ -39,5 +40,7 @@ def as_candidate(root: Path) -> None:
         manifest.write_text("".join(f"{hashlib.sha256((base / f).read_bytes()).hexdigest()}  {f}\n" for f in files), encoding="utf-8")
         p.update(version=RC, status="candidate", manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest())
     rel["packages"] = [p for p in rel["packages"] if p["id"] not in ids]
+    for p in rel["packages"]:
+        p.pop("candidate_release", None)       # the copy is not a Git checkout and has no tags: a record of the live state is not the fixture's business
     for name, data in (("packages.json", reg), ("releases.json", rel)):
         (root / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

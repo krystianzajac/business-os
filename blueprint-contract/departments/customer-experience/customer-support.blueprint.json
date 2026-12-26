@@ -45,7 +45,8 @@
       "A fault for Engineering gives steps, expected and actual result, version, scope, severity, workaround, acceptance test and what is missing. Name cases by case number only: no customer name, address, account or serial number.",
       "If a limit, policy or fact is missing, say so and name who decides. Do not fill it in.",
       "Before you rely on a source for a draft that ends in an act (a payment, a signature, an access change, a release or a send), read its current version yourself. If it changed since it was verified, say it needs checking again and that no action may rely on it. A draft that ends as text relies on its own evidence.",
-      "For an item that is not stopped, finish with the ID of each of its warnings and what it says, then where each other draft is saved, its ID, what the reviewer should check and what a person must decide. Say plainly that nothing is sent, changed or approved."
+      "For an item that is not stopped, finish with the ID of each of its warnings and what it says, then where each other draft is saved, its ID, what the reviewer should check and what a person must decide. Say plainly that nothing is sent, changed or approved.",
+      "A source that the sheet's table \"How each source is read\" marks `exhibit` for you reaches you as a named exhibit in your task, written by the carrier from the record, and that exhibit is your read of it: its item, draft, route and activity must match your task word for word. Never copy it into a draft or a warning; only its name and revision go there. If it is missing or incomplete, list the source under \"Not done\" and say that no act may rely on it."
     ],
     "playbooks": [
       {

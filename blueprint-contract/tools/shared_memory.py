@@ -41,6 +41,7 @@ EXPORT = re.compile(r"[a-z][a-z0-9-]{0,31}\.json(\.tmp)?")
 SOURCE = re.compile(r"((record|person)://[A-Za-z0-9._/-]{1,200}|external:\S{1,200})")
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 PROTECTED = re.compile(r"protected-reviews")
+EXHIBIT = re.compile(r"<<\s*(?:end\s+)?exhibit\b", re.I)  # the carrier wraps an exhibit between such lines; it is never a note
 HEX = re.compile(r"[0-9a-f]{64}")
 CRED = "SHARED_MEMORY_CREDENTIAL"
 BLOCKED = ("socket.", "subprocess.", "ctypes.", "pty.", "shutil.", "os.system", "os.exec", "os.fork", "os.posix_spawn", "os.spawn",
@@ -428,6 +429,8 @@ def role_call(st, role, call, a):
         old, text, scope, source = a["id"], a.get("text", ""), None, None
     if not 0 < len(text) + (call == "delete") <= 4000:
         raise Unavail
+    if call != "delete" and EXHIBIT.search(text):
+        raise refuse("blocked_class")
     if call != "delete" and blueprint.secret_findings({"text": text, "source": source or ""}):
         raise refuse("looks_like_secret")
     if call == "propose" and not SOURCE.fullmatch(source):

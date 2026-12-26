@@ -46,7 +46,8 @@ NONE = type(None)
 TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
-                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE},
+                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
+                 "person_checked": (dict,)},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
               "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
@@ -183,10 +184,23 @@ def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
+OPTIONAL = {"approval": {"person_checked"}}  # absent in an approval for a route that names no person's check
+
+
+def revision_value(v) -> bool:
+    """A revision is text or a whole number, as the source file gives it: never a boolean, a list or a fraction."""
+    return isinstance(v, (str, int)) and not isinstance(v, bool)
+
+
 def shaped(doc, name) -> bool:
     spec = SHAPES[name]
-    return isinstance(doc, dict) and set(doc) == set(spec) and all(
-        isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items())
+    optional = OPTIONAL.get(name, set())
+    if not (isinstance(doc, dict) and set(spec) - optional <= set(doc) <= set(spec)):
+        return False
+    if not all(isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items() if k in doc):
+        return False
+    # the revisions that an approval records (the sources' own values) are text or whole numbers, so a damaged one is a damaged approval
+    return name != "approval" or all(revision_value(v) for k in ("baselines", "person_checked") for v in doc.get(k, {}).values())
 
 
 def load(path: Path, digest=False, shape=None, fractions=False):
@@ -549,6 +563,12 @@ class Service:
                 raise Stop("refused", "source_changed", source=name)
         for name in route["act_only"]:  # what only the act relies on: a successful read now, and nothing older
             read(name, True)
+        confirmed = rec.get("person_checked", {})  # a person's statement, not proof: that they checked the part the reviewer could not, at this revision
+        if set(confirmed) != set(route["person_checks"]):
+            raise Stop("refused", "approval_mismatch", why="the approval does not confirm exactly the person's checks that this route names")
+        for name in route["person_checks"]:
+            if confirmed[name] != read(name, True)[0]:
+                raise Stop("refused", "source_changed", source=name)
 
     def claim_and_send(self, c, req, route, rec, aid, key, intent, system, action, digest):
         with self.lock(f"i-{intent}"):
@@ -759,12 +779,15 @@ def configuration(path: Path) -> dict:
             refuse_start("roles and people come from the rendered configuration (its roles and its accountable list), not from this file")
         ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) - {"act_only", "draft"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
+              and all(set(r) - {"act_only", "draft", "person_checks"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
                       and isinstance(r["duty"], str) and NAME.fullmatch(r["duty"]) and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
+                      and isinstance(r.get("person_checks", {}), dict) and set(r.get("person_checks", {})) <= set(r["relies_on"])
+                      and all(isinstance(w, str) and w.strip() and "\n" not in w for w in r.get("person_checks", {}).values())
                       for r in cfg["routes"].values()))
         for r in cfg["routes"].values():
             r.setdefault("act_only", [])
+            r.setdefault("person_checks", {})
         roles = list(rendered["roles"])
         accountable = rendered["company"].get("accountable", [])
         holders = {}

@@ -553,6 +553,22 @@ class Refusals(Rehearsal):
         record = self.printed_record(shown.getvalue())
         self.assertEqual([record["draft_sha256"], record["review_sha256"]], [hashlib.sha256(b).hexdigest() for b in real.values()])
 
+    def test_an_error_and_a_full_disk_together_are_held_once_a_claim_exists(self):
+        """The real receipt writer fails on every write after the point: the answer may not say "refused" while a claim stands."""
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        for point, status in (("before-claim", "refused"), ("after-claim", "held")):
+            for n in (1, 2):
+                proc = self.service_start("role", "poster", {"CHECKED_ACTIONS_RAISE": point, "CHECKED_ACTIONS_FAIL": f"append:{n}"})
+                out, err = proc.communicate(json.dumps(self.request(text)).encode(), timeout=120)
+                self.assertEqual(proc.returncode, 0, err.decode())
+                answer = json.loads(out)
+                self.assertEqual(answer["status"], status, (point, n, answer))
+                self.assertEqual((self.effects(), self.sends()), (0, 0))
+        again = self.act(self.request(text))
+        self.assertEqual((again["status"], again["reason"]), ("held", "asked_again"))
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+
     def test_an_error_while_the_error_is_being_recorded_is_held_once_a_claim_exists(self):
         self.seed_memory()
         draft, review, text = self.path_to_approval()

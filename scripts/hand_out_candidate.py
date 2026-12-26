@@ -17,7 +17,8 @@ It stops at the first step that is not right, with the exit code of that step, a
   10 the tag does not name the commit
   11 the push was refused
   12 the remote returned another commit for the tag than the one pushed
-  13 the remote is not one address: it has none, several, a push address that differs, or a Git rule would rewrite it
+  13 the remote is not one address: it has none, several, a push address that differs, an incomplete address,
+     one that is also the name of another remote, or one that a Git rule would rewrite
    2 usage: unknown package, or not a prepared candidate
 
 Order: clean checkout; HEAD equals the commit; the remote is one address, and every later read, the push and the read-back use
@@ -70,6 +71,10 @@ def destination(root: Path, remote: str) -> str:
     for rule in filter(None, rules.stdout.split("\0")):
         if reads[0].startswith(rule.partition("\n")[2]):
             raise Stop(13, f"a Git rule (insteadOf or pushInsteadOf) would rewrite the address of {remote}")
+    if not re.match(r"(https|ssh|file)://|/", reads[0]):
+        raise Stop(13, f"the address of {remote} is not a complete one (https://, ssh://, file:// or an absolute path)")
+    if git(root, "remote", "get-url", reads[0]).returncode == 0:     # Git looks an address up as a remote's name first
+        raise Stop(13, f"the address of {remote} is also the name of a configured remote")
     return reads[0]
 
 

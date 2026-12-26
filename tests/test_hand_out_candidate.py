@@ -186,6 +186,27 @@ class HandOut(unittest.TestCase):
         self.assertEqual(code, 13, out)
         self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
 
+    def test_an_address_that_git_could_read_as_another_remote_stops(self):
+        """The selected remote lacks the commit, the other one has it: only the selected one may ever be asked."""
+        other = self.other_bare()
+        ir.git(self.bare, "update-ref", "refs/heads/main", self.first)
+        self.assertEqual(self.go()[0], 5)
+        before = (self.repo / ".git" / "config").read_text()
+        relative = os.path.relpath(self.bare, self.repo)
+        for why, address, expected in (("a relative path", relative, 13), ("a URL", f"file://{self.bare}", 13),
+                                       ("a complete path: Git takes no remote name that starts with a slash, so the selected one answers", str(self.bare), 5)):
+            with self.subTest(why=why):
+                ir.git(self.repo, "config", "remote.origin.url", address)
+                ir.git(self.repo, "config", f"remote.{address}.url", str(other))
+                code, out = self.go()
+                (self.repo / ".git" / "config").write_text(before)
+                self.assertEqual(code, expected, out)
+                self.assertEqual((self.local_tag(), self.tags_at(self.bare), self.tags_at(other)), ("", "", ""))
+
+    def test_an_incomplete_address_stops(self):
+        ir.git(self.repo, "config", "remote.origin.url", os.path.relpath(self.bare, self.repo))
+        self.assertEqual(self.go()[0], 13)
+
     def test_an_unknown_remote_stops(self):
         self.assertEqual(self.go("--remote", "nope")[0], 13)
 

@@ -318,7 +318,7 @@ class Connector:
                     f.write(data)
                     f.flush()
                     os.fsync(f.fileno())
-                return record
+                return {**record, "file_sha256": hashlib.sha256(data).hexdigest()}
 
     def drafts(self) -> list:
         found = []
@@ -373,7 +373,9 @@ class Connector:
     def draft(self, system, title, content):
         capability = self.need(system, "draft")
         r = self.save("D", system=system, action="draft", title=title, content=content, state=DRAFT_STATE)
-        return f"Saved {r['id']} in {system}. SHA-256 {r['sha256']}. {DRAFT_STATE}", {"capability": capability, "record": r["id"], "sha256": r["sha256"]}
+        # The fingerprint of a draft is the SHA-256 of the saved file's bytes (the contract's carrier steps). The `sha256` field inside the file is
+        # the text's own, kept for the integrity checks, and cannot be the file's.
+        return f"Saved {r['id']} in {system}. SHA-256 {r['file_sha256']}. {DRAFT_STATE}", {"capability": capability, "record": r["id"], "sha256": r["file_sha256"]}
 
     def write(self, system, action, target, content):
         if action not in WRITES:

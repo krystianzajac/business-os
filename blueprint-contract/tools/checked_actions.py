@@ -46,7 +46,7 @@ NONE = type(None)
 TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
-                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,)},
+                 "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
               "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
@@ -121,6 +121,52 @@ def strict(raw: bytes, fractions=False):
                 walk(k)
                 walk(v)
     walk(doc)
+    return doc
+
+
+def same_name(a, b) -> bool:
+    """One person or role under two spellings (`person://ann`, `person://example/ann`, `ann`) is one name: the last part, without case."""
+    last = lambda x: str(x).lower().rsplit("/", 1)[-1]
+    return last(a) == last(b)
+
+
+def people_problem(cfg, route, approver, prepared_by, role):
+    """Why this approver and preparer are not allowed for the route, or None. The names come from the rendered configuration only."""
+    if not isinstance(approver, str) or approver not in cfg["_holders"][route["duty"]]:
+        return f"the approver does not hold the duty {route['duty']} in the rendered configuration"
+    if not isinstance(prepared_by, str) or not any(same_name(prepared_by, k) for k in cfg["_known"]):
+        return "prepared_by is neither a role nor a person of the rendered configuration"
+    if same_name(approver, prepared_by) or same_name(approver, role):
+        return "the approver is the preparer or the caller, under one spelling or another"
+    return None
+
+
+def internal_reference_keys() -> set:
+    """The field names that the contract's own schemas give the reference forms (ref, personRef, mandateRef): `budget://...` and the like are the
+    contract's, not a real system. secretRef is left out on purpose: a credential is refused wherever it appears."""
+    keys, folder = set(), Path(__file__).resolve().parent.parent / "schema"
+    forms = tuple(f"#/$defs/{n}" for n in ("ref", "personRef", "mandateRef"))
+
+    def walk(node):
+        if isinstance(node, dict):
+            for name, spec in (node.get("properties") or {}).items():
+                if isinstance(spec, dict) and str(spec.get("$ref", "")).endswith(forms):
+                    keys.add(name)
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    for f in sorted(folder.glob("*.schema.json")):
+        walk(json.loads(f.read_text(encoding="utf-8")))
+    return keys
+
+
+def without_references(doc, keys):
+    if isinstance(doc, dict):
+        return {k: without_references(v, keys) for k, v in doc.items() if k not in keys}
+    if isinstance(doc, list):
+        return [without_references(v, keys) for v in doc]
     return doc
 
 
@@ -301,7 +347,7 @@ class Service:
             r = self.chain.append(self.entry(c, "receipt", status, reason, outcome, reference, evidence), self.now())
         except (OSError, Broken):
             return self.lost(c) if c.get("sent") else {"status": "refused", "reason": "receipt_failed", "receipt": None, "operation": c.get("key")}
-        return {"status": status, "reason": reason, "receipt": r["id"], "operation": c.get("key"), **more}
+        return {"status": status, "reason": reason, "receipt": r["id"], "operation": c.get("key"), "reference": reference, **more}
 
     def lost(self, c) -> dict:
         """The send was made and its receipt cannot be written: held. The alarm is only a local signal (a line on standard error and a flag in
@@ -412,7 +458,7 @@ class Service:
         if set(req) != REQUEST or not isinstance(req["run"], str) or not req["run"].strip() or len(req["run"]) > 200:
             raise Stop("refused", "not_allowed", why="malformed request")
         cap, target, payload = req["capability"], req["target"], req["payload"]
-        if (route is None or cap not in self.cfg["roles"].get(c["who"], {}).get("allow", []) or not isinstance(target, str) or not 0 < len(target) <= 200
+        if (route is None or not isinstance(target, str) or not 0 < len(target) <= 200
                 or unicodedata.normalize("NFC", target) != target or any(unicodedata.category(ch)[0] == "C" for ch in target)):
             raise Stop("refused", "not_allowed", why="capability, role or target")
         system, action = cap.split(".")
@@ -433,13 +479,16 @@ class Service:
         key = sha(f"{aid}\n{h}")  # kept to ourselves: the answer and the receipt carry it only once a claim exists or was found
         if h != rec["action_hash"]:
             raise Stop("refused", "approval_mismatch")
+        if route.get("draft") and not (isinstance(rec["draft_sha256"], str) and HEX.fullmatch(rec["draft_sha256"]) and isinstance(payload, dict)
+                                       and payload.get("draft_sha256") == rec["draft_sha256"]):
+            raise Stop("refused", "approval_mismatch", why="the approval's draft fingerprint is missing, or the payload carries another")
         if os.path.lexists(self.claims / f"{key}.json"):
             return self.replay(c, key, aid)
         if self.locked(key):  # any other request, past this point, is refused; the one asked again above still gets its recorded result
             raise Stop("refused", "receipt_failed", why="an earlier send has no recorded outcome")
-        if (not isinstance(rec["approver"], str) or not rec["approver"].startswith("person://") or rec["approver"] not in self.cfg["people"]
-                or rec["approver"] in (rec["prepared_by"], c["who"])):
-            raise Stop("refused", "not_allowed", why="the approver must be a listed person and not the preparer")
+        problem = people_problem(self.cfg, route, rec["approver"], rec["prepared_by"], c["who"])
+        if problem:
+            raise Stop("refused", "not_allowed", why=problem)
         if rec["withdrawn"] is not False:
             raise Stop("refused", "approval_withdrawn")
         if self.now() >= rec["expiry"]:
@@ -622,7 +671,7 @@ class Service:
     def person(self, c, req):
         if self.mode != "test":
             raise Stop("refused", "mode_forbids")
-        if c["who"] not in self.cfg["people"]:
+        if c["who"] not in self.cfg["_people"]:
             raise Stop("refused", "no_credential")
         self.recover()
         if req["call"] == "list_held":
@@ -652,10 +701,14 @@ class Service:
                 if outcome == "not_applied" and found.startswith("DONE"):
                     raise Stop("refused", "not_allowed", why="the connector shows the effect", lookup=found)
                 c["approver"] = c["who"]
-                ans = self.finish(c, "ok", "recorded", outcome, None, evidence, recorded=outcome)
+                seen = re.search(r"Reference (O-\d+)", found) if outcome == "applied" and found.startswith("DONE") else None
+                reference = seen[1] if seen else None  # from the connector's lookup, never from what the person typed
+                if outcome == "applied" and not reference:
+                    evidence += " [the lookup found no connector reference]"
+                ans = self.finish(c, "ok", "recorded", outcome, reference, evidence, recorded=outcome)
                 if ans["receipt"] is None:
                     return ans
-                create(self.outcomes / f"{op}.json", {"outcome": outcome, "by": c["who"], "at": self.now(), "reference": None, "evidence": evidence})
+                create(self.outcomes / f"{op}.json", {"outcome": outcome, "by": c["who"], "at": self.now(), "reference": reference, "evidence": evidence})
                 return ans
         except (BlockingIOError, Unreadable):
             raise Stop("refused", "not_allowed", why="no such held attempt, or it is in flight") from None
@@ -677,7 +730,11 @@ def configuration(path: Path) -> dict:
     for label, doc in (("configuration", plain), ("connector configuration", rendered)):
         for found in blueprint.secret_findings(doc):
             refuse_start(f"the {label} holds a credential: {found}")
-    text = canon([cfg, rendered])
+    try:
+        keys = internal_reference_keys()
+    except (OSError, ValueError):
+        refuse_start("the contract's schemas cannot be read, so its reference forms are not known")
+    text = canon([cfg, without_references(rendered, keys)])  # the contract's own reference forms (budget://, identity://, person://) are not systems
     for scheme in re.findall(r'"([A-Za-z][A-Za-z0-9+.-]*):\/\/', text):
         if scheme not in OLD_SCHEMES:
             refuse_start(f"the configuration lists a real system ({scheme}://)")
@@ -686,17 +743,36 @@ def configuration(path: Path) -> dict:
             or company.get("credentialRefs") or rendered.get("instance", {}).get("secretRefs") or rendered.get("instance", {}).get("mode") != "test"):
         refuse_start("the connector configuration must be a test-mode one: only the test connector, and no credential")
     try:
-        ok = (isinstance(cfg["roles"], dict) and isinstance(cfg["people"], list) and isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str)
+        if "roles" in cfg or "people" in cfg:
+            refuse_start("roles and people come from the rendered configuration (its roles and its accountable list), not from this file")
+        ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) - {"act_only"} == {"route", "relies_on", "limits"} and r["limits"] in (None, "amount", "count")
+              and all(set(r) - {"act_only", "draft"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
+                      and isinstance(r["duty"], str) and NAME.fullmatch(r["duty"]) and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       for r in cfg["routes"].values()))
         for r in cfg["routes"].values():
             r.setdefault("act_only", [])
-    except (KeyError, TypeError):
+        roles = list(rendered["roles"])
+        accountable = rendered["company"].get("accountable", [])
+        holders = {}
+        for a in accountable:
+            holders.setdefault(a["duty"], set()).add(a["personRef"])
+        known = set(roles) | {a["personRef"] for a in accountable}
+        for path in cfg.get("renders", []):  # the other agents of the team: their roles may have prepared a draft
+            known |= set(strict(Path(path).read_bytes())["roles"])
+        allow = set(rendered["permissions"]["allow"])
+    except (KeyError, TypeError, OSError, ValueError, AttributeError):
         ok = False
     if not ok:
         refuse_start("the configuration lacks a field, or has one of the wrong form")
+    for cap, r in cfg["routes"].items():
+        if (cap if cap.startswith("test-connector.") else "test-connector." + cap) not in allow:
+            refuse_start(f"the connector's access list does not hold {cap}, which a route needs")
+        if not holders.get(r["duty"]):
+            refuse_start(f"the duty {r['duty']} of route {r['route']} is assigned to nobody in the rendered configuration")
+    cfg["_roles"], cfg["_holders"], cfg["_known"] = roles, holders, known
+    cfg["_people"] = {p for people in holders.values() for p in people}
     return cfg
 
 
@@ -751,7 +827,7 @@ def main(argv=None) -> int:
         if args.kind == "role" and call == "request_action":
             if svc.mode == "test":
                 svc.recover()
-            if args.who not in cfg["roles"]:
+            if args.who not in cfg["_roles"]:
                 raise Stop("refused", "no_credential")
             answer = svc.request_action(c, req)
         elif args.kind == "person" and call in PERSON_CALLS:

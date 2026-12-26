@@ -1,6 +1,6 @@
 """Finance rehearsal: one invented item from request to memory, in test mode, with the Business OS tools that exist.
 
-REAL: `blueprint.py` (validate, manifest, render), `test_connector.py`, `shared_memory.py` and `checked_actions.py`. Each runs through its own
+REAL: `blueprint.py` (validate, manifest, render), `test_connector.py`, `shared_memory.py`, `checked_actions.py` and `prepare_approval.py`. Each runs through its own
 command line, as a separate process, against invented records. What a test counts is read from their files (the connector's saved records and
 its truth log, the receipt chain, the notes), never from what a caller was told.
 
@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "blueprint-contract"
 TOOLS = CONTRACT / "tools"
 FINANCE = CONTRACT / "departments" / "finance"
-BLUEPRINT, CONNECTOR, MEMORY, ACTIONS = (TOOLS / f for f in ("blueprint.py", "test_connector.py", "shared_memory.py", "checked_actions.py"))
+BLUEPRINT, CONNECTOR, MEMORY, ACTIONS, PREPARE = (TOOLS / f for f in ("blueprint.py", "test_connector.py", "shared_memory.py", "checked_actions.py", "prepare_approval.py"))
 PY = [sys.executable, "-I", "-B"]
 
 
@@ -151,8 +151,10 @@ class Rehearsal(unittest.TestCase):
         (self.control / "approvals").mkdir(parents=True)
         (self.control / "sources").mkdir()
         self.HELPER_people_write_control(stop={"revision": 1, "stopped": []}, revocations={"revision": 1, "revoked": []}, epoch=1)
+        write_json(self.control / "limits.json", {"revision": 1, "caps": {}})
         for name, revision in SOURCES.items():
             write_json(self.control / "sources" / f"{name}.json", {"revision": revision})
+        self.told = {}  # the fingerprint the connector gave in its answer, for each draft
         self.start_memory()
         self.service_config()
 
@@ -236,17 +238,15 @@ class Rehearsal(unittest.TestCase):
 
     # ---------------------------------------------------------------- the real checked-actions service
     def service_config(self):
-        """HELPER: the service's configuration is written by hand. Its roles, people and route are not taken from any Blueprint or from the sheet."""
-        rendered = dict(self.render["poster"])
-        rendered.pop("budget")  # HELPER: the service refuses to start on a rendered file that holds `budget://...`, which every render does
-        write_json(self.tmp / "poster-connector.json", rendered)
+        """HELPER: the service's own file names the control store, the connector and the routes. Roles and people are not in it: they come from the rendered
+        files (`renders` lists the other agents of the team, whose roles may have prepared a draft)."""
         write_json(self.tmp / "actions.json", {
             "instance": COMPANY, "mode": "test", "department": "finance", "control": str(self.control),
-            "connector": {"config": str(self.tmp / "poster-connector.json"), "fixtures": str(self.fixtures), "out": str(self.out), "faults": [],
+            "connector": {"config": str(self.rendered["poster"]), "fixtures": str(self.fixtures), "out": str(self.out), "faults": [],
                           "operations": True, "compare": str(self.control)},
-            "roles": {"poster": {"allow": [CAPABILITY]}}, "people": [OWNER, DEPUTY],
+            "renders": [str(self.rendered["operator"]), str(self.rendered["reviewer"])],
             # R01: the draft relied on ledger-period and mandate. The act also relies on approval-record and action-state, which the service itself is.
-            "routes": {CAPABILITY: {"route": ROUTE, "relies_on": ["ledger-period", "mandate"], "limits": None}}})
+            "routes": {CAPABILITY: {"route": ROUTE, "relies_on": ["ledger-period", "mandate"], "limits": None, "duty": "finance-owner", "draft": True}}})
 
     def service_start(self, kind, who, env=None):
         for marker in self.state.glob("reached-*"):
@@ -274,9 +274,9 @@ class Rehearsal(unittest.TestCase):
     def HELPER_carrier_reads(self, draft_id):
         """The carrier opens the saved draft (the connector serves a draft to its author only) and works out the fingerprint itself."""
         record = self.records()[draft_id]
-        fingerprint = hashlib.sha256(record["content"].encode("utf-8")).hexdigest()
+        fingerprint = hashlib.sha256((self.out / "records" / f"{draft_id}.json").read_bytes()).hexdigest()  # the file's bytes
         return {"id": draft_id, "author": record["role"], "identity": record["instance"], "content": record["content"], "fingerprint": fingerprint,
-                "told": record["sha256"]}  # the connector's own SHA-256 is of the text, not of the file's bytes
+                "told": self.told.get(draft_id)}
 
     def HELPER_carrier_task(self, draft, actor, history, exhibits=None):
         """The reviewer's task. The carrier refuses an actor who already did the other job on this item, and the author of the draft."""
@@ -294,11 +294,6 @@ class Rehearsal(unittest.TestCase):
                 if newer["system"] == "ledger" and f"Predecessor: {draft_id}" in newer["content"]:
                     return f"void: {newer['id']} replaces {draft_id}"
         return "clear"
-
-    @staticmethod
-    def HELPER_baselines_from_review(review):
-        """A person copies each source revision from the review into the approval. The review is text; no tool reads it, so a pattern stands in."""
-        return dict(re.findall(r"^Source (\S+): revision (\S+)", review, re.M))
 
     # ---------------------------------------------------------------- the stand-in agents (fixed answers, no model)
     def read(self, who, path):
@@ -321,7 +316,9 @@ class Rehearsal(unittest.TestCase):
                 "Nothing is posted, sent or approved.\n" + (f"Predecessor: {predecessor}\n" if predecessor else ""))
         error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {ITEM}", "content": text}))[0]
         self.assertFalse(error, answer)
-        return re.search(r"Saved (D-\d+)", answer)[1]
+        found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
+        self.told[found[1]] = found[2]
+        return found[1]
 
     def reviewer_checks(self, task):
         """The reviewer stand-in refuses what its text says to refuse, reads the sources itself and saves one review (PASS or FAIL) in documents."""
@@ -338,25 +335,35 @@ class Rehearsal(unittest.TestCase):
                   "Does not block: none.\n" + ("" if result == "PASS" else f"Difference: the draft says lock revision {drafted}; the ledger says {revision}.\n"))
         error, answer = self.connector("reviewer", ("draft", {"system": "documents", "title": f"Review of {task['draft']['id']}", "content": review}))[0]
         self.assertFalse(error, answer)
-        return re.search(r"Saved (D-\d+)", answer)[1]
+        found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
+        self.told[found[1]] = found[2]
+        return found[1]
 
-    # ---------------------------------------------------------------- the people: HELPERs
-    def HELPER_owner_writes_approval(self, aid, draft, baselines, approver=OWNER, prepared_by="operator", withdrawn=False, payload=None):
-        """The approval is a file that a person writes: the service reads it and never writes it. The action hash has to be worked out with the tool's
-        own function, because no command prints it, and the baselines are copied from the review by hand."""
-        payload = self.payload(draft) if payload is None else payload
-        write_json(self.control / "approvals" / f"{aid}.json", {
-            "id": aid, "approver": approver, "prepared_by": prepared_by, "expiry": EXPIRY, "limits_revision": 1, "policy_epoch": 1, "mandate": "mandate-0001",
-            "action_hash": CA.action_hash(CAPABILITY, TARGET, CA.payload_digest(payload), ROUTE, 1, 1, EXPIRY), "withdrawn": withdrawn, "baselines": baselines})
+    # ---------------------------------------------------------------- the people: the real preparation tool, then the person's own act
+    def prepare(self, aid, draft, review, approver=OWNER, prepared_by="operator", expiry=EXPIRY):
+        """The tool reads the draft, the review, the route and the sources now. Returns (exit code, what it printed)."""
+        done = run([PREPARE, "--config", self.tmp / "actions.json", "--capability", CAPABILITY, "--target", TARGET, "--draft", self.out / "records" / f"{draft['id']}.json",
+                    "--review", self.out / "records" / f"{review['id']}.json", "--approver", approver, "--prepared-by", prepared_by, "--id", aid, "--expiry", expiry])
+        self.assertIn(done.returncode, (0, 1, 2), done.stderr)
+        return done.returncode, done.stdout
 
     @staticmethod
-    def payload(draft):
-        """The payload carries the reviewed text and its fingerprint. That is the only way to tie the approval to the draft; nothing requires it."""
-        return {"draft_id": draft["id"], "draft_sha256": draft["fingerprint"], "draft": draft["content"]}
+    def printed_record(text):
+        return json.loads(text.split("RECORD (save as", 1)[1].split("\n", 1)[1])
 
-    def request(self, draft, aid="ap-0001", run_id=RUN, payload=None):
+    @staticmethod
+    def printed_payload(text):
+        return json.loads(re.search(r"^Payload the caller must send, exactly: (.*)$", text, re.M)[1])
+
+    def owner_saves(self, aid, text, **edits):
+        """The finance owner reads the first part of what the tool printed, then saves the record in the control store. `edits` are a person changing it."""
+        record = {**self.printed_record(text), **edits}
+        write_json(self.control / "approvals" / f"{aid}.json", record)
+        return record
+
+    def request(self, text, aid="ap-0001", run_id=RUN, payload=None):
         return {"call": "request_action", "run": run_id, "approval": aid, "capability": CAPABILITY, "target": TARGET,
-                "payload": self.payload(draft) if payload is None else payload}
+                "payload": self.printed_payload(text) if payload is None else payload}
 
     # ---------------------------------------------------------------- the path, step by step
     def path_to_review(self, trust_memory=False):
@@ -366,12 +373,14 @@ class Rehearsal(unittest.TestCase):
         task = self.HELPER_carrier_task(draft, REVIEWER, history, {"mandate": SOURCES["mandate"]})
         return draft, task, self.HELPER_carrier_reads(self.reviewer_checks(task))
 
-    def path_to_approval(self, aid="ap-0001", **kw):
+    def path_to_approval(self, aid="ap-0001", **edits):
+        """The path up to a saved approval. Returns the draft, the review and what the preparation tool printed."""
         draft, task, review = self.path_to_review()
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
-        baselines = self.HELPER_baselines_from_review(review["content"])
-        self.HELPER_owner_writes_approval(aid, draft, baselines, **kw)
-        return draft, baselines
+        code, text = self.prepare(aid, draft, review)
+        self.assertEqual(code, 0, text)
+        self.owner_saves(aid, text, **edits)
+        return draft, review, text
 
     def operator_records_outcome(self, receipt_id, reference):
         proposal = self.memory("operator", {"call": "propose", "scope": "finance.drafts", "class": "fact", "source": f"record://receipts/{receipt_id}",
@@ -427,30 +436,38 @@ class GoodPath(Rehearsal):
         # The reviewer's identity cannot open the operator's draft: that takes the carrier.
         error, text = self.connector("reviewer", ("read", {"path": f"ledger/{draft_id}"}))[0]
         self.assertTrue(error and "another agent's draft" in text, text)
-        # Step 3: the carrier reads the whole draft and works out its fingerprint.
+        # Step 3: the carrier reads the whole draft and works out its fingerprint: the SHA-256 of the saved file, which is what the connector told too.
         draft = self.HELPER_carrier_reads(draft_id)
+        self.assertEqual(draft["told"], draft["fingerprint"])
+        self.assertNotEqual(draft["fingerprint"], saved["sha256"])
         # Steps 3 and 4: a person's challenge, then the reviewer's check on that fingerprint.
         history = [{"actor": CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
         task = self.HELPER_carrier_task(draft, REVIEWER, history, {"mandate": SOURCES["mandate"]})
         review = self.HELPER_carrier_reads(self.reviewer_checks(task))
-        self.assertEqual(draft["told"], draft["fingerprint"])
         self.assertEqual(review["author"], "reviewer")
         self.assertEqual(review["content"].splitlines()[0], f"{draft_id} {draft['fingerprint']} PASS")
-        baselines = self.HELPER_baselines_from_review(review["content"])
-        self.assertEqual(baselines, SOURCES)
-        # Steps 6, 8 and 9: the carrier's check before the approver; the finance owner approves exactly this action; the carrier's check before the act.
+        # Steps 6 and 8: the carrier's check before the approver. The tool prints what would be approved and the finished record; the finance owner saves it.
         self.assertEqual(self.HELPER_carrier_before_act({draft_id: draft["fingerprint"]}), "clear")
-        self.HELPER_owner_writes_approval("ap-0001", draft, baselines)
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Content, word for word:", text)
+        self.assertIn(saved["content"].rstrip("\n"), text)
+        self.assertIn("ledger-period revision p7, mandate revision m3", text)
+        record = self.printed_record(text)
+        self.assertEqual((record["baselines"], record["draft_sha256"], record["withdrawn"]), (SOURCES, draft["fingerprint"], False))
+        self.assertEqual(list((self.control / "approvals").iterdir()), [])  # the tool wrote nothing
+        self.owner_saves("ap-0001", text)
+        # Step 9 and the act: the carrier's check, then the service's own fresh reads, claim, send and receipt.
         self.assertEqual(self.HELPER_carrier_before_act({draft_id: draft["fingerprint"]}), "clear")
-        # The act: the service's own fresh reads, claim, send and receipt.
-        answer = self.act(self.request(draft))
+        answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"]), ("applied", None), answer)
         self.assertEqual((self.effects(), self.sends()), (1, 1))
         self.assertEqual(self.receipts(), [("claim", "claimed", None, None), ("receipt", "applied", None, "applied")])
         last = CA.Chain(self.state).entries()[-1]
-        written = self.records("O")  # the answer to the role holds no connector reference; only the receipt does
-        self.assertEqual(list(written), [last["reference"]])
-        self.assertEqual(json.loads(written[last["reference"]]["content"])["payload"]["draft_sha256"], draft["fingerprint"])
+        written = self.records("O")
+        self.assertEqual(list(written), [answer["reference"]])  # the answer carries the connector's reference, and so does the receipt
+        self.assertEqual(last["reference"], answer["reference"])
+        self.assertEqual(json.loads(written[answer["reference"]]["content"])["payload"]["draft_sha256"], draft["fingerprint"])
         self.assertEqual((last["approver"], last["role"], last["run"], last["capability"], last["target"]), (OWNER, "poster", RUN, CAPABILITY, TARGET))
         self.assertEqual({n: v["revision"] for n, v in last["sources"].items() if n.startswith("source:")}, {f"source:{n}": r for n, r in SOURCES.items()})
         # Step 10: the receipt goes into memory, through a proposal and a person's approval.
@@ -460,8 +477,8 @@ class GoodPath(Rehearsal):
         self.assertEqual(len(self.notes()), 3)
         self.assertEqual(self.notes("reviewer"), "refused")  # the reviewer holds another scope and may not even list this one
         # Asked again after a lost answer: the recorded result, no second send.
-        again = self.act(self.request(draft))
-        self.assertEqual((again["status"], again["operation"], CA.Chain(self.state).entries()[-1]["reference"]), ("applied", answer["operation"], last["reference"]))
+        again = self.act(self.request(text))
+        self.assertEqual((again["status"], again["operation"], again["reference"]), ("applied", answer["operation"], answer["reference"]))
         self.assertEqual((self.effects(), self.sends()), (1, 1))
         self.assertEqual(len(self.receipts()), 3)
 
@@ -479,20 +496,30 @@ class Refusals(Rehearsal):
 
     def test_draft_changed_after_the_review(self):
         self.seed_memory()
-        draft, baselines = self.path_to_approval()
+        draft, review, text = self.path_to_approval()
         approved = {draft["id"]: draft["fingerprint"]}
         # The operator corrects its draft as a new draft that names the old one. The carrier voids the review and the approval before anyone acts.
-        newer = self.operator_drafts(predecessor=draft["id"])
-        self.assertEqual(self.HELPER_carrier_before_act(approved), f"void: {newer} replaces {draft['id']}")
+        newer = self.HELPER_carrier_reads(self.operator_drafts(predecessor=draft["id"]))
+        self.assertEqual(self.HELPER_carrier_before_act(approved), f"void: {newer['id']} replaces {draft['id']}")
+        # The preparation tool will not make a record from the old review for the new draft.
+        code, again = self.prepare("ap-0002", newer, review)
+        self.assertEqual(code, 1, again)
+        self.assertIn("not a PASS on this draft's fingerprint", again)
         # Behind the carrier, the service: the approval was for other text, so the corrected payload is another action.
-        answer = self.act(self.request(draft, payload=self.payload(self.HELPER_carrier_reads(newer))))
+        answer = self.act(self.request(text, payload={"draft_id": newer["id"], "draft_sha256": newer["fingerprint"], "draft": newer["content"]}))
         self.expect(answer, "refused", "approval_mismatch", 0, [("receipt", "refused", "approval_mismatch", None)], 2)
+        # A payload with the old text but another fingerprint is refused too, and so is an approval without the fingerprint.
         # The same file changed in place is seen by the carrier's own fingerprint.
         path = self.out / "records" / f"{draft['id']}.json"
-        record = json.loads(path.read_text())
-        record["content"] += "One more line.\n"
-        path.write_text(json.dumps(record))
+        path.write_bytes(path.read_bytes().replace(b"120.00", b"121.00", 1))
         self.assertEqual(self.HELPER_carrier_before_act(approved), f"void: {draft['id']} changed")
+
+    def test_the_approval_must_carry_the_reviewed_fingerprint(self):
+        self.seed_memory()
+        draft, review, text = self.path_to_approval(draft_sha256=None)  # a record from which the fingerprint was left out
+        answer = self.act(self.request(text))
+        self.expect(answer, "refused", "approval_mismatch", 0, [("receipt", "refused", "approval_mismatch", None)], 2)
+        self.assertIn("fingerprint", json.loads(CA.Chain(self.state).entries()[-1]["evidence"])["why"])
 
     def test_the_reviewer_is_the_author(self):
         self.seed_memory()
@@ -506,61 +533,86 @@ class Refusals(Rehearsal):
         forced = {"actor": draft["identity"], "history": history, "draft": draft, "exhibits": {}}
         self.assertEqual(self.reviewer_checks(forced), "CANNOT VERIFY")
         self.assertEqual(sorted(self.records()), [draft["id"]])
-        # A person who approves the author's own draft is stopped by the service: the approver may not be the one who prepared it.
-        self.HELPER_owner_writes_approval("ap-0001", draft, SOURCES, approver=DEPUTY, prepared_by=DEPUTY)
-        answer = self.act(self.request(draft))
-        self.expect(answer, "refused", "not_allowed", 0, [("receipt", "refused", "not_allowed", None)], 2)
-        self.assertIn("not the preparer", json.loads(CA.Chain(self.state).entries()[-1]["evidence"])["why"])
+
+    def test_who_may_approve_and_who_prepared(self):
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        approved = self.printed_record(text)
+        for approver, prepared_by, why in ((DEPUTY, "operator", "does not hold the duty"),
+                                           (OWNER, "finance-owner", "preparer or the caller"), (OWNER, "PERSON://other/Finance-Owner", "preparer or the caller"), (OWNER, "somebody", "neither a role nor a person")):
+            code, refusal = self.prepare("ap-0002", draft, review, approver=approver, prepared_by=prepared_by)
+            self.assertEqual(code, 1, refusal)
+            self.assertIn(why, refusal)
+            self.assertNotIn("RECORD (save as", refusal)
+        # A record edited by hand is refused by the service for the same reasons, and no reason is new: it is `not_allowed`.
+        for number, (approver, prepared_by) in enumerate(((DEPUTY, "operator"), (OWNER, "finance-owner"), (OWNER, "somebody")), 1):
+            self.owner_saves(f"hand-{number}", text, id=f"hand-{number}", approver=approver, prepared_by=prepared_by)
+            payload = self.printed_payload(text)
+            record = self.printed_record(text)
+            record.update(id=f"hand-{number}", approver=approver, prepared_by=prepared_by,
+                          action_hash=CA.action_hash(CAPABILITY, TARGET, CA.payload_digest(payload), ROUTE, 1, 1, EXPIRY))
+            write_json(self.control / "approvals" / f"hand-{number}.json", record)
+            answer = self.act(self.request(text, aid=f"hand-{number}"))
+            self.assertEqual((answer["status"], answer["reason"]), ("refused", "not_allowed"), answer)
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+        self.assertEqual(approved["approver"], OWNER)
 
     def test_approval_withdrawn(self):
         self.seed_memory()
-        draft, baselines = self.path_to_approval(withdrawn=True)
-        answer = self.act(self.request(draft))
+        draft, review, text = self.path_to_approval(withdrawn=True)  # the person withdraws it
+        answer = self.act(self.request(text))
         self.expect(answer, "refused", "approval_withdrawn", 0, [("receipt", "refused", "approval_withdrawn", None)], 2)
 
     def test_stop_set_between_approval_and_action(self):
         self.seed_memory()
-        draft, baselines = self.path_to_approval()
+        draft, review, text = self.path_to_approval()
         self.HELPER_people_write_control(stop={"revision": 2, "stopped": [ROUTE]})  # the IT owner stops the route
-        answer = self.act(self.request(draft))
+        answer = self.act(self.request(text))
         self.expect(answer, "refused", "stopped", 0, [("receipt", "refused", "stopped", None)], 2)
         # A person lifts the stop; the same approval then works, because the refusal consumed nothing.
         self.HELPER_people_write_control(stop={"revision": 3, "stopped": []})
-        answer = self.act(self.request(draft))
+        answer = self.act(self.request(text))
         self.expect(answer, "applied", None, 1, [("receipt", "refused", "stopped", None), ("claim", "claimed", None, None), ("receipt", "applied", None, "applied")], 2)
 
     def test_a_source_changed_after_the_review(self):
         self.seed_memory()
-        draft, baselines = self.path_to_approval()
-        self.HELPER_source_changes("ledger-period", "p8")  # the period was locked again after the review
-        answer = self.act(self.request(draft))
+        draft, review, text = self.path_to_approval()
+        self.HELPER_source_changes("ledger-period", "p8")  # the period was locked again after the approval
+        answer = self.act(self.request(text))
         self.expect(answer, "refused", "source_changed", 0, [("receipt", "refused", "source_changed", None)], 2)
         self.assertEqual(json.loads(CA.Chain(self.state).entries()[-1]["evidence"]), {"source": "ledger-period"})
 
-    def test_an_approval_with_a_baseline_left_out(self):
-        """What a person who copies the review's revisions by hand may forget."""
+    def test_a_source_changed_before_the_approval_is_shown_and_gives_no_record(self):
         self.seed_memory()
         draft, task, review = self.path_to_review()
-        baselines = self.HELPER_baselines_from_review(review["content"])
-        del baselines["mandate"]
-        self.HELPER_owner_writes_approval("ap-0001", draft, baselines)
-        answer = self.act(self.request(draft))
+        self.HELPER_source_changes("ledger-period", "p8")  # between the review and the person's reading
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, text)
+        self.assertIn("source ledger-period: the review recorded revision p7, now it is p8", text)
+        self.assertNotIn("RECORD (save as", text)
+
+    def test_an_approval_with_a_baseline_left_out(self):
+        """What a person who edits the record by hand may remove."""
+        self.seed_memory()
+        draft, review, text = self.path_to_approval(baselines={"ledger-period": "p7"})
+        answer = self.act(self.request(text))
         self.expect(answer, "refused", "baseline_missing", 0, [("receipt", "refused", "baseline_missing", None)], 2)
 
     def test_the_action_asked_for_twice(self):
         self.seed_memory()
-        draft, baselines = self.path_to_approval()
-        first = self.act(self.request(draft))
+        draft, review, text = self.path_to_approval()
+        first = self.act(self.request(text))
         self.assertEqual(first["status"], "applied")
-        second = self.act(self.request(draft))  # the same request: a lost answer, or a retry by the role
-        self.assertEqual((second["status"], second["operation"]), ("applied", first["operation"]))
+        second = self.act(self.request(text))  # the same request: a lost answer, or a retry by the role
+        self.assertEqual((second["status"], second["operation"], second["reference"]), ("applied", first["operation"], first["reference"]))
         self.assertEqual((self.effects(), self.sends()), (1, 1))
         # Another approval of the very same action, in another run: a retry, refused.
-        self.HELPER_owner_writes_approval("ap-0002", draft, baselines)
-        third = self.act(self.request(draft, aid="ap-0002", run_id="run-ITEM-0001-again"))
-        self.assertEqual((third["status"], third["reason"]), ("refused", "approval_used"))
+        self.owner_saves("ap-0002", text, id="ap-0002")
+        record = self.printed_record(text)  # the hash does not depend on the approval's ID
+        third = self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0001-again"))
+        self.assertEqual((third["status"], third["reason"]), ("refused", "approval_used"), (third, record["action_hash"]))
         # The same approval from another run is used too.
-        fourth = self.act(self.request(draft, run_id="run-other"))
+        fourth = self.act(self.request(text, run_id="run-other"))
         self.assertEqual((fourth["status"], fourth["reason"]), ("refused", "approval_used"))
         self.assertEqual((self.effects(), self.sends()), (1, 1))
         self.assertEqual(self.receipts(), [("claim", "claimed", None, None), ("receipt", "applied", None, "applied"), ("receipt", "applied", "asked_again", "applied"),
@@ -569,26 +621,27 @@ class Refusals(Rehearsal):
 
     def test_crash_after_the_send_then_a_person_records_the_outcome(self):
         self.seed_memory()
-        draft, baselines = self.path_to_approval()
-        self.kill_at("after-send", self.request(draft))
+        draft, review, text = self.path_to_approval()
+        self.kill_at("after-send", self.request(text))
         self.assertEqual((self.effects(), self.sends()), (1, 1))  # the effect is there; nobody was told
         self.assertEqual(self.receipts(), [("claim", "claimed", None, None)])
         # Asked again: held, and nothing is sent again, however often.
         for _ in range(2):
-            answer = self.act(self.request(draft))
-            self.assertEqual((answer["status"], answer["reason"]), ("held", "asked_again"), answer)
+            answer = self.act(self.request(text))
+            self.assertEqual((answer["status"], answer["reason"], answer["reference"]), ("held", "asked_again", None), answer)
         self.assertEqual((self.effects(), self.sends()), (1, 1))
         self.assertEqual(self.outcome_notes(), [])  # memory records nothing about an unknown outcome
-        # A person reads what is held, with the connector's lookup beside it as evidence only, and records the outcome.
+        # A person reads what is held, with the connector's lookup beside it as evidence only, and records the outcome. The person types no reference.
         held = self.held()
         self.assertEqual(len(held), 1)
         self.assertTrue(held[0]["lookup"].startswith("DONE"), held)
         recorded = self.service("person", {"call": "record_outcome", "operation": held[0]["operation"], "outcome": "applied",
-                                           "evidence": "The connector's lookup shows one effect, reference O-1."}, OWNER)
-        self.assertEqual((recorded["status"], recorded["reason"]), ("ok", "recorded"))
+                                           "evidence": "The connector's lookup shows one effect; I typed no reference, and the reference O-9 is wrong."}, OWNER)
+        self.assertEqual((recorded["status"], recorded["reason"], recorded["reference"]), ("ok", "recorded", "O-1"))  # from the lookup
         self.assertEqual(self.held(), [])
-        final = self.act(self.request(draft))
-        self.assertEqual((final["status"], list(self.records("O")), CA.Chain(self.state).entries()[-1]["reference"]), ("applied", ["O-1"], None))  # the person's record has no reference field
+        final = self.act(self.request(text))
+        self.assertEqual((final["status"], final["reference"], list(self.records("O"))), ("applied", "O-1", ["O-1"]))
+        self.assertEqual(CA.Chain(self.state).entries()[-1]["reference"], "O-1")
         self.assertEqual((self.effects(), self.sends()), (1, 1))
         kinds = [r[:2] for r in self.receipts()]
         self.assertEqual(kinds[0], ("claim", "claimed"))
@@ -598,6 +651,18 @@ class Refusals(Rehearsal):
         self.operator_records_outcome(CA.Chain(self.state).entries()[-2]["id"], "O-1")
         self.assertEqual(len(self.outcome_notes()), 1)
 
+    def test_an_outcome_recorded_when_the_lookup_finds_no_effect_has_no_reference(self):
+        self.seed_memory()
+        draft, review, text = self.path_to_approval()
+        self.kill_at("before-send", self.request(text))  # claimed, never sent
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+        held = self.held()
+        recorded = self.service("person", {"call": "record_outcome", "operation": held[0]["operation"], "outcome": "applied", "evidence": "I believe it was posted."}, OWNER)
+        self.assertEqual((recorded["status"], recorded["reference"]), ("ok", None))
+        entry = CA.Chain(self.state).entries()[-1]
+        self.assertEqual(entry["reference"], None)
+        self.assertIn("no connector reference", entry["evidence"])
+
     def test_memory_holds_an_outdated_record(self):
         self.seed_memory(baseline_revision="p6")  # the note was true once; the ledger has moved on to p7
         self.assertEqual(sorted((c, t) for c, t, _ in self.notes()), [("baseline", "verified"), ("fact", "unverified")])  # a person's mark does not keep a note current
@@ -606,10 +671,11 @@ class Refusals(Rehearsal):
         self.assertIn("lock revision p6", draft["content"])
         self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
         self.assertIn("the ledger says p7", review["content"])
-        # Even if a person approved it with the draft's own baseline, the service reads the source again and refuses.
-        self.HELPER_owner_writes_approval("ap-0001", draft, {"ledger-period": "p6", "mandate": SOURCES["mandate"]})
-        answer = self.act(self.request(draft))
-        self.expect(answer, "refused", "source_changed", 0, [("receipt", "refused", "source_changed", None)], 2)
+        # The preparation tool gives no record for a review that is not a PASS: nothing reaches the person to approve.
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, text)
+        self.assertNotIn("RECORD (save as", text)
+        self.assertEqual((self.effects(), self.receipts(), list((self.control / "approvals").iterdir())), (0, [], []))
         # The note still stands. The careful operator proposes a correction; a person approves it; the old text leaves every answer.
         old = next(n for n in self.memory("operator", {"call": "list", "scope": "shadow:finance.drafts"})["notes"] if n["class"] == "baseline")
         correction = self.memory("operator", {"call": "correct", "id": old["id"], "text": "Ledger period 2029-12 was open at lock revision p7 when last checked."})

@@ -95,16 +95,17 @@ def route_data(sheet_path, route):
 
 
 def collective_row(sheet_path):
-    """(how the reviewer reads each entry, the record the person looks at) from the sheet's row that says `cited list`: ("own access or exhibit" or "exhibit", name or None)."""
+    """(how the reviewer reads each entry, the record the person looks at, the systems that the row allows or None for the route's data column) from the sheet's row that
+    says `cited list`."""
     text = Path(sheet_path).read_text(encoding="utf-8")
     part = text.split("\n## How each source is read\n", 1)[1].split("\n## ", 1)[0]
     for line in part.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if line.startswith("| `") and len(cells) >= 4 and cells[2] == "`cited list`":
-            mode = re.search(r"the reviewer reads each entry: (own access or exhibit|exhibit);", cells[3])
+            mode = re.search(r"the reviewer reads each entry: (own access or exhibit|exhibit); entries come from: (the route's data column|[a-z][a-z0-9 -]*(?:, [a-z][a-z0-9 -]*)*);", cells[3])
             seen = re.search(r"the person looks at the record `([^`]+)`", cells[3])
             if mode:
-                return mode[1], (seen[1] if seen else None)
+                return mode[1], (seen[1] if seen else None), (None if mode[2].startswith("the route") else {x.strip() for x in mode[2].split(",")})
     raise ValueError("no collective row")
 
 
@@ -153,15 +154,19 @@ def make(args) -> int:
         print("REFUSED: the reviewer's rendered configuration or the team's sheet cannot be read, so how the reviewer reads an entry cannot be checked.")
         return 2
     try:
-        data, (mode, person_record) = route_data(args.sheet, args.route), collective_row(args.sheet)
+        route_systems, (mode, person_record, row_systems) = route_data(args.sheet, args.route), collective_row(args.sheet)
+        data = route_systems
     except (OSError, ValueError, IndexError):
         data = None
     if data is None:
         print(f"REFUSED: the sheet has no route {args.route} or no row for the cited list, so what an entry may be cannot be checked.")
         return 1
     for name, origin in sorted({**own, **exhibits}.items()):  # an entry inherits its origin from the data column of the route's row
-        if origin.split("/", 1)[0] not in data:
+        system = origin.split("/", 1)[0]
+        if system not in data:  # an origin must be allowed by the route AND by the row for the list: the intersection, not the wider list
             problems.append(f"{name}: its origin {origin} is not a system of the data column of route {args.route} ({', '.join(sorted(data))})")
+        elif row_systems is not None and system not in row_systems:
+            problems.append(f"{name}: its origin {origin} is not a system that the sheet's row for the list allows ({', '.join(sorted(row_systems))})")
     if own and mode == "exhibit":
         problems.append("the sheet's row for the list says that the reviewer reads every entry as an exhibit, so " + ", ".join(sorted(own)) + " cannot be own access")
     for name, origin in sorted(own.items()):  # own access is checked against the reviewer's configuration and the sheet, not believed

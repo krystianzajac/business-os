@@ -198,16 +198,19 @@ OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty",
 
 
 def revision_of(doc):
-    """The revision of a business source. A source that is a set holds its `members` (each an ID and a revision), and the program forms the set's revision from
-    them, so that a changed or an added member moves it and nobody types it: any `revision` beside members counts for nothing. Else the source's own `revision`."""
+    """The revision of a business source. An ordinary record has its own `revision`, whatever other fields it has (a field called `members` among them). A computed set
+    says so: `"kind": "set"` and `members`, each an ID and a revision, and the program forms the set's revision from them, so that a changed, added or removed member moves
+    it, in whatever order they stand, and nobody types it. A set with a typed revision, or without members, is a mixed or damaged form and is refused. Only business sources
+    are read this way: a control record (stop, revocations, policy epoch, limits, approvals) is never a set."""
     if not isinstance(doc, dict):
         raise Unreadable("a source")
-    if "members" not in doc:
+    if doc.get("kind") != "set":
         return doc.get("revision")
-    members = doc["members"]
-    if not (isinstance(members, list) and all(isinstance(m, dict) and set(m) == {"id", "revision"} and isinstance(m["id"], str) and revision_value(m["revision"]) for m in members)
-            and len({m["id"] for m in members}) == len(members)):
-        raise Unreadable("a set of members")
+    members = doc.get("members")
+    if set(doc) != {"kind", "members"} or not (isinstance(members, list) and all(isinstance(m, dict) and set(m) == {"id", "revision"} and isinstance(m["id"], str)
+                                                                                    and revision_value(m["revision"]) for m in members)
+                                              and len({m["id"] for m in members}) == len(members)):
+        raise Unreadable("a set")
     return sha(canon(sorted(({"id": m["id"], "revision": m["revision"]} for m in members), key=lambda m: m["id"])))
 
 
@@ -711,6 +714,8 @@ class Service:
             raise Stop("refused", "approval_mismatch", why="the cited list does not hold the sources that the approved draft cites")
         at = self.now()
         c["sources"][f"source:{rec['cited_list']}"] = {"revision": doc["revision"], "digest": listed["digest"], "read_at": at}
+        if listed["person_seen"]:  # the record that the person looked at goes to the connector too, with its revision and its content digest, like every other source
+            c["sources"][f"source:{doc['person_record']}"] = {"revision": listed["person_seen"][0], "digest": listed["person_seen"][1], "read_at": at}
         for name, rev in listed["fresh"].items():  # each entry as a source of its own: the connector compares it too, and the receipt shows it
             c["sources"][f"source:{name}"] = {"revision": rev, "digest": listed["digests"][name], "read_at": at}
         return listed

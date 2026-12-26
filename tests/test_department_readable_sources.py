@@ -207,7 +207,7 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
     for k, (w, r) in sorted(by_key.items()):
         if "`cited list`" in (w.strip(), r.strip()) and w.strip() != r.strip():
             found.append(f"{k}: a `cited list` is the same for both agents")
-        if "`cited list`" in (w.strip(), r.strip()) and not re.search(r"the reviewer reads each entry: (?:own access or exhibit|exhibit); an exhibit holds: \S", holds[k]):
+        if "`cited list`" in (w.strip(), r.strip()) and not re.search(r"the reviewer reads each entry: (?:own access or exhibit|exhibit); entries come from: [^;]+; an exhibit holds: \S", holds[k]):
             found.append(f"{k}: a `cited list` row does not say what its entries are")
     for k, (w, r) in sorted(by_key.items()):
         if "`exhibit`" in (w.strip(), r.strip()) and (len(holds[k].split()) < 3 or holds[k].strip() == "-"):

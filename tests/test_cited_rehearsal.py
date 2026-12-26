@@ -65,13 +65,20 @@ def sheet_cited():
     return sorted({k for ks, w, r, _ in readable.parse(sheet_text())["table"] for k in ks if readable.names(w) == ["cited list"] and readable.names(r) == ["cited list"]})
 
 
-def draft_text(cited, prose=None, count=None):
+CASES = {  # one definition for each case: what the draft is, what it asks, and the word that only this case uses
+    "PM01": {"what": "charter for the sponsor to ratify", "ask": "ratify the charter for board item 17", "word": "charter"},
+    "PM06": {"what": "closure record for the acceptance owner", "ask": "record the closure of the work package", "word": "closure"},
+}
+
+
+def draft_text(cited, prose=None, count=None, route=ROUTE):
     """What the planner stand-in saves. Each cited source stands in the text as `[source NAME]`, and on one line of its own."""
     prose = cited if prose is None else prose
     facts = "; ".join(f"fact about {n} [source {n}]" for n in prose)
     line = f"Sources cited ({len(cited) if count is None else count}): " + (", ".join(cited) or "none")
-    return (f"For approval. {ITEM}, route {ROUTE}, charter for the sponsor to ratify.\nFound: {facts}.\n"
-            "Decision asked: ratify the charter for board item 17.\n" + line + "\nNot done: nothing started, promised or contacted.\nNothing is sent or approved.\n")
+    case = CASES[route]
+    return (f"For approval. {ITEM}, route {route}, {case['what']}.\nFound: {facts}.\n"
+            f"Decision asked: {case['ask']}.\n" + line + "\nNot done: nothing started, promised or contacted.\nNothing is sent or approved.\n")
 
 
 class Cited(fr.Rehearsal):
@@ -160,7 +167,7 @@ class Cited(fr.Rehearsal):
         for name in cited:  # the planner reads what it cites, with its own access, where there is something to read
             if name in ORIGINS and (self.fixtures / ORIGINS[name]).exists():
                 self.read("planner", ORIGINS[name])
-        error, answer = self.connector("planner", ("draft", {"system": "documents", "title": f"Charter for {ITEM}", "content": draft_text(list(cited), prose, count)}))[0]
+        error, answer = self.connector("planner", ("draft", {"system": "documents", "title": f"Charter for {ITEM}", "content": draft_text(list(cited), prose, count, self.route)}))[0]
         self.assertFalse(error, answer)
         found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
         self.told[found[1]] = found[2]
@@ -190,12 +197,12 @@ class Cited(fr.Rehearsal):
     def HELPER_carrier_exhibit(self, name, draft):
         text = (self.control / "texts" / f"{name}.txt").read_text().strip()
         revision = str(json.loads((self.control / "sources" / f"{name}.json").read_text())["revision"])
-        return {"exhibit": name, "from": f"control record sources/{name}", "revision": revision, "read at": fr.READ_AT, "item": ITEM, "draft": draft["fingerprint"], "route": ROUTE,
+        return {"exhibit": name, "from": f"control record sources/{name}", "revision": revision, "read at": fr.READ_AT, "item": ITEM, "draft": draft["fingerprint"], "route": self.route,
                 "activity": "none", "content": f"<<exhibit {name}>>\n{text}\n<<end exhibit>>", "entries left out": "none", "fields withheld": "none"}
 
     def HELPER_carrier_task(self, draft, list_text, exhibits=None):
         names = re.findall(r"^(\S+) \| .*? \| revision .*? \| exhibit", list_text, re.M)
-        return {"item": ITEM, "route": ROUTE, "activity": None, "sources": self.sheet_route()[0], "actor": REVIEWER, "draft": draft, "list": list_text, "at": NOW,
+        return {"item": ITEM, "route": self.route, "activity": None, "sources": self.sheet_route()[0], "actor": REVIEWER, "draft": draft, "list": list_text, "at": NOW,
                 "exhibits": [self.HELPER_carrier_exhibit(n, draft) for n in names] if exhibits is None else exhibits}
 
     # ---------------------------------------------------------------- the reviewer (stand-in): what its start text tells it to do
@@ -328,12 +335,33 @@ class Cited(fr.Rehearsal):
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", reason, effects), answer)
 
 
-class GoodPath(Cited):
+class CaseAgrees:
+    """The draft, the carrier's task, the route, the activity and the configured action all come from one case definition, and they agree."""
+
+    def test_the_case_is_one_throughout(self):
+        draft, task, review = self.to_review(cited=self.agree_cited)
+        case, other = CASES[self.route], CASES["PM06" if self.route == "PM01" else "PM01"]
+        self.assertIn(f"route {self.route}, {case['what']}.", draft["content"])
+        self.assertIn(case["ask"], draft["content"])
+        self.assertNotIn(other["word"], draft["content"])
+        self.assertEqual((task["route"], task["activity"]), (self.route, None))
+        self.assertTrue(all((e["route"], e["activity"]) == (self.route, "none") for e in task["exhibits"]))
+        configured = json.loads((self.tmp / "actions.json").read_text())["routes"][self.capability]
+        self.assertEqual(configured["route"], self.route)
+        self.assertEqual(configured["relies_on"], self.sheet_route()[0])
+        self.assertEqual(self.duties, readable.approving_duties(sheet_text(), self.route))
+        self.assertEqual((self.capability, self.target), ({"PM01": "charters.write", "PM06": "closures.write"}[self.route], {"PM01": "charter-0042", "PM06": "closure-0009"}[self.route]))
+        self.assertEqual(sheet_text().count(f"| {self.route} |") >= 1, True)  # the route is one that the sheet has
+
+
+class GoodPath(CaseAgrees, Cited):
+    agree_cited = ("board-item-17", "decisions-d-0042", "exposure-q4")
+
     def test_the_route_the_cell_and_the_systems_come_from_the_sheet(self):
         draft, act = self.sheet_route()
         self.assertEqual((draft, sheet_cited()), (["sources"], ["sources"]))
         self.assertIn("sources", act)
-        systems = {s.strip() for r, ds in readable.parse(sheet_text())["routes"] if r == ROUTE for s in ds}
+        systems = {s.strip() for r, ds in readable.parse(sheet_text())["routes"] if r == self.route for s in ds}
         self.assertTrue({"board", "decisions", "exposure"} <= systems, systems)  # the systems the entries come from are the route's own
 
     def test_a_correct_item_goes_from_review_to_approval_to_the_act(self):
@@ -435,6 +463,23 @@ class TheCarriersProgram(Cited):
             self.assertEqual(code, 1, route)  # a route that the sheet does not have
             self.assertIn(f"the sheet has no route {route}", text)
 
+    def test_an_entry_needs_an_origin_that_the_row_and_the_route_both_allow(self):
+        """The IT row allows only the `alerts` system; route IT06 also reads the audit log, and route IT05 does not read alerts at all."""
+        it = CONTRACT / "departments" / "it-cybersecurity" / "README.md"
+        draft = self.planner_drafts(cited=("board-item-17",))
+        render = Path(self.rendered["reviewer"])  # only its path is used: the origin rules are checked before the reviewer's capabilities matter for an exhibit
+        for route, origin, said in (("IT06", "audit-log/x.txt", "is not a system that the sheet's row for the list allows"),  # only the route has it
+                                    ("IT05", "alerts/x.txt", "is not a system of the data column of route IT05")):  # only the row has it
+            args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", render, "--sheet", it, "--route", route,
+                    "--exhibit", f"board-item-17={origin}"]
+            code, text = self.cited(*args)
+            self.assertEqual(code, 1, text)
+            self.assertIn(said, text)
+        args = ["make", "--control", self.control, "--id", "cited-0001", "--item", ITEM, "--draft", draft["path"], "--reviewer-render", render, "--sheet", it, "--route", "IT06",
+                "--exhibit", "board-item-17=alerts/x.txt"]
+        write_json(self.control / "sources" / "alerts-scope.json", {"revision": "s1"})  # the record that the person looks at for the IT list
+        self.assertEqual(self.cited(*args)[0], 0)  # both allow it
+
     def test_own_access_needs_the_reviewers_read_capability_for_the_origin(self):
         draft = self.planner_drafts(cited=("board-item-17",))
         render = json.loads(Path(self.rendered["reviewer"]).read_text())
@@ -504,8 +549,9 @@ class TheOtherRehearsalsDuties(unittest.TestCase):
         self.assertEqual(readable.approving_duties(finance, fr.LETTER_ROUTE), ["finance-owner"])
 
 
-class BothTheRoutesAndTheDrafts(Cited):
+class BothTheRoutesAndTheDrafts(CaseAgrees, Cited):
     """PM06 relies on `hold` and on `sources`. A closure draft that cites its hold record cites a source that the route names as well: one Source line stands for both."""
+    agree_cited = ("hold", "board-item-17")
     route, capability, target = "PM06", "closures.write", "closure-0009"
 
     def test_the_sheet_lists_hold_and_the_cited_list_for_this_route(self):

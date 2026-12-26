@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
+import time
 import shutil
 import sys
 import tempfile
@@ -185,6 +188,44 @@ class ItToApproval(unittest.TestCase):
         payload = json.loads(next(x for x in form.splitlines() if x.startswith("Payload the caller must send, exactly: "))[len("Payload the caller must send, exactly: "):])
         answer = self.act({"call": "request_action", "run": "run-1", "approval": "ap-0001", "capability": CAPABILITY, "target": TARGET, "payload": payload})
         self.assertEqual(answer["status"], "applied", answer)  # a recorded test write: the sheet's act (a person fixes or sets a cap) is not performed by the test connector
+
+    def approved(self):
+        path, fingerprint = self.draft()
+        self.assertEqual(self.make(path)[0], 0)
+        doc = json.loads((self.control / "sources" / "cited-0001.json").read_text())
+        review = self.review(path, fingerprint, doc["revision"], extra=[f"Person checks: alerts: {self.parts['alerts']}"])
+        code, form = self.prepare(path, review, ["alerts=s1"])
+        self.assertEqual(code, 0, form)
+        write_json(self.control / "approvals" / "ap-0001.json", json.loads(form.split("RECORD (save as", 1)[1].split("\n", 1)[1]))
+        payload = json.loads(next(x for x in form.splitlines() if x.startswith("Payload the caller must send, exactly: "))[len("Payload the caller must send, exactly: "):])
+        return {"call": "request_action", "run": "run-1", "approval": "ap-0001", "capability": CAPABILITY, "target": TARGET, "payload": payload}
+
+    def test_exactly_these_records_reach_the_connector_on_a_successful_act(self):
+        answer = self.act(self.approved())
+        self.assertEqual(answer["status"], "applied", answer)
+        reached = set(CA.Chain(self.state).entries()[-1]["sources"])
+        self.assertEqual(reached, {"stop", "revocations", "policy-epoch", "source:policy-epoch", "source:revocations", "source:cited-0001", "source:alert-0412", "source:alert-0415", f"source:{SCOPE}", "approval:ap-0001"})
+
+    def test_a_new_alert_between_the_last_look_and_the_effect_is_refused_by_the_connector(self):
+        request = self.approved()
+        proc = subprocess.Popen([*fr.PY, str(fr.ACTIONS), "role", "--config", str(self.tmp / "actions.json"), "--state", str(self.state), "--as", "poster", "--now", fr.NOW],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "CHECKED_ACTIONS_AT": "before-send:3"})
+        shutil.copytree(CONTRACT / "examples" / "test-fixtures", self.tmp / "fx", dirs_exist_ok=True)
+        proc.stdin.write(json.dumps(request).encode() + b"\n")
+        proc.stdin.close()
+        for _ in range(600):
+            if (self.state / "reached-before-send").exists():
+                break
+            self.assertIsNone(proc.poll())
+            time.sleep(0.05)
+        write_json(self.control / "sources" / f"{SCOPE}.json", {"revision": "s2"})  # an alert that nobody cited arrives after the last look
+        answer = json.loads(proc.stdout.read())
+        proc.wait()
+        for pipe in (proc.stdout, proc.stderr):
+            pipe.close()
+        self.assertEqual((answer["status"], answer["reason"]), ("not_applied", "source_changed"), answer)
+        truth = [json.loads(x) for x in (self.tmp / "out" / "truth.jsonl").read_text().splitlines()]
+        self.assertEqual([x["moved"] for x in truth if x["event"] == "refused-moved"], [f"source:{SCOPE}"])
 
     def act(self, request):
         shutil.copytree(CONTRACT / "examples" / "test-fixtures", self.tmp / "fx", dirs_exist_ok=True)

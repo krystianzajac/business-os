@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
 import shutil
 import sys
 import tempfile
@@ -137,6 +139,44 @@ class Case:
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout)
 
+    def act_paused(self, text, change, point="before-send", seconds=3):
+        """The act, with a pause just before the send (after the last look): `change` is made meanwhile, and the connector compares what the decision rests on."""
+        payload = json.loads(next(x for x in text.splitlines() if x.startswith("Payload the caller must send, exactly: "))[len("Payload the caller must send, exactly: "):])
+        request = {"call": "request_action", "run": "run-1", "approval": [f"ap-{d}" for d in self.duties], "capability": CAPABILITY, "target": TARGET, "payload": payload}
+        proc = subprocess.Popen([*fr.PY, str(fr.ACTIONS), "role", "--config", str(self.tmp / "actions.json"), "--state", str(self.state), "--as", "poster", "--now", fr.NOW],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "CHECKED_ACTIONS_AT": f"{point}:{seconds}"})
+        proc.stdin.write(json.dumps(request).encode() + b"\n")
+        proc.stdin.close()
+        for _ in range(600):
+            if (self.state / f"reached-{point}").exists():
+                break
+            self.assertIsNone(proc.poll())
+            __import__("time").sleep(0.05)
+        change()
+        out = json.loads(proc.stdout.read())
+        proc.wait()
+        for pipe in (proc.stdout, proc.stderr):
+            pipe.close()
+        return out
+
+    def truth(self):
+        path = self.tmp / "out" / "truth.jsonl"
+        return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+    def test_exactly_these_records_reach_the_connector_on_a_successful_act(self):
+        draft, review = self.reviewed()
+        texts = self.approve_all(draft, review, [f"{self.source}={self.record_revision()}"])
+        self.assertEqual(self.act(texts[self.duties[0]])["status"], "applied")
+        reached = set(CA.Chain(self.state).entries()[-1]["sources"])
+        self.assertEqual(reached, self.expected_reach)  # a complete list: nothing more, and the person's record among them
+
+    def test_a_change_of_the_persons_record_between_the_last_look_and_the_effect_is_refused_by_the_connector(self):
+        draft, review = self.reviewed()
+        texts = self.approve_all(draft, review, [f"{self.source}={self.record_revision()}"])
+        answer = self.act_paused(texts[self.duties[0]], self.change_record)
+        self.assertEqual((answer["status"], answer["reason"]), ("not_applied", "source_changed"), answer)
+        self.assertEqual([x["moved"] for x in self.truth() if x["event"] == "refused-moved"], [f"source:{self.record}"])
+
     def record_revision(self):
         return str(CA.revision_of(json.loads((self.control / "sources" / f"{self.record}.json").read_text())))
 
@@ -166,6 +206,13 @@ class Case:
         answer = self.act(texts[self.duties[0]])  # and at the act
         self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
 
+    def test_a_control_record_is_never_a_set(self):
+        draft, review = self.reviewed()
+        texts = self.approve_all(draft, review, [f"{self.source}={self.record_revision()}"])
+        write_json(self.control / "stop.json", {"kind": "set", "members": [{"id": "x", "revision": "1"}]})
+        answer = self.act(texts[self.duties[0]])
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "stopped"), answer)  # unreadable as a stop: stopped
+
     def test_a_route_that_forgot_the_record_still_has_the_sheets_own(self):
         """The configuration above comes from the sheet; the record is the sheet's, never one that the approver or the caller picks."""
         config = json.loads((self.tmp / "actions.json").read_text())
@@ -174,6 +221,12 @@ class Case:
 
 class OtherRecord:
     """Where the person looks at a record other than the reviewed source: that source's own revision is not what the approver confirms."""
+
+    def test_an_ordinary_record_with_a_members_field_goes_through_the_act_as_before(self):
+        draft, review = self.reviewed()
+        write_json(self.control / "sources" / f"{self.record}.json", {"revision": "k1", "members": [{"anything": True}]})  # a field of that name, and its own revision
+        texts = self.approve_all(draft, review, [f"{self.source}=k1"])
+        self.assertEqual(self.act(texts[self.duties[0]])["status"], "applied")
 
     def test_the_review_sources_own_revision_is_not_what_the_person_confirms(self):
         draft, review = self.reviewed()
@@ -185,6 +238,7 @@ class OtherRecord:
 
 
 class PeopleReceipt(OtherRecord, Case, unittest.TestCase):
+    expected_reach = {"stop", "revocations", "policy-epoch", "source:request-receipt", "source:case-record", "approval:ap-people-owner"}
     team, worker, reviewer, route, label, source, expected_record = "people-culture", "people-specialist", "people-reviewer", "R07", "R07, handing over a request", "request-receipt", "case-record"
 
     def change_record(self):
@@ -192,6 +246,7 @@ class PeopleReceipt(OtherRecord, Case, unittest.TestCase):
 
 
 class ProjectContract(OtherRecord, Case, unittest.TestCase):
+    expected_reach = {"stop", "revocations", "policy-epoch", "source:hold", "source:recipients", "source:contract-clauses", "source:contract", "source:cited-0001", "approval:ap-pm-owner"}
     team, worker, reviewer, route, label, source, expected_record = "project-management", "project-planner", "project-reviewer", "PM07", "PM07, customer report", "contract-clauses", "contract"
 
     def change_record(self):
@@ -199,6 +254,7 @@ class ProjectContract(OtherRecord, Case, unittest.TestCase):
 
 
 class QualityCases(Case, unittest.TestCase):
+    expected_reach = {"stop", "revocations", "policy-epoch", "source:hold", "source:revocations", "source:limits", "source:revision", "source:cases", "approval:ap-quality-owner", "approval:ap-legal-owner", "approval:ap-cx-owner"}
     team, worker, reviewer, route, label, source, expected_record = "quality-management", "quality-operator", "quality-reviewer", "R07", "R07", "cases", "cases"
 
     def setUp(self):
@@ -208,7 +264,7 @@ class QualityCases(Case, unittest.TestCase):
 
     def members(self, cases):
         """The set of cases in scope: the control record holds the members, and the program forms the set's revision from them (no revision is typed)."""
-        write_json(self.control / "sources" / "cases.json", {"members": [{"id": k, "revision": v} for k, v in sorted(cases.items())]})
+        write_json(self.control / "sources" / "cases.json", {"kind": "set", "members": [{"id": k, "revision": v} for k, v in sorted(cases.items())]})
 
     def change_record(self):
         self.members({"c1": "2", "c2": "1"})  # a single case changed
@@ -222,16 +278,32 @@ class QualityCases(Case, unittest.TestCase):
         answer = self.act(texts[self.duties[0]])
         self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
 
-    def test_the_set_revision_is_formed_from_the_members_and_a_typed_one_is_not_believed(self):
-        a = CA.revision_of({"members": [{"id": "c1", "revision": "1"}, {"id": "c2", "revision": "1"}]})
-        self.assertEqual(a, CA.revision_of({"members": [{"id": "c2", "revision": "1"}, {"id": "c1", "revision": "1"}]}))  # the order of members is not a change
-        self.assertNotEqual(a, CA.revision_of({"members": [{"id": "c1", "revision": "2"}, {"id": "c2", "revision": "1"}]}))
-        self.assertNotEqual(a, CA.revision_of({"members": [{"id": "c1", "revision": "1"}]}))
-        self.assertEqual(CA.revision_of({"members": [{"id": "c1", "revision": "1"}, {"id": "c2", "revision": "1"}], "revision": "typed"}), a)  # a typed revision beside members counts for nothing
-        for damaged in ({"members": [{"id": "c1"}]}, {"members": [{"id": "c1", "revision": "1"}, {"id": "c1", "revision": "2"}]}, {"members": "x"}):
-            with self.assertRaises(CA.Unreadable):
+    def test_a_set_has_a_fixed_revision_worked_out_outside_the_function(self):
+        # printf '%s' '[{"id":"c1","revision":"1"},{"id":"c2","revision":"1"}]' | shasum -a 256
+        fixed = "5edd5240bf7c08e86bfc1b84d3313cff24587544cb51bcf251457c4fc33eca39"
+        members = [{"id": "c1", "revision": "1"}, {"id": "c2", "revision": "1"}]
+        self.assertEqual(CA.revision_of({"kind": "set", "members": members}), fixed)
+        self.assertEqual(CA.revision_of({"kind": "set", "members": list(reversed(members))}), fixed)  # another order of the members is the same revision
+        # printf '%s' '[{"id":"a","revision":2},{"id":"b","revision":"x"}]' | shasum -a 256  (a whole-number revision stays a number)
+        self.assertEqual(CA.revision_of({"kind": "set", "members": [{"id": "b", "revision": "x"}, {"id": "a", "revision": 2}]}), "f338dd8757e41495059acbdfb8f6e002f95267f7adb403aa4d86d0210fab824d")
+
+    def test_a_change_an_addition_or_a_removal_of_a_member_moves_the_revision(self):
+        a = CA.revision_of({"kind": "set", "members": [{"id": "c1", "revision": "1"}, {"id": "c2", "revision": "1"}]})
+        for other in ([{"id": "c1", "revision": "2"}, {"id": "c2", "revision": "1"}], [{"id": "c1", "revision": "1"}], [{"id": "c1", "revision": "1"}, {"id": "c2", "revision": "1"}, {"id": "c3", "revision": "1"}]):
+            self.assertNotEqual(a, CA.revision_of({"kind": "set", "members": other}))
+
+    def test_a_set_has_no_typed_revision_and_a_damaged_one_is_refused(self):
+        members = [{"id": "c1", "revision": "1"}]
+        for damaged in ({"kind": "set", "members": members, "revision": "typed"}, {"kind": "set"}, {"kind": "set", "members": [{"id": "c1"}]},
+                        {"kind": "set", "members": [{"id": "c1", "revision": "1"}, {"id": "c1", "revision": "2"}]}, {"kind": "set", "members": "x"}):
+            with self.assertRaises(CA.Unreadable):  # the program forms a set's revision; one typed beside the members is a mixed form
                 CA.revision_of(damaged)
-        self.assertEqual(CA.revision_of({"revision": "r7"}), "r7")
+        self.assertEqual(CA.revision_of({"kind": "set", "members": []}), CA.revision_of({"kind": "set", "members": []}))  # a set of no members is a set
+
+    def test_an_ordinary_record_with_a_members_field_stays_ordinary(self):
+        self.assertEqual(CA.revision_of({"revision": "r7", "members": [{"id": "a"}]}), "r7")
+        self.assertEqual(CA.revision_of({"revision": 12, "members": "anything"}), 12)
+        self.assertEqual(CA.revision_of({"revision": "r7", "kind": "ledger", "members": []}), "r7")  # another kind is another record
 
 
 if __name__ == "__main__":

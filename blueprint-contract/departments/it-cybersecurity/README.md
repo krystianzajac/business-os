@@ -78,7 +78,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `identity-state` | `identity.read` | `identity.read` | - |
 | `policy-epoch` | `exhibit` | `exhibit` | the current epoch number and the epoch that the draft states |
 | `revocations` | `exhibit` | `exhibit` | complete: all revocation entries that name this identity, resource or approval, word for word |
-| `alerts` | `cited list` | `cited list` | the item's list: one entry for each alert that the draft cites, with its origin (the `alerts` system) and its revision or as-of time; the reviewer reads each entry: exhibit; an exhibit holds: the alert's time, source and text, word for word; the person looks at the record `alerts-scope`; a person checks: any alert that the draft does not cite |
+| `alerts` | `cited list` | `cited list` | the item's list: one entry for each alert that the draft cites, with its origin (the `alerts` system) and its revision or as-of time; the reviewer reads each entry: exhibit; entries come from: alerts; an exhibit holds: the alert's time, source and text, word for word; the person looks at the record `alerts-scope`; a person checks: any alert that the draft does not cite |
 | `people-event`, `approval-state`, `issuance-policy`, `isolation-tests`, `test-scope`, `spend-reservation`, `legal-review`, `protection-state`, `break-glass-state`, `reporting-decision`, `lease-state`, `legal-hold`, `consent` | act only | act only | - |
 ## What each agent is told at the start
 

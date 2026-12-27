@@ -1,0 +1,335 @@
+"""Finance route R01 with its figures from the figures sheet, one invented item, in test mode.
+
+REAL: the Finance team's two Blueprints and its sheet (the route, its sources and which of them are exhibits come from the sheet), `blueprint.py`, `test_connector.py`,
+`figures.py` (the carrier's program), `prepare_approval.py` and `checked_actions.py`, each through its own command line against invented records. STAND-INS: the operator,
+the reviewer and the people are short scripted code with fixed answers; no model is called. The carrier's other steps are helpers, named `HELPER_...`. Like the Finance
+rehearsal this proves that the parts fit, not that an agent works well. In particular the scripted reviewer's comparison of the operation with what the draft says is a
+fixed rule here; whether a model judges that well is not shown.
+
+What the case shows: the operator copies the period's figures from a sheet that a program made (it adds up nothing), the reviewer compares the draft's figures with a second
+sheet that the program made after the draft, and does not recalculate; the reviewer's own check is of the operation, the rows and the source. The figures sheet is a source
+of the route: the form records its revision and the service reads it again at the act, so a change voids the approval.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_finance_rehearsal as fr  # noqa: E402  the same tools, started the same way
+import test_department_readable_sources as readable  # noqa: E402
+
+TOOLS = fr.TOOLS
+FIGURES = Path(os.environ.get("FIGURES_TOOL") or TOOLS / "figures.py")
+CA, run, write_json, NOW, READ_AT, ITEM = fr.CA, fr.run, fr.write_json, fr.NOW, fr.READ_AT, fr.ITEM
+ROWS = [  # the open period's invented lines
+    {"id": "p1", "amount": "100.00", "currency": "GBP", "status": "posted", "batch": "b1"},
+    {"id": "p2", "amount": "250.50", "currency": "GBP", "status": "posted", "batch": "b1"},
+    {"id": "p3", "amount": "-50.25", "currency": "GBP", "status": "posted", "batch": "b2"},
+    {"id": "p4", "amount": "20.00", "currency": "GBP", "status": "open", "batch": "b1"},
+]
+POSTED = [{"field": "status", "equals": "posted"}]
+PLAN = [  # the carrier's plan for R01: the period's posted total and the number of posted entries
+    {"name": "period-posted", "op": "sum", "source": "ledger-period", "field": "amount", "unit": "GBP", "currency_field": "currency", "where": POSTED},
+    {"name": "period-entries", "op": "count", "source": "ledger-period", "unit": "entries", "where": POSTED},
+]
+CLAIMS = {"period-posted": "period-posted is the sum of the posted entries", "period-entries": "period-entries is the count of the posted entries"}
+
+
+def parse_block(text):
+    """(header, {name: entry}) of a figures block, read the way a reviewer reads it: lines, never a checksum."""
+    lines = text.strip("\n").split("\n")
+    header = dict(x.split(" ", 1) for x in lines[1:6] if " " in x)
+    entries = {}
+    for line in lines[6:-1]:
+        name, value, operation, source, rows, when = (c.strip() for c in line.split(" | "))
+        number, unit = value.split(" ", 1)
+        left = re.search(r"left out (\d+)(?: \(([^)]*)\))?", rows)
+        entries[name] = {"value": number, "unit": unit, "operation": operation, "source": source, "left_out": left[2].split(", ") if left[2] else []}
+    return header, entries
+
+
+class FiguresR01(fr.Rehearsal):
+    route_sources = ["ledger-period", "mandate", "figures"]  # the sheet's row for R01
+
+    def setUp(self):
+        super().setUp()
+        self.period(ROWS)
+        text = (self.fixtures / "ledger" / "period-2029-12.txt").read_text(encoding="utf-8")
+        (self.fixtures / "ledger" / "period-2029-12.txt").write_text(text + "".join(
+            f"Row {r['id']}: amount {r['amount']} {r['currency']}, status {r['status']}, batch {r['batch']}.\n" for r in ROWS), encoding="utf-8")
+        self.plan_figures = PLAN
+
+    # ------------------------------------------------------------ the carrier's program
+    def period(self, rows, revision="p7"):
+        write_json(self.control / "sources" / "ledger-period.json", {"revision": revision, "rows": rows})
+
+    def figures(self, *args):
+        done = run([FIGURES, *args])
+        return done.returncode, done.stdout + done.stderr
+
+    def write_plan(self, figs=None):
+        write_json(self.tmp / "plan.json", {"zone": "Europe/London", "figures": figs or self.plan_figures})
+        return self.tmp / "plan.json"
+
+    def worker_sheet(self, figs=None):
+        """The sheet for the operator's task, made before there is a draft."""
+        code, out = self.figures("make", "--control", self.control, "--id", "figures-work", "--item", ITEM, "--spec", self.write_plan(figs), "--now", READ_AT)
+        self.assertEqual(code, 0, out)
+        return out.rstrip("\n")
+
+    def reviewer_sheet(self, draft, figs=None, config=True):
+        """The sheet for the reviewer's task, made after the draft and bound to its fingerprint: a source of the route, `sources/figures.json`."""
+        extra = ["--config", self.tmp / "actions.json", "--capability", self.capability] if config else []
+        return self.figures("make", "--control", self.control, "--id", "figures", "--item", ITEM, "--spec", self.write_plan(figs), "--now", READ_AT,
+                            "--draft", self.out / "records" / f"{draft['id']}.json", *extra)
+
+    def figures_exhibit(self, block, draft=None, revision=None):
+        return {"exhibit": "figures", "from": "control record sources/figures", "revision": revision or parse_block(block)[0]["revision"], "read at": READ_AT, "item": ITEM,
+                "draft": draft["fingerprint"] if draft else "none", "route": self.route, "activity": "none", "content": f"<<exhibit figures>>\n{block}\n<<end exhibit>>",
+                "entries left out": "none", "fields withheld": "none"}
+
+    # ------------------------------------------------------------ the stand-ins
+    def operator_drafts_with_figures(self, block, say=None, drop=(), add=(), claims=None):
+        """The operator copies each figure from the sheet in its task, word for word. `say` puts another value in a line, `drop` leaves a figure out, `add` names another."""
+        exhibits = [self.HELPER_carrier_exhibit("mandate"), self.figures_exhibit(block)]
+        problem = fr.exhibit_problem(exhibits, fr.exhibit_sources("operator", self.route_sources), "none", route=self.route, activity=None,
+                                     complete=self.record_entries(fr.sheet_complete(fr.exhibit_sources("operator", self.route_sources))))
+        self.assertIsNone(problem)
+        _, entries = parse_block(block)
+        names = [n for n in entries if n not in drop] + list(add)
+        lines = [f"Figure {n}: {(say or {}).get(n, entries[n]['value'])} {entries[n]['unit']}" if n in entries else f"Figure {n}: 1.00 GBP" for n in names]
+        period = self.read("operator", "ledger/period-2029-12.txt")
+        revision = re.search(r"Lock revision (\w+)", period)[1]
+        text = (f"For approval. {ITEM}, route {self.route}.\n"
+                "Found: bank line 0417 (120.00 GBP, reference INV-0042) matches invoice INV-0042 (120.00 GBP, customer C-17).\n"
+                "Decision asked: post one entry, debit bank 120.00, credit receivables 120.00, in period 2029-12.\n"
+                "Period before this entry: " + "; ".join((claims or CLAIMS)[n] for n in entries if n not in drop) + ".\n"
+                "Figures: " + (", ".join(names) or "none") + "\n" + "\n".join(lines) + "\n"
+                f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01; mandate, revision {exhibits[0]['revision']}, from its exhibit.\n"
+                "Not done: nothing posted; no payee details collected.\nNothing is posted, sent or approved.\n")
+        error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {ITEM}", "content": text}))[0]
+        self.assertFalse(error, answer)
+        found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
+        self.told[found[1]] = found[2]
+        return self.HELPER_carrier_reads(found[1])
+
+    def reviewer_compares(self, task):
+        """The scripted reviewer. It does not add anything up. It reads the draft's figure lines against the sheet, checks that the operation is what the draft says it is,
+        reads the source's rows itself and checks each against the sheet's rows used and left out, and records the revisions. Returns the review's ID."""
+        content, fingerprint = task["draft"]["content"], task["draft"]["fingerprint"]
+        needed = fr.exhibit_sources("reviewer", task["sources"])
+        problem = fr.exhibit_problem(task["exhibits"], needed, fingerprint, task["at"], route=task["route"], activity=task["activity"],
+                                     complete=self.record_entries(fr.sheet_complete(needed)))
+        by_name = {e["exhibit"]: e for e in task["exhibits"]}
+        differences, header, sheet = [], {}, {}
+        if not problem:
+            inner = re.search(r"<<exhibit figures>>\n(.*)\n<<end exhibit>>", by_name["figures"]["content"], re.S)[1]
+            header, sheet = parse_block(inner)
+            if header["item"] != task["item"] or header["draft"] != fingerprint or header["revision"] != by_name["figures"]["revision"]:
+                problem = "the figures sheet's own lines are not those of its exhibit"
+        if not problem:
+            stated = re.search(r"^Figures: (.*)$", content, re.M)[1]
+            names = [] if stated == "none" else stated.split(", ")
+            lines = dict(re.findall(r"^Figure (\S+): (.*)$", content, re.M))
+            for n in names:  # compare the draft's own figure with the sheet's, exactly; nothing is worked out
+                if n not in sheet:
+                    problem = f"the draft relies on the figure {n} and the sheet has none"
+                elif lines.get(n) != f"{sheet[n]['value']} {sheet[n]['unit']}":
+                    differences.append(f"{n}: the draft says {lines.get(n)}, the sheet says {sheet[n]['value']} {sheet[n]['unit']}")
+            for n in sheet:
+                if n not in names:
+                    problem = f"the sheet holds the figure {n} and the draft does not state it"
+        if not problem:  # the operation, the source and the rows: the choices that no program can know are right
+            rows = {m[0]: m for m in re.findall(r"^Row (\w+): amount (\S+) (\w+), status (\w+), batch (\w+)\.$", self.read("reviewer", "ledger/period-2029-12.txt"), re.M)}
+            for n, e in sheet.items():
+                claim = re.search(rf"{n} is the (\w+) of the (\w+) entries", content)
+                op = re.match(r"(\w+) of .*? in (\S+) where status = (\w+)", e["operation"])
+                if not claim or not op or (claim[1], claim[2]) != (op[1], op[3]) or op[2] != "ledger-period":
+                    differences.append(f"{n}: the draft says {claim[0] if claim else 'nothing'}; the sheet worked out {e['operation']}")
+                for ident, (_, _, _, status, _) in rows.items():  # each row of the source, read by the reviewer: used or left out as the claim says
+                    wanted_in = status == claim[2] if claim else True
+                    if wanted_in == (ident in e["left_out"]):
+                        differences.append(f"{n}: row {ident} is {status} and the sheet {'left it out' if ident in e['left_out'] else 'used it'}")
+        period = self.read("reviewer", "ledger/period-2029-12.txt")
+        result = "FAIL" if differences else "CANNOT VERIFY" if problem else "PASS"
+        review = f"{task['draft']['id']} {fingerprint} {result}\n"
+        if problem:
+            review += f"Cannot verify: {problem}.\n"
+        else:
+            lock = re.search(r"Lock revision (\w+)", period)[1]
+            review += f"Source ledger-period: revision {lock}\n"
+            review += "".join(f"Source {n}: revision {by_name[n]['revision']}\n" for n in needed)
+            review += "Exhibit mandate: checked against route R01 and amount 120.00\n"
+        review += "Does not block: none.\n" + "".join(f"Difference: {d}.\n" for d in differences)
+        error, answer = self.connector("reviewer", ("draft", {"system": "documents", "title": f"Review of {task['draft']['id']}", "content": review}))[0]
+        self.assertFalse(error, answer)
+        found = re.search(r"Saved (D-\d+) in \w+. SHA-256 (\w+)", answer)
+        self.told[found[1]] = found[2]
+        return found[1]
+
+    # ------------------------------------------------------------ the path
+    def to_review(self, say=None, drop=(), add=(), claims=None, worker_plan=None, reviewer_plan=None, with_sheet=True, bind=True):
+        """Worker sheet, draft, reviewer sheet, review. Returns (draft, code of the reviewer's sheet, review)."""
+        draft = self.operator_drafts_with_figures(self.worker_sheet(worker_plan), say, drop, add, claims)
+        code, out = self.reviewer_sheet(draft, reviewer_plan or worker_plan)
+        history = [{"actor": fr.CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
+        exhibits = [self.HELPER_carrier_exhibit("mandate", draft)]
+        if code == 0 and with_sheet:
+            sheet = json.loads((self.control / "sources" / "figures.json").read_text())
+            exhibits.append(self.figures_exhibit(out.rstrip("\n"), draft if bind else None, sheet["revision"]))
+        task = self.HELPER_carrier_task(draft, fr.REVIEWER, history, exhibits=exhibits)
+        return draft, code, self.HELPER_carrier_reads(self.reviewer_compares(task))
+
+    def good_path_to_approval(self):
+        draft, code, review = self.to_review()
+        self.assertEqual(code, 0)
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS", review["content"])
+        status, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(status, 0, text)
+        self.owner_saves("ap-0001", text)
+        return draft, review, text
+
+    def no_record(self, draft, review, *words, code=1):
+        status, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(status, code, text)
+        self.assertNotIn("RECORD (save as", text)
+        for w in words:
+            self.assertIn(w, text)
+
+    # ------------------------------------------------------------ the cases
+    def test_the_sheet_gives_the_route_a_figures_source_that_both_agents_get_as_an_exhibit(self):
+        sheet = (fr.FINANCE / "README.md").read_text(encoding="utf-8")
+        data = readable.parse(sheet)
+        self.assertEqual(fr.sheet_row("R01", None)[0], self.route_sources)
+        self.assertEqual(sorted(fr.exhibit_sources("operator", self.route_sources)), ["figures", "mandate"])
+        self.assertEqual(sorted(fr.exhibit_sources("reviewer", self.route_sources)), ["figures", "mandate"])
+        self.assertIn("figures", {k for ks, *_ in data["table"] for k in ks})
+
+    def test_the_good_path_the_operator_adds_nothing_up_and_the_figures_sheet_is_a_source_of_the_approval(self):
+        draft, review, text = self.good_path_to_approval()
+        record = self.printed_record(text)
+        sheet = json.loads((self.control / "sources" / "figures.json").read_text())
+        # 100.00 + 250.50 - 50.25 = 300.25 over three posted rows; the fourth row is open and left out
+        self.assertEqual([(f["name"], f["value"], f["unit"], f["rows_used"], f["rows_left_out"], f["left_out"]) for f in sheet["figures"]],
+                         [("period-posted", "300.25", "GBP", 3, 1, ["p4"]), ("period-entries", "3", "entries", 3, 1, ["p4"])])
+        self.assertEqual(sheet["draft_sha256"], draft["fingerprint"])
+        self.assertEqual(record["baselines"], {"ledger-period": "p7", "mandate": "m3", "figures": sheet["revision"]})
+        self.assertIn(f"Source figures: revision {sheet['revision']}", review["content"])
+        self.assertIn("Figure period-posted: 300.25 GBP", draft["content"])
+        self.assertEqual(self.figures("check", "--control", self.control, "--id", "figures", "--draft", self.out / "records" / f"{draft['id']}.json")[0], 0)
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"]), ("applied", None), answer)
+        self.assertEqual((self.effects(), self.sends()), (1, 1))
+        last = CA.Chain(self.state).entries()[-1]
+        self.assertEqual(last["sources"]["source:figures"]["revision"], sheet["revision"])  # the service read the sheet again at the act
+
+    def test_a_wrong_figure_in_the_draft_is_a_fail_and_the_carriers_check_names_it(self):
+        draft, code, review = self.to_review(say={"period-posted": "310.25"})
+        self.assertEqual(code, 0)
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("period-posted: the draft says 310.25 GBP, the sheet says 300.25 GBP", review["content"])
+        self.no_record(draft, review, "not a PASS")
+        checked = self.figures("check", "--control", self.control, "--id", "figures", "--draft", self.out / "records" / f"{draft['id']}.json")
+        self.assertEqual(checked[0], 1, checked[1])
+        self.assertIn("period-posted", checked[1])
+
+    def test_a_wrong_operation_gives_the_same_number_in_both_sheets_and_is_still_caught_by_what_the_reviewer_checks_itself(self):
+        wrong = [{**PLAN[0], "op": "max"}, PLAN[1]]  # the plan takes the largest posted entry, where the draft says it is their sum
+        draft, code, review = self.to_review(worker_plan=wrong)
+        sheet = json.loads((self.control / "sources" / "figures.json").read_text())
+        self.assertEqual(sheet["figures"][0]["value"], "250.50")  # the draft copies it faithfully, so the two agree on a wrong number
+        self.assertIn("Figure period-posted: 250.50 GBP", draft["content"])
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the draft says period-posted is the sum of the posted entries; the sheet worked out max of amount", review["content"])
+        self.no_record(draft, review, "not a PASS")
+
+    def test_a_row_left_out_is_found_by_the_reviewer_reading_the_rows_itself(self):
+        both = POSTED + [{"field": "batch", "equals": "b1"}]  # the plan leaves out p3, a posted entry of the other batch
+        narrow = [{**PLAN[0], "where": both}, {**PLAN[1], "where": both}]
+        draft, code, review = self.to_review(worker_plan=narrow)
+        sheet = json.loads((self.control / "sources" / "figures.json").read_text())
+        self.assertEqual((sheet["figures"][0]["value"], sheet["figures"][0]["left_out"]), ("350.50", ["p3", "p4"]))
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("row p3 is posted and the sheet left it out", review["content"])
+        self.no_record(draft, review, "not a PASS")
+
+    def test_a_row_that_changed_under_the_same_revision_is_found_by_the_carriers_check_and_a_new_revision_gives_no_record(self):
+        draft, code, review = self.to_review()
+        self.assertTrue(review["content"].splitlines()[0].endswith("PASS"))
+        path = self.out / "records" / f"{draft['id']}.json"
+        self.period([{**ROWS[0], "amount": "101.00"}, *ROWS[1:]])  # a line changed and the source still says p7
+        checked = self.figures("check", "--control", self.control, "--id", "figures", "--draft", path)
+        self.assertEqual(checked[0], 1, checked[1])
+        self.assertIn("300.25", checked[1])
+        self.assertIn("301.25", checked[1])
+        self.period(ROWS, revision="p8")  # the period was locked again after the review
+        self.no_record(draft, review, "source ledger-period: the review recorded revision p7, now it is p8")
+
+    def test_a_source_row_changed_after_the_approval_stops_the_act(self):
+        draft, review, text = self.good_path_to_approval()
+        self.period([{**ROWS[0], "amount": "101.00"}, *ROWS[1:]], revision="p8")
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+
+    def test_a_figures_sheet_replaced_after_the_approval_stops_the_act_because_it_is_a_source(self):
+        draft, review, text = self.good_path_to_approval()
+        path = self.control / "sources" / "figures.json"
+        doc = json.loads(path.read_text())
+        write_json(path, {**doc, "revision": "0" * 64})  # another sheet stands where the approved one was
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
+        self.assertEqual(json.loads(CA.Chain(self.state).entries()[-1]["evidence"]), {"source": "figures"})
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+
+    def test_a_figure_that_is_missing_gives_no_pass(self):
+        # (a) the draft names a figure that the plan does not have: the program makes no sheet, the reviewer has none, CANNOT VERIFY
+        draft, code, review = self.to_review(add=["period-net"], claims={**CLAIMS})
+        self.assertEqual(code, 1)
+        self.assertFalse((self.control / "sources" / "figures.json").exists())
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} CANNOT VERIFY")
+        self.assertIn("exhibit figures is missing", review["content"])
+        self.no_record(draft, review, "figures.json", code=2)  # the form cannot read the source that the route relies on, so it gives no record at all
+
+    def test_a_figure_that_the_draft_leaves_out_gives_no_sheet_and_no_pass(self):
+        draft, code, review = self.to_review(drop=["period-entries"])
+        self.assertEqual(code, 1)
+        self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"))
+        self.no_record(draft, review, "figures.json", code=2)
+
+    def test_a_task_without_the_sheet_or_with_a_sheet_for_another_draft_is_cannot_verify(self):
+        draft, code, review = self.to_review(with_sheet=False)
+        self.assertEqual(code, 0)
+        self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), review["content"])
+        self.assertIn("exhibit figures is missing", review["content"])
+        self.no_record(draft, review, "not a PASS")  # the sheet exists in the control store, but the reviewer was not given it
+        self.setUp()  # a second item from nothing: the exhibit that the task holds is the operator's, made before the draft
+        draft, code, review = self.to_review(bind=False)
+        self.assertTrue(review["content"].splitlines()[0].endswith("CANNOT VERIFY"), review["content"])
+        self.assertIn("exhibit figures is for another draft", review["content"])
+
+    def test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused(self):
+        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "rows": [{"id": "b1", "amount": "120.00"}]})
+        draft = self.operator_drafts_with_figures(self.worker_sheet())
+        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP"}]
+        code, out = self.reviewer_sheet(draft, stray)
+        self.assertEqual(code, 1, out)
+        self.assertIn("bank-lines", out)
+        self.assertFalse((self.control / "sources" / "figures.json").exists())
+        # and the sheet itself must be a source of the route, or a change to it would void nothing
+        config = json.loads((self.tmp / "actions.json").read_text())
+        config["routes"][self.capability]["relies_on"] = ["ledger-period", "mandate"]
+        write_json(self.tmp / "actions.json", config)
+        code, out = self.reviewer_sheet(draft)
+        self.assertEqual(code, 1, out)
+        self.assertIn("figures", out)
+        self.assertFalse((self.control / "sources" / "figures.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

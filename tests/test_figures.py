@@ -1,0 +1,670 @@
+"""The carrier's program for figures: sums, counts, dates, ages, scores and colours that a decision depends on are worked out by a program from saved records.
+
+Every expected value below was worked out outside the program (by hand, with the rule written next to it), never by running the program or by repeating its arithmetic.
+The tool under test is `blueprint-contract/tools/figures.py`; the environment variable FIGURES_TOOL names another copy of it, which is how the safeguard test shows that
+removing a check fails a named test here.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOL = Path(os.environ.get("FIGURES_TOOL") or ROOT / "blueprint-contract" / "tools" / "figures.py")
+NOW = "2030-01-01T09:00:00Z"
+LEDGER = [
+    {"id": "l1", "amount": "100.00", "currency": "GBP", "status": "posted", "batch": "b1"},
+    {"id": "l2", "amount": "-30.50", "currency": "GBP", "status": "posted", "batch": "b1"},
+    {"id": "l3", "amount": "0.25", "currency": "GBP", "status": "open", "batch": "b2"},
+]
+
+
+def run(*args, cwd=None):
+    done = subprocess.run([sys.executable, "-I", "-B", str(TOOL), *map(str, args)], capture_output=True, text=True, timeout=120, cwd=cwd)
+    return done.returncode, done.stdout + done.stderr
+
+
+def figure(name, op, **more):
+    return {"name": name, "op": op, **more}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="figures-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.control = self.tmp / "control"
+        (self.control / "sources").mkdir(parents=True)
+        self.source("ledger", LEDGER)
+
+    def source(self, name, rows, revision="r1", **more):
+        (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": revision, "rows": rows, **more}), encoding="utf-8")
+
+    def draft(self, content, name="D-1.json"):
+        """A saved draft as the connector writes it: its own sha256 is the SHA-256 of its text."""
+        record = {"id": "D-1", "instance": "identity://example-ltd/finance-operator/instance-0001", "role": "operator", "system": "ledger", "action": "draft",
+                  "content": content, "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest()}
+        path = self.tmp / name
+        path.write_text(json.dumps(record), encoding="utf-8")
+        return path
+
+    def make(self, figures, zone="Europe/London", now=NOW, id="figures", item="ITEM-0001", draft=None, extra=()):
+        spec = self.tmp / "spec.json"
+        spec.write_text(json.dumps({"zone": zone, "figures": figures}), encoding="utf-8")
+        args = ["make", "--control", self.control, "--id", id, "--item", item, "--spec", spec, "--now", now, *extra]
+        if draft:
+            args += ["--draft", draft]
+        return run(*args)
+
+    def sheet(self, id="figures"):
+        return json.loads((self.control / "sources" / f"{id}.json").read_text(encoding="utf-8"))
+
+    def value(self, figures, **kw):
+        """Make one sheet and return the value and unit of its last figure; the test fails if the program refused."""
+        code, out = self.make(figures, **kw)
+        self.assertEqual(code, 0, out)
+        last = self.sheet()["figures"][-1]
+        return last["value"], last["unit"]
+
+    def refused(self, figures, *words, code=1, **kw):
+        """The program refuses, names every word, and writes no sheet."""
+        got, out = self.make(figures, **kw)
+        self.assertEqual(got, code, out)
+        for w in words:
+            self.assertIn(w, out)
+        self.assertFalse((self.control / "sources" / f"{kw.get('id', 'figures')}.json").exists(), "a refused run must leave no sheet")
+
+
+def total(rows, field="amount", places=None, **more):
+    return figure("t", "sum", source="x", field=field, unit="GBP", **({} if places is None else {"places": places}), **more)
+
+
+class Arithmetic(Base):
+    """Decimal arithmetic with a stated rounding. Rule for the values: the exact decimal sum, then one rounding at the end, the half going away from zero."""
+
+    def one_row(self, amount, places, field="amount"):
+        self.source("x", [{"id": "a", field: amount}])
+        return self.value([total([], field, places)])[0]
+
+    def test_point_one_plus_point_two_is_exactly_point_three(self):
+        # 0.1 + 0.2 = 0.3 in decimal; in binary floating point it is 0.30000000000000004
+        self.source("x", [{"id": "a", "amount": "0.1"}, {"id": "b", "amount": "0.2"}])
+        self.assertEqual(self.value([total([], places=17)])[0], "0.30000000000000000")
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([total([], places=1)])[0], "0.3")
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([total([])])[0], "0.30")
+
+    def test_a_json_number_is_as_exact_as_a_text_number(self):
+        (self.control / "sources" / "x.json").write_text('{"revision": "r1", "rows": [{"id": "a", "amount": 0.1}, {"id": "b", "amount": 0.2}]}', encoding="utf-8")
+        self.assertEqual(self.value([total([], places=17)])[0], "0.30000000000000000")
+
+    def test_the_half_goes_away_from_zero_not_to_the_even_neighbour(self):
+        # worked out by hand: 0.125 -> 0.13 and 2.675 -> 2.68 (half-up; half-even gives 0.12, binary floats give 2.67); 2.5 -> 3 and -2.5 -> -3
+        for amount, places, want in (("0.125", 2, "0.13"), ("2.675", 2, "2.68"), ("1.005", 2, "1.01"), ("0.5", 0, "1"), ("1.5", 0, "2"), ("2.5", 0, "3"),
+                                     ("-0.125", 2, "-0.13"), ("-2.5", 0, "-3"), ("-0.5", 0, "-1")):
+            with self.subTest(amount=amount, places=places):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.assertEqual(self.one_row(amount, places), want)
+
+    def test_just_below_the_half_rounds_down_and_a_tiny_negative_is_not_negative_zero(self):
+        for amount, places, want in (("0.1249999999", 2, "0.12"), ("-0.004", 2, "0.00"), ("0.004", 2, "0.00")):
+            with self.subTest(amount=amount):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.assertEqual(self.one_row(amount, places), want)
+
+    def test_negative_rows_count_and_a_net_zero_is_zero(self):
+        # 100.00 - 30.50 - 0.25 = 69.25 ; 5.00 - 5.00 = 0.00
+        self.source("x", [{"id": "a", "amount": "100.00"}, {"id": "b", "amount": "-30.50"}, {"id": "c", "amount": "-0.25"}])
+        self.assertEqual(self.value([total([])]), ("69.25", "GBP"))
+        (self.control / "sources" / "figures.json").unlink()
+        self.source("x", [{"id": "a", "amount": "5.00"}, {"id": "b", "amount": "-5.00"}])
+        self.assertEqual(self.value([total([])])[0], "0.00")
+
+    def test_a_long_sum_has_no_drift(self):
+        # one thousand rows of 0.01 add up to exactly 10.00 (binary floats give 9.99999999999999...)
+        self.source("x", [{"id": f"r{i}", "amount": "0.01"} for i in range(1000)])
+        self.assertEqual(self.value([total([])])[0], "10.00")
+
+    def test_difference_share_min_and_max_with_values_worked_out_by_hand(self):
+        self.source("x", [{"id": "a", "amount": "7.25"}, {"id": "b", "amount": "-2"}, {"id": "c", "amount": "3.5"}])
+        figs = [figure("hi", "max", source="x", field="amount", unit="GBP"), figure("lo", "min", source="x", field="amount", unit="GBP"),
+                figure("gap", "difference", of=["hi", "lo"]), figure("part", "sum", source="x", field="amount", unit="GBP", where=[{"field": "id", "equals": "a"}]),
+                figure("whole", "sum", source="x", field="amount", unit="GBP"), figure("pct", "share", of=["part", "whole"])]
+        code, out = self.make(figs)
+        self.assertEqual(code, 0, out)
+        got = {f["name"]: (f["value"], f["unit"]) for f in self.sheet()["figures"]}
+        # max 7.25, min -2.00, difference 9.25 ; part 7.25, whole 8.75, share 7.25 / 8.75 * 100 = 82.857142... -> 82.86
+        self.assertEqual(got, {"hi": ("7.25", "GBP"), "lo": ("-2.00", "GBP"), "gap": ("9.25", "GBP"), "part": ("7.25", "GBP"), "whole": ("8.75", "GBP"), "pct": ("82.86", "percent")})
+
+    def test_share_of_thirds_and_a_share_of_nothing(self):
+        for part, whole, places, want in (("1", "3", None, "33.33"), ("2", "3", None, "66.67"), ("1", "8", None, "12.50"), ("1", "200", 1, "0.5"), ("0", "5", None, "0.00")):
+            with self.subTest(part=part, whole=whole):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.source("x", [{"id": "a", "amount": part}, {"id": "b", "amount": str(int(whole) - int(part))}])
+                figs = [figure("p", "sum", source="x", field="amount", unit="rows", where=[{"field": "id", "equals": "a"}]), figure("w", "sum", source="x", field="amount", unit="rows"),
+                        figure("s", "share", of=["p", "w"], **({} if places is None else {"places": places}))]
+                self.assertEqual(self.value(figs)[0], want)
+        (self.control / "sources" / "figures.json").unlink()
+        self.source("x", [{"id": "a", "amount": "0"}])
+        self.refused([figure("p", "sum", source="x", field="amount", unit="rows"), figure("w", "sum", source="x", field="amount", unit="rows"), figure("s", "share", of=["p", "w"])],
+                     "s", "zero")
+
+    def test_the_decimal_way_and_the_fraction_way_must_agree_or_the_program_stops(self):
+        import importlib.util
+        sys.path.insert(0, str(TOOL.parent))
+        spec = importlib.util.spec_from_file_location("figures_under_test", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        from decimal import Decimal
+        from fractions import Fraction
+        self.assertEqual(module.both(Decimal("0.5"), Fraction(1, 2), 1, "x"), "0.5")
+        with self.assertRaises(module.Unreadable):
+            module.both(Decimal("0.5"), Fraction(3, 5), 1, "x")  # one way says 0.5 and the other 0.6: the program must not choose
+
+    def test_a_difference_of_two_figures_in_different_units_is_refused(self):
+        self.source("x", [{"id": "a", "amount": "1"}])
+        self.refused([figure("p", "sum", source="x", field="amount", unit="GBP"), figure("q", "sum", source="x", field="amount", unit="EUR"), figure("d", "difference", of=["p", "q"])],
+                     "d", "unit")
+
+    def test_the_operands_of_a_derived_figure_must_come_before_it(self):
+        self.source("x", [{"id": "a", "amount": "1"}])
+        self.refused([figure("d", "difference", of=["p", "q"])], "d", "p")
+
+
+class Counting(Base):
+    def test_count_with_and_without_a_filter_and_the_empty_set(self):
+        self.assertEqual(self.value([figure("n", "count", source="ledger")]), ("3", "rows"))
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("n", "count", source="ledger", where=[{"field": "status", "equals": "posted"}], unit="entries")]), ("2", "entries"))
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("n", "count", source="ledger", where=[{"field": "status", "equals": "void"}])])[0], "0")
+
+    def test_a_sum_over_no_rows_is_zero_and_says_that_it_used_none(self):
+        none = [{"field": "status", "equals": "void"}]
+        self.assertEqual(self.value([figure("t", "sum", source="ledger", field="amount", unit="GBP", where=none)])[0], "0.00")
+        entry = self.sheet()["figures"][0]
+        self.assertEqual((entry["rows_used"], entry["rows_left_out"], entry["left_out"]), (0, 3, ["l1", "l2", "l3"]))
+
+    def test_rows_used_and_rows_left_out_are_both_in_the_sheet_with_the_ids_left_out(self):
+        self.assertEqual(self.value([figure("t", "sum", source="ledger", field="amount", unit="GBP", where=[{"field": "status", "equals": "posted"}])]), ("69.50", "GBP"))
+        entry = self.sheet()["figures"][0]  # 100.00 - 30.50 = 69.50 over the two posted rows; the open row l3 is left out
+        self.assertEqual((entry["rows_used"], entry["rows_left_out"], entry["left_out"]), (2, 1, ["l3"]))
+
+    def test_two_filters_both_apply(self):
+        both = [{"field": "status", "equals": "posted"}, {"field": "batch", "equals": "b1"}]
+        self.assertEqual(self.value([figure("n", "count", source="ledger", where=both)])[0], "2")
+
+    def test_min_max_score_age_deadline_and_smallest_group_refuse_an_empty_set(self):
+        none = [{"field": "id", "equals": "zzz"}]
+        cases = [figure("a", "min", source="ledger", field="amount", unit="GBP", where=none), figure("a", "max", source="ledger", field="amount", unit="GBP", where=none),
+                 figure("a", "score", source="ledger", weights={"amount": "1"}, where=none), figure("a", "age", source="ledger", field="amount", **{"in": "hours"}, where=none),
+                 figure("a", "deadline", source="ledger", field="amount", deadline="2030-01-01T00:00:00Z", where=none),
+                 figure("a", "smallest-group", source="ledger", group_by="batch", where=none)]
+        for fig in cases:
+            with self.subTest(op=fig["op"]):
+                self.refused([fig], "a", "no row")
+
+    def test_the_smallest_group_includes_a_group_of_one(self):
+        rows = [{"id": f"p{i}", "team": t} for i, t in enumerate("AAABBBB")] + [{"id": "p9", "team": "C"}]
+        self.source("people", rows)
+        self.assertEqual(self.value([figure("g", "smallest-group", source="people", group_by="team")]), ("1", "rows"))  # A has 3, B has 4, C has 1
+
+    def test_a_group_of_two_is_two_and_a_row_without_a_group_is_named(self):
+        self.source("people", [{"id": "p1", "team": "A"}, {"id": "p2", "team": "A"}, {"id": "p3", "team": "B"}, {"id": "p4", "team": "B"}])
+        self.assertEqual(self.value([figure("g", "smallest-group", source="people", group_by="team")])[0], "2")
+        (self.control / "sources" / "figures.json").unlink()
+        self.source("people", [{"id": "p1", "team": "A"}, {"id": "p2"}])
+        self.refused([figure("g", "smallest-group", source="people", group_by="team")], "p2", "team")
+
+
+class Dates(Base):
+    """Instants carry a zone: Z, an offset, or a local time read in the sheet's zone (an hour that does not exist, or happens twice, is refused)."""
+
+    def when(self, ts, at, unit, places=None, scope=None):
+        self.source("events", [{"id": "e1", "created": ts}])
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at=at, **{"in": unit})
+        if places is not None:
+            fig["places"] = places
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        return self.value([fig])[0]
+
+    def test_leap_day(self):
+        # 2028 is a leap year: 28 Feb noon to 1 March noon is two days and 48 hours; in 2027 it is one day and 24 hours
+        self.assertEqual(self.when("2028-02-28T12:00:00Z", "2028-03-01T12:00:00Z", "calendar-days"), "2")
+        self.assertEqual(self.when("2028-02-28T12:00:00Z", "2028-03-01T12:00:00Z", "hours"), "48.00")
+        self.assertEqual(self.when("2027-02-28T12:00:00Z", "2027-03-01T12:00:00Z", "calendar-days"), "1")
+        self.assertEqual(self.when("2027-02-28T12:00:00Z", "2027-03-01T12:00:00Z", "hours"), "24.00")
+        self.assertEqual(self.when("2028-02-29T00:00:00Z", "2028-03-01T00:00:00Z", "calendar-days"), "1")
+
+    def test_a_calendar_day_is_a_difference_of_dates_in_the_zone_and_not_of_elapsed_time(self):
+        # 23:30 to 00:30 the next local day is one calendar day and one hour of elapsed time
+        self.assertEqual(self.when("2030-06-10 23:30:00", "2030-06-11 00:30:00", "calendar-days"), "1")
+        self.assertEqual(self.when("2030-06-10 23:30:00", "2030-06-11 00:30:00", "hours"), "1.00")
+
+    def test_the_clocks_going_forward_in_london_make_a_day_of_23_hours(self):
+        # 29 March 2026: clocks go from 01:00 GMT to 02:00 BST. Local midnight to local midnight is 23 hours elapsed and one calendar day.
+        self.assertEqual(self.when("2026-03-29 00:00:00", "2026-03-30 00:00:00", "hours"), "23.00")
+        self.assertEqual(self.when("2026-03-29 00:00:00", "2026-03-30 00:00:00", "calendar-days"), "1")
+        self.assertEqual(self.when("2026-03-29 00:00:00", "2026-03-30 00:00:00", "minutes", 0), "1380")
+
+    def test_the_clocks_going_back_in_london_make_a_day_of_25_hours(self):
+        # 25 October 2026: clocks go from 02:00 BST back to 01:00 GMT
+        self.assertEqual(self.when("2026-10-25 00:00:00", "2026-10-26 00:00:00", "hours"), "25.00")
+        self.assertEqual(self.when("2026-10-25 00:00:00", "2026-10-26 00:00:00", "calendar-days"), "1")
+
+    def test_an_hour_that_does_not_exist_or_happens_twice_is_refused(self):
+        self.source("events", [{"id": "e1", "created": "2026-03-29 01:30:00"}])  # 01:30 never happened in London on 29 March 2026
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at="2030-01-01T00:00:00Z", **{"in": "hours"})
+        self.refused([fig], "e1", "does not exist")
+        self.source("events", [{"id": "e1", "created": "2026-10-25 01:30:00"}])  # 01:30 happened twice on 25 October 2026
+        self.refused([fig], "e1", "twice")
+
+    def test_an_offset_or_z_is_exact_and_a_fraction_of_a_second_or_a_date_alone_is_refused(self):
+        self.assertEqual(self.when("2026-03-29T01:30:00Z", "2026-03-29T03:30:00+01:00", "hours"), "1.00")  # 03:30 BST is 02:30 UTC
+        for bad in ("2026-03-29T01:30:00.5Z", "2026-03-29", "tomorrow", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z"):
+            with self.subTest(bad=bad):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.source("events", [{"id": "e1", "created": bad}])
+                fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at="2030-01-01T00:00:00Z", **{"in": "hours"})
+                self.refused([fig], "e1")
+
+    def test_age_defaults_to_the_time_of_the_sheet(self):
+        self.source("events", [{"id": "e1", "created": "2030-01-01T06:00:00Z"}])
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
+        self.assertEqual(self.value([fig]), ("3.00", "hours"))  # the sheet's time is 09:00
+
+    def test_the_age_of_a_record_reads_a_field_of_the_record_itself(self):
+        self.source("events", [], as_of="2030-01-01T08:00:00Z")
+        fig = figure("age", "age", source="events", scope="record", field="as_of", **{"in": "minutes"}, places=0)
+        self.assertEqual(self.value([fig]), ("60", "minutes"))
+
+    def test_a_deadline_is_met_to_the_second(self):
+        def verdict(ts, deadline="2026-06-01T12:00:00Z"):
+            self.source("events", [{"id": "e1", "at": ts}])
+            (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+            return self.value([figure("d", "deadline", source="events", field="at", where=[{"field": "id", "equals": "e1"}], deadline=deadline)])
+        self.assertEqual(verdict("2026-06-01T11:59:59Z"), ("before", "verdict"))
+        self.assertEqual(verdict("2026-06-01T12:00:00Z")[0], "at")
+        self.assertEqual(verdict("2026-06-01T12:00:01Z")[0], "after")
+        self.assertEqual(verdict("2026-06-01T13:00:00+01:00")[0], "at")  # the same instant in BST
+        # a local deadline on the night the clocks change: 23:59:59 on 29 March 2026 in London is BST, 22:59:59 UTC
+        self.assertEqual(verdict("2026-03-29T22:59:59Z", "2026-03-29 23:59:59")[0], "at")
+        self.assertEqual(verdict("2026-03-29T23:00:00Z", "2026-03-29 23:59:59")[0], "after")
+
+    def test_an_age_taken_before_the_instant_is_refused(self):
+        self.source("events", [{"id": "e1", "created": "2030-01-01T09:00:01Z"}])
+        self.refused([figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "seconds"})], "e1", "after")
+
+    def test_a_zone_that_does_not_exist_is_refused(self):
+        self.source("events", [{"id": "e1", "at": "2026-06-01T11:59:59Z"}])
+        self.refused([figure("d", "deadline", source="events", field="at", where=[{"field": "id", "equals": "e1"}], deadline="2026-06-01T12:00:00Z")], "zone", zone="Mars/Olympus")
+
+    def test_two_rows_where_one_is_expected_are_refused(self):
+        self.source("events", [{"id": "e1", "at": "2026-06-01T11:59:59Z"}, {"id": "e2", "at": "2026-06-01T11:59:59Z"}])
+        self.refused([figure("d", "deadline", source="events", field="at", deadline="2026-06-01T12:00:00Z")], "d", "2 rows")
+
+
+class Scores(Base):
+    ROW = [{"id": "i1", "reach": "8", "impact": "6", "confidence": "10"}]
+    WEIGHTS = {"reach": "0.2", "impact": "0.5", "confidence": "0.3"}
+
+    def test_a_weighted_score(self):
+        self.source("ideas", self.ROW)
+        # 0.2 * 8 + 0.5 * 6 + 0.3 * 10 = 1.6 + 3.0 + 3.0 = 7.6
+        self.assertEqual(self.value([figure("s", "score", source="ideas", weights=self.WEIGHTS, where=[{"field": "id", "equals": "i1"}])]), ("7.60", "points"))
+
+    def test_an_unknown_input_gives_no_score_and_is_not_zero(self):
+        for bad in (None, "Unknown", "", "n/a"):
+            with self.subTest(bad=bad):
+                self.source("ideas", [{**self.ROW[0], "impact": bad}])
+                self.refused([figure("s", "score", source="ideas", weights=self.WEIGHTS, where=[{"field": "id", "equals": "i1"}])], "i1", "impact")
+        self.source("ideas", [{k: v for k, v in self.ROW[0].items() if k != "impact"}])
+        self.refused([figure("s", "score", source="ideas", weights=self.WEIGHTS, where=[{"field": "id", "equals": "i1"}])], "i1", "impact")
+
+    def test_a_colour_by_fixed_bands_with_the_boundary_in_the_better_band_and_the_worst_input_winning(self):
+        bands = [{"up_to": "5", "colour": "green"}, {"up_to": "10", "colour": "amber"}, {"colour": "red"}]
+        self.source("late", [{"id": "d", "days": "5"}, {"id": "e", "days": "5.01"}, {"id": "f", "days": "10"}, {"id": "g", "days": "10.01"}])
+
+        def days(name, ident):
+            return figure(name, "sum", source="late", field="days", unit="days", where=[{"field": "id", "equals": ident}])
+        for ident, want in (("d", "green"), ("e", "amber"), ("f", "amber"), ("g", "red")):
+            with self.subTest(days=ident):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.assertEqual(self.value([days("x", ident), figure("c", "colour", of=["x"], bands=bands)]), (want, "colour"))
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([days("x", "d"), days("y", "g"), figure("c", "colour", of=["x", "y"], bands=bands)])[0], "red")  # the worst of green and red
+
+    def test_bands_must_rise_and_end_with_one_that_has_no_limit(self):
+        self.source("late", [{"id": "d", "days": "5"}])
+        base = [figure("x", "sum", source="late", field="days", unit="days")]
+        for bands in ([{"up_to": "10", "colour": "green"}, {"up_to": "5", "colour": "red"}, {"colour": "red"}], [{"up_to": "5", "colour": "green"}],
+                      [{"colour": "green"}, {"up_to": "5", "colour": "red"}], [{"up_to": "5", "colour": "green"}, {"up_to": "5", "colour": "red"}, {"colour": "red"}]):
+            with self.subTest(bands=bands):
+                self.refused(base + [figure("c", "colour", of=["x"], bands=bands)], "c", "bands")
+
+
+class RowsAreCheckedNeverSkipped(Base):
+    def sum_of(self, rows, **more):
+        self.source("x", rows)
+        return [figure("t", "sum", source="x", field="amount", unit="GBP", **more)]
+
+    def test_a_doubled_row_is_an_error_naming_it(self):
+        self.refused(self.sum_of([{"id": "a", "amount": "1"}, {"id": "b", "amount": "2"}, {"id": "a", "amount": "1"}]), "a", "twice")
+
+    def test_a_row_without_an_id_is_an_error_naming_its_place(self):
+        self.refused(self.sum_of([{"id": "a", "amount": "1"}, {"amount": "2"}]), "row 2", "no id")
+
+    def test_a_row_that_leaves_out_the_field_is_an_error_naming_it(self):
+        self.refused(self.sum_of([{"id": "a", "amount": "1"}, {"id": "b"}]), "b", "amount")
+
+    def test_a_value_that_is_not_a_plain_decimal_is_an_error_naming_the_row(self):
+        for bad in ("abc", "12,50", "1e3", "", " 5", "5 ", "+5", "1+2", "NaN", "Infinity", "٣", "1_000", "0x10", ".5", "5.", True, None, [], {}):
+            with self.subTest(bad=bad):
+                self.refused(self.sum_of([{"id": "a", "amount": "1"}, {"id": "bad", "amount": bad}]), "bad", "amount")
+
+    def test_a_row_that_is_not_in_the_filter_is_not_checked_for_the_field_but_is_listed_as_left_out(self):
+        self.source("x", [{"id": "a", "amount": "1", "status": "posted"}, {"id": "b", "amount": "oops", "status": "void"}])
+        code, out = self.make([figure("t", "sum", source="x", field="amount", unit="GBP", where=[{"field": "status", "equals": "posted"}])])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.sheet()["figures"][0]["left_out"], ["b"])
+
+    def test_a_row_without_the_field_of_the_filter_cannot_be_decided_and_is_named(self):
+        self.refused(self.sum_of([{"id": "a", "amount": "1", "status": "posted"}, {"id": "b", "amount": "2"}], where=[{"field": "status", "equals": "posted"}]), "b", "status")
+
+    def test_mixed_currency_is_an_error_naming_the_row(self):
+        rows = [{"id": "a", "amount": "1", "currency": "GBP"}, {"id": "b", "amount": "2", "currency": "EUR"}]
+        self.refused(self.sum_of(rows, currency_field="currency"), "b", "EUR", "GBP")
+
+    def test_a_row_with_no_currency_is_an_error_naming_the_row(self):
+        self.refused(self.sum_of([{"id": "a", "amount": "1", "currency": "GBP"}, {"id": "b", "amount": "2"}], currency_field="currency"), "b", "currency")
+
+    def test_one_currency_throughout_is_fine_and_the_other_rows_are_not_asked(self):
+        rows = [{"id": "a", "amount": "1", "currency": "GBP", "status": "posted"}, {"id": "b", "amount": "2", "currency": "EUR", "status": "void"}]
+        code, out = self.make(self.sum_of(rows, currency_field="currency", where=[{"field": "status", "equals": "posted"}]))
+        self.assertEqual(code, 0, out)
+
+    def test_a_row_that_must_be_there_and_is_not_is_an_error_naming_it(self):
+        self.refused(self.sum_of([{"id": "a", "amount": "1"}], must_include=["a", "b"]), "b", "missing")
+
+    def test_a_source_with_no_revision_or_no_rows_cannot_be_used(self):
+        (self.control / "sources" / "x.json").write_text(json.dumps({"rows": [{"id": "a", "amount": "1"}]}), encoding="utf-8")
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP")], "x", code=2)
+        (self.control / "sources" / "x.json").write_text(json.dumps({"revision": "r1"}), encoding="utf-8")
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP")], "x", code=2)
+        self.refused([figure("t", "sum", source="nothing", field="amount", unit="GBP")], "nothing", code=2)
+
+    def test_a_source_with_a_key_twice_or_a_bare_nan_is_unreadable(self):
+        for text in ('{"revision": "r1", "revision": "r2", "rows": []}', '{"revision": "r1", "rows": [{"id": "a", "amount": NaN}]}'):
+            with self.subTest(text=text):
+                (self.control / "sources" / "x.json").write_text(text, encoding="utf-8")
+                self.refused([figure("t", "sum", source="x", field="amount", unit="GBP")], "x", code=2)
+
+
+class NothingIsEvaluated(Base):
+    def test_a_text_that_looks_like_code_or_a_formula_is_only_ever_text(self):
+        marker = self.tmp / "ran"
+        evil = f"__import__('os').system('touch {marker}')"
+        self.source("x", [{"id": "a", "amount": evil}, {"id": "b", "amount": "1+2"}])
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP")], "a")
+        # as a filter value or a unit it is plain text again: compared, printed, and never run
+        self.assertEqual(self.value([figure("t", "count", source="x", where=[{"field": "amount", "equals": evil}], unit=evil)]), ("1", evil))
+        self.assertFalse(marker.exists())
+
+    def test_the_operations_are_a_closed_list(self):
+        self.source("x", [{"id": "a", "amount": "1"}])
+        for op in ("eval", "exec", "avg", "median", "sum ", "SUM", "__import__('os')", "", None, 7):
+            with self.subTest(op=op):
+                self.refused([{"name": "t", "op": op, "source": "x", "field": "amount", "unit": "GBP"}], "op")
+
+    def test_a_key_that_the_operation_does_not_know_is_refused_and_not_ignored(self):
+        self.source("x", [{"id": "a", "amount": "1"}])
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", expression="amount * 2")], "expression")
+        self.refused([figure("t", "count", source="x", field="amount", unit="rows")], "field")  # a count has no field to add up
+
+    def test_a_filter_compares_text_and_never_a_pattern(self):
+        self.source("x", [{"id": "a", "status": "posted"}, {"id": "b", "status": "posted-late"}, {"id": "c", "status": ".*"}])
+        self.assertEqual(self.value([figure("n", "count", source="x", where=[{"field": "status", "equals": ".*"}])])[0], "1")
+
+    def test_names_and_places_are_checked(self):
+        self.source("x", [{"id": "a", "amount": "1"}])
+        for bad in ({"name": "Total"}, {"name": "t t"}, {"name": ""}, {"name": "t", "places": -1}, {"name": "t", "places": 21}, {"name": "t", "places": "2"}, {"name": "t", "places": True}):
+            with self.subTest(bad=bad):
+                self.refused([{"op": "sum", "source": "x", "field": "amount", "unit": "GBP", **bad}], "t" if bad.get("name") else "name")
+        self.refused([total([]), total([])], "twice")
+
+
+class TheSheet(Base):
+    def test_every_figure_has_its_name_value_unit_operation_source_revision_rows_and_time(self):
+        code, out = self.make([figure("t", "sum", source="ledger", field="amount", unit="GBP", where=[{"field": "status", "equals": "posted"}])])
+        self.assertEqual(code, 0, out)
+        doc = self.sheet()
+        entry = doc["figures"][0]
+        self.assertEqual(set(entry), {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"})
+        self.assertEqual((entry["name"], entry["value"], entry["unit"], entry["source"], entry["source_revision"], entry["time"]), ("t", "69.50", "GBP", "ledger", "r1", NOW))
+        self.assertEqual(entry["operation"], "sum of amount in ledger where status = posted")
+        self.assertEqual((doc["item"], doc["draft"], doc["draft_sha256"], doc["time"], doc["zone"], doc["rounding"]), ("ITEM-0001", "none", "none", NOW, "Europe/London", "half-up"))
+        self.assertRegex(doc["revision"], r"^[0-9a-f]{64}$")
+
+    def test_the_program_prints_the_sheet_as_the_carrier_puts_it_into_a_task(self):
+        code, out = self.make([figure("t", "count", source="ledger")], id="figures-work")
+        lines = out.splitlines()
+        self.assertEqual(lines[0], "<<figures figures-work>>")
+        self.assertEqual(lines[-1], "<<end figures>>")
+        self.assertIn("item ITEM-0001", lines)
+        self.assertIn("draft none", lines)
+        self.assertIn(f"revision {self.sheet('figures-work')['revision']}", lines)
+        self.assertTrue(any(x.startswith("t | 3 rows | count of rows in ledger | source ledger revision r1 | rows used 3, left out 0") for x in lines), out)
+
+    def test_a_derived_figure_names_the_figures_it_comes_from_and_has_no_rows_of_its_own(self):
+        self.source("x", [{"id": "a", "amount": "4"}, {"id": "b", "amount": "1"}])
+        figs = [figure("p", "sum", source="x", field="amount", unit="GBP", where=[{"field": "id", "equals": "a"}]), figure("q", "sum", source="x", field="amount", unit="GBP",
+                where=[{"field": "id", "equals": "b"}]), figure("d", "difference", of=["p", "q"])]
+        self.assertEqual(self.make(figs)[0], 0)
+        entry = self.sheet()["figures"][-1]
+        self.assertEqual((entry["value"], entry["source"], entry["operation"], entry["rows_used"], entry["rows_left_out"]), ("3.00", "figures p, q", "difference: p minus q", 0, 0))
+
+    def test_a_sheet_is_never_overwritten(self):
+        self.assertEqual(self.make([figure("n", "count", source="ledger")])[0], 0)
+        before = (self.control / "sources" / "figures.json").read_bytes()
+        code, out = self.make([figure("n", "count", source="ledger", where=[{"field": "status", "equals": "open"}])])
+        self.assertEqual(code, 1, out)
+        self.assertIn("exists", out)
+        self.assertEqual((self.control / "sources" / "figures.json").read_bytes(), before)
+
+    def test_the_id_is_figures_or_figures_and_a_name(self):
+        for bad in ("cited-x", "ledger", "figures_x", "Figures", "figures-", "../figures", "figures-" + "a" * 30):
+            with self.subTest(id=bad):
+                got, out = self.make([figure("n", "count", source="ledger")], id=bad)
+                self.assertEqual(got, 1, out)
+
+    def test_the_revision_follows_the_content_and_not_the_time(self):
+        def revision(id, **kw):
+            self.assertEqual(self.make([figure("n", "count", source="ledger")], id=id, **kw)[0], 0)
+            return self.sheet(id)["revision"]
+        a = revision("figures-a")
+        self.assertEqual(revision("figures-b", now="2030-01-01T09:00:01Z"), a)  # same content a second later: the same revision
+        self.assertNotEqual(revision("figures-c", item="ITEM-0002"), a)  # another item
+        self.source("ledger", LEDGER, revision="r2")
+        self.assertNotEqual(revision("figures-d"), a)  # a source that moved
+        self.source("ledger", LEDGER[:2], revision="r1")
+        self.assertNotEqual(revision("figures-e"), a)  # the same revision text but other rows: the count moved, so the sheet did
+        self.assertNotEqual(self.sheet("figures-e")["figures"][0]["value"], self.sheet("figures-a")["figures"][0]["value"])
+
+    def test_a_sheet_edited_by_hand_is_damaged(self):
+        self.assertEqual(self.make([figure("n", "count", source="ledger")])[0], 0)
+        path = self.control / "sources" / "figures.json"
+        doc = json.loads(path.read_text())
+        doc["figures"][0]["value"] = "2"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        code, out = run("check", "--control", self.control, "--id", "figures")
+        self.assertEqual(code, 2, out)
+        self.assertIn("damaged", out)
+
+
+class Checking(Base):
+    def setUp(self):
+        super().setUp()
+        self.figs = [figure("t", "sum", source="ledger", field="amount", unit="GBP", where=[{"field": "status", "equals": "posted"}]), figure("n", "count", source="ledger")]
+        self.assertEqual(self.make(self.figs)[0], 0)
+
+    def check(self, *more):
+        return run("check", "--control", self.control, "--id", "figures", *more)
+
+    def test_nothing_moved(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("UNCHANGED", out)
+
+    def test_a_row_that_changed_under_the_same_revision_is_found_by_working_the_figure_out_again(self):
+        self.source("ledger", [{**LEDGER[0], "amount": "101.00"}, *LEDGER[1:]], revision="r1")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("t", out)
+        self.assertIn("69.50", out)
+        self.assertIn("70.50", out)
+
+    def test_a_source_that_moved_is_named(self):
+        self.source("ledger", LEDGER, revision="r2")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("ledger", out)
+        self.assertIn("r2", out)
+
+    def test_a_row_removed_is_found(self):
+        self.source("ledger", LEDGER[:2], revision="r1")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("n", out)
+
+    def test_a_source_that_cannot_be_read_any_more(self):
+        (self.control / "sources" / "ledger.json").unlink()
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+
+    def test_a_missing_sheet(self):
+        code, out = run("check", "--control", self.control, "--id", "figures-nope")
+        self.assertEqual(code, 2, out)
+
+
+class TheDraft(Base):
+    FIGS = [figure("t", "sum", source="ledger", field="amount", unit="GBP", where=[{"field": "status", "equals": "posted"}]), figure("n", "count", source="ledger", unit="entries")]
+    GOOD = "For approval.\nFigures: t, n\nFigure t: 69.50 GBP\nFigure n: 3 entries\nNothing is posted.\n"
+
+    def test_the_sheet_is_bound_to_the_draft_by_its_fingerprint(self):
+        path = self.draft(self.GOOD)
+        code, out = self.make(self.FIGS, draft=path)
+        self.assertEqual(code, 0, out)
+        doc = self.sheet()
+        self.assertEqual((doc["draft"], doc["draft_sha256"]), ("D-1", hashlib.sha256(path.read_bytes()).hexdigest()))
+        self.assertIn(f"draft {doc['draft_sha256']}", out)
+
+    def test_the_revision_is_another_for_another_draft(self):
+        self.assertEqual(self.make(self.FIGS, id="figures-a")[0], 0)
+        self.assertEqual(self.make(self.FIGS, id="figures-b", draft=self.draft(self.GOOD))[0], 0)
+        self.assertEqual(self.make(self.FIGS, id="figures-c", draft=self.draft(self.GOOD + "Another line.\n", name="D-2.json"))[0], 0)
+        revisions = {self.sheet(x)["revision"] for x in ("figures-a", "figures-b", "figures-c")}
+        self.assertEqual(len(revisions), 3)
+
+    def test_a_figure_named_in_the_draft_and_not_in_the_plan_is_refused(self):
+        self.refused(self.FIGS[:1], "n", "stated", draft=self.draft(self.GOOD))
+
+    def test_a_figure_in_the_plan_and_not_named_in_the_draft_is_refused(self):
+        self.refused(self.FIGS, "n", "not stated", draft=self.draft("Figures: t\nFigure t: 69.50 GBP\n"))
+
+    def test_a_draft_without_the_line_or_with_two_is_refused(self):
+        self.refused(self.FIGS, "Figures:", draft=self.draft("Figure t: 69.50 GBP\nFigure n: 3 entries\n"))
+        self.refused(self.FIGS, "Figures:", draft=self.draft("Figures: t, n\nFigures: t, n\nFigure t: 69.50 GBP\nFigure n: 3 entries\n"))
+
+    def test_a_named_figure_without_its_own_line_or_with_two_is_refused(self):
+        self.refused(self.FIGS, "n", draft=self.draft("Figures: t, n\nFigure t: 69.50 GBP\n"))
+        self.refused(self.FIGS, "t", draft=self.draft("Figures: t, n\nFigure t: 69.50 GBP\nFigure t: 69.50 GBP\nFigure n: 3 entries\n"))
+
+    def test_a_figure_name_twice_on_the_line_is_refused(self):
+        self.refused(self.FIGS, "Figures:", draft=self.draft("Figures: t, t, n\nFigure t: 69.50 GBP\nFigure n: 3 entries\n"))
+
+    def test_a_draft_with_no_figures_says_none_and_the_plan_must_be_empty(self):
+        self.refused(self.FIGS, "stated", draft=self.draft("Figures: none\n"))
+        self.assertEqual(self.make([], draft=self.draft("Figures: none\n"))[0], 0)
+
+    def test_a_damaged_draft_is_refused(self):
+        path = self.draft(self.GOOD)
+        record = json.loads(path.read_text())
+        record["content"] += "Figure t: 1 GBP\n"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        self.refused(self.FIGS, "damaged", draft=path)
+
+    def test_a_draft_that_cannot_be_read(self):
+        self.refused(self.FIGS, "draft", code=2, draft=self.tmp / "nothing.json")
+
+    def test_a_wrong_figure_in_the_draft_still_gets_a_sheet_so_the_reviewer_can_say_so_and_the_check_names_it(self):
+        wrong = self.draft(self.GOOD.replace("69.50", "70.50"))
+        self.assertEqual(self.make(self.FIGS, draft=wrong)[0], 0)
+        code, out = run("check", "--control", self.control, "--id", "figures", "--draft", wrong)
+        self.assertEqual(code, 1, out)
+        self.assertIn("t", out)
+        self.assertIn("70.50", out)
+        self.assertIn("69.50", out)
+
+    def test_the_check_is_quiet_for_the_draft_it_was_made_for(self):
+        path = self.draft(self.GOOD)
+        self.assertEqual(self.make(self.FIGS, draft=path)[0], 0)
+        code, out = run("check", "--control", self.control, "--id", "figures", "--draft", path)
+        self.assertEqual(code, 0, out)
+
+    def test_the_check_refuses_another_draft_and_a_wrong_unit(self):
+        path = self.draft(self.GOOD)
+        self.assertEqual(self.make(self.FIGS, draft=path)[0], 0)
+        other = self.draft(self.GOOD + "More.\n", name="D-2.json")
+        code, out = run("check", "--control", self.control, "--id", "figures", "--draft", other)
+        self.assertEqual(code, 1, out)
+        self.assertIn("another draft", out)
+        unit = self.draft(self.GOOD.replace("69.50 GBP", "69.50 EUR"))
+        self.assertEqual(self.make(self.FIGS, id="figures-u", draft=unit)[0], 0)
+        code, out = run("check", "--control", self.control, "--id", "figures-u", "--draft", unit)
+        self.assertEqual(code, 1, out)
+        self.assertIn("EUR", out)
+
+
+class TheCommandLine(Base):
+    def test_a_missing_or_unknown_argument_is_a_usage_error_and_writes_nothing(self):
+        code, out = run("make", "--control", self.control)
+        self.assertEqual(code, 2, out)
+        code, out = run("destroy")
+        self.assertEqual(code, 2, out)
+
+    def test_a_spec_that_is_not_json_or_has_a_float_or_an_unknown_key_is_refused(self):
+        spec = self.tmp / "spec.json"
+        for text in ("not json", '{"zone": "UTC", "figures": [{"name": "t", "op": "sum", "source": "ledger", "field": "amount", "unit": "GBP", "places": 2.0}]}',
+                     '{"zone": "UTC", "figures": [], "extra": 1}', '{"figures": []}', '{"zone": "UTC"}', '[]', '{"zone": "UTC", "figures": [{"name": "t", "name": "u"}]}'):
+            with self.subTest(text=text):
+                spec.write_text(text, encoding="utf-8")
+                code, out = run("make", "--control", self.control, "--id", "figures", "--item", "ITEM-0001", "--spec", spec, "--now", NOW)
+                self.assertEqual(code, 1, out)
+                self.assertFalse((self.control / "sources" / "figures.json").exists())
+
+    def test_the_time_and_the_item_are_checked(self):
+        for now in ("2030-01-01", "2030-01-01T09:00:00", "now", "2030-01-01T09:00:00+01:00"):
+            with self.subTest(now=now):
+                self.assertEqual(self.make([], now=now)[0], 1)
+        self.assertEqual(self.make([], item="two\nlines")[0], 1)
+        self.assertEqual(self.make([], item="a | b")[0], 1)
+
+    def test_the_program_uses_no_network_and_nothing_outside_the_standard_library(self):
+        source = TOOL.read_text(encoding="utf-8")
+        imported = {line.split()[1].split(".")[0] for line in source.splitlines() if line.startswith(("import ", "from ")) and "__future__" not in line}
+        allowed = {"argparse", "datetime", "decimal", "fractions", "hashlib", "json", "os", "re", "sys", "pathlib", "zoneinfo", "unicodedata", "contextlib", "checked_actions", "cited_sources"}
+        self.assertTrue(imported <= allowed, imported - allowed)
+        for word in ("socket", "urllib", "http", "requests", "subprocess", "eval(", "exec(", "__import__", "importlib", "pickle", "os.system"):
+            self.assertNotIn(word, source, word)
+        self.assertNotRegex(source, r"(?<![.\w])compile\(")  # re.compile is a pattern for the program's own use; the built-in compile would run text
+
+
+if __name__ == "__main__":
+    unittest.main()

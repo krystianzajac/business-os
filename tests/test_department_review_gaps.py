@@ -309,32 +309,26 @@ ACT_ONLY = {  # source: (reason, why a replacement cannot change what was approv
                           "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff", "send-queue", "equipment-checks", "case-state", "site-readiness")},
 }
 OWN_TEXT = "the approved text cites the evidence with its as-of date, so it names what it was derived from; a later change is a new draft, and the act reads the sources again"
+FIGURE_SOURCES = {"figures", "cases", "device-status", "board", "measures", "ledger", "backup", "stock", "purchasing", "documents", "equipment", "training-status", "pay-ranges", "people-totals", "ideas", "usage", "decisions", "capacity", "inspections"}  # the records that the figures of a route read: they stand in its act column because its draft relied on them
 OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, route): (reason, why)
     ("customer-experience", "R9"): ("a closing check: the outcome it proved is in the text and the case state is read again when it closes", OWN_TEXT),
-    ("finance", "R09"): ("a margin and price analysis: the figures and definitions are in the text", OWN_TEXT),
     ("finance", "R13"): ("draft policies with blanks: nothing in them is derived from a record", OWN_TEXT),
     ("it-cybersecurity", "IT01"): ("an asset and tool list: each entry names its source system and date", OWN_TEXT),
     ("it-cybersecurity", "IT10, retention gaps"): ("retention gaps: each names its record, schedule and date", OWN_TEXT),
     ("it-cybersecurity", "IT10, access gaps"): ("access gaps: each names its record and date", OWN_TEXT),
-    ("customer-experience", "R8, themes and defects"): ("case themes and repeat defects: the counts are in the text", OWN_TEXT),
     ("quality-management", "R05, placing a hold"): ("placing a hold: the stop and the revocations are all it needs, so it goes on at once", OWN_TEXT),
     ("quality-management", "R01, training gaps"): ("training gaps: each names the record it was found in", OWN_TEXT),
     ("people-culture", "R01, role card"): ("a role card: the capabilities and outcomes are the text", OWN_TEXT),
     ("people-culture", "R07, forms and policy text"): ("blank forms and policy text: nothing in them is derived from a record", OWN_TEXT),
     ("hardware-firmware", "R6, placing a halt or a hold"): ("placing a halt or a hold: the stop and the revocations are all it needs, so it goes on at once and never waits for a record", OWN_TEXT),
-    ("product-management", "R2, requests and scores"): ("requests in the askers' words with their scores: the inputs are shown beside each score", OWN_TEXT),
     ("it-cybersecurity", "IT12"): ("assurance questions and a plan: answers are cited with their dates", OWN_TEXT),
     ("legal-compliance", "L07"): ("law changes marked unverified: each names its source and date", OWN_TEXT),
     ("quality-management", "R09"): ("an audit plan and questions: each names the record it samples", OWN_TEXT),
     ("executive-management", "E05"): ("decision items, agendas and minutes drafts: the attendees are in the text and the owner's agreement is read again", OWN_TEXT),
-    ("executive-management", "E10"): ("accepted outcomes and one proposed fix: the figures are in the text", OWN_TEXT),
     ("project-management", "PM02"): ("a page of items in their authors' words: the words are the text", OWN_TEXT),
-    ("project-management", "PM04"): ("a sweep list and status: the computed colour is shown with its inputs", OWN_TEXT),
     ("people-culture", "R02"): ("a job advert and criteria fixed before applications open: the criteria are the text", OWN_TEXT),
-    ("people-culture", "R05"): ("a training plan and due list: each date is shown with its source", OWN_TEXT),
     ("people-culture", "R06"): ("a blank form and checklist: nothing in them is derived from a record", OWN_TEXT),
     ("people-culture", "R10"): ("single points by role ID: each is shown with its record and date", OWN_TEXT),
-    ("people-culture", "R11"): ("a yearly plan and totals: the totals are in the text", OWN_TEXT),
 }
 RECORDED = (("people-culture", "R01, capacity gap", "capacity-baseline"),
             ("people-culture", "R09", "policy"),
@@ -741,7 +735,7 @@ class MissingDirection(unittest.TestCase):
             self.assertIn(route, table, where)
             act = table[route][1]
             if source is None:
-                self.assertTrue(act is None or set(act) <= CONTROLS | set(ACT_ONLY) | PERSON_CHECK, where)  # nothing to require beyond the controls and the named exceptions
+                self.assertTrue(act is None or set(act) <= CONTROLS | set(ACT_ONLY) | PERSON_CHECK | FIGURE_SOURCES, where)  # nothing to require beyond the controls, the named exceptions and the figures sheet with the records its figures read
             else:
                 self.assertTrue(act and source in act, where)
 

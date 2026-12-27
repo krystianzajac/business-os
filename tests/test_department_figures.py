@@ -1,0 +1,160 @@
+"""The rule for figures is written once, and each team's sheet and delivered start texts apply it: no agent works out a figure that a decision depends on."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_department_readable_sources as readable  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+DEPARTMENTS = readable.DEPARTMENTS
+RULE = (DEPARTMENTS / "README.md").read_text(encoding="utf-8")
+HEADING = "\n## Figures that a decision depends on\n"
+ANCHOR = "../README.md#figures-that-a-decision-depends-on"
+OLD_WORDING = ["Work out the figures from the source records", "Recompute each score", "Recompute each status colour", "Compute each project's colour", "work out every date again",
+               "show how you worked out every date", "Count what happened from the devices", "are recomputed from", "is recomputed from", "A count is recomputed"]
+RULE_MUST = ["no agent in a team works one out", "closed list", "worked out twice", "never a skip", "`Figures: NAME, NAME`", "`Figure NAME: VALUE UNIT`", "named exhibit `figures`",
+             "`Source figures: revision R`", "`source_changed`", "never overwritten", "does not state a sheet's revision", "does not recalculate", "at least three or all if fewer",
+             "is never PASS", "CANNOT VERIFY", "`smallest-group`", "Why the second look stays independent", "does not repeat the arithmetic", "What is not covered"]
+
+
+def team_folders():
+    return sorted(p for p in DEPARTMENTS.iterdir() if p.is_dir())
+
+
+def delivered(folder: Path, blueprint: Path) -> str:
+    """The text that a role is given: the Blueprint's own start text, or where it has none the sheet's block for that role."""
+    spec = json.loads(blueprint.read_text(encoding="utf-8"))["spec"]
+    if spec.get("startText"):
+        return "\n".join(spec["startText"])
+    role = spec["roles"][0].capitalize()
+    found = re.findall(rf"^### {role}\n\n```text\n(.*?)\n```$", (folder / "README.md").read_text(encoding="utf-8"), flags=re.M | re.S)
+    assert len(found) == 1, f"{folder.name}: {len(found)} start texts for {role}"
+    return found[0]
+
+
+def roles(folder: Path):
+    for bp in sorted(folder.glob("*.blueprint.json")):
+        yield bp, json.loads(bp.read_text(encoding="utf-8"))["spec"]["roles"] == ["reviewer"]
+
+
+def figures_rule_missing(text: str, reviewer: bool) -> list[str]:
+    """What the delivered text of a role must say about figures, as departments/README.md has it."""
+    if reviewer:
+        must = ["Do not recalculate a figure.", "`Figure NAME: VALUE UNIT`", "`figures` exhibit", "character for character", "a FAIL naming the figure", "CANNOT VERIFY, never PASS",
+                "operation, field, filter and source", "at least three rows of the source yourself", "rows used and left out", "`smallest-group`", "`Source figures: revision R`"]
+    else:
+        must = ["Never work out a sum, count, date comparison, age, score or colour", "`figures` exhibit", "`Figures: NAME, NAME`", "`Figure NAME: VALUE UNIT`", "\"Not done\", with no number",
+                "do not state the exhibit's revision", "`smallest-group`"]
+    return [m for m in must if m not in text]
+
+
+def figures_rows(sheet: str) -> list[str]:
+    """The routes whose row in "What each route relies on" lists `figures` for the draft AND for the act (a draft that relies on it is read again at the act)."""
+    return [r[0] for r in readable.rows(readable.section(sheet, "What each route relies on")) if "figures" in readable.names(r[1])
+            and ("figures" in readable.names(r[2]) or r[2].strip() == "no act")]
+
+
+def table_row(sheet: str, source: str):
+    return next((r for r in readable.rows(readable.section(sheet, readable.SECTION)) if source in readable.names(r[0])), None)
+
+
+class TheRuleIsWrittenOnce(unittest.TestCase):
+    def test_the_departments_readme_holds_the_rule_with_every_point(self):
+        self.assertEqual(RULE.count(HEADING), 1)
+        part = RULE.split(HEADING, 1)[1]
+        for phrase in RULE_MUST:
+            self.assertIn(phrase, part, phrase)
+
+    def test_a_point_of_the_rule_that_is_taken_out_is_found(self):
+        part = RULE.split(HEADING, 1)[1]
+        for phrase in RULE_MUST:
+            self.assertEqual([m for m in RULE_MUST if m not in part.replace(phrase, "")], [phrase], phrase)
+
+    def test_each_sheet_links_the_rule_and_does_not_copy_it(self):
+        for f in team_folders():
+            sheet = (f / "README.md").read_text(encoding="utf-8")
+            self.assertIn(ANCHOR, sheet, f.name)
+            for phrase in ("worked out twice", "closed list", "does not repeat the arithmetic"):
+                self.assertNotIn(phrase, sheet, f.name)
+
+
+class EveryTeam(unittest.TestCase):
+    def test_every_sheet_gives_figures_as_an_exhibit_for_both_agents_and_lists_it_for_some_route(self):
+        for f in team_folders():
+            sheet = (f / "README.md").read_text(encoding="utf-8")
+            row = table_row(sheet, "figures")
+            self.assertIsNotNone(row, f.name)
+            self.assertEqual((readable.names(row[1]), readable.names(row[2])), (["exhibit"], ["exhibit"]), f.name)
+            self.assertIn("word for word", row[3], f.name)
+            self.assertTrue(figures_rows(sheet), f"{f.name}: no route relies on figures")
+
+    def test_a_sheet_that_lists_figures_for_a_route_and_gives_no_row_for_it_fails_the_readable_sources_check(self):
+        for f in team_folders():
+            sheet, specs = readable.load(f)
+            row = next(line for line in sheet.split("\n") if line.startswith("| `figures` |"))
+            self.assertEqual(readable.problems(sheet, specs), [], f.name)
+            broken = readable.problems(sheet.replace(row + "\n", ""), specs)
+            self.assertTrue(any(p.startswith("figures: a draft relies on it, and the table has no row") for p in broken), (f.name, broken))
+
+    def test_every_source_that_a_figure_reads_has_a_row_and_is_listed_next_to_figures(self):
+        for f in team_folders():
+            sheet = (f / "README.md").read_text(encoding="utf-8")
+            keys = {k for r in readable.rows(readable.section(sheet, readable.SECTION)) for k in readable.names(r[0])}
+            for r in readable.rows(readable.section(sheet, "What each route relies on")):
+                if "figures" in readable.names(r[1]):
+                    others = [n for n in readable.names(r[1]) if n != "figures"]
+                    self.assertTrue(others, f"{f.name} {r[0]}: figures with no source to read")
+                    self.assertTrue(set(readable.names(r[1])) <= keys, f"{f.name} {r[0]}")
+
+    def test_each_delivered_text_tells_its_role_the_rule(self):
+        for f in team_folders():
+            for bp, reviewer in roles(f):
+                text = delivered(f, bp)
+                self.assertEqual(figures_rule_missing(text, reviewer), [], bp.name)
+                self.assertLessEqual(len(text.split("\n")), 40, bp.name)
+                self.assertLessEqual(max(map(len, text.split("\n"))), 1000, bp.name)
+
+    def test_no_delivered_text_or_sheet_still_asks_an_agent_to_work_a_figure_out(self):
+        for f in team_folders():
+            for bp, _ in roles(f):
+                text = delivered(f, bp)
+                for old in OLD_WORDING:
+                    self.assertNotIn(old, text, f"{bp.name}: {old}")
+            sheet = (f / "README.md").read_text(encoding="utf-8")
+            for old in ("is recomputed from", "are recomputed from"):
+                self.assertNotIn(old, sheet, f"{f.name}: {old}")
+
+    def test_a_delivered_text_without_a_point_of_the_rule_is_found(self):
+        for f in team_folders():
+            for bp, reviewer in roles(f):
+                text = delivered(f, bp)
+                for phrase in figures_rule_missing("", reviewer):
+                    self.assertEqual(figures_rule_missing(text.replace(phrase, ""), reviewer), [phrase], (bp.name, phrase))
+
+    def test_the_author_and_the_reviewer_are_told_the_same_lines_in_every_team(self):
+        authors, reviewers = set(), set()
+        for f in team_folders():
+            for bp, reviewer in roles(f):
+                line = next(x for x in delivered(f, bp).split("\n") if x.startswith(("Do not recalculate a figure.", "Never work out a sum, count, date comparison")) or
+                            "Never work out a sum, count, date comparison" in x)
+                (reviewers if reviewer else authors).add(line[line.index("Never work out"):] if "Never work out" in line else line)
+        self.assertEqual((len(authors), len(reviewers)), (1, 1))
+
+
+class TheRehearsalAndTheOtherPartsAgree(unittest.TestCase):
+    def test_the_finance_rehearsal_route_is_a_route_that_relies_on_figures(self):
+        sheet = (DEPARTMENTS / "finance" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("R01", figures_rows(sheet))
+
+    def test_the_examples_note_names_the_figures_rehearsal(self):
+        text = (ROOT / "blueprint-contract" / "examples" / "test-mode" / "REHEARSAL.md").read_text(encoding="utf-8")
+        self.assertIn("test_figures_rehearsal.py", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

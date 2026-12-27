@@ -52,24 +52,24 @@ Each route has two entries. **The draft relies on** the sources that its review 
 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
-| R1, triage and facts | `revocations`, `stop` | `revocations`, `stop`, `limits` |
+| R1, triage and facts | `revocations`, `stop`, `cases`, `figures` | `revocations`, `stop`, `limits`, `cases`, `figures` |
 | R1, drafted reply | `revocations`, `stop`, `article-basis`, `entitlement` | `revocations`, `stop`, `limits`, `article-basis`, `entitlement`, `contact-holds` |
-| R2 | `revocations`, `stop`, `limits`, `device-state` | `revocations`, `stop`, `limits`, `device-state` |
+| R2 | `revocations`, `stop`, `limits`, `device-state`, `device-status`, `figures` | `revocations`, `stop`, `limits`, `device-state`, `device-status`, `figures` |
 | R3 | `revocations`, `stop`, `limits`, `device-state` | `revocations`, `stop`, `limits`, `lease`, `device-state` |
 | R4 | `revocations`, `stop` | `revocations`, `stop`, `limits`, `quality-hold`, `essential-notice-authority`, `contact-holds` |
 | R5, onboarding plan | `revocations`, `stop`, `entitlement` | `revocations`, `stop`, `limits`, `contact-holds`, `entitlement` |
-| R5, health score | `revocations`, `stop` | `revocations`, `stop`, `limits`, `contact-holds` |
+| R5, health score | `revocations`, `stop`, `cases`, `figures` | `revocations`, `stop`, `limits`, `contact-holds`, `cases`, `figures` |
 | R6, complaint timeline | `revocations`, `stop` | `revocations`, `stop`, `limits` |
 | R6, recovery options | `revocations`, `stop` | `revocations`, `stop`, `limits`, `contact-holds` |
-| R7 | `revocations`, `limits`, `terms-register`, `entitlement` | `revocations`, `stop`, `limits`, `reservation`, `quality-hold`, `terms-register`, `entitlement`, `case-state` |
+| R7 | `revocations`, `limits`, `terms-register`, `entitlement`, `cases`, `figures` | `revocations`, `stop`, `limits`, `reservation`, `quality-hold`, `terms-register`, `entitlement`, `case-state`, `cases`, `figures` |
 | R8, help article | `article-basis` | `revocations`, `stop`, `limits`, `article-basis` |
-| R8, themes and defects | its own evidence only | `revocations`, `stop`, `limits` |
+| R8, themes and defects | `cases`, `figures` | `revocations`, `stop`, `limits`, `cases`, `figures` |
 | R9 | its own evidence only | `revocations`, `stop`, `limits`, `case-state`, `contact-holds` |
-| R10 | its own evidence only | no act |
+| R10 | `cases`, `figures` | no act |
 | R11, terms and notices | `revocations`, `stop`, `terms-register` | `revocations`, `stop`, `limits`, `terms-register` |
 | R11, damage claim record | `revocations`, `stop` | `revocations`, `stop`, `limits` |
 
-The sources: `revocations` is the revocations; `stop` is the stop; `limits` is the limits; `lease` is the device lease for the command; `device-state` is the current state and version of the target device, competing operations, and the customer's consent for the action; `quality-hold` is the Quality hold on affected units, returns and replacements; `essential-notice-authority` is the essential-notice authority: class ruling or exact approval, with its expiry; `contact-holds` is the contact holds, opt-outs and frequency caps; `reservation` is the Finance reservation: firm commitment, remaining quantity, expiry and revision; `case-state` is the case's open obligations, incident restrictions and open actions; `terms-register` is Legal's register of customer terms, with versions, review dates and who must receive each notice; `article-basis` is the help article and the specification or contract revision that it names as its support, by their revisions, as the help-article record shows them; `entitlement` is the contact's authenticated identity and entitlement, from the trusted source.
+The sources: `revocations` is the revocations; `stop` is the stop; `limits` is the limits; `lease` is the device lease for the command; `device-state` is the current state and version of the target device, competing operations, and the customer's consent for the action; `quality-hold` is the Quality hold on affected units, returns and replacements; `essential-notice-authority` is the essential-notice authority: class ruling or exact approval, with its expiry; `contact-holds` is the contact holds, opt-outs and frequency caps; `reservation` is the Finance reservation: firm commitment, remaining quantity, expiry and revision; `case-state` is the case's open obligations, incident restrictions and open actions; `terms-register` is Legal's register of customer terms, with versions, review dates and who must receive each notice; `article-basis` is the help article and the specification or contract revision that it names as its support, by their revisions, as the help-article record shows them; `entitlement` is the contact's authenticated identity and entitlement, from the trusted source. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
 
 ## How each source is read
 
@@ -77,6 +77,9 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Support | Reviewer | An exhibit contains |
 |---|---|---|---|
+| `figures` | `exhibit` | `exhibit` | the figures sheet for this item, word for word: for each figure its name, value, unit, operation, source with its revision, rows used and rows left out, and the time; the program that the carrier runs makes it, no agent |
+| `cases` | `cases.read` | `cases.read` | - |
+| `device-status` | `device-status.read` | `device-status.read` | - |
 | `revocations` | `exhibit` | `exhibit` | complete: all revocation entries that name this case, route or actor, word for word, with their dates |
 | `stop` | `exhibit` | `exhibit` | complete: all stop entries for this route and item, with their state and scope |
 | `limits` | `exhibit` | `exhibit` | complete: all of the owner's caps and conditions for this route, word for word, with the revision |

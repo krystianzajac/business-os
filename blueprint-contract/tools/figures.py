@@ -1,0 +1,648 @@
+#!/usr/bin/env python3
+"""The carrier's program for figures: the sums, counts, dates, ages, scores and colours that a decision depends on are worked out here, from saved records, so that no
+agent has to. Test mode, reference implementation.
+
+Usage (standard library only, no network):
+  figures.py make  --control CONTROL --id figures[-NAME] --item ITEM --spec SPEC.json --now TIME [--draft D-1.json] [--config CONFIG.json --capability CAP]
+  figures.py check --control CONTROL --id figures[-NAME] [--draft D-1.json]
+
+SPEC is the carrier's plan, one JSON object: `zone` (a time zone name, such as Europe/London) and `figures`, a list of figures, each with a `name`, an `op` from a
+CLOSED list and only the keys that its operation knows (anything else is refused, never ignored). Nothing in a record or a plan is ever evaluated as code or as a pattern:
+a filter compares text with text. The operations:
+  sum, min, max   `source`, `field`, `unit`; optional `where`, `currency_field`, `must_include`, `places`
+  count           `source`; optional `where`, `must_include`, `unit`
+  difference      `of`: [A, B], two earlier figures in one unit: A minus B
+  share           `of`: [PART, WHOLE], two earlier figures in one unit: PART / WHOLE * 100 percent
+  age             `source`, `field`, `in` (seconds, minutes, hours or calendar-days); optional `where`, `scope` (row or record), `at`, `places`: the age of an instant at a time
+  deadline        `source`, `field`, `deadline`; optional `where`, `scope`: before, at or after, to the second
+  score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
+  colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
+  smallest-group  `source`, `group_by`; optional `where`: the number of rows in the smallest group
+A record is `sources/NAME.json` in CONTROL: a `revision` and `rows`, each row with an `id` that is unique. Numbers are exact decimals (a JSON number or plain decimal text,
+nothing else), rounded once at the end, half away from zero, to `places` (default 2). An instant is `YYYY-MM-DDTHH:MM:SSZ`, with a numeric offset, or `YYYY-MM-DD HH:MM:SS`
+read in the sheet's zone (an hour that does not exist, or that happens twice, is refused); a fraction of a second is refused.
+
+`make` works every figure out and writes the figures sheet once, as `sources/ID.json`: per figure its name, value, unit, operation, source with its revision, the rows used AND
+the rows left out (with their IDs), and the time; with the item, the draft's fingerprint (`none` before there is a draft) and a revision that this program forms from the
+content (never the time). The sheet is a source with a revision like any other, so the form and the service treat it as one. A missing, doubled, non-numeric or
+mixed-currency row is an error naming the row, never skipped. With `--draft` the draft must state exactly the plan's figures, on one line `Figures: NAME, NAME` (`Figures: none`)
+and one line `Figure NAME: VALUE UNIT` for each; the sheet is made even where a stated value differs, so that the reviewer can say so. With `--config` and `--capability` every
+source that a figure uses, and the sheet itself, must be among the route's sources. Every arithmetic result is worked out twice, with decimals and with fractions, and a difference stops the run.
+`check` works the figures out again from the records as they are now, and says which have moved; with `--draft` it also compares the draft's lines with the sheet.
+
+Exit codes: 0 done (or nothing moved), 1 refused (the plan, a row, the draft or an argument is wrong, something moved, or the ID is taken), 2 a record cannot be read or the program disagrees with itself.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
+from fractions import Fraction
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import checked_actions as CA  # noqa: E402
+import cited_sources as CS  # noqa: E402
+
+SHEET_ID = re.compile(r"figures(-[a-z0-9-]{1,24})?")
+DECIMAL = re.compile(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?", re.ASCII)
+INSTANT = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})[T ]([0-9]{2}):([0-9]{2}):([0-9]{2})(Z|[+-][0-9]{2}:[0-9]{2})?", re.ASCII)
+FIGURES_LINE = re.compile(r"^Figures: (.*\S)[ \t]*$", re.M)
+FIGURE_LINE = re.compile(r"^Figure ([a-z][a-z0-9-]{0,31}): (\S+) (\S.*?)[ \t]*$", re.M | re.ASCII)
+WORD = re.compile(r"[a-z][a-z-]{0,23}")
+AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
+SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "time", "zone", "rounding", "spec", "figures", "revision"}
+ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
+ROWS = {"sum": ({"source", "field", "unit"}, {"where", "currency_field", "must_include", "places"}),
+        "min": ({"source", "field", "unit"}, {"where", "currency_field", "must_include", "places"}),
+        "max": ({"source", "field", "unit"}, {"where", "currency_field", "must_include", "places"}),
+        "count": ({"source"}, {"where", "must_include", "unit"}),
+        "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
+        "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
+        "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
+        "smallest-group": ({"source", "group_by"}, {"where", "must_include"})}
+DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
+OPS = {**ROWS, **DERIVED}
+
+
+class Refused(Exception):
+    """The plan, a row or the draft is wrong: the messages name what."""
+
+    def __init__(self, *messages):
+        super().__init__("; ".join(messages))
+        self.messages = list(messages)
+
+
+class Unreadable(Exception):
+    """A record cannot be read, or the program disagrees with itself (exit 2)."""
+
+
+# ------------------------------------------------------------------ exact numbers, worked out two ways
+def exact(text):
+    """A plain decimal from a JSON number or from text of digits with an optional minus and fraction, else None. Never a boolean, an exponent, a space or another script's digits."""
+    if isinstance(text, bool):
+        return None
+    if isinstance(text, int):
+        return Decimal(text)
+    if isinstance(text, Decimal):
+        return text if text.is_finite() and -30 <= text.as_tuple().exponent <= 30 and len(text.as_tuple().digits) <= 60 else None
+    return Decimal(text) if isinstance(text, str) and len(text) <= 60 and DECIMAL.fullmatch(text) else None
+
+
+def round_decimal(x: Decimal, places) -> Decimal:
+    with localcontext() as c:
+        c.prec = 200
+        return x.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def round_fraction(x: Fraction, places) -> Decimal:
+    n = abs(x) * 10 ** places
+    q = (n + Fraction(1, 2)).__floor__()
+    with localcontext() as c:
+        c.prec = 200
+        return Decimal(-q if x < 0 else q).scaleb(-places)
+
+
+def both(dec: Decimal, frac: Fraction, places, what) -> str:
+    """The figure's text, from the decimal result and from the fraction result: they must agree, or the program stops."""
+    a, b = round_decimal(dec, places), round_fraction(frac, places)
+    if a != b:
+        raise Unreadable(f"the two ways of working out {what} disagree ({a} and {b}); nothing was written")
+    return format(abs(a) if a == 0 else a, "f")
+
+
+def total(values):
+    with localcontext() as c:
+        c.prec = 200
+        return sum(values, Decimal(0)), sum((Fraction(v) for v in values), Fraction(0))
+
+
+# ------------------------------------------------------------------ instants and zones
+def instant(text, zone, what):
+    """An aware UTC time from `text`, or Refused naming `what`."""
+    m = INSTANT.fullmatch(text) if isinstance(text, str) else None
+    if not m:
+        raise Refused(f"{what}: {text!r} is not a time to the second, as YYYY-MM-DDTHH:MM:SSZ, with an offset, or as YYYY-MM-DD HH:MM:SS in the zone")
+    y, mo, d, h, mi, s, tz = m.groups()
+    try:
+        naive = datetime.datetime(int(y), int(mo), int(d), int(h), int(mi), int(s))
+        if tz == "Z":
+            return naive.replace(tzinfo=datetime.timezone.utc)
+        if tz:
+            offset = datetime.timedelta(hours=int(tz[1:3]), minutes=int(tz[4:6]))
+            if offset >= datetime.timedelta(hours=24) or int(tz[4:6]) > 59:
+                raise ValueError
+            return naive.replace(tzinfo=datetime.timezone(offset if tz[0] == "+" else -offset)).astimezone(datetime.timezone.utc)
+    except ValueError:
+        raise Refused(f"{what}: {text!r} is not a real date and time") from None
+    first = naive.replace(tzinfo=zone, fold=0)
+    utc = first.astimezone(datetime.timezone.utc)
+    if utc.astimezone(zone).replace(tzinfo=None) != naive:
+        raise Refused(f"{what}: {text!r} does not exist in {zone.key}: the clocks went forward over it")
+    if first.utcoffset() != naive.replace(tzinfo=zone, fold=1).utcoffset():
+        raise Refused(f"{what}: {text!r} happens twice in {zone.key}: the clocks went back over it; give an offset")
+    return utc
+
+
+# ------------------------------------------------------------------ records
+def strict_load(path: Path):
+    """A JSON object from a file that is not a link: no key twice, no NaN or Infinity, numbers as exact decimals."""
+    def pairs(items):
+        keys = [k for k, _ in items]
+        if len(keys) != len(set(keys)):
+            raise ValueError("a key twice")
+        return dict(items)
+
+    def refuse(_):
+        raise ValueError("not a number")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            doc = json.loads(f.read().decode("utf-8"), object_pairs_hook=pairs, parse_float=Decimal, parse_constant=refuse)
+    except (OSError, ValueError, UnicodeError, RecursionError, InvalidOperation):
+        raise Unreadable(f"the record {path.stem} cannot be read or is damaged") from None
+    if not isinstance(doc, dict):
+        raise Unreadable(f"the record {path.stem} cannot be read or is damaged")
+    return doc
+
+
+class Source:
+    """One record of the control store: its revision and its rows, each with an ID that is there once."""
+
+    def __init__(self, control: Path, name):
+        if not isinstance(name, str) or not CA.NAME.fullmatch(name):
+            raise Unreadable(f"{name!r} is not the name of a record")
+        self.name, doc = name, strict_load(control / "sources" / f"{name}.json")
+        try:
+            self.revision = CA.revision_of(doc)
+        except CA.Unreadable:
+            self.revision = None
+        if not CA.revision_value(self.revision) or not isinstance(doc.get("rows"), list) or not all(isinstance(r, dict) for r in doc["rows"]):
+            raise Unreadable(f"the record {name} has no revision or no list of rows")
+        self.doc, self.rows, self.problems, seen = doc, doc["rows"], [], set()
+        for place, row in enumerate(self.rows, 1):
+            ident = row.get("id")
+            if not isinstance(ident, str) or not ident:
+                self.problems.append(f"{name}: row {place} has no id")
+            elif ident in seen:
+                self.problems.append(f"{name}: row {ident} appears twice")
+            seen.add(ident)
+
+
+def label(source, row):
+    return row.get("id") if isinstance(row.get("id"), str) and row.get("id") else "?"
+
+
+def number_of(source, row, field, what):
+    if field not in row:
+        raise Refused(f"{source}: row {label(source, row)}: no field {field!r} for {what}")
+    value = exact(row[field])
+    if value is None:
+        raise Refused(f"{source}: row {label(source, row)}: {field} is {row[field]!r}, which is not a plain decimal number")
+    return value
+
+
+def text_of(row, field):
+    value = row.get(field)
+    return None if isinstance(value, bool) or not isinstance(value, (str, int)) else str(value)
+
+
+def select(src: Source, fig):
+    """(rows used, rows left out): the rows that every `where` condition holds for. A row that lacks a field of a condition cannot be decided, so it is an error."""
+    problems = list(src.problems)
+    used, left = [], []
+    for row in src.rows:
+        keep = True
+        for cond in fig.get("where", []):
+            have = text_of(row, cond["field"])
+            if have is None:
+                problems.append(f"{src.name}: row {label(src.name, row)}: no field {cond['field']!r} (or not text) to decide whether it belongs")
+                keep = False
+            elif have != cond["equals"]:
+                keep = False
+        (used if keep else left).append(row)
+    ids = {r.get("id") for r in src.rows}
+    problems += [f"{src.name}: row {m} is missing, and it must be there" for m in fig.get("must_include", []) if m not in ids]
+    if problems:
+        raise Refused(*problems[:6])
+    return used, left
+
+
+def where_text(fig):
+    return "".join((" where " if i == 0 else " and ") + f"{c['field']} = {c['equals']}" for i, c in enumerate(fig.get("where", [])))
+
+
+# ------------------------------------------------------------------ the plan
+def plain(x):
+    return isinstance(x, str) and bool(x.strip()) and x == x.strip() and "|" not in x and "<<" not in x and "\n" not in x and "\r" not in x and "\x00" not in x
+
+
+def check_plan(spec) -> list:
+    """The plan's problems, as messages: the closed list of operations, the keys each knows, and the shape of every value."""
+    if not (isinstance(spec, dict) and set(spec) == {"zone", "figures"} and isinstance(spec["figures"], list)):
+        return ["the plan is not one object with exactly 'zone' and 'figures' (a list)"]
+    out, names = [], []
+    for place, fig in enumerate(spec["figures"], 1):
+        name = fig.get("name") if isinstance(fig, dict) else None
+        who = f"figure {name}" if isinstance(name, str) and CA.NAME.fullmatch(name) else f"figure #{place}"
+        if not isinstance(fig, dict) or not (isinstance(name, str) and CA.NAME.fullmatch(name)):
+            out.append(f"{who}: its name is not a name of lower-case letters, digits and hyphens")
+            continue
+        if name in names:
+            out.append(f"{who}: the name {name} is used twice")
+        names.append(name)
+        op = fig.get("op")
+        if not (isinstance(op, str) and op in OPS):
+            out.append(f"{who}: its op {op!r} is not one of the closed list: {', '.join(sorted(OPS))}")
+            continue
+        need, may = OPS[op]
+        for key in sorted(set(fig) - need - may - {"name", "op"}):
+            out.append(f"{who}: {op} has no key {key!r}")
+        for key in sorted(need - set(fig)):
+            out.append(f"{who}: {op} needs the key {key!r}")
+        places = fig.get("places", 0)
+        if "places" in fig and not (isinstance(places, int) and not isinstance(places, bool) and 0 <= places <= 20):
+            out.append(f"{who}: places is a whole number from 0 to 20")
+        for key in ("unit", "source", "field", "group_by", "currency_field"):
+            if key in fig and not (plain(fig[key]) and (key not in ("source",) or CA.NAME.fullmatch(fig[key]))):
+                out.append(f"{who}: {key} is one plain line")
+        for cond in fig.get("where", []) if isinstance(fig.get("where", []), list) else [None]:
+            if not (isinstance(cond, dict) and set(cond) == {"field", "equals"} and plain(cond["field"]) and plain(cond["equals"])):
+                out.append(f"{who}: each condition of where is {{field, equals}} with plain text")
+        if not isinstance(fig.get("must_include", []), list) or not all(plain(x) for x in fig.get("must_include", [])):
+            out.append(f"{who}: must_include is a list of row IDs")
+        if "scope" in fig and (fig["scope"] not in ("row", "record") or (fig["scope"] == "record" and "where" in fig)):
+            out.append(f"{who}: scope is row, or record without a where")
+        if op == "age" and fig.get("in") not in AGE_UNITS:
+            out.append(f"{who}: 'in' is one of {', '.join(AGE_UNITS)}")
+        if op == "age" and "places" in fig and fig.get("in") in ("seconds", "calendar-days"):
+            out.append(f"{who}: places does not apply to an age in {fig['in']}")
+        if op == "score" and not (isinstance(fig.get("weights"), dict) and fig["weights"] and all(plain(k) and exact(v) is not None and isinstance(v, str) for k, v in fig["weights"].items())):
+            out.append(f"{who}: weights are {{field: decimal text}}")
+        if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
+            out.append(f"{who}: of names two figures")
+        if op == "colour":
+            out += colour_problems(who, fig)
+        for ref in fig.get("of", []) if isinstance(fig.get("of"), list) else []:
+            if ref not in names[:-1]:
+                out.append(f"{who}: it works from {ref}, which is no figure before it")
+    return out
+
+
+def colour_problems(who, fig):
+    bands, of = fig.get("bands"), fig.get("of")
+    if not (isinstance(of, list) and of and all(isinstance(x, str) for x in of)):
+        return [f"{who}: of names at least one figure"]
+    if not (isinstance(bands, list) and len(bands) >= 2 and all(isinstance(b, dict) for b in bands)):
+        return [f"{who}: bands are a list of at least two, {{up_to, colour}} and a last {{colour}}"]
+    last, limits = bands[-1], [b.get("up_to") for b in bands[:-1]]
+    ok = (all(set(b) == {"up_to", "colour"} for b in bands[:-1]) and set(last) == {"colour"} and all(isinstance(b["colour"], str) and WORD.fullmatch(b["colour"]) for b in bands)
+          and all(isinstance(x, str) and exact(x) is not None for x in limits) and all(exact(a) < exact(b) for a, b in zip(limits, limits[1:])))
+    return [] if ok else [f"{who}: bands must rise strictly by up_to and end with one band that has no up_to"]
+
+
+# ------------------------------------------------------------------ one figure
+def entry(name, value, unit, operation, source, revision, used, left, now):
+    return {"name": name, "value": value, "unit": unit, "operation": operation, "source": source, "source_revision": revision, "rows_used": len(used), "rows_left_out": len(left),
+            "left_out": [r["id"] for r in left], "time": now}
+
+
+def one_row(fig, used, src):
+    if not used:
+        raise Refused(f"no rows match, so there is nothing to work out ({src.name}{where_text(fig)})")
+    if len(used) != 1:
+        raise Refused(f"where selects {len(used)} rows, and exactly one is needed")
+    return used[0]
+
+
+def work(fig, sources, done, zone, now, now_text):
+    """One figure's entry. Raises Refused naming the row or the plan's fault."""
+    op, name = fig["op"], fig["name"]
+    unit = fig.get("unit")
+    places = fig.get("places", 2)
+    if op in DERIVED:
+        parts = [done[n] for n in fig["of"]]
+        ref = ", ".join(fig["of"])
+        if op == "colour":
+            limits = [exact(b["up_to"]) for b in fig["bands"][:-1]]
+            worst = 0
+            for n, p in zip(fig["of"], parts):
+                v = exact(p["value"])
+                if v is None:
+                    raise Refused(f"{n} is {p['value']!r}, which is not a number to put into a band")
+                worst = max(worst, next((i for i, lim in enumerate(limits) if v <= lim), len(limits)))
+            bands = ", ".join(f"up to {b['up_to']} {b['colour']}" for b in fig["bands"][:-1]) + f", else {fig['bands'][-1]['colour']}"
+            return entry(name, fig["bands"][worst]["colour"], "colour", f"colour: worst of {ref} by bands {bands}", f"figures {ref}", "derived", [], [], now_text)
+        a, b = (exact(p["value"]) for p in parts)
+        if a is None or b is None or parts[0]["unit"] != parts[1]["unit"]:
+            raise Refused(f"{ref}: both must be numbers in one unit, and are {parts[0]['unit']!r} and {parts[1]['unit']!r}")
+        if op == "difference":
+            value, unit, text = both(a - b, Fraction(a) - Fraction(b), places, name), parts[0]["unit"], f"difference: {fig['of'][0]} minus {fig['of'][1]}"
+        else:
+            if b == 0:
+                raise Refused(f"{fig['of'][1]} is zero, so there is no share of it")
+            value, unit, text = both(_share(a, b), Fraction(a) / Fraction(b) * 100, places, name), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
+        return entry(name, value, unit, text, f"figures {ref}", "derived", [], [], now_text)
+    src = sources(fig["source"])
+    used, left = select(src, fig)
+    record = fig.get("scope") == "record"
+    what = f"{src.name}{where_text(fig)}"
+    if op == "count":
+        return entry(name, str(len(used)), unit or "rows", f"count of rows in {what}", src.name, src.revision, used, left, now_text)
+    if op == "smallest-group":
+        if not used:
+            raise Refused(f"no rows match, so there is no group ({what})")
+        groups = {}
+        for row in used:
+            key = text_of(row, fig["group_by"])
+            if key is None:
+                raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
+            groups[key] = groups.get(key, 0) + 1
+        return entry(name, str(min(groups.values())), "rows", f"smallest group of {fig['group_by']} in {what}", src.name, src.revision, used, left, now_text)
+    if op in ("sum", "min", "max"):
+        if op != "sum" and not used:
+            raise Refused(f"no rows match, so there is no {op} ({what})")
+        problems, values = [], []
+        for row in used:
+            try:
+                values.append(number_of(src.name, row, fig["field"], op))
+                if "currency_field" in fig:
+                    cur = row.get(fig["currency_field"])
+                    if cur != unit:
+                        raise Refused(f"{src.name}: row {label(src.name, row)}: " + (f"currency {cur}, but this figure is in {unit}" if fig["currency_field"] in row else f"no field {fig['currency_field']!r} for the currency"))
+            except Refused as exc:
+                problems += exc.messages
+        if problems:
+            raise Refused(*problems[:6])
+        if op == "sum":
+            dec, frac = total(values)
+        else:
+            pick = min if op == "min" else max
+            dec, frac = pick(values), pick(Fraction(v) for v in values)
+        return entry(name, both(dec, frac, places, name), unit, f"{op} of {fig['field']} in {what}", src.name, src.revision, used, left, now_text)
+    if op == "score":
+        row = one_row(fig, used, src)
+        pairs, text = [], []
+        for field, weight in fig["weights"].items():
+            if field not in row or exact(row[field]) is None:
+                raise Refused(f"{src.name}: row {label(src.name, row)}: {field} is {row.get(field, 'missing')!r}: an unknown input gives no score, and is not zero")
+            pairs.append((exact(weight), exact(row[field])))
+            text.append(f"{field} x {weight}")
+        with localcontext() as c:
+            c.prec = 200
+            dec = sum((w * x for w, x in pairs), Decimal(0))
+        frac = sum((Fraction(w) * Fraction(x) for w, x in pairs), Fraction(0))
+        return entry(name, both(dec, frac, places, name), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
+    # age and deadline: one instant, from one row or from the record itself
+    if record:
+        have, used, left = src.doc.get(fig["field"]), [], []
+        owner = f"record {src.name}"
+    else:
+        row = one_row(fig, used, src)
+        have, owner = row.get(fig["field"], None), f"{src.name}: row {label(src.name, row)}"
+    if fig["field"] not in (src.doc if record else row):
+        raise Refused(f"{owner}: no field {fig['field']!r}")
+    stamp = instant(have, zone, f"{owner}: {fig['field']}")
+    if op == "deadline":
+        limit = instant(fig["deadline"], zone, f"{name}: deadline")
+        verdict = "before" if stamp < limit else "at" if stamp == limit else "after"
+        return entry(name, verdict, "verdict", f"{fig['field']} in {what} against the deadline {fig['deadline']} ({zone.key})", src.name, src.revision, used, left, now_text)
+    at = instant(fig["at"], zone, f"{name}: at") if "at" in fig else now
+    if at < stamp:
+        raise Refused(f"{owner}: {fig['field']} {have} is after the time {at.strftime('%Y-%m-%dT%H:%M:%SZ')} that the age is taken at")
+    unit_name = fig["in"]
+    if unit_name == "calendar-days":
+        days = (at.astimezone(zone).date() - stamp.astimezone(zone).date()).days
+        value = str(days)
+    else:
+        delta = at - stamp
+        seconds = delta.days * 86400 + delta.seconds
+        scale = AGE_UNITS[unit_name]
+        value = str(seconds) if scale == 1 else both(Decimal(seconds) / Decimal(scale), Fraction(seconds, scale), places, name)
+    return entry(name, value, unit_name, f"age in {unit_name} of {fig['field']} in {what} at {fig.get('at', now_text)} ({zone.key})", src.name, src.revision, used, left, now_text)
+
+
+def _share(a, b):
+    with localcontext() as c:
+        c.prec = 200
+        return a / b * 100
+
+
+def compute(spec, control: Path, now_text):
+    """Every figure of the plan worked out from the records as they are now: a list of entries. Refused with every message if any figure cannot be."""
+    zone, cache = ZoneInfo(spec["zone"]), {}
+    now = instant(now_text, zone, "the time")
+
+    def sources(name):
+        if name not in cache:
+            cache[name] = Source(control, name)
+        return cache[name]
+    done, entries, problems = {}, [], []
+    for fig in spec["figures"]:
+        try:
+            if any(n not in done for n in fig.get("of", [])):
+                raise Refused("it works from a figure that could not be worked out")
+            done[fig["name"]] = work(fig, sources, done, zone, now, now_text)
+            entries.append(done[fig["name"]])
+        except Refused as exc:
+            problems += [f"figure {fig['name']}: {m}" for m in exc.messages]
+    if problems:
+        raise Refused(*dict.fromkeys(problems))
+    return entries
+
+
+def sheet_revision(body) -> str:
+    return CA.sha(CA.canon(body))
+
+
+def block(sheet_id, doc) -> str:
+    """The sheet as it goes into a task: plain lines between two markers, one line for each figure."""
+    lines = [f"<<figures {sheet_id}>>", f"item {doc['item']}", f"draft {doc['draft_sha256']}", f"revision {doc['revision']}", f"time {doc['time']}", f"rounding {doc['rounding']}; zone {doc['zone']}"]
+    for e in doc["figures"]:
+        ids = e["left_out"][:20]
+        left = f"left out {e['rows_left_out']}" + (f" ({', '.join(ids)}" + (f" and {len(e['left_out']) - 20} more" if len(e["left_out"]) > 20 else "") + ")" if ids else "")
+        lines.append(f"{e['name']} | {e['value']} {e['unit']} | {e['operation']} | source {e['source']} revision {e['source_revision']} | rows used {e['rows_used']}, {left} | time {e['time']}")
+    return "\n".join(lines + ["<<end figures>>"])
+
+
+# ------------------------------------------------------------------ the draft
+def draft_lines(content):
+    """(the names the draft states, {name: (value, unit)}), or Refused saying what is wrong with the draft's two kinds of line."""
+    found = FIGURES_LINE.findall(content)
+    if len(found) != 1:
+        raise Refused("the draft has not exactly one line 'Figures: NAME, NAME' (or 'Figures: none')")
+    names = [] if found[0] == "none" else found[0].split(", ")
+    if not all(CA.NAME.fullmatch(n) for n in names) or len(set(names)) != len(names):
+        raise Refused("the draft's line 'Figures:' is not names of figures, each once, separated by a comma and a space")
+    lines, problems = {}, []
+    for name, value, unit in FIGURE_LINE.findall(content):
+        if name in lines:
+            problems.append(f"figure {name}: the draft has the line 'Figure {name}:' twice")
+        lines[name] = (value, unit)
+    problems += [f"figure {n}: the draft names it on its line 'Figures:' and has no line 'Figure {n}: VALUE UNIT'" for n in names if n not in lines]
+    problems += [f"figure {n}: the draft has a line for it and does not name it on its line 'Figures:'" for n in lines if n not in names]
+    if problems:
+        raise Refused(*problems)
+    return names, lines
+
+
+def read_draft(path):
+    try:
+        found = CS.draft_of(path)
+    except (OSError, ValueError):
+        raise Unreadable("the draft cannot be read") from None
+    if found is None:
+        raise Refused("the draft is damaged: its own sha256 does not match its text, or a field is missing")
+    return found
+
+
+# ------------------------------------------------------------------ commands
+def load_spec(path):
+    def pairs(items):
+        keys = [k for k, _ in items]
+        if len(keys) != len(set(keys)):
+            raise ValueError("a key twice")
+        return dict(items)
+
+    def refuse(_):
+        raise ValueError("a number that is not an integer")
+    try:
+        raw = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        raise Unreadable("the plan cannot be read") from None
+    try:
+        spec = json.loads(raw, object_pairs_hook=pairs, parse_float=refuse, parse_constant=refuse)
+    except (ValueError, RecursionError):
+        raise Refused("the plan is not JSON, or has a key twice, or a number with a fraction (decimals go in as text)") from None
+    problems = check_plan(spec)
+    try:
+        ZoneInfo(spec["zone"])
+    except Exception:  # noqa: BLE001  a zone that is missing, malformed or unknown
+        problems.append(f"the zone {spec.get('zone') if isinstance(spec, dict) else None!r} is not a time zone name that this machine knows")
+    if problems:
+        raise Refused(*problems)
+    return spec
+
+
+def make(args) -> int:
+    control = Path(args.control)
+    try:
+        if not SHEET_ID.fullmatch(args.id) or not CA.line_text(args.item) or not CA.TIME.fullmatch(args.now) or bool(args.config) != bool(args.capability):
+            raise Refused("the ID is `figures` or `figures-` and a name, the item is one plain line, the time is YYYY-MM-DDTHH:MM:SSZ, and --config goes with --capability")
+        spec = load_spec(args.spec)
+        entries = compute(spec, control, args.now)
+        draft, fingerprint = ({"id": "none"}, "none")
+        if args.draft:
+            found = read_draft(args.draft)
+            draft, fingerprint = found[0], found[1]
+            stated, _ = draft_lines(draft["content"])
+            planned = [f["name"] for f in spec["figures"]]
+            problems = ([f"stated in the draft and not in the plan: {', '.join(sorted(set(stated) - set(planned)))}"] if set(stated) - set(planned) else []) \
+                + ([f"in the plan and not stated in the draft: {', '.join(sorted(set(planned) - set(stated)))}"] if set(planned) - set(stated) else [])
+            if problems:
+                raise Refused(*problems)
+        if args.config:
+            route = CA.configuration(Path(args.config))["routes"].get(args.capability)
+            if route is None or (args.draft and not route.get("draft")):
+                raise Refused("the route is not one of the configuration, or it is not bound to a draft")
+            missing = sorted(({e["source"] for e in entries if not e["source"].startswith("figures ")} | {args.id}) - set(route["relies_on"]))
+            if missing:
+                raise Refused("the route does not rely on " + ", ".join(missing) + ", so a change there would not void an approval")
+    except Refused as exc:
+        print("REFUSED:\n" + "\n".join("- " + m for m in exc.messages))
+        return 1
+    except (Unreadable, CA.Unreadable, CA.Broken, OSError, ValueError, KeyError) as exc:
+        print(f"REFUSED: {exc if isinstance(exc, Unreadable) else 'a record or the configuration cannot be read'}")
+        return 2
+    body = {"item": args.item, "draft": draft["id"], "draft_sha256": fingerprint, "zone": spec["zone"], "rounding": "half-up", "spec": spec,
+            "figures": [{k: v for k, v in e.items() if k != "time"} for e in entries]}
+    doc = {"kind": "figures", **{k: body[k] for k in ("item", "draft", "draft_sha256")}, "time": args.now, **{k: body[k] for k in ("zone", "rounding", "spec")},
+           "figures": entries, "revision": sheet_revision(body)}
+    try:
+        CA.create(control / "sources" / f"{args.id}.json", doc)
+    except FileExistsError:
+        print(f"REFUSED: the sheet {args.id} exists already, and a sheet is never overwritten: make a new one under a new ID.")
+        return 1
+    except OSError as exc:
+        print(f"REFUSED: the sheet could not be written ({exc.__class__.__name__}).")
+        return 2
+    print(block(args.id, doc))
+    return 0
+
+
+def read_sheet(control: Path, sheet_id):
+    """The sheet as stored, whole and with the revision that its content gives, else Unreadable (damaged)."""
+    doc = strict_load(control / "sources" / f"{sheet_id}.json")
+    entries = doc.get("figures")
+    body = {k: doc.get(k) for k in ("item", "draft", "draft_sha256", "zone", "rounding", "spec")}
+    ok = (set(doc) == SHEET_FIELDS and doc["kind"] == "figures" and isinstance(entries, list) and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS for e in entries)
+          and isinstance(doc["revision"], str) and not check_plan(doc["spec"]))
+    if ok:
+        body["figures"] = [{k: v for k, v in e.items() if k != "time"} for e in entries]
+        ok = doc["revision"] == sheet_revision(body)
+    if not ok:
+        raise Unreadable(f"the sheet {sheet_id} is damaged: its content does not give its revision")
+    return doc
+
+
+def check(args) -> int:
+    control = Path(args.control)
+    try:
+        if not SHEET_ID.fullmatch(args.id):
+            raise Refused("the ID is `figures` or `figures-` and a name")
+        doc = read_sheet(control, args.id)
+        now = compute(doc["spec"], control, doc["time"])
+        problems = []
+        for old, new in zip(doc["figures"], now):
+            if old["source_revision"] != new["source_revision"]:
+                problems.append(f"figure {old['name']}: the source {old['source']} was at revision {old['source_revision']} and is now at {new['source_revision']}")
+            for key in ("value", "unit", "rows_used", "rows_left_out", "left_out"):
+                if old[key] != new[key]:
+                    problems.append(f"figure {old['name']}: {key} was {old[key]} and is now {new[key]}")
+        if args.draft:
+            found = read_draft(args.draft)
+            if found[1] != doc["draft_sha256"]:
+                problems.append("this is another draft than the one that the sheet was made for")
+            names, lines = draft_lines(found[0]["content"])
+            for e in doc["figures"]:
+                if e["name"] not in lines:
+                    problems.append(f"figure {e['name']}: the draft does not state it")
+                elif lines[e["name"]] != (e["value"], e["unit"]):
+                    problems.append(f"figure {e['name']}: the draft says {' '.join(lines[e['name']])}, the sheet says {e['value']} {e['unit']}")
+            problems += [f"figure {n}: the draft states it and the sheet has none" for n in names if n not in {e["name"] for e in doc["figures"]}]
+    except Refused as exc:
+        print("REFUSED:\n" + "\n".join("- " + m for m in exc.messages))
+        return 1
+    except Unreadable as exc:
+        print(f"REFUSED: {exc}.")
+        return 2
+    if problems:
+        print(f"MOVED: the sheet {args.id} is not as it was made (revision {doc['revision']}):\n" + "\n".join("- " + p for p in problems))
+        return 1
+    print(f"UNCHANGED: the sheet {args.id} is as it was made (revision {doc['revision']}).")
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Work out the figures that a decision depends on, and check them again")
+    sub = ap.add_subparsers(dest="command", required=True)
+    m = sub.add_parser("make")
+    for name in ("control", "id", "item", "spec", "now"):
+        m.add_argument("--" + name, required=True)
+    for name in ("draft", "config", "capability"):
+        m.add_argument("--" + name)
+    c = sub.add_parser("check")
+    for name in ("control", "id"):
+        c.add_argument("--" + name, required=True)
+    c.add_argument("--draft")
+    args = ap.parse_args(argv)
+    return make(args) if args.command == "make" else check(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

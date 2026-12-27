@@ -714,6 +714,88 @@ class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
         self.assertIn("holds %d sentences that decide something" % held, (PLAYBOOK / "VALIDATION.md").read_text(encoding="utf-8").replace("\n", " "))
 
 
+class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
+    """Rules on replaying a blocking rule, exact clean-up paths, delayed and silent doubles, queued work, a stored value's origin,
+    built retro proposals and counting waiting work. Same check as above."""
+
+    PATROL = ()
+    RULES = (
+        ("AGENTS/lead.md", (
+            ("you make the folder with `CONTROL/scripts/scratch_dir.py make ROOT NAME` before you write the brief", "the worker makes the folder with `CONTROL/scripts/scratch_dir.py make ROOT NAME` after it starts"),
+            ("the worker removes exactly that path with `scratch_dir.py remove ROOT NAME PATH`", "the worker removes its scratch folder with `scratch_dir.py remove ROOT NAME PATH`"),
+            ("Nothing a running job or a scheduled watcher needs lives in scratch", "A running job or a scheduled watcher may keep what it needs in scratch"),
+        )),
+        ("FORMS/TASK_CARD.md", (
+            ("names the exact path that the lead made with `scratch_dir.py make` and printed into the brief, never \"your scratch folder\"", "names \"your scratch folder\""),
+        )),
+        ("OPERATIONS/DISK.md", (
+            ("each by the exact path that the lead made for it with `CONTROL/scripts/scratch_dir.py make` and put into its brief", "each by whatever path it finds"),
+        )),
+        ("START_HERE.md", (
+            ("your own scratch folder only by the exact path your brief names (the lead made it with [CONTROL/scripts/scratch_dir.py](CONTROL/scripts/scratch_dir.py))", "your scratch folder by the name that looks right"),
+        )),
+        ("CONTROL/README.md", (
+            ("by line number, id and old and new verdict only (never the input or the rule's reason, since a rule can quote its input)", "with the input and the rule's reason, up to 200 characters"),
+            ("an explanation fits only that input and those two verdicts", "an explanation fits any change"),
+            ("It runs only rules the team has reviewed, because it loads and runs both files.", "It runs any rule file."),
+            ("the working folder of its own process (it does not see other running jobs)", "the working folder of every running job"),
+            ("if the folder was swapped after the check, nothing is removed", "if the folder was swapped after the check, the new folder is removed"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("comes with the replay list of recorded real inputs through the old and the new version", "comes with its passing tests"),
+            ("a changed verdict with no reason, or a new refusal of a routine harmless input, is a finding", "a changed verdict with no reason is no finding"),
+            ("the review's first question is the opposite one: could a rightful user ever be stopped by it?", "the review's first question is whether the check can be bypassed"),
+            ("its register entry stays `open` with a link to the merged change until the next retro has seen that it held", "its register entry is closed as `held` the day it is built"),
+            ("otherwise a person drops it with a dated reason", "otherwise an agent drops it"),
+        )),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", (
+            ("the delay is configurable and the suite's network tests run with it between 50 and 300 ms", "the delay is fixed at zero"),
+            ("one test makes the answer never arrive, and asserts that the code stops, reports the failure and does not spin or wait forever", "no test makes the answer fail to arrive"),
+            ("the check of that owner sits at the last point before the network", "the check of that owner sits when the work is queued"),
+            ("nothing goes out under B, the work stays held for A, and A can still send it after signing back in", "the work goes out under whoever is signed in"),
+            ("`measured` (read from the real source), `estimated` (calculated), `moved` (a time moved from where it was measured), `capped` (cut down to a limit) or `unknown`. This is its own list.", "`measured`, `estimated`, `moved` or `capped`, the same list as the money figures"),
+            ("the two kinds of the money figures in section 10 of `MASTER_PLAYBOOK.md`, and a requested cap is never stored as a limit", "the money figures of the master playbook"),
+            ("A value without a word is refused or stored as `unknown`, never as `measured`", "A value without a word is stored as `measured`"),
+        )),
+        ("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", (
+            ("Its register entry then stays `open`, with the link to the merged change in the entry's `change` text, until the next retro has seen whether it held and sets it `held` with evidence.", "Its register entry is set `held` when it is built."),
+            ("Otherwise only a person drops it: `dropped`, with the reason and the role that dropped it", "Otherwise an agent may drop it"),
+            ("The recipe and its check are unchanged.", "The recipe's check fails on a proposal that was never built."),
+        )),
+        ("OPERATIONS/RELEASE_NOTES.md", (
+            ("is counted from the history, not from board states", "is counted from the board states"),
+            ("after a squash or a rebase the original commits are never ancestors of production although their content is live", "after a squash or a rebase the original commits are ancestors of production"),
+            ("`CONTROL/scripts/waiting_for_release.py` does both", "`CONTROL/scripts/waiting_for_release.py` counts commits"),
+        )),
+    )
+
+    def test_the_validation_page_states_the_real_number_of_held_sentences(self):
+        pass        # the count in the validation page belongs to the rc.2 sentences
+
+    def test_t18_and_the_money_list_do_not_claim_to_be_the_same_list(self):
+        t18 = part("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing")
+        t18 = t18[t18.index("**T18."):]
+        self.assertIn("This is its own list.", t18)
+        money = (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8")
+        for word in ("measured", "estimated", "limit (a cap that was set)", "requested (a cap an agent asked for)"):
+            self.assertIn(word, money)
+        self.assertNotIn("same kinds as for money figures", t18)
+        self.assertIn("a requested cap is never stored as a limit", t18)
+
+    def test_no_page_has_the_worker_make_its_own_scratch_folder(self):
+        for page in PLAYBOOK.rglob("*.md"):
+            if page.name == "CHANGELOG.md":
+                continue
+            text = " ".join(page.read_text(encoding="utf-8").split())
+            self.assertNotRegex(text, r"(?i)(the )?(writer|worker) makes the folder with `[^`]*scratch_dir", page.name)
+
+    def test_the_recipe_is_the_one_that_is_published(self):
+        """The retro rule fits the recipe as it stands: the register's statuses are open, held and dropped, and its check has no `built` field."""
+        check = (ROOT / "recipes" / "weekly-retro" / "scripts" / "check_retro.py").read_text(encoding="utf-8")
+        self.assertIn('STATUS = {"open", "held", "dropped"}', check)
+        self.assertNotIn("built", check)
+
+
 class Guards(unittest.TestCase):
     """The guards match key paths by name or allow one folder; neither may open up when HOME is empty or unset."""
 

@@ -24,6 +24,7 @@ TOKEN = fake("gh" + "p_")
 PASSWORD = fake("pw", "x9", 4)
 ASSIGNED = "export " + "API" + "_KEY" + "=" + fake("v", "k7", 6)
 URL_PART = fake("u", "r5", 4)
+SECRET_WORD = fake("sec", "r3t", 3)
 URL = "git clone https://" + "user" + ":" + URL_PART + "@example.invalid/r.git"
 
 
@@ -51,50 +52,79 @@ class Replay(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("0 changed verdict(s)", out)
 
+    def changed_ids(self, out):
+        return [l.split(" id ")[1].split(":")[0] for l in out.splitlines() if " id " in l]
+
     def test_a_new_refusal_of_a_harmless_input_is_listed_and_fails_until_explained(self):
         old, new = self.write("old.py", ALLOW), self.write("new.py", REFUSE_RM)
         inputs = self.lines("ls", "rm scratch/own-folder")
         code, out = self.run_tool(old, new, inputs)
         self.assertEqual(code, 1, out)
-        self.assertIn("[new refusal]", out)
-        self.assertIn("rm scratch/own-folder", out)
-        self.assertNotIn("] ls", out)
-        ident = out.split("\n")[1].split()[0]
-        explained = self.write("why.json", json.dumps({ident: "a delete of a worker's own folder is refused on purpose"}))
+        self.assertIn("line 2 id ", out)
+        self.assertIn("allow -> refuse; why: NOT EXPLAINED", out)
+        self.assertNotIn("line 1 ", out)
+        explained = self.write("why.json", json.dumps({self.changed_ids(out)[0]: "a delete of a worker's own folder is refused on purpose"}))
         code, out = self.run_tool(old, new, inputs, "--explained", explained)
         self.assertEqual(code, 0, out)
         self.assertIn("0 without an explanation", out)
 
-    def test_an_empty_explanation_does_not_count(self):
+    def test_anything_but_a_non_empty_string_is_no_explanation(self):
         old, new = self.write("old.py", ALLOW), self.write("new.py", REFUSE_RM)
         inputs = self.lines("rm x")
-        ident = self.run_tool(old, new, inputs)[1].split("\n")[1].split()[0]
-        code, out = self.run_tool(old, new, inputs, "--explained", self.write("why.json", json.dumps({ident: "  "})))
-        self.assertEqual(code, 1, out)
+        ident = self.changed_ids(self.run_tool(old, new, inputs)[1])[0]
+        for bad in (None, "", "  ", 0, 1, True, [], ["why"], {"why": "x"}):
+            code, out = self.run_tool(old, new, inputs, "--explained", self.write("why.json", json.dumps({ident: bad})))
+            self.assertEqual(code, 1, (bad, out))
+
+    def test_an_explanation_fits_only_that_input_and_those_two_verdicts(self):
+        allow, refuse, other = self.write("a.py", ALLOW), self.write("r.py", REFUSE_RM), self.write("o.py", REFUSE_RM_OTHER)
+        inputs = self.lines("rm x")
+        forward = self.changed_ids(self.run_tool(allow, refuse, inputs)[1])[0]
+        backward = self.changed_ids(self.run_tool(refuse, allow, inputs)[1])[0]
+        later = self.changed_ids(self.run_tool(allow, other, inputs)[1])[0]
+        self.assertEqual(len({forward, backward, later}), 3)
+        why = self.write("why.json", json.dumps({forward: "intended"}))
+        self.assertEqual(self.run_tool(allow, refuse, inputs, "--explained", why)[0], 0)
+        self.assertEqual(self.run_tool(refuse, allow, inputs, "--explained", why)[0], 1, "the opposite change")
+        self.assertEqual(self.run_tool(allow, other, inputs, "--explained", why)[0], 1, "another reason of the new rule")
+        self.assertEqual(self.run_tool(allow, refuse, self.lines("rm y"), "--explained", why)[0], 1, "another input")
 
     def test_an_input_that_is_no_longer_refused_and_a_changed_reason_are_listed(self):
         a, b, c = self.write("a.py", REFUSE_RM), self.write("b.py", ALLOW), self.write("c.py", REFUSE_RM_OTHER)
         code, out = self.run_tool(a, b, self.lines("rm x"))
         self.assertEqual(code, 1)
-        self.assertIn("[no longer refused]", out)
+        self.assertIn("refuse -> allow", out)
         code, out = self.run_tool(a, c, self.lines("rm x"))
         self.assertEqual(code, 1)
-        self.assertIn("[other reason]", out)
+        self.assertIn("refuse -> refuse, other reason", out)
 
     def test_a_rule_that_raises_refuses(self):
         boom = self.write("boom.py", "def decide(value):\n    raise KeyError('x')\n")
         code, out = self.run_tool(self.write("old.py", ALLOW), boom, self.lines("ls"))
         self.assertEqual(code, 1)
-        self.assertIn("error: KeyError", out)
+        self.assertIn("allow -> refuse", out)
 
-    def test_a_secret_is_masked_in_the_input_and_in_a_reason_that_repeats_it(self):
+    def test_the_report_holds_no_recorded_text_and_no_reason_text(self):
         echo = self.write("echo.py", "def decide(value):\n    return 'refused: ' + str(value)\n")
-        inputs = self.lines("curl -H 'Authorization: token %s' https://example.invalid" % TOKEN, ASSIGNED, URL)
+        inputs = self.lines("curl -H 'Authorization: token %s' https://example.invalid" % TOKEN, ASSIGNED, URL, {"note": SECRET_WORD, "n": 1})
         code, out = self.run_tool(self.write("old.py", ALLOW), echo, inputs)
         self.assertEqual(code, 1)
-        for leaked in (TOKEN, ASSIGNED.split("=")[1], URL_PART):
+        self.assertEqual(out.count(" id "), 4)
+        for leaked in (TOKEN, ASSIGNED.split("=")[1], URL_PART, SECRET_WORD, "refused", "curl", "example.invalid", "{", "}"):
             self.assertNotIn(leaked, out)
-        self.assertGreaterEqual(out.count("[MASKED]"), 3)
+
+    def test_an_explanation_text_is_shown_and_an_error_shows_no_input_text(self):
+        old, new = self.write("old.py", ALLOW), self.write("new.py", REFUSE_RM)
+        inputs = self.lines("rm x")
+        ident = self.changed_ids(self.run_tool(old, new, inputs)[1])[0]
+        code, out = self.run_tool(old, new, inputs, "--explained", self.write("why.json", json.dumps({ident: "  intended, reviewed  "})))
+        self.assertIn("why: intended, reviewed\n", out + "\n")
+
+    def test_each_rule_gets_its_own_copy_of_the_input(self):
+        eats = self.write("eats.py", "def decide(value):\n    had = 'command' in value\n    value.pop('command', None)\n    return None if had else 'consumed'\n")
+        inputs = self.lines({"command": "ls", "x": 1})
+        code, out = self.run_tool(eats, eats, inputs)
+        self.assertEqual((code, "0 changed verdict(s)" in out), (0, True), out)
 
     def test_no_input_is_executed(self):
         marker = self.dir / "made-by-the-input"
@@ -109,8 +139,8 @@ class Replay(unittest.TestCase):
                             "    return 'status is refused' if cmd == 'git status' else g.decide(event)\n" % str(GUARD))
         code, out = self.run_tool(str(GUARD), mutant, self.lines("git status", "git diff", "git reset --hard HEAD"), "--bash")
         self.assertEqual(code, 1, out)
-        self.assertEqual(out.count("[new refusal]"), 1)
-        self.assertIn("git status", out)
+        self.assertEqual(out.count("allow -> refuse"), 1)
+        self.assertNotIn("git status", out)
         self.assertIn("1 changed verdict(s)", out)
 
     def test_errors_are_exit_2_and_say_nothing_of_the_input(self):

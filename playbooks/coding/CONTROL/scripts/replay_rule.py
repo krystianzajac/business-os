@@ -6,37 +6,30 @@
 OLD.py and NEW.py are the two versions of the rule, for example `git show REV:path > old.py`. Each defines a function
 (`decide` by default) that takes one recorded input and returns None or "" to allow it, or a reason text to refuse it. A
 function that raises counts as a refusal. INPUTS is a JSON Lines file, one recorded input per line (any JSON value; with
---bash a line that is a plain string is wrapped as a Bash tool event, which is what pretool_guard.py's `decide` reads).
+--bash a line that is a plain string is wrapped as a Bash tool event, which is what pretool_guard.py's `decide` reads). Each
+rule gets its own deep copy of every input, so a rule that changes its argument cannot affect the other.
 
 The inputs are only read as text and handed to the rule. This script runs no input, starts no program and opens no network
 connection; it does load and run the two rule files, so give it only rules the team has reviewed, never a file from an
-unknown source. The report lists each input whose
-verdict changed (a new refusal, no longer refused, or another reason) with a short id and the reasons. An input that looks
-like a secret is masked in the report, in the reasons too; the recorded inputs stay on the machine where they were recorded: never copy, attach or publish the inputs file.
+unknown source.
 
---explained FILE is a JSON object from an id in the report to a one-line reason why the change is intended. Exit 0: no
-verdict changed, or each change has an explanation. Exit 1: a change has no explanation (the rule is corrected, or the change
-is explained and the replay repeated). Exit 2: an error. Standard library only.
+The report holds no recorded text at all: not the input, not the reason a rule gave (a rule can quote its input). For each
+changed input it prints the line number in INPUTS, a short id, the old and the new verdict ("allow", "refuse" or "refuse,
+other reason") and the reviewed explanation. Whoever must see the input opens the local file at that line; the recorded inputs
+stay on the machine where they were recorded, and are never copied, attached or published. The report can be attached.
+
+--explained FILE is a JSON object from an id in the report to a one-line reason why the change is intended. The id is a hash
+of the input and of both verdicts, reasons included, so an explanation written for another input, for the opposite change or
+for an earlier version of the rule no longer fits. An explanation is a non-empty string; anything else counts as none.
+Exit 0: no verdict changed, or each change has an explanation. Exit 1: a change has no explanation (the rule is corrected, or
+the change is explained and the replay repeated). Exit 2: an error. Standard library only.
 """
 import argparse
+import copy
 import hashlib
 import importlib.util
 import json
-import re
 import sys
-
-SECRET = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"
-    r"|\b(?:AKIA|ASIA)[0-9A-Z]{12,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}"
-    r"|\bsk-[A-Za-z0-9_-]{16,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*"
-    r"|(?i:\bbearer\s+)[A-Za-z0-9._~+/=-]{16,}|://[^\s/@:]+:[^\s/@]+@"
-    r"|(?i:\b[\w.-]*(?:password|passwd|secret|token|api[_-]?key|credential)[\w.-]*\s*[=:]\s*)(?:\"[^\"]*\"|'[^']*'|\S+)"
-    r"|\b[0-9a-fA-F]{40,}\b|\b[A-Za-z0-9+/_-]{48,}={0,2}")
-MASK = "[MASKED]"
-
-
-def mask(text):
-    return SECRET.sub(MASK, text)
 
 
 def load(path, name):
@@ -45,14 +38,15 @@ def load(path, name):
     spec.loader.exec_module(module)
     func = getattr(module, name, None)
     if not callable(func):
-        raise ValueError("%s has no function %s" % (path, name))
+        raise ValueError("a rule file has no function " + name)
     return func
 
 
 def verdict(func, value):
+    """The reason text, "" for allowed. A rule that raises refuses; only the error's type is kept."""
     try:
-        return str(func(value) or "")
-    except Exception as exc:       # a rule that cannot read an input refuses it
+        return str(func(copy.deepcopy(value)) or "")
+    except Exception as exc:
         return "error: " + type(exc).__name__
 
 
@@ -61,30 +55,35 @@ def inputs(path, bash):
         for number, line in enumerate(handle, 1):
             if not line.strip():
                 continue
-            value = json.loads(line)
+            try:
+                value = json.loads(line)
+            except ValueError:
+                raise ValueError("line %d of the inputs is not JSON" % number)
             if bash and isinstance(value, str):
                 value = {"tool_name": "Bash", "tool_input": {"command": value}}
             yield number, value
 
 
-def shown(value):
-    text = value["tool_input"].get("command") if isinstance(value, dict) and isinstance(value.get("tool_input"), dict) \
-        and isinstance(value["tool_input"].get("command"), str) else json.dumps(value, ensure_ascii=False)
-    return mask(" ".join(text.split()))[:200]
+def name(reason):
+    return "refuse" if reason else "allow"
 
 
 def replay(old, new, items):
-    """The changed verdicts: (id, kind, shown input, old reason, new reason). Nothing is executed."""
+    """(inputs replayed, [(line, id, old verdict, new verdict)]) for the changed ones. Nothing is executed."""
     changed, total = [], 0
     for number, value in items:
         total += 1
         before, after = verdict(old, value), verdict(new, value)
         if before == after:
             continue
-        kind = "new refusal" if not before else "no longer refused" if not after else "other reason"
-        ident = hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:10]
-        changed.append((ident, kind, shown(value), mask(before), mask(after), number))
+        ident = hashlib.sha256(json.dumps([value, before, after], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+        changed.append((number, ident, name(before), "refuse, other reason" if before and after else name(after)))
     return total, changed
+
+
+def explained_text(explained, ident):
+    value = explained.get(ident)
+    return value.strip() if isinstance(value, str) else ""
 
 
 def main(argv):
@@ -103,13 +102,12 @@ def main(argv):
             raise ValueError("--explained must be a JSON object")
         total, changed = replay(old, new, inputs(args.inputs, args.bash))
     except (OSError, ValueError, SyntaxError, ImportError) as exc:
-        print("replay_rule: %s" % mask(str(exc)))
+        print("replay_rule: could not replay (%s)" % type(exc).__name__)
         return 2
-    open_ = [c for c in changed if not str(explained.get(c[0], "")).strip()]
+    open_ = [c for c in changed if not explained_text(explained, c[1])]
     print("replayed %d recorded inputs: %d changed verdict(s), %d without an explanation" % (total, len(changed), len(open_)))
-    for ident, kind, text, before, after, number in changed:
-        why = str(explained.get(ident, "")).strip() or "NOT EXPLAINED"
-        print("%s line %d [%s] %s\n    old: %s\n    new: %s\n    why: %s" % (ident, number, kind, text, before or "allowed", after or "allowed", mask(why)))
+    for number, ident, before, after in changed:
+        print("line %d id %s: %s -> %s; why: %s" % (number, ident, before, after, explained_text(explained, ident) or "NOT EXPLAINED"))
     return 1 if open_ else 0
 
 

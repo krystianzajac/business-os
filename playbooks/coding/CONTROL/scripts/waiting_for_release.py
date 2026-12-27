@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""List the finished work that is on the integration branch and not yet live, from the history and not from a board.
+"""List the finished work that is on the integration branch and not yet live. The content decides; the history only explains.
 
     waiting_for_release.py --repo PATH --integration REF --production REF [--board FILE] [--json]
 
-Read-only: it runs only `git rev-parse`, `rev-list`, `diff`, `cherry` and `log`, and changes nothing. Standard library, Python 3.9+.
+Read-only: it runs only `git rev-parse`, `rev-list`, `diff`, `cherry`, `merge-base` and `log`, and changes nothing. Standard library, Python 3.9+.
 
-Where branches are merged with a merge commit, ancestry is exact: the commits reachable from the integration branch and not
-from production are the work that waits. After a squash or a rebase the original commits are never ancestors of production
-although their content is live, so ancestry alone lists too much. The list is therefore narrowed in two steps, both printed:
-a commit that production holds under another name (same patch, found by `git cherry`) is live, and so is a commit that
-touches no file whose content still differs between production and integration. What remains is "waiting". If production
-and integration have the same content, nothing waits. Each change is one commit of the integration branch's first-parent line
-and is named by its pull request number ("(#12)" or "Merge pull request #12") or else its short commit id.
+It starts from the files whose content differs between production and integration. If none differs, nothing waits. Each
+change is one commit on the integration branch's first-parent line that production does not contain (the commits reachable
+from integration and not from production), named by its pull request number ("(#12)" or "Merge pull request #12") or else
+its short commit id. A change is
+  - waiting: it touches a differing file and production does not hold its patch;
+  - live: it touches no differing file (its content is in production, or it left nothing to release);
+  - uncertain: production holds its patch (`git cherry`) and yet a file of it differs now (a revert?).
+Every differing file must be explained by at least one waiting change. A differing file that no waiting change touches is
+"uncertain" when production changed it after the common history (a revert or a hotfix) and "unexplained" otherwise. This
+covers merge commits, squash merges and rebase merges alike, and a revert made on production.
 
---board FILE is a JSON list of the change names the board calls "finished, not live" (for example ["#12", "a1b2c3d"]). The
-report prints every difference with the history in both directions, and exits 1 on any: each difference gets a written
-explanation before the report is used. Exit 0 the lists agree (or no board), 1 a difference, 2 an error.
+--board FILE is a JSON list of the change names the board calls "finished, not live" (for example ["#12", "a1b2c3d"]); every
+difference from the waiting list is printed. Exit 0 only when nothing is uncertain or unexplained and the board agrees (or
+there is no board); exit 1 otherwise, and the report never says "nothing waits" while anything is uncertain. Exit 2 an error.
 """
 import argparse
 import json
@@ -60,21 +63,38 @@ def paths_of(repo, sha):
     return {p for p in out.split("\0") if p}
 
 
+def explain(differing, waiting_files, produced_only):
+    """Each differing file is explained by a waiting change, or is uncertain (production changed it itself), or unexplained."""
+    missing = sorted(set(differing) - set(waiting_files))
+    uncertain = [f for f in missing if f in produced_only]
+    return uncertain, [f for f in missing if f not in produced_only]
+
+
 def report(repo, integration, production):
     inte, prod = commit_of(repo, integration), commit_of(repo, production)
     first = [l.split("\t", 1) for l in git(repo, "log", "--first-parent", "--format=%H%x09%s", prod + ".." + inte).splitlines()]
-    everything = len(git(repo, "rev-list", prod + ".." + inte).split())
     differing = {p for p in git(repo, "diff", "--name-only", "-z", prod, inte).split("\0") if p}
     same_patch = {l[2:].strip() for l in git(repo, "cherry", prod, inte).splitlines() if l.startswith("- ")}
-    waiting, live = [], []
+    waiting, live, uncertain, waiting_files = [], [], [], set()
     for sha, subject in first:
         name = change_name(sha, subject)
-        if not differing or sha in same_patch or not (paths_of(repo, sha) & differing):
+        touched = paths_of(repo, sha) & differing
+        if not touched:
             live.append(name)
+        elif sha in same_patch:
+            uncertain.append("%s: production holds its patch, and its files differ now (a revert?)" % name)
         else:
             waiting.append(name)
-    return {"integration": inte, "production": prod, "ancestry_commits": everything, "ancestry_changes": [change_name(s, t) for s, t in first],
-            "files_that_differ": len(differing), "waiting": waiting, "live_by_content": live}
+            waiting_files |= touched
+    only_production = set()
+    if differing:
+        out = git(repo, "log", "--no-renames", "--format=", "--name-only", "-z", inte + ".." + prod)
+        only_production = {p for p in out.replace("\n", "\0").split("\0") if p}
+    changed_in_production, unexplained = explain(differing, waiting_files, only_production)
+    uncertain += ["%s: production changed it after the common history (a revert or a hotfix?)" % f for f in changed_in_production]
+    return {"integration": inte, "production": prod, "ancestry_changes": [change_name(s, t) for s, t in first],
+            "files_that_differ": len(differing), "waiting": waiting, "live_by_content": live, "uncertain": uncertain,
+            "unexplained_files": unexplained}
 
 
 def main(argv):
@@ -97,18 +117,23 @@ def main(argv):
         return 2
     only_board = sorted(set(board) - set(r["waiting"])) if board is not None else []
     only_history = sorted(set(r["waiting"]) - set(board)) if board is not None else []
+    doubtful = bool(r["uncertain"] or r["unexplained_files"])
     if args.json:
         print(json.dumps(dict(r, only_on_board=only_board, only_in_history=only_history), indent=2))
     else:
         print("integration %s, production %s" % (r["integration"][:12], r["production"][:12]))
-        print("ancestry: %d commits, %d changes on integration and not in production" % (r["ancestry_commits"], len(r["ancestry_changes"])))
-        print("files whose content differs: %d" % r["files_that_differ"])
-        print("live by content or by patch: %d change(s); waiting: %d change(s)" % (len(r["live_by_content"]), len(r["waiting"])))
-        print("waiting: " + (", ".join(r["waiting"]) or "none"))
+        print("ancestry: %d changes on integration and not in production; files whose content differs: %d" % (len(r["ancestry_changes"]), r["files_that_differ"]))
+        print("live by content: %d change(s); waiting: %s" % (len(r["live_by_content"]), ", ".join(r["waiting"]) or ("none" if not doubtful else "none established")))
+        for u in r["uncertain"]:
+            print("UNCERTAIN " + u)
+        for f in r["unexplained_files"]:
+            print("UNEXPLAINED differing file: " + f)
+        if not r["files_that_differ"]:
+            print("nothing waits: production and integration have the same content")
         if board is not None:
             print("on the board, not waiting in history: " + (", ".join(only_board) or "none"))
             print("waiting in history, not on the board: " + (", ".join(only_history) or "none"))
-    return 1 if only_board or only_history else 0
+    return 1 if doubtful or only_board or only_history else 0
 
 
 if __name__ == "__main__":

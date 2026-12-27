@@ -389,6 +389,10 @@ def unit_problems(who, op, fig):
     """A unit from the short list of plain ones needs no evidence. Money is written as a three-letter code, and any other spelling is refused. Every other unit (a code, kg,
     an invented word) needs a field that each row states, which every row used must match: nothing is recognised or guessed."""
     unit = fig.get("unit")
+    if "currency_field" in fig and not (isinstance(unit, str) and re.fullmatch(r"[A-Z]{3}", unit)):
+        return [f"{who}: {unit!r} with a currency_field is money, and money is written as a three-letter code such as GBP, in the plan and in each row"]
+    if "currency" in str(fig.get("unit_field", "")).lower():
+        return [f"{who}: the field {fig['unit_field']!r} states a currency, so it is named as currency_field, not unit_field"]
     if not isinstance(unit, str) or unit in PLAIN_UNITS:
         return []
     if MONEYISH.search(unit) and not re.fullmatch(r"[A-Z]{3}", unit):

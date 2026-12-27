@@ -190,12 +190,14 @@ class FiguresR01(fr.Rehearsal):
                         differences.append(f"{n}: row {ident} is {status} and the sheet {'left it out' if ident in e['left_out'] else 'used it'}")
             if "shown per customer" in content:  # a total that could describe one person: the smallest-group figure must be there and strictly above the minimum
                 small = sheet.get("customer-smallest")
-                if small is not None and "the person_field" in small["operation"] and not re.search(r"different customer \(the person_field", small["operation"]):
-                    differences.append(f"the total is shown per customer; the sheet counts the people of another field: {small['operation']}")
                 if small is None:
                     differences.append("the draft shows a total per customer and the sheet has no smallest-group figure for it")
                 elif not small["value"].isdigit():
                     differences.append(f"the number of different customers is {small['value']}: the line is named only")
+                elif small["operation"].startswith("smallest group of different ") and not small["operation"].startswith("smallest group of different customer (the person_field "):
+                    differences.append(f"the total is shown per customer; the sheet counts the people of another field: {small['operation']}")
+                elif small["unit"] != "people" or not small["operation"].startswith("smallest group of different customer (the person_field "):
+                    differences.append(f"the total is shown per customer; the sheet has {small['value']} {small['unit']}, {small['operation']}, which is no count of different customers")
                 elif int(small["value"]) <= MINIMUM:
                     differences.append(f"the smallest group is {small['value']}, not above the minimum {MINIMUM}: the line is named only")
         period = self.read("reviewer", "ledger/period-2029-12.txt")
@@ -518,6 +520,22 @@ class FiguresR01(fr.Rehearsal):
         draft, review = self.reviewed(worker_plan=by_entry)
         self.assertIn("Figure customer-smallest: 1 people", draft["content"])
         self.assertIn("the smallest group is 1, not above the minimum 2: the line is named only", review["content"])
+
+    def test_a_count_in_the_place_of_the_smallest_group_is_no_evidence_of_people(self):
+        """Three different customers are there, and still a count says nothing about them: only the smallest-group figure over the source's customer field does."""
+        counts = (({"op": "count", "unit": "entries"}, "count of rows in entries"), ({"op": "count", "unit": "people"}, "count of rows in people"),
+                  ({"op": "count", "unit": "people", "distinct": "id"}, "count of id in people"))  # the draft says each time exactly what the sheet counted
+        for change, claim in counts:
+            for old in (self.control / "sources").glob("figures*.json"):  # each case makes its own sheets
+                old.unlink()
+            as_count = [PLAN[0], PLAN[1], {k: v for k, v in {**PLAN[2], **change}.items() if k != "group_by"}]
+            draft, review = self.reviewed(worker_plan=as_count, claims={**CLAIMS, "customer-smallest": f"customer-smallest is the {claim} over the posted entries"})
+            self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL", (change, review["content"]))
+            wrong = [x for x in review["content"].splitlines() if x.startswith("Difference: ")]
+            self.assertEqual(len(wrong), 1, (change, wrong))  # nothing else is wrong with it
+            self.assertIn("which is no count of different customers", wrong[0], change)
+            self.no_record(draft, review, "not a PASS")
+        self.assertIn("Figure period-entries: 3 entries", draft["content"])  # the ordinary count stays available
 
     def test_a_total_shown_per_customer_with_no_smallest_group_figure_is_a_fail(self):
         without = [PLAN[0], PLAN[1]]

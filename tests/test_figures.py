@@ -667,6 +667,20 @@ class UnitsAreChecked(Base):
         for spelling in ("\u00a3", "\u20ac", "$", "pounds sterling", "pounds", "gbp", "Gbp", "euro", "US dollars", "pence", "GBP "):
             with self.subTest(spelling=spelling):
                 self.refused([figure("t", "sum", source="m", field="amount", unit=spelling, currency_field="currency")], "t", "three-letter code")
+                self.refused([figure("t", "sum", source="m", field="amount", unit=spelling)], "t", "three-letter code")  # and with no field named at all
+
+    def test_a_currency_is_a_code_whatever_the_rows_say(self):
+        """Rows that all say `rupees` agree with each other, and that is still no currency code; a plain unit with a currency field is no money figure at all."""
+        self.source("m", [{"id": n, "amount": a, "currency": "rupees", "code": "INR", "plain": "items", "uom": "kg"} for n, a in (("a", "1.00"), ("b", "2.00"))])
+        for unit, field in (("rupees", "currency"), ("items", "plain"), ("inr", "code"), ("kg", "uom")):
+            for op in (figure("t", "sum", source="m", field="amount", unit=unit, currency_field=field),
+                       figure("t", "lines", source="m", quantity="amount", price="amount", unit=unit, currency_field=field, part="net")):
+                with self.subTest(unit=unit, op=op["op"]):
+                    self.refused([op], "t", "three-letter code")
+        self.refused([figure("t", "sum", source="m", field="amount", unit="rupees", unit_field="currency")], "t", "currency_field")  # a currency under the other key
+        self.assertEqual(self.value([figure("t", "sum", source="m", field="amount", unit="INR", currency_field="code")])[0], "3.00")
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("t", "sum", source="m", field="amount", unit="kg", unit_field="uom")])[0], "3.00")  # any other unit as before
 
     def test_a_unit_that_a_figure_without_row_fields_has_must_be_plain(self):
         self.source("m", [{"id": "a", "amount": "1", "currency": "GBP"}])

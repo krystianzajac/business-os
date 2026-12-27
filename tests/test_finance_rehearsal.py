@@ -2011,6 +2011,102 @@ class DecimalAmounts(Rehearsal):
         self.assertEqual(CA.money(CA.amount_of("7"), 0), "7")
 
 
+class OncePerTarget(Rehearsal):
+    """A route that states `once`: an action happens only once for a target (one invoice for an order). A second is refused, not warned about, with a new request, a new approval and a
+    new draft, and also while the first one's outcome is unknown. A failed action that surely never happened does not block. The same target is the same capability and the same target text."""
+    route_limits = None
+    review_of = Refusals.review_of
+    save_as = Refusals.save_as
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+        self.set_once(True)
+
+    def set_once(self, on):
+        config = json.loads((self.tmp / "actions.json").read_text())
+        config["routes"][self.capability]["once"] = on
+        write_json(self.tmp / "actions.json", config)
+
+    def approved(self, aid, predecessor=None):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(predecessor=predecessor))
+        task = self.HELPER_carrier_task(draft, REVIEWER, [{"actor": CHALLENGER, "role": "challenge", "id": f"CH-{aid}", "result": "PASS"}])
+        review = self.HELPER_carrier_reads(self.reviewer_checks(task))
+        code, text = self.prepare(aid, draft, review)
+        return code, text
+
+    def test_a_second_action_for_the_target_is_refused_by_the_form_and_by_the_service(self):
+        code, first = self.approved("ap-0001")
+        self.assertEqual(code, 0, first)
+        self.owner_saves("ap-0001", first)
+        self.assertEqual(self.act(self.request(first))["status"], "applied")
+        code, text = self.approved("ap-0002")  # another draft, another approval
+        self.assertEqual(code, 1, text)
+        self.assertIn("one action for each target", text)
+        self.assertNotIn("RECORD (save as", text)
+        self.set_once(False)  # without the flag, a person can still save it (as before): the form warns only
+        code, text = self.approved("ap-0003")
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0003", text)
+        self.set_once(True)  # but the service holds the same rule, whatever the form let through, with a new request and a new run
+        answer = self.act(self.request(text, aid="ap-0003", run_id="run-ITEM-0099"))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "once_per_target", 1), answer)
+        self.set_once(False)
+        self.assertEqual(self.act(self.request(text, aid="ap-0003", run_id="run-ITEM-0099"))["status"], "applied")  # without the flag it goes ahead, as today
+        self.assertEqual(self.effects(), 2)
+
+    def test_while_the_first_ones_outcome_is_unknown_the_second_is_refused_until_a_person_settles_it(self):
+        code, first = self.approved("ap-0001")
+        self.owner_saves("ap-0001", first)
+        self.kill_at("after-send", self.request(first))  # held: the effect may be there, and nobody knows
+        code, text = self.approved("ap-0002")
+        self.assertEqual(code, 1, text)
+        self.assertIn("outcome is unknown", text)
+        self.set_once(False)
+        code, text = self.approved("ap-0004")
+        self.owner_saves("ap-0004", text)
+        self.set_once(True)
+        answer = self.act(self.request(text, aid="ap-0004", run_id="run-ITEM-0098"))
+        self.assertEqual((answer["status"], self.effects()), ("refused", 1), answer)  # the service's older rule already stops every send while one has no recorded outcome
+        self.assertIn(answer["reason"], ("once_per_target", "receipt_failed"), answer)
+        held = self.held()
+        self.service("person", {"call": "record_outcome", "operation": held[0]["operation"], "outcome": "applied", "evidence": "The lookup shows one effect."}, OWNER)
+        self.assertEqual(self.act(self.request(text, aid="ap-0004", run_id="run-ITEM-0098"))["reason"], "once_per_target")  # applied: the target is taken for good
+
+    def test_an_action_proven_not_to_have_happened_does_not_block_the_target(self):
+        code, first = self.approved("ap-0001")
+        self.owner_saves("ap-0001", first)
+        self.kill_at("before-send", self.request(first))  # claimed, never sent
+        held = self.held()
+        self.service("person", {"call": "record_outcome", "operation": held[0]["operation"], "outcome": "not_applied", "evidence": "The lookup shows no effect, and the send never started."}, OWNER)
+        code, text = self.approved("ap-0002")
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0002", text)
+        answer = self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0097"))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
+
+    def test_a_refusal_before_any_claim_blocks_nothing_and_another_target_is_another_action(self):
+        code, first = self.approved("ap-0001")
+        self.owner_saves("ap-0001", first)
+        write_json(self.control / "stop.json", {"revision": 2, "stopped": [self.route]})
+        self.assertEqual(self.act(self.request(first))["reason"], "stopped")
+        write_json(self.control / "stop.json", {"revision": 3, "stopped": []})
+        self.assertEqual(self.approved("ap-0002")[0], 0)  # nothing was claimed, so nothing stands
+        self.owner_saves("ap-0002", self.approved("ap-0002")[1])
+        self.assertEqual(self.act(self.request(first))["status"], "applied")
+        self.target = "journal-2029-12-part-2"  # a rightful second action names its own target, for example a part delivery
+        self.assertEqual(self.approved("ap-0005")[0], 0)
+
+    def test_the_flag_is_a_boolean_and_nothing_else(self):
+        for bad in ("yes", 1, None, [True]):
+            config = json.loads((self.tmp / "actions.json").read_text())
+            config["routes"][self.capability]["once"] = bad
+            write_json(self.tmp / "actions.json", config)
+            proc = self.service_start("role", "poster")
+            out, err = proc.communicate(b"{}\n", timeout=60)
+            self.assertNotEqual(proc.returncode, 0, (bad, out, err))
+
+
 class Counts(Rehearsal):
     route_limits = "count"
     caps = {"R01": {"max_count": 5, "unit": "entries"}}

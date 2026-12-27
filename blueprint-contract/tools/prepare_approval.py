@@ -246,6 +246,11 @@ def main(argv=None) -> int:
             problems.append(f"an earlier attempt of this action was applied {what}: it is already done")
         elif a["state"] == "held":
             problems.append(f"an earlier attempt of this action is held, its outcome unknown {what}: first somebody must settle it (list_held, record_outcome)")
+    if route.get("once"):  # a route that allows one action for each target: an earlier one that is applied, or whose outcome is unknown, refuses a second, whatever its content
+        for a in history:
+            if a["kind"] == "claim" and a["target"] == args.target and a["capability"] == args.capability and a["state"] in ("applied", "held") and a not in same:
+                problems.append(f"this route allows one action for each target, and an earlier one stands ({'applied' if a['state'] == 'applied' else 'its outcome is unknown: first somebody must settle it'}, "
+                                f"receipt {safe(a['receipt'] or 'none')}): a second is refused, not only warned about")
     for kind in ("amount", "count"):
         if draft.get(kind) is not None and kind not in named:
             problems.append(f"the draft's {kind} is not " + ("in the one spelling of an amount" if kind == "amount" else "a whole number of zero or more"))

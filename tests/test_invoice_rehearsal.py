@@ -82,6 +82,7 @@ class InvoiceR02(fr.Rehearsal):
         config = json.loads((self.tmp / "actions.json").read_text())
         route = config["routes"][self.capability]
         route["records"] = ["figures"]
+        route["once"] = True  # one invoice for each order: the target is the order
         if self.business_policy_is_a_source:
             route["relies_on"] = [*route["relies_on"], POLICY]
         write_json(self.tmp / "actions.json", config)
@@ -318,20 +319,18 @@ class Faults(InvoiceR02):
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "source_changed", 0), answer)
 
     # ------------------------------------------------------------ a second invoice for the same order
-    def test_a_second_invoice_for_the_same_order_is_only_warned_about_and_goes_ahead_if_the_owner_approves_it(self):
+    def test_a_second_invoice_for_the_same_order_is_refused_and_a_part_delivery_has_its_own_target(self):
         draft, review, text = self.good()
         self.assertEqual(self.act(self.request(text))["status"], "applied")
         self.suffix = "0002"  # the second invoice is a second item, with sheets of its own
         again, _, second = self.reviewed(amount="360.00")
-        code, text = self.prepare("ap-0002", again, second)
-        self.assertEqual(code, 0, text)  # no refusal: the form warns at the top, names the first attempt and its amount, and leaves the decision to the owner
-        self.assertTrue(text.splitlines()[1].startswith("Something has already been carried out for this target"), text.splitlines()[:3])
-        self.owner_saves("ap-0002", text)
-        answer = self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0002"))
-        self.assertEqual((answer["status"], self.effects()), ("applied", 2), answer)  # two invoices for one order: nothing in the tools knows that an order may have one
-        # only the same draft asked again is stopped, with the recorded answer
-        self.assertEqual(self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0002"))["status"], "applied")
-        self.assertEqual(self.effects(), 2)
+        self.no_record(again, second, "one action for each target", aid="ap-0002")
+        self.target = f"invoice-for-{ORDER}-delivery-2"  # a rightful second invoice (a part delivery) names its own target
+        code, text = self.prepare("ap-0003", again, second)
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0003", text)
+        answer = self.act(self.request(text, aid="ap-0003", run_id="run-ITEM-0002"))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 2), answer)
 
     # ------------------------------------------------------------ a credit note
     def test_a_credit_note_names_a_negative_amount_which_the_form_shows_as_a_credit_and_the_cap_counts_by_its_size(self):

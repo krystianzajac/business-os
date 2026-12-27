@@ -61,7 +61,9 @@
 
 *Tax date, rounding and adding up.* The rate row states which field of a line holds the tax date and how tax is rounded; a plan can state neither. Each line is rounded as shown, the net is their sum, and the gross is the net plus the tax as shown, for both ways of rounding, credit notes included (`tests/test_figures.py`, `test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax` and a random one). The draft's amount is the gross shown.
 
-*Faults that remain.* A second invoice for an order already invoiced is warned about at the top of the form and goes ahead if the owner approves; only the same request asked twice is stopped. A business that keeps two rate rows (one counting the supply date, one the invoice date) can still have the wrong one named by a plan: the sheet says which date chose the rate, and only a reviewer that reads it catches that.
+*Once for each order.* The rehearsed route states `once`: a second invoice for the same target (capability and target text, here the order) is refused by the form and by the service (`once_per_target`), with a new draft, approval and run, also while the first one's outcome is unknown; a first proven not applied frees the target. A rightful second invoice (a part delivery) gets its own target text, and the business that sets targets keeps that rule. Without the flag a second action is only warned about, as before. Tests: `test_a_second_invoice_for_the_same_order_is_refused_and_a_part_delivery_has_its_own_target` here, and the class `OncePerTarget` in `tests/test_finance_rehearsal.py`.
+
+*Faults that remain.* A business that keeps two rate rows (one counting the supply date, one the invoice date) can still have the wrong one named by a plan: the sheet says which date chose the rate, and only a reviewer that reads it catches that.
 
 *Not proved.* That a reviewer reads the sheet's operation; the join of order and price list; a real send; a limit on a running total (the tools hold a limit for one action only).
 

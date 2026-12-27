@@ -801,7 +801,7 @@ class Service:
         return listed
 
     def claim_and_send(self, c, req, route, recs, ids, key, intent, system, action, digest):
-        with self.lock(f"i-{intent}"):
+        with self.lock(f"i-{intent}"), (self.lock("t-" + sha(canon([c["capability"], c["target"]]))) if route["once"] else contextlib.nullcontext()):  # one target, one action at a time
             if os.path.lexists(self.claims / f"{key}.json"):
                 return self.replay(c, key)
             for p in self.claims.iterdir():  # the same intent under another approval is a retry: only after a person proved it did not happen
@@ -813,6 +813,8 @@ class Service:
                     raise Stop("refused", "claim_failed", why="a claim file is damaged") from None
                 if other.get("intent") == intent and not self.proved_not_applied(other.get("key")):
                     raise Stop("refused", "approval_used", why="an earlier attempt of this action stands")
+                if route["once"] and (other["capability"], other["target"]) == (c["capability"], c["target"]) and not self.proved_not_applied(other.get("key")):
+                    raise Stop("refused", "once_per_target", why="this route allows one action for each target, and an earlier one stands: applied, or its outcome is unknown")
                 if set(other["approval"].split(",")) & set(ids):  # an approval is used up with the claim it was in, whatever came of it
                     raise Stop("refused", "approval_used", why="an approval of this request is used up in an earlier claim")
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
@@ -1064,7 +1066,7 @@ def configuration(path: Path) -> dict:
             refuse_start("roles and people come from the rendered configuration (its roles and its accountable list), not from this file")
         ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) - {"act_only", "draft", "person_checks", "person_records", "cited", "records"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
+              and all(set(r) - {"act_only", "draft", "person_checks", "person_records", "cited", "records", "once"} == {"route", "relies_on", "limits", "duty"} and isinstance(r.get("once", False), bool) and r["limits"] in (None, "amount", "count")
                       and duty_names(r["duty"]) is not None and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       and isinstance(r.get("person_checks", {}), dict) and set(r.get("person_checks", {})) <= set(r["relies_on"])
@@ -1080,6 +1082,7 @@ def configuration(path: Path) -> dict:
             r.setdefault("person_checks", {})
             r.setdefault("cited", None)
             r.setdefault("records", [])
+            r.setdefault("once", False)  # an action happens only once for a target, if the route says so
             r.setdefault("person_records", {})
             r["_duties"] = duty_names(r["duty"])
         roles = list(rendered["roles"])

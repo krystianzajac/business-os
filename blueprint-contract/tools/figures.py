@@ -9,20 +9,20 @@ Usage (standard library only, no network):
 SPEC is the carrier's plan, one JSON object: `zone` (a time zone name, such as Europe/London) and `figures`, a list of figures, each with a `name`, an `op` from a
 CLOSED list and only the keys that its operation knows (anything else is refused, never ignored). Nothing in a record or a plan is ever evaluated as code or as a pattern:
 a filter compares text with text. The operations:
-  sum, min, max   `source`, `field`, `unit`; optional `where`, `currency_field`, `must_include`, `places`
+  sum, min, max   `source`, `field`, `unit`; optional `where`, `must_include`, `places`
   count           `source`; optional `where`, `must_include`, `unit`, `distinct` (a field: count the different devices, orders or cases, not the rows; the sheet says which)
-  difference      `of`: [A, B], two earlier figures in one unit: A minus B
-  share           `of`: [PART, WHOLE], two earlier figures in one unit: PART / WHOLE * 100 percent
-  age             `source`, `field`, `in` (seconds, minutes, hours or calendar-days); optional `where`, `scope` (row or record), `at`, `places`: the age of an instant at a time
-  deadline        `source`, `field`, `deadline`; optional `where`, `scope`: before, at or after, to the second
-  score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
+  difference      `of`: [A, B], two earlier figures in one unit; optional `places`: A minus B
+  share           `of`: [PART, WHOLE], two earlier figures in one unit; optional `places`: PART / WHOLE * 100 percent
+  age             `source`, `field`, `in` (seconds, minutes, hours or calendar-days); optional `where`, `must_include`, `scope` (row or record), `at`, `places`: the age of an instant at a time
+  deadline        `source`, `field`, `deadline`; optional `where`, `must_include`, `scope`: before, at or after, to the second
+  score           `source`, `weights` {field: weight}; optional `where`, `must_include`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
   colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
   smallest-group  `of`: ONE earlier figure; optional `group_by`: the number of DIFFERENT people behind that figure, in the smallest group. It has no source and no filter of its own: it covers
                   exactly the rows that figure used (a figure made from others, the rows of all of them), and the sheet says "behind NAME". Which field stands for a person is stated by the
                   SOURCE (its `person_field`); `unknown` (suppressed) where a source names none or a row names no person
-  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `currency_field`, `places`; for tax or gross `tax_rounding` (per-line or total)
+  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `must_include`, `places`; for tax or gross `tax_rounding` (per-line or total)
                   and one of `rate` (decimal text) or `rate_field`: the sum of quantity times price for each line, and the tax at a stated rate, rounded on each line or on the total
-  date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `scope`:
+  date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `must_include`, `scope`:
                   a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `weekend`
                   (day names) and `holidays` (dates, possibly an empty list): there is no built-in list of public holidays. Which rule applies, whether days are clear days and when a notice counts as received are not this program's to decide.
 A record is `sources/NAME.json` in CONTROL: a `revision` and `rows`, each row with an `id` that is unique. Numbers are exact decimals (a JSON number or plain decimal text,

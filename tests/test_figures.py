@@ -161,6 +161,28 @@ class Arithmetic(Base):
         self.refused([figure("p", "sum", source="x", field="amount", unit="rows"), figure("w", "sum", source="x", field="amount", unit="rows"), figure("s", "share", of=["p", "w"])],
                      "s", "zero")
 
+    def test_the_help_names_for_each_operation_exactly_the_keys_that_a_plan_may_have(self):
+        """The list of operations at the top of the program is what a person reads before writing a plan: a key that is missing there or refused by the program misleads."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("figures_help", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(TOOL.parent))
+        spec.loader.exec_module(module)
+        listed = module.__doc__.split("The operations:\n", 1)[1].split("\nA record is ", 1)[0]
+        entries = {}
+        for line in listed.split("\n"):
+            if line.startswith("  ") and line[2] != " ":
+                names, text = line[2:].split("  ", 1)
+                current = [n.strip() for n in names.split(",")]
+                entries.update({n: text for n in current})
+            else:
+                entries.update({n: entries[n] + line for n in current})
+        self.assertEqual(set(entries), set(module.OPS))
+        keys = {k for needed, optional in module.OPS.values() for k in needed | optional} | {"currency_field", "unit_field", "person", "record_unit"}
+        for op, (needed, optional) in module.OPS.items():
+            with self.subTest(op=op):
+                self.assertEqual(set(__import__("re").findall(r"`(\w+)`", entries[op])) & keys, needed | optional)
+
     def test_the_exact_sum_and_the_sum_in_whole_numbers_of_the_smallest_unit_must_agree_or_the_program_stops(self):
         import importlib.util
         from fractions import Fraction

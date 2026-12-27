@@ -22,6 +22,7 @@ FIGURES = fgr.FIGURES
 ORDER = "ORD-7"
 POLICY = "business-policy"  # INVENTED: the sheet names no source for a tax rate, a rate that changes on a date, or a working calendar
 OLD_RATE, NEW_RATE = "standard-rate-2029", "standard-rate-2030"
+PER_LINE, BY_INVOICE_DATE = "standard-rate-2029-per-line", "standard-rate-2030-by-invoice-date"  # rows of the business that round per line, or count the invoice date: the plan can only name one
 FIXTURES = {
     "contracts/price-list.txt": "INVENTED. Price list PL-3 of Example Ltd, as of 2030-01-01. widget 100.00 GBP; gasket 50.00 GBP; bolt 9.99 GBP; cable 0.335 GBP.\n",
     "invoices/ORD-7.txt": "INVENTED. Order ORD-7 of customer C-17, confirmed. The billing event lines are in the control record billing-event.\n",
@@ -34,15 +35,17 @@ CALENDAR = {"weekend": ["saturday", "sunday"], "holidays": ["2030-04-19", "2030-
 
 def policy_rows(*extra):
     owner = "Example Ltd finance owner"
-    return [{"id": OLD_RATE, "type": "rate", "value": "0.20", "confirmed_by": owner, "valid_from": "2000-01-01", "valid_to": "2030-03-31"},
-            {"id": NEW_RATE, "type": "rate", "value": "0.25", "confirmed_by": owner, "valid_from": "2030-04-01"},
+    return [{"id": OLD_RATE, "type": "rate", "value": "0.20", "confirmed_by": owner, "valid_from": "2000-01-01", "valid_to": "2030-03-31", "date_field": "supplied", "rounding": "total"},
+            {"id": NEW_RATE, "type": "rate", "value": "0.25", "confirmed_by": owner, "valid_from": "2030-04-01", "date_field": "supplied", "rounding": "total"},
+            {"id": PER_LINE, "type": "rate", "value": "0.20", "confirmed_by": owner, "valid_from": "2000-01-01", "valid_to": "2030-03-31", "date_field": "supplied", "rounding": "per-line"},
+            {"id": BY_INVOICE_DATE, "type": "rate", "value": "0.25", "confirmed_by": owner, "valid_from": "2030-04-01", "date_field": "invoiced", "rounding": "total"},
             {"id": "working-days", "type": "calendar", "value": CALENDAR, "confirmed_by": owner}, *extra]
 
 
-def plan(date_field="supplied", rounding="total", rate=None, where=None):
-    """The carrier's plan for one invoice: net, tax and gross of the lines, and the due date, 14 working days after the invoice date."""
+def plan(rate=None, where=None):
+    """The carrier's plan for one invoice: net, tax and gross of the lines, and the due date, 14 working days after the invoice date. It names the rate row; which date counts and how the tax is rounded are that row's."""
     base = {"source": "billing-event", "quantity": "qty", "price": "price", "unit": "GBP", **({"where": where} if where else {})}
-    taxed = {**base, "tax_rounding": rounding, "policy": {"source": POLICY, "row": rate or (OLD_RATE if date_field == "supplied" else NEW_RATE)}, "date_field": date_field}
+    taxed = {**base, "policy": {"source": POLICY, "row": rate or OLD_RATE}}
     return [{"name": "net", "op": "lines", "part": "net", **base}, {"name": "tax", "op": "lines", "part": "tax", **taxed}, {"name": "gross", "op": "lines", "part": "gross", **taxed},
             {"name": "due", "op": "date", "source": "billing-event", "field": "invoice_date", "scope": "record", "add": {"working-days": 14}, "policy": {"source": POLICY, "row": "working-days"}}]
 
@@ -359,7 +362,7 @@ class Faults(InvoiceR02):
                             {"id": "b", "sku": "cable", "qty": "2", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
         made = {}
         for rounding in ("per-line", "total"):
-            code, out = self.figures("make", "--control", self.control, "--id", f"figures-{rounding}", "--item", fr.ITEM, "--spec", self.write_plan(plan(rounding=rounding)), "--now", READ_AT, "--capability", self.capability)
+            code, out = self.figures("make", "--control", self.control, "--id", f"figures-{rounding}", "--item", fr.ITEM, "--spec", self.write_plan(plan(rate={"per-line": PER_LINE, "total": OLD_RATE}[rounding])), "--now", READ_AT, "--capability", self.capability)
             self.assertEqual(code, 0, out)
             made[rounding] = {f["name"]: f for f in json.loads((self.control / "sources" / f"figures-{rounding}.json").read_text())["figures"]}
         self.assertEqual([made[r]["gross"]["value"] for r in ("per-line", "total")], ["36.76", "36.77"])  # net 30.64; tax 6.12 against 6.13
@@ -370,15 +373,15 @@ class Faults(InvoiceR02):
         self.billing("b7", [{"id": "a", "sku": "bolt", "qty": "3", "price": "9.99", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"},
                             {"id": "b", "sku": "cable", "qty": "2", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
         self.set_cap("36.76")
-        per_line, _, review = self.reviewed(figs=plan(rounding="per-line"), amount="36.76")  # gross 30.64 + 6.12
+        per_line, _, review = self.reviewed(figs=plan(rate=PER_LINE), amount="36.76")  # gross 30.64 + 6.12
         self.assertEqual(self.prepare("ap-0001", per_line, review)[0], 0)
         self.suffix = "0002"
-        total, _, review = self.reviewed(figs=plan(rounding="total"), amount="36.77")  # gross 30.64 + 6.13: the same invoice, a penny over the cap by the other rule
+        total, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.77")  # gross 30.64 + 6.13: the same invoice, a penny over the cap by the other rule
         self.no_record(total, review, "over the cap", aid="ap-0002")
 
     def test_a_reviewer_who_sees_the_gross_and_not_the_date_that_chose_the_rate_passes_a_wrong_date(self):
-        """The business counts the supply date (2030-03-29, the old rate). The plan chose the invoice date (2030-04-05, the new rate). The draft copies the sheet."""
-        wrong = plan(date_field="invoiced")
+        """The business counts the supply date (2030-03-29, the old rate), but keeps a second row that counts the invoice date (2030-04-05, the new rate), and the plan names that row. The draft copies the sheet."""
+        wrong = plan(rate=BY_INVOICE_DATE)
         careless, _, review = self.reviewed(figs=wrong, amount="375.00", plan_note="invoiced", tax_date="supplied", sees_tax_date=False)  # 3 x 100.00 at 25 percent is 75.00: gross 375.00
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])  # a number-for-number comparison cannot see it
         self.setUp()

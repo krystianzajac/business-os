@@ -59,7 +59,9 @@
 
 *Amounts with pence and credit notes.* An amount is exact decimal text with an optional minus, in one spelling; the limits record states how many decimals (`decimals`), and an amount with more is refused, never rounded; a limit counts the size without the sign. Tests: `test_a_credit_note_names_a_negative_amount_which_the_form_shows_as_a_credit_and_the_cap_counts_by_its_size`, `test_a_penny_from_the_rounding_rule_decides_whether_an_invoice_is_within_its_cap`, and in `tests/test_finance_rehearsal.py` the class `DecimalAmounts`.
 
-*Faults that remain.* A second invoice for an order already invoiced is warned about at the top of the form and goes ahead if the owner approves; only the same request asked twice is stopped. The date field and the rounding rule are chosen in the plan, not in a record of the business: a plan that names the invoice date where the business counts the supply date gives a sheet that a reviewer comparing numbers passes, and only a reviewer that reads which date chose the rate catches it.
+*Tax date, rounding and adding up.* The rate row states which field of a line holds the tax date and how tax is rounded; a plan can state neither. Each line is rounded as shown, the net is their sum, and the gross is the net plus the tax as shown, for both ways of rounding, credit notes included (`tests/test_figures.py`, `test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax` and a random one). The draft's amount is the gross shown.
+
+*Faults that remain.* A second invoice for an order already invoiced is warned about at the top of the form and goes ahead if the owner approves; only the same request asked twice is stopped. A business that keeps two rate rows (one counting the supply date, one the invoice date) can still have the wrong one named by a plan: the sheet says which date chose the rate, and only a reviewer that reads it catches that.
 
 *Not proved.* That a reviewer reads the sheet's operation; the join of order and price list; a real send; a limit on a running total (the tools hold a limit for one action only).
 

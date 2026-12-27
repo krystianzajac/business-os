@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_department_readable_sources as readable  # noqa: E402  the sheet's own table says which sources are exhibits
 
 CONTRACT = ROOT / "blueprint-contract"
-TOOLS = CONTRACT / "tools"
+TOOLS = Path(os.environ["FIGURES_TOOL"]).parent if os.environ.get("FIGURES_TOOL") else CONTRACT / "tools"  # the safeguard test runs this file against a copy of the tools with one check taken out
 FINANCE = CONTRACT / "departments" / "finance"
 BLUEPRINT, CONNECTOR, MEMORY, ACTIONS, PREPARE = (TOOLS / f for f in ("blueprint.py", "test_connector.py", "shared_memory.py", "checked_actions.py", "prepare_approval.py"))
 PY = [sys.executable, "-I", "-B"]
@@ -158,7 +158,7 @@ def exhibit_problem(exhibits, needed, fingerprint, at=NOW, route=ROUTE, activity
 
 def named_problem(kind, value, text):
     """The number in the draft's own field against the one in its text, exactly: 120.75 in the text is not 120. None, or the difference."""
-    same = re.fullmatch(r"\d+(\.\d+)?", text) and Decimal(text) == value
+    same = re.fullmatch(r"-?\d+(\.\d+)?", text) and Decimal(text) == Decimal(value)
     return None if same else f"the draft's {kind} field says {value}; its text says {text}"
 
 
@@ -1785,12 +1785,12 @@ class Amounts(Rehearsal):
 
     def test_the_amount_beside_its_cap_and_what_is_left_then_the_act_goes_through(self):
         draft, review = self.reviewed(amount=120)
-        self.assertEqual(draft["amount"], 120)
+        self.assertEqual(draft["amount"], "120")  # an amount is text, in its one spelling
         self.assertIn("Amount checked: 120", review["content"].splitlines())
         code, text = self.prepare("ap-0001", draft, review)
         self.assertEqual(code, 0, text)
         self.assertIn("Amount: 120 GBP, cap 500 GBP, 380 GBP left up to the cap.", text.splitlines())
-        self.assertEqual(self.printed_payload(text)["amount"], 120)  # the carrier's named field, bound into the action hash
+        self.assertEqual(self.printed_payload(text)["amount"], "120")  # the carrier's named field, bound into the action hash
         self.owner_saves("ap-0001", text)
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("applied", None, 1), answer)
@@ -1863,23 +1863,152 @@ class Amounts(Rehearsal):
         self.assertEqual(code, 0, text)
         self.owner_saves("ap-0001", text)
         payload = self.printed_payload(text)
-        for other in ({**payload, "amount": 100}, {k: v for k, v in payload.items() if k != "amount"}):
+        for other in ({**payload, "amount": "100"}, {k: v for k, v in payload.items() if k != "amount"}):
             answer = self.act(self.request(text, payload=other))
             self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"), answer)
         self.set_cap({"R01": {"max_amount": 100, "currency": "GBP"}}, revision=2)
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "over_limit", 0), answer)
 
-    def test_the_draft_tool_takes_a_whole_number_or_nothing(self):
+    def test_the_draft_tool_takes_a_count_as_a_whole_number_or_nothing(self):
         base = {"system": "ledger", "title": "T", "content": "text"}
         for bad in ("12.5", "-1", "abc", "", "007", "1e3"):
-            for field in ("amount", "count"):
-                error, answer = self.connector("operator", ("draft", {**base, field: bad}))[0]
-                self.assertTrue(error, (field, bad, answer))
+            error, answer = self.connector("operator", ("draft", {**base, "count": bad}))[0]
+            self.assertTrue(error, ("count", bad, answer))
         self.assertEqual(self.records(), {})
         error, answer = self.connector("operator", ("draft", base))[0]
         self.assertFalse(error, answer)
         self.assertNotIn("amount", self.records()["D-1"])  # a draft without the field is a draft as before
+
+
+class DecimalAmounts(Rehearsal):
+    """An amount is exact decimal text with an optional minus, in one spelling; the limits record states how many decimals; a limit counts the size without the sign."""
+    route_limits = "amount"
+    caps = {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": 2}}
+    review_of = Refusals.review_of
+    save_as = Refusals.save_as
+    TAIL = "Source ledger-period: revision p7\nSource mandate: revision m3\n"
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+
+    def set_caps(self, caps, revision=1):
+        write_json(self.control / "limits.json", {"revision": revision, "caps": {"R01": caps}})
+
+    def drafted(self, amount, checked=None):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(amount=amount))
+        return draft, self.review_of(draft, self.TAIL + f"Amount checked: {amount if checked is None else checked}\n")
+
+    def test_the_draft_tool_takes_one_spelling_of_an_amount_and_nothing_else(self):
+        base = {"system": "ledger", "title": "T", "content": "text"}
+        for good in ("0", "120", "-36.60", "0.5", "-0.5", "999999999999999", "1.123456789012"):
+            error, answer = self.connector("operator", ("draft", {**base, "amount": good}))[0]
+            self.assertFalse(error, (good, answer))
+        self.assertEqual([d["amount"] for d in self.records().values()], ["0", "120", "-36.60", "0.5", "-0.5", "999999999999999", "1.123456789012"])  # kept as written
+        before = len(self.records())
+        for bad in ("-0", "-0.00", "+5", "05", "00", "1e3", "1E3", " 5", "5 ", "5,5", "5.", ".5", "true", "", "1" * 16, "0.1234567890123", "\u0663", "\uff15", "NaN", "--5", "1_0"):
+            error, answer = self.connector("operator", ("draft", {**base, "amount": bad}))[0]
+            self.assertTrue(error, (bad, answer))
+        for bad in (True, 5, 5.5, None, ["5"], {"a": 1}):
+            error, answer = self.connector("operator", ("draft", {**base, "amount": bad}))[0]
+            self.assertTrue(error, (bad, answer))
+        self.assertEqual(len(self.records()), before)
+
+    def test_a_payment_with_pence_is_shown_beside_its_cap_to_the_penny_and_the_act_goes_through(self):
+        draft, review = self.drafted("36.60")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Amount: 36.60 GBP, cap 500.00 GBP, 463.40 GBP left up to the cap.", text.splitlines())
+        self.owner_saves("ap-0001", text)
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
+        claims = [json.loads(p.read_text()) for p in (self.state / "claims").glob("*.json")]
+        self.assertEqual([c["amount"] for c in claims], ["36.60"])  # the claim holds the amount as it was approved
+
+    def test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room(self):
+        draft, review = self.drafted("-36.60")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Amount: credit of 36.60 GBP, cap 500.00 GBP, 463.40 GBP left up to the cap (a credit counts by its size and frees no room).", text.splitlines())
+        self.set_caps({"max_amount": "36.59", "currency": "GBP", "decimals": 2})
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 1, text)
+        self.assertIn("over the cap", text)
+        self.assertNotIn("RECORD (save as", text)
+        self.set_caps({"max_amount": "36.60", "currency": "GBP", "decimals": 2})  # the size equal to the cap is allowed, as for a payment
+        self.assertEqual(self.prepare("ap-0001", draft, review)[0], 0)
+
+    def test_the_service_counts_a_credit_by_its_size_too_and_refuses_a_spelling_that_differs_from_the_approved_one(self):
+        draft, review = self.drafted("-36.60")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.owner_saves("ap-0001", text)
+        payload = self.printed_payload(text)
+        for other in ("-36.6", "-36.600", "36.60", -36, "-36.60 "):  # equal as numbers or not, spelled differently: another action
+            answer = self.act(self.request(text, payload={**payload, "amount": other}))
+            self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"), (other, answer))
+        self.set_caps({"max_amount": "36.59", "currency": "GBP", "decimals": 2}, revision=2)
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "over_limit", 0), answer)
+        self.set_caps({"max_amount": "500.00", "currency": "GBP", "decimals": 2}, revision=1)
+        self.assertEqual(self.act(self.request(text))["status"], "applied")
+
+    def test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded(self):
+        for amount in ("36.601", "36.6000"):
+            draft, review = self.drafted(amount)
+            code, text = self.prepare("ap-0001", draft, review)
+            self.assertEqual(code, 1, (amount, text))
+            self.assertIn("2 decimal places", text)
+            self.assertNotIn("RECORD (save as", text)
+        self.set_caps({"max_amount": "500.00", "currency": "GBP", "decimals": 3})
+        draft, review = self.drafted("36.601")
+        self.assertEqual(self.prepare("ap-0001", draft, review)[0], 0)
+        for bad_caps in ({"max_amount": "500.001", "currency": "GBP", "decimals": 2}, {"max_amount": "-5", "currency": "GBP", "decimals": 2}, {"max_amount": "500.00", "currency": "GBP", "decimals": 13},
+                         {"max_amount": "500.00", "currency": "GBP", "decimals": True}, {"max_amount": 500.5, "currency": "GBP", "decimals": 2}):
+            self.set_caps(bad_caps)
+            draft, review = self.drafted("36.60")
+            self.assertIn(self.prepare("ap-0001", draft, review)[0], (1, 2), bad_caps)  # a cap that is a float is a damaged record (2), the others no record (1)
+
+    def test_a_limits_record_without_decimals_takes_whole_amounts_of_zero_or_more_as_before(self):
+        self.set_caps({"max_amount": 500, "currency": "GBP"})
+        for amount in ("36.60", "36.0", "-5", "-36"):
+            draft, review = self.drafted(amount)
+            code, text = self.prepare("ap-0001", draft, review)
+            self.assertEqual(code, 1, (amount, text))
+            self.assertNotIn("RECORD (save as", text)
+        draft, review = self.drafted("120")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Amount: 120 GBP, cap 500 GBP, 380 GBP left up to the cap.", text.splitlines())
+
+    def test_a_record_written_with_an_integer_amount_is_still_read_and_is_the_same_number_as_the_text(self):
+        self.set_caps({"max_amount": 500, "currency": "GBP"})
+        draft = self.operator_drafts(amount="120")
+        path = self.out / "records" / f"{draft}.json"
+        record = json.loads(path.read_text())
+        write_json(path, {**record, "amount": 120})  # as the connector wrote it before amounts were text
+        draft = self.HELPER_carrier_reads(draft)
+        review = self.review_of(draft, self.TAIL + "Amount checked: 120\n")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.printed_payload(text)["amount"], 120)
+        self.owner_saves("ap-0001", text)
+        self.assertEqual(self.act(self.request(text))["status"], "applied")
+
+    def test_the_reviewer_must_confirm_the_amount_in_exactly_the_draft_spelling(self):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(amount="36.60"))
+        for said in ("36.6", "36.600", "+36.60", "-36.60", "36,60"):
+            code, text = self.prepare("ap-0001", draft, self.review_of(draft, self.TAIL + f"Amount checked: {said}\n"))
+            self.assertEqual(code, 1, (said, text))
+            self.assertIn("Amount checked: 36.60", text)
+
+    def test_the_one_rule_for_every_spelling_of_an_amount(self):
+        for good in ("0", "5", "-5", "0.1", "-0.01", "123456789012345", "1.123456789012", 0, 7):
+            self.assertIsNotNone(CA.amount_of(good), good)
+        for bad in ("-0", "-0.0", "+5", "05", "1e3", " 5", "5,5", "5.", ".5", "", "1" * 16, True, False, 5.5, -1, None, ["5"], "\u0663"):
+            self.assertIsNone(CA.amount_of(bad), bad)
+        self.assertEqual(CA.money(CA.amount_of("-36.6"), 2), "-36.60")
+        self.assertEqual(CA.money(CA.amount_of("7"), 0), "7")
 
 
 class Counts(Rehearsal):

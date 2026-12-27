@@ -40,6 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blueprint  # noqa: E402  (sibling module, standard library only)
+import checked_actions as CA  # noqa: E402  (sibling module: the one spelling of an amount)
 
 MARKER = "INVENTED-DATA"
 PREFIX = blueprint.TEST_SYSTEM + "."
@@ -383,7 +384,7 @@ class Connector:
 
     def draft(self, system, title, content, amount=None, count=None):
         capability = self.need(system, "draft")
-        numbers = {k: int(v) for k, v in (("amount", amount), ("count", count)) if v is not None}  # whole numbers the draft names in a field of its own
+        numbers = {k: v for k, v in (("amount", amount), ("count", None if count is None else int(count))) if v is not None}  # an amount keeps its spelling; a count is whole
         r = self.save("D", system=system, action="draft", title=title, content=content, state=DRAFT_STATE, **numbers)
         # The fingerprint of a draft is the SHA-256 of the saved file's bytes (the contract's carrier steps). The `sha256` field inside the file is
         # the text's own, kept for the integrity checks, and cannot be the file's.
@@ -630,8 +631,9 @@ class Connector:
             if not isinstance(args, dict) or not set(wanted[1]) <= set(args) <= set(wanted[1]) | set(optional) or not all(isinstance(v, str) for v in args.values()):
                 raise Refused("bad-request", f"REFUSED: {tool} takes exactly these text fields: {', '.join(wanted[1]) or 'none'}"
                               + (f", and may take {', '.join(optional)}" if optional else "") + ".")
-            if any(not WHOLE.fullmatch(args[k]) for k in optional if k in args):
-                raise Refused("bad-request", f"REFUSED: {' and '.join(optional)} must be a whole number of zero or more, without a sign, a fraction or leading zeros.")
+            if any(not (CA.amount_of(args[k]) is not None if k == "amount" else WHOLE.fullmatch(args[k])) for k in optional if k in args):
+                raise Refused("bad-request", "REFUSED: count must be a whole number of zero or more, without a sign, a fraction or leading zeros; amount is a number with an optional minus and a point, "
+                              "without a plus, a leading zero, an exponent, a space, a comma or `-0`.")
             try:
                 "".join(args.values()).encode("utf-8")
             except UnicodeEncodeError:
@@ -732,7 +734,7 @@ TOOLS = {
 
 # Fields a call may add. A draft may name a whole number of its own, saved in the record beside its text (and so inside the file's fingerprint), which a
 # reviewer checks against the text and an approval form shows beside a cap. Nothing reads the number out of the text.
-OPTIONAL_FIELDS = {"draft": {"amount": "Optional: a whole amount the draft asks for, in the unit of the business's limit", "count": "Optional: a whole count the draft asks for"}}
+OPTIONAL_FIELDS = {"draft": {"amount": "Optional: the amount the draft asks for, in the unit of the business's limit, as text such as 120 or -36.60", "count": "Optional: a whole count the draft asks for"}}
 WHOLE = re.compile(r"0|[1-9][0-9]{0,15}")
 REVISIONS = "With --compare: the revisions the decision rests on, as JSON {name: {revision, digest}}"
 OPERATION_TOOLS = {

@@ -18,7 +18,8 @@ TOOLS = ROOT / "blueprint-contract" / "tools"
 TESTS = ROOT / "tests"
 F = "test_figures.py"
 R = "test_figures_rehearsal.py"
-CAF, PAF = "checked_actions.py", "prepare_approval.py"
+CAF, PAF, CON = "checked_actions.py", "prepare_approval.py", "test_connector.py"
+FR = "test_finance_rehearsal.py"
 
 SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check taken out, the test file, the test that must fail)
     ("a row with no id is an error", 'if not CA.line_text(ident):', "if False:", F, "test_a_row_without_an_id_is_an_error_naming_its_place"),
@@ -139,6 +140,19 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a row id that is not text cannot stop the program", 'ids = {r["id"] for r in src.rows if isinstance(r.get("id"), str)}', 'ids = {r.get("id") for r in src.rows}', F, "test_no_type_in_any_field_makes_the_program_stop_with_a_traceback"),
     ("the unit of an age is text", 'if op == "age" and not (isinstance(fig.get("in"), str) and fig["in"] in AGE_UNITS):', 'if op == "age" and fig.get("in") not in AGE_UNITS:', F, "test_no_type_in_any_field_makes_the_program_stop_with_a_traceback"),
     ("the sheet says which date chose the rate", '", the rate chosen by the date in {fig[\'date_field\']}" if "policy" in fig else ""', '"" if "policy" in fig else ""', F, "test_a_tax_rate_from_a_row_is_used_and_the_sheet_names_the_row_who_confirmed_it_and_the_revision"),
+    ('an amount has one strict spelling', 'AMOUNT = re.compile(r"-?(0|[1-9][0-9]{0,14})(\\.[0-9]{1,12})?", re.ASCII)', 'AMOUNT = re.compile(r".*", re.ASCII)', FR, 'test_the_one_rule_for_every_spelling_of_an_amount', CAF),
+    ('minus zero is no amount', 'return None if x.startswith("-") and Fraction(x) == 0 else Fraction(x)', 'return Fraction(x)', FR, 'test_the_one_rule_for_every_spelling_of_an_amount', CAF),
+    ('a limit counts the size of an amount without its sign', 'return (abs(v) if v is not None else None), cap, decimals, problems', 'return v, cap, decimals, problems', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', CAF),
+    ('more places than the limits record allows is refused, never rounded', 'places(value) > decimals or', 'False or', FR, 'test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded', CAF),
+    ('without decimals no amount has a sign', '(v < 0 and "decimals" not in caps)', 'False', FR, 'test_a_limits_record_without_decimals_takes_whole_amounts_of_zero_or_more_as_before', CAF),
+    ('a cap has at most the decimals', 'places(caps.get("max_amount")) > decimals', 'False', FR, 'test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded', CAF),
+    ('decimals is a whole number from 0 to 12', 'and 0 <= decimals <= 12)', ')', FR, 'test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded', CAF),
+    ('the service compares the size with the cap', 'if rev != rec["limits_revision"] or size > cap:', 'if rev != rec["limits_revision"] or False:', FR, 'test_the_service_counts_a_credit_by_its_size_too_and_refuses_a_spelling_that_differs_from_the_approved_one', CAF),
+    ('the claim holds the amount as approved', '(amount_of(req["payload"].get(k)) is not None if k == "amount" else whole(req["payload"].get(k)))', 'False', FR, 'test_a_payment_with_pence_is_shown_beside_its_cap_to_the_penny_and_the_act_goes_through', CAF),
+    ('the form compares the size with the cap', '        if kind in named and not bad and size > cap:', '        if False:', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', PAF),
+    ('the form shows a credit as a credit', 'credit = "credit of " if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""', 'credit = ""', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', PAF),
+    ("the reviewer confirms the amount in the draft's own spelling", 'if kind in named and said != [str(named[kind])]:', 'if False:', FR, 'test_the_reviewer_must_confirm_the_amount_in_exactly_the_draft_spelling', PAF),
+    ('the draft tool takes one spelling of an amount', 'CA.amount_of(args[k]) is not None if k == "amount"', 'True if k == "amount"', FR, 'test_the_draft_tool_takes_one_spelling_of_an_amount_and_nothing_else', CON),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]
@@ -155,7 +169,7 @@ class Safeguards(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="safeguards-")).resolve()
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
-        cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF)}
+        cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF, CON)}
 
     def copy_with(self, old, new, n, module="figures.py"):
         source = self.sources[module]

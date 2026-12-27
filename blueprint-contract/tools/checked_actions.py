@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+from fractions import Fraction
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -49,7 +50,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
                  "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
                  "person_checked": (dict,), "duty": TEXT, "cited_list": TEXT, "records": (dict,)},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
-              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int,), "count": (int,)},
+              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int, str), "count": (int,)},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
     "marker": {"operation": TEXT, "at": TEXT},
     "receipt": {"kind": TEXT, "call": TEXT, "operation": MAYBE, "role": TEXT, "run": MAYBE, "mode": TEXT, "capability": MAYBE, "target": MAYBE,
@@ -192,6 +193,47 @@ def without_references(doc, keys):
 def whole(x) -> bool:
     """A JSON integer of zero or more, never a boolean: the one rule for a configured cap and for a requested amount or count."""
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
+AMOUNT = re.compile(r"-?(0|[1-9][0-9]{0,14})(\.[0-9]{1,12})?", re.ASCII)
+
+
+def amount_of(x):
+    """An amount as an exact Fraction, or None: the one strict spelling is text with an optional minus, no plus, no leading zero, no exponent or space, a point and digits, and never `-0`;
+    or a whole JSON integer of zero or more, as records written before amounts had decimals hold it. Nothing is ever a float, and the spelling is kept as it is written."""
+    if whole(x):
+        return Fraction(x)
+    if isinstance(x, str) and AMOUNT.fullmatch(x):
+        return None if x.startswith("-") and Fraction(x) == 0 else Fraction(x)
+    return None
+
+
+def measure(kind, value, caps):
+    """(the size of a number, the cap, the decimals, the problems), one rule for the approval form and for the service. A count is a whole number. An amount is counted by its SIZE, its value
+    without the sign: a credit never frees room for a payment. The limits record states how many decimals an amount may have (`decimals`, 0 to 12); without it an amount is a whole number
+    of zero or more, as before. An amount with more places than that is refused, never rounded."""
+    caps = caps if isinstance(caps, dict) else {}
+    if kind == "count":
+        cap = caps.get("max_count")
+        return value, cap, 0, ([] if whole(value) and whole(cap) else ["a limit on the count applies: the value and the cap must both be whole numbers of zero or more"])
+    decimals = caps.get("decimals", 0)
+    problems = []
+    if not (isinstance(decimals, int) and not isinstance(decimals, bool) and 0 <= decimals <= 12):
+        decimals, problems = 0, ["the limits record's decimals is not a whole number from 0 to 12"]
+    places = lambda x: len(x.split(".", 1)[1]) if isinstance(x, str) and "." in x else 0  # noqa: E731
+    v, cap = amount_of(value), amount_of(caps.get("max_amount"))
+    if v is None or places(value) > decimals or (v < 0 and "decimals" not in caps):
+        problems.append(f"the amount is not in the spelling that the limits record allows ({decimals} decimal places{'' if 'decimals' in caps else ', no sign'}, never rounded)")
+    if cap is None or cap < 0 or places(caps.get("max_amount")) > decimals:
+        problems.append("the limits record holds no cap max_amount of zero or more with at most its decimals")
+    return (abs(v) if v is not None else None), cap, decimals, problems
+
+
+def money(x, decimals):
+    """The text of an exact amount with this many decimals, written with integers only."""
+    n = x * 10 ** decimals
+    whole_part, frac = divmod(abs(n.numerator), 10 ** decimals)
+    return ("-" if n < 0 else "") + str(whole_part) + (f".{frac:0{decimals}d}" if decimals else "")
 
 
 OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty", "cited_list", "records"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
@@ -695,10 +737,10 @@ class Service:
             rev, doc = read("limits")
             caps = doc["caps"].get(route["route"], {})
             for kind in sorted(kinds):
-                value, cap = (payload.get(kind) if isinstance(payload, dict) else None), (caps.get(f"max_{kind}") if isinstance(caps, dict) else None)
-                if not (whole(value) and whole(cap)):  # one rule for both: a whole number of zero or more, and never a boolean
-                    raise Stop("refused", "not_allowed", why=f"a limit on the {kind} applies: the value and the cap must both be whole numbers of zero or more")
-                if rev != rec["limits_revision"] or value > cap:
+                size, cap, _, bad = measure(kind, payload.get(kind) if isinstance(payload, dict) else None, caps)  # one rule, here and in the approval form
+                if bad:
+                    raise Stop("refused", "not_allowed", why="; ".join(bad))
+                if rev != rec["limits_revision"] or size > cap:
                     raise Stop("refused", "over_limit")
         current, listed = {}, None  # the revisions now; and, on a route with a cited list, that list read together with each of its entries
         for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was
@@ -777,7 +819,7 @@ class Service:
                 self.look_at_approval(c, recs)  # waiting for the locks can take a while: the approvals are read again, directly before the claim
                 claim = {"key": key, "operation": key, "approval": ",".join(sorted(ids)), "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
                          "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now(),
-                         **{k: req["payload"][k] for k in ("amount", "count") if isinstance(req["payload"], dict) and whole(req["payload"].get(k))}}  # so that a person's form can show it
+                         **{k: req["payload"][k] for k in ("amount", "count") if isinstance(req["payload"], dict) and (amount_of(req["payload"].get(k)) is not None if k == "amount" else whole(req["payload"].get(k)))}}  # so that a person's form can show it
                 try:
                     full_disk("claim")
                     create(self.claims / f"{key}.json", claim)

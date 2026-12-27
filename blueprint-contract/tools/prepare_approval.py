@@ -134,7 +134,7 @@ def main(argv=None) -> int:
         return fail(1, "NO RECORD. A saved file is damaged: its own sha256 does not match its text, or a field is missing.")
     fingerprint = hashlib.sha256(raw).hexdigest()
     review_fingerprint = hashlib.sha256(review_raw).hexdigest()
-    named = {k: draft[k] for k in ("amount", "count") if CA.whole(draft.get(k))}  # numbers that the draft names in fields of its own, never read from its text
+    named = {k: draft[k] for k in ("amount", "count") if (CA.amount_of(draft.get(k)) is not None if k == "amount" else CA.whole(draft.get(k)))}  # numbers that the draft names in fields of its own, never read from its text
     payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint, **named,
                **({"cited_list": args.cited_list} if cited else {}), **({"records": named_records} if named_records else {})}
     action_hash = CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)
@@ -248,7 +248,7 @@ def main(argv=None) -> int:
             problems.append(f"an earlier attempt of this action is held, its outcome unknown {what}: first somebody must settle it (list_held, record_outcome)")
     for kind in ("amount", "count"):
         if draft.get(kind) is not None and kind not in named:
-            problems.append(f"the draft's {kind} is not a whole number of zero or more")
+            problems.append(f"the draft's {kind} is not " + ("in the one spelling of an amount" if kind == "amount" else "a whole number of zero or more"))
     for kind in ("amount", "count"):  # the reviewer confirms each number the draft names against its text, and no other
         said = re.findall(rf"^{kind.capitalize()} checked: (.*\S)[ \t]*$", review["content"], re.M)
         if kind in named and said != [str(named[kind])]:
@@ -259,18 +259,20 @@ def main(argv=None) -> int:
     caps = limits["caps"].get(route["route"])
     caps = caps if isinstance(caps, dict) else {}
     for kind in sorted(set(named) | ({route["limits"]} if route["limits"] else set())):
-        cap, label, unit = caps.get(f"max_{kind}"), kind.capitalize(), caps.get("currency" if kind == "amount" else "unit")
+        label, unit = kind.capitalize(), caps.get("currency" if kind == "amount" else "unit")
+        size, cap, decimals, bad = CA.measure(kind, named.get(kind), caps) if kind in named else (None, None, 0, [])
         if kind not in named:
             problems.append(f"the route limits the {kind}, and the draft names no {kind} in a field of its own (its text is never read for one)")
-        if not CA.whole(cap):
-            problems.append(f"no cap for the {kind} on route {safe(route['route'])}: the limits record holds no whole number max_{kind}")
+        problems += [f"no cap for the {kind} on route {safe(route['route'])}: {b}" if "cap" in b else b for b in bad]
         if unit is not None and not (isinstance(unit, str) and unit.strip()):
             problems.append(f"the limits record names a {'currency' if kind == 'amount' else 'unit'} that is not text")
-        if kind in named and CA.whole(cap) and named[kind] > cap:
-            problems.append(f"the {kind} {named[kind]} is over the cap {cap}")
-        if kind in named and CA.whole(cap) and (unit is None or isinstance(unit, str)):
+        if kind in named and not bad and size > cap:
+            problems.append(f"the {kind} {named[kind]} is over the cap {cap}" + (" (a credit counts by its size)" if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""))
+        if kind in named and not bad and (unit is None or isinstance(unit, str)):
             tail = f" {safe(unit)}" if unit else ""
-            numbers.append(f"{label}: {named[kind]}{tail}, cap {cap}{tail}, {cap - named[kind]}{tail} left up to the cap.")
+            shown = (lambda x: CA.money(x, decimals)) if "decimals" in caps and kind == "amount" else str
+            credit = "credit of " if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""
+            numbers.append(f"{label}: {credit}{shown(size) if credit else named[kind] if 'decimals' not in caps else shown(size)}{tail}, cap {shown(cap)}{tail}, {shown(cap - size)}{tail} left up to the cap" + (" (a credit counts by its size and frees no room)." if credit else "."))
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,

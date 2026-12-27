@@ -720,7 +720,8 @@ class Routes(Case):
         self.caps("journal", max_amount=100)  # the route names no limit; the payload carries an amount
         for n, (payload, status, reason) in enumerate([({"amount": 5}, "applied", None), ({"amount": 100}, "applied", None), ({"amount": 101}, "refused", "over_limit"),
                                                        ({"amount": -1}, "refused", "not_allowed"), ({"amount": True}, "refused", "not_allowed"),
-                                                       ({"amount": "5"}, "refused", "not_allowed")]):
+                                                       ({"amount": "5"}, "applied", None), ({"amount": "5.5"}, "refused", "not_allowed"), ({"amount": "05"}, "refused", "not_allowed"),
+                                                       ({"amount": "-0"}, "refused", "not_allowed"), ({"amount": 1.5}, "refused", "not_allowed")]):
             with self.subTest(payload=payload):
                 self.approve(f"a{n}", target=f"J-{n}", payload=payload)
                 self.expect(self.ask(aid=f"a{n}", target=f"J-{n}", payload=payload), status, reason)
@@ -735,7 +736,7 @@ class Routes(Case):
                 self.expect(self.ask(aid=f"b{n}", target=f"K-{n}", payload=payload), status, reason)
 
     def test_a_cap_that_is_negative_a_boolean_or_text_refuses_and_a_fraction_makes_the_record_unreadable(self):
-        for n, cap in enumerate((-1, True, "10")):
+        for n, cap in enumerate((-1, True, "10.5", "-5", "1e1", "")):
             self.caps("journal", max_amount=cap)
             self.approve(f"a{n}", target=f"J-{n}", payload={"amount": 0})
             with self.subTest(cap=cap):
@@ -743,6 +744,11 @@ class Routes(Case):
         (self.control / "limits.json").write_text('{"revision": 1, "caps": {"journal": {"max_amount": 10.5}}}')
         self.approve("f", target="J-f", payload={"amount": 1})
         self.expect(self.ask(aid="f", target="J-f", payload={"amount": 1}), "refused", "source_unreadable")
+
+    def test_a_cap_in_the_spelling_of_a_whole_amount_is_a_cap(self):
+        self.caps("journal", max_amount="10")
+        self.approve("a", target="J-a", payload={"amount": 0})
+        self.expect(self.ask(aid="a", target="J-a", payload={"amount": 0}), "applied", None)
 
     def test_a_business_source_has_fields_of_its_own_and_needs_only_a_revision(self):
         odd = {"stopped": True, "revoked": "yes", "caps": 5, "epoch": [1], "stop": None}

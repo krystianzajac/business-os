@@ -1527,6 +1527,45 @@ class Totals(Case):
                 self.assertEqual((form, service), (expected, expected))
                 self.assertEqual(svc.stands(claim), expected != "not_applied")  # retries and `once` use the same verdict
 
+    def verdicts(self, svc, claim):
+        """What the form and the service say about a claim: its state, or None where the records disagree."""
+        svc.entries = None
+        out = []
+        for read in (lambda: CA.attempts(self.state)[0]["state"], lambda: svc.state_of(claim)):
+            try:
+                out.append(read())
+            except CA.Unreadable:
+                out.append(None)
+        return tuple(out)
+
+    def test_reading_a_stored_outcome_again_never_changes_whether_the_claim_is_settled(self):
+        """An answer to the same request asked again repeats the stored outcome in its own receipt. That is no evidence: only the attempt's own receipt and a person's settlement are."""
+        evidence = "the lookup shows no effect"
+        for outcome in (None, ("not_applied", evidence), ("not_applied", " "), ("applied", evidence)):
+            for receipt in (None, "applied", "not_applied"):
+                with self.subTest(outcome=outcome, receipt=receipt):
+                    self.setUp()
+                    svc, claim = self.stored(outcome, receipt)
+                    before = self.verdicts(svc, claim)
+                    said = outcome[0] if outcome else "unknown"
+                    for n in range(2):
+                        c = {"call": f"again-{n}", "who": "clerk", "run": "r", "capability": "ledger.pay", "target": "J-1", "key": claim["key"], "hash": "h"}
+                        svc.chain.append(svc.entry(c, "receipt", said if outcome else "held", "asked_again", said), NOW)
+                        self.assertEqual(self.verdicts(svc, claim), before)
+
+    def test_asking_again_does_not_free_a_target_whose_outcome_has_no_receipt_of_its_own(self):
+        self.cfg["routes"]["ledger.pay"]["once"] = True
+        self.config()
+        aid, target, payload = "e1", "J-e", {"amount": "10.00"}
+        self.approve(aid, cap="ledger.pay", target=target, payload=payload)
+        self.killed_at("before-send", aid=aid, cap="ledger.pay", target=target, payload=payload)
+        key = self.key(aid, cap="ledger.pay", target=target, payload=payload)
+        (self.state / "outcomes" / f"{key}.json").write_text(json.dumps({"outcome": "not_applied", "by": "ann", "at": NOW, "reference": None, "evidence": "typed by hand"}))
+        self.assertEqual(self.go(self.request(aid=aid, cap="ledger.pay", target=target, payload=payload))["reason"], "asked_again")  # its receipt repeats the stored outcome
+        other = {"amount": "11.00"}
+        self.approve("e2", cap="ledger.pay", target=target, payload=other, expiry=f"{YEAR}-01-03T00:00:00Z")
+        self.assertEqual(self.ask(aid="e2", cap="ledger.pay", target=target, payload=other, run="run-2")["reason"], "once_per_target")
+
     def test_a_total_whose_records_disagree_is_refused_naming_the_claim(self):
         self.expect(self.pay("10.00"), "applied", None, 1)
         (path,) = (self.state / "claims").glob("*.json")

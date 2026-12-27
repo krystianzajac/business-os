@@ -1150,10 +1150,12 @@ def read_outcome(folder: Path, key):
 def claim_state(claim, closed, said):
     """(`applied`, `not_applied` or `held`, the receipt that settled it): the one rule for whether an earlier claim stands, for the approval form, the total and the retry and
     once rules of the service. `closed` is its outcome record (or None), `said` its receipts. It is `applied` or `not_applied` only when the outcome is proven (`applied`, or
-    `not_applied` with evidence) and a receipt bears it out; a receipt that says the opposite, or no receipt for a proven outcome, is Unreadable: the records disagree. Else `held`."""
+    `not_applied` with evidence) and a receipt bears it out; a receipt that says the opposite, or no receipt for a proven outcome, is Unreadable: the records disagree. Else `held`.
+    Only two receipts can bear an outcome out: the attempt's own, and the one of a person's settlement (`recorded`). An answer to a request asked again only repeats what is stored."""
     proven = closed is not None and (closed["outcome"] == "applied" or bool(closed["evidence"].strip()))
     # what settled it: the first receipt with that outcome, or the attempt's own call refused before the send. A refusal of a later call about it settles nothing.
-    settled = next((e for e in said if proven and (e["outcome"] == closed["outcome"] or (
+    evidence = [e for e in said if e["call"] == claim["call"] or e["reason"] == "recorded"]
+    settled = next((e for e in evidence if proven and (e["outcome"] == closed["outcome"] or (
         closed["outcome"] == "not_applied" and e["decision"] == "refused" and e["call"] == claim["call"]))), None)
     contrary = closed is not None and any(e["outcome"] in ("applied", "not_applied") and e["outcome"] != closed["outcome"] for e in said)
     if contrary or (proven and settled is None):  # a receipt that says the opposite counts whether or not the saved outcome has evidence

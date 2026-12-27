@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src http: https:">
+<title>Part picker</title>
+<style>
+body{font:16px/1.4 system-ui,sans-serif;margin:0;color:#111;display:grid;grid-template-columns:22rem 1fr;height:100vh}
+@media(max-width:800px){body{grid-template-columns:1fr;height:auto}}
+aside{padding:1rem;overflow:auto;background:#f4f4f2}
+main{padding:.5rem;background:#ddd;display:flex;justify-content:center}
+iframe{border:0;background:#fff;height:calc(100vh - 1rem);width:100%}
+fieldset{margin:0 0 1rem;border:1px solid #888;background:#fff}
+input[type=text],textarea,select{width:100%;box-sizing:border-box;font:inherit}
+button{font:inherit;padding:.3rem .7rem}
+:focus-visible{outline:3px solid #0050c8;outline-offset:2px}
+.bad{color:#a00020;font-weight:600}
+</style></head><body>
+<aside>
+<h1 style="font-size:1.2rem">Pick a design, part by part</h1>
+<label>App address <input id="app" type="text" value="http://127.0.0.1:8000/sample/app.html"></label>
+<label>Preview address, if not on this machine (optional) <input id="stated" type="text" placeholder="https://preview.example.test"></label>
+<label>Parts and versions (JSON) <textarea id="parts" rows="4">[{"part":"list","versions":["a","b","c","d"]},{"part":"filter","versions":["a","b","c","d"]}]</textarea></label>
+<label>Width <select id="width"><option value="">Computer</option><option value="390px">Phone</option></select></label>
+<button id="load">Load</button> <span id="msg" class="bad" role="alert"></span>
+<div id="ui"></div>
+<h2 style="font-size:1rem">Your choices</h2>
+<textarea id="out" rows="6" readonly></textarea> <button id="copy">Copy</button>
+</aside>
+<main><iframe id="frame" title="The app" sandbox="allow-scripts allow-same-origin allow-forms"></iframe></main>
+<script id="logic">
+const NAME=/^[a-z][a-z0-9-]{0,23}$/;
+function parseParts(text){let d;try{d=JSON.parse(text)}catch(e){return{error:"The parts are not valid JSON"}}
+if(!Array.isArray(d)||d.length<1||d.length>6)return{error:"Give one to six parts"};const seen=new Set();
+for(const p of d){if(!p||typeof p.part!=="string"||!NAME.test(p.part)||seen.has(p.part))return{error:"A part name is missing, wrong or repeated"};seen.add(p.part);
+if(!Array.isArray(p.versions)||p.versions.length<2||p.versions.length>6||p.versions.some(v=>typeof v!=="string"||!NAME.test(v))||new Set(p.versions).size!==p.versions.length)return{error:"Part "+p.part+": give two to six different version names"}}
+return{parts:d.map(p=>({part:p.part,versions:[...p.versions]}))}}
+function statedOrigin(text){if(!text)return"";try{const u=new URL(text);return u.protocol==="https:"?u.origin:null}catch(e){return null}}
+function checkAddress(text,stated){let u;try{u=new URL(text)}catch(e){return{error:"That is not an address"}}
+if(u.protocol!=="http:"&&u.protocol!=="https:")return{error:"Only http or https addresses"};
+if(u.username||u.password)return{error:"No user name or password in the address"};
+const here=["localhost","127.0.0.1","[::1]"].includes(u.hostname);
+if(!here&&!(stated&&u.origin===stated))return{error:"Only this machine, or the preview address you stated"};return{url:u}}
+function buildUrl(base,parts,cur){const u=new URL(base.href);for(const p of parts){u.searchParams.delete("v_"+p.part);
+if(cur[p.part]&&p.versions.includes(cur[p.part]))u.searchParams.set("v_"+p.part,cur[p.part])}return u.href}
+function acceptMessage(ev,frameWin,appOrigin,parts){if(!ev||ev.source!==frameWin||ev.origin!==appOrigin)return null;const d=ev.data;
+if(!d||typeof d!=="object"||d.type!=="shown"||!d.shown||typeof d.shown!=="object"||Array.isArray(d.shown))return null;const out={};
+for(const p of parts){const v=d.shown[p.part];if(typeof v==="string"&&p.versions.includes(v))out[p.part]=v}return out}
+function oneLine(t){return String(t||"").replace(/\s+/g," ").trim().slice(0,200)}
+function formatChoices(parts,picks,notes){return parts.map(p=>p.part+": "+(picks[p.part]?picks[p.part]+(oneLine(notes[p.part])?" - "+oneLine(notes[p.part]):""):"not chosen")).join("\n")}
+if(typeof module!=="undefined")module.exports={parseParts,statedOrigin,checkAddress,buildUrl,acceptMessage,formatChoices,oneLine};
+</script>
+<script>
+const $=id=>document.getElementById(id);let parts=[],base=null,cur={},picks={},notes={},shown={};
+function el(tag,text,attrs){const e=document.createElement(tag);if(text)e.textContent=text;Object.assign(e,attrs||{});return e}
+function refresh(){$("out").value=formatChoices(parts,picks,notes);for(const p of parts){const s=$("seen-"+p.part);
+if(s){const ok=shown[p.part]===cur[p.part];s.textContent=cur[p.part]?(ok?"The app confirms this version.":"The app has not confirmed this version."):"";s.className=ok?"":"bad"}}}
+function show(){$("frame").src=buildUrl(base,parts,cur);$("frame").style.maxWidth=$("width").value||"none";shown={};refresh()}
+function load(){$("msg").textContent="";const pp=parseParts($("parts").value),st=statedOrigin($("stated").value.trim());
+if(pp.error)return $("msg").textContent=pp.error;if(st===null)return $("msg").textContent="The preview address must be an https address";
+const a=checkAddress($("app").value.trim(),st);if(a.error)return $("msg").textContent=a.error;
+parts=pp.parts;base=a.url;cur={};picks={};notes={};$("ui").textContent="";
+for(const p of parts){const f=el("fieldset");f.appendChild(el("legend",p.part));
+for(const v of p.versions){const l=el("label",v+" ");const r=el("input","",{type:"radio",name:"r-"+p.part,value:v});
+r.onchange=()=>{cur[p.part]=v;show()};l.prepend(r);f.appendChild(l);f.appendChild(document.createTextNode(" "))}
+f.appendChild(el("p","",{id:"seen-"+p.part}));const n=el("input","",{type:"text",placeholder:"A note, for example: like the cards, but bigger buttons",maxLength:200,ariaLabel:"Note for "+p.part});
+n.oninput=()=>{notes[p.part]=n.value;refresh()};f.appendChild(n);
+const b=el("button","Pick this one");b.onclick=()=>{if(cur[p.part]){picks[p.part]=cur[p.part];refresh()}};f.appendChild(b);$("ui").appendChild(f)}
+show()}
+$("load").onclick=load;$("width").onchange=()=>base&&show();
+$("copy").onclick=()=>{$("out").select();if(navigator.clipboard)navigator.clipboard.writeText($("out").value).catch(()=>{})};
+window.addEventListener("message",ev=>{if(!base)return;const s=acceptMessage(ev,$("frame").contentWindow,base.origin,parts);if(s){shown=s;refresh()}});
+load();
+</script></body></html>

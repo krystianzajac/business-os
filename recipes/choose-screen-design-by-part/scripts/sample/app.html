@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample orders (invented data)</title>
+<style>
+body{font:16px/1.4 system-ui,sans-serif;margin:0 auto;padding:1rem;max-width:56rem;color:#111;background:#fff}
+button,select,input{font:inherit;padding:.4rem .7rem;min-height:2.5rem}
+button[aria-pressed=true]{background:#0b3d91;color:#fff}
+:focus-visible{outline:3px solid #0050c8;outline-offset:2px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.4rem;border-bottom:1px solid #999}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.7rem;padding:0;list-style:none}
+.cards li{border:1px solid #666;padding:.7rem;overflow-wrap:anywhere}
+.bad{color:#a00020}
+</style></head><body>
+<h1>Orders</h1>
+<div id="filter"></div><div id="list" aria-live="polite"></div>
+<script id="logic">
+const ORDERS=[["A-101","Rivera Bakery","open",120],["A-102","North Street Florist","shipped",64.5],["A-103","Okafor Tools","late",310],["A-104","Lind and Sons Joinery with a very long company name that must wrap on a small screen","open",89.9],["A-105","Harbour Cafe","shipped",42],["A-106","Mehta Print Studio","late",75],["A-107","Green Door Books","open",18.25],["A-108","Santos Cycles","shipped",230]].map(([id,who,status,total])=>({id,who,status,total}));
+const PARTS={list:["a","b","c","d"],filter:["a","b","c","d"]};
+const STATUSES=["all","open","shipped","late"];
+function chosen(search,switchOn){const out={list:"a",filter:"a"};if(!switchOn)return out;const q=new URLSearchParams(search);
+for(const k of Object.keys(PARTS)){const v=q.get("v_"+k);if(PARTS[k].includes(v))out[k]=v}return out}
+function visible(rows,f){const q=f.q.trim().toLowerCase();return rows.filter(r=>(f.status==="all"||r.status===f.status)&&(!q||(r.id+" "+r.who+" "+r.status).toLowerCase().includes(q)))}
+if(typeof module!=="undefined")module.exports={chosen,visible,ORDERS,PARTS};
+</script>
+<script>
+const here=["localhost","127.0.0.1","[::1]"].includes(location.hostname);   // the switch exists only on this machine
+const search=new URLSearchParams(location.search),mode=search.get("state")||"ready";
+const V=chosen(location.search,here),F={status:"all",q:""};
+const $=id=>document.getElementById(id);
+function h(tag,text,attrs){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;Object.assign(e,attrs||{});return e}
+const money=n=>"EUR "+n.toFixed(2);
+function filterUI(){const box=$("filter");box.textContent="";const set=(k,v)=>{F[k]=v;draw()};const v=V.filter;
+if(v==="a"){const s=h("select");s.ariaLabel="Status";STATUSES.forEach(x=>s.add(new Option(x,x,false,x===F.status)));s.onchange=()=>set("status",s.value);const l=h("label","Status ");l.append(s);box.append(l)}
+if(v==="b")STATUSES.forEach(x=>{const b=h("button",x,{type:"button"});b.setAttribute("aria-pressed",String(x===F.status));b.onclick=()=>set("status",x);box.append(b," ")});
+if(v==="c"){const i=h("input","",{type:"search",value:F.q});i.ariaLabel="Search orders";i.placeholder="Search name, number or status";i.oninput=()=>{F.q=i.value;drawList()};box.append(i)}
+if(v==="d"){const t=h("div","",{role:"group",ariaLabel:"Status"});STATUSES.forEach(x=>{const n=ORDERS.filter(r=>x==="all"||r.status===x).length;const b=h("button",x+" ("+n+")",{type:"button"});b.setAttribute("aria-pressed",String(x===F.status));b.onclick=()=>set("status",x);t.append(b," ")});box.append(t)}}
+function drawList(){const box=$("list");box.textContent="";
+if(mode==="loading")return box.append(h("p","Loading orders...",{role:"status"}));
+if(mode==="error")return box.append(h("p","Orders could not be loaded. Try again in a minute.",{role:"alert",className:"bad"}));
+const rows=mode==="empty"?[]:visible(ORDERS,F);if(!rows.length)return box.append(h("p","No orders match."));
+const v=V.list;
+if(v==="a"){const t=h("table");t.append(h("caption","Orders"));const hd=t.createTHead().insertRow();["Number","Customer","Status","Total"].forEach(x=>hd.append(h("th",x)));
+const tb=t.createTBody();rows.forEach(r=>{const tr=tb.insertRow();[r.id,r.who,r.status,money(r.total)].forEach(x=>tr.insertCell().textContent=x)});box.append(t)}
+if(v==="b"){const u=h("ul","",{className:"cards"});rows.forEach(r=>{const li=h("li");li.append(h("strong",r.who),h("div",r.id+" - "+r.status),h("div",money(r.total)));u.append(li)});box.append(u)}
+if(v==="c")STATUSES.slice(1).forEach(s=>{const g=rows.filter(r=>r.status===s);if(!g.length)return;box.append(h("h2",s+" ("+g.length+")"));const u=h("ul");g.forEach(r=>u.append(h("li",r.id+" "+r.who+", "+money(r.total))));box.append(u)});
+if(v==="d")rows.forEach(r=>{const d=h("details");d.append(h("summary",r.id+" "+r.who),h("p",r.status+", "+money(r.total)));box.append(d)})}
+function draw(){filterUI();drawList();if(here&&parent!==window)parent.postMessage({type:"shown",shown:V},"*")}
+draw();
+</script></body></html>

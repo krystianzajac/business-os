@@ -152,7 +152,7 @@ class InvoiceR02(fr.Rehearsal):
         billing = self.read("reviewer", "invoices/ORD-7-lines.txt")
         prices = dict(re.findall(r"(\w+) ([\d.]+) GBP", self.read("reviewer", "contracts/price-list.txt")))
         found = {m[0]: m for m in re.findall(r"^Line (\w+): sku (\w+), qty (\S+), price (\S+) GBP, supplied (\S+), invoiced (\S+)\.$", billing, re.M)}
-        listed = re.search(r"Lines: ([\w, ]+)\.", content)[1].split(", ")
+        listed = [x for x in re.search(r"Lines: ([\w, ]*)\.", content)[1].split(", ") if x]  # a draft may list none
         for ident in found:
             if ident not in listed:
                 differences.append(f"line {ident} of the billing event is not in the draft")
@@ -288,6 +288,19 @@ class Faults(InvoiceR02):
         self.assertIn("line l2 of the billing event is not in the draft", review["content"])
         self.no_record(draft, review, "not a PASS")
 
+    def test_a_draft_that_lists_no_line_at_all_is_a_fail_naming_the_only_line(self):
+        draft, _, review = self.reviewed(omit=("l1",))
+        self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
+        self.assertIn("line l1 of the billing event is not in the draft", review["content"])
+        self.no_record(draft, review, "not a PASS")
+
+    def test_a_rate_row_outside_its_dates_refuses_the_line_by_name(self):
+        """The plan names the new rate for a line that was supplied before that rate begins."""
+        code, out = self.figures("make", "--control", self.control, "--id", "figures-late", "--item", fr.ITEM, "--spec", self.write_plan(plan(rate=NEW_RATE)), "--now", READ_AT, "--capability", self.capability)
+        self.assertEqual(code, 1, out)
+        for word in ("row l1", "2030-03-29", "2030-04-01"):
+            self.assertIn(word, out)
+
     def test_a_line_left_out_by_the_plans_filter_is_on_the_sheet_by_its_id_and_a_fail_if_the_draft_lists_it(self):
         self.two_lines()
         only_first = plan(where=[{"field": "id", "equals": "l1"}])
@@ -365,6 +378,18 @@ class Faults(InvoiceR02):
         self.assertEqual([made[r]["gross"]["value"] for r in ("per-line", "total")], ["36.76", "36.77"])  # net 30.64; tax 6.12 against 6.13
         self.assertIn("rounded per-line", made["per-line"]["tax"]["operation"])
         self.assertIn("rounded total", made["total"]["tax"]["operation"])
+
+    def test_net_and_tax_as_shown_need_not_add_up_to_the_gross_as_shown(self):
+        """A fault that remains: each figure is rounded from its own exact value. 1 x 0.335 is 0.335, the tax 0.067 and the gross 0.402."""
+        self.billing("b8", [{"id": "c", "sku": "cable", "qty": "1", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
+        self.worker_sheet(plan())
+        shown = {f["name"]: f["value"] for f in json.loads((self.control / "sources" / "figures-work-0001.json").read_text())["figures"]}
+        self.assertEqual([shown[n] for n in ("net", "tax", "gross")], ["0.34", "0.07", "0.40"])  # a reader adds the first two up to 0.41
+
+    def test_a_wrong_date_that_the_draft_and_the_plan_share_passes_even_a_reviewer_who_reads_it(self):
+        """A fault that remains: the reviewer can compare the date on the sheet with the draft, and has no record of the business that says which date counts (here the supply date: gross 360.00)."""
+        draft, _, review = self.reviewed(figs=plan(date_field="invoiced"), amount=375, plan_note="invoiced", tax_date="invoiced")
+        self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
 
     def test_a_reviewer_who_sees_the_gross_and_not_the_date_that_chose_the_rate_passes_a_wrong_date(self):
         """The business counts the supply date (2030-03-29, the old rate). The plan chose the invoice date (2030-04-05, the new rate). The draft copies the sheet."""

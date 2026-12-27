@@ -10,14 +10,15 @@ SPEC is the carrier's plan, one JSON object: `zone` (a time zone name, such as E
 CLOSED list and only the keys that its operation knows (anything else is refused, never ignored). Nothing in a record or a plan is ever evaluated as code or as a pattern:
 a filter compares text with text. The operations:
   sum, min, max   `source`, `field`, `unit`; optional `where`, `currency_field`, `must_include`, `places`
-  count           `source`; optional `where`, `must_include`, `unit`
+  count           `source`; optional `where`, `must_include`, `unit`, `distinct` (a field: count the different devices, orders or cases, not the rows; the sheet says which)
   difference      `of`: [A, B], two earlier figures in one unit: A minus B
   share           `of`: [PART, WHOLE], two earlier figures in one unit: PART / WHOLE * 100 percent
   age             `source`, `field`, `in` (seconds, minutes, hours or calendar-days); optional `where`, `scope` (row or record), `at`, `places`: the age of an instant at a time
   deadline        `source`, `field`, `deadline`; optional `where`, `scope`: before, at or after, to the second
   score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
   colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
-  smallest-group  `source`, `group_by`; optional `where`: the number of rows in the smallest group
+  smallest-group  `source`, `group_by`, `person`; optional `where`: the number of DIFFERENT people (values of the field `person`) in the smallest group; `unknown` (suppressed) where a row of a
+                  group names no person, and a plan without `person` is refused: a group is people, not rows
   lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `currency_field`, `places`; for tax or gross `tax_rounding` (per-line or total)
                   and one of `rate` (decimal text) or `rate_field`: the sum of quantity times price for each line, and the tax at a stated rate, rounded on each line or on the total
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `scope`:
@@ -32,7 +33,7 @@ the rows left out (with their IDs), and the time; with the item, the draft's fin
 content (never the time). The sheet is a source with a revision like any other, so the form and the service treat it as one. A missing, doubled, non-numeric or
 mixed-currency row is an error naming the row, never skipped. With `--draft` the draft must state exactly the plan's figures, on one line `Figures: NAME, NAME` (`Figures: none`)
 and one line `Figure NAME: VALUE UNIT` for each; the sheet is made even where a stated value differs, so that the reviewer can say so. With `--config` and `--capability` every
-source that a figure uses, and the sheet itself, must be among the route's sources. Every arithmetic result is worked out twice, with decimals and with fractions, and a difference stops the run.
+source that a figure uses, and the sheet itself, must be among the route's sources. Inside, every number is an exact fraction, calculated and compared as one; only the text shown is rounded (half away from zero). Sums, smallest and largest values, products and weighted sums are also worked out a second way, in whole numbers of the smallest unit, and the rounding is checked with decimals: a difference stops the run. A share, a difference or an age in minutes has no second calculation, only tests.
 `check` works the figures out again from the records as they are now, and says which have moved; with `--draft` it also compares the draft's lines with the sheet.
 
 Exit codes: 0 done (or nothing moved), 1 refused (the plan, a row, the draft or an argument is wrong, something moved, or the ID is taken), 2 a record cannot be read or the program disagrees with itself.
@@ -66,15 +67,15 @@ ADD_UNITS = ("days", "weeks", "months", "years", "working-days")
 AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
 SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "capability", "time", "zone", "rounding", "spec", "figures", "revision"}
 ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
-UNITS = {"currency_field", "unit_field", "record_unit"}
+UNITS = {"currency_field", "unit_field"}
 ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
         "min": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
         "max": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
-        "count": ({"source"}, {"where", "must_include", "unit"}),
+        "count": ({"source"}, {"where", "must_include", "unit", "distinct"}),
         "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
         "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
         "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
-        "smallest-group": ({"source", "group_by"}, {"where", "must_include"}),
+        "smallest-group": ({"source", "group_by", "person"}, {"where", "must_include"}),
         "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "rate", "rate_field", "tax_rounding"} | UNITS),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
@@ -93,50 +94,84 @@ class Unreadable(Exception):
     """A record cannot be read, or the program disagrees with itself (exit 2)."""
 
 
-# ------------------------------------------------------------------ exact numbers, worked out two ways
-def exact(text):
-    """A plain decimal from a JSON number or from text of digits with an optional minus and fraction, else None. Never a boolean, an exponent, a space or another script's digits."""
-    if isinstance(text, bool):
+# ------------------------------------------------------------------ exact numbers: one kind inside, Fraction
+def exact(value):
+    """An exact Fraction from a JSON number or from text of digits with an optional minus and fraction, else None. Never a boolean, an exponent, a space or another script's digits."""
+    if isinstance(value, bool):
         return None
-    if isinstance(text, int):
-        return Decimal(text)
-    if isinstance(text, Decimal):
-        return text if text.is_finite() and -30 <= text.as_tuple().exponent <= 30 and len(text.as_tuple().digits) <= 60 else None
-    return Decimal(text) if isinstance(text, str) and len(text) <= 60 and DECIMAL.fullmatch(text) else None
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, Decimal):
+        return Fraction(value) if value.is_finite() and -30 <= value.as_tuple().exponent <= 30 and len(value.as_tuple().digits) <= 60 else None
+    return Fraction(Decimal(value)) if isinstance(value, str) and len(value) <= 60 and DECIMAL.fullmatch(value) else None
 
 
-def round_decimal(x: Decimal, places) -> Decimal:
+def rounded(x: Fraction, places) -> Fraction:
+    """x rounded to `places` decimal places, the half away from zero, by integer arithmetic."""
+    scale = 10 ** places
+    q = (abs(x) * scale + Fraction(1, 2)).__floor__()
+    return Fraction(-q if x < 0 else q, scale)
+
+
+def digits_of(r: Fraction, places) -> str:
+    """The digits of an already rounded value, written with integers."""
+    scale = 10 ** places
+    n = r * scale
+    assert n.denominator == 1
+    n = n.numerator
+    whole, frac = divmod(abs(n), scale)
+    return ("-" if n < 0 else "") + str(whole) + (f".{frac:0{places}d}" if places else "")
+
+
+def show(exacts, name, value: Fraction, places) -> str:
+    """The text of a figure. Its exact value is kept for the figures that work from it and for every comparison: only this text is rounded. The rounding is checked
+    a second way, with decimals, which is used for nothing else."""
+    exacts[name] = value
+    shown = digits_of(rounded(value, places), places)
     with localcontext() as c:
-        c.prec = 200
-        return x.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+        c.prec = 400
+        other = format((Decimal(value.numerator) / Decimal(value.denominator)).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP), "f")
+    if set(other) <= set("-0."):  # no negative zero
+        other = other.lstrip("-")
+    if other != shown:
+        raise Unreadable(f"the two ways of rounding {name} disagree ({shown} and {other}); nothing was written")
+    return shown
 
 
-def round_fraction(x: Fraction, places) -> Decimal:
-    n = abs(x) * 10 ** places
-    q = (n + Fraction(1, 2)).__floor__()
-    with localcontext() as c:
-        c.prec = 200
-        return Decimal(-q if x < 0 else q).scaleb(-places)
+def scaled(fractions):
+    """The values as whole numbers of the smallest unit, (integers, scale): a second way of adding, which uses no Fraction arithmetic. Finite decimals only (rows are)."""
+    k = 0
+    for f in fractions:
+        while (10 ** k) % f.denominator:
+            k += 1
+            if k > 80:
+                raise Unreadable("a value is not a finite decimal")
+    return [f.numerator * (10 ** k // f.denominator) for f in fractions], k
 
 
-def show(exacts, name, dec: Decimal, frac: Fraction, places) -> str:
-    """The text of a figure; its exact value (not the rounded one) is kept for the figures that work from it."""
-    exacts[name] = (dec, frac)
-    return both(dec, frac, places, name)
+def scaled_products(rows):
+    """Whole numbers of the smallest unit for the sum of products: each product of a row is made from integers, then all are brought to one scale."""
+    parts = []
+    for factors in rows:
+        whole, scale = 1, 0
+        for f in factors:
+            (i,), k = scaled([f])
+            whole, scale = whole * i, scale + k
+        parts.append((whole, scale))
+    k = max((s for _, s in parts), default=0)
+    return [i * 10 ** (k - s) for i, s in parts], k
 
 
-def both(dec: Decimal, frac: Fraction, places, what) -> str:
-    """The figure's text, from the decimal result and from the fraction result: they must agree, or the program stops."""
-    a, b = round_decimal(dec, places), round_fraction(frac, places)
-    if a != b:
-        raise Unreadable(f"the two ways of working out {what} disagree ({a} and {b}); nothing was written")
-    return format(abs(a) if a == 0 else a, "f")
+def agree(value: Fraction, integers, scale, what):
+    """The exact result and the integer one must be the same number, or the program stops."""
+    if Fraction(sum(integers), 10 ** scale) != value:
+        raise Unreadable(f"the two ways of adding up {what} disagree; nothing was written")
+    return value
 
 
-def total(values):
-    with localcontext() as c:
-        c.prec = 200
-        return sum(values, Decimal(0)), sum((Fraction(v) for v in values), Fraction(0))
+def total(values, what):
+    ints, k = scaled(values)
+    return agree(sum(values, Fraction(0)), ints, k, what)
 
 
 # ------------------------------------------------------------------ instants and zones
@@ -295,7 +330,7 @@ def check_plan(spec) -> list:
         places = fig.get("places", 0)
         if "places" in fig and not (isinstance(places, int) and not isinstance(places, bool) and 0 <= places <= 20):
             out.append(f"{who}: places is a whole number from 0 to 20")
-        for key in ("unit", "source", "field", "group_by", "currency_field", "unit_field", "record_unit"):
+        for key in ("unit", "source", "field", "group_by", "person", "distinct", "currency_field", "unit_field"):
             if key in fig and not (plain(fig[key]) and (key not in ("source",) or CA.NAME.fullmatch(fig[key]))):
                 out.append(f"{who}: {key} is one plain line")
         for cond in fig.get("where", []) if isinstance(fig.get("where", []), list) else [None]:
@@ -314,7 +349,7 @@ def check_plan(spec) -> list:
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
         if op in ("sum", "min", "max", "lines") and isinstance(fig.get("unit"), str) and re.fullmatch(r"[A-Z]{3}", fig["unit"]) and not UNITS & set(fig):
-            out.append(f"{who}: the unit {fig['unit']} is a currency: say where the rows' currency is (currency_field, unit_field or record_unit), which is checked for every row; nothing is assumed")
+            out.append(f"{who}: the unit {fig['unit']} is a currency: say where each row states its currency (currency_field or unit_field), which is checked for every row; nothing is assumed, and a statement for the whole record is not accepted")
         if op == "date":
             out += date_problems(who, fig)
         if op == "lines":
@@ -410,75 +445,83 @@ def work(fig, sources, done, exacts, zone, now, now_text):
     if op in DERIVED:
         parts = [done[n] for n in fig["of"]]
         ref = ", ".join(fig["of"])
+        numbers = [exacts.get(n) for n in fig["of"]]  # the exact values, never the rounded text that the sheet shows
         if op == "colour":
             limits = [exact(b["up_to"]) for b in fig["bands"][:-1]]
             worst = 0
-            for n, p in zip(fig["of"], parts):
-                if n not in exacts:
-                    raise Refused(f"{n} is {p['value']!r}, which is not a number to put into a band")
-                v = exacts[n][0]  # the exact value, not the rounded one that the sheet shows
+            for n, v in zip(fig["of"], numbers):
+                if v is None:
+                    raise Refused(f"{n} is {done[n]['value']!r}, which is not a number to put into a band")
                 worst = max(worst, next((i for i, lim in enumerate(limits) if v <= lim), len(limits)))
             bands = ", ".join(f"up to {b['up_to']} {b['colour']}" for b in fig["bands"][:-1]) + f", else {fig['bands'][-1]['colour']}"
             return entry(name, fig["bands"][worst]["colour"], "colour", f"colour: worst of {ref} by bands {bands}", f"figures {ref}", "derived", [], [], now_text)
-        if not all(n in exacts for n in fig["of"]) or parts[0]["unit"] != parts[1]["unit"]:
-            raise Refused(f"{ref}: both must be numbers in one unit, and are {parts[0]['unit']!r} and {parts[1]['unit']!r}")
-        (a, fa), (b, fb) = (exacts[n] for n in fig["of"])  # the exact values: only the shown result is rounded
+        if None in numbers or parts[0]["unit"] != parts[1]["unit"]:
+            raise Refused(f"{ref}: both must be numbers in one unit, and are {parts[0]['unit']!r} ({parts[0]['value']}) and {parts[1]['unit']!r} ({parts[1]['value']})")
+        a, b = numbers
         if op == "difference":
-            value, unit, text = show(exacts, name, a - b, fa - fb, places), parts[0]["unit"], f"difference: {fig['of'][0]} minus {fig['of'][1]}"
+            value, unit, text = show(exacts, name, a - b, places), parts[0]["unit"], f"difference: {fig['of'][0]} minus {fig['of'][1]}"
         else:
             if b == 0:
                 raise Refused(f"{fig['of'][1]} is zero, so there is no share of it")
-            value, unit, text = show(exacts, name, _share(a, b), fa / fb * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
+            value, unit, text = show(exacts, name, a / b * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
         return entry(name, value, unit, text, f"figures {ref}", "derived", [], [], now_text)
     src = sources(fig["source"])
     used, left = select(src, fig)
     record = fig.get("scope") == "record"
     what = f"{src.name}{where_text(fig)}"
-    if op in ("sum", "min", "max", "lines") and "record_unit" in fig and src.doc.get(fig["record_unit"]) != unit:
-        raise Refused(f"record {src.name}: {fig['record_unit']} is {src.doc.get(fig['record_unit'])!r}, but this figure is in {unit}")
     if op == "count":
-        exacts[name] = (Decimal(len(used)), Fraction(len(used)))
+        if "distinct" in fig:  # not the rows but the different devices, orders or cases that they name: the sheet says which was counted
+            seen = set()
+            for row in used:
+                value = text_of(row, fig["distinct"])
+                if value is None or not value.strip():
+                    raise Refused(f"{src.name}: row {label(src.name, row)}: no {fig['distinct']} to count (it is missing or empty)")
+                seen.add(value)
+            exacts[name] = Fraction(len(seen))
+            return entry(name, str(len(seen)), unit or fig["distinct"], f"count of different {fig['distinct']} in {what}", src.name, src.revision, used, left, now_text)
+        exacts[name] = Fraction(len(used))
         return entry(name, str(len(used)), unit or "rows", f"count of rows in {what}", src.name, src.revision, used, left, now_text)
     if op == "smallest-group":
         if not used:
             raise Refused(f"no rows match, so there is no group ({what})")
-        groups = {}
+        groups, unknown = {}, False
         for row in used:
             key = text_of(row, fig["group_by"])
             if key is None:
                 raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
-            groups[key] = groups.get(key, 0) + 1
-        exacts[name] = (Decimal(min(groups.values())), Fraction(min(groups.values())))
-        return entry(name, str(min(groups.values())), "rows", f"smallest group of {fig['group_by']} in {what}", src.name, src.revision, used, left, now_text)
+            who = text_of(row, fig["person"])
+            if who is None or not who.strip() or who.strip().lower() == "unknown":
+                unknown = True  # a row that names no person: the people of its group cannot be counted
+                groups.setdefault(key, set())
+            else:
+                groups.setdefault(key, set()).add(who)
+        how = f"smallest group of different {fig['person']} within {fig['group_by']} in {what}"
+        if unknown:
+            return entry(name, "unknown", "people", how, src.name, src.revision, used, left, now_text)
+        smallest = min(len(people) for people in groups.values())
+        exacts[name] = Fraction(smallest)
+        return entry(name, str(smallest), "people", how, src.name, src.revision, used, left, now_text)
     if op == "lines":
-        problems, nets, taxes = [], [], []
+        problems, rows_ = [], []
         for row in used:
             try:
                 q, price = number_of(src.name, row, fig["quantity"], "quantity"), number_of(src.name, row, fig["price"], "price")
-                rate = exact(fig["rate"]) if "rate" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Decimal(0)
+                rate = exact(fig["rate"]) if "rate" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Fraction(0)
                 unit_problem(src, row, fig, unit)
-                nets.append((q * price, Fraction(q) * Fraction(price)))
-                taxes.append((q * price * rate, Fraction(q) * Fraction(price) * Fraction(rate)))
+                rows_.append((q, price, rate))
             except Refused as exc:
                 problems += exc.messages
         if problems:
             raise Refused(*problems[:6])
-        net = (sum((d for d, _ in nets), Decimal(0)), sum((f for _, f in nets), Fraction(0)))
-        if fig["part"] != "net" and fig["tax_rounding"] == "per-line":
-            tax = (sum((round_decimal(d, places) for d, _ in taxes), Decimal(0)), sum((Fraction(round_fraction(f, places)) for _, f in taxes), Fraction(0)))
-        elif fig["part"] != "net":
-            tax = (sum((d for d, _ in taxes), Decimal(0)), sum((f for _, f in taxes), Fraction(0)))
-        if fig["part"] == "net":
-            pair = net
-        elif fig["part"] == "tax":
-            pair = tax
-        else:
-            pair = (net[0] + tax[0], net[1] + tax[1])  # one rounding, of the exact total
+        net = sum((q * price for q, price, _ in rows_), Fraction(0))
+        ints, k = scaled_products([(q, price) for q, price, _ in rows_])  # the second way: whole numbers of the smallest unit
+        agree(net, ints, k, name)
+        if fig["part"] != "net":
+            line_tax = [q * price * rate for q, price, rate in rows_]
+            tax = sum((rounded(x, places) for x in line_tax), Fraction(0)) if fig["tax_rounding"] == "per-line" else sum(line_tax, Fraction(0))
+        value_ = net if fig["part"] == "net" else tax if fig["part"] == "tax" else net + tax  # gross: one rounding, of the exact total
         how = "" if fig["part"] == "net" else f", tax at {fig['rate'] if 'rate' in fig else 'the rate in ' + fig['rate_field']} rounded {fig['tax_rounding']}"
-        with localcontext() as c:
-            c.prec = 200
-            value = show(exacts, name, Decimal(pair[0]), pair[1], places)
-        return entry(name, value, unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", src.name, src.revision, used, left, now_text)
+        return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", src.name, src.revision, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:
             raise Refused(f"no rows match, so there is no {op} ({what})")
@@ -492,11 +535,13 @@ def work(fig, sources, done, exacts, zone, now, now_text):
         if problems:
             raise Refused(*problems[:6])
         if op == "sum":
-            dec, frac = total(values)
+            result = total(values, name)  # exact, and added a second way in whole numbers of the smallest unit
         else:
-            pick = min if op == "min" else max
-            dec, frac = pick(values), pick(Fraction(v) for v in values)
-        return entry(name, show(exacts, name, dec, frac, places), unit, f"{op} of {fig['field']} in {what}", src.name, src.revision, used, left, now_text)
+            ints, k = scaled(values)
+            result = (min if op == "min" else max)(values)
+            if Fraction((min if op == "min" else max)(ints), 10 ** k) != result:
+                raise Unreadable(f"the two ways of finding the {op} of {name} disagree; nothing was written")
+        return entry(name, show(exacts, name, result, places), unit, f"{op} of {fig['field']} in {what}", src.name, src.revision, used, left, now_text)
     if op == "score":
         row = one_row(fig, used, src)
         pairs, text = [], []
@@ -505,11 +550,10 @@ def work(fig, sources, done, exacts, zone, now, now_text):
                 raise Refused(f"{src.name}: row {label(src.name, row)}: {field} is {row.get(field, 'missing')!r}: an unknown input gives no score, and is not zero")
             pairs.append((exact(weight), exact(row[field])))
             text.append(f"{field} x {weight}")
-        with localcontext() as c:
-            c.prec = 200
-            dec = sum((w * x for w, x in pairs), Decimal(0))
-        frac = sum((Fraction(w) * Fraction(x) for w, x in pairs), Fraction(0))
-        return entry(name, show(exacts, name, dec, frac, places), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
+        result = sum((w * x for w, x in pairs), Fraction(0))
+        ints, k = scaled_products(pairs)
+        agree(result, ints, k, name)
+        return entry(name, show(exacts, name, result, places), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
     if op == "date":
         row = one_row(fig, used, src) if fig.get("scope") != "record" else None
         owner = f"{src.name}: row {label(src.name, row)}" if row is not None else f"record {src.name}"
@@ -568,15 +612,17 @@ def work(fig, sources, done, exacts, zone, now, now_text):
     unit_name = fig["in"]
     if unit_name == "calendar-days":
         days = (at.astimezone(zone).date() - stamp.astimezone(zone).date()).days
+        exacts[name] = Fraction(days)
         value = str(days)
-        exacts[name] = (Decimal(days), Fraction(days))
     else:
         delta = at - stamp
         seconds = delta.days * 86400 + delta.seconds
         scale = AGE_UNITS[unit_name]
-        value = str(seconds) if scale == 1 else show(exacts, name, Decimal(seconds) / Decimal(scale), Fraction(seconds, scale), places)
         if scale == 1:
-            exacts[name] = (Decimal(seconds), Fraction(seconds))
+            exacts[name] = Fraction(seconds)
+            value = str(seconds)
+        else:
+            value = show(exacts, name, Fraction(seconds, scale), places)  # minutes and hours are not finite decimals: kept as the exact fraction
     return entry(name, value, unit_name, f"age in {unit_name} of {fig['field']} in {what} at {fig.get('at', now_text)} ({zone.key})", src.name, src.revision, used, left, now_text)
 
 

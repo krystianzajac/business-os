@@ -43,8 +43,9 @@ class Base(unittest.TestCase):
         (self.control / "sources").mkdir(parents=True)
         self.source("ledger", LEDGER)
 
-    def source(self, name, rows, revision="r1", **more):
-        (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": revision, "rows": rows, "currency": "GBP", **more}), encoding="utf-8")
+    def source(self, name, rows, revision="r1", money=True, **more):
+        rows = [{"currency": "GBP", **r} if money and isinstance(r, dict) else r for r in rows]  # a row states its own currency, as a money figure requires
+        (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": revision, "rows": rows, **more}), encoding="utf-8")
 
     def draft(self, content, name="D-1.json"):
         """A saved draft as the connector writes it: its own sha256 is the SHA-256 of its text."""
@@ -82,7 +83,7 @@ class Base(unittest.TestCase):
 
 
 def total(rows, field="amount", places=None, **more):
-    return figure("t", "sum", source="x", field=field, unit="GBP", record_unit="currency", **({} if places is None else {"places": places}), **more)
+    return figure("t", "sum", source="x", field=field, unit="GBP", currency_field="currency", **({} if places is None else {"places": places}), **more)
 
 
 class Arithmetic(Base):
@@ -102,7 +103,7 @@ class Arithmetic(Base):
         self.assertEqual(self.value([total([])])[0], "0.30")
 
     def test_a_json_number_is_as_exact_as_a_text_number(self):
-        (self.control / "sources" / "x.json").write_text('{"revision": "r1", "currency": "GBP", "rows": [{"id": "a", "amount": 0.1}, {"id": "b", "amount": 0.2}]}', encoding="utf-8")
+        (self.control / "sources" / "x.json").write_text('{"revision": "r1", "rows": [{"id": "a", "amount": 0.1, "currency": "GBP"}, {"id": "b", "amount": 0.2, "currency": "GBP"}]}', encoding="utf-8")
         self.assertEqual(self.value([total([], places=17)])[0], "0.30000000000000000")
 
     def test_the_half_goes_away_from_zero_not_to_the_even_neighbour(self):
@@ -134,9 +135,9 @@ class Arithmetic(Base):
 
     def test_difference_share_min_and_max_with_values_worked_out_by_hand(self):
         self.source("x", [{"id": "a", "amount": "7.25"}, {"id": "b", "amount": "-2"}, {"id": "c", "amount": "3.5"}])
-        figs = [figure("hi", "max", source="x", field="amount", unit="GBP", record_unit="currency"), figure("lo", "min", source="x", field="amount", unit="GBP", record_unit="currency"),
-                figure("gap", "difference", of=["hi", "lo"]), figure("part", "sum", source="x", field="amount", unit="GBP", record_unit="currency", where=[{"field": "id", "equals": "a"}]),
-                figure("whole", "sum", source="x", field="amount", unit="GBP", record_unit="currency"), figure("pct", "share", of=["part", "whole"])]
+        figs = [figure("hi", "max", source="x", field="amount", unit="GBP", currency_field="currency"), figure("lo", "min", source="x", field="amount", unit="GBP", currency_field="currency"),
+                figure("gap", "difference", of=["hi", "lo"]), figure("part", "sum", source="x", field="amount", unit="GBP", currency_field="currency", where=[{"field": "id", "equals": "a"}]),
+                figure("whole", "sum", source="x", field="amount", unit="GBP", currency_field="currency"), figure("pct", "share", of=["part", "whole"])]
         code, out = self.make(figs)
         self.assertEqual(code, 0, out)
         got = {f["name"]: (f["value"], f["unit"]) for f in self.sheet()["figures"]}
@@ -156,17 +157,19 @@ class Arithmetic(Base):
         self.refused([figure("p", "sum", source="x", field="amount", unit="rows"), figure("w", "sum", source="x", field="amount", unit="rows"), figure("s", "share", of=["p", "w"])],
                      "s", "zero")
 
-    def test_the_decimal_way_and_the_fraction_way_must_agree_or_the_program_stops(self):
+    def test_the_exact_sum_and_the_sum_in_whole_numbers_of_the_smallest_unit_must_agree_or_the_program_stops(self):
         import importlib.util
+        from fractions import Fraction
         sys.path.insert(0, str(TOOL.parent))
         spec = importlib.util.spec_from_file_location("figures_under_test", TOOL)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        from decimal import Decimal
-        from fractions import Fraction
-        self.assertEqual(module.both(Decimal("0.5"), Fraction(1, 2), 1, "x"), "0.5")
+        self.assertEqual(module.agree(Fraction(1, 2), [5], 1, "x"), Fraction(1, 2))
         with self.assertRaises(module.Unreadable):
-            module.both(Decimal("0.5"), Fraction(3, 5), 1, "x")  # one way says 0.5 and the other 0.6: the program must not choose
+            module.agree(Fraction(1, 2), [6], 1, "x")  # 0.6 against 0.5: the program must not choose
+        self.assertEqual(module.total([Fraction(1, 10), Fraction(1, 5)], "x"), Fraction(3, 10))
+        ints, k = module.scaled_products([(Fraction(3), Fraction(999, 100)), (Fraction(2), Fraction(67, 200))])
+        self.assertEqual(Fraction(sum(ints), 10 ** k), Fraction(3064, 100))  # 3 x 9.99 + 2 x 0.335 = 29.97 + 0.67
 
     def test_a_difference_of_two_figures_in_different_units_is_refused(self):
         self.source("x", [{"id": "a", "amount": "1"}])
@@ -188,12 +191,12 @@ class Counting(Base):
 
     def test_a_sum_over_no_rows_is_zero_and_says_that_it_used_none(self):
         none = [{"field": "status", "equals": "void"}]
-        self.assertEqual(self.value([figure("t", "sum", source="ledger", field="amount", unit="GBP", record_unit="currency", where=none)])[0], "0.00")
+        self.assertEqual(self.value([figure("t", "sum", source="ledger", field="amount", unit="GBP", currency_field="currency", where=none)])[0], "0.00")
         entry = self.sheet()["figures"][0]
         self.assertEqual((entry["rows_used"], entry["rows_left_out"], entry["left_out"]), (0, 3, ["l1", "l2", "l3"]))
 
     def test_rows_used_and_rows_left_out_are_both_in_the_sheet_with_the_ids_left_out(self):
-        self.assertEqual(self.value([figure("t", "sum", source="ledger", field="amount", unit="GBP", record_unit="currency", where=[{"field": "status", "equals": "posted"}])]), ("69.50", "GBP"))
+        self.assertEqual(self.value([figure("t", "sum", source="ledger", field="amount", unit="GBP", currency_field="currency", where=[{"field": "status", "equals": "posted"}])]), ("69.50", "GBP"))
         entry = self.sheet()["figures"][0]  # 100.00 - 30.50 = 69.50 over the two posted rows; the open row l3 is left out
         self.assertEqual((entry["rows_used"], entry["rows_left_out"], entry["left_out"]), (2, 1, ["l3"]))
 
@@ -203,25 +206,121 @@ class Counting(Base):
 
     def test_min_max_score_age_deadline_and_smallest_group_refuse_an_empty_set(self):
         none = [{"field": "id", "equals": "zzz"}]
-        cases = [figure("a", "min", source="ledger", field="amount", unit="GBP", record_unit="currency", where=none), figure("a", "max", source="ledger", field="amount", unit="GBP", record_unit="currency", where=none),
+        cases = [figure("a", "min", source="ledger", field="amount", unit="GBP", currency_field="currency", where=none), figure("a", "max", source="ledger", field="amount", unit="GBP", currency_field="currency", where=none),
                  figure("a", "score", source="ledger", weights={"amount": "1"}, where=none), figure("a", "age", source="ledger", field="amount", **{"in": "hours"}, where=none),
                  figure("a", "deadline", source="ledger", field="amount", deadline="2030-01-01T00:00:00Z", where=none),
-                 figure("a", "smallest-group", source="ledger", group_by="batch", where=none)]
+                 figure("a", "smallest-group", source="ledger", group_by="batch", person="id", where=none)]
         for fig in cases:
             with self.subTest(op=fig["op"]):
                 self.refused([fig], "a", "no row")
 
-    def test_the_smallest_group_includes_a_group_of_one(self):
-        rows = [{"id": f"p{i}", "team": t} for i, t in enumerate("AAABBBB")] + [{"id": "p9", "team": "C"}]
-        self.source("people", rows)
-        self.assertEqual(self.value([figure("g", "smallest-group", source="people", group_by="team")]), ("1", "rows"))  # A has 3, B has 4, C has 1
-
-    def test_a_group_of_two_is_two_and_a_row_without_a_group_is_named(self):
-        self.source("people", [{"id": "p1", "team": "A"}, {"id": "p2", "team": "A"}, {"id": "p3", "team": "B"}, {"id": "p4", "team": "B"}])
-        self.assertEqual(self.value([figure("g", "smallest-group", source="people", group_by="team")])[0], "2")
+    def test_the_smallest_group_counts_different_people_and_not_rows(self):
+        # team A: three different people; team B: four rows but only two people; team C: one person
+        rows = [{"id": f"r{i}", "team": "A", "who": f"p{i}"} for i in range(3)] + [{"id": f"s{i}", "team": "B", "who": f"q{i % 2}"} for i in range(4)] + [{"id": "t0", "team": "C", "who": "u0"}]
+        self.source("people", rows, money=False)
+        self.assertEqual(self.value([figure("g", "smallest-group", source="people", group_by="team", person="who")]), ("1", "people"))
         (self.control / "sources" / "figures.json").unlink()
-        self.source("people", [{"id": "p1", "team": "A"}, {"id": "p2"}])
-        self.refused([figure("g", "smallest-group", source="people", group_by="team")], "p2", "team")
+        self.assertEqual(self.value([figure("g", "smallest-group", source="people", group_by="team", person="who", where=[{"field": "team", "equals": "B"}])])[0], "2")  # four rows, two people
+
+    def test_three_entries_by_one_customer_are_a_group_of_one(self):
+        self.source("sales", [{"id": f"e{i}", "kind": "posted", "customer": "C-17"} for i in range(3)], money=False)
+        self.assertEqual(self.value([figure("g", "smallest-group", source="sales", group_by="kind", person="customer")])[0], "1")
+        self.assertEqual(self.sheet()["figures"][0]["operation"], "smallest group of different customer within kind in sales")
+
+    def test_a_row_that_names_no_person_makes_the_group_unknown_and_so_suppressed(self):
+        for who in ({"customer": ""}, {"customer": "  "}, {"customer": None}, {"customer": "Unknown"}, {"customer": "unknown"}, {}):
+            with self.subTest(who=who):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.source("sales", [{"id": "e0", "kind": "posted", "customer": "C-1"}, {"id": "e1", "kind": "posted", "customer": "C-2"}, {"id": "e2", "kind": "posted", "customer": "C-3"},
+                                      {"id": "e3", "kind": "posted", **who}], money=False)
+                self.assertEqual(self.value([figure("g", "smallest-group", source="sales", group_by="kind", person="customer")]), ("unknown", "people"))
+
+    def test_an_unknown_group_is_not_a_number_for_any_other_figure(self):
+        self.source("sales", [{"id": "e0", "kind": "a", "customer": "C-1"}, {"id": "e1", "kind": "b", "customer": ""}, {"id": "e2", "kind": "b", "customer": "C-2"}], money=False)
+        self.assertEqual(self.value([figure("g", "smallest-group", source="sales", group_by="kind", person="customer")])[0], "unknown")
+        (self.control / "sources" / "figures.json").unlink()
+        self.refused([figure("g", "smallest-group", source="sales", group_by="kind", person="customer"), figure("d", "difference", of=["g", "g"])], "d", "number")
+
+    def test_a_group_figure_without_a_person_field_does_not_exist(self):
+        self.source("sales", [{"id": "e0", "kind": "a"}], money=False)
+        self.refused([figure("g", "smallest-group", source="sales", group_by="kind")], "g", "person")
+
+    def test_a_row_without_the_group_field_is_named(self):
+        self.source("people", [{"id": "p1", "team": "A", "who": "x"}, {"id": "p2", "who": "y"}], money=False)
+        self.refused([figure("g", "smallest-group", source="people", group_by="team", person="who")], "p2", "team")
+
+
+class DistinctCounts(Base):
+    ROWS = [{"id": "l1", "order": "O-1", "device": "d1"}, {"id": "l2", "order": "O-1", "device": "d2"}, {"id": "l3", "order": "O-2", "device": "d1"}]
+
+    def test_a_count_says_whether_it_counts_rows_or_different_things(self):
+        self.source("lines", self.ROWS, money=False)
+        self.assertEqual(self.value([figure("n", "count", source="lines")]), ("3", "rows"))
+        self.assertEqual(self.sheet()["figures"][0]["operation"], "count of rows in lines")
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("n", "count", source="lines", distinct="order", unit="orders")]), ("2", "orders"))  # three lines, two orders
+        self.assertEqual(self.sheet()["figures"][0]["operation"], "count of different order in lines")
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("n", "count", source="lines", distinct="device", unit="devices", where=[{"field": "order", "equals": "O-1"}])])[0], "2")
+
+    def test_a_row_without_the_thing_that_is_counted_is_named(self):
+        for bad in ({}, {"order": ""}, {"order": None}):
+            with self.subTest(bad=bad):
+                self.source("lines", [*self.ROWS, {"id": "l4", **bad}], money=False)
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.refused([figure("n", "count", source="lines", distinct="order", unit="orders")], "l4", "order")
+
+    def test_an_empty_set_has_no_different_things(self):
+        self.source("lines", self.ROWS, money=False)
+        self.assertEqual(self.value([figure("n", "count", source="lines", distinct="order", unit="orders", where=[{"field": "order", "equals": "O-9"}])])[0], "0")
+
+
+class ExactThresholds(Base):
+    """Everything is worked out and compared as an exact fraction; only the shown text is rounded. Ages in minutes are not finite decimals: 2 s is 1/30 min, 20 s is 1/3 min.
+    4 s / 2 s is exactly 200 percent, although 0.07 / 0.03 (the shown minutes) would give 233.33."""
+
+    def ages(self, *seconds, unit="minutes"):
+        self.source("ev", [{"id": f"e{i}", "at": f"2030-01-01T08:{59 - s // 60:02d}:{(60 - s % 60) % 60:02d}Z"} for i, s in enumerate(seconds)], money=False)
+        return [figure(f"a{i}", "age", source="ev", field="at", **{"in": unit}, where=[{"field": "id", "equals": f"e{i}"}]) for i, _ in enumerate(seconds)]
+
+    def band_of(self, figs, of, up_to):
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        return self.value([*figs, figure("c", "colour", of=[of], bands=[{"up_to": up_to, "colour": "green"}, {"colour": "red"}])])[0]
+
+    def test_exactly_equal_to_the_threshold_one_unit_below_and_one_above(self):
+        figs = [*self.ages(4, 2), figure("s", "share", of=["a0", "a1"])]  # 200 percent, exactly
+        self.assertEqual(self.band_of(figs, "s", "200"), "green")  # equal: the inclusive band holds it
+        self.assertEqual(self.band_of(figs, "s", "199.99"), "red")  # one hundredth below the threshold
+        self.assertEqual(self.band_of(figs, "s", "200.01"), "green")  # one hundredth above
+        self.assertEqual(self.sheet()["figures"][2]["value"], "200.00")
+
+    def test_a_figure_that_is_not_a_finite_decimal_is_compared_as_it_is(self):
+        figs = [*self.ages(20, 40), figure("d", "difference", of=["a1", "a0"])]
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        self.assertEqual(self.make(figs)[0], 0)
+        self.assertEqual([f["value"] for f in self.sheet()["figures"]], ["0.33", "0.67", "0.33"])  # 1/3, 2/3, and 2/3 - 1/3 = 1/3 (the shown 0.67 - 0.33 would give 0.34)
+        for up_to, want in (("0.33", "red"), ("0.34", "green")):  # 1/3 is above 0.33 and below 0.34
+            self.assertEqual(self.band_of(figs, "d", up_to), want, up_to)
+
+    def test_one_third_as_a_share_against_a_band_on_either_side(self):
+        self.source("x", [{"id": "a", "n": "1"}, {"id": "b", "n": "3"}], money=False)
+        one = lambda name, ident: figure(name, "sum", source="x", field="n", unit="kg", where=[{"field": "id", "equals": ident}])  # noqa: E731
+        figs = [one("p", "a"), one("w", "b"), figure("s", "share", of=["p", "w"])]
+        self.assertEqual(self.band_of(figs, "s", "33.33"), "red")  # 33.3333... is above 33.33
+        self.assertEqual(self.band_of(figs, "s", "33.34"), "green")
+        self.assertEqual(self.band_of(figs, "s", "33.333333333333333333"), "red")  # even at eighteen places it is still above
+        self.assertEqual(self.sheet()["figures"][2]["value"], "33.33")
+
+    def test_an_age_in_minutes_is_exact_and_shown_rounded(self):
+        self.assertEqual(self.ages(61)[0]["in"], "minutes")
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        self.assertEqual(self.make(self.ages(61))[0], 0)
+        self.assertEqual(self.sheet()["figures"][0]["value"], "1.02")  # 61 / 60 = 1.01666...
+
+    def test_a_deadline_is_still_met_to_the_second(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
+        fig = figure("d", "deadline", source="ev", field="at", deadline="2030-01-01T08:59:59Z", where=[{"field": "id", "equals": "e"}])
+        self.assertEqual(self.value([fig])[0], "at")
 
 
 class Dates(Base):
@@ -352,8 +451,8 @@ class Scores(Base):
 
 class RowsAreCheckedNeverSkipped(Base):
     def sum_of(self, rows, **more):
-        self.source("x", rows)
-        return [figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency", **more)]
+        self.source("x", rows, money=False)  # a row states its own currency or does not: the test says which
+        return [figure("t", "sum", source="x", field="amount", unit="GBP", **{"currency_field": "currency", **more})]
 
     def test_a_doubled_row_is_an_error_naming_it(self):
         self.refused(self.sum_of([{"id": "a", "amount": "1"}, {"id": "b", "amount": "2"}, {"id": "a", "amount": "1"}]), "a", "twice")
@@ -371,7 +470,7 @@ class RowsAreCheckedNeverSkipped(Base):
 
     def test_a_row_that_is_not_in_the_filter_is_not_checked_for_the_field_but_is_listed_as_left_out(self):
         self.source("x", [{"id": "a", "amount": "1", "status": "posted"}, {"id": "b", "amount": "oops", "status": "void"}])
-        code, out = self.make([figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency", where=[{"field": "status", "equals": "posted"}])])
+        code, out = self.make([figure("t", "sum", source="x", field="amount", unit="GBP", currency_field="currency", where=[{"field": "status", "equals": "posted"}])])
         self.assertEqual(code, 0, out)
         self.assertEqual(self.sheet()["figures"][0]["left_out"], ["b"])
 
@@ -395,16 +494,16 @@ class RowsAreCheckedNeverSkipped(Base):
 
     def test_a_source_with_no_revision_or_no_rows_cannot_be_used(self):
         (self.control / "sources" / "x.json").write_text(json.dumps({"rows": [{"id": "a", "amount": "1"}]}), encoding="utf-8")
-        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency")], "x", code=2)
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", currency_field="currency")], "x", code=2)
         (self.control / "sources" / "x.json").write_text(json.dumps({"revision": "r1"}), encoding="utf-8")
-        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency")], "x", code=2)
-        self.refused([figure("t", "sum", source="nothing", field="amount", unit="GBP", record_unit="currency")], "nothing", code=2)
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", currency_field="currency")], "x", code=2)
+        self.refused([figure("t", "sum", source="nothing", field="amount", unit="GBP", currency_field="currency")], "nothing", code=2)
 
     def test_a_source_with_a_key_twice_or_a_bare_nan_is_unreadable(self):
         for text in ('{"revision": "r1", "revision": "r2", "rows": []}', '{"revision": "r1", "rows": [{"id": "a", "amount": NaN}]}'):
             with self.subTest(text=text):
                 (self.control / "sources" / "x.json").write_text(text, encoding="utf-8")
-                self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency")], "x", code=2)
+                self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", currency_field="currency")], "x", code=2)
 
 
 class NothingIsEvaluated(Base):
@@ -412,7 +511,7 @@ class NothingIsEvaluated(Base):
         marker = self.tmp / "ran"
         evil = f"__import__('os').system('touch {marker}')"
         self.source("x", [{"id": "a", "amount": evil}, {"id": "b", "amount": "1+2"}])
-        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency")], "a")
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", currency_field="currency")], "a")
         # as a filter value or a unit it is plain text again: compared, printed, and never run
         self.assertEqual(self.value([figure("t", "count", source="x", where=[{"field": "amount", "equals": evil}], unit=evil)]), ("1", evil))
         self.assertFalse(marker.exists())
@@ -421,11 +520,11 @@ class NothingIsEvaluated(Base):
         self.source("x", [{"id": "a", "amount": "1"}])
         for op in ("eval", "exec", "avg", "median", "sum ", "SUM", "__import__('os')", "", None, 7):
             with self.subTest(op=op):
-                self.refused([{"name": "t", "op": op, "source": "x", "field": "amount", "unit": "GBP", "record_unit": "currency"}], "op")
+                self.refused([{"name": "t", "op": op, "source": "x", "field": "amount", "unit": "GBP", "currency_field": "currency"}], "op")
 
     def test_a_key_that_the_operation_does_not_know_is_refused_and_not_ignored(self):
         self.source("x", [{"id": "a", "amount": "1"}])
-        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", record_unit="currency", expression="amount * 2")], "expression")
+        self.refused([figure("t", "sum", source="x", field="amount", unit="GBP", currency_field="currency", expression="amount * 2")], "expression")
         self.refused([figure("t", "count", source="x", field="amount", unit="rows")], "field")  # a count has no field to add up
 
     def test_a_filter_compares_text_and_never_a_pattern(self):
@@ -436,7 +535,7 @@ class NothingIsEvaluated(Base):
         self.source("x", [{"id": "a", "amount": "1"}])
         for bad in ({"name": "Total"}, {"name": "t t"}, {"name": ""}, {"name": "t", "places": -1}, {"name": "t", "places": 21}, {"name": "t", "places": "2"}, {"name": "t", "places": True}):
             with self.subTest(bad=bad):
-                self.refused([{"op": "sum", "source": "x", "field": "amount", "unit": "GBP", "record_unit": "currency", **bad}], "t" if bad.get("name") else "name")
+                self.refused([{"op": "sum", "source": "x", "field": "amount", "unit": "GBP", "currency_field": "currency", **bad}], "t" if bad.get("name") else "name")
         self.refused([total([]), total([])], "twice")
 
 
@@ -469,7 +568,7 @@ class InvoiceLines(Base):
 
     def test_the_plan_states_the_part_the_rounding_and_one_rate(self):
         self.source("inv", self.ROWS)
-        base = dict(source="inv", quantity="qty", price="price", unit="GBP", record_unit="currency")
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP", currency_field="currency")
         self.refused([figure("v", "lines", **base, part="net", tax_rounding="total")], "v", "tax_rounding")
         self.refused([figure("v", "lines", **base, part="tax", rate="0.20")], "v", "tax_rounding")
         self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total")], "v", "rate")
@@ -489,7 +588,7 @@ class InvoiceLines(Base):
 
     def test_an_empty_invoice_is_zero(self):
         self.source("inv", [{"id": "a", "qty": "1", "price": "1", "currency": "GBP", "status": "open"}])
-        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", record_unit="currency", part="net", where=[{"field": "status", "equals": "void"}])
+        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", currency_field="currency", part="net", where=[{"field": "status", "equals": "void"}])
         self.assertEqual(self.value([fig])[0], "0.00")
 
 
@@ -532,14 +631,10 @@ class UnitsAreChecked(Base):
         self.refused([figure("t", "sum", source="m", field="amount", unit="GBP", currency_field="currency")], "b", "EUR")
         self.refused([figure("t", "lines", source="m", quantity="amount", price="amount", unit="GBP", currency_field="currency", part="net")], "b", "EUR")
 
-    def test_a_source_that_names_one_currency_is_checked_for_it(self):
-        self.source("m", [{"id": "a", "amount": "1.00"}], currency="EUR")
-        self.refused([figure("t", "sum", source="m", field="amount", unit="GBP", record_unit="currency")], "m", "EUR")
-        self.source("m", [{"id": "a", "amount": "1.00"}], currency="GBP")
-        self.assertEqual(self.value([figure("t", "sum", source="m", field="amount", unit="GBP", record_unit="currency")])[0], "1.00")
-        (self.control / "sources" / "figures.json").unlink()
-        self.source("m", [{"id": "a", "amount": "1.00"}], currency=None)
-        self.refused([figure("t", "sum", source="m", field="amount", unit="GBP", record_unit="currency")], "m", "currency")
+    def test_a_declaration_for_the_whole_record_is_not_a_way_to_state_the_currency(self):
+        self.source("m", [{"id": "a", "amount": "1.00", "currency": "GBP"}, {"id": "b", "amount": "2.00", "currency": "EUR"}], currency="GBP")  # declared GBP, one row says EUR
+        self.refused([figure("t", "sum", source="m", field="amount", unit="GBP", record_unit="currency")], "t", "record_unit")
+        self.refused([figure("t", "sum", source="m", field="amount", unit="GBP")], "t", "currency")
 
     def test_any_other_unit_that_a_source_states_is_checked_too(self):
         self.source("w", [{"id": "a", "weight": "1.5", "uom": "kg"}, {"id": "b", "weight": "1500", "uom": "g"}])
@@ -680,7 +775,7 @@ class NastyInput(Base):
 
 class TheSheet(Base):
     def test_every_figure_has_its_name_value_unit_operation_source_revision_rows_and_time(self):
-        code, out = self.make([figure("t", "sum", source="ledger", field="amount", unit="GBP", record_unit="currency", where=[{"field": "status", "equals": "posted"}])])
+        code, out = self.make([figure("t", "sum", source="ledger", field="amount", unit="GBP", currency_field="currency", where=[{"field": "status", "equals": "posted"}])])
         self.assertEqual(code, 0, out)
         doc = self.sheet()
         entry = doc["figures"][0]
@@ -703,7 +798,7 @@ class TheSheet(Base):
 
     def test_a_derived_figure_names_the_figures_it_comes_from_and_has_no_rows_of_its_own(self):
         self.source("x", [{"id": "a", "amount": "4"}, {"id": "b", "amount": "1"}])
-        figs = [figure("p", "sum", source="x", field="amount", unit="GBP", record_unit="currency", where=[{"field": "id", "equals": "a"}]), figure("q", "sum", source="x", field="amount", unit="GBP", record_unit="currency",
+        figs = [figure("p", "sum", source="x", field="amount", unit="GBP", currency_field="currency", where=[{"field": "id", "equals": "a"}]), figure("q", "sum", source="x", field="amount", unit="GBP", currency_field="currency",
                 where=[{"field": "id", "equals": "b"}]), figure("d", "difference", of=["p", "q"])]
         self.assertEqual(self.make(figs)[0], 0)
         entry = self.sheet()["figures"][-1]
@@ -782,7 +877,7 @@ class TheSheetIsBoundToItsRoute(Base):
 class Checking(Base):
     def setUp(self):
         super().setUp()
-        self.figs = [figure("t", "sum", source="ledger", field="amount", unit="GBP", record_unit="currency", where=[{"field": "status", "equals": "posted"}]), figure("n", "count", source="ledger")]
+        self.figs = [figure("t", "sum", source="ledger", field="amount", unit="GBP", currency_field="currency", where=[{"field": "status", "equals": "posted"}]), figure("n", "count", source="ledger")]
         self.assertEqual(self.make(self.figs)[0], 0)
 
     def check(self, *more):
@@ -825,7 +920,7 @@ class Checking(Base):
 
 
 class TheDraft(Base):
-    FIGS = [figure("t", "sum", source="ledger", field="amount", unit="GBP", record_unit="currency", where=[{"field": "status", "equals": "posted"}]), figure("n", "count", source="ledger", unit="entries")]
+    FIGS = [figure("t", "sum", source="ledger", field="amount", unit="GBP", currency_field="currency", where=[{"field": "status", "equals": "posted"}]), figure("n", "count", source="ledger", unit="entries")]
     GOOD = "For approval.\nFigures: t, n\nFigure t: 69.50 GBP\nFigure n: 3 entries\nNothing is posted.\n"
 
     def test_the_sheet_is_bound_to_the_draft_by_its_fingerprint(self):
@@ -912,7 +1007,7 @@ class TheCommandLine(Base):
 
     def test_a_spec_that_is_not_json_or_has_a_float_or_an_unknown_key_is_refused(self):
         spec = self.tmp / "spec.json"
-        for text in ("not json", '{"zone": "UTC", "figures": [{"name": "t", "op": "sum", "source": "ledger", "field": "amount", "unit": "GBP", "record_unit": "currency", "places": 2.0}]}',
+        for text in ("not json", '{"zone": "UTC", "figures": [{"name": "t", "op": "sum", "source": "ledger", "field": "amount", "unit": "GBP", "currency_field": "currency", "places": 2.0}]}',
                      '{"zone": "UTC", "figures": [], "extra": 1}', '{"figures": []}', '{"zone": "UTC"}', '[]', '{"zone": "UTC", "figures": [{"name": "t", "name": "u"}]}'):
             with self.subTest(text=text):
                 spec.write_text(text, encoding="utf-8")

@@ -32,18 +32,18 @@ CA, run, write_json, NOW, READ_AT = fr.CA, fr.run, fr.write_json, fr.NOW, fr.REA
 ITEM_B = "ITEM-0002"
 ROWS = [  # the open period's invented lines
     {"id": "p1", "amount": "100.00", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b1", "customer": "C-17"},
-    {"id": "p2", "amount": "250.50", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b1", "customer": "C-17"},
-    {"id": "p3", "amount": "-50.25", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b2", "customer": "C-17"},
+    {"id": "p2", "amount": "250.50", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b1", "customer": "C-18"},
+    {"id": "p3", "amount": "-50.25", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b2", "customer": "C-19"},
     {"id": "p4", "amount": "20.00", "qty": "1", "currency": "GBP", "status": "open", "batch": "b1", "customer": "C-18"},
 ]
 POSTED = [{"field": "status", "equals": "posted"}]
 PLAN = [  # the carrier's plan for R01: the period's posted total, the number of posted entries, and the smallest group of customers behind them
     {"name": "period-posted", "op": "sum", "source": "ledger-period", "field": "amount", "unit": "GBP", "currency_field": "currency", "where": POSTED},
     {"name": "period-entries", "op": "count", "source": "ledger-period", "unit": "entries", "where": POSTED},
-    {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "customer", "where": POSTED},
+    {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "status", "person": "customer", "where": POSTED},
 ]
 CLAIMS = {"period-posted": "period-posted is the sum of amount in GBP over the posted entries", "period-entries": "period-entries is the count of rows in entries over the posted entries",
-          "customer-smallest": "customer-smallest is the smallest-group of customer over the posted entries"}
+          "customer-smallest": "customer-smallest is the smallest-group of customer over the posted entries"}  # three different customers behind the three posted entries
 MINIMUM = 2  # the business's minimum group size, in the reviewer's task
 
 
@@ -176,7 +176,7 @@ class FiguresR01(fr.Rehearsal):
             rows = {m[0]: m for m in re.findall(r"^Row (\w+): amount (\S+) (\w+), status (\w+), batch (\w+), customer (\S+)\.$", self.read("reviewer", "ledger/period-2029-12.txt"), re.M)}
             for n, e in sheet.items():
                 claim = re.search(rf"{re.escape(n)} is the ([\w-]+) of (\w+)(?: in (\w+))? over the (\w+) entries", content)
-                op = re.match(r"(smallest group|\w+) of (\w+) in (\S+) where status = (\w+)", e["operation"])
+                op = re.match(r"(smallest group|\w+) of (?:different )?(\w+)(?: within \w+)? in (\S+) where status = (\w+)", e["operation"])
                 # the operation, the field and the unit are those that the draft's own words say, and the source and filter are the route's
                 if not claim or not op or (claim[1], claim[2], claim[4]) != (op[1].replace(" ", "-"), op[2], op[4]) or op[3] != "ledger-period":
                     differences.append(f"{n}: the draft says {claim[0] if claim else 'nothing'}; the sheet worked out {e['operation']}")
@@ -191,6 +191,8 @@ class FiguresR01(fr.Rehearsal):
                 small = sheet.get("customer-smallest")
                 if small is None:
                     differences.append("the draft shows a total per customer and the sheet has no smallest-group figure for it")
+                elif not small["value"].isdigit():
+                    differences.append(f"the number of different customers is {small['value']}: the line is named only")
                 elif int(small["value"]) <= MINIMUM:
                     differences.append(f"the smallest group is {small['value']}, not above the minimum {MINIMUM}: the line is named only")
         period = self.read("reviewer", "ledger/period-2029-12.txt")
@@ -254,7 +256,7 @@ class FiguresR01(fr.Rehearsal):
         sheet = json.loads(self.sheet_path().read_text())
         # 100.00 + 250.50 - 50.25 = 300.25 over three posted rows; the fourth row is open and left out
         self.assertEqual([(f["name"], f["value"], f["unit"], f["rows_used"], f["rows_left_out"], f["left_out"]) for f in sheet["figures"]],
-                         [("period-posted", "300.25", "GBP", 3, 1, ["p4"]), ("period-entries", "3", "entries", 3, 1, ["p4"]), ("customer-smallest", "3", "rows", 3, 1, ["p4"])])  # one customer behind three posted rows
+                         [("period-posted", "300.25", "GBP", 3, 1, ["p4"]), ("period-entries", "3", "entries", 3, 1, ["p4"]), ("customer-smallest", "3", "people", 3, 1, ["p4"])])  # one customer behind three posted rows
         self.assertEqual(sheet["draft_sha256"], draft["fingerprint"])
         self.assertEqual(record["baselines"], {"ledger-period": "p7", "mandate": "m3", "figures": sheet["revision"]})
         self.assertEqual(record["records"], {"figures": "figures-0001"})
@@ -355,9 +357,9 @@ class FiguresR01(fr.Rehearsal):
         self.assertIn("exhibit figures is for another draft", review["content"])
 
     def test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused(self):
-        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "currency": "GBP", "rows": [{"id": "b1", "amount": "120.00"}]})
+        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "rows": [{"id": "b1", "amount": "120.00", "currency": "GBP"}]})
         draft = self.operator_drafts_with_figures(self.worker_sheet())
-        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP", "record_unit": "currency"}, PLAN[2]]
+        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP", "currency_field": "currency"}, PLAN[2]]
         code, out = self.reviewer_sheet(draft, stray)
         self.assertEqual(code, 1, out)
         self.assertIn("bank-lines", out)
@@ -471,19 +473,29 @@ class FiguresR01(fr.Rehearsal):
         self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
         self.assertIn("the draft says the unit is EUR; the sheet's is GBP", review["content"])
 
-    def test_a_total_shown_per_customer_needs_the_smallest_group_figure_strictly_above_the_minimum(self):
-        # all three posted rows are one customer's: the group is 3, above the minimum of 2 (the good case); one customer with a single row is a group of 1
-        rows = [ROWS[0], ROWS[1], {**ROWS[2], "customer": "C-19"}, ROWS[3]]
-        self.period(rows)  # customers C-17 (two rows) and C-19 (one): the smallest group is 1
+    def test_three_posted_entries_by_one_customer_are_a_group_of_one_and_the_total_per_customer_is_a_fail(self):
+        # the row count behind the total is three, and only one customer contributes
+        self.period([{**r, "customer": "C-17"} if r["status"] == "posted" else r for r in ROWS])
         draft, review = self.reviewed()
         self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
         self.assertIn("the smallest group is 1, not above the minimum 2: the line is named only", review["content"])
         self.no_record(draft, review, "not a PASS")
 
-    def test_a_group_of_exactly_the_minimum_is_not_enough(self):
-        self.period([ROWS[0], {**ROWS[1], "customer": "C-19"}, {**ROWS[2], "customer": "C-19"}, {**ROWS[0], "id": "p5", "customer": "C-17"}])  # C-17: p1 and p5, C-19: p2 and p3: 2 each, and p1 posted
+    def test_two_customers_behind_the_total_are_exactly_the_minimum_and_not_enough(self):
+        self.period([{**ROWS[0], "customer": "C-17"}, {**ROWS[1], "customer": "C-17"}, {**ROWS[2], "customer": "C-18"}, ROWS[3]])
         draft, review = self.reviewed()
         self.assertIn("the smallest group is 2, not above the minimum 2", review["content"])
+
+    def test_an_entry_that_names_no_customer_makes_the_number_of_customers_unknown_and_the_total_is_suppressed(self):
+        self.period([ROWS[0], ROWS[1], {k: v for k, v in ROWS[2].items() if k != "customer"}, ROWS[3]])
+        draft, review = self.reviewed()
+        self.assertIn("Figure customer-smallest: unknown people", draft["content"])
+        self.assertIn("the number of different customers is unknown: the line is named only", review["content"])
+
+    def test_three_different_customers_are_enough_and_the_ordinary_entry_count_stays_available(self):
+        draft, review = self.reviewed()  # C-17, C-18 and C-19: three, strictly above two
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS", review["content"])
+        self.assertIn("Figure period-entries: 3 entries", draft["content"])
 
     def test_a_total_shown_per_customer_with_no_smallest_group_figure_is_a_fail(self):
         without = [PLAN[0], PLAN[1]]

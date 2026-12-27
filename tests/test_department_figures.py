@@ -17,9 +17,9 @@ HEADING = "\n## Figures that a decision depends on\n"
 ANCHOR = "../README.md#figures-that-a-decision-depends-on"
 OLD_WORDING = ["Work out the figures from the source records", "Recompute each score", "Recompute each status colour", "Compute each project's colour", "work out every date again",
                "show how you worked out every date", "Count what happened from the devices", "are recomputed from", "is recomputed from", "A count is recomputed"]
-RULE_MUST = ["no agent in a team works one out", "closed list", "worked out twice", "never a skip", "`Figures: NAME, NAME`", "`Figure NAME: VALUE UNIT`", "named exhibit `figures`",
+RULE_MUST = ["no agent in a team works one out", "closed list", "in whole numbers of the smallest unit", "never a skip", "`Figures: NAME, NAME`", "`Figure NAME: VALUE UNIT`", "named exhibit `figures`",
              "`Source figures: revision R`", "`source_changed`", "never overwritten", "does not state a sheet's revision", "does not recalculate", "at least three or all if fewer",
-             "is never PASS", "CANNOT VERIFY", "`smallest-group`", "Why the second look stays independent", "A derived date is a figure", "an invoice total", "On a route that lists no `figures` the agent has no such number to give", "and the approval names it", "`--record figures=ID`", "two items of one route have two sheets at once", "no list of public holidays", "the qualified person's", "start date, direction, length and rule", "does not repeat the arithmetic", "What is not covered"]
+             "is never PASS", "CANNOT VERIFY", "`smallest-group`", "Why the second look stays independent", "A derived date is a figure", "counts DIFFERENT PEOPLE", "with `distinct`, different devices, orders or cases", "an invoice total", "On a route that lists no `figures` the agent has no such number to give", "and the approval names it", "`--record figures=ID`", "two items of one route have two sheets at once", "no list of public holidays", "the qualified person's", "start date, direction, length and rule", "does not repeat the arithmetic", "What is not covered"]
 
 
 PD, CC, ND = "a person decides", "the connector compares", "no decision depends on it"
@@ -82,11 +82,11 @@ def roles(folder: Path):
 def figures_rule_missing(text: str, reviewer: bool) -> list[str]:
     """What the delivered text of a role must say about figures, as departments/README.md has it."""
     if reviewer:
-        must = ["Do not recalculate a figure.", "(for a date: its start, direction, length and rule)", "where your route lists `figures`, a sheet that is missing", "Where your route lists no `figures`, a figure that the draft states is a FAIL", "`Figure NAME: VALUE UNIT`", "`figures` exhibit", "character for character", "a FAIL naming the figure", "CANNOT VERIFY, never PASS", "strictly above the business's minimum group size", "a count of things that are not people is not covered",
+        must = ["Do not recalculate a figure.", "(for a date: its start, direction, length and rule; for a count: rows, or different devices, orders or cases)", "different people (not rows; `unknown` is none)", "where your route lists `figures`, a sheet that is missing", "Where your route lists no `figures`, a figure that the draft states is a FAIL", "`Figure NAME: VALUE UNIT`", "`figures` exhibit", "character for character", "a FAIL naming the figure", "CANNOT VERIFY, never PASS", "strictly above the business's minimum group size", "a count of things that are not people is not covered",
                 "operation, field, filter and source", "at least three rows of the source yourself", "rows used and left out", "`smallest-group`", "`Source figures: revision R`"]
     else:
         must = ["Never work out a sum, count, date comparison, derived date, age, score or colour", "`figures` exhibit", "`Figures: NAME, NAME`", "`Figure NAME: VALUE UNIT`", "\"Not done\", with no number and the owner who could supply it", "where your task holds no `figures` exhibit",
-                "do not state the exhibit's revision", "`smallest-group`", "strictly above the business's minimum group size", "a count of things that are not people (devices, entries, orders) is shown however small"]
+                "do not state the exhibit's revision", "`smallest-group`", "strictly above the business's minimum group size", "a count of devices, entries or orders is shown however small", "the number of different people in its smallest group"]
     return [m for m in must if m not in text]
 
 
@@ -116,7 +116,7 @@ class TheRuleIsWrittenOnce(unittest.TestCase):
         for f in team_folders():
             sheet = (f / "README.md").read_text(encoding="utf-8")
             self.assertIn(ANCHOR, sheet, f.name)
-            for phrase in ("worked out twice", "closed list", "does not repeat the arithmetic"):
+            for phrase in ("in whole numbers of the smallest unit", "closed list", "does not repeat the arithmetic"):
                 self.assertNotIn(phrase, sheet, f.name)
 
 
@@ -227,7 +227,7 @@ class TheGroupSizeDutyHasAScope(unittest.TestCase):
         folder = DEPARTMENTS / "hardware-firmware"
         text = delivered(folder, folder / "hardware-engineer.blueprint.json")
         self.assertIn("always draft the counts, also when a device failed or stayed silent", text)
-        self.assertIn("a count of things that are not people (devices, entries, orders) is shown however small", text)
+        self.assertIn("a count of devices, entries or orders is shown however small", text)
 
 
 class Legal(unittest.TestCase):

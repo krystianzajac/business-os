@@ -18,6 +18,9 @@ a filter compares text with text. The operations:
   score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
   colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
   smallest-group  `source`, `group_by`; optional `where`: the number of rows in the smallest group
+  date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `scope`:
+                  a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `weekend`
+                  (day names) and `holidays` (dates, possibly an empty list): there is no built-in list of public holidays. Which rule applies, whether days are clear days and when a notice counts as received are not this program's to decide.
 A record is `sources/NAME.json` in CONTROL: a `revision` and `rows`, each row with an `id` that is unique. Numbers are exact decimals (a JSON number or plain decimal text,
 nothing else), rounded once at the end, half away from zero, to `places` (default 2). An instant is `YYYY-MM-DDTHH:MM:SSZ`, with a numeric offset, or `YYYY-MM-DD HH:MM:SS`
 read in the sheet's zone (an hour that does not exist, or that happens twice, is refused); a fraction of a second is refused.
@@ -55,6 +58,9 @@ INSTANT = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})[T ]([0-9]{2}):([0-9]{2})
 FIGURES_LINE = re.compile(r"^Figures: (.*\S)[ \t]*$", re.M)
 FIGURE_LINE = re.compile(r"^Figure ([a-z][a-z0-9-]{0,31}): (\S+) (\S.*?)[ \t]*$", re.M | re.ASCII)
 WORD = re.compile(r"[a-z][a-z-]{0,23}")
+DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+PLAIN_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
+ADD_UNITS = ("days", "weeks", "months", "years", "working-days")
 AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
 SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "time", "zone", "rounding", "spec", "figures", "revision"}
 ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
@@ -65,7 +71,8 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "currency_field", "must_i
         "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
         "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
         "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
-        "smallest-group": ({"source", "group_by"}, {"where", "must_include"})}
+        "smallest-group": ({"source", "group_by"}, {"where", "must_include"}),
+        "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
 OPS = {**ROWS, **DERIVED}
 
@@ -286,12 +293,44 @@ def check_plan(spec) -> list:
             out.append(f"{who}: weights are {{field: decimal text}}")
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
+        if op == "date":
+            out += date_problems(who, fig)
         if op == "colour":
             out += colour_problems(who, fig)
         for ref in fig.get("of", []) if isinstance(fig.get("of"), list) else []:
             if ref not in names[:-1]:
                 out.append(f"{who}: it works from {ref}, which is no figure before it")
     return out
+
+
+def date_problems(who, fig):
+    add = fig.get("add")
+    if not (isinstance(add, dict) and len(add) == 1 and next(iter(add)) in ADD_UNITS and all(isinstance(v, int) and not isinstance(v, bool) and abs(v) <= 100000 for v in add.values())):
+        return [f"{who}: add is exactly one of {', '.join(ADD_UNITS)} with a whole number (minus for before)"]
+    unit, out = next(iter(add)), []
+    if unit in ("months", "years") and fig.get("end_of_month") not in ("clamp", "refuse"):
+        out.append(f"{who}: adding {unit} needs end_of_month, clamp or refuse")
+    if unit not in ("months", "years") and "end_of_month" in fig:
+        out.append(f"{who}: end_of_month applies to months and years only")
+    if unit == "working-days":
+        if add[unit] == 0:
+            out.append(f"{who}: add working-days needs a number other than zero")
+        week, holidays = fig.get("weekend"), fig.get("holidays")
+        if not (isinstance(week, list) and all(d in DAYS for d in week) and len(set(week)) == len(week) and len(week) < 7):
+            out.append(f"{who}: weekend is a list of day names (the working week stays non-empty), for working days")
+        if not (isinstance(holidays, list) and all(isinstance(h, str) and PLAIN_DATE.fullmatch(h) and valid_date(h) for h in holidays)):
+            out.append(f"{who}: holidays is a list of dates YYYY-MM-DD, empty if there are none: there is no built-in list, for working days")
+    elif "weekend" in fig or "holidays" in fig:
+        out.append(f"{who}: weekend and holidays apply to working days only")
+    return out
+
+
+def valid_date(text):
+    try:
+        datetime.date.fromisoformat(text)
+        return True
+    except ValueError:
+        return False
 
 
 def colour_problems(who, fig):
@@ -398,6 +437,39 @@ def work(fig, sources, done, zone, now, now_text):
             dec = sum((w * x for w, x in pairs), Decimal(0))
         frac = sum((Fraction(w) * Fraction(x) for w, x in pairs), Fraction(0))
         return entry(name, both(dec, frac, places, name), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
+    if op == "date":
+        row = one_row(fig, used, src) if fig.get("scope") != "record" else None
+        owner = f"{src.name}: row {label(src.name, row)}" if row is not None else f"record {src.name}"
+        have = (row if row is not None else src.doc).get(fig["field"])
+        if not (isinstance(have, str) and PLAIN_DATE.fullmatch(have) and valid_date(have)):
+            raise Refused(f"{owner}: {fig['field']} (the start) is {have!r}, which is not a plain date YYYY-MM-DD")
+        unit_name, amount = next(iter(fig["add"].items()))
+        start = datetime.date.fromisoformat(have)
+        if unit_name in ("days", "weeks"):
+            end = start + datetime.timedelta(days=amount * (7 if unit_name == "weeks" else 1))
+        elif unit_name in ("months", "years"):
+            total_months = start.year * 12 + start.month - 1 + amount * (12 if unit_name == "years" else 1)
+            year, month = divmod(total_months, 12)
+            month += 1
+            if not 1 <= year <= 9998:
+                raise Refused(f"{owner}: the date is out of range")
+            last = (datetime.date(year + (month == 12), month % 12 + 1, 1) - datetime.timedelta(days=1)).day
+            if start.day > last and fig["end_of_month"] == "refuse":
+                raise Refused(f"{owner}: {year:04d}-{month:02d}-{start.day:02d} does not exist, and the plan says refuse")
+            end = datetime.date(year, month, min(start.day, last))
+        else:
+            off = {DAYS.index(d) for d in fig["weekend"]}
+            holidays = {datetime.date.fromisoformat(h) for h in fig["holidays"]}
+            step, end, todo = (1 if amount > 0 else -1), start, abs(amount)
+            while todo:
+                end += datetime.timedelta(days=step)
+                if end.weekday() not in off and end not in holidays:
+                    todo -= 1
+        sign = "plus" if amount > 0 else "minus"
+        rule = ", end of month: " + fig["end_of_month"] if unit_name in ("months", "years") else ""
+        if unit_name == "working-days":
+            rule = ", non-working: " + " and ".join([", ".join(fig["weekend"])] + ([", ".join(fig["holidays"])] if fig["holidays"] else []))
+        return entry(name, end.isoformat(), "date", f"date: start of {what}, {sign} {abs(amount)} {unit_name.replace('-', ' ')}{rule}", src.name, src.revision, used if row is not None else [], left, now_text)
     # age and deadline: one instant, from one row or from the record itself
     if record:
         have, used, left = src.doc.get(fig["field"]), [], []
@@ -550,7 +622,9 @@ def make(args) -> int:
             route = CA.configuration(Path(args.config))["routes"].get(args.capability)
             if route is None or (args.draft and not route.get("draft")):
                 raise Refused("the route is not one of the configuration, or it is not bound to a draft")
-            missing = sorted(({e["source"] for e in entries if not e["source"].startswith("figures ")} | {args.id}) - set(route["relies_on"]))
+            if "figures" not in route.get("records", []):
+                raise Refused("the route does not name `figures` as an item record, so the approval could not name this sheet")
+            missing = sorted(({e["source"] for e in entries if not e["source"].startswith("figures ")} | {"figures"}) - set(route["relies_on"]))
             if missing:
                 raise Refused("the route does not rely on " + ", ".join(missing) + ", so a change there would not void an approval")
     except Refused as exc:

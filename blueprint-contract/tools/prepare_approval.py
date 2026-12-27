@@ -90,6 +90,7 @@ def main(argv=None) -> int:
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
     ap.add_argument("--cited-list", help="the ID of the item's list of cited sources, on a route that has one")
+    ap.add_argument("--record", action="append", default=[], metavar="SLOT=ID", help="the record that stands in a slot of the route (such as figures) for this item")
     ap.add_argument("--duty", help="which duty of the route this approval is for (needed when the route names several)")
     ap.add_argument("--person-checked", action="append", default=[], metavar="SOURCE=REVISION")
     args = ap.parse_args(argv)
@@ -101,13 +102,17 @@ def main(argv=None) -> int:
     if bool(cited) != bool(args.cited_list):
         return fail(1, "NO RECORD. Nothing here can be approved:", "- " + (f"the route relies on the sources the draft cites, and the command line names no cited list (--cited-list)" if cited
                                                                          else "the route has no cited list, and the command line names one"))
+    slots = route["records"]
+    named_records = dict(x.partition("=")[::2] for x in args.record)
+    if len(named_records) != len(args.record) or set(named_records) != set(slots) or not all(CA.item_record_ok(k, v) for k, v in named_records.items()):
+        return fail(1, "NO RECORD. Nothing here can be approved:", "- the route's item records are " + (", ".join(slots) or "none") + ", and the command line names " + (", ".join(args.record) or "none") + " (--record SLOT=ID, once each)")
     try:
         # each file is read once: what is checked, shown and fingerprinted is the same bytes
         raw, review_raw = Path(args.draft).read_bytes(), Path(args.review).read_bytes()
         draft, review = read_record(raw), read_record(review_raw)
         control = Path(cfg["control"])
         names = route["relies_on"] + route["act_only"]
-        docs = {n: CA.load(control / "sources" / f"{n}.json", fractions=True) for n in names if n != cited}
+        docs = {n: CA.load(control / "sources" / f"{named_records.get(n, n)}.json", fractions=True) for n in names if n != cited}
         now = {n: CA.revision_of(d) for n, d in docs.items()}
         clist = CA.cited_list(control, args.cited_list) if cited else None
         if clist:
@@ -131,7 +136,7 @@ def main(argv=None) -> int:
     review_fingerprint = hashlib.sha256(review_raw).hexdigest()
     named = {k: draft[k] for k in ("amount", "count") if CA.whole(draft.get(k))}  # numbers that the draft names in fields of its own, never read from its text
     payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint, **named,
-               **({"cited_list": args.cited_list} if cited else {})}
+               **({"cited_list": args.cited_list} if cited else {}), **({"records": named_records} if named_records else {})}
     action_hash = CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)
     preparer, reviewer = draft["role"], review["role"]  # from the files the connector wrote, not from the command line
     first = review["content"].splitlines()[0].split() if review["content"] else []
@@ -147,6 +152,9 @@ def main(argv=None) -> int:
             problems.append(f"the {who}'s role ({safe(role)}) is not a role of the rendered files")
     if not family(draft["instance"]) or family(draft["instance"]) != family(review["instance"]):
         problems.append(f"the draft ({safe(draft['instance'])}) and the review ({safe(review['instance'])}) are not of one instance family")
+    for slot, record_id in sorted(named_records.items()):  # an item's record is for that item's draft
+        if docs[slot].get("draft_sha256") != fingerprint:
+            problems.append(f"the record {safe(record_id)} for {safe(slot)} was made for another draft")
     entries = clist["doc"]["entries"] if clist else []
     if clist:  # the list of the sources that the draft cites: made for this draft, and exactly what its own line names
         if clist["doc"]["draft_sha256"] != fingerprint:
@@ -266,7 +274,7 @@ def main(argv=None) -> int:
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
               "person_checked": {n: seen[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
               "review_id": review["id"], "review_sha256": review_fingerprint,
-              "action_hash": action_hash, **({"duty": duty} if len(duties) > 1 else {}), **({"cited_list": args.cited_list} if cited else {})}
+              "action_hash": action_hash, **({"duty": duty} if len(duties) > 1 else {}), **({"cited_list": args.cited_list} if cited else {}), **({"records": named_records} if named_records else {})}
     def shown(text):
         lines = text.split("\n")
         if lines and lines[-1] == "":

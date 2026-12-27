@@ -440,6 +440,90 @@ class NothingIsEvaluated(Base):
         self.refused([total([]), total([])], "twice")
 
 
+class DerivedDates(Base):
+    """A date derived from a start date: whole days, weeks, months, years or working days, with the end-of-month rule and the non-working days stated in the plan.
+    Expected values were worked out by hand from the calendar (2026-05-31 is a Sunday, 2026-12-25 a Friday, 2026-12-30 a Wednesday, 2027-01-04 a Monday)."""
+
+    WEEK = ["saturday", "sunday"]
+
+    def date_of(self, start, add, rule="clamp", **more):
+        self.source("deals", [{"id": "d1", "start": start}])
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        fig = figure("due", "date", source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add=add, **({"end_of_month": rule} if rule and set(add) & {"months", "years"} else {}), **more)
+        return self.value([fig])
+
+    def test_three_months_before_the_31st_of_may_is_the_end_of_february_by_the_stated_rule(self):
+        self.assertEqual(self.date_of("2026-05-31", {"months": -3}), ("2026-02-28", "date"))  # February 2026 has 28 days
+        self.assertEqual(self.date_of("2028-05-31", {"months": -3}), ("2028-02-29", "date"))  # and 2028 has 29
+        self.assertEqual(self.date_of("2026-05-31", {"months": 1}), ("2026-06-30", "date"))
+        self.assertEqual(self.date_of("2026-03-31", {"months": -1}), ("2026-02-28", "date"))
+
+    def test_a_day_that_does_not_exist_is_refused_when_the_plan_says_refuse(self):
+        self.source("deals", [{"id": "d1", "start": "2026-05-31"}])
+        fig = figure("due", "date", source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add={"months": -3}, end_of_month="refuse")
+        self.refused([fig], "d1", "2026-02-31")
+        self.assertEqual(self.date_of("2026-05-28", {"months": -3}, "refuse")[0], "2026-02-28")
+
+    def test_the_29th_of_february_plus_a_year(self):
+        self.assertEqual(self.date_of("2028-02-29", {"years": 1})[0], "2029-02-28")  # 2029 is not a leap year
+        self.assertEqual(self.date_of("2028-02-29", {"years": 4})[0], "2032-02-29")  # 2032 is
+        self.assertEqual(self.date_of("2028-02-29", {"years": -1})[0], "2027-02-28")
+        self.assertEqual(self.date_of("2028-02-28", {"days": 1})[0], "2028-02-29")
+        self.assertEqual(self.date_of("2028-02-28", {"days": 2})[0], "2028-03-01")
+        self.assertEqual(self.date_of("2026-12-31", {"weeks": 2})[0], "2027-01-14")
+
+    def test_the_change_of_year(self):
+        self.assertEqual(self.date_of("2026-12-30", {"days": 2})[0], "2027-01-01")
+        self.assertEqual(self.date_of("2026-12-30", {"months": 3})[0], "2027-03-30")
+        self.assertEqual(self.date_of("2027-01-01", {"days": -1})[0], "2026-12-31")
+        self.assertEqual(self.date_of("2026-11-30", {"months": 3})[0], "2027-02-28")
+
+    def working(self, start, n, holidays=("2026-12-25", "2026-12-28")):
+        return self.date_of(start, {"working-days": n}, None, weekend=self.WEEK, holidays=list(holidays))[0]
+
+    def test_working_days_across_a_weekend_and_a_listed_holiday(self):
+        self.assertEqual(self.working("2026-12-18", 1), "2026-12-21")  # Friday, then the weekend, then Monday
+        self.assertEqual(self.working("2026-12-24", 1), "2026-12-29")  # Thursday; Friday 25th and Monday 28th are listed, the 26th and 27th are the weekend
+        self.assertEqual(self.working("2026-12-24", 2), "2026-12-30")
+        self.assertEqual(self.working("2026-12-24", 1, holidays=()), "2026-12-25")  # with no holiday listed the Friday counts
+        self.assertEqual(self.working("2026-12-29", -1), "2026-12-24")
+        self.assertEqual(self.working("2026-12-30", 2, holidays=("2027-01-01",)), "2027-01-04")  # across the change of year: 31 Dec, then 1 Jan is listed, then the weekend, then Monday
+        self.assertEqual(self.working("2027-01-04", -1, holidays=("2027-01-01",)), "2026-12-31")
+
+    def test_working_days_need_the_weekend_and_the_list_of_non_working_days_in_the_plan(self):
+        self.source("deals", [{"id": "d1", "start": "2026-12-18"}])
+        base = dict(source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add={"working-days": 1})
+        self.refused([figure("due", "date", **base, weekend=self.WEEK)], "due", "holidays")  # no built-in assumption about public holidays
+        self.refused([figure("due", "date", **base, holidays=[])], "due", "weekend")
+        self.refused([figure("due", "date", **base, weekend=self.WEEK, holidays=["25 December"])], "due", "holidays")
+        self.refused([figure("due", "date", **base, weekend=["saturday", "funday"], holidays=[])], "due", "weekend")
+
+    def test_the_rule_is_stated_where_months_and_years_are_added_and_nowhere_else(self):
+        self.source("deals", [{"id": "d1", "start": "2026-05-31"}])
+        base = dict(source="deals", field="start", where=[{"field": "id", "equals": "d1"}])
+        self.refused([figure("due", "date", **base, add={"months": -3})], "due", "end_of_month")
+        self.refused([figure("due", "date", **base, add={"days": 3}, end_of_month="clamp")], "due", "end_of_month")
+        self.refused([figure("due", "date", **base, add={"days": 3, "weeks": 1})], "due", "add")
+        self.refused([figure("due", "date", **base, add={"fortnights": 3})], "due", "add")
+        self.refused([figure("due", "date", **base, add={"days": "3"})], "due", "add")
+        self.refused([figure("due", "date", **base, add={"working-days": 0}, weekend=self.WEEK, holidays=[])], "due", "add")
+
+    def test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule(self):
+        for bad in ("2026-05-31T00:00:00Z", "31/05/2026", "2026-02-30", "", None, 20260531):
+            with self.subTest(bad=bad):
+                self.source("deals", [{"id": "d1", "start": bad}])
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.refused([figure("due", "date", source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add={"days": 1})], "d1", "start")
+        self.assertEqual(self.date_of("2026-05-31", {"months": -3})[1], "date")
+        entry = self.sheet()["figures"][0]
+        self.assertEqual(entry["operation"], "date: start of deals where id = d1, minus 3 months, end of month: clamp")
+
+    def test_the_sheet_lists_the_non_working_days_it_used(self):
+        self.working("2026-12-18", 1)
+        op = self.sheet()["figures"][0]["operation"]
+        self.assertEqual(op, "date: start of deals where id = d1, plus 1 working days, non-working: saturday, sunday and 2026-12-25, 2026-12-28")
+
+
 class TheSheet(Base):
     def test_every_figure_has_its_name_value_unit_operation_source_revision_rows_and_time(self):
         code, out = self.make([figure("t", "sum", source="ledger", field="amount", unit="GBP", where=[{"field": "status", "equals": "posted"}])])

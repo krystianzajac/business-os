@@ -18,6 +18,7 @@ TOOLS = ROOT / "blueprint-contract" / "tools"
 TESTS = ROOT / "tests"
 F = "test_figures.py"
 R = "test_figures_rehearsal.py"
+CAF, PAF = "checked_actions.py", "prepare_approval.py"
 
 SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check taken out, the test file, the test that must fail)
     ("a row with no id is an error", 'if not isinstance(ident, str) or not ident:', "if False:", F, "test_a_row_without_an_id_is_an_error_naming_its_place"),
@@ -62,6 +63,16 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a draft that is not the one the sheet was made for", 'if found[1] != doc["draft_sha256"]:', "if False:", F, "test_the_check_refuses_another_draft_and_a_wrong_unit"),
     ("a figure that the draft states differently", "elif lines[e[\"name\"]] != (e[\"value\"], e[\"unit\"]):", "elif False:", F,
      "test_a_wrong_figure_in_the_draft_still_gets_a_sheet_so_the_reviewer_can_say_so_and_the_check_names_it"),
+    ("a date's end-of-month rule must be stated", 'if unit in ("months", "years") and fig.get("end_of_month") not in ("clamp", "refuse"):', "if False:", F, "test_the_rule_is_stated_where_months_and_years_are_added_and_nowhere_else"),
+    ("a day that does not exist is refused when the plan says so", 'if start.day > last and fig["end_of_month"] == "refuse":', "if False:", F, "test_a_day_that_does_not_exist_is_refused_when_the_plan_says_refuse"),
+    ("exactly one unit is added", 'len(add) == 1 and next(iter(add)) in ADD_UNITS', "next(iter(add)) in ADD_UNITS", F, "test_the_rule_is_stated_where_months_and_years_are_added_and_nowhere_else"),
+    ("working days need the list of holidays", "        if not (isinstance(holidays, list) and all(", "        if False and not (isinstance(holidays, list) and all(", F, "test_working_days_need_the_weekend_and_the_list_of_non_working_days_in_the_plan"),
+    ("working days need the weekend", "        if not (isinstance(week, list)", "        if False and not (isinstance(week, list)", F, "test_working_days_need_the_weekend_and_the_list_of_non_working_days_in_the_plan"),
+    ("a start date is a plain date", "if not (isinstance(have, str) and PLAIN_DATE.fullmatch(have) and valid_date(have)):", "if False:", F, "test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule"),
+    ("the payload carries the records that the approval names", 'and isinstance(payload, dict) and payload.get("records") == named):', "):", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
+    ("a record that stands in a slot was made for this draft (service)", 'if doc.get("draft_sha256") != rec["draft_sha256"]:', "if False:", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
+    ("a record that stands in a slot was made for this draft (form)", 'if docs[slot].get("draft_sha256") != fingerprint:', "if False:", R, "test_the_approval_of_one_item_with_the_sheet_of_the_other_is_refused_at_the_form_and_at_the_act", PAF),
+    ("an approval names exactly the route's slots", 'if not (isinstance(named, dict) and set(named) == set(route["records"])', "if not (isinstance(named, dict)", R, "test_an_approval_without_the_record_or_with_a_name_that_is_not_a_sheet_is_refused", CAF),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]
@@ -78,19 +89,20 @@ class Safeguards(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="safeguards-")).resolve()
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
-        cls.source = (TOOLS / "figures.py").read_text(encoding="utf-8")
+        cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF)}
 
-    def copy_with(self, old, new, n):
-        self.assertEqual(self.source.count(old), 1, f"the text to take out must occur once in figures.py: {old!r}")
+    def copy_with(self, old, new, n, module="figures.py"):
+        source = self.sources[module]
+        self.assertEqual(source.count(old), 1, f"the text to take out must occur once in {module}: {old!r}")
         folder = self.tmp / f"copy-{n}"
         folder.mkdir()
         for p in TOOLS.glob("*.py"):
             shutil.copy(p, folder / p.name)
-        (folder / "figures.py").write_text(self.source.replace(old, new), encoding="utf-8")
+        (folder / module).write_text(source.replace(old, new), encoding="utf-8")
         return folder
 
     def test_every_safeguard_names_a_test_that_exists_and_passes_with_the_check_in(self):
-        for check, old, new, file, name in SAFEGUARDS:
+        for check, old, new, file, name, *module in SAFEGUARDS:
             with self.subTest(check=check):
                 found = [x for x in (TESTS / file).read_text(encoding="utf-8").splitlines() if f"def {name}(" in x]
                 self.assertEqual(len(found), 1, f"{file} has no test {name}")
@@ -98,9 +110,9 @@ class Safeguards(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_taking_out_each_check_fails_its_test(self):
-        for n, (check, old, new, file, name) in enumerate(SAFEGUARDS):
+        for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
-                done = run_test(self.copy_with(old, new, n), file, name)
+                done = run_test(self.copy_with(old, new, n, *module), file, name)
                 self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
                 self.assertIn("FAIL", done.stdout + done.stderr)
 

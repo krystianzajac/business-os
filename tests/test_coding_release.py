@@ -896,20 +896,40 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             self.assertIn("feature.txt", listing)
             self.assertIn("Add feature", candidates)
 
-    def test_the_steps_are_described_on_one_page_only(self):
-        """No other page of the package and no release note describes how finished work that waits is counted."""
+    def second_description(self, text):
+        """What in a page describes the count of waiting work a second time, or None: one of the commands of the one page (spaces and line ends aside), or a sentence on it with a how."""
+        section = (PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        section = section[section.index("**Counting finished work that waits.**"):section.index("A release note is documentation")]
+        commands = re.findall(r"^\d\. `([^`]+)`", section, re.M)
+        self.assertEqual(len(commands), 5)
         about = re.compile(r"(?i)waits for release|waiting work|waiting for release|finished work that waits|work that waits")
         how = re.compile(r"(?i)first-parent|rev-parse|tree ID|git (diff|log)|Git commands?|GIT_NO_REPLACE|\bempty means|equal means|ancestry|\bcommands\b")
+        text = " ".join(text.split())
+        for command in commands:
+            if command in text:
+                return command
+        return next((s for s in re.split(r"(?<=[.;:])\s", text) if about.search(s) and how.search(s)), None)
+
+    def test_the_steps_are_described_on_one_page_only(self):
+        """No other page of the package and no release note describes how finished work that waits is counted."""
         pages = [p for p in PLAYBOOK.rglob("*.md") if p.as_posix().rsplit("playbooks/coding/", 1)[1] != "OPERATIONS/RELEASE_NOTES.md"]
         pages += list((ROOT / "docs" / "release-notes").glob("coding-*.md")) + [ROOT / "CHANGELOG.md"]
-        seen = 0
+        pointers = 0
         for page in pages:
-            text = " ".join(page.read_text(encoding="utf-8").split())
-            for sentence in re.split(r"(?<=[.;:])\s", text):
-                if about.search(sentence):
-                    seen += 1
-                    self.assertNotRegex(sentence, how, (page.name, sentence[:140]))
-        self.assertGreaterEqual(seen, 3)
+            text = page.read_text(encoding="utf-8")
+            self.assertIsNone(self.second_description(text), page.name)
+            pointers += "inished work that waits" in text
+        self.assertGreaterEqual(pointers, 3)
+
+    def test_a_copy_of_the_steps_on_another_page_is_found_and_a_pointer_is_not(self):
+        start = (PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8")
+        page = (PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        section = page[page.index("**Counting finished work that waits.**"):page.index("A release note is documentation")]
+        self.assertIsNotNone(self.second_description(start + "\n" + section))
+        for line in section.splitlines():
+            if re.match(r"\d\. ", line):  # one copied step is enough
+                self.assertIsNotNone(self.second_description(start + "\n" + line), line)
+        self.assertIsNone(self.second_description(start + "\nFinished work that waits for release is counted from the content of the two branches, not from board states; the steps are in OPERATIONS/RELEASE_NOTES.md.\n"))
 
     def test_the_waiting_count_is_three_commands_and_no_script(self):
         self.assertFalse((PLAYBOOK / "CONTROL" / "scripts" / "waiting_for_release.py").exists())

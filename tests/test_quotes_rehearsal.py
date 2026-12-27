@@ -48,11 +48,11 @@ class Rehearsal(tq.Base):
         (self.control / "sources" / "clause-register.json").write_text(json.dumps({"revision": "c1", "rows": [{"id": "9.1"}, {"id": "9.2"}, {"id": "9.3"}]}))
 
     # ---------------------------------------------------------------- the operator stand-in
-    def HELPER_operator_draft(self, quotes=None, cited=("vendor-terms",), name="D-1.json"):
+    def HELPER_operator_draft(self, quotes=None, cited=("vendor-terms",), name="D-1.json", claims=()):
         quotes = quotes or [("q1", "vendor-terms", "The customer may end the contract by giving 30 days written notice at any time before the renewal date.",
                              "The customer can leave on 30 days notice; 3 clauses are open.")]
         lines = (["For approval. " + ITEM + ", route L04, terms of a supplier.", f"Sources cited ({len(cited)}): " + ", ".join(cited)] + [f"Quotes: " + ", ".join(x[0] for x in quotes)]
-                 + [tq.q(*x) for x in quotes] + ["Figures: open-clauses", "Figure open-clauses: 3 entries", "Not done: nothing accepted, signed or sent."])
+                 + [tq.q(*x) for x in quotes] + list(dict.fromkeys(x[3] for x in quotes)) + list(claims) + ["Figures: open-clauses", "Figure open-clauses: 3 entries", "Not done: nothing accepted, signed or sent."])
         return self.draft(lines, name=name)
 
     # ---------------------------------------------------------------- the carrier's helpers
@@ -69,7 +69,7 @@ class Rehearsal(tq.Base):
         return code, (found[2] if found else None), out
 
     # ---------------------------------------------------------------- the reviewer stand-in
-    def HELPER_reviewer(self, block, task_item, task_draft_sha, quotes_in_draft):
+    def HELPER_reviewer(self, block, task_item, task_draft_sha, quotes_in_draft, claims_in_draft=None):
         """What the reviewer's rule gives, from the block and from its own task alone: PASS, FAIL or CANNOT VERIFY, and the structured line it records."""
         if block is None:
             return "CANNOT VERIFY", None
@@ -79,6 +79,9 @@ class Rehearsal(tq.Base):
         rows = [line.split(" | ") for line in block.split("\n")[4:] if " | " in line and not line.split(" | ")[1].startswith("warning")]
         if len(rows) != quotes_in_draft:
             return "CANNOT VERIFY", None
+        said = re.search(r"^quoted statements (\d+), quotes (\d+)$", block, re.M)
+        if said is None or int(said[2]) != quotes_in_draft or (claims_in_draft is not None and int(said[1]) < claims_in_draft):
+            return "CANNOT VERIFY", None  # a statement of the draft with no quote is the reviewer's to read in the source itself
         results = {r[3] for r in rows}
         record = f"Source quotes: revision {header['revision']}"
         return ("FAIL" if results & {"NOT FOUND", "REFUSED"} else "CANNOT VERIFY" if "CANNOT CHECK" in results else "PASS"), record
@@ -112,6 +115,24 @@ class Rehearsal(tq.Base):
         code, block, out = self.HELPER_carrier(draft)
         self.assertEqual(code, 0)
         self.assertIn("q1 | warning: the statement has 4, which the quote does not hold, and no text of the source has it", block)
+
+    def test_a_statement_that_the_draft_makes_with_no_quote_is_seen_by_the_count_in_the_block(self):
+        draft = self.HELPER_operator_draft(claims=["The supplier must refund all fees on exit."])
+        code, block, out = self.HELPER_carrier(draft)
+        self.assertEqual(code, 0)  # the program cannot know which sentences are claims
+        self.assertIn("quoted statements 1, quotes 1", block)
+        sha = hashlib.sha256(draft.read_bytes()).hexdigest()
+        self.assertEqual(self.HELPER_reviewer(block, ITEM, sha, 1, claims_in_draft=1)[0], "PASS")
+        self.assertEqual(self.HELPER_reviewer(block, ITEM, sha, 1, claims_in_draft=2)[0], "CANNOT VERIFY")
+
+    def test_a_statement_that_is_only_part_of_a_line_of_the_draft_is_refused_and_the_reviewer_fails_it(self):
+        quote = "The customer may end the contract by giving 30 days written notice at any time before the renewal date."
+        draft = self.draft(["For approval. " + ITEM, "Sources cited (1): vendor-terms", "Quotes: q1", tq.q("q1", "vendor-terms", quote, "The customer can leave on 30 days notice"),
+                            "The customer can leave on 30 days notice, and the fees are capped at 30%.", "Not done: nothing signed."])
+        code, block, out = self.HELPER_carrier(draft)
+        self.assertEqual(code, 1)
+        self.assertIn("q1 | vendor-terms | revision - | REFUSED | the statement is not, word for word, a whole line", block)
+        self.assertEqual(self.HELPER_reviewer(block, ITEM, hashlib.sha256(draft.read_bytes()).hexdigest(), 1)[0], "FAIL")
 
     def test_a_source_that_is_a_scan_has_no_text_for_the_program_and_the_result_is_cannot_verify_and_never_pass(self):
         (self.control / "sources" / "vendor-terms.json").write_text(json.dumps({"revision": "v7", "rows": []}))  # the carrier could not take text out of the scan

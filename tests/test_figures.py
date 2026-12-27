@@ -739,6 +739,28 @@ class InvoiceLines(Base):
         disjoint = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], ref), ("open", [{"field": "status", "equals": "open"}], ref))
         self.assertEqual(self.value(disjoint)[0], "180.00")  # 120.00 + 60.00
 
+    def pair(self, n, row, unit):
+        base = dict(source="inv", quantity="qty", price="price", unit=unit, where=[{"field": "id", "equals": row}])
+        return [figure(f"net-{n}", "lines", part="net", **base), figure(f"tax-{n}", "lines", part="tax", policy=self.rule("rate", "0.20"), **base)]
+
+    def test_a_gross_over_two_currencies_is_refused_in_either_order_and_two_pairs_in_one_are_added(self):
+        line = dict(self.ROWS[0], qty="1")
+        both = [{**line, "id": "a", "price": "100.00", "currency": "GBP"}, {**line, "id": "b", "price": "50.00", "currency": "EUR"}]
+        self.source("inv", both)
+        for of in (["net-1", "tax-1", "net-2", "tax-2"], ["net-2", "tax-2", "net-1", "tax-1"], ["net-1", "net-2", "tax-2", "tax-1"]):
+            with self.subTest(of=of):
+                self.refused([*self.pair(1, "a", "GBP"), *self.pair(2, "b", "EUR"), figure("gross", "gross", of=of)], "gross", "one unit", "GBP", "EUR")
+        self.source("inv", [both[0], {**both[1], "currency": "GBP"}])
+        self.assertEqual(self.value([*self.pair(1, "a", "GBP"), *self.pair(2, "b", "GBP"), figure("gross", "gross", of=["net-1", "tax-1", "net-2", "tax-2"])]), ("180.00", "GBP"))
+
+    def test_a_gross_adds_up_any_net_and_tax_that_the_program_worked_out_however_long(self):
+        big = "1" + "0" * 29
+        for sign, price in (("", big), ("-", "-" + big)):
+            with self.subTest(sign=sign):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.source("inv", [{**self.ROWS[0], "id": "a", "qty": big, "price": price}])
+                self.assertEqual(self.value([*self.pair(1, "a", "GBP"), figure("gross", "gross", of=["net-1", "tax-1"])]), (f"{sign}12{'0' * 57}.00", "GBP"))
+
     def test_a_row_that_is_in_no_pair_stays_visible_as_left_out_of_the_gross(self):
         rows = [{"id": "a", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-01-01", "status": "posted"}, {"id": "b", "qty": "1", "price": "50.00", "currency": "GBP", "taxed": "2030-01-01", "status": "open"}]
         self.source("inv", rows)

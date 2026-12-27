@@ -684,9 +684,11 @@ def invoice(fig, done, exacts, covers, meta, now_text):
         for row in meta[first]["rows"]:
             if taken.setdefault(row, (number, first))[0] != number:
                 raise Refused(f"{meta[first]['source']}: row {row[1]} is in two pairs, {taken[row][1]} and {first}: the gross would count it twice")
-    shown = [exact(done[n]["value"]) for n in names]
+    units = sorted({done[n]["unit"] for n in names})
+    if len(units) != 1:
+        raise Refused(f"the figures {', '.join(names)} are in {' and '.join(units)}: a gross is in one unit, so each currency has a gross of its own")
     places = max(meta[n]["places"] for n in names)
-    value = total(shown, name)
+    value = total([exacts[n] for n in names], name)  # a net and a tax are kept exactly as they are shown, already rounded
     cover = covers[name] = merged([covers.get(n, []) for n in names])
     several = len(cover) > 1
     used = [{"id": f"{s.name}:{r['id']}" if several else r["id"]} for s, u, _ in cover for r in u]

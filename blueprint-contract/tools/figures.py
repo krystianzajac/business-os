@@ -30,7 +30,7 @@ nothing else), rounded once at the end, half away from zero, to `places` (defaul
 read in the sheet's zone (an hour that does not exist, or that happens twice, is refused); a fraction of a second is refused.
 
 `policy` is `{source, row}`: what only the business decides (a tax rate, a deadline, a working calendar, colour bands, score weights) is never stated in the plan, which is refused if it does. It is a row of a
-source record with `type` (rate, instant, calendar, bands or weights), `value` and `confirmed_by`; the sheet names the row, who confirmed it and the record's revision, so the route check covers it.
+source record with `type` (rate, instant, calendar, bands or weights), `value` and `confirmed_by`, and for bands the `unit` of the figures that they band; a rate is below 1 (0.20, not 20); an instant has an offset or the record states its `zone`, which must be the plan's; the sheet names the row, who confirmed it and the record's revision, so the route check covers it.
 
 `make` works every figure out and writes the figures sheet once, as `sources/ID.json`: per figure its name, value, unit, operation, source with its revision, the rows used AND
 the rows left out (with their IDs), and the time; with the item, the draft's fingerprint (`none` before there is a draft) and a revision that this program forms from the
@@ -525,16 +525,19 @@ def bands_ok(bands):
             and all(isinstance(x, str) and exact(x) is not None for x in limits) and all(exact(a) < exact(b) for a, b in zip(limits, limits[1:])))
 
 
-VALUE_OK = {"rate": rate_ok, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None}
+VALUE_OK = {"rate": lambda v: rate_ok(v) and 0 <= exact(v) < 1, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None}
 
 
-def policy_of(fig, sources):
+def policy_of(fig, sources, zone, units=()):
     """(the value, how the sheet shows it, the record as {name, revision}): the business's value that this figure rests on, from the row of the record that the plan names. The row must
-    be of the type that the operation needs, say who confirmed it, and hold a value of that type."""
+    be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate from 0 up to but not including 1 (20 percent is 0.20), an instant that has an
+    offset or Z, or else the record states its zone, and bands in the unit of every figure that they band. A record that states another zone than the plan is refused."""
     ref, kind = fig["policy"], POLICY[fig["op"]]
     src = sources(ref["source"])
     row = next((r for r in src.rows if r.get("id") == ref["row"]), None)
     problems = list(src.problems)
+    if "zone" in src.doc and src.doc["zone"] != zone.key:
+        problems.append(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
     if row is None:
         problems.append(f"{src.name}: no row {ref['row']!r}, which the plan names as the {kind} of {fig['name']}")
     elif row.get("type") != kind:
@@ -542,7 +545,11 @@ def policy_of(fig, sources):
     elif not CA.line_text(row.get("confirmed_by")):
         problems.append(f"{src.name}: row {ref['row']} does not say, in one plain line, who confirmed it (confirmed_by)")
     elif not VALUE_OK[kind](row.get("value")):
-        problems.append(f"{src.name}: the value of row {ref['row']} is not a valid {kind}")
+        problems.append(f"{src.name}: the value of row {ref['row']} is not a valid {kind}" + (" (a rate is from 0 up to but not including 1: 20 percent is 0.20)" if kind == "rate" else ""))
+    elif kind == "instant" and not (INSTANT.fullmatch(row["value"]).group(7) or "zone" in src.doc):
+        problems.append(f"{src.name}: the value of row {ref['row']} has no offset and the record states no zone, so the business has not said which zone it is in: give an offset or Z, or a zone in the record")
+    elif kind == "bands" and {row.get("unit")} != set(units):
+        problems.append(f"{src.name}: row {ref['row']} bands in the unit {row.get('unit')!r}, but {fig['name']} bands figures in {', '.join(sorted(set(units)))}")
     if problems:
         raise Refused(*problems[:6])
     return row["value"], f"row {ref['row']} of {src.name}, confirmed by {row['confirmed_by']}", {"name": src.name, "revision": src.revision}
@@ -598,7 +605,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         covers[name] = merged([covers.get(n, []) for n in fig["of"]])  # a figure made from others rests on the rows of all of them
         numbers = [exacts.get(n) for n in fig["of"]]  # the exact values, never the rounded text that the sheet shows
         if op == "colour":
-            bands, note, held = policy_of(fig, sources)
+            bands, note, held = policy_of(fig, sources, zone, [done[n]["unit"] for n in fig["of"]])
             limits = [exact(b["up_to"]) for b in bands[:-1]]
             worst = 0
             for n, v in zip(fig["of"], numbers):
@@ -624,7 +631,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
     if op in ("age", "deadline", "date") and "zone" in src.doc and src.doc["zone"] != zone.key:
         raise Refused(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
     used, left = select(src, fig)
-    value, note, held = policy_of(fig, sources) if "policy" in fig else (None, None, None)
+    value, note, held = policy_of(fig, sources, zone) if "policy" in fig else (None, None, None)
     refs = [{"name": src.name, "revision": src.revision}] + ([held] if held else [])  # the record and the business's rule that the figure rests on, each with its revision
     record = fig.get("scope") == "record"
     what = f"{src.name}{where_text(fig)}"

@@ -50,13 +50,13 @@ class Base(unittest.TestCase):
         self.control = self.tmp / "control"
         (self.control / "sources").mkdir(parents=True)
         self.source("ledger", LEDGER)
-        self.policy_rows = []
+        self.policy_rows, self.policy_more = [], {}  # what the keeper of the record also states at its top, such as its zone
 
-    def rule(self, kind, value, confirmed_by="the finance owner", row=None):
+    def rule(self, kind, value, confirmed_by="the finance owner", row=None, unit=None):
         """A row of the business's own record `policy`, as its keeper writes it: a type, a value and who confirmed it. Returns what a plan says to name it."""
         ident = row or f"row-{len(self.policy_rows) + 1}"
-        self.policy_rows = [r for r in self.policy_rows if r["id"] != ident] + [{"id": ident, "type": kind, "value": value, "confirmed_by": confirmed_by}]
-        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.policy_rows = [r for r in self.policy_rows if r["id"] != ident] + [{"id": ident, "type": kind, "value": value, "confirmed_by": confirmed_by, **({"unit": unit} if unit else {})}]
+        self.source("policy", self.policy_rows, money=False, revision="p1", **self.policy_more)
         return {"source": "policy", "row": ident}
 
     def source(self, name, rows, revision="r1", money=None, **more):
@@ -378,9 +378,9 @@ class ExactThresholds(Base):
         self.source("ev", [{"id": f"e{i}", "at": f"2030-01-01T08:{59 - s // 60:02d}:{(60 - s % 60) % 60:02d}Z"} for i, s in enumerate(seconds)], money=False)
         return [figure(f"a{i}", "age", source="ev", field="at", **{"in": unit}, where=[{"field": "id", "equals": f"e{i}"}]) for i, _ in enumerate(seconds)]
 
-    def band_of(self, figs, of, up_to):
+    def band_of(self, figs, of, up_to, unit="percent"):
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        return self.value([*figs, figure("c", "colour", of=[of], policy=self.rule("bands", [{"up_to": up_to, "colour": "green"}, {"colour": "red"}]))])[0]
+        return self.value([*figs, figure("c", "colour", of=[of], policy=self.rule("bands", [{"up_to": up_to, "colour": "green"}, {"colour": "red"}], unit=unit))])[0]
 
     def test_exactly_equal_to_the_threshold_one_unit_below_and_one_above(self):
         figs = [*self.ages(4, 2), figure("s", "share", of=["a0", "a1"])]  # 200 percent, exactly
@@ -395,7 +395,7 @@ class ExactThresholds(Base):
         self.assertEqual(self.make(figs)[0], 0)
         self.assertEqual([f["value"] for f in self.sheet()["figures"]], ["0.33", "0.67", "0.33"])  # 1/3, 2/3, and 2/3 - 1/3 = 1/3 (the shown 0.67 - 0.33 would give 0.34)
         for up_to, want in (("0.33", "red"), ("0.34", "green")):  # 1/3 is above 0.33 and below 0.34
-            self.assertEqual(self.band_of(figs, "d", up_to), want, up_to)
+            self.assertEqual(self.band_of(figs, "d", up_to, "minutes"), want, up_to)
 
     def test_one_third_as_a_share_against_a_band_on_either_side(self):
         self.source("x", [{"id": "a", "n": "1"}, {"id": "b", "n": "3"}], money=False)
@@ -481,6 +481,8 @@ class Dates(Base):
         self.assertEqual(self.value([fig]), ("60", "minutes"))
 
     def test_a_deadline_is_met_to_the_second(self):
+        self.policy_more = {"zone": "Europe/London"}  # the business states the zone of a deadline that has no offset
+
         def verdict(ts, deadline="2026-06-01T12:00:00Z"):
             self.source("events", [{"id": "e1", "at": ts}])
             (self.control / "sources" / "figures.json").unlink(missing_ok=True)
@@ -539,9 +541,9 @@ class Scores(Base):
         for ident, want in (("d", "green"), ("e", "amber"), ("f", "amber"), ("g", "red")):
             with self.subTest(days=ident):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-                self.assertEqual(self.value([days("x", ident), figure("c", "colour", of=["x"], policy=self.rule("bands", bands))]), (want, "colour"))
+                self.assertEqual(self.value([days("x", ident), figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="days"))]), (want, "colour"))
         (self.control / "sources" / "figures.json").unlink()
-        self.assertEqual(self.value([days("x", "d"), days("y", "g"), figure("c", "colour", of=["x", "y"], policy=self.rule("bands", bands))])[0], "red")  # the worst of green and red
+        self.assertEqual(self.value([days("x", "d"), days("y", "g"), figure("c", "colour", of=["x", "y"], policy=self.rule("bands", bands, unit="days"))])[0], "red")  # the worst of green and red
 
     def test_bands_must_rise_and_end_with_one_that_has_no_limit(self):
         self.source("late", [{"id": "d", "days": "5"}])
@@ -549,7 +551,7 @@ class Scores(Base):
         for bands in ([{"up_to": "10", "colour": "green"}, {"up_to": "5", "colour": "red"}, {"colour": "red"}], [{"up_to": "5", "colour": "green"}],
                       [{"colour": "green"}, {"up_to": "5", "colour": "red"}], [{"up_to": "5", "colour": "green"}, {"up_to": "5", "colour": "red"}, {"colour": "red"}]):
             with self.subTest(bands=bands):
-                self.refused(base + [figure("c", "colour", of=["x"], policy=self.rule("bands", bands))], "c", "bands")
+                self.refused(base + [figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="days"))], "c", "bands")
 
 
 class RowsAreCheckedNeverSkipped(Base):
@@ -715,7 +717,7 @@ class ExactOperands(Base):
 
     def test_a_colour_compares_the_unrounded_value_with_the_band(self):
         bands = [{"up_to": "5", "colour": "green"}, {"colour": "amber"}]
-        self.assertEqual(self.value([*self.two("5.004", "1"), figure("c", "colour", of=["p"], policy=self.rule("bands", bands))])[0], "amber")  # shown as 5.00, which is not above 5
+        self.assertEqual(self.value([*self.two("5.004", "1"), figure("c", "colour", of=["p"], policy=self.rule("bands", bands, unit="units"))])[0], "amber")  # shown as 5.00, which is not above 5
 
     def test_a_figure_made_from_a_derived_figure_keeps_the_exact_value(self):
         # 0.014 - 0.010 = 0.004 (shown as 0.00), and 0.004 of 0.010 is 40 percent
@@ -1037,7 +1039,7 @@ class TheBusinessDecidesItsValues(Base):
 
     def test_a_colour_names_its_bands_row_and_record(self):
         self.source("late", [{"id": "d", "days": "5"}])
-        bands = self.rule("bands", [{"up_to": "5", "colour": "green"}, {"colour": "red"}], row="late-bands")
+        bands = self.rule("bands", [{"up_to": "5", "colour": "green"}, {"colour": "red"}], row="late-bands", unit="days")
         self.assertEqual(self.value([figure("x", "sum", source="late", field="days", unit="days"), figure("c", "colour", of=["x"], policy=bands)]), ("green", "colour"))
         entry = self.sheet()["figures"][-1]
         self.assertEqual(entry["sources"], [{"name": "late", "revision": "r1"}, {"name": "policy", "revision": "p1"}])
@@ -1052,6 +1054,46 @@ class TheBusinessDecidesItsValues(Base):
         entries = self.sheet()["figures"]
         self.assertEqual(module.route_missing(entries, ["inv", "policy", "figures"]), [])
         self.assertEqual(module.route_missing(entries, ["inv", "figures"]), ["policy"])
+
+    def test_a_record_that_states_another_zone_than_the_plan_is_refused_for_every_value_it_holds(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
+        where = [{"field": "id", "equals": "e"}]
+        self.policy_more = {"zone": "Europe/Paris"}
+        self.refused([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T09:00:00Z"), where=where)], "d", "policy", "Europe/Paris", "Europe/London")
+        self.refused([self.tax(self.rule("rate", "0.20"))], "v", "Europe/Paris")
+        self.policy_more = {"zone": "Europe/London"}
+        self.assertEqual(self.value([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T09:00:00Z"), where=where)])[0], "before")
+
+    def test_a_deadline_without_an_offset_needs_the_zone_from_the_business_and_not_from_the_plan(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
+        where = [{"field": "id", "equals": "e"}]
+        local = lambda: [figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01 09:00:00"), where=where)]  # noqa: E731
+        self.refused(local(), "d", "no offset", "states no zone")
+        for given in ("2030-01-01T09:00:00Z", "2030-01-01T10:00:00+01:00"):
+            with self.subTest(given=given):
+                self.assertEqual(self.value([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", given), where=where)])[0], "before")
+                (self.control / "sources" / "figures.json").unlink()
+        self.policy_more = {"zone": "Europe/London"}
+        self.assertEqual(self.value(local())[0], "before")
+
+    def test_bands_state_their_unit_and_it_is_the_unit_of_every_figure_they_band(self):
+        self.source("late", [{"id": "d", "days": "5"}, {"id": "e", "n": "1"}], money=False)
+        bands = [{"up_to": "5", "colour": "green"}, {"colour": "red"}]
+        days = figure("x", "sum", source="late", field="days", unit="days", where=[{"field": "id", "equals": "d"}])
+        self.refused([days, figure("c", "colour", of=["x"], policy=self.rule("bands", bands))], "c", "bands in the unit None", "days")  # no unit stated
+        self.refused([days, figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="hours"))], "c", "'hours'", "days")  # another unit
+        units = figure("y", "sum", source="late", field="n", unit="units", where=[{"field": "id", "equals": "e"}])
+        self.refused([days, units, figure("c", "colour", of=["x", "y"], policy=self.rule("bands", bands, unit="days"))], "c", "days", "units")  # one input in another unit
+        self.assertEqual(self.value([days, figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="days"))])[0], "green")
+
+    def test_a_rate_is_from_zero_up_to_but_not_including_one(self):
+        for bad in ("20", "1", "1.5", "-0.1"):
+            with self.subTest(bad=bad):
+                self.refused([self.tax(self.rule("rate", bad))], "v", "20 percent is 0.20")
+        for good, want in (("0", "0.0000"), ("0.9999", "29.9970")):  # 3 x 10.00 = 30.00 at the rate
+            with self.subTest(good=good):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.assertEqual(self.value([{**self.tax(self.rule("rate", good)), "places": 4}])[0], want)
 
     def test_a_rate_that_was_changed_under_the_same_sheet_is_found(self):
         self.assertEqual(self.make([self.tax(self.rule("rate", "0.20", row="standard-rate"))])[0], 0)

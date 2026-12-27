@@ -30,7 +30,7 @@ nothing else), rounded once at the end, half away from zero, to `places` (defaul
 read in the sheet's zone (an hour that does not exist, or that happens twice, is refused); a fraction of a second is refused.
 
 `policy` is `{source, row}`: what only the business decides (a tax rate, a deadline, a working calendar, colour bands, score weights) is never stated in the plan, which is refused if it does. It is a row of a
-source record with `type` (rate, instant, calendar, bands or weights), `value` and `confirmed_by`, `valid_from` and `valid_to` (the last day; a rate states valid_from), and for bands the `unit` of the figures that they band; a rate is below 1 (0.20, not 20); an instant has an offset or the record states its `zone`, which must be the plan's; the sheet names the row, who confirmed it and the record's revision, so the route check covers it.
+source record with `type` (rate, instant, calendar, bands or weights), `value` and `confirmed_by`, except for an instant `valid_from` and `valid_to` (the last day; a rate states valid_from), and for bands the `unit` of the figures that they band; a rate is below 1 (0.20, not 20); an instant has an offset or the record states its `zone`, which must be the plan's; the sheet names the row, who confirmed it and the record's revision, so the route check covers it.
 
 `make` works every figure out and writes the figures sheet once, as `sources/ID.json`: per figure its name, value, unit, operation, source with its revision, the rows used AND
 the rows left out (with their IDs), and the time; with the item, the draft's fingerprint (`none` before there is a draft) and a revision that this program forms from the
@@ -545,10 +545,14 @@ def inside(span, day):
     return (span[0] is None or span[0] <= day) and (span[1] is None or day <= span[1])
 
 
+ROW_KEYS = {"id", "type", "value", "confirmed_by", "note"}  # what every row of the business may have; `note` is for people
+TYPE_KEYS = {"rate": {"valid_from", "valid_to"}, "instant": set(), "calendar": {"valid_from", "valid_to"}, "bands": {"unit", "valid_from", "valid_to"}, "weights": {"valid_from", "valid_to"}}
+
+
 def policy_of(fig, sources, zone, now, units=()):
     """(the value, how the sheet shows it, the record as {name, revision}): the business's value that this figure rests on, from the row of the record that the plan names. The row must
-    be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate (checked on each line that it is used on), an instant that has an
-    offset or Z, or else the record states its zone, and bands in the unit of every figure that they band. A record that states another zone than the plan is refused. A row may state valid_from and valid_to (the last day), and a rate must state valid_from: bands and
+    be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate from 0 up to but not including 1, an instant that has an
+    offset or Z, or else the record states its zone, and bands in the unit of every figure that they band. A record that states another zone than the plan is refused. Only the fields of its type are allowed. A row other than an instant may state valid_from and valid_to (the last day), and a rate must state valid_from: bands and
     weights must be valid on the day of the sheet. Returns the span as the last item, for the checks that run on the rows or days of a figure."""
     ref, kind = fig["policy"], POLICY[fig["op"]]
     src = sources(ref["source"])
@@ -562,10 +566,14 @@ def policy_of(fig, sources, zone, now, units=()):
         problems.append(f"{src.name}: row {ref['row']} is of type {row.get('type')!r}, and {fig['name']} needs a row of type {kind}")
     elif not CA.line_text(row.get("confirmed_by")):
         problems.append(f"{src.name}: row {ref['row']} does not say, in one plain line, who confirmed it (confirmed_by)")
+    elif set(row) - ROW_KEYS - TYPE_KEYS[kind]:
+        problems.append(f"{src.name}: row {ref['row']} has {', '.join(sorted(set(row) - ROW_KEYS - TYPE_KEYS[kind]))}, which a row of type {kind} does not use: it is refused, never ignored")
     elif "unit" in row and not CA.line_text(row["unit"]):
         problems.append(f"{src.name}: row {ref['row']}: its unit is one plain line of text")
     elif not VALUE_OK[kind](row.get("value")):
         problems.append(f"{src.name}: the value of row {ref['row']} is not a valid {kind}")
+    elif kind == "rate" and not rate_in_bounds(exact(row["value"])):
+        problems.append(f"{src.name}: row {ref['row']}: a rate is from 0 up to but not including 1 (20 percent is 0.20), and this is {row['value']}")
     elif kind == "instant" and not (INSTANT.fullmatch(row["value"]).group(7) or "zone" in src.doc):
         problems.append(f"{src.name}: the value of row {ref['row']} has no offset and the record states no zone, so the business has not said which zone it is in: give an offset or Z, or a zone in the record")
     elif any(k in row and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):

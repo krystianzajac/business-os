@@ -1108,6 +1108,29 @@ class TheBusinessDecidesItsValues(Base):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
                 self.assertEqual(self.value([{**self.tax(self.rule("rate", good)), "places": 4}])[0], want)
 
+    def test_the_business_rate_is_checked_when_it_is_read_even_if_no_line_is_selected(self):
+        none = [{"field": "taxed", "equals": "1999-01-01"}]
+        for bad in ("20", "1", "-0.1"):
+            with self.subTest(bad=bad):
+                self.refused([{**self.tax(self.rule("rate", bad)), "where": none}], "v", "20 percent is 0.20")
+        self.assertEqual(self.value([{**self.tax(self.rule("rate", "0.20")), "where": none}])[0], "0.00")  # nothing selected at a good rate is zero
+
+    def test_a_row_of_the_business_with_a_field_that_its_type_does_not_use_is_refused_and_not_ignored(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T06:00:00Z"}])
+        self.source("inv", self.ROWS)
+        deadline = lambda policy: figure("d", "deadline", source="ev", field="at", policy=policy)
+        self.refused([deadline(self.rule("instant", "2030-01-01T08:00:00Z", valid_from="2024-01-01", valid_to="2024-12-31"))], "d", "valid_from", "instant")
+        self.refused([deadline(self.rule("instant", "2030-01-01T08:00:00Z", unit="days"))], "d", "unit", "instant")
+        self.refused([self.tax(self.rule("rate", "0.20", unit="percent"))], "v", "unit", "rate")
+        ref = self.rule("rate", "0.20")
+        self.policy_rows[-1]["valid_until"] = "2029-12-31"  # misspelled: ignored, the rate would never end
+        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.refused([self.tax(ref)], "v", "valid_until")
+        del self.policy_rows[-1]["valid_until"]
+        self.policy_rows[-1]["note"] = "agreed at the yearly review"  # the one field for people
+        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.assertEqual(self.value([self.tax(ref)])[0], "6.00")
+
     def test_a_rate_states_from_when_it_is_valid_and_a_line_outside_that_is_refused_by_name_with_both_dates(self):
         self.refused([self.tax(self.rule("rate", "0.20", valid_to="2029-12-31"))], "v", "row a", "taxed 2030-01-01", "valid from 2000-01-01 to 2029-12-31")  # the line is after the last day
         self.refused([self.tax(self.rule("rate", "0.20", valid_from="2030-01-02"))], "v", "row a", "2030-01-01", "valid from 2030-01-02")  # and before the first
@@ -1227,7 +1250,7 @@ class AnyJsonTypeInAnyField(Base):
             ({"inv": inv, "policy": {"revision": "p1", "rows": [rate]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "gross", "tax_rounding": "total",
                                                                            "policy": {"source": "policy", "row": "r"}, "date_field": "taxed", "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]}]),
             ({"inv": inv}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "per-line", "rate_field": "rate"}]),
-            ({"late": late, "policy": pol("instant", self.Z, valid_from="2000-01-01")}, [{"name": "d", "op": "deadline", "source": "late", "field": "at", "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": late, "policy": pol("instant", self.Z, note="agreed")}, [{"name": "d", "op": "deadline", "source": "late", "field": "at", "policy": {"source": "policy", "row": "r"}, "where": where}]),
             ({"late": late, "policy": pol("weights", {"days": "2"}, valid_to="2099-01-01")}, [{"name": "s", "op": "score", "source": "late", "policy": {"source": "policy", "row": "r"}, "where": where}]),
             ({"late": late, "policy": pol("bands", [{"up_to": "9", "colour": "green"}, {"colour": "red"}], unit="days")},
              [late_sum, {"name": "c", "op": "colour", "of": ["x"], "policy": {"source": "policy", "row": "r"}}]),

@@ -139,7 +139,7 @@ class Rehearsal(tq.Base):
                             "The customer can leave on 30 days notice, and the fees are capped at 30%.", "Not done: nothing signed."])
         code, block, out = self.HELPER_carrier(draft)
         self.assertEqual(code, 1)
-        self.assertIn("q1 | vendor-terms | revision - | REFUSED | the statement is not, word for word, a whole line", block)
+        self.assertIn("q1 | vendor-terms | revision v7 | REFUSED | the statement is not, word for word, a whole line", block)
         self.assertEqual(self.HELPER_reviewer(block, ITEM, hashlib.sha256(draft.read_bytes()).hexdigest(), 1)[0], "FAIL")
 
     def test_a_source_that_is_a_scan_has_no_text_for_the_program_and_the_result_is_cannot_verify_and_never_pass(self):

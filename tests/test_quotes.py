@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -327,6 +328,27 @@ class Sentences(Base):
         self.assertEqual(self.found("The buyer must pay today!", text), "FOUND")
         self.assertEqual(self.found("Must the buyer pay today?", text), "FOUND")
 
+    def test_a_closing_or_opening_mark_belongs_to_the_sentence_in_every_script(self):
+        first = "\u652f\u6255\u3044\u306f\u53d7\u9818\u5f8c\u4e09\u5341\u65e5\u4ee5\u5185\u306b\u884c\u3046\u3082\u306e\u3068\u3059\u308b\u3002"
+        second = "\u6b21\u306e\u6761\u9805\u306f\u89e3\u9664\u306b\u3064\u3044\u3066\u5b9a\u3081\u308b\u3002"
+        curly = "\u201c" + first + "\u201d" + second + "\n"
+        self.assertEqual(self.found('"' + first + '"', curly), "FOUND")
+        self.assertEqual(self.found('"' + first, curly), "NOT FOUND")  # the closing mark is left out
+        self.assertEqual(self.found(first + '"', curly), "NOT FOUND")  # the opening mark is left out
+        self.assertEqual(self.found(second, curly), "FOUND")
+        corner = "\u300c" + first + "\u300d\u300c" + second + "\u300d\n"
+        self.assertEqual(self.found("\u300c" + first + "\u300d", corner), "FOUND")
+        self.assertEqual(self.found("\u300c" + first, corner), "NOT FOUND")
+        self.assertEqual(self.found(first + "\u300d", corner), "NOT FOUND")
+        self.assertEqual(self.found("\u300c" + second + "\u300d", corner), "FOUND")
+        self.assertEqual(self.found(second + "\u300d", corner), "NOT FOUND")  # the opening mark of the second sentence is left out
+        self.assertEqual(self.found("\u300c" + second, corner), "NOT FOUND")
+        spaced = 'He said. "Pay in full today at the bank." The next one follows here today.\n'
+        self.assertEqual(self.found('"Pay in full today at the bank."', spaced), "FOUND")
+        self.assertEqual(self.found('Pay in full today at the bank."', spaced), "NOT FOUND")
+        self.assertEqual(self.found('"Pay in full today at the bank.', spaced), "NOT FOUND")
+        self.assertEqual(self.found("Pay in full today at the bank.", spaced), "NOT FOUND")
+
     def test_a_sentence_that_has_no_end_mark_is_found_only_as_a_whole_paragraph(self):
         self.assertEqual(self.found("The buyer shall pay the invoice on receipt", "The buyer shall pay the invoice on receipt\n"), "FOUND")
         self.assertEqual(self.found("The buyer shall pay the invoice on receipt", "The buyer shall pay the invoice on receipt.\n"), "NOT FOUND")
@@ -381,6 +403,20 @@ class Sentences(Base):
                       "the goods here are faulty today."):
             with self.subTest(quote=quote):
                 self.assertEqual(self.found(quote, text), "FOUND")
+
+    def test_a_part_of_a_table_row_is_never_found_even_when_a_cell_holds_whole_sentences(self):
+        rows = ("Returns are available to every customer. Exceptions apply | Sale items are excluded.\n"
+                "Returns are available to every customer. Exceptions apply. Ask us | Sale items are excluded. Gift cards too. Always.\n"
+                "Plan | Returns are available to every customer. Exceptions apply. Ask us. | Sale items.\n")
+        text = "Heading words for the table here\n\n" + rows
+        for row in rows.strip().split("\n"):
+            self.assertEqual(self.found(row, text), "FOUND")
+            cells = row.split(" | ")
+            parts = [cells[0], cells[1], " | ".join(cells[:2]) if len(cells) > 2 else cells[0]] + [x.strip() + "." for x in re.split(r"(?<=[.!?]) ", row) if " | " not in x]
+            for part in parts:
+                if part != row and len(part) > 22:
+                    with self.subTest(part=part):
+                        self.assertEqual(self.found(part, text), "NOT FOUND")
 
     def test_a_quote_of_a_table_row_must_hold_the_whole_row(self):
         text = "Plan name | Units per month\nBronze plan | 20 units per month\nSilver plan | 30 units per month\n"
@@ -478,6 +514,21 @@ class Statements(Base):
                 self.source("terms", text)
                 self.make(self.draft(self.lines([("q1", "terms", quote, said)])))
                 self.assertTrue(self.sheet()["quotes"][0]["warnings"] or "percent" in said or "euros" in said)
+
+    def test_numbers_are_taken_from_the_statement_as_it_is_normalised_so_a_double_space_changes_nothing(self):
+        text = "The fee is 30 for a full year.\n"
+        for said, source_text, named in [("The fee is 30 EUR for a full year.", text, ["30EUR"]), ("The fee is 30  EUR for a full year.", text, ["30EUR"]),
+                                         ("The fee is 30\u00a0\u00a0%  for a full year.", text, ["30%"]),
+                                         ("The fee is 30  EUR for a full year.", "The fee is 30 EUR for a full year.\n", [])]:
+            with self.subTest(said=said):
+                (self.control / "sources" / "quotes.json").unlink(missing_ok=True)
+                self.source("terms", source_text)
+                self.make(self.draft(self.lines([("q1", "terms", source_text.strip(), said)])))
+                self.assertEqual([w["number"] for w in self.sheet()["quotes"][0]["warnings"]], named)
+        (self.control / "sources" / "quotes.json").unlink()
+        self.source("terms", "The fee is 30 EUR for a full year.\n")  # a double space in the quote does not hide the currency that the quote holds
+        self.make(self.draft(self.lines([("q1", "terms", "The fee is 30  EUR for a full year.", "The fee is 30 EUR for a full year.")])))
+        self.assertEqual(self.sheet()["quotes"][0]["warnings"], [])
 
     def test_the_block_says_how_many_statements_are_quoted(self):
         lines = self.lines([("q1", "terms", PAY, "Pay in 30 days."), ("q2", "terms", NOTICE, "Pay in 30 days."), ("q3", "terms", NOTICE, "Leave on 90 days notice.")])
@@ -792,13 +843,30 @@ class SheetRecord(Base):
     def test_check_names_a_text_that_changed_under_one_revision_even_when_every_quote_still_stands(self):
         d = self.draft(self.lines_one())
         self.make(d)
-        self.assertEqual(self.sheet()["texts"], {"terms": hashlib.sha256(TERMS.encode("utf-8")).hexdigest()})
+        self.assertEqual(self.sheet()["texts"], {"terms": {"revision": "r1", "sha256": hashlib.sha256(TERMS.encode("utf-8")).hexdigest()}})
         self.source("terms", TERMS + "\nSection 7. A sentence that was added later to the same revision.\n")
         code, out = self.check(draft=d)
         self.assertEqual(code, 1)
         self.assertIn("the text of the source terms changed under its revision r1", out)
         self.source("terms", TERMS)
         self.assertEqual(self.check(draft=d)[0], 0)
+
+    def test_a_refused_quote_cannot_cover_up_a_change_in_a_source_whatever_the_order_of_the_quotes(self):
+        for order in ((0, 1), (1, 0)):
+            with self.subTest(order=order):
+                (self.control / "sources" / "quotes.json").unlink(missing_ok=True)
+                self.source("terms", TERMS)
+                quotes = [("q1", "terms", PAY, "Pay in 30 days."), ("q2", "terms", NOTICE, "Leave on 90 days notice.")]
+                lines = ["Sources cited (1): terms", "Quotes: q1, q2"] + [q(*quotes[i]) for i in order] + ["Pay in 30 days."]  # the statement of q2 is not in the draft
+                d = self.draft(lines)
+                code, out = self.make(d)
+                self.assertEqual({e["name"]: e["result"] for e in self.sheet()["quotes"]}, {"q1": "FOUND", "q2": "REFUSED"})
+                self.source("terms", TERMS + "\nSection 7. A sentence that was added later to the same revision.\n")
+                code, out = self.check(draft=d)
+                self.assertEqual(code, 1, out)
+                self.assertIn("the text of the source terms changed under its revision r1", out)
+                self.source("terms", TERMS, revision="r2")
+                self.assertIn("the source terms was at revision r1 and is now at r2", self.check(draft=d)[1])
 
     def test_check_finds_a_source_that_has_lost_its_text_as_cannot_check(self):
         d = self.draft(self.lines_one())
@@ -833,7 +901,9 @@ class SheetRecord(Base):
         good = json.loads(path.read_text())
         for edit in (lambda x: x["quotes"][0].update({"result": "MAYBE"}), lambda x: x["quotes"][0].update({"extra": 1}), lambda x: x["quotes"][0].pop("line"),
                      lambda x: x.update({"cited": "terms"}), lambda x: x.update({"figures": [1]}), lambda x: x.update({"without_quote": [None]}), lambda x: x.update({"extra": 1}), lambda x: x.update({"kind": "figures"}),
-                     lambda x: x.update({"texts": {"terms": "short"}}), lambda x: x.update({"texts": ["terms"]})):
+                     lambda x: x.update({"texts": {"terms": "short"}}), lambda x: x.update({"texts": ["terms"]}),
+                     lambda x: x.update({"texts": {"terms": {"revision": "r1", "sha256": "short"}}}), lambda x: x.update({"texts": {"terms": {"revision": ["r1"], "sha256": None}}}),
+                     lambda x: x.update({"texts": {"terms": {"sha256": None}}})):
             doc = json.loads(json.dumps(good))
             edit(doc)
             body = {k: doc[k] for k in doc if k not in ("time", "revision", "extra")}

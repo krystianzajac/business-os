@@ -28,6 +28,9 @@ SCRIPTS = "test_sentences_of_other_scripts_end_at_their_own_marks"
 TWOSPELLINGS = "test_two_spellings_of_one_statement_are_one_statement_for_the_count_and_for_the_numbers"
 OWN = "test_a_sentence_that_starts_with_the_letters_quote_is_the_drafts_own_text_and_a_line_that_is_a_quote_line_must_be_in_the_form"
 CAP = "test_a_draft_with_a_huge_number_of_names_and_quote_lines_is_refused_while_it_is_read_and_within_the_time_limit"
+ROWPART = "test_a_part_of_a_table_row_is_never_found_even_when_a_cell_holds_whole_sentences"
+MARKS = "test_a_closing_or_opening_mark_belongs_to_the_sentence_in_every_script"
+NORMALISED = "test_numbers_are_taken_from_the_statement_as_it_is_normalised_so_a_double_space_changes_nothing"
 LONG = "test_a_long_quote_of_few_words_is_enough_and_a_single_long_word_with_a_case_is_not"
 NUMBERS = "test_a_sign_a_decimal_point_and_a_comma_make_another_number"
 DAMAGED = "test_a_sheet_with_a_result_or_a_key_that_the_program_never_writes_is_damaged_although_its_revision_fits"
@@ -48,9 +51,6 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("the names of the quotes line are each once", "if len(set(names)) != len(names):", "if False:", HEADER),
     ("a quote line is in the form, and its words and statement do not hold the divider", "if head is None or rest.count(END) != 1:", "if head is None:", FORM),
     ("a quote's source must be cited", "    if source not in cited:", "    if False:", NOT_CITED),
-    ("a quote is not longer than the limit", "    if len(raw) > MAX_QUOTE:", "    if False:", SHORT),
-    ("a quote has no invisible, control or unassigned character", 'if any(unicodedata.category(c)[0] == "C" and not c.isspace() for c in raw):', "if False:", INVISIBLE),
-    ("white space in a quote is not a control character", 'unicodedata.category(c)[0] == "C" and not c.isspace() for c in raw', 'unicodedata.category(c)[0] == "C" for c in raw', SPACES),
     ("a quote that stands in several places is refused", "    if several:", "    if False:", "test_a_quote_that_stands_in_several_places_is_refused"),
     ("a quote that is not in the text is not found", "    if start is None:", "    if False:", "test_a_quote_that_is_not_in_the_text_is_not_found_and_stops_the_item"),
     ("runs of white space are one space", 'return WHITE.sub(" ", unicodedata.normalize("NFC", text).translate(MARKS))', 'return unicodedata.normalize("NFC", text).translate(MARKS)', SPACES),
@@ -80,7 +80,6 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("an entry has exactly its fields", "set(e) == ENTRY_FIELDS and ", "", DAMAGED),
     ("an entry has a result of the four", 'e["result"] in RESULTS and ', "", DAMAGED),
     ("the lists of a sheet are lists of text", 'ok = ok and all(isinstance(doc[k], list) and all(isinstance(x, str) for x in doc[k]) for k in ("cited", "figures", "without_quote"))', "ok = ok", DAMAGED),
-    ("a source that moved is named", '        if old["source_revision"] != new["source_revision"]:', "        if False:", "test_check_says_unchanged_and_then_names_a_source_that_moved"),
     ("a text that changed under one revision is found", "for k in sorted(ENTRY_FIELDS - {\"source_revision\"}) if old[k] != new[k]]", "for k in () if old[k] != new[k]]", "test_check_finds_a_text_that_changed_under_the_same_revision"),
     ("another draft is found", 'if found is None or found[1] != doc["draft_sha256"]:', "if False:", "test_check_with_another_draft_or_a_changed_quote_line_says_so"),
     ("a sign is part of a number", 'rf"(?<![\\w.,])[-+]?(?:{SIGN}\\s?)?[-+]?\\d+', 'rf"(?<![\\w.,])(?:{SIGN}\\s?)?\\d+', NUMBERS),
@@ -103,12 +102,9 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("there are at most so many quotes, counted as the lines are read", "        elif len(quotes) >= MAX_QUOTES:", "        elif False:", CAP),
     ("the names of the quotes line are counted before they are listed", "    if found[0].count(\", \") >= MAX_QUOTES:", "    if False:", CAP),
     ("the wrong lines that are named are few", "        if len(problems) > 20:", "        if False:", "test_a_draft_with_a_huge_number_of_wrong_lines_names_the_first_ones_and_stops"),
-    ("a number of the statement is named", 'n not in held[key(e["statement"])] and ', "", HELD),
-    ("the numbers of several quotes for one statement are held together", 'n not in held[key(e["statement"])]', 'n not in numbers(normal(e["quote"]))', TWOSPELLINGS),
     ("one key for a statement", "    return normal(statement).strip()", "    return statement", TWOSPELLINGS),
     ("the count of statements uses the key", "len({key(e['statement']) for e in doc['quotes']})", "len({e['statement'] for e in doc['quotes']})", TWOSPELLINGS),
     ("the line of a place is the line of its unit", "return lines[bisect_right(starts, start) - 1]", "return lines[0]", "test_a_quote_that_is_in_the_text_is_found_with_the_line_it_starts_on"),
-    ("the statement is a whole line or list item of the draft", 'if key(item["statement"]) not in whole:', "if False:", "test_a_statement_that_is_only_part_of_a_sentence_of_the_draft_and_leaves_the_number_out_is_refused"),
     ("a line of the draft is read in the one form", 'own.add(key(LIST_MARK.sub("", line.strip(" \\t\\r"))))', 'own.add(LIST_MARK.sub("", line.strip(" \\t\\r")))', "test_a_statement_is_accepted_as_a_list_item_in_any_of_the_usual_marks_and_in_the_one_form"),
     ("only a quote line in the form is no line of the draft's own text", "        if not QUOTE_LINE.match(line):", '        if not line.startswith("Quote"):', OWN),
     ("the line that names the quotes is no line of the draft's own text", "            if not QUOTES_LINE.match(line):", "            if True:", "test_a_statement_that_is_only_in_the_quote_lines_or_nowhere_is_refused"),
@@ -136,8 +132,6 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("the reason says that the words are there but not whole sentences", "        near = True", "        near = False", "test_the_whole_sentence_is_found_and_the_reason_for_a_part_is_said"),
     ("whole sentences that overlap are several places", "        start = p + 1", "        start = p + len(quote)", "test_whole_sentences_that_overlap_are_several_places"),
     ("the SHA-256 of a text is kept", '        self.sha[name] = hashlib.sha256(doc["text"].encode("utf-8")).hexdigest()', "        pass", "test_check_names_a_text_that_changed_under_one_revision_even_when_every_quote_still_stands"),
-    ("a changed text under one revision is named", 'if rev is not None and moved.get(n) == rev and n in doc["texts"] and hashes.get(n) != doc["texts"][n]]', "if False]", "test_check_names_a_text_that_changed_under_one_revision_even_when_every_quote_still_stands"),
-    ("the hashes of a sheet are hashes", '    ok = ok and isinstance(doc["texts"], dict) and all(isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in doc["texts"].items())', "    ok = ok", DAMAGED),
     ("letter case is kept", '.translate(MARKS).replace("\\r\\n", "\\n")', '.translate(MARKS).lower().replace("\\r\\n", "\\n")', "test_a_difference_in_letter_case_is_a_difference"),
     ("letters that can be written two ways are one letter (composition)", 'unicodedata.normalize("NFC", raw).translate(MARKS)', "raw.translate(MARKS)", "test_letters_that_can_be_written_in_two_ways_are_the_same_letter"),
     ("compatibility forms (full width digits) are other characters", 'unicodedata.normalize("NFC", raw).translate(MARKS)', 'unicodedata.normalize("NFKC", raw).translate(MARKS)', LOOK),
@@ -152,12 +146,28 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("closing marks after a sentence end do not make a paragraph broken off", "    q = len(unit) - 1\n    while q >= 0 and unit[q] in CLOSERS:", "    q = len(unit) - 1\n    while False:", "test_closing_marks_after_a_sentence_end_do_not_make_a_paragraph_a_broken_off_one"),
     ("a lower-case letter makes a paragraph go on", "    return m is not None and m[1].islower()", "    return False", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
     ("a number and a lower-case word make a paragraph go on", r'GOES_ON = re.compile(r"(?:\d+(?:[.,]\d+)*\s+)?(\S)")', r'GOES_ON = re.compile(r"(\S)")', "test_a_blank_line_before_a_digit_and_a_lower_case_word_is_no_boundary_either"),
-    ("a paragraph that goes on does not start a sentence", "        return bisect_right(starts, p) - 1 not in joined", "        return True", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
-    ("a paragraph that is gone on with does not end a sentence", "        return end >= len(text) or bisect_right(starts, end) not in joined", "        return True", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
     ("the reason says that the carrier joins a split sentence", "        if text[3]:", "        if False:", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
     ("a place is the words as whole sentences or a whole row", "        if sentence_start(doc, p) and sentence_end(doc, p + len(quote)):", "        if True:", PART),
     ("a place must start at a sentence start", "if sentence_start(doc, p) and sentence_end(", "if sentence_end(", PART),
     ("a place must end at a sentence end", "and sentence_end(doc, p + len(quote)):", ":", PART),
+    ("a quote is not longer than the limit", "    if len(quote) > MAX_QUOTE:", "    if False:", SHORT),
+    ("a quote has no invisible, control or unassigned character", 'if any(unicodedata.category(c)[0] == "C" for c in quote):', "if False:", INVISIBLE),
+    ("a source that moved is named", '            if was["revision"] != is_["revision"]:', "            if False:", "test_check_says_unchanged_and_then_names_a_source_that_moved"),
+    ("a text that changed under one revision is named", '            elif was["sha256"] != is_["sha256"]:', "            elif False:", "test_a_refused_quote_cannot_cover_up_a_change_in_a_source_whatever_the_order_of_the_quotes"),
+    ("a number of the statement is named", 'n not in held[item["s"]] and ', "", HELD),
+    ("the numbers of several quotes for one statement are held together", 'n not in held[item["s"]]', 'n not in numbers(item["q"])', TWOSPELLINGS),
+    ("the numbers of the statement are taken from its normalised form", 'for n in numbers(item["s"])', 'for n in numbers(item["statement"])', NORMALISED),
+    ("the numbers of the quote are taken from its normalised form", 'update(numbers(item["q"]))', 'update(numbers(item["quote"]))', NORMALISED),
+    ("the statement is a whole line or list item of the draft", 'if item["s"] not in whole:', "if False:", "test_a_statement_that_is_only_part_of_a_sentence_of_the_draft_and_leaves_the_number_out_is_refused"),
+    ("a sheet's sources have exactly a revision and a fingerprint", 'set(v) == {"revision", "sha256"} and ', "", DAMAGED),
+    ("the revision of a source in a sheet is a revision", '(v["revision"] is None or CA.revision_value(v["revision"]))', "True", DAMAGED),
+    ("the fingerprint of a source in a sheet is a SHA-256", 're.fullmatch(r"[0-9a-f]{64}", v["sha256"]) is not None', "True", DAMAGED),
+    ("a paragraph that goes on does not start a sentence", "        return i not in joined", "        return True", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
+    ("a paragraph that is gone on with does not end a sentence", '        return end >= unit_end and (kinds[i] == "r" or i + 1 not in joined)', "        return end >= unit_end", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
+    ("in a table row only the whole row counts at the start", "        return p == starts[i]", "        return True", ROWPART),
+    ("in a table row only the whole row counts at the end", '    if kinds[i] == "r" or end >= unit_end:', "    if end >= unit_end:", ROWPART),
+    ("a closing mark belongs to the sentence that it closes", "    if text[end] in CLOSERS:  # the closing mark belongs to the sentence\n        return False", "    if False:\n        return False", MARKS),
+    ("a closing mark of the corner brackets belongs to the sentence", r'\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"  # a closing mark', '"  # a closing mark', MARKS),
 ]
 
 

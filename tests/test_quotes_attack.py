@@ -31,10 +31,19 @@ He wrote: "Pay within 30 days." The next sentence follows here today. Must the b
 Name | Units per month
 Bronze plan | 20 units per month
 Silver plan | 30 units per month
+Returns are available to every customer. Exceptions apply | Sale items are excluded.
+Returns are available to every customer. Exceptions apply. Ask us | Sale items are excluded. Gift cards too. Always.
+Plan | Returns are available to every customer. Exceptions apply. Ask us. | Sale items.
 
 支払いは受領後三十日以内に行うものとする。次の条項は解除について定める。
 
 वह घर से बाहर जाकर राम को देख रहा है। वह रामू को भी देख रहा है।
+
+\u201c\u652f\u6255\u3044\u306f\u53d7\u9818\u5f8c\u4e09\u5341\u65e5\u4ee5\u5185\u306b\u884c\u3046\u3082\u306e\u3068\u3059\u308b\u3002\u201d\u6b21\u306e\u6761\u9805\u306f\u89e3\u9664\u306b\u3064\u3044\u3066\u5b9a\u3081\u308b\u3002
+
+\u300c\u652f\u6255\u3044\u306f\u53d7\u9818\u5f8c\u4e09\u5341\u65e5\u4ee5\u5185\u306b\u884c\u3046\u3082\u306e\u3068\u3059\u308b\u3002\u300d\u300c\u6b21\u306e\u6761\u9805\u306f\u89e3\u9664\u306b\u3064\u3044\u3066\u5b9a\u3081\u308b\u3002\u300d
+
+He said. "Pay in full today." The next one follows here today. She added: "No, the buyer pays later in the year." Then the matter ended.
 
 Payment terms for buyers
 
@@ -52,6 +61,10 @@ the second part of the kit.
 
 Fees apply. The seller may end the agreement by giving 90 days written notice at any time. Notice must be in writing, and must not be sent by telephone.
 """
+
+
+CLOSE = "\"')]}\u00bb\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"
+OPEN = "\"'([{\u00ab\u300c\u300e\uff08\uff3b\uff5b\u3008\u300a\u3010"
 
 
 def reference(text):
@@ -84,31 +97,33 @@ def reference(text):
             end = None
             if c in "\u3002\uff01\uff1f\uff61\u0964\u0965":
                 end = i + 1
-            elif c in ".!?\u061f\u06d4\u1362" and (i + 1 == len(one) or one[i + 1] in " \"')]}\u00bb"):
+                while end < len(one) and one[end] in CLOSE:
+                    end += 1
+            elif c in ".!?\u061f\u06d4\u1362" and (i + 1 == len(one) or one[i + 1] in " " + CLOSE):
                 j = i + 1
-                while j < len(one) and one[j] in "\"')]}\u00bb":
+                while j < len(one) and one[j] in CLOSE:
                     j += 1
                 k = j
                 while k < len(one) and one[k] == " ":
                     k += 1
                 m = k
-                while m < len(one) and one[m] in "\"'([{\u00ab":
+                while m < len(one) and one[m] in OPEN:
                     m += 1
                 if j == len(one) or (k > j and not (m < len(one) and (one[m].islower() or one[m].isdigit()))):
                     end = j
             if end is not None:
-                sentences.append(one[start:end].strip())
+                sentences.append((start, end))
                 start, i = end, end
             else:
                 i += 1
         if one[start:].strip():
-            sentences.append(one[start:].strip())
+            sentences.append((start, len(one)))
 
         def goes_on(block):
             return block[0] == "p" and re.match(r"(\d+([.,]\d+)*\s+)?[^\W\d_]", block[1]) is not None and re.match(r"(\d+([.,]\d+)*\s+)?(\S)", block[1])[3].islower()
 
         def broken_off(block):
-            tail = block[1].rstrip("\"')]}\u00bb")
+            tail = block[1].rstrip(CLOSE)
             return block[0] == "p" and bool(tail) and tail[-1] not in ".!?\u061f\u06d4\u1362\u3002\uff01\uff1f\uff61\u0964\u0965:;"
         first_cut = n > 0 and broken_off(blocks[n - 1]) and goes_on(blocks[n])
         last_cut = n + 1 < len(blocks) and broken_off(blocks[n]) and goes_on(blocks[n + 1])
@@ -116,7 +131,7 @@ def reference(text):
             for b in range(a, len(sentences)):
                 if (a == 0 and first_cut) or (b == len(sentences) - 1 and last_cut):
                     continue
-                allowed.add(" ".join(sentences[a:b + 1]))
+                allowed.add(one[sentences[a][0]:sentences[b][1]].strip())
     return allowed
 
 

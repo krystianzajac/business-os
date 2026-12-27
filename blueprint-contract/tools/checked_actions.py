@@ -195,7 +195,7 @@ def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
-AMOUNT = re.compile(r"-?(0|[1-9][0-9]{0,14})(\.[0-9]{1,12})?", re.ASCII)
+AMOUNT = re.compile(r"-?(0|[1-9][0-9]{0,15})(\.[0-9]{1,12})?", re.ASCII)  # 16 digits before the point, as a whole amount had before decimals existed
 
 
 def amount_of(x):
@@ -221,7 +221,8 @@ def measure(kind, value, caps):
     if not (isinstance(decimals, int) and not isinstance(decimals, bool) and 0 <= decimals <= 12):
         decimals, problems = 0, ["the limits record's decimals is not a whole number from 0 to 12"]
     places = lambda x: len(x.split(".", 1)[1]) if isinstance(x, str) and "." in x else 0  # noqa: E731
-    v, cap = amount_of(value), amount_of(caps.get("max_amount"))
+    cap_given = caps.get("max_amount")
+    v, cap = amount_of(value), (amount_of(cap_given) if "decimals" in caps else Fraction(cap_given) if whole(cap_given) else None)  # without decimals the cap is a JSON integer, as before
     if v is None or places(value) > decimals or (v < 0 and "decimals" not in caps):
         problems.append(f"the amount is not in the spelling that the limits record allows ({decimals} decimal places{'' if 'decimals' in caps else ', no sign'}, never rounded)")
     if cap is None or cap < 0 or places(caps.get("max_amount")) > decimals:
@@ -269,6 +270,8 @@ def shaped(doc, name) -> bool:
     if not all(isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items() if k in doc):
         return False
     # the revisions that an approval records (the sources' own values) are text or whole numbers, so a damaged one is a damaged approval
+    if name == "claim" and "amount" in doc and amount_of(doc["amount"]) is None:  # an amount that a claim holds is read by the one rule: older integers stay readable, anything else is damage
+        return False
     return name != "approval" or (all(revision_value(v) for k in ("baselines", "person_checked") for v in doc.get(k, {}).values())
                                   and all(isinstance(k, str) and isinstance(v, str) for k, v in doc.get("records", {}).items()))
 

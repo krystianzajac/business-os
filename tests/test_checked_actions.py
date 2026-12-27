@@ -736,7 +736,7 @@ class Routes(Case):
                 self.expect(self.ask(aid=f"b{n}", target=f"K-{n}", payload=payload), status, reason)
 
     def test_a_cap_that_is_negative_a_boolean_or_text_refuses_and_a_fraction_makes_the_record_unreadable(self):
-        for n, cap in enumerate((-1, True, "10.5", "-5", "1e1", "")):
+        for n, cap in enumerate((-1, True, "10", "10.5", "-5", "1e1", "")):  # without decimals the cap is a JSON integer, as it always was
             self.caps("journal", max_amount=cap)
             self.approve(f"a{n}", target=f"J-{n}", payload={"amount": 0})
             with self.subTest(cap=cap):
@@ -745,8 +745,8 @@ class Routes(Case):
         self.approve("f", target="J-f", payload={"amount": 1})
         self.expect(self.ask(aid="f", target="J-f", payload={"amount": 1}), "refused", "source_unreadable")
 
-    def test_a_cap_in_the_spelling_of_a_whole_amount_is_a_cap(self):
-        self.caps("journal", max_amount="10")
+    def test_a_cap_in_decimal_text_is_a_cap_only_where_the_limits_record_states_decimals(self):
+        self.caps("journal", max_amount="10", decimals=0)
         self.approve("a", target="J-a", payload={"amount": 0})
         self.expect(self.ask(aid="a", target="J-a", payload={"amount": 0}), "applied", None)
 

@@ -683,8 +683,8 @@ class InvoiceLines(Base):
         self.assertEqual(self.lines("gross", "per-line", policy=self.rule("rate", "0.20", rounding="per-line"))[0], "36.76")  # 30.64 + 6.12
         self.assertEqual(self.lines("gross", "total", policy=self.rule("rate", "0.20", rounding="total"))[0], "36.77")  # 30.64 + 6.13
 
-    def sheet_figures(self, rows, rate, rounding):
-        self.source("inv", rows)
+    def sheet_figures(self, rows, rate, rounding, places=2):
+        self.source("inv", rows, places=places)
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
         ref = self.rule("rate", rate, rounding=rounding)
         base = dict(source="inv", quantity="qty", price="price", unit="GBP")
@@ -709,23 +709,62 @@ class InvoiceLines(Base):
         import random
         from decimal import ROUND_HALF_UP, Decimal
         rng = random.Random(20301)
-        cent = Decimal("0.01")
-        shown = lambda x: x.quantize(cent, rounding=ROUND_HALF_UP)  # noqa: E731  half away from zero, worked out with decimals and not by the program's own integers
-        for case in range(40):
+        for case in range(60):
+            places = case % 5  # every precision from whole units to four places
+            shown = lambda x, unit=Decimal(1).scaleb(-places): x.quantize(unit, rounding=ROUND_HALF_UP)  # noqa: E731  half away from zero, with decimals and not the program's own integers
             rows = [{"id": f"l{n}", "qty": f"{rng.choice((-1, 1)) * rng.randint(1, 9999) / 1000:.3f}", "price": f"{rng.randint(0, 999999) / 10000:.4f}", "currency": "GBP", "taxed": "2030-01-01"}
                     for n in range(rng.randint(1, 7))]
             rate = rng.choice(("0", "0.05", "0.2", "0.175", "0.0825"))
             lines = [shown(Decimal(r["qty"]) * Decimal(r["price"])) for r in rows]
             for rounding in ("per-line", "total"):
-                with self.subTest(case=case, rounding=rounding):
-                    got = self.sheet_figures(rows, rate, rounding)
+                with self.subTest(case=case, rounding=rounding, places=places):
+                    got = self.sheet_figures(rows, rate, rounding, places)
                     tax = sum(shown(x * Decimal(rate)) for x in lines) if rounding == "per-line" else shown(sum(x * Decimal(rate) for x in lines))
                     self.assertEqual(Decimal(got["net"]), sum(lines))  # the lines as shown add up to the net
                     self.assertEqual(Decimal(got["tax"]), tax)
                     self.assertEqual(Decimal(got["gross"]), Decimal(got["net"]) + Decimal(got["tax"]))  # and the net and the tax to the gross, always
                     negated = [{**r, "qty": r["qty"][1:] if r["qty"].startswith("-") else "-" + r["qty"]} for r in rows]
-                    back = self.sheet_figures(negated, rate, rounding)  # the credit note for the same invoice is its exact opposite
+                    back = self.sheet_figures(negated, rate, rounding, places)  # the credit note for the same invoice is its exact opposite
                     self.assertEqual({k: Decimal(v) for k, v in back.items()}, {k: -Decimal(v) for k, v in got.items()})
+
+    def test_one_precision_for_an_invoice_the_source_states_the_places_and_a_plan_cannot(self):
+        five = [{"id": f"l{n}", "qty": "1", "price": "0.335", "currency": "GBP", "taxed": "2030-01-01"} for n in range(5)]
+        ref = self.rule("rate", "0.20", rounding="total")
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+        for places, want in ((2, ("1.70", "0.34", "2.04")), (3, ("1.675", "0.335", "2.010")), (0, ("0", "0", "0"))):
+            with self.subTest(places=places):
+                self.source("inv", five, places=places)
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.assertEqual(self.make([figure("net", "lines", part="net", **base), figure("tax", "lines", part="tax", policy=ref, **base), figure("gross", "lines", part="gross", policy=ref, **base)])[0], 0)
+                got = {f["name"]: f["value"] for f in self.sheet()["figures"]}
+                self.assertEqual((got["net"], got["tax"], got["gross"]), want)
+                self.assertTrue(all(f"to {places} places" in f["operation"] for f in self.sheet()["figures"]))
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        self.refused([figure("gross", "lines", part="gross", policy=ref, places=3, **base)], "gross", "places of an invoice are stated by its source")  # a figure of its own with another precision
+        for bad in (13, -1, True, "2", None, 2.5, [2]):
+            with self.subTest(bad=bad):
+                self.source("inv", five, places=bad)
+                self.refused([figure("net", "lines", part="net", **base)], "net", "inv", "places is a whole number from 0 to 12")
+
+    def test_each_line_is_worked_out_a_second_way_and_a_disagreement_stops_the_program(self):
+        import importlib.util
+        from fractions import Fraction
+        spec = importlib.util.spec_from_file_location("figures_under_test_5", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for q, price, places, want in (("3", "9.99", 2, "29.97"), ("1", "0.335", 2, "0.34"), ("-1", "0.335", 2, "-0.34"), ("1", "0.5", 0, "1"), ("-1", "0.5", 0, "-1"), ("0.001", "1234.5678", 4, "1.2346")):
+            self.assertEqual(module.rounded_whole(Fraction(q), Fraction(price), places), Fraction(want), (q, price, places))
+        self.source("inv", [{"id": "a", "qty": "1", "price": "0.335", "currency": "GBP", "taxed": "2030-01-01"}])
+        plan = {"zone": "Europe/London", "figures": [figure("net", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="net")]}
+        self.assertEqual(module.compute(plan, self.control, NOW)[0]["value"], "0.34")
+        real = module.rounded
+        module.rounded = lambda x, places: real(x, places) + Fraction(1, 100) if x == Fraction(335, 1000) else real(x, places)  # one way goes wrong on purpose
+        try:
+            with self.assertRaises(module.Unreadable) as stopped:
+                module.compute(plan, self.control, NOW)
+            self.assertIn("two ways of working out the lines", str(stopped.exception))
+        finally:
+            module.rounded = real
 
     def test_a_rate_in_each_row_is_read_from_the_row(self):
         rows = [{"id": "a", "qty": "1", "price": "10.00", "currency": "GBP", "rate": "0.20"}, {"id": "b", "qty": "1", "price": "20.00", "currency": "GBP", "rate": "0.05"}]
@@ -1153,7 +1192,9 @@ class TheBusinessDecidesItsValues(Base):
         for good, want in (("0", "0.0000"), ("0.9999", "29.9970")):  # 3 x 10.00 = 30.00 at the rate
             with self.subTest(good=good):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-                self.assertEqual(self.value([{**self.tax(self.rule("rate", good)), "places": 4}])[0], want)
+                fig = self.tax(self.rule("rate", good))
+                self.source("inv", self.ROWS, places=4)  # the source states the places
+                self.assertEqual(self.value([fig])[0], want)
 
     def test_the_business_rate_is_checked_when_it_is_read_even_if_no_line_is_selected(self):
         none = [{"field": "taxed", "equals": "1999-01-01"}]

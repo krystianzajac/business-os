@@ -20,9 +20,9 @@ a filter compares text with text. The operations:
   smallest-group  `of`: ONE earlier figure; optional `group_by`: the number of DIFFERENT people behind that figure, in the smallest group. It has no source and no filter of its own: it covers
                   exactly the rows that figure used (a figure made from others, the rows of all of them), and the sheet says "behind NAME". Which field stands for a person is stated by the
                   SOURCE (its `person_field`); `unknown` (suppressed) where a source names none or a row names no person
-  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `must_include`, `places`; for tax or gross one of `policy` (a rate row, which also states the
+  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `must_include` (never places of its own: the SOURCE states them, as places, default 2); for tax or gross one of `policy` (a rate row, which also states the
                   field of each line that holds its tax date, which must lie within the rate's validity, and the rounding, per-line or total) or `rate_field` with `tax_rounding` (per-line or total).
-                  Each line is rounded to its places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line or once on the net; the gross is the net plus the tax.
+                  Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line or once on the net; the gross is the net plus the tax.
                   So the lines add up to the net and the net and the tax to the gross, credit notes included
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `must_include`, `scope`:
                   a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `policy` (a
@@ -81,7 +81,7 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}
         "age": ({"source", "field", "in"}, {"where", "scope", "places", "must_include"}),
         "deadline": ({"source", "field", "policy"}, {"where", "scope", "must_include"}),
         "score": ({"source", "policy"}, {"where", "places", "unit", "must_include"}),
-        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "policy", "rate_field", "tax_rounding"}),
+        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "policy", "rate_field", "tax_rounding"}),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "policy"})}
 GROUPS = {"smallest-group": ({"of"}, {"group_by"})}  # protects one figure: it names it, and has no source and no filter of its own
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "policy"}, set())}
@@ -170,6 +170,17 @@ def scaled_products(rows):
     return [i * 10 ** (k - s) for i, s in parts], k
 
 
+def rounded_whole(q, price, places):
+    """A line's amount, quantity times price rounded to `places` (half away from zero), worked out a second way: with whole numbers of the smallest unit and no Fraction arithmetic."""
+    (qi,), kq = scaled([q])
+    (pi,), kp = scaled([price])
+    n, k = qi * pi, kq + kp
+    if k <= places:
+        return Fraction(n * 10 ** (places - k), 10 ** places)
+    d = 10 ** (k - places)
+    return Fraction((abs(n) + d // 2) // d * (1 if n >= 0 else -1), 10 ** places)
+
+
 def agree(value: Fraction, integers, scale, what):
     """The exact result and the integer one must be the same number, or the program stops."""
     if Fraction(sum(integers), 10 ** scale) != value:
@@ -254,6 +265,10 @@ class Source:
                 self.problems.append(f"{name}: {key} is {value!r}, which is not a field name")
                 value = None
             setattr(self, key, value)
+        self.places = doc.get("places", 2)  # the decimal places of the amounts that a `lines` figure shows: one for the whole source, so that an invoice has one precision
+        if not (isinstance(self.places, int) and not isinstance(self.places, bool) and 0 <= self.places <= 12):
+            self.problems.append(f"{name}: places is a whole number from 0 to 12")
+            self.places = 2
         if self.currency_field is not None and self.currency_field == self.unit_field:
             self.problems.append(f"{name}: currency_field and unit_field both name the column {self.currency_field}; a column is the currency or another unit, never both")
         for place, row in enumerate(self.rows, 1):
@@ -416,7 +431,7 @@ def check_plan(spec) -> list:
         need, may = OPS[op]
         for key in sorted(set(fig) - need - may - {"name", "op"}):
             out.append(f"{who}: {key} is a value that the business decides, so a plan cannot state it: put it in a row of a source record (type {MOVED[key]}, with value and confirmed_by) and name the row with policy {{source, row}}"
-                       if key in MOVED else f"{who}: an age is always taken at the time of the sheet, so a plan cannot state `at`" if key == "at" and op == "age" else f"{who}: {op} has no key {key!r}")
+                       if key in MOVED else f"{who}: the places of an invoice are stated by its source, beside its currency_field, so that every figure of one invoice has the same: a plan cannot state them" if key == "places" and op == "lines" else f"{who}: an age is always taken at the time of the sheet, so a plan cannot state `at`" if key == "at" and op == "age" else f"{who}: {op} has no key {key!r}")
         for key in sorted(need - set(fig)):
             out.append(f"{who}: {op} needs the key {key!r}")
         places = fig.get("places", 0)
@@ -720,12 +735,15 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
                 problems += exc.messages
         if problems:
             raise Refused(*problems[:6])
+        places = src.places  # one precision for every figure over this source
         shown = [rounded(q * price, places) for q, price, _ in rows_]  # each line as it stands on the invoice, so that the lines add up to the net and the net and the tax to the gross
+        if shown != [rounded_whole(q, price, places) for q, price, _ in rows_]:  # each line again from its own quantity and price in whole numbers, before anything is added
+            raise Unreadable(f"the two ways of working out the lines of {name} disagree; nothing was written")
         net = total(shown, name)  # exact, and added a second way in whole numbers of the smallest unit
         if fig["part"] != "net":
             tax = total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name) if rounding == "per-line" else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)
         value_ = net if fig["part"] == "net" else tax if fig["part"] == "tax" else net + tax  # gross: the net shown and the tax shown
-        how = "" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")
+        how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
         return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", refs, None, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:

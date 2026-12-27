@@ -1907,7 +1907,7 @@ class DecimalAmounts(Rehearsal):
             self.assertFalse(error, (good, answer))
         self.assertEqual([d["amount"] for d in self.records().values()], ["0", "120", "-36.60", "0.5", "-0.5", "999999999999999", "1.123456789012"])  # kept as written
         before = len(self.records())
-        for bad in ("-0", "-0.00", "+5", "05", "00", "1e3", "1E3", " 5", "5 ", "5,5", "5.", ".5", "true", "", "1" * 16, "0.1234567890123", "\u0663", "\uff15", "NaN", "--5", "1_0"):
+        for bad in ("-0", "-0.00", "+5", "05", "00", "1e3", "1E3", " 5", "5 ", "5,5", "5.", ".5", "true", "", "1" * 17, "0.1234567890123", "\u0663", "\uff15", "NaN", "--5", "1_0"):
             error, answer = self.connector("operator", ("draft", {**base, "amount": bad}))[0]
             self.assertTrue(error, (bad, answer))
         for bad in (True, 5, 5.5, None, ["5"], {"a": 1}):
@@ -1971,6 +1971,11 @@ class DecimalAmounts(Rehearsal):
 
     def test_a_limits_record_without_decimals_takes_whole_amounts_of_zero_or_more_as_before(self):
         self.set_caps({"max_amount": 500, "currency": "GBP"})
+        for cap in ("500", "500.00", True, -1, 500.5):  # the cap is a JSON integer without decimals, as it always was
+            self.set_caps({"max_amount": cap, "currency": "GBP"})
+            draft, review = self.drafted("120")
+            self.assertIn(self.prepare("ap-0001", draft, review)[0], (1, 2), cap)
+        self.set_caps({"max_amount": 500, "currency": "GBP"})
         for amount in ("36.60", "36.0", "-5", "-36"):
             draft, review = self.drafted(amount)
             code, text = self.prepare("ap-0001", draft, review)
@@ -2002,10 +2007,64 @@ class DecimalAmounts(Rehearsal):
             self.assertEqual(code, 1, (said, text))
             self.assertIn("Amount checked: 36.60", text)
 
+    def test_a_limits_record_without_decimals_gives_the_verdict_it_always_gave(self):
+        """The old rule, copied from the version before decimals: a number and a cap must both be whole numbers of zero or more (never a boolean); over the cap is over. The new rule
+        must give the same verdict over many values and types, with a limits record that has no `decimals`. The one intended difference is named."""
+        def old_whole(x):
+            return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+        def old_verdict(value, cap):
+            return "not_allowed" if not (old_whole(value) and old_whole(cap)) else "over_limit" if value > cap else "ok"
+
+        def new_verdict(kind, value, cap):
+            size, limit, _, bad = CA.measure(kind, value, {f"max_{kind}": cap, "currency": "GBP"})
+            return "not_allowed" if bad else "over_limit" if size > limit else "ok"
+        values = [0, 1, 5, 100, 500, 501, -1, -500, 10 ** 15, 10 ** 15 - 1, 10 ** 16 - 1, 10 ** 16, 10 ** 17, True, False, 5.0, 5.5, -0.0, None, "5", "05", "-1", "1e3", "", " 5", "5.0", "٥", [], [5], {}, {"a": 1}]
+        intended = lambda v: isinstance(v, str) and re.fullmatch(r"0|[1-9][0-9]{0,15}", v) is not None  # noqa: E731  an amount as whole-number text, which the draft tool now writes
+        checked = 0
+        for kind in ("amount", "count"):
+            for value in values:
+                for cap in values:
+                    old, new = old_verdict(value, cap), new_verdict(kind, value, cap)
+                    if kind == "amount" and intended(value) and old_whole(cap):
+                        self.assertEqual(new, old_verdict(int(value), cap), (value, cap))  # the text is the same number: the same verdict as for the number
+                        continue
+                    self.assertEqual(new, old, (kind, value, cap))
+                    checked += 1
+        self.assertGreater(checked, 1500)
+
+    def test_the_draft_tool_keeps_sixteen_digit_whole_amounts_and_counts_and_refuses_the_seventeenth(self):
+        base = {"system": "ledger", "title": "T", "content": "text"}
+        for field in ("amount", "count"):
+            for good in ("0", "1000000000000000", "9999999999999999"):
+                error, answer = self.connector("operator", ("draft", {**base, field: good}))[0]
+                self.assertFalse(error, (field, good, answer))
+            for bad in ("10000000000000000", "99999999999999999"):
+                error, answer = self.connector("operator", ("draft", {**base, field: bad}))[0]
+                self.assertTrue(error, (field, bad, answer))
+
+    def test_a_stored_claim_is_read_by_the_one_rule_for_amounts_and_a_damaged_amount_stops_the_history(self):
+        claim = {"key": "k", "operation": "k", "approval": "a", "action_hash": "h", "intent": "i", "attempt": 1, "target": "t", "payload_hash": "p", "capability": "ledger.write", "role": "poster",
+                 "run": "r", "call": "c", "at": "2030-01-01T09:00:00Z"}
+        for good in (None, 0, 120, "120", "-36.60", "36.60"):
+            self.assertTrue(CA.shaped({**claim, **({} if good is None else {"amount": good})}, "claim"), good)  # an older integer stays readable
+        for bad in ("abc", "", "36.6.0", "+5", "05", "-0", "1e3", True, 5.5, ["5"], {"a": 1}, "1" * 17):
+            self.assertFalse(CA.shaped({**claim, "amount": bad}, "claim"), bad)
+        draft, review = self.drafted("36.60")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.owner_saves("ap-0001", text)
+        self.assertEqual(self.act(self.request(text))["status"], "applied")
+        (claim_path,) = list((self.state / "claims").glob("*.json"))
+        write_json(claim_path, {**json.loads(claim_path.read_text()), "amount": "abc"})
+        draft2, review2 = self.drafted("1.00")
+        code, text = self.prepare("ap-0002", draft2, review2)
+        self.assertEqual(code, 2, text)  # the history cannot be read, like any damaged record
+        self.assertNotIn("RECORD (save as", text)
+
     def test_the_one_rule_for_every_spelling_of_an_amount(self):
         for good in ("0", "5", "-5", "0.1", "-0.01", "123456789012345", "1.123456789012", 0, 7):
             self.assertIsNotNone(CA.amount_of(good), good)
-        for bad in ("-0", "-0.0", "+5", "05", "1e3", " 5", "5,5", "5.", ".5", "", "1" * 16, True, False, 5.5, -1, None, ["5"], "\u0663"):
+        for bad in ("-0", "-0.0", "+5", "05", "1e3", " 5", "5,5", "5.", ".5", "", "1" * 17, True, False, 5.5, -1, None, ["5"], "\u0663"):
             self.assertIsNone(CA.amount_of(bad), bad)
         self.assertEqual(CA.money(CA.amount_of("-36.6"), 2), "-36.60")
         self.assertEqual(CA.money(CA.amount_of("7"), 0), "7")

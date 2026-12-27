@@ -97,6 +97,7 @@ A model without a program gets a total over many rows, a time difference, an age
 | `person_field` | the column that names the person that a row is about | a group figure behind a total of this source is `unknown`, and such a total is not shown |
 | `currency_field` | the column that holds each row's currency, as a three-letter code | no figure in a currency can be made from it |
 | `unit_field` | the column that holds each row's other unit (kg, g and so on) | only the plain units can be used |
+| `places` | the decimal places of the amounts that a `lines` figure shows (0 to 12), the same for every figure of an invoice; a plan cannot state them | 2 places |
 | `zone` | the time zone of its local times | the plan's zone is used, and the reviewer checks it; a zone that is stated must be the plan's |
 
 `currency_field` and `unit_field` are never the same column. Each is a plain field name; anything else is refused.
@@ -114,7 +115,7 @@ A model without a program gets a total over many rows, a time difference, an age
 `valid_to` is the last day. A field that the type does not use is refused, never ignored, and so are a row that nobody confirmed and a record that states another zone than the plan. The sheet shows the row, its period, who confirmed it and the record with its revision, so the route must rely on that record too, and a changed value moves a source that the approval records.
 
 - **A rate in each line** stays a field of the source (`rate_field`), within the same bounds; the plan then states `tax_rounding`, since no row of the business is named.
-- **An invoice adds up on paper.** Each line is rounded to its places as it stands on the invoice (half away from zero), the net is the sum of the lines as shown, the tax is rounded on each shown line or once on the net as the rate row says, and the gross is the net plus the tax as shown. So the lines add up to the net and the net and the tax to the gross, and a credit note is the exact opposite of its invoice. The program does not decide which date counts for tax or which rounding a country requires: the rate row does.
+- **An invoice adds up on paper.** Each line is rounded to the places that its source states (`places`, the same for net, tax and gross, so that no figure of an invoice has another precision) as it stands on the invoice (half away from zero), the net is the sum of the lines as shown, the tax is rounded on each shown line or once on the net as the rate row says, and the gross is the net plus the tax as shown. So the lines add up to the net and the net and the tax to the gross, and a credit note is the exact opposite of its invoice. The program does not decide which date counts for tax or which rounding a country requires: the rate row does.
 - **Which date counts for tax** (invoice date, supply date and so on) is the business's decision, not the program's.
 - **Two rows that both apply on a day** are possible: the plan names one, and the reviewer sees its period in the sheet.
 - **A time in a row** without an offset or Z is read in the zone that its record states, and refused where it states none. The plan never decides the zone. A date without a time is not affected.

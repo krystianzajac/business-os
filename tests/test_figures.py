@@ -1022,6 +1022,7 @@ class TheBusinessDecidesItsValues(Base):
         self.assertEqual(entry["sources"], [{"name": "inv", "revision": "r1"}, {"name": "policy", "revision": "p1"}])
         self.assertIn("row standard-rate of policy, confirmed by the finance owner", entry["operation"])
         self.assertIn("tax at 0.20", entry["operation"])
+        self.assertIn("the rate chosen by the date in taxed", entry["operation"])  # which date decided is on the sheet, so that a reviewer can check it against the business's rule
 
     def test_a_row_of_the_wrong_type_or_without_a_confirmation_or_with_a_value_that_is_not_that_type_is_refused(self):
         self.refused([self.tax(self.rule("instant", "2030-01-01T00:00:00Z"))], "v", "type 'instant'", "needs a row of type rate")

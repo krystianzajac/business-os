@@ -303,6 +303,9 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"ERROR: cannot read the registries: {exc}")
         return 2
+    if not all(isinstance(r, dict) and isinstance(r.get("packages"), list) for r in (rel, reg)):
+        print("ERROR: both registries need a list called packages")
+        return 2
     errs: list[str] = []
     try:
         readme = (root / "README.md").read_text(encoding="utf-8")

@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,8 +21,16 @@ LAST = {"version": "1.1.1", "tag": "sample-v1.1.1", "release_date": "2026-12-15"
 REPOSITORY = "https://github.com/krystianzajac/business-os"
 
 
+# Seen rarely on a busy macOS machine while a fixture is built, never on what a test examines, and the cause is not known. Only this message is tried again, and each time is reported.
+TEMP_FILE_ERROR = "unable to create temporary file: Invalid argument"
+
+
 def git(root: Path, *args: str, check: bool = True) -> str:
-    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, env=ENV)
+    for attempt in range(3):
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, env=ENV)
+        if r.returncode == 0 or TEMP_FILE_ERROR not in r.stderr:
+            break
+        print(f"NOTE: git {args[0]} could not create a temporary file while a fixture was built; attempt {attempt + 1} of 3", file=sys.stderr)
     if check and r.returncode != 0:
         raise AssertionError(f"git {' '.join(args)}: {r.stderr}")
     return r.stdout.strip()

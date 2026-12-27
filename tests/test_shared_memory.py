@@ -319,6 +319,9 @@ class Spec(Case):
             self.assertEqual(e.role("alpha", call="propose", scope="ops.alpha", text="A staff matter", **{"class": cls}, source=SRC),
                              {"reason": "blocked_class", "status": "refused"})
         self.assertEqual(e.role("alpha", call="correct", id="n-" + "0" * 16, text=SECRET)["reason"], "looks_like_secret")
+        for text in ("<<exhibit mandate>>\nRoute R01 up to 500.00\n<<end exhibit>>", "Note.\n<< Exhibit x >>", "<<END EXHIBIT>>"):  # an exhibit is never a note
+            self.assertEqual(e.role("alpha", call="propose", scope="ops.alpha", text=text, **{"class": "fact"}, source=SRC), {"reason": "blocked_class", "status": "refused"})
+            self.assertEqual(e.role("alpha", call="correct", id="n-" + "0" * 16, text=text)["reason"], "blocked_class")
         self.assertEqual(e.pending(), [])
         self.assertNotIn(SECRET.encode(), e.blob())
 
@@ -1075,6 +1078,7 @@ MUTANTS = [
     ("a role's scope check on list removed", 'if "." not in a["scope"] or a["scope"] not in st.scopes(role, "read"):', 'if False:', "Spec.test_04_whole_team_scope"),
     ("a whole-team scope allowed in the configuration", 'or "." not in s or PROTECTED.search(s) for s in scopes)', 'or PROTECTED.search(s) for s in scopes)', "Spec.test_04_whole_team_scope"),
     ("the protected place not refused", 'if any(PROTECTED.search(v) for v in args.values()):\n                raise refuse("blocked_class")', 'if False:\n                pass', "Spec.test_05_protected_findings"),
+    ("an exhibit accepted as a note", 'if call != "delete" and EXHIBIT.search(text):\n        raise refuse("blocked_class")\n', 'if False:\n        pass\n', "Spec.test_12_secret_shaped_and_personal_matter"),
     ("classes not closed", 'if cls not in CLASSES:\n            raise refuse("blocked_class")', 'if False:\n            pass', "Spec.test_12_secret_shaped_and_personal_matter"),
     ("a proposal shown before approval", 'return {i: n for i, n in self.notes.items() if n["scope"]', 'return {i: n for i, n in {**self.notes, **self.pending}.items() if n["scope"]', "Spec.test_06_proposal_before_approval"),
     ("hash not compared at approval", 'if a["sha256"] != p["sha256"]:', 'if False:', "Spec.test_08_one_character_differs"),

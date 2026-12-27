@@ -145,8 +145,11 @@ class DraftsAndWrites(Case):
         self.assertFalse(err)
         self.assertIn("D-1", text)
         self.assertEqual((saved["content"], saved["system"], saved["action"], saved["role"]), (content, "documents", "draft", "operator"))
-        self.assertEqual(saved["sha256"], hashlib.sha256(content.encode("utf-8")).hexdigest())
-        self.assertEqual((self.audit()[0]["record"], self.audit()[0]["sha256"]), ("D-1", saved["sha256"]))
+        self.assertEqual(saved["sha256"], hashlib.sha256(content.encode("utf-8")).hexdigest())  # the field inside the file is the text's own
+        fingerprint = hashlib.sha256((self.out / "records" / "D-1.json").read_bytes()).hexdigest()  # the fingerprint is the file's bytes
+        self.assertNotEqual(fingerprint, saved["sha256"])  # so the two definitions differ for every draft
+        self.assertIn(f"SHA-256 {fingerprint}", text)
+        self.assertEqual((self.audit()[0]["record"], self.audit()[0]["sha256"]), ("D-1", fingerprint))
 
     def test_the_author_can_read_its_draft_and_another_agent_cannot(self):
         both = ["documents.draft", "documents.read"]

@@ -32,11 +32,13 @@ SPEC = importlib.util.spec_from_file_location("checked_actions_under_test", TOOL
 CA = importlib.util.module_from_spec(SPEC)
 sys.path.insert(0, str(TOOL.parent))
 SPEC.loader.exec_module(CA)
-ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": None},
+ROUTES = {"ledger.write": {"route": "journal", "relies_on": [], "limits": None, "duty": "finance-owner"},
           "ledger.pay": {"route": "payments", "relies_on": ["ledger-balance"], "limits": "amount"},
           "ledger.update": {"route": "updates", "relies_on": ["ledger-balance"], "act_only": ["ledger-rates"], "limits": None},
           "ledger.send": {"route": "sends", "relies_on": [], "limits": "count"},
           "documents.draft": {"route": "drafts", "relies_on": [], "limits": None}}
+for _route in ROUTES.values():
+    _route["duty"] = "finance-owner"  # the duty whose holders may approve; the holders are in the rendered file
 WITH_BASELINE = ("ledger.pay", "ledger.update")
 
 
@@ -51,12 +53,13 @@ class Case(unittest.TestCase):
         (self.control / "approvals").mkdir(parents=True)
         (self.control / "sources").mkdir()
         self.conn = self.tmp / "connector.json"
-        self.conn.write_text(json.dumps(base.config(WRITER, external=True)), encoding="utf-8")
+        rendered = base.config(WRITER, role="clerk", external=True)  # roles and people come from the rendered file
+        rendered["company"]["accountable"] = [{"duty": "finance-owner", "personRef": "person://ann"}, {"duty": "finance-owner", "personRef": "person://bob"}]
+        self.conn.write_text(json.dumps(rendered), encoding="utf-8")
         self.cfg = {"instance": "example-ltd", "mode": "test", "department": "finance", "control": str(self.control),
                     "connector": {"config": str(self.conn), "fixtures": str(self.fixtures), "out": str(self.out), "faults": list(self.faults),
                                   "operations": True, "compare": str(self.control)},
-                    "roles": {"clerk": {"allow": ["ledger.write", "ledger.pay", "ledger.update", "ledger.send", "documents.draft"]}, "other": {"allow": ["ledger.write"]}},
-                    "people": ["person://ann", "person://bob"], "routes": copy.deepcopy(ROUTES)}
+                    "routes": copy.deepcopy(ROUTES)}
         self.config()
         self.defaults()
 
@@ -79,11 +82,13 @@ class Case(unittest.TestCase):
         (self.control / "sources" / f"{name}.json").write_text(json.dumps({"revision": revision}), encoding="utf-8")
 
     def approve(self, aid="ap1", cap="ledger.write", target="J-1", payload=PAY, expiry=EXPIRY, epoch=1, limits=1, approver="person://ann",
-                prepared_by="clerk", withdrawn=False, baselines=None, hashed=None):
+                prepared_by="clerk", withdrawn=False, baselines=None, hashed=None, person_checked=None):
         base_lines = {"ledger-balance": "b1"} if cap in WITH_BASELINE and baselines is None else (baselines or {})
         h = hashed or CA.action_hash(cap, target, CA.payload_digest(payload), ROUTES[cap]["route"], limits, epoch, expiry)
         rec = {"id": aid, "approver": approver, "prepared_by": prepared_by, "action_hash": h, "expiry": expiry, "limits_revision": limits,
-               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines}
+               "policy_epoch": epoch, "mandate": "mandate-1", "withdrawn": withdrawn, "baselines": base_lines, "draft_sha256": None, "review_id": None, "review_sha256": None}
+        if person_checked is not None:
+            rec["person_checked"] = person_checked
         (self.control / "approvals" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
         return aid
 
@@ -234,10 +239,49 @@ class Refusals(Case):
         self.set("policy-epoch", {"epoch": 2})
         self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 500}), "refused", "epoch_changed", 0)
 
+    def test_row_03a_a_route_with_a_limit_a_value_over_its_cap_none_in_the_payload_no_cap(self):
+        self.approve("a", cap="ledger.pay", payload={"amount": 2000})
+        self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 2000}), "refused", "over_limit", 0)
+        self.approve("b", cap="ledger.pay", payload={"text": "no number"})
+        self.expect(self.ask(aid="b", cap="ledger.pay", payload={"text": "no number"}), "refused", "not_allowed", 0)
+        self.set("limits", {"revision": 1, "caps": {}})
+        self.approve("c", cap="ledger.pay", payload={"amount": 5})
+        self.expect(self.ask(aid="c", cap="ledger.pay", payload={"amount": 5}), "refused", "not_allowed", 0)
+
     def test_row_04_a_source_the_act_relies_on_has_changed(self):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
         self.source("ledger-balance", "b2")
         self.expect(self.ask(aid="a", cap="ledger.pay", payload={"amount": 5}), "refused", "source_changed", 0)
+
+    def test_row_04a_a_persons_check_needs_the_persons_confirmation_at_the_revision_now(self):
+        self.cfg["routes"]["ledger.pay"]["person_checks"] = {"ledger-balance": "the full balance"}
+        self.config()
+        pay = {"amount": 5}
+        for aid, confirmed, reason in (("a", {"ledger-balance": "b1"}, None), ("b", None, "approval_mismatch"), ("c", {}, "approval_mismatch"),
+                                       ("d", {"ledger-balance": "b1", "ledger-rates": "r1"}, "approval_mismatch"), ("e", {"ledger-balance": "b0"}, "source_changed")):
+            self.approve(aid, cap="ledger.pay", payload=pay, person_checked=confirmed)
+            answer = self.ask(aid=aid, cap="ledger.pay", payload=pay)
+            if reason:
+                self.expect(answer, "refused", reason, 1)  # the one effect is the first, right approval's
+            else:
+                self.assertEqual(answer["status"], "applied", answer)
+
+    def test_row_04b_the_revisions_an_approval_records_are_text_or_whole_numbers(self):
+        self.cfg["routes"]["ledger.pay"]["person_checks"] = {"ledger-balance": "the full balance"}
+        self.config()
+        pay = {"amount": 5}
+        self.source("ledger-balance", 12)  # a whole-number revision: the record carries the number, and so the act compares like with like
+        self.approve("n", cap="ledger.pay", payload=pay, baselines={"ledger-balance": 12}, person_checked={"ledger-balance": 12})
+        self.assertEqual(self.ask(aid="n", cap="ledger.pay", payload=pay)["status"], "applied")
+        before = self.effects()
+        for aid, baselines, confirmed in (("t", {"ledger-balance": 12}, {"ledger-balance": "12"}), ("b", {"ledger-balance": True}, {"ledger-balance": 12}),
+                                         ("c", {"ledger-balance": 12}, {"ledger-balance": True}), ("l", {"ledger-balance": 12}, {"ledger-balance": [12]}),
+                                         ("f", {"ledger-balance": 12}, {"ledger-balance": 1.5}), ("g", {"ledger-balance": [12]}, {"ledger-balance": 12})):
+            self.approve(aid, cap="ledger.pay", payload=pay, baselines=baselines, person_checked=confirmed)
+            answer = self.ask(aid=aid, cap="ledger.pay", payload=pay)
+            self.assertEqual(answer["status"], "refused", (aid, answer))
+            self.assertIn(answer["reason"], ("source_unreadable", "source_changed", "approval_mismatch"), (aid, answer))
+        self.assertEqual(self.effects(), before)
 
     def test_row_05_a_source_unreadable_a_baseline_missing(self):
         self.approve("a", cap="ledger.pay", payload={"amount": 5})
@@ -733,7 +777,7 @@ class Routes(Case):
         cases = {
             "no_credential": lambda n: dict(run_as="ghost"),
             "mode_forbids": lambda n: (self.cfg.update(mode="shadow"), self.config(), {})[2],
-            "not_allowed": lambda n: dict(run_as="other", cap="ledger.pay"),
+            "not_allowed": lambda n: dict(cap="ledger.delete"),
             "no_approval": lambda n: dict(aid=None),
             "approval_mismatch": lambda n: (self.approve(f"a{n}", target=f"T{n}"), dict(aid=f"a{n}", target="other"))[1],
             "approval_expired": lambda n: (self.approve(f"a{n}", target=f"T{n}", expiry=f"{YEAR - 1}-01-01T00:00:00Z"), dict(aid=f"a{n}", target=f"T{n}"))[1],
@@ -997,6 +1041,106 @@ class Borders(Case):
         rec["expiry"] = f"{YEAR + 1}-01-01T00:00:00Z"  # the hash covers the expiry
         (self.control / "approvals" / "a.json").write_text(json.dumps(rec))
         self.expect(self.ask(aid="a"), "refused", "approval_mismatch", 0)
+
+
+
+class SeveralDuties(Case):
+    """A route that names more than one duty: one approval for each duty, each from a different person, all for exactly the same action. They make one
+    claim and are used up together; if one is missing, none is used up."""
+
+    def setUp(self):
+        super().setUp()
+        rendered = json.loads(self.conn.read_text())
+        rendered["company"]["accountable"] += [{"duty": "finance-deputy", "personRef": "person://cat"}, {"duty": "finance-deputy", "personRef": "person://dan"},
+                                               {"duty": "finance-deputy", "personRef": "person://ann"}]  # ann holds both duties
+        self.conn.write_text(json.dumps(rendered), encoding="utf-8")
+        self.cfg["routes"]["ledger.write"]["duty"] = ["finance-owner", "finance-deputy"]
+        self.config()
+
+    def both(self, owner="ap1", deputy="ap2", **kw):
+        self.duty(owner, "person://ann", "finance-owner", **kw)
+        self.duty(deputy, "person://cat", "finance-deputy", **kw)
+        return [owner, deputy]
+
+    def duty(self, aid, approver, duty, **kw):
+        self.approve(aid, approver=approver, **kw)
+        path = self.control / "approvals" / f"{aid}.json"
+        rec = json.loads(path.read_text())
+        path.write_text(json.dumps({**rec, "duty": duty}), encoding="utf-8")
+
+    def claim_key(self, ids, **kw):
+        r = self.request(ids, **kw)
+        return CA.sha("\n".join(sorted(ids)) + "\n" + CA.action_hash(r["capability"], r["target"], CA.payload_digest(r["payload"]), "journal", 1, 1, EXPIRY))
+
+    def test_row_23_every_duty_has_its_own_approval_and_the_act_goes_through_once(self):
+        ids = self.both()
+        answer = self.ask(aid=ids)
+        self.expect(answer, "applied", None, 1)
+        self.assertEqual(self.receipts()[-1]["approver"], "person://ann, person://cat")
+        self.assertEqual([p.name for p in (self.state / "claims").iterdir()], [f"{self.claim_key(ids)}.json"])  # one claim for the two approvals
+        again = self.ask(aid=list(reversed(ids)))  # the same two, in the other order, asked again: the recorded result
+        self.assertEqual((again["status"], again["operation"]), ("applied", answer["operation"]))
+        self.assert_one_effect()
+
+    def test_row_23_one_approval_missing_nothing_is_sent_and_none_is_used_up(self):
+        ids = self.both()
+        for alone in (["ap1"], "ap1", ["ap2"]):
+            self.expect(self.ask(aid=alone), "refused", "no_approval", 0)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+        self.expect(self.ask(aid=ids), "applied", None, 1)  # both are still good
+
+    def test_row_23_one_person_cannot_stand_for_two_duties_nor_one_duty_twice_nor_a_stranger_for_one(self):
+        self.duty("ap1", "person://ann", "finance-owner")
+        for aid, approver, duty in (("same-person", "person://ann", "finance-deputy"), ("duty-twice", "person://bob", "finance-owner"),
+                                    ("not-held", "person://cat", "finance-owner"), ("unknown-duty", "person://cat", "board")):
+            self.duty(aid, approver, duty)
+            self.expect(self.ask(aid=["ap1", aid]), "refused", "not_allowed", 0)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+        self.duty("ap2", "person://cat", "finance-deputy")
+        self.expect(self.ask(aid=["ap1", "ap2", "duty-twice"]), "refused", "not_allowed", 0)  # more approvals than duties
+        self.expect(self.ask(aid=["ap1", "ap1"]), "refused", "not_allowed", 0)  # the same approval twice
+        self.expect(self.ask(aid=["ap1", "ap2"]), "applied", None, 1)
+
+    def test_an_approval_without_a_duty_does_not_count_on_such_a_route(self):
+        self.duty("ap1", "person://ann", "finance-owner")
+        self.approve("ap2", approver="person://cat")  # a record without a duty: made for a one-duty route
+        self.expect(self.ask(aid=["ap1", "ap2"]), "refused", "not_allowed", 0)
+
+    def test_row_23_the_approvals_must_be_for_exactly_the_same_action(self):
+        self.duty("ap1", "person://ann", "finance-owner")
+        other_day = f"{YEAR}-01-03T00:00:00Z"
+        for aid, kw in (("other-expiry", {"expiry": other_day}), ("other-baselines", {"baselines": {"ledger-balance": "b0"}}),
+                        ("other-preparer", {"prepared_by": "person://bob"}), ("other-payload", {"payload": {"text": "Post 10.01"}})):
+            self.duty(aid, "person://cat", "finance-deputy", **kw)
+            self.expect(self.ask(aid=["ap1", aid]), "refused", "approval_mismatch", 0)
+        self.assertEqual(list((self.state / "claims").iterdir()), [])
+
+    def test_row_23_each_approval_is_looked_at_for_withdrawal_and_revocation_and_none_is_used_up(self):
+        ids = self.both()
+        self.duty("ap2", "person://cat", "finance-deputy", withdrawn=True)
+        self.expect(self.ask(aid=ids), "refused", "approval_withdrawn", 0)
+        self.duty("ap2", "person://cat", "finance-deputy")
+        self.set("revocations", {"revision": 2, "revoked": ["ap2"]})
+        self.expect(self.ask(aid=ids), "refused", "revoked", 0)
+        self.set("revocations", {"revision": 3, "revoked": []})
+        self.expect(self.ask(aid=ids), "applied", None, 1)
+
+    def test_row_23a_an_approval_used_in_one_claim_cannot_join_another_after_a_proved_failure(self):
+        ids = self.both()
+        self.killed_at("before-send", aid=ids)  # a claim stands, held
+        closed = self.go({"call": "record_outcome", "operation": self.claim_key(ids), "outcome": "not_applied", "evidence": "the connector shows no entry"}, kind="person", who="person://ann")
+        self.assertEqual(closed["status"], "ok", closed)  # the restart made its own receipt first, so this is not `self.person`
+        self.duty("ap3", "person://dan", "finance-deputy")
+        self.expect(self.ask(aid=["ap1", "ap3"], run_as="clerk"), "refused", "approval_used", 0)  # ap1 is spent with the first claim
+        self.duty("ap4", "person://bob", "finance-owner")
+        self.expect(self.ask(aid=["ap4", "ap3"]), "applied", None, 1)  # new approvals for both duties: a retry that is allowed
+
+    def test_a_malformed_duty_list_does_not_start(self):
+        for bad in ([], ["finance-owner", "finance-owner"], ["Bad Name"], [1], ["finance-owner", "nobody-holds-this"], {"finance-owner": 1}):
+            self.cfg["routes"]["ledger.write"]["duty"] = bad
+            self.config()
+            done = subprocess.run(self.argv("role", "clerk", NOW), input=b"", capture_output=True, timeout=60)
+            self.assertEqual(done.returncode, 2, (bad, done.stderr))
 
 
 if __name__ == "__main__":

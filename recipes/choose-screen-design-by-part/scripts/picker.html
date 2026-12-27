@@ -1,72 +1,99 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src http: https:">
-<title>Part picker</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src http://127.0.0.1:* http://localhost:* https:">
+<title>Pick a design</title>
 <style>
-body{font:16px/1.4 system-ui,sans-serif;margin:0;color:#111;display:grid;grid-template-columns:22rem 1fr;height:100vh}
-@media(max-width:800px){body{grid-template-columns:1fr;height:auto}}
-aside{padding:1rem;overflow:auto;background:#f4f4f2}
-main{padding:.5rem;background:#ddd;display:flex;justify-content:center}
-iframe{border:0;background:#fff;height:calc(100vh - 1rem);width:100%}
-fieldset{margin:0 0 1rem;border:1px solid #888;background:#fff}
-input[type=text],textarea,select{width:100%;box-sizing:border-box;font:inherit}
-button{font:inherit;padding:.3rem .7rem}
-:focus-visible{outline:3px solid #0050c8;outline-offset:2px}
-.bad{color:#a00020;font-weight:600}
+:root{color-scheme:light dark;--bg:#fff;--fg:#111;--mut:#505050;--line:#767676;--acc:#0b3d91;--bar:#f3f3f1}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#f2f2f2;--mut:#bdbdbd;--line:#8c8c8c;--acc:#a9c8ff;--bar:#222}}
+html,body{height:100%}
+body{margin:0;font:1rem/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:flex;flex-direction:column}
+main{flex:1;min-height:0;display:flex;justify-content:center;background:var(--bar)}
+iframe{flex:1;border:0;width:100%;background:#fff}
+aside{padding:8px 16px;background:var(--bar);border-top:1px solid var(--line);max-height:40vh;overflow:auto}
+@media(min-width:801px){body{flex-direction:row-reverse}aside{width:24rem;max-height:none;border:0;border-right:1px solid var(--line);padding:16px}}
+h1{font-size:1.25rem;margin:0 0 8px}p,ul{margin:0 0 8px}ul{padding:0;list-style:none}label{display:block;margin:8px 0 4px}
+input[type=text],textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:8px}
+button{font:inherit;min-height:44px;padding:0 4px;color:var(--fg);background:var(--bg);border:3px solid var(--line);border-radius:8px}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1;min-width:0;overflow-wrap:break-word}
+button[aria-pressed=true]{border-color:var(--acc);font-weight:700}.go{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.bad{font-weight:700}.mut{color:var(--mut)}
+li{margin-bottom:8px}li button,#bar>button{padding:0 16px;margin-left:8px}#bar>button{margin:0 0 8px}
+details{margin-bottom:8px}summary{min-height:32px;cursor:pointer}
 </style></head><body>
-<aside>
-<h1 style="font-size:1.2rem">Pick a design, part by part</h1>
-<label>App address <input id="app" type="text" value="http://127.0.0.1:8000/sample/app.html"></label>
-<label>Preview address, if not on this machine (optional) <input id="stated" type="text" placeholder="https://preview.example.test"></label>
-<label>Parts and versions (JSON) <textarea id="parts" rows="4">[{"part":"list","versions":["a","b","c","d"]},{"part":"filter","versions":["a","b","c","d"]}]</textarea></label>
-<label>Width <select id="width"><option value="">Computer</option><option value="390px">Phone</option></select></label>
-<button id="load">Load</button> <span id="msg" class="bad" role="alert"></span>
-<div id="ui"></div>
-<h2 style="font-size:1rem">Your choices</h2>
-<textarea id="out" rows="6" readonly></textarea> <button id="copy">Copy</button>
-</aside>
 <main><iframe id="frame" title="The app" sandbox="allow-scripts allow-same-origin allow-forms"></iframe></main>
+<aside>
+<div id="bar"></div>
+<p id="msg" class="bad" role="alert"></p>
+<details id="setup"><summary>Setup (for the agent)</summary>
+<label for="app">App address</label><input id="app" type="text" value="http://127.0.0.1:8000/sample/app.html">
+<label for="stated">Preview address, if not on this machine (optional)</label><input id="stated" type="text" placeholder="https://preview.example.test">
+<label for="parts">Parts and versions (JSON)</label><textarea id="parts" rows="6">[{"part":"list","title":"The list of orders","versions":[{"id":"a","name":"Table"},{"id":"b","name":"Cards"},{"id":"c","name":"Grouped"},{"id":"d","name":"Compact rows"}]},{"part":"filter","title":"The way to find an order","versions":[{"id":"a","name":"Dropdown"},{"id":"b","name":"Buttons"},{"id":"c","name":"Search"},{"id":"d","name":"Tabs"}]}]</textarea>
+<button id="load" type="button">Load</button>
+</details>
+</aside>
 <script id="logic">
-const NAME=/^[a-z][a-z0-9-]{0,23}$/;
+const NAME=/^[a-z][a-z0-9-]{0,23}$/,TEXT=/^[^\u0000-\u001f<>]{1,60}$/;
 function parseParts(text){let d;try{d=JSON.parse(text)}catch(e){return{error:"The parts are not valid JSON"}}
-if(!Array.isArray(d)||d.length<1||d.length>6)return{error:"Give one to six parts"};const seen=new Set();
+if(!Array.isArray(d)||d.length<1||d.length>6)return{error:"Give one to six parts"};const seen=new Set(),parts=[];
 for(const p of d){if(!p||typeof p.part!=="string"||!NAME.test(p.part)||seen.has(p.part))return{error:"A part name is missing, wrong or repeated"};seen.add(p.part);
-if(!Array.isArray(p.versions)||p.versions.length<2||p.versions.length>6||p.versions.some(v=>typeof v!=="string"||!NAME.test(v))||new Set(p.versions).size!==p.versions.length)return{error:"Part "+p.part+": give two to six different version names"}}
-return{parts:d.map(p=>({part:p.part,versions:[...p.versions]}))}}
+if(p.title!==undefined&&(typeof p.title!=="string"||!TEXT.test(p.title)))return{error:"Part "+p.part+": the title is not short plain text"};
+if(!Array.isArray(p.versions)||p.versions.length<2||p.versions.length>6)return{error:"Part "+p.part+": give two to six versions"};
+const vs=p.versions.map(v=>typeof v==="string"?{id:v,name:"Version "+v}:v);
+if(vs.some(v=>!v||typeof v.id!=="string"||!NAME.test(v.id)||(v.name!==undefined&&(typeof v.name!=="string"||!TEXT.test(v.name)||v.name.length>30)))||new Set(vs.map(v=>v.id)).size!==vs.length)return{error:"Part "+p.part+": two to six different versions, each with a short plain name"};
+parts.push({part:p.part,title:p.title||p.part,versions:vs.map(v=>({id:v.id,name:v.name||"Version "+v.id}))})}
+return{parts}}
 function statedOrigin(text){if(!text)return"";try{const u=new URL(text);return u.protocol==="https:"?u.origin:null}catch(e){return null}}
 function checkAddress(text,stated){let u;try{u=new URL(text)}catch(e){return{error:"That is not an address"}}
 if(u.protocol!=="http:"&&u.protocol!=="https:")return{error:"Only http or https addresses"};
 if(u.username||u.password)return{error:"No user name or password in the address"};
-const here=["localhost","127.0.0.1","[::1]"].includes(u.hostname);
+const here=["localhost","127.0.0.1"].includes(u.hostname);
 if(!here&&!(stated&&u.origin===stated))return{error:"Only this machine, or the preview address you stated"};return{url:u}}
+function parseSetup(hash){if(!hash||hash==="#")return{};if(!hash.startsWith("#setup=")||hash.length>6000)return{error:"This link is not a setup link"};let s;
+try{s=JSON.parse(decodeURIComponent(hash.slice(7)))}catch(e){return{error:"This link is damaged"}}
+if(!s||typeof s!=="object"||typeof s.app!=="string"||(s.stated!==undefined&&typeof s.stated!=="string"))return{error:"This link is incomplete"};
+const pp=parseParts(JSON.stringify(s.parts)),st=statedOrigin((s.stated||"").trim());if(pp.error)return pp;if(st===null)return{error:"The preview address must be an https address"};
+const a=checkAddress(s.app.trim(),st);return a.error?a:{app:a.url,stated:st,parts:pp.parts}}
 function buildUrl(base,parts,cur){const u=new URL(base.href);for(const p of parts){u.searchParams.delete("v_"+p.part);
-if(cur[p.part]&&p.versions.includes(cur[p.part]))u.searchParams.set("v_"+p.part,cur[p.part])}return u.href}
+if(cur[p.part]&&p.versions.some(v=>v.id===cur[p.part]))u.searchParams.set("v_"+p.part,cur[p.part])}return u.href}
 function acceptMessage(ev,frameWin,appOrigin,parts){if(!ev||ev.source!==frameWin||ev.origin!==appOrigin)return null;const d=ev.data;
 if(!d||typeof d!=="object"||d.type!=="shown"||!d.shown||typeof d.shown!=="object"||Array.isArray(d.shown))return null;const out={};
-for(const p of parts){const v=d.shown[p.part];if(typeof v==="string"&&p.versions.includes(v))out[p.part]=v}return out}
+for(const p of parts){const v=d.shown[p.part];if(typeof v==="string"&&p.versions.some(x=>x.id===v))out[p.part]=v}return out}
 function oneLine(t){return String(t||"").replace(/\s+/g," ").trim().slice(0,200)}
-function formatChoices(parts,picks,notes){return parts.map(p=>p.part+": "+(picks[p.part]?picks[p.part]+(oneLine(notes[p.part])?" - "+oneLine(notes[p.part]):""):"not chosen")).join("\n")}
-if(typeof module!=="undefined")module.exports={parseParts,statedOrigin,checkAddress,buildUrl,acceptMessage,formatChoices,oneLine};
+function formatChoices(parts,picks,notes){return parts.map(p=>{const v=p.versions.find(x=>x.id===picks[p.part]);return p.part+": "+(v?v.id+", "+v.name+(oneLine(notes[p.part])?" - "+oneLine(notes[p.part]):""):"not chosen")}).join("\n")}
+function cycle(versions,id,step){const i=versions.findIndex(v=>v.id===id);return versions[(i+step+versions.length)%versions.length].id}
+function nextPart(parts,picks,from){for(let k=1;k<=parts.length;k++){const i=(from+k)%parts.length;if(!picks[parts[i].part])return i}return parts.length}
+if(typeof module!=="undefined")module.exports={parseParts,statedOrigin,checkAddress,parseSetup,buildUrl,acceptMessage,formatChoices,oneLine,cycle,nextPart};
 </script>
 <script>
-const $=id=>document.getElementById(id);let parts=[],base=null,cur={},picks={},notes={},shown={};
+const $=id=>document.getElementById(id);let parts=[],base=null,cur={},picks={},notes={},shown={},idx=0,phone=false,locked="";
 function el(tag,text,attrs){const e=document.createElement(tag);if(text)e.textContent=text;Object.assign(e,attrs||{});return e}
-function refresh(){$("out").value=formatChoices(parts,picks,notes);for(const p of parts){const s=$("seen-"+p.part);
-if(s){const ok=shown[p.part]===cur[p.part];s.textContent=cur[p.part]?(ok?"The app confirms this version.":"The app has not confirmed this version."):"";s.className=ok?"":"bad"}}}
-function show(){$("frame").src=buildUrl(base,parts,cur);$("frame").style.maxWidth=$("width").value||"none";shown={};refresh()}
+function show(){$("frame").src=buildUrl(base,parts,cur);$("frame").style.maxWidth=phone?"390px":"none";shown={};render()}
+function step(d){const p=parts[idx];if(p){cur[p.part]=cycle(p.versions,cur[p.part],d);show();const b=$("bar").querySelector("[aria-pressed=true]");if(b)b.focus()}}
+function status(){const p=parts[idx],s=$("seen");if(!p||!s)return;const ok=shown[p.part]===cur[p.part];s.textContent=ok?"The app shows this version.":"Waiting for the app to confirm this version.";s.className=ok?"mut":"bad"}
+function render(){const bar=$("bar"),p=parts[idx];bar.textContent="";if(!parts.length)return bar.append(el("p","Open the link you were given."));
+bar.append(el("h1",p?"Part "+(idx+1)+" of "+parts.length+": "+p.title:"Done"));
+if(p){const g=el("div","",{className:"row",role:"group",ariaLabel:"Versions"});
+for(const v of p.versions){const on=cur[p.part]===v.id,b=el("button",(on?"\u2713 ":"")+v.name,{type:"button"});b.setAttribute("aria-pressed",String(on));b.onclick=()=>{cur[p.part]=v.id;show();$("bar").querySelector("[aria-pressed=true]").focus()};g.append(b)}
+bar.append(g);bar.append(el("p","",{id:"seen"}));status();
+const r=el("div","",{className:"row"}),pv=el("button","Previous",{type:"button"}),nx=el("button","Next",{type:"button"}),go=el("button","Pick this one",{type:"button",className:"go"});
+pv.onclick=()=>step(-1);nx.onclick=()=>step(1);go.onclick=()=>{picks[p.part]=cur[p.part];idx=nextPart(parts,picks,idx);render()};r.append(pv,nx,go);bar.append(r);
+const d=el("details");d.append(el("summary","Add a note"));const n=el("input","",{type:"text",maxLength:200,value:notes[p.part]||"",ariaLabel:"Note for "+p.title,placeholder:"For example: like this, but bigger buttons"});
+n.oninput=()=>{notes[p.part]=n.value};d.append(n);bar.append(d)}
+else{bar.append(el("p","Copy this text and send it back."));const o=el("textarea","",{rows:4,readOnly:true,value:formatChoices(parts,picks,notes),id:"out"});bar.append(o);
+const c=el("button","Copy",{type:"button"});c.onclick=()=>{o.select();if(navigator.clipboard)navigator.clipboard.writeText(o.value).catch(()=>{})};bar.append(c)}
+const u=el("ul");parts.forEach((q,i)=>{const v=q.versions.find(x=>x.id===picks[q.part]);if(!v)return;const li=el("li",q.title+": "+v.name+" "),b=el("button","Change",{type:"button"});b.onclick=()=>{idx=i;render()};li.append(b);u.append(li)});bar.append(u)}
+function start(a){parts=a.parts;base=a.app;cur={};picks={};notes={};idx=0;parts.forEach(p=>cur[p.part]=p.versions[0].id);
+if(!locked){locked=base.origin;const m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="frame-src "+locked;document.head.append(m)}show()}
 function load(){$("msg").textContent="";const pp=parseParts($("parts").value),st=statedOrigin($("stated").value.trim());
 if(pp.error)return $("msg").textContent=pp.error;if(st===null)return $("msg").textContent="The preview address must be an https address";
 const a=checkAddress($("app").value.trim(),st);if(a.error)return $("msg").textContent=a.error;
-parts=pp.parts;base=a.url;cur={};picks={};notes={};$("ui").textContent="";
-for(const p of parts){const f=el("fieldset");f.appendChild(el("legend",p.part));
-for(const v of p.versions){const l=el("label",v+" ");const r=el("input","",{type:"radio",name:"r-"+p.part,value:v});
-r.onchange=()=>{cur[p.part]=v;show()};l.prepend(r);f.appendChild(l);f.appendChild(document.createTextNode(" "))}
-f.appendChild(el("p","",{id:"seen-"+p.part}));const n=el("input","",{type:"text",placeholder:"A note, for example: like the cards, but bigger buttons",maxLength:200,ariaLabel:"Note for "+p.part});
-n.oninput=()=>{notes[p.part]=n.value;refresh()};f.appendChild(n);
-const b=el("button","Pick this one");b.onclick=()=>{if(cur[p.part]){picks[p.part]=cur[p.part];refresh()}};f.appendChild(b);$("ui").appendChild(f)}
-show()}
-$("load").onclick=load;$("width").onchange=()=>base&&show();
-$("copy").onclick=()=>{$("out").select();if(navigator.clipboard)navigator.clipboard.writeText($("out").value).catch(()=>{})};
-window.addEventListener("message",ev=>{if(!base)return;const s=acceptMessage(ev,$("frame").contentWindow,base.origin,parts);if(s){shown=s;refresh()}});
-load();
+if(locked&&a.url.origin!==locked)return $("msg").textContent="Open this page again to use another app address";start({parts:pp.parts,app:a.url})}
+$("load").onclick=load;
+document.addEventListener("keydown",e=>{if(!parts[idx]||/^(INPUT|TEXTAREA|SUMMARY)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();step(e.key==="ArrowRight"?1:-1)}});
+window.addEventListener("message",ev=>{if(!base)return;const s=acceptMessage(ev,$("frame").contentWindow,base.origin,parts);if(s){shown=s;status()}});
+const s=parseSetup(location.hash);
+if(s.error){$("msg").textContent=s.error;render()}
+else if(s.parts){$("app").value=s.app.href;$("stated").value=s.stated;$("parts").value=JSON.stringify(s.parts);start(s)}
+else{$("setup").open=true;render()}
 </script></body></html>

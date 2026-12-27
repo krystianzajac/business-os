@@ -10,15 +10,16 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.4rem;bo
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.7rem;padding:0;list-style:none}
 .cards li{border:1px solid #666;padding:.7rem;overflow-wrap:anywhere}
 .bad{color:#a00020}
+details{margin:8px 0;padding:8px;border:1px solid #999}summary{cursor:pointer;min-height:2.5rem}
 </style></head><body>
 <h1>Orders</h1>
 <div id="filter"></div><div id="list" aria-live="polite"></div>
 <script id="logic">
 const ORDERS=[["A-101","Rivera Bakery","open",120],["A-102","North Street Florist","shipped",64.5],["A-103","Okafor Tools","late",310],["A-104","Lind and Sons Joinery with a very long company name that must wrap on a small screen","open",89.9],["A-105","Harbour Cafe","shipped",42],["A-106","Mehta Print Studio","late",75],["A-107","Green Door Books","open",18.25],["A-108","Santos Cycles","shipped",230]].map(([id,who,status,total])=>({id,who,status,total}));
-const PARTS={list:["a","b","c","d"],filter:["a","b","c","d"]};
+const PARTS={list:[{id:"a",name:"Table"},{id:"b",name:"Cards"},{id:"c",name:"Grouped"},{id:"d",name:"Compact rows"}],filter:[{id:"a",name:"Dropdown"},{id:"b",name:"Buttons"},{id:"c",name:"Search"},{id:"d",name:"Tabs"}]};
 const STATUSES=["all","open","shipped","late"];
 function chosen(search,switchOn){const out={list:"a",filter:"a"};if(!switchOn)return out;const q=new URLSearchParams(search);
-for(const k of Object.keys(PARTS)){const v=q.get("v_"+k);if(PARTS[k].includes(v))out[k]=v}return out}
+for(const k of Object.keys(PARTS)){const v=q.get("v_"+k);if(PARTS[k].some(x=>x.id===v))out[k]=v}return out}
 function visible(rows,f){const q=f.q.trim().toLowerCase();return rows.filter(r=>(f.status==="all"||r.status===f.status)&&(!q||(r.id+" "+r.who+" "+r.status).toLowerCase().includes(q)))}
 if(typeof module!=="undefined")module.exports={chosen,visible,ORDERS,PARTS};
 </script>

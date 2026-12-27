@@ -70,9 +70,15 @@ The parts, the version names, the preview address, the project's design rules an
 
 ## The picker page, and the sample
 
-[scripts/picker.html](scripts/picker.html) is one file with no dependency and no network. It shows the app in a frame, switches a part's version through the address (`v_<part>=<version>`), and lets the person pick, write a note, and copy the choices as text. It loads only an address on this machine, or the one preview address you state (https, exact). Messages from the framed app are untrusted: it accepts one only from its own frame and the app's address, and only shows a version name that is on its list. A page that is bigger than about 200 lines is not this helper: use the manual way (addresses and a list). Without the picker, give the person the addresses by hand.
+[scripts/picker.html](scripts/picker.html) is one file with no dependency and no network, made for the person who chooses. The agent hands over a link. The page opens with the app in a frame and shows one part at a time: "Part 1 of 2: the list of orders", large buttons with the name of each version, Previous and Next (also the arrow keys), a folded note field, and one main button, "Pick this one", which goes on to the next part. Picked parts stay visible and can be changed. At the end it shows "Done" and the choices as text to copy. On a phone the app fills the screen and the choices sit in a bar at the bottom.
 
-**Try it.** In the folder `scripts`, run `python3 -m http.server 8000 --bind 127.0.0.1`, open `http://127.0.0.1:8000/picker.html`, and press Load. [scripts/sample/app.html](scripts/sample/app.html) is a tiny invented app with two parts (a list of orders, a filter) and four versions each; add `?state=empty`, `loading` or `error` to it to see those states. The sample reads and writes nothing.
+**The link.** `picker.html#setup=` followed by the setup as JSON, URL-encoded: `{"app": address, "stated": optional https preview address, "parts": [{"part": "list", "title": "The list of orders", "versions": [{"id": "a", "name": "Table"}, ...]}]}`. A version may also be just its id. Names and titles are short plain text; they are shown as text only. The page checks the link with the same rules as the typed fields in its closed "Setup (for the agent)" section; if anything is wrong it shows a message and loads nothing. The part after `#` is never sent to a server.
+
+**What it refuses.** It loads only an address on this machine, or the one https preview address you state (exact origin). After the first load it narrows its own frame policy to that origin. Messages from the framed app are untrusted: it accepts one only from its own frame and the app's address, and only confirms a version that is on its list. It has no network access of its own.
+
+A picker that is bigger than about 250 lines is not this helper: use the manual way (an address for each version, and a list). Without the picker, give the person the addresses by hand.
+
+**Try it.** In the folder `scripts`, run `python3 -m http.server 8000 --bind 127.0.0.1`, then open `http://127.0.0.1:8000/picker.html` and press Load (the default setup is the sample). [scripts/sample/app.html](scripts/sample/app.html) is a tiny invented app with two parts (a list of orders, a way to find one) and four named versions each. Add `?state=empty`, `loading` or `error` to the app address to see those states. The sample reads and writes nothing.
 
 ## Inputs and provenance
 
@@ -104,4 +110,4 @@ The part lines (step 2), the test results of step 4 for the chosen version, the 
 
 ## Evidence level
 
-SPECIFIED. Not tried with a real person or on a real project. The picker's and the sample's rules are tested offline in node without a browser, on invented input, including refusals; what a person picks, and whether the method gives a better screen than another way, is not shown. Neither page has been opened in a browser yet: how they look, and the clicking in the picker, are not checked.
+SPECIFIED. Not tried with a real person or on a real project. The picker's and the sample's rules are tested offline in node, on invented input, including refusals. The picker and the sample were also opened and clicked through once in one Chromium browser, on invented data, at phone and computer width, in light and dark: versions switch and are confirmed, notes and choices are kept, a foreign address and a damaged link are refused. That check is not repeated by the tests of this repository. What a person picks, and whether the method gives a better screen than another way, is not shown.

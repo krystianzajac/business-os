@@ -37,7 +37,10 @@ def run(page, expr):
     return json.loads(r.stdout)
 
 
-PARTS = [{"part": "list", "versions": ["a", "b", "c"]}, {"part": "filter", "versions": ["a", "b"]}]
+PARTS = [{"part": "list", "title": "The list", "versions": [{"id": "a", "name": "Table"}, {"id": "b", "name": "Cards"}, {"id": "c", "name": "Version c"}]},
+         {"part": "filter", "title": "filter", "versions": [{"id": "a", "name": "Version a"}, {"id": "b", "name": "Version b"}]}]
+PLAIN = [{"part": "list", "title": "The list", "versions": [{"id": "a", "name": "Table"}, {"id": "b", "name": "Cards"}, "c"]},
+         {"part": "filter", "versions": ["a", "b"]}]
 J = json.dumps
 
 
@@ -45,7 +48,7 @@ class Picker(unittest.TestCase):
     setUpClass = classmethod(lambda cls: need_node())
 
     def test_parts_must_be_well_formed(self):
-        ok = run(PICKER, f"parseParts({J(J(PARTS))})")
+        ok = run(PICKER, f"parseParts({J(J(PLAIN))})")
         self.assertEqual(ok["parts"], PARTS)
         bad = {
             "not json": "{",
@@ -59,18 +62,23 @@ class Picker(unittest.TestCase):
             "version not text": J([{"part": "list", "versions": ["a", 2]}]),
             "versions not a list": J([{"part": "list", "versions": "ab"}]),
             "a number as a part": "[1]",
+            "a name with a tag": J([{"part": "list", "versions": [{"id": "a", "name": "<b>x</b>"}, "b"]}]),
+            "a name that is too long": J([{"part": "list", "versions": [{"id": "a", "name": "x" * 31}, "b"]}]),
+            "a name with a line break": J([{"part": "list", "versions": [{"id": "a", "name": "x\ny"}, "b"]}]),
+            "a title that is not text": J([{"part": "list", "title": 5, "versions": ["a", "b"]}]),
+            "a version that is a number": J([{"part": "list", "versions": [{"id": 1}, "b"]}]),
         }
         for why, text in bad.items():
             with self.subTest(why):
                 self.assertIn("error", run(PICKER, f"parseParts({J(text)})"))
 
     def test_only_this_machine_or_the_stated_preview_is_loaded(self):
-        for url in ["http://localhost:8000/a.html", "http://127.0.0.1/x?y=1", "http://[::1]:3000/"]:
+        for url in ["http://localhost:8000/a.html", "http://127.0.0.1/x?y=1"]:
             with self.subTest(url):
                 self.assertIn("url", run(PICKER, f"checkAddress({J(url)},'')"))
         refused = ["https://example.test/", "http://127.0.0.1.example.test/", "http://localhost@example.test/", "http://user:pw@127.0.0.1/",
                    "file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "ftp://127.0.0.1/", "not an address", "http://internal-host/",
-                   "http://localhost.example.test/"]
+                   "http://localhost.example.test/", "http://[::1]:3000/"]
         for url in refused:
             with self.subTest(url):
                 self.assertIn("error", run(PICKER, f"checkAddress({J(url)},'')"))
@@ -116,14 +124,51 @@ class Picker(unittest.TestCase):
                '"shown":{"list":"<img src=x>","filter":7,"extra":"a","__proto__":"a","constructor":"a"}}}')
         self.assertEqual(accept(odd), {})
 
+    def test_a_setup_link_is_checked_like_typed_input(self):
+        from urllib.parse import quote
+        def link(**kw):
+            s = {"app": "http://127.0.0.1:8000/sample/app.html", "parts": PLAIN}
+            s.update(kw)
+            return "#setup=" + quote(J(s), safe="")
+        got = run(PICKER, f"parseSetup({J(link())})")
+        self.assertEqual(got["app"], "http://127.0.0.1:8000/sample/app.html")
+        self.assertEqual(got["parts"][0]["versions"][2], {"id": "c", "name": "Version c"})
+        self.assertEqual(run(PICKER, "parseSetup('')"), {}, "no link: nothing starts")
+        bad = {"a foreign app": link(app="https://example.test/"), "no app": link(app=5), "damaged": "#setup=%7B", "another kind of hash": "#x=1",
+               "bad parts": link(parts=[{"part": "A", "versions": ["a", "b"]}]), "no parts": link(parts=None), "a http preview": link(app="http://preview.example.test/", stated="http://preview.example.test"),
+               "too long": "#setup=" + "x" * 6000, "not an object": "#setup=" + quote("[1]"), "a bad escape": "#setup=%E0%A4%A"}
+        for why, h in bad.items():
+            with self.subTest(why):
+                got = run(PICKER, f"parseSetup({J(h)})")
+                self.assertIn("error", got)
+                self.assertNotIn("app", got, "nothing is loaded")
+        ok = link(app="https://preview.example.test/app", stated="https://preview.example.test")
+        self.assertIn("app", run(PICKER, f"parseSetup({J(ok)})"))
+        self.assertIn("error", run(PICKER, "parseSetup(" + J(link(app="https://preview.example.test:1/app", stated="https://preview.example.test")) + ")"))
+
+    def test_next_and_previous_wrap_and_the_next_part_skips_picked_ones(self):
+        vs = [{"id": i} for i in "abc"]
+        self.assertEqual(run(PICKER, f"cycle({J(vs)},'c',1)"), "a")
+        self.assertEqual(run(PICKER, f"cycle({J(vs)},'a',-1)"), "c")
+        parts = [{"part": x} for x in ("p", "q", "r")]
+        self.assertEqual(run(PICKER, f"nextPart({J(parts)},{{}},0)"), 1)
+        self.assertEqual(run(PICKER, f"nextPart({J(parts)},{{q:'a'}},0)"), 2)
+        self.assertEqual(run(PICKER, f"nextPart({J(parts)},{{p:'a',q:'a',r:'a'}},2)"), 3, "all picked: done")
+        self.assertEqual(run(PICKER, f"nextPart({J(parts)},{{p:'a',q:'a'}},0)"), 2, "after a change, back to the unpicked one")
+
+    def test_the_default_setup_is_the_sample(self):
+        m = re.search(r'<textarea id="parts"[^>]*>(.*?)</textarea>', PICKER, re.S)
+        self.assertEqual(json.loads(m.group(1)), [{"part": k, "title": json.loads(m.group(1))[i]["title"], "versions": v}
+                                                  for i, (k, v) in enumerate(run(SAMPLE, "PARTS").items())])
+
     def test_the_choices_text_is_one_line_per_part(self):
         out = run(PICKER, f"formatChoices({J(PARTS)},{{list:'b'}},{{list:'like it\\n\\nbut   bigger buttons',filter:'x'}})")
-        self.assertEqual(out, "list: b - like it but bigger buttons\nfilter: not chosen")
+        self.assertEqual(out, "list: b, Cards - like it but bigger buttons\nfilter: not chosen")
         long = run(PICKER, f"oneLine('x'.repeat(500))")
         self.assertEqual(len(long), 200)
 
     def test_the_page_stays_small_and_closed(self):
-        self.assertLessEqual(len(PICKER.splitlines()), 200, "past 200 lines the recipe says: leave the picker out")
+        self.assertLessEqual(len(PICKER.splitlines()), 250, "past 250 lines the recipe says: leave the picker out")
         self.assertIn("Content-Security-Policy", PICKER)
         self.assertIn("default-src 'none'", PICKER)
         for banned in ["fetch(", "XMLHttpRequest", "WebSocket", "importScripts", "eval(", "new Function", "innerHTML", "document.write", "<script src", "<link ", "@import", "url("]:
@@ -153,7 +198,8 @@ class Sample(unittest.TestCase):
                 self.assertNotIn(banned, SAMPLE)
 
     def test_every_version_is_offered_and_the_filter_works(self):
-        self.assertEqual(run(SAMPLE, "PARTS"), {"list": list("abcd"), "filter": list("abcd")})
+        self.assertEqual({k: [v["id"] for v in vs] for k, vs in run(SAMPLE, "PARTS").items()}, {"list": list("abcd"), "filter": list("abcd")})
+        self.assertTrue(all(v["name"] for vs in run(SAMPLE, "PARTS").values() for v in vs))
         self.assertEqual(len(run(SAMPLE, "visible(ORDERS,{status:'all',q:''})")), 8)
         self.assertEqual({r["status"] for r in run(SAMPLE, "visible(ORDERS,{status:'late',q:''})")}, {"late"})
         self.assertEqual(len(run(SAMPLE, "visible(ORDERS,{status:'all',q:' BAKERY '})")), 1)

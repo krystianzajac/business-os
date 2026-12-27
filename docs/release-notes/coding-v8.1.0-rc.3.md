@@ -9,7 +9,7 @@
 - Queued work records whom it belongs to; the owner is checked at the last point before the network, and the reviewer's first question is whether a rightful user could be stopped by that check.
 - A stored time or value says how it is known: measured, estimated, moved, capped, or unknown (a stored cap is `limit` or `requested`). A value without a word is never "measured". New quality test T18.
 - A retro proposal is built the same day and stays `open` in the register, with a link to the merged change, until the next retro has seen that it held; otherwise a person drops it with a dated reason. One that stays only "proposed" does not hold.
-- "Finished work that waits for release" is counted from the code, not from board states, in three Git commands: the difference between production and integration is the truth (empty means nothing waits); the first-parent list of integration not in production gives candidates, which after a squash, a rebase or a cherry-pick also holds live work; the first-parent list of production not in integration shows hotfixes, reverts and release commits. The person preparing the release matches them and says what could not be matched.
+- Finished work that waits for release is counted from the content of the two branches, not from board states; the steps are in `OPERATIONS/RELEASE_NOTES.md`.
 
 ## What gets stricter
 - A reviewer rejects a new or widened blocking rule whose change gives no count of changed verdicts and no reasons in the author's own words, a changed verdict with no reason, and a new refusal of a routine harmless input.
@@ -22,7 +22,7 @@ Take it only if you want to field-test it. If you stay on 8.0.1 and change nothi
 Go back to 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1, check it against SHA-256 `e2b632c3d4dbb00126eddcb26978cc4c49633c60a0519ca8cf9cd549196fe298`, and replace the folder.
 
 ## What is not tested
-None of the rules has been tried in a real project. The two scripts are tested offline on throwaway folders and on invented inputs, and the three Git commands were tried in a throwaway repository (a revert on production, a revert of a revert, a cherry-picked release, a squash, a rebase, a merge-commit flow); `replay_rule.py` has not been run on a real recording. `scratch_dir.py` stops a mistake, not a worker that deletes by hand, and its working-folder check sees only its own process. The review questions, the realistic delay in a project's own suite and the origin words are judged by a reviewer. This version has had no independent review.
+None of the rules has been tried in a real project. The two scripts are tested offline on throwaway folders and on invented inputs, and the steps of `OPERATIONS/RELEASE_NOTES.md` are run by a repository test in throwaway repositories; `replay_rule.py` has not been run on a real recording. `scratch_dir.py` stops a mistake, not a worker that deletes by hand, and its working-folder check sees only its own process. The review questions, the realistic delay in a project's own suite and the origin words are judged by a reviewer. This version has had no independent review.
 
 ## Scripts that changed
 Coming from 8.0.1, also read the list of scripts in the notes of rc.1 (35 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.1.md, and rc.2 (2 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.2.md. rc.3 adds the four new files and changes one test:

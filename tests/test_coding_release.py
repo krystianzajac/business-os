@@ -765,13 +765,14 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             ("The recipe and its check are unchanged.", "The recipe's check fails on a proposal that was never built."),
         )),
         ("OPERATIONS/RELEASE_NOTES.md", (
-            ("is counted from the code, not from board states", "is counted from the board states"),
-            ("equal means production and integration have the same content and nothing waits, and no setting of the repository can change that", "an empty list of commits means nothing waits"),
+            ("is counted from the content of the two branches, not from board states", "is counted from the board states"),
+            ("`export GIT_NO_REPLACE_OBJECTS=1` (use the original objects", "`export GIT_NO_REPLACE_OBJECTS=0` (use the replaced objects"),
+            ("two equal IDs mean the same content and nothing waits; no setting of the repository can change that", "an empty list of commits means nothing waits"),
             ("an empty or short list never overrides different IDs", "an empty list means nothing waits"),
-            ("`git diff --stat --ignore-submodules=none PRODUCTION INTEGRATION`, run at the top folder of the repository", "`git diff --stat PRODUCTION INTEGRATION`"),
+            ("`git diff --stat --no-relative --ignore-submodules=none PRODUCTION INTEGRATION`", "`git diff --stat PRODUCTION INTEGRATION`"),
             ("after a squash, a rebase or a cherry-pick it also lists work that is live already", "after a squash, a rebase or a cherry-pick it lists only work that waits"),
-            ("`git log --first-parent INTEGRATION..PRODUCTION` shows what only production has (hotfixes, reverts, release commits), each looked at before the next release", "production has nothing that integration lacks"),
-            ("matches (b) and (c) with (a), says what could not be matched", "copies (b) into the report"),
+            ("what only production has: hotfixes, reverts and release commits, each looked at before the next release", "production has nothing that integration lacks"),
+            ("matches steps 4 and 5 with step 3, says what could not be matched", "copies step 4 into the report"),
         )),
     )
 
@@ -808,23 +809,37 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
                                         r"|hand(ed|s)? (it |them )?over|submit|(include|give|show)s? the (list|report|output)", (page.name, sentence[:120]))
         self.assertGreater(seen, 8)
 
-    def test_the_documented_waiting_commands_see_what_settings_hide(self):
-        """The commands of RELEASE_NOTES.md, run in a throwaway repository where a submodule is marked ignore = all and
-        diff.relative is on: the tree IDs differ and the diff in step (a) names the files, run from the top folder."""
-        page = " ".join((PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8").split())
-        commands = re.findall(r"`(git [^`]*PRODUCTION[^`]*)`", page)
-        proof = next(c for c in commands if c.startswith("git rev-parse"))
-        listing = next(c for c in commands if c.startswith("git diff"))
-        candidates = next(c for c in commands if "PRODUCTION..INTEGRATION" in c)
-        only_production = next(c for c in commands if "INTEGRATION..PRODUCTION" in c)
+    @staticmethod
+    def documented_steps():
+        """The environment line and the commands exactly as the page gives them, in its order: (env, proof, listing, candidates, only_production)."""
+        page = (PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        section = page[page.index("**Counting finished work that waits.**"):page.index("A release note is documentation")]
+        steps = re.findall(r"(?m)^\d\. `([^`]+)`", section)
+        assert len(steps) == 5, steps
+        env = re.fullmatch(r"export (GIT_NO_REPLACE_OBJECTS)=(\d)", steps[0])
+        return {env.group(1): env.group(2)}, steps[1:]
+
+    def run_steps(self, cwd, extra_env):
+        env, (proof, listing, candidates, only_production) = self.documented_steps()
+
+        def run(command):
+            words = [w.replace("PRODUCTION", "prod").replace("INTEGRATION", "main").strip('"') for w in command.split()]
+            return subprocess.run(words, cwd=cwd, env={**extra_env, **env}, capture_output=True, text=True).stdout
+        return run(proof).split(), run(listing), run(candidates), run(only_production)
+
+    def build(self, top):
         env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                    GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+
+        def git(cwd, *args):
+            return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout.strip()
+        return env, git
+
+    def test_the_documented_steps_see_what_settings_hide_from_the_top_folder_and_from_a_subfolder(self):
+        """A submodule marked ignore = all and diff.relative on: the steps, taken from the page, still see the difference."""
         with tempfile.TemporaryDirectory() as top:
             top = os.path.realpath(top)
-
-            def git(cwd, *args):
-                return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
-
+            env, git = self.build(top)
             sub, repo = os.path.join(top, "sub"), os.path.join(top, "repo")
             for d in (sub, repo):
                 os.mkdir(d)
@@ -833,8 +848,7 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
                 Path(sub, "f").write_text(name)
                 git(sub, "add", "f")
                 git(sub, "commit", "-q", "-m", name)
-            first = git(sub, "rev-parse", "HEAD~1").strip()
-            second = git(sub, "rev-parse", "HEAD").strip()
+            first, second = git(sub, "rev-parse", "HEAD~1"), git(sub, "rev-parse", "HEAD")
             os.mkdir(os.path.join(repo, "folder"))
             Path(repo, "folder", "x").write_text("x")
             git(repo, "add", ".")
@@ -847,22 +861,55 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             git(repo, "update-index", "--cacheinfo", "160000,%s,sm" % first)
             git(repo, "commit", "-q", "-m", "move the submodule (#1)")
             git(repo, "config", "diff.relative", "true")
-            os.mkdir(os.path.join(repo, "sm"))                       # the checked-out submodule folder, as in a real clone
-
-            def run(command, cwd):
-                words = [w.replace("PRODUCTION", "prod").replace("INTEGRATION", "main").strip('"') for w in command.split()]
-                return subprocess.run(words, cwd=cwd, env=env, capture_output=True, text=True).stdout
-
-            ids = run(proof, repo).split()
-            self.assertEqual(len(ids), 2)
-            self.assertNotEqual(ids[0], ids[1], "different trees: the work waits, whatever the settings")
-            self.assertIn("sm", run(listing, repo), "the listing, run at the top folder, names the submodule")
-            self.assertEqual(run("git diff --stat prod main", repo).strip(), "", "the plain command is empty: this is what the proof prevents")
-            self.assertIn("move the submodule", run(candidates, repo))
-            self.assertEqual(run(only_production, repo).strip(), "")
+            os.mkdir(os.path.join(repo, "sm"))
+            plain = subprocess.run(["git", "diff", "--stat", "prod", "main"], cwd=repo, env=env, capture_output=True, text=True).stdout
+            self.assertEqual(plain.strip(), "", "the plain command is empty: this is what the steps prevent")
+            for cwd in (repo, os.path.join(repo, "folder")):
+                ids, listing, candidates, only_production = self.run_steps(cwd, env)
+                self.assertEqual(len(ids), 2, cwd)
+                self.assertNotEqual(ids[0], ids[1], cwd)
+                self.assertIn("sm", listing, cwd)
+                self.assertIn("move the submodule", candidates, cwd)
+                self.assertEqual(only_production.strip(), "", cwd)
             git(repo, "branch", "-f", "prod", "main")
-            ids = run(proof, repo).split()
-            self.assertEqual(ids[0], ids[1], "same content: nothing waits")
+            for cwd in (repo, os.path.join(repo, "folder")):
+                ids = self.run_steps(cwd, env)[0]
+                self.assertEqual(ids[0], ids[1], "same content: nothing waits")
+
+    def test_a_replacement_ref_cannot_make_two_commits_look_equal_under_the_documented_steps(self):
+        with tempfile.TemporaryDirectory() as top:
+            top = os.path.realpath(top)
+            env, git = self.build(top)
+            git(top, "init", "-q", "-b", "main")
+            Path(top, "a").write_text("a")
+            git(top, "add", "a")
+            git(top, "commit", "-q", "-m", "base")
+            git(top, "branch", "prod")
+            Path(top, "feature.txt").write_text("f")
+            git(top, "add", "feature.txt")
+            git(top, "commit", "-q", "-m", "Add feature (#1)")
+            git(top, "replace", "main", "prod")
+            plain = subprocess.run(["git", "rev-parse", "prod^{tree}", "main^{tree}"], cwd=top, env=env, capture_output=True, text=True).stdout.split()
+            self.assertEqual(plain[0], plain[1], "a local replacement makes the two look equal")
+            ids, listing, candidates, only_production = self.run_steps(top, env)
+            self.assertNotEqual(ids[0], ids[1])
+            self.assertIn("feature.txt", listing)
+            self.assertIn("Add feature", candidates)
+
+    def test_the_steps_are_described_on_one_page_only(self):
+        """No other page of the package and no release note describes how finished work that waits is counted."""
+        about = re.compile(r"(?i)waits for release|waiting work|waiting for release|finished work that waits|work that waits")
+        how = re.compile(r"(?i)first-parent|rev-parse|tree ID|git (diff|log)|Git commands?|GIT_NO_REPLACE|\bempty means|equal means|ancestry|\bcommands\b")
+        pages = [p for p in PLAYBOOK.rglob("*.md") if p.as_posix().rsplit("playbooks/coding/", 1)[1] != "OPERATIONS/RELEASE_NOTES.md"]
+        pages += list((ROOT / "docs" / "release-notes").glob("coding-*.md")) + [ROOT / "CHANGELOG.md"]
+        seen = 0
+        for page in pages:
+            text = " ".join(page.read_text(encoding="utf-8").split())
+            for sentence in re.split(r"(?<=[.;:])\s", text):
+                if about.search(sentence):
+                    seen += 1
+                    self.assertNotRegex(sentence, how, (page.name, sentence[:140]))
+        self.assertGreaterEqual(seen, 3)
 
     def test_the_waiting_count_is_three_commands_and_no_script(self):
         self.assertFalse((PLAYBOOK / "CONTROL" / "scripts" / "waiting_for_release.py").exists())

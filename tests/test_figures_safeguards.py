@@ -170,6 +170,11 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ('without decimals the cap is a JSON integer', '(amount_of(cap_given) if "decimals" in caps else Fraction(cap_given) if whole(cap_given) else None)', 'amount_of(cap_given)', FR, 'test_a_limits_record_without_decimals_gives_the_verdict_it_always_gave', CAF),
     ('a whole amount keeps its sixteen digits', '(0|[1-9][0-9]{0,15})(\\.[0-9]{1,12})?", re.ASCII)', '(0|[1-9][0-9]{0,14})(\\.[0-9]{1,12})?", re.ASCII)', FR, 'test_the_draft_tool_keeps_sixteen_digit_whole_amounts_and_counts_and_refuses_the_seventeenth', CAF),
     ("a stored claim's amount is read by the one rule", 'if name == "claim" and "amount" in doc and amount_of(doc["amount"]) is None:', 'if False:', FR, 'test_a_stored_claim_is_read_by_the_one_rule_for_amounts_and_a_damaged_amount_stops_the_history', CAF),
+    ('every net has exactly one tax over the same lines and the other way round', 'if len(parts.get(part, [])) != 1 or len(parts.get(other, [])) != 1:', 'if False:', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
+    ('a row in two pairs is refused', 'if taken.setdefault(row, (number, first))[0] != number:', 'if False:', F, 'test_a_row_in_two_pairs_is_refused_because_the_gross_would_count_it_twice'),
+    ('a gross names only nets and taxes of lines', 'problems = [f"{n} is not a net or a tax figure of `lines`" for n in names if n not in meta]', 'problems = []', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
+    ('the old spelling of a gross is refused', 'if fig.get("part") == "gross":', 'if False:', F, 'test_the_old_spelling_of_a_gross_as_a_part_of_lines_is_refused_with_how_it_is_done_now'),
+    ('a gross names two or more figures, each once', 'if op == "gross" and not (isinstance(fig.get("of"), list) and len(fig["of"]) >= 2 and all(isinstance(x, str) for x in fig["of"]) and len(set(fig["of"])) == len(fig["of"])):', 'if False:', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]

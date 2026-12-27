@@ -670,8 +670,10 @@ class InvoiceLines(Base):
     def lines(self, part, rounding=None, rows=None, **more):
         self.source("inv", rows or self.ROWS)
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part=part, **({"tax_rounding": rounding} if rounding and "policy" not in more else {}), **more)
-        return self.value([fig])
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+        net = figure("n" if part == "gross" else "v", "lines", part="net", **base)
+        tax = figure("t" if part == "gross" else "v", "lines", part="tax", **({"tax_rounding": rounding} if rounding and "policy" not in more else {}), **more, **base)
+        return self.value({"net": [net], "tax": [tax], "gross": [net, tax, figure("v", "gross", of=["n", "t"])]}[part])
 
     def test_the_net_is_the_sum_of_quantity_times_price_for_each_line(self):
         self.assertEqual(self.lines("net"), ("30.64", "GBP"))
@@ -683,12 +685,79 @@ class InvoiceLines(Base):
         self.assertEqual(self.lines("gross", "per-line", policy=self.rule("rate", "0.20", rounding="per-line"))[0], "36.76")  # 30.64 + 6.12
         self.assertEqual(self.lines("gross", "total", policy=self.rule("rate", "0.20", rounding="total"))[0], "36.77")  # 30.64 + 6.13
 
+    def invoice_plan(self, *pairs, extra=()):
+        """Net, tax and the gross of the pairs: each pair is (name, filter, policy reference or rate field)."""
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+        figs, names = [], []
+        for n, where, tax in pairs:
+            w = {"where": where} if where else {}
+            figs += [figure(f"net-{n}", "lines", part="net", **w, **base), figure(f"tax-{n}", "lines", part="tax", **w, **({"policy": tax} if isinstance(tax, dict) else {"rate_field": tax, "tax_rounding": "total"}), **base)]
+            names += [f"net-{n}", f"tax-{n}"]
+        return [*figs, *extra, figure("gross", "gross", of=names)]
+
+    def test_the_gross_is_the_sum_of_the_shown_nets_and_taxes_and_has_no_rate_or_rounding_of_its_own(self):
+        rows = [{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP", "taxed": "2030-01-01"}, {"id": "b", "qty": "2", "price": "0.335", "currency": "GBP", "taxed": "2030-01-01"}]
+        self.source("inv", rows)
+        # the net is 30.64; the tax rounded on the total is 6.13, so the gross is 36.77: a gross that rounds the tax by another rule (per line, 6.12) cannot be written
+        self.assertEqual(self.value(self.invoice_plan(("all", None, self.rule("rate", "0.20", rounding="total"))))[0], "36.77")
+        (self.control / "sources" / "figures.json").unlink()
+        self.refused([figure("g", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="gross", policy=self.rule("rate", "0.20", rounding="per-line"))], "g", "the gross is its own figure now")
+        for key in ({"policy": {"source": "policy", "row": "x"}}, {"tax_rounding": "total"}, {"source": "inv"}, {"where": []}, {"places": 2}):
+            with self.subTest(key=key):
+                self.refused([figure("g", "gross", of=["a", "b"], **key)], "g")
+
+    def test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused(self):
+        rows = [{"id": "a", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-01-01", "regime": "x", "rate": "0.20"},
+                {"id": "b", "qty": "1", "price": "50.00", "currency": "GBP", "taxed": "2030-01-01", "regime": "y", "rate": "0.05"}]
+        self.source("inv", rows)
+        ref = self.rule("rate", "0.20", rounding="total")
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+        net_x, tax_x = figure("net-x", "lines", part="net", where=[{"field": "regime", "equals": "x"}], **base), figure("tax-x", "lines", part="tax", where=[{"field": "regime", "equals": "x"}], policy=ref, **base)
+        net_y, tax_y = figure("net-y", "lines", part="net", where=[{"field": "regime", "equals": "y"}], **base), figure("tax-y", "lines", part="tax", where=[{"field": "regime", "equals": "y"}], rate_field="rate", tax_rounding="total", **base)
+        self.assertEqual(self.value([net_x, tax_x, net_y, tax_y, figure("gross", "gross", of=["net-x", "tax-x", "net-y", "tax-y"])])[0], "172.50")  # 100.00 + 20.00 + 50.00 + 2.50: two rates, two pairs
+        for why, plan, words in (("a net with no tax", [net_x, tax_x, net_y, figure("gross", "gross", of=["net-x", "tax-x", "net-y"])], ("net-y", "exactly one tax")),
+                                 ("a tax with no net", [net_x, tax_x, tax_y, figure("gross", "gross", of=["net-x", "tax-x", "tax-y"])], ("tax-y", "exactly one net")),
+                                 ("two nets and no tax", [net_x, net_y, figure("gross", "gross", of=["net-x", "net-y"])], ("net-x", "exactly one tax")),
+                                 ("a net and a tax over different lines", [net_x, tax_y, figure("gross", "gross", of=["net-x", "tax-y"])], ("net-x", "same lines")),
+                                 ("a tax counted twice", [net_x, tax_x, {**tax_x, "name": "tax-x2"}, figure("gross", "gross", of=["net-x", "tax-x", "tax-x2"])], ("exactly one tax",)),
+                                 ("a figure that is not a net or a tax", [net_x, tax_x, figure("c", "count", source="inv"), figure("gross", "gross", of=["net-x", "tax-x", "c"])], ("c is not a net or a tax"))):
+            with self.subTest(why=why):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.refused(plan, "gross", *words)
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        self.refused([net_x, tax_x, figure("gross", "gross", of=["net-x", "net-x", "tax-x"])], "gross", "each once")
+        self.refused([net_x, tax_x, figure("gross", "gross", of=["net-x"])], "gross", "two or more")
+
+    def test_a_row_in_two_pairs_is_refused_because_the_gross_would_count_it_twice(self):
+        rows = [{"id": "a", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-01-01", "status": "posted", "batch": "b1"},
+                {"id": "b", "qty": "1", "price": "50.00", "currency": "GBP", "taxed": "2030-01-01", "status": "open", "batch": "b1"}]
+        self.source("inv", rows)
+        ref = self.rule("rate", "0.20", rounding="total")
+        plan = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], ref), ("batch", [{"field": "batch", "equals": "b1"}], ref))
+        self.refused(plan, "gross", "row a is in two pairs")
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        disjoint = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], ref), ("open", [{"field": "status", "equals": "open"}], ref))
+        self.assertEqual(self.value(disjoint)[0], "180.00")  # 120.00 + 60.00
+
+    def test_a_row_that_is_in_no_pair_stays_visible_as_left_out_of_the_gross(self):
+        rows = [{"id": "a", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-01-01", "status": "posted"}, {"id": "b", "qty": "1", "price": "50.00", "currency": "GBP", "taxed": "2030-01-01", "status": "open"}]
+        self.source("inv", rows)
+        plan = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], self.rule("rate", "0.20", rounding="total")))
+        self.assertEqual(self.value(plan)[0], "120.00")
+        entry = self.sheet()["figures"][-1]
+        self.assertEqual((entry["rows_used"], entry["left_out"]), (1, ["b"]))
+        self.assertEqual(entry["sources"], [{"name": "inv", "revision": "r1"}, {"name": "policy", "revision": "p1"}])
+
+    def test_the_old_spelling_of_a_gross_as_a_part_of_lines_is_refused_with_how_it_is_done_now(self):
+        self.source("inv", self.ROWS)
+        self.refused([figure("g", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="gross", policy=self.rule("rate", "0.20"))], "g", "op gross", "each net with exactly one tax")
+
     def sheet_figures(self, rows, rate, rounding, places=2):
         self.source("inv", rows, places=places)
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
         ref = self.rule("rate", rate, rounding=rounding)
         base = dict(source="inv", quantity="qty", price="price", unit="GBP")
-        code, out = self.make([figure("net", "lines", part="net", **base), figure("tax", "lines", part="tax", policy=ref, **base), figure("gross", "lines", part="gross", policy=ref, **base)])
+        code, out = self.make([figure("net", "lines", part="net", **base), figure("tax", "lines", part="tax", policy=ref, **base), figure("gross", "gross", of=["net", "tax"])])
         self.assertEqual(code, 0, out)
         return {f["name"]: f["value"] for f in self.sheet()["figures"]}
 
@@ -727,6 +796,45 @@ class InvoiceLines(Base):
                     back = self.sheet_figures(negated, rate, rounding, places)  # the credit note for the same invoice is its exact opposite
                     self.assertEqual({k: Decimal(v) for k, v in back.items()}, {k: -Decimal(v) for k, v in got.items()})
 
+    def test_random_invoices_of_several_rates_and_their_credit_notes_add_up_in_every_pair_and_in_the_gross(self):
+        import random
+        from decimal import ROUND_HALF_UP, Decimal
+        rng = random.Random(20302)
+        for case in range(30):
+            places = case % 5
+            shown = lambda x, unit=Decimal(1).scaleb(-places): x.quantize(unit, rounding=ROUND_HALF_UP)  # noqa: E731
+            groups = {f"g{n}": (rng.choice(("0", "0.05", "0.2", "0.175")), rng.choice(("per-line", "total"))) for n in range(rng.randint(1, 3))}  # a rate of 0 is exempt lines, stated by the business
+            rows = [{"id": f"l{n}", "qty": f"{rng.choice((-1, 1)) * rng.randint(1, 9999) / 1000:.3f}", "price": f"{rng.randint(0, 99999) / 10000:.4f}", "currency": "GBP", "taxed": "2030-01-01",
+                     "grp": rng.choice(list(groups))} for n in range(rng.randint(len(groups), 8))]
+            rows[:len(groups)] = [{**r, "grp": g} for r, g in zip(rows, groups)]  # every group has a line
+            for sign in (1, -1):  # the invoice and then its credit note
+                with self.subTest(case=case, credit=sign < 0):
+                    mine = [{**r, "qty": r["qty"] if sign > 0 else (r["qty"][1:] if r["qty"].startswith("-") else "-" + r["qty"])} for r in rows]
+                    self.source("inv", mine, places=places)
+                    (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                    base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+                    figs, names = [], []
+                    for g, (rate, rounding) in groups.items():
+                        where = [{"field": "grp", "equals": g}]
+                        figs += [figure(f"net-{g}", "lines", part="net", where=where, **base), figure(f"tax-{g}", "lines", part="tax", where=where, policy=self.rule("rate", rate, row=f"rate-{g}", rounding=rounding), **base)]
+                        names += [f"net-{g}", f"tax-{g}"]
+                    code, out = self.make([*figs, figure("gross", "gross", of=names)])
+                    self.assertEqual(code, 0, out)
+                    got = {f["name"]: Decimal(f["value"]) for f in self.sheet()["figures"]}
+                    total_lines = Decimal(0)
+                    expected = Decimal(0)
+                    for g, (rate, rounding) in groups.items():
+                        lines = [shown(Decimal(r["qty"]) * Decimal(r["price"])) for r in mine if r["grp"] == g]
+                        tax = sum(shown(x * Decimal(rate)) for x in lines) if rounding == "per-line" else shown(sum(x * Decimal(rate) for x in lines))
+                        self.assertEqual(got[f"net-{g}"], sum(lines))
+                        self.assertEqual(got[f"tax-{g}"], tax)
+                        total_lines += sum(lines)
+                        expected += sum(lines) + tax
+                    self.assertEqual(got["gross"], expected)  # the shown nets and taxes add up to the gross, whatever the rates and roundings
+                    self.assertEqual(sum(got[f"net-{g}"] for g in groups), total_lines)  # and no line is lost or counted twice
+                    self.assertEqual(got["gross"], sum(got[n] for n in names))
+            (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+
     def test_one_precision_for_an_invoice_the_source_states_the_places_and_a_plan_cannot(self):
         five = [{"id": f"l{n}", "qty": "1", "price": "0.335", "currency": "GBP", "taxed": "2030-01-01"} for n in range(5)]
         ref = self.rule("rate", "0.20", rounding="total")
@@ -735,12 +843,12 @@ class InvoiceLines(Base):
             with self.subTest(places=places):
                 self.source("inv", five, places=places)
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-                self.assertEqual(self.make([figure("net", "lines", part="net", **base), figure("tax", "lines", part="tax", policy=ref, **base), figure("gross", "lines", part="gross", policy=ref, **base)])[0], 0)
+                self.assertEqual(self.make([figure("net", "lines", part="net", **base), figure("tax", "lines", part="tax", policy=ref, **base), figure("gross", "gross", of=["net", "tax"])])[0], 0)
                 got = {f["name"]: f["value"] for f in self.sheet()["figures"]}
                 self.assertEqual((got["net"], got["tax"], got["gross"]), want)
                 self.assertTrue(all(f"to {places} places" in f["operation"] for f in self.sheet()["figures"]))
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        self.refused([figure("gross", "lines", part="gross", policy=ref, places=3, **base)], "gross", "places of an invoice are stated by its source")  # a figure of its own with another precision
+        self.refused([figure("tax", "lines", part="tax", policy=ref, places=3, **base)], "tax", "places of an invoice are stated by its source")  # a figure of its own with another precision
         for bad in (13, -1, True, "2", None, 2.5, [2]):
             with self.subTest(bad=bad):
                 self.source("inv", five, places=bad)
@@ -1269,6 +1377,11 @@ class TheBusinessDecidesItsValues(Base):
         (self.control / "sources" / "figures.json").unlink()
         self.assertEqual(self.value([figure("all", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")])[0], "45.00")
         (self.control / "sources" / "figures.json").unlink()
+        pairs = [figure("net-old", "lines", part="net", source="inv", quantity="qty", price="price", unit="GBP", where=[{"field": "regime", "equals": "old"}]),
+                 figure("net-new", "lines", part="net", source="inv", quantity="qty", price="price", unit="GBP", where=[{"field": "regime", "equals": "new"}])]
+        self.assertEqual(self.make([pairs[0], figs[0], pairs[1], figs[1], figure("gross", "gross", of=["net-old", "old", "net-new", "new"])])[0], 0)
+        self.assertEqual(self.sheet()["figures"][-1]["value"], "245.00")  # 100.00 + 20.00 and 100.00 + 25.00: one invoice across a change of rate, two pairs
+        (self.control / "sources" / "figures.json").unlink()
         one = figure("one", "lines", **kw, policy=old)  # the wrong row for the line of April: refused, and the line is named
         self.refused([one], "one", "row b", "2030-04-01", "to 2030-03-31")
 
@@ -1346,8 +1459,9 @@ class AnyJsonTypeInAnyField(Base):
         where = [{"field": "id", "equals": "d"}]
         late_sum = {"name": "x", "op": "sum", "source": "late", "field": "days", "unit": "days", "where": where}
         return [
-            ({"inv": inv, "policy": {"revision": "p1", "rows": [rate]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "gross",
-                                                                           "policy": {"source": "policy", "row": "r"}, "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]}]),
+            ({"inv": inv, "policy": {"revision": "p1", "rows": [rate]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "net", "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]},
+                                                                          {"name": "w", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "policy": {"source": "policy", "row": "r"},
+                                                                           "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]}, {"name": "g", "op": "gross", "of": ["v", "w"]}]),
             ({"inv": inv}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "per-line", "rate_field": "rate"}]),
             ({"late": late, "policy": pol("instant", self.Z, note="agreed")}, [{"name": "d", "op": "deadline", "source": "late", "field": "at", "policy": {"source": "policy", "row": "r"}, "where": where}]),
             ({"late": late, "policy": pol("weights", {"days": "2"}, valid_to="2099-01-01")}, [{"name": "s", "op": "score", "source": "late", "policy": {"source": "policy", "row": "r"}, "where": where}]),

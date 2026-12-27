@@ -20,10 +20,13 @@ a filter compares text with text. The operations:
   smallest-group  `of`: ONE earlier figure; optional `group_by`: the number of DIFFERENT people behind that figure, in the smallest group. It has no source and no filter of its own: it covers
                   exactly the rows that figure used (a figure made from others, the rows of all of them), and the sheet says "behind NAME". Which field stands for a person is stated by the
                   SOURCE (its `person_field`); `unknown` (suppressed) where a source names none or a row names no person
-  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `must_include` (never places of its own: the SOURCE states them, as places, default 2); for tax or gross one of `policy` (a rate row, which also states the
-                  field of each line that holds its tax date, which must lie within the rate's validity, and the rounding, per-line or total) or `rate_field` with `tax_rounding` (per-line or total).
-                  Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line or once on the net; the gross is the net plus the tax.
-                  So the lines add up to the net and the net and the tax to the gross, credit notes included
+  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net or tax); optional `where`, `must_include` (never places of its own: the SOURCE states them, as places, default 2); a tax has one
+                  of `policy` (a rate row, which also states the field of each line that holds its tax date, which must lie within the rate's validity, and the rounding, per-line or total) or `rate_field`
+                  with `tax_rounding` (per-line or total). Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line
+                  or once on the net
+  gross           `of`: [figures], two or more, each a net or a tax of `lines`: the sum of their SHOWN values. It has no source, filter, rate or rounding of its own. Every net needs exactly one tax over
+                  exactly the same lines (source, quantity, price, filter and rows used), and every tax one net; a row in two pairs is refused (it would be counted twice); exempt lines have a tax at
+                  rate 0, which the business states. So the lines add up to the net and the net and the tax to the gross, credit notes included, and an invoice of several rates is several pairs
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `must_include`, `scope`:
                   a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `policy` (a
                   calendar: the weekend as day names and the holidays as dates, possibly an empty list): there is no built-in list of public holidays. Which rule applies, whether days are clear days and when a notice counts as received are not this program's to decide.
@@ -84,7 +87,7 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}
         "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "policy", "rate_field", "tax_rounding"}),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "policy"})}
 GROUPS = {"smallest-group": ({"of"}, {"group_by"})}  # protects one figure: it names it, and has no source and no filter of its own
-DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "policy"}, set())}
+DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "gross": ({"of"}, set()), "colour": ({"of", "policy"}, set())}
 OPS = {**ROWS, **DERIVED, **GROUPS}
 POLICY = {"lines": "rate", "deadline": "instant", "date": "calendar", "score": "weights", "colour": "bands"}  # the type of the row that each operation takes its business value from
 MOVED = {"rate": "rate", "date_field": "rate", "deadline": "instant", "weekend": "calendar", "holidays": "calendar", "bands": "bands", "weights": "weights"}  # old plan keys: a value that the business decides
@@ -462,6 +465,8 @@ def check_plan(spec) -> list:
             out += lines_problems(who, fig)
         if op == "colour":
             out += colour_problems(who, fig)
+        if op == "gross" and not (isinstance(fig.get("of"), list) and len(fig["of"]) >= 2 and all(isinstance(x, str) for x in fig["of"]) and len(set(fig["of"])) == len(fig["of"])):
+            out.append(f"{who}: of names the net and the tax figures of the invoice, two or more, each once")
         if op in ("count", "score") and isinstance(fig.get("unit"), str) and fig["unit"] not in PLAIN_UNITS:
             out.append(f"{who}: the unit of a {op} is one of the plain units ({', '.join(PLAIN_UNITS)}), not {fig['unit']!r}")
         if op == "smallest-group" and "of" in fig:
@@ -497,17 +502,19 @@ def date_problems(who, fig):
 
 def lines_problems(who, fig):
     out = []
-    if fig.get("part") not in ("net", "tax", "gross"):
-        out.append(f"{who}: part is net, tax or gross")
-    taxed = fig.get("part") in ("tax", "gross")
+    if fig.get("part") == "gross":
+        out.append(f"{who}: the gross is its own figure now: op gross, of: the net and the tax figures of the invoice, each net with exactly one tax over the same lines (a rate of 0 for exempt lines)")
+    elif fig.get("part") not in ("net", "tax"):
+        out.append(f"{who}: part is net or tax")
+    taxed = fig.get("part") == "tax"
     if taxed and "rate_field" in fig and fig.get("tax_rounding") not in ("per-line", "total"):
         out.append(f"{who}: a rate in each row needs tax_rounding, per-line or total")
     if "policy" in fig and "tax_rounding" in fig:
         out.append(f"{who}: tax_rounding is a rule that the business decides, so a plan cannot state it with policy: put it in the rate row (rounding, per-line or total)")
     if not taxed and ("tax_rounding" in fig or "policy" in fig or "rate_field" in fig):
-        out.append(f"{who}: tax_rounding and the rate apply to tax and gross only (the rate is not for the net)")
+        out.append(f"{who}: tax_rounding and the rate apply to tax only (the rate is not for the net)")
     if taxed and (("policy" in fig) == ("rate_field" in fig)):
-        out.append(f"{who}: tax and gross need exactly one of policy (a row of type rate) and rate_field")
+        out.append(f"{who}: tax needs exactly one of policy (a row of type rate) and rate_field")
     for key in ("quantity", "price", "rate_field"):
         if key in fig and not plain(fig[key]):
             out.append(f"{who}: {key} is the name of a field")
@@ -656,7 +663,39 @@ def one_row(fig, used, src):
     return used[0]
 
 
-def work(fig, sources, done, exacts, covers, zone, now, now_text):
+def invoice(fig, done, exacts, covers, meta, now_text):
+    """The gross: the sum of the SHOWN values of the nets and taxes that it names. Every net must have exactly one tax over exactly the same lines (source, quantity, price, filter and rows
+    used), and every tax exactly one net; no row may be in two pairs, or it would be counted twice. Raises Refused naming the figures."""
+    name, names = fig["name"], fig["of"]
+    problems = [f"{n} is not a net or a tax figure of `lines`" for n in names if n not in meta]
+    if problems:
+        raise Refused(*problems)
+    pairs = {}
+    for n in names:
+        pairs.setdefault(meta[n]["key"], {}).setdefault(meta[n]["part"], []).append(n)
+    for parts in pairs.values():
+        for part, other in (("net", "tax"), ("tax", "net")):
+            for n in parts.get(part, []):
+                if len(parts.get(part, [])) != 1 or len(parts.get(other, [])) != 1:
+                    raise Refused(f"{n} is a {part} that has not exactly one {other} over exactly the same lines (source, quantity, price, filter and rows used): the gross would count something twice or not at all")
+    taken = {}
+    for number, parts in enumerate(pairs.values()):
+        first = parts["net"][0]
+        for row in meta[first]["rows"]:
+            if taken.setdefault(row, (number, first))[0] != number:
+                raise Refused(f"{meta[first]['source']}: row {row[1]} is in two pairs, {taken[row][1]} and {first}: the gross would count it twice")
+    shown = [exact(done[n]["value"]) for n in names]
+    places = max(meta[n]["places"] for n in names)
+    value = total(shown, name)
+    cover = covers[name] = merged([covers.get(n, []) for n in names])
+    several = len(cover) > 1
+    used = [{"id": f"{s.name}:{r['id']}" if several else r["id"]} for s, u, _ in cover for r in u]
+    left = [{"id": f"{s.name}:{r['id']}" if several else r["id"]} for s, _, l in cover for r in l]
+    text = f"gross: the sum of the shown values of {', '.join(names)}, each net with its tax over the same lines, to {places} places"
+    return entry(name, show(exacts, name, value, places), done[names[0]]["unit"], text, sources_of([done[n] for n in names]), None, used, left, now_text)
+
+
+def work(fig, sources, done, exacts, covers, meta, zone, now, now_text):
     """One figure's entry. Raises Refused naming the row or the plan's fault."""
     op, name = fig["op"], fig["name"]
     unit = fig.get("unit")
@@ -666,6 +705,8 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         ref = ", ".join(fig["of"])
         covers[name] = merged([covers.get(n, []) for n in fig["of"]])  # a figure made from others rests on the rows of all of them
         numbers = [exacts.get(n) for n in fig["of"]]  # the exact values, never the rounded text that the sheet shows
+        if op == "gross":
+            return invoice(fig, done, exacts, covers, meta, now_text)
         if op == "colour":
             bands, note, held, _, _ = policy_of(fig, sources, zone, now, [done[n]["unit"] for n in fig["of"]])
             limits = [exact(b["up_to"]) for b in bands[:-1]]
@@ -742,7 +783,9 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         net = total(shown, name)  # exact, and added a second way in whole numbers of the smallest unit
         if fig["part"] != "net":
             tax = total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name) if rounding == "per-line" else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)
-        value_ = net if fig["part"] == "net" else tax if fig["part"] == "tax" else net + tax  # gross: the net shown and the tax shown
+        value_ = net if fig["part"] == "net" else tax
+        meta[name] = {"part": fig["part"], "source": src.name, "places": places, "rows": {(src.name, r["id"]) for r in used},  # what the gross needs to know to pair a net with its tax
+                      "key": (src.name, fig["quantity"], fig["price"], json.dumps(fig.get("where", []), sort_keys=True), tuple(sorted(r["id"] for r in used)))}
         how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
         return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", refs, None, used, left, now_text)
     if op in ("sum", "min", "max"):
@@ -874,12 +917,12 @@ def compute(spec, control: Path, now_text):
         if name not in cache:
             cache[name] = Source(control, name)
         return cache[name]
-    done, exacts, covers, entries, problems = {}, {}, {}, [], []
+    done, exacts, covers, meta, entries, problems = {}, {}, {}, {}, [], []
     for fig in spec["figures"]:
         try:
             if any(n not in done for n in ([fig["of"]] if isinstance(fig.get("of"), str) else fig.get("of", []))):
                 raise Refused("it works from a figure that could not be worked out")
-            done[fig["name"]] = work(fig, sources, done, exacts, covers, zone, now, now_text)
+            done[fig["name"]] = work(fig, sources, done, exacts, covers, meta, zone, now, now_text)
             entries.append(done[fig["name"]])
         except Refused as exc:
             problems += [f"figure {fig['name']}: {m}" for m in exc.messages]

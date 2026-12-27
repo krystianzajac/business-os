@@ -46,7 +46,7 @@ def plan(rate=None, where=None):
     """The carrier's plan for one invoice: net, tax and gross of the lines, and the due date, 14 working days after the invoice date. It names the rate row; which date counts and how the tax is rounded are that row's."""
     base = {"source": "billing-event", "quantity": "qty", "price": "price", "unit": "GBP", **({"where": where} if where else {})}
     taxed = {**base, "policy": {"source": POLICY, "row": rate or OLD_RATE}}
-    return [{"name": "net", "op": "lines", "part": "net", **base}, {"name": "tax", "op": "lines", "part": "tax", **taxed}, {"name": "gross", "op": "lines", "part": "gross", **taxed},
+    return [{"name": "net", "op": "lines", "part": "net", **base}, {"name": "tax", "op": "lines", "part": "tax", **taxed}, {"name": "gross", "op": "gross", "of": ["net", "tax"]},
             {"name": "due", "op": "date", "source": "billing-event", "field": "invoice_date", "scope": "record", "add": {"working-days": 14}, "policy": {"source": POLICY, "row": "working-days"}}]
 
 
@@ -403,6 +403,20 @@ class Faults(InvoiceR02):
         this business means for these invoices (here the supply date: gross 360.00)."""
         draft, _, review = self.reviewed(figs=plan(rate=BY_INVOICE_DATE), amount="375.00", plan_note="invoiced", tax_date="invoiced")
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
+
+    def test_a_tax_by_one_rule_and_a_gross_by_another_cannot_be_written_so_the_cap_cannot_be_slipped_under(self):
+        """The reviewer's example: tax 6.13 (rounded on the total) beside a gross of 36.76 (the per-line rule). The gross has no rule of its own now: it is the net and the tax as shown."""
+        self.billing("b7", [{"id": "a", "sku": "bolt", "qty": "3", "price": "9.99", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"},
+                            {"id": "b", "sku": "cable", "qty": "2", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
+        self.set_cap("36.76")
+        draft, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.76")  # the draft names the cap's amount; the sheet's gross is 30.64 + 6.13
+        sheet = {f["name"]: f["value"] for f in json.loads(self.sheet_path().read_text())["figures"]}
+        self.assertEqual((sheet["net"], sheet["tax"], sheet["gross"]), ("30.64", "6.13", "36.77"))
+        self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
+        self.no_record(draft, review, "not a PASS")
+        self.suffix = "0002"
+        honest, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.77")
+        self.no_record(honest, review, "over the cap", aid="ap-0002")
 
     def test_a_reviewer_who_sees_the_gross_and_not_the_date_that_chose_the_rate_passes_a_wrong_date(self):
         """The business counts the supply date (2030-03-29, the old rate), but keeps a second row that counts the invoice date (2030-04-05, the new rate), and the plan names that row. The draft copies the sheet."""

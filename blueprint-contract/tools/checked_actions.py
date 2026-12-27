@@ -47,7 +47,7 @@ TEXT, MAYBE = (str,), (str, NONE)
 SHAPES = {  # what each stored record must look like on every read: a closed set of fields with these types, else it is damaged
     "approval": {"id": TEXT, "approver": TEXT, "prepared_by": TEXT, "action_hash": TEXT, "expiry": TEXT, "limits_revision": (int, str), "policy_epoch": (int,),
                  "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
-                 "person_checked": (dict,), "duty": TEXT, "cited_list": TEXT},
+                 "person_checked": (dict,), "duty": TEXT, "cited_list": TEXT, "records": (dict,)},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
               "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int,), "count": (int,)},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
@@ -59,7 +59,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
 SHAPE = {"stop": {"revision", "stopped"}, "revocations": {"revision", "revoked"}, "policy-epoch": {"epoch"}, "limits": {"revision", "caps"}}
 PERSON_CALLS = {"list_held", "record_outcome"}
 OLD_SCHEMES = {"test", "person", "identity"}
-SAME_ACTION = ("action_hash", "expiry", "limits_revision", "policy_epoch", "baselines", "draft_sha256", "review_id", "review_sha256", "prepared_by", "person_checked", "cited_list")
+SAME_ACTION = ("action_hash", "expiry", "limits_revision", "policy_epoch", "baselines", "draft_sha256", "review_id", "review_sha256", "prepared_by", "person_checked", "cited_list", "records")
 HOOKS = False  # test hooks (below) are honoured in test mode only
 
 
@@ -194,7 +194,7 @@ def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool) and x >= 0
 
 
-OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty", "cited_list"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
+OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty", "cited_list", "records"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
 
 
 def revision_of(doc):
@@ -227,7 +227,8 @@ def shaped(doc, name) -> bool:
     if not all(isinstance(doc[k], t) and (not isinstance(doc[k], bool) or bool in t) for k, t in spec.items() if k in doc):
         return False
     # the revisions that an approval records (the sources' own values) are text or whole numbers, so a damaged one is a damaged approval
-    return name != "approval" or all(revision_value(v) for k in ("baselines", "person_checked") for v in doc.get(k, {}).values())
+    return name != "approval" or (all(revision_value(v) for k in ("baselines", "person_checked") for v in doc.get(k, {}).values())
+                                  and all(isinstance(k, str) and isinstance(v, str) for k, v in doc.get("records", {}).items()))
 
 
 def load(path: Path, digest=False, shape=None, fractions=False):
@@ -249,6 +250,28 @@ LIST_ID = re.compile(r"cited-[a-z0-9-]{1,24}")
 LIST_FIELDS = {"revision", "item", "draft", "draft_sha256", "count", "entries", "person_checks", "person_record"}
 ENTRY_FIELDS = {"name", "origin", "read", "revision", "person_checks", "person_record"}
 READS = ("own access", "exhibit")
+
+
+def item_record_ok(slot, record_id) -> bool:
+    """An item record is named by the approval: for the slot `figures` it is `figures`, or `figures-` and a name (a record for one item), and no other record."""
+    return isinstance(slot, str) and isinstance(record_id, str) and NAME.fullmatch(slot) is not None and re.fullmatch(rf"{re.escape(slot)}(-[a-z0-9-]{{1,24}})?", record_id) is not None
+
+
+def item_record_problem(slot, record_id, doc, capability, draft_sha256):
+    """What is wrong with the record that stands in a slot for this item: None if it is right. A figures sheet goes through the one check of `figures.py` (Unreadable if it is damaged
+    or was edited), and is for this route's act; every record of a slot is for this very draft."""
+    if slot == "figures":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import figures  # noqa: PLC0415  imported when needed: figures.py itself imports this module
+        try:
+            figures.check_sheet(doc, record_id)
+        except figures.Unreadable:
+            raise Unreadable(record_id) from None
+        if doc["capability"] != capability:
+            return f"the record {record_id} was made for another route ({doc['capability']})"
+    if doc.get("draft_sha256") != draft_sha256:
+        return f"the record {record_id} was made for another draft"
+    return None
 
 
 def cited_names(content):
@@ -612,6 +635,13 @@ class Service:
                 raise Stop("refused", "approval_mismatch", why="the approval's cited list is missing, or the payload carries another")
         elif "cited_list" in rec or (isinstance(payload, dict) and "cited_list" in payload):
             raise Stop("refused", "approval_mismatch", why="this route has no cited list")
+        if route["records"]:  # the approval names which record stands in each slot for this item, and the payload carries the same: the caller chooses nothing
+            named = rec.get("records")
+            if not (isinstance(named, dict) and set(named) == set(route["records"]) and all(item_record_ok(k, v) for k, v in named.items())
+                    and isinstance(payload, dict) and payload.get("records") == named):
+                raise Stop("refused", "approval_mismatch", why="the approval's item records are missing or not those of this route, or the payload carries others")
+        elif "records" in rec or (isinstance(payload, dict) and "records" in payload):
+            raise Stop("refused", "approval_mismatch", why="this route has no item records")
         duties = {}  # which approval stands for which duty: each duty has exactly one, and a missing duty means that none of them is used
         for r in recs:
             duty = r.get("duty", route["_duties"][0] if len(route["_duties"]) == 1 else None)
@@ -675,6 +705,14 @@ class Service:
             if name == route["cited"]:
                 listed = self.cited(c, rec, payload)
                 rev = listed["revision"]
+            elif name in route["records"]:  # the record that the approval names for this slot, which must have been made for this very draft
+                rev, doc = read(rec["records"][name], True)
+                try:
+                    problem = item_record_problem(name, rec["records"][name], doc, c["capability"], rec["draft_sha256"])
+                except Unreadable:
+                    raise Stop("refused", "source_unreadable", unreadable=rec["records"][name]) from None
+                if problem:
+                    raise Stop("refused", "approval_mismatch", why=problem)
             else:
                 rev, _ = read(name, True)
             current[name] = rev
@@ -984,7 +1022,7 @@ def configuration(path: Path) -> dict:
             refuse_start("roles and people come from the rendered configuration (its roles and its accountable list), not from this file")
         ok = (isinstance(cfg["routes"], dict) and isinstance(cfg["department"], str) and isinstance(cfg.get("renders", []), list)
               and isinstance(cfg["control"], str) and isinstance(conn.get("operations", True), bool) and isinstance(conn.get("compare", ""), str)
-              and all(set(r) - {"act_only", "draft", "person_checks", "person_records", "cited"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
+              and all(set(r) - {"act_only", "draft", "person_checks", "person_records", "cited", "records"} == {"route", "relies_on", "limits", "duty"} and r["limits"] in (None, "amount", "count")
                       and duty_names(r["duty"]) is not None and isinstance(r.get("draft", False), bool)
                       and all(NAME.fullmatch(s) for s in r["relies_on"] + r.get("act_only", [])) and not set(r["relies_on"]) & set(r.get("act_only", []))
                       and isinstance(r.get("person_checks", {}), dict) and set(r.get("person_checks", {})) <= set(r["relies_on"])
@@ -992,11 +1030,14 @@ def configuration(path: Path) -> dict:
                       and isinstance(r.get("person_records", {}), dict) and set(r.get("person_records", {})) <= set(r.get("person_checks", {}))
                       and all(isinstance(v, str) and NAME.fullmatch(v) for v in r.get("person_records", {}).values())
                       and (r.get("cited") is None or (r["cited"] in r["relies_on"] and r.get("draft") is True))  # a cited list belongs to a draft-bound route, and is one of its sources
+                      and isinstance(r.get("records", []), list) and set(r.get("records", [])) <= set(r["relies_on"]) and len(set(r.get("records", []))) == len(r.get("records", []))
+                      and (not r.get("records") or (r.get("draft") is True and r.get("cited") not in r["records"]))  # item records belong to a draft-bound route, and are sources of it
                       for r in cfg["routes"].values()))
         for r in cfg["routes"].values():
             r.setdefault("act_only", [])
             r.setdefault("person_checks", {})
             r.setdefault("cited", None)
+            r.setdefault("records", [])
             r.setdefault("person_records", {})
             r["_duties"] = duty_names(r["duty"])
         roles = list(rendered["roles"])

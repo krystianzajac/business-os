@@ -1,0 +1,156 @@
+"""Each check of the figures program is a safeguard that a named test needs: take the check out of a copy of the program, and that test must fail.
+
+A test that still passes with its check removed tests nothing. Each row below is one check, the exact text that is changed in a copy of `figures.py` (it must occur once), and the
+test of `test_figures.py` (or `test_figures_rehearsal.py`) that has to fail. The real program is never touched.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "blueprint-contract" / "tools"
+TESTS = ROOT / "tests"
+F = "test_figures.py"
+R = "test_figures_rehearsal.py"
+CAF, PAF = "checked_actions.py", "prepare_approval.py"
+
+SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check taken out, the test file, the test that must fail)
+    ("a row with no id is an error", 'if not CA.line_text(ident):', "if False:", F, "test_a_row_without_an_id_is_an_error_naming_its_place"),
+    ("a doubled row is an error", "elif ident in seen:", "elif False:", F, "test_a_doubled_row_is_an_error_naming_it"),
+    ("a row without the field is an error", "    if field not in row:\n        raise Refused(f\"{source}", "    if False:\n        raise Refused(f\"{source}", F,
+     "test_a_row_that_leaves_out_the_field_is_an_error_naming_it"),
+    ("only a plain decimal is a number", 'DECIMAL = re.compile(r"-?(0|[1-9][0-9]*)(\\.[0-9]+)?", re.ASCII)', 'DECIMAL = re.compile(r".*", re.ASCII)', F,
+     "test_a_value_that_is_not_a_plain_decimal_is_an_error_naming_the_row"),
+    ("a mixed currency is an error", "    if row[field] != unit:", "            if False:", F, "test_mixed_currency_is_an_error_naming_the_row"),
+    ("a row that must be there", 'for m in fig.get("must_include", []) if m not in ids]', 'for m in fig.get("must_include", []) if False]', F,
+     "test_a_row_that_must_be_there_and_is_not_is_an_error_naming_it"),
+    ("a row that cannot be decided by the filter", "            if have is None:\n                problems.append", "            if False:\n                problems.append", F,
+     "test_a_row_without_the_field_of_the_filter_cannot_be_decided_and_is_named"),
+    ("the half goes away from zero", "rounding=ROUND_HALF_UP)", "rounding=ROUND_HALF_EVEN)", F, "test_the_half_goes_away_from_zero_not_to_the_even_neighbour"),
+    ("a sheet is never overwritten", 'CA.create(control / "sources" / f"{args.id}.json", doc)', '(control / "sources" / f"{args.id}.json").write_text(CA.canon(doc))', F,
+     "test_a_sheet_is_never_overwritten"),
+    ("the ID is figures or figures and a name", "if not SHEET_ID.fullmatch(args.id) or not CA.line_text(args.item)", "if not CA.line_text(args.item)", F,
+     "test_the_id_is_figures_or_figures_and_a_name"),
+    ("an hour that does not exist", "if utc.astimezone(zone).replace(tzinfo=None) != naive:", "if False:", F, "test_an_hour_that_does_not_exist_or_happens_twice_is_refused"),
+    ("an hour that happens twice", "if first.utcoffset() != naive.replace(tzinfo=zone, fold=1).utcoffset():", "if False:", F,
+     "test_an_hour_that_does_not_exist_or_happens_twice_is_refused"),
+    ("an age before the instant", "    if at < stamp:", "    if False:", F, "test_an_age_taken_before_the_instant_is_refused"),
+    ("one row where one is expected", "    if len(used) != 1:", "    if False:", F, "test_two_rows_where_one_is_expected_are_refused"),
+    ("no minimum or maximum of nothing", 'if op != "sum" and not used:', "if False:", F, "test_min_max_score_age_and_deadline_refuse_an_empty_set"),
+    ("an unknown input gives no score", "if field not in row or exact(row[field]) is None:", "if field not in row:", F, "test_an_unknown_input_gives_no_score_and_is_not_zero"),
+    ("bands rise strictly", "all(exact(a) < exact(b) for a, b in zip(limits, limits[1:]))", "True", F, "test_bands_must_rise_and_end_with_one_that_has_no_limit"),
+    ("two figures in one unit", 'or parts[0]["unit"] != parts[1]["unit"]:', ":", F, "test_a_difference_of_two_figures_in_different_units_is_refused"),
+    ("no share of zero", "            if b == 0:", "            if False:", F, "test_share_of_thirds_and_a_share_of_nothing"),
+    ("the operations are a closed list", "if not (isinstance(op, str) and op in OPS):", "if False:", F, "test_the_operations_are_a_closed_list"),
+    ("a key that the operation does not know", 'for key in sorted(set(fig) - need - may - {"name", "op"}):', "for key in []:", F, "test_a_key_that_the_operation_does_not_know_is_refused_and_not_ignored"),
+    ("the left-out rows are named", '"left_out": [r["id"] for r in left]', '"left_out": []', F, "test_rows_used_and_rows_left_out_are_both_in_the_sheet_with_the_ids_left_out"),
+    ("the draft states exactly the plan's figures", "                raise Refused(*problems)\n        if args.config:", "                pass\n        if args.config:", F,
+     "test_a_figure_named_in_the_draft_and_not_in_the_plan_is_refused"),
+    ("the draft's lines are well formed", 'if len(found) != 1:\n        raise Refused("the draft has not exactly one line', 'if False:\n        raise Refused("the draft has not exactly one line', F,
+     "test_a_draft_without_the_line_or_with_two_is_refused"),
+    ("a changed figure is found by working it out again", 'for key in ("value", "unit", "rows_used", "rows_left_out", "left_out"):', "for key in ():", F,
+     "test_a_row_that_changed_under_the_same_revision_is_found_by_working_the_figure_out_again"),
+    ("a group figure keeps the rows behind it", 'covers[name] = covers.get(fig["of"], [])', "pass", F, "test_a_group_figure_that_is_an_operand_keeps_the_rows_behind_it"),
+    ("a source with no selected row stays in the sheet", "parts = covers.get(target, [])", "parts = [p for p in covers.get(target, []) if p[1]]", F,
+     "test_a_source_of_which_no_row_was_selected_stays_with_its_revision_and_its_rows_left_out"),
+    ("a sheet edited by hand is damaged", 'ok = doc["revision"] == sheet_revision(body)', "ok = True", F, "test_a_sheet_edited_by_hand_is_damaged"),
+    ("a draft that is not the one the sheet was made for", 'if found[1] != doc["draft_sha256"]:', "if False:", F, "test_the_check_refuses_another_draft_and_a_wrong_unit"),
+    ("a figure that the draft states differently", "elif lines[e[\"name\"]] != (e[\"value\"], e[\"unit\"]):", "elif False:", F,
+     "test_a_wrong_figure_in_the_draft_still_gets_a_sheet_so_the_reviewer_can_say_so_and_the_check_names_it"),
+    ("a date's end-of-month rule must be stated", 'if unit in ("months", "years") and fig.get("end_of_month") not in ("clamp", "refuse"):', "if False:", F, "test_the_rule_is_stated_where_months_and_years_are_added_and_nowhere_else"),
+    ("a day that does not exist is refused when the plan says so", 'if start.day > last and fig["end_of_month"] == "refuse":', "if False:", F, "test_a_day_that_does_not_exist_is_refused_when_the_plan_says_refuse"),
+    ("exactly one unit is added", 'len(add) == 1 and next(iter(add)) in ADD_UNITS', "next(iter(add)) in ADD_UNITS", F, "test_the_rule_is_stated_where_months_and_years_are_added_and_nowhere_else"),
+    ("working days need the list of holidays", "        if not (isinstance(holidays, list) and all(", "        if False and not (isinstance(holidays, list) and all(", F, "test_working_days_need_the_weekend_and_the_list_of_non_working_days_in_the_plan"),
+    ("working days need the weekend", "        if not (isinstance(week, list)", "        if False and not (isinstance(week, list)", F, "test_working_days_need_the_weekend_and_the_list_of_non_working_days_in_the_plan"),
+    ("a start date is a plain date", "if not (isinstance(have, str) and PLAIN_DATE.fullmatch(have) and valid_date(have)):", "if False:", F, "test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule"),
+    ("the payload carries the records that the approval names", 'and isinstance(payload, dict) and payload.get("records") == named):', "):", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
+    ("a record that stands in a slot was made for this draft (service)", 'if doc.get("draft_sha256") != draft_sha256:', "if False:", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
+    ("the form refuses a record that is for another draft or route", "it is not what the program made.\")\n        if problem:\n            problems.append(safe(problem))", "it is not what the program made.\")\n        if False:\n            problems.append(safe(problem))", R, "test_the_approval_of_one_item_with_the_sheet_of_the_other_is_refused_at_the_form_and_at_the_act", PAF),
+    ("an approval names exactly the route's slots", 'if not (isinstance(named, dict) and set(named) == set(route["records"])', "if not (isinstance(named, dict)", R, "test_an_approval_without_the_record_or_with_a_name_that_is_not_a_sheet_is_refused", CAF),
+    ("the tax is rounded per line when the plan says so", 'if fig["tax_rounding"] == "per-line" else sum(line_tax, Fraction(0))', 'if False else sum(line_tax, Fraction(0))', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
+    ("tax needs its rounding stated", 'if taxed and fig.get("tax_rounding") not in ("per-line", "total"):', "if False:", F, "test_the_plan_states_the_part_the_rounding_and_one_rate"),
+    ("a line in another currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
+    ("a row in another unit or currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_euro_row_in_a_pound_figure_is_refused_by_name"),
+    ("a derived date names its start field, date and row", "f\"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign}", "f\"date: start of {what}, {sign}", F, "test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule"),
+    ("the sheet is for one route's act", '"draft_sha256": fingerprint, "capability": args.capability, "zone":', '"draft_sha256": fingerprint, "zone":', F, "test_the_capability_is_in_the_sheet_and_in_its_revision"),
+    ("the service reads the sheet through the one check", "            figures.check_sheet(doc, record_id)", "            pass", R, "test_a_sheet_edited_by_hand_after_the_approval_stops_the_act_as_unreadable", CAF),
+    ("a sheet is for this route (service and form)", 'if doc["capability"] != capability:', "if False:", R, "test_an_approval_that_names_another_routes_sheet_is_refused_at_the_act_even_with_a_matching_hash", CAF),
+    ("the form reads the sheet through the one check", "problem = CA.item_record_problem(slot, record_id, docs[slot], args.capability, fingerprint)", "problem = None", R, "test_a_hand_edited_sheet_is_refused_at_the_form", PAF),
+    ("a row ID is one plain line", "if not CA.line_text(ident):", "if not isinstance(ident, str) or not ident:", F, "test_a_row_id_cannot_forge_a_line_of_the_sheet_that_goes_into_a_task"),
+    ("a date out of range is refused", "        except OverflowError:", "        except ZeroDivisionError:", F, "test_a_date_at_the_end_of_time_is_refused_and_does_not_crash"),
+    ("the exact sum and the sum in whole numbers must agree", "    if Fraction(sum(integers), 10 ** scale) != value:", "    if False:", F, "test_the_exact_sum_and_the_sum_in_whole_numbers_of_the_smallest_unit_must_agree_or_the_program_stops"),
+    ("a derived figure works from the exact operand", "    exacts[name] = value\n    shown =", "    exacts[name] = rounded(value, places)\n    shown =", F, "test_exactly_equal_to_the_threshold_one_unit_below_and_one_above"),
+    ("a figure that is not a finite decimal is compared as it is", "    exacts[name] = value\n    shown =", "    exacts[name] = rounded(value, places)\n    shown =", F, "test_a_figure_that_is_not_a_finite_decimal_is_compared_as_it_is"),
+    ("a group is different people, not rows", "groups[key].add(who)", 'groups[key].add(row["id"])', F, "test_three_posted_entries_by_one_customer_are_one_person_whatever_the_open_entries_say"),
+    ("a row that names no person makes the group unknown", 'if who is None or not who.strip() or who.strip().lower() == "unknown":', "if False:", F, "test_a_row_that_names_no_person_makes_the_group_unknown_and_so_suppressed"),
+    ("a count of different things counts different things", "                seen.add(value)", '                seen.add(row["id"])', F, "test_a_count_says_whether_it_counts_rows_or_different_things"),
+    ("a row without the thing that is counted is named", "                if value is None or not value.strip():", "                if False:", F, "test_a_row_without_the_thing_that_is_counted_is_named"),
+    ("an unknown group is not a number for another figure", "        numbers = [exacts.get(n) for n in fig[\"of\"]]", "        numbers = [exacts.get(n, Fraction(0)) for n in fig[\"of\"]]", F, "test_an_unknown_group_is_not_a_number_for_any_other_figure"),
+    ("a source's time zone must agree with the plan", 'and src.doc["zone"] != zone.key:', "and False:", F, "test_a_source_that_states_its_time_zone_must_agree_with_the_plan"),
+    ("a plain unit needs no evidence, and no other unit does without it", "    if unit in PLAIN_UNITS:\n        return None", "    if True:\n        return None", F, "test_a_unit_that_is_not_plain_from_a_source_that_states_neither_column_is_refused"),
+    ("a three-letter code is a currency and needs the source's currency_field", "        if not src.currency_field:", "        if False:", F, "test_a_unit_that_is_not_plain_from_a_source_that_states_neither_column_is_refused"),
+    ("a source that states a currency column has money amounts", "    if src.currency_field and not src.unit_field:", "    if False:", F, "test_a_unit_that_is_plain_over_a_money_source_is_refused"),
+    ("another unit is checked against the source's unit_field", "    if src.unit_field:\n        return src.unit_field", "    if src.unit_field:\n        return None", F, "test_another_unit_that_the_source_states_is_checked_on_every_row"),
+    ("a column is never both the currency and the unit", "if self.currency_field is not None and self.currency_field == self.unit_field:", "if False:", F, "test_one_column_cannot_be_both_the_currency_and_the_unit"),
+    ("a count or a score has a plain unit", 'if op in ("count", "score") and isinstance(fig.get("unit"), str) and fig["unit"] not in PLAIN_UNITS:', "if False:", F, "test_a_count_or_a_score_has_a_plain_unit_whatever_the_source_states"),
+    ("the plan cannot name the currency column", '"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}),', '"sum": ({"source", "field", "unit"}, {"where", "must_include", "places", "currency_field", "unit_field"}),', F, "test_the_plan_cannot_name_the_currency_or_the_unit_column"),
+    ("the group figure has no source and no filter of its own", 'GROUPS = {"smallest-group": ({"of"}, {"group_by"})}', 'GROUPS = {"smallest-group": ({"of"}, {"group_by", "source", "where"})}', F, "test_the_old_spelling_with_a_source_and_a_filter_of_its_own_is_refused"),
+    ("the group figure covers exactly the rows of its total", "    for src, used, _ in parts:\n        field = src.person_field", "    for src, _, used in parts:\n        field = src.person_field", F, "test_three_posted_entries_by_one_customer_are_one_person_whatever_the_open_entries_say"),
+    ("a figure made from others covers the rows of all of them", 'covers[name] = merged([covers.get(n, []) for n in fig["of"]])', "covers[name] = []", F, "test_a_figure_made_from_others_covers_the_rows_of_all_its_operands"),
+    ("a total without rows is not protected", "    if not any(used for _, used, _ in parts):\n        raise Refused", "    if False:\n        raise Refused", F, "test_the_figure_it_protects_must_come_before_it_and_must_rest_on_rows"),
+    ("a source that moved is named, for a derived figure too", "            for source in dict.fromkeys([*was, *now_]):", "            for source in []:", F, "test_a_source_that_moved_is_found_for_a_derived_figure_too"),
+    ("what is left out is the rest after the union of all operands", 'return [(src, used, [r for r in src.rows if (src.name, r.get("id")) not in seen]) for src, used in out.values()]', "return [(src, used, []) for src, used in out.values()]", F, "test_a_row_that_one_operand_uses_is_not_left_out_of_the_difference"),
+    ("the route check reads the sources as data", '{s["name"] for e in entries for s in e["sources"]} | {"figures"}', '{e["operation"] for e in entries} | {"figures"}', F, "test_the_route_must_rely_on_every_source_by_name"),
+    ("a figure made from others carries the sources of its operands", '        for s in e["sources"]:\n            out.setdefault(s["name"], s)', '        for s in e["sources"][:0]:\n            out.setdefault(s["name"], s)', F, "test_a_figure_from_two_sources_names_both_as_data"),
+    ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
+     "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
+]
+
+
+def run_test(copy: Path, file: str, name: str) -> subprocess.CompletedProcess:
+    env = {"PATH": "/usr/bin:/bin", "FIGURES_TOOL": str(copy / "figures.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
+    return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", file, "-k", name], capture_output=True, text=True, env=env, timeout=600,
+                          cwd=str(TESTS))
+
+
+class Safeguards(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="safeguards-")).resolve()
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+        cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF)}
+
+    def copy_with(self, old, new, n, module="figures.py"):
+        source = self.sources[module]
+        self.assertEqual(source.count(old), 1, f"the text to take out must occur once in {module}: {old!r}")
+        folder = self.tmp / f"copy-{n}"
+        folder.mkdir()
+        for p in TOOLS.glob("*.py"):
+            shutil.copy(p, folder / p.name)
+        (folder / module).write_text(source.replace(old, new), encoding="utf-8")
+        return folder
+
+    def test_every_safeguard_names_a_test_that_exists_and_passes_with_the_check_in(self):
+        for check, old, new, file, name, *module in SAFEGUARDS:
+            with self.subTest(check=check):
+                found = [x for x in (TESTS / file).read_text(encoding="utf-8").splitlines() if f"def {name}(" in x]
+                self.assertEqual(len(found), 1, f"{file} has no test {name}")
+        done = run_test(TOOLS, F, "test_a_doubled_row_is_an_error_naming_it")  # the real program passes a named test, so a failure below is the missing check
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_taking_out_each_check_fails_its_test(self):
+        for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
+            with self.subTest(check=check):
+                done = run_test(self.copy_with(old, new, n, *module), file, name)
+                self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
+                self.assertIn("FAIL", done.stdout + done.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

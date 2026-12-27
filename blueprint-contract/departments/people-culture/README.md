@@ -60,17 +60,17 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | R02 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `jurisdiction`, `contact-owner`, `finance-exposure` |
 | R03, evaluation plan | `policy`, `revocations` | `policy`, `revocations`, `stop`, `policy-epoch`, `leases` |
 | R03, evidence pack and recommendation | `pack`, `policy`, `plan`, `revocations` | `pack`, `policy`, `plan`, `revocations`, `stop`, `policy-epoch`, `leases`, `decision-record` |
-| R04 | `pack`, `policy`, `revocations`, `role-record` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `leases`, `access-readback`, `payroll-cutoff`, `contact-owner`, `jurisdiction`, `role-record` |
-| R05 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `reservation`, `contact-owner` |
+| R04 | `pack`, `policy`, `revocations`, `role-record`, `figures` | `pack`, `policy`, `revocations`, `stop`, `policy-epoch`, `leases`, `access-readback`, `payroll-cutoff`, `contact-owner`, `jurisdiction`, `role-record`, `figures` |
+| R05 | `training-status`, `figures` | `stop`, `revocations`, `policy-epoch`, `reservation`, `contact-owner`, `training-status`, `figures` |
 | R06 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `contact-owner`, `jurisdiction` |
 | R07, handing over a request | `request-receipt` | `stop`, `revocations`, `policy-epoch`, `request-receipt` |
 | R07, forms and policy text | its own evidence only | `stop`, `revocations`, `policy-epoch` |
-| R08 | `pack`, `policy` | `pack`, `policy`, `stop`, `revocations`, `policy-epoch`, `decision-record`, `reservation`, `payroll-cutoff`, `jurisdiction` |
+| R08 | `pack`, `policy`, `pay-ranges`, `figures` | `pack`, `policy`, `stop`, `revocations`, `policy-epoch`, `decision-record`, `reservation`, `payroll-cutoff`, `jurisdiction`, `pay-ranges`, `figures` |
 | R09 | `policy` | `stop`, `revocations`, `policy-epoch`, `policy`, `contact-owner`, `adviser-review` |
 | R10 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `decision-record` |
-| R11 | its own evidence only | `stop`, `revocations`, `policy-epoch`, `reservation`, `consent`, `contact-owner` |
+| R11 | `people-totals`, `figures` | `stop`, `revocations`, `policy-epoch`, `reservation`, `consent`, `contact-owner`, `people-totals`, `figures` |
 
-The sources: `stop` is the stop; `revocations` is the revocations and their state; `policy-epoch` is the policy epoch; `capacity-baseline` is the last approved capacity baseline, by its revision; `jurisdiction` is the jurisdiction and the adviser route for the people concerned; `contact-owner` is the one owner of communications to the people concerned; `finance-exposure` is Finance's exposure check; `pack` is the evidence pack; `policy` is the policy that the draft describes or replaces, by its revision, or none where the draft is the policy text itself; `plan` is the frozen evaluation plan and its version hash; `leases` is the agent's leases and its in-flight actions; `access-readback` is IT's read-back of the access state; `payroll-cutoff` is the payroll cut-off and the input Finance has received; `reservation` is Finance's reservation of the budget and what is left of it; `decision-record` is the recorded human decision and its effective date; `consent` is the recorded opt-in or written consent; `role-record` is the approved role register entry that the onboarding or offboarding is for, by its revision; `request-receipt` is the receipt of a personal data request: its request ID and arrival date, and nothing about the case; `adviser-review` is the adviser's review of the legal content of the exact text. `case-record` is the case that a request's receipt belongs to, with its revision: the person looks at it, and no route relies on it.
+The sources: `stop` is the stop; `revocations` is the revocations and their state; `policy-epoch` is the policy epoch; `capacity-baseline` is the last approved capacity baseline, by its revision; `jurisdiction` is the jurisdiction and the adviser route for the people concerned; `contact-owner` is the one owner of communications to the people concerned; `finance-exposure` is Finance's exposure check; `pack` is the evidence pack; `policy` is the policy that the draft describes or replaces, by its revision, or none where the draft is the policy text itself; `plan` is the frozen evaluation plan and its version hash; `leases` is the agent's leases and its in-flight actions; `access-readback` is IT's read-back of the access state; `payroll-cutoff` is the payroll cut-off and the input Finance has received; `reservation` is Finance's reservation of the budget and what is left of it; `decision-record` is the recorded human decision and its effective date; `consent` is the recorded opt-in or written consent; `role-record` is the approved role register entry that the onboarding or offboarding is for, by its revision; `request-receipt` is the receipt of a personal data request: its request ID and arrival date, and nothing about the case; `adviser-review` is the adviser's review of the legal content of the exact text. `case-record` is the case that a request's receipt belongs to, with its revision: the person looks at it, and no route relies on it. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
 
 ## How each source is read
 
@@ -78,6 +78,10 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Specialist | Reviewer | An exhibit contains |
 |---|---|---|---|
+| `figures` | `exhibit` | `exhibit` | the figures sheet for this item, word for word: for each figure its name, value, unit, operation, source with its revision, rows used and rows left out, and the time; the program that the carrier runs makes it, no agent |
+| `training-status` | `training-status.read` | `training-status.read` | - |
+| `pay-ranges` | `pay-ranges.read` | `pay-ranges.read` | - |
+| `people-totals` | `people-totals.read` | `people-totals.read` | - |
 | `revocations` | `exhibit` | `exhibit` | complete: all revocation entries that name this route or role, with their state, word for word |
 | `capacity-baseline` | `exhibit` | `exhibit` | the approved baseline's revision and the figures that the draft compares with it, word for word |
 | `plan` | `exhibit` | `exhibit` | the frozen plan's revision and the criteria that the draft uses, word for word; no person's data |

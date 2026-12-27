@@ -71,7 +71,7 @@ class ItToApproval(unittest.TestCase):
         self.records.mkdir()
         for name, doc in (("stop", {"revision": 1, "stopped": []}), ("revocations", {"revision": 1, "revoked": []}), ("policy-epoch", {"epoch": 1}), ("limits", {"revision": 1, "caps": {}})):
             write_json(self.control / f"{name}.json", doc)
-        for name, rev in {"policy-epoch": "e5", "revocations": "v2", SCOPE: "s1", **ALERTS}.items():
+        for name, rev in {"policy-epoch": "e5", "revocations": "v2", SCOPE: "s1", "subscriptions": "u1", "figures": "f1", **ALERTS}.items():
             write_json(self.control / "sources" / f"{name}.json", {"revision": rev})
         CA.open_state(self.state)
         draft_names, _ = {lab: (d, a) for lab, d, a in readable.parse(sheet_text())["rows"]}[ROUTE]
@@ -103,7 +103,7 @@ class ItToApproval(unittest.TestCase):
         return done.returncode, done.stdout + done.stderr
 
     def review(self, path, fingerprint, list_revision, extra=()):
-        lines = [f"D-1 {fingerprint} PASS", "Source policy-epoch: revision e5", "Source revocations: revision v2", f"Source alerts: revision {list_revision}",
+        lines = [f"D-1 {fingerprint} PASS", "Source policy-epoch: revision e5", "Source revocations: revision v2", "Source subscriptions: revision u1", "Source figures: revision f1", f"Source alerts: revision {list_revision}",
                  *(f"Source {n}: revision {r}" for n, r in ALERTS.items()), *extra, "Does not block: none."]
         return self.save("review", self.role["reviewer"], "identity://example-ltd/it-reviewer/instance-0001", "\n".join(lines) + "\n", 2)
 
@@ -114,7 +114,7 @@ class ItToApproval(unittest.TestCase):
         return done.returncode, done.stdout
 
     def test_the_sheet_gives_the_route_the_list_and_the_persons_part(self):
-        self.assertEqual(self.draft_names, ["policy-epoch", "revocations", "alerts"])
+        self.assertEqual(self.draft_names, ["policy-epoch", "revocations", "alerts", "subscriptions", "figures"])
         self.assertEqual(self.parts["alerts"], "any alert that the draft does not cite")
         self.assertIn("`cited list`", sheet_text())
 
@@ -204,7 +204,7 @@ class ItToApproval(unittest.TestCase):
         answer = self.act(self.approved())
         self.assertEqual(answer["status"], "applied", answer)
         reached = set(CA.Chain(self.state).entries()[-1]["sources"])
-        self.assertEqual(reached, {"stop", "revocations", "policy-epoch", "source:policy-epoch", "source:revocations", "source:cited-0001", "source:alert-0412", "source:alert-0415", f"source:{SCOPE}", "approval:ap-0001"})
+        self.assertEqual(reached, {"stop", "revocations", "policy-epoch", "source:policy-epoch", "source:revocations", "source:cited-0001", "source:alert-0412", "source:alert-0415", f"source:{SCOPE}", "source:subscriptions", "source:figures", "approval:ap-0001"})
 
     def test_a_new_alert_between_the_last_look_and_the_effect_is_refused_by_the_connector(self):
         request = self.approved()

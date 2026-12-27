@@ -58,16 +58,16 @@ Each route has two entries. **The draft relies on** the sources that its review 
 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
-| O01 | `reservation`, `authority` | `reservation`, `authority` |
-| O02, supplier file | `authority`, `vendor-record` | `authority`, `vendor-record` |
-| O02, comparison | `authority` | `authority` |
-| O03, purchase request | `reservation`, `authority`, `vendor-record` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record` |
-| O03, amend and cancel | `reservation`, `authority` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations` |
+| O01 | `reservation`, `authority`, `stock`, `figures` | `reservation`, `authority`, `stock`, `figures` |
+| O02, supplier file | `authority`, `vendor-record`, `purchasing`, `figures` | `authority`, `vendor-record`, `purchasing`, `figures` |
+| O02, comparison | `authority`, `purchasing`, `figures` | `authority`, `purchasing`, `figures` |
+| O03, purchase request | `reservation`, `authority`, `vendor-record`, `purchasing`, `figures` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record`, `purchasing`, `figures` |
+| O03, amend and cancel | `reservation`, `authority`, `purchasing`, `figures` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `purchasing`, `figures` |
 | O04, work order | `hold`, `authority`, `spec-revision` | `hold`, `authority`, `reservation`, `spec-revision` |
 | O04, capacity request | `hold`, `authority` | `hold`, `authority`, `reservation` |
 | O05, receipt record | `hold` | `hold` |
-| O05, match to the order line | `hold`, `po-revision` | `hold`, `po-revision` |
-| O06 | `hold`, `authority`, `reservation` | `hold`, `authority`, `reservation`, `custody` |
+| O05, match to the order line | `hold`, `po-revision`, `purchasing`, `figures` | `hold`, `po-revision`, `purchasing`, `figures` |
+| O06 | `hold`, `authority`, `reservation`, `stock`, `figures` | `hold`, `authority`, `reservation`, `custody`, `stock`, `figures` |
 | O07 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody`, `limits`, `policy-epoch`, `customs-clearance`, `stop`, `revocations` |
 | O08 | `hold`, `authority` | `hold`, `authority`, `site-conditions` |
 | O09, return record | `hold`, `custody` | `hold`, `authority`, `custody` |
@@ -75,15 +75,15 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | O09, credit proposal | `hold`, `reservation`, `custody` | `hold`, `reservation`, `authority`, `custody` |
 | O10, containment | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody` |
 | O10, continuity actions | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
-| O11, cost review | `reservation`, `authority` | `reservation`, `authority` |
-| O11, write-off | `reservation`, `authority`, `custody` | `reservation`, `authority`, `custody` |
-| O12 | `hold`, `authority` | `hold`, `authority` |
-| O13, equipment | `hold` | `hold`, `equipment-checks` |
+| O11, cost review | `reservation`, `authority`, `purchasing`, `figures` | `reservation`, `authority`, `purchasing`, `figures` |
+| O11, write-off | `reservation`, `authority`, `custody`, `stock`, `figures` | `reservation`, `authority`, `custody`, `stock`, `figures` |
+| O12 | `hold`, `authority`, `documents`, `figures` | `hold`, `authority`, `documents`, `figures` |
+| O13, equipment | `hold`, `equipment`, `figures` | `hold`, `equipment-checks`, `equipment`, `figures` |
 | O13, office routine | `hold` | `hold` |
 | O14, pre-run evidence | `hold`, `reservation`, `authority`, `spec-revision` | `hold`, `reservation`, `authority`, `spec-revision` |
 | O14, manufacturer file | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
 
-The sources: `reservation` is the reservation; `authority` is the authority record; `limits` is the limits; `policy-epoch` is the policy epoch; `stop` is the stop; `revocations` is the revocations; `hold` is the hold; `custody` is the evidence of who has the stock or the return, with its condition, and for a write-off or disposal also the evidence of its disposition; `customs-clearance` is the competent owner's clearance of the customs data, for an international shipment; `site-conditions` is the site access, permits, signed risk assessment and any stop-work for the visit; `vendor-record` is the vendor master entry, with its revision, scope, evidence and expiry; `spec-revision` is the approved bill of materials, specification and revision that the work follows; `equipment-checks` is the equipment's required safety and calibration checks, with their dates; `po-revision` is the purchase order line and its current revision.
+The sources: `reservation` is the reservation; `authority` is the authority record; `limits` is the limits; `policy-epoch` is the policy epoch; `stop` is the stop; `revocations` is the revocations; `hold` is the hold; `custody` is the evidence of who has the stock or the return, with its condition, and for a write-off or disposal also the evidence of its disposition; `customs-clearance` is the competent owner's clearance of the customs data, for an international shipment; `site-conditions` is the site access, permits, signed risk assessment and any stop-work for the visit; `vendor-record` is the vendor master entry, with its revision, scope, evidence and expiry; `spec-revision` is the approved bill of materials, specification and revision that the work follows; `equipment-checks` is the equipment's required safety and calibration checks, with their dates; `po-revision` is the purchase order line and its current revision. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
 
 A source that only the act relies on is not in the draft's baseline, and no review or approval records it. It needs the fresh read at step 8.
 
@@ -95,6 +95,11 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 
 | Source | Coordinator | Reviewer | An exhibit contains |
 |---|---|---|---|
+| `figures` | `exhibit` | `exhibit` | the figures sheet for this item, word for word: for each figure its name, value, unit, operation, source with its revision, rows used and rows left out, and the time; the program that the carrier runs makes it, no agent |
+| `stock` | `stock.read` | `stock.read` | - |
+| `purchasing` | `purchasing.read` | `purchasing.read` | - |
+| `documents` | `documents.read` | `documents.read` | - |
+| `equipment` | `equipment.read` | `equipment.read` | - |
 | `reservation` | `exhibit` | `exhibit` | the reservation's ID, amount, window, expiry and remaining headroom |
 | `authority` | `exhibit` | `exhibit` | complete: all clauses of the authority record for this route and amount, with its expiry and every revocation, word for word |
 | `hold` | `quality-status.read` | `quality-status.read` | - |

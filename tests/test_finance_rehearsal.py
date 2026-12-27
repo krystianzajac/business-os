@@ -2085,6 +2085,54 @@ class OncePerTarget(Rehearsal):
         answer = self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0097"))
         self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
 
+    def test_of_several_approved_actions_for_one_target_sent_at_once_exactly_one_happens(self):
+        """Each has a draft, an approval and a run of its own, all saved before any is sent, so that only the service can keep them apart."""
+        requests = []
+        for n in range(1, 7):
+            aid = f"ap-{n:04d}"
+            code, text = self.approved(aid)
+            self.assertEqual(code, 0, text)
+            self.owner_saves(aid, text)
+            requests.append(self.request(text, aid=aid, run_id=f"run-ITEM-{n:04d}"))
+        callers = [self.service_start("role", "poster") for _ in requests]  # all are running before the first is asked
+        for caller, request in zip(callers, requests):
+            caller.stdin.write(json.dumps(request).encode())
+        for caller in callers:
+            caller.stdin.close()
+        answers = []
+        for caller in callers:
+            answers.append(json.loads(caller.stdout.read()))
+            caller.stdout.close()
+            caller.stderr.close()
+            caller.wait(timeout=120)
+        self.assertEqual([a["status"] for a in answers].count("applied"), 1, answers)
+        self.assertEqual(self.effects(), 1)
+        self.assertEqual({a["reason"] for a in answers if a["status"] != "applied"}, {"once_per_target"}, answers)
+
+    def test_an_action_waits_while_another_holds_the_target(self):
+        """The test holds the target's lock itself: the request may not act until it is free, whatever the timing."""
+        import fcntl
+        code, text = self.approved("ap-0001")
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0001", text)
+        name = "t-" + CA.sha(CA.canon([self.capability, self.target]))
+        (self.state / "locks").mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(self.state / "locks" / name, os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        caller = self.service_start("role", "poster")
+        caller.stdin.write(json.dumps(self.request(text)).encode())
+        caller.stdin.close()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            caller.wait(timeout=8)  # far longer than an action takes
+        self.assertEqual(self.effects(), 0)
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        answer = json.loads(caller.stdout.read())
+        caller.stdout.close()
+        caller.stderr.close()
+        caller.wait(timeout=120)
+        self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
+
     def test_a_refusal_before_any_claim_blocks_nothing_and_another_target_is_another_action(self):
         code, first = self.approved("ap-0001")
         self.owner_saves("ap-0001", first)

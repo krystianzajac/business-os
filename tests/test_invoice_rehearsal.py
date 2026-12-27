@@ -388,7 +388,7 @@ class Faults(InvoiceR02):
         per_line, _, review = self.reviewed(figs=plan(rate=PER_LINE), amount="36.76")  # gross 30.64 + 6.12
         self.assertEqual(self.prepare("ap-0001", per_line, review)[0], 0)
         self.suffix = "0002"
-        total, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.77")  # gross 30.64 + 6.13: the same invoice, a penny over the cap by the other rule
+        total, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.77")  # gross 30.64 + 6.13: the same invoice, 0.01 over the cap by the other rule
         self.no_record(total, review, "over the cap", aid="ap-0002")
 
     def test_net_and_tax_as_shown_add_up_to_the_gross_as_shown(self):

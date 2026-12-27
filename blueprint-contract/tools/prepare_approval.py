@@ -282,12 +282,15 @@ def main(argv=None) -> int:
             numbers.append(f"{label}: {credit}{shown(size) if credit else named[kind] if 'decimals' not in caps else shown(size)}{tail}, cap {shown(cap)}{tail}, {shown(cap - size)}{tail} left up to the cap" + (" (a credit counts by its size and frees no room)." if credit else "."))
     spec, bad_total = CA.total_of(caps)  # a running total of the route's amounts in a period: what is used, this action, and what is left, read from the service's own history
     problems += bad_total
+    if "total" in caps and route["limits"] != "amount":
+        problems.append("the limits record states a total for this route, and the route's configuration does not say limits amount: the service refuses such a route, so no record is made")
     size, _, _, unmeasured = CA.measure("amount", named["amount"], caps) if "amount" in named else (None, None, 0, [])
     if spec and "amount" in named and not unmeasured:
         now_at = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         used, bad_used = CA.running_total(spec, now_at, [
-            {"label": f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", "at": a["at"], "amount": a.get("amount"), "currency": a.get("currency")}
-            for a in history if a["kind"] == "claim" and a["state"] in ("applied", "held") and (cfg["routes"].get(a["capability"]) or {}).get("route") == route["route"]])
+            {"label": f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", "at": a["at"], "capability": a["capability"], "amount": a.get("amount"),
+             "route": a.get("route") or (cfg["routes"].get(a["capability"]) or {}).get("route"), "currency": a.get("currency")}
+            for a in history if a["kind"] == "claim" and a["state"] in ("applied", "held")], route["route"], args.capability)
         problems += [f"the running total cannot be worked out: {b}" for b in bad_used[:3]]
         if not bad_used:
             fmt = lambda x: f"{CA.money(x, spec['decimals'])} {safe(spec['currency'])}"  # noqa: E731

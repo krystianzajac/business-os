@@ -2167,6 +2167,16 @@ class RunningTotals(Rehearsal):
             self.assertEqual(code, 1, (total, text))
             self.assertNotIn("RECORD (save as", text)
 
+    def test_a_total_on_a_route_whose_configuration_does_not_say_limits_amount_stops_the_form(self):
+        config = json.loads((self.tmp / "actions.json").read_text())
+        config["routes"][self.capability]["limits"] = None
+        write_json(self.tmp / "actions.json", config)
+        draft, review = self.drafted("10.00")
+        code, text = self.prepare("ap-0001", draft, review, now=NOW)
+        self.assertEqual(code, 1, text)
+        self.assertIn("states a total", text)
+        self.assertNotIn("RECORD (save as", text)
+
     def test_a_route_without_a_total_shows_no_total_line(self):
         write_json(self.control / "limits.json", {"revision": 1, "caps": {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": 2}}})
         draft, review = self.drafted("10.00")

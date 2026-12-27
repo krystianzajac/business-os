@@ -845,7 +845,7 @@ class Stored(Case):
         key = self.key("a")
         path = self.state / "claims" / f"{key}.json"
         good = json.loads(path.read_text())
-        for what, bad in self.broken_forms(good):
+        for what, bad in self.broken_forms(good, healed=("route",)):  # an older claim has no route
             path.write_text(json.dumps(bad))
             with self.subTest(what):
                 self.expect(self.ask(aid="a", receipts=1), "held", "claim_unreadable", 0)  # recovery cannot read it, so it makes no receipt; replay says held
@@ -1200,7 +1200,8 @@ class Totals(Case):
         answers = [self.pay(a) for a in ("600.00", "400.00", "0.01", "1000.01", "-1000.00")]
         self.assertEqual([(a["status"], a["reason"]) for a in answers], [("applied", None), ("applied", None), ("applied", None), ("refused", "over_limit"), ("applied", None)])
         self.assertEqual(self.effects(), 4)
-        self.assertTrue(all("currency" not in c for c in self.claims()))
+        self.assertTrue(all(set(c) - {"route", "currency"} == set(self.claims()[0]) - {"route", "currency"} for c in self.claims()))  # only the two stored fields are new
+        self.assertEqual({(c["route"], c["currency"]) for c in self.claims()}, {("payments", "GBP")})
         self.assertEqual([p.name for p in (self.state / "locks").iterdir() if p.name.startswith("m-")], [])  # no lock of a total is taken or made
 
     def test_another_currency_than_an_earlier_claim_was_counted_in_is_refused_and_not_added(self):
@@ -1293,7 +1294,7 @@ class Totals(Case):
                 self.assertIn(claim["key"][:12], why)
         path.write_text(json.dumps({k: v for k, v in claim.items() if k != "amount"} | {"at": f"{YEAR - 1}-12-31T00:00:00Z"}))  # outside the period it does not matter
         self.expect(self.pay("10.00"), "applied", None, 2)
-        path.write_text(json.dumps({k: v for k, v in claim.items() if k != "amount"} | {"capability": "ledger.write"}))  # another route's claim does not count here
+        path.write_text(json.dumps({k: v for k, v in claim.items() if k != "amount"} | {"capability": "ledger.write", "route": "journal"}))  # another route's claim does not count here
         self.expect(self.pay("10.00"), "applied", None, 3)
 
     def test_a_damaged_claim_stops_the_action_and_a_damaged_outcome_counts_as_unknown(self):
@@ -1328,7 +1329,72 @@ class Totals(Case):
         self.approve("a", cap="ledger.send", payload={"count": 1})
         self.expect(self.ask(aid="a", cap="ledger.send", payload={"count": 1}), "refused", "not_allowed", 0)
 
+    def test_a_claim_holds_its_route_and_its_currency_with_or_without_a_total(self):
+        for total in (TOTAL, None):
+            self.limits(total=total)
+            self.expect(self.pay("1.00"), "applied")
+        self.assertEqual({(c["route"], c["currency"]) for c in self.claims()}, {("payments", "GBP")})
+
+    def test_a_change_of_configuration_does_not_free_room(self):
+        """The claim's own route counts: a capability that was removed, or moved to another route, leaves its payments in the total."""
+        self.expect(self.pay("60.00"), "applied", None, 1)
+        (path,) = (self.state / "claims").glob("*.json")
+        path.write_text(json.dumps({**json.loads(path.read_text()), "capability": "ledger.gone"}))  # the capability is no longer configured
+        self.expect(self.pay("50.00"), "refused", "over_limit", 1)
+
+    def test_a_claim_from_before_the_route_was_stored_is_read_by_the_configuration_or_refused_and_named(self):
+        self.expect(self.pay("60.00"), "applied", None, 1)
+        (path,) = (self.state / "claims").glob("*.json")
+        claim = {k: v for k, v in json.loads(path.read_text()).items() if k != "route"}
+        path.write_text(json.dumps(claim))
+        self.expect(self.pay("50.00"), "refused", "over_limit", 1)  # the configuration maps its capability
+        self.cfg["routes"]["ledger.update"]["route"] = "payments"  # another capability of the same route, as the configuration says
+        self.config()
+        path.write_text(json.dumps({**claim, "capability": "ledger.update"}))
+        self.expect(self.pay("50.00"), "refused", "over_limit", 1)
+        self.cfg["routes"]["ledger.update"]["route"] = "updates"
+        self.config()
+        path.write_text(json.dumps({**claim, "capability": "ledger.gone"}))
+        self.expect(self.pay("1.00"), "refused", "not_allowed", 1)
+        self.assertIn(claim["key"][:12], json.loads(self.receipts()[-1]["evidence"])["why"])
+        for edit in ({"at": f"{YEAR - 1}-12-31T00:00:00Z"}, {"amount": None}):  # outside the period, or no amount: nothing to count
+            body = {k: v for k, v in {**claim, "capability": "ledger.gone", **edit}.items() if v is not None}
+            path.write_text(json.dumps(body))
+            self.assertEqual(self.pay("1.00")["status"], "applied", edit)
+        path.write_text(json.dumps({**claim, "capability": "ledger.gone"}))
+        (self.state / "outcomes" / path.name).write_text(json.dumps({"outcome": "not_applied", "by": "ann", "at": NOW, "reference": None, "evidence": "the lookup shows no effect"}))
+        self.assertEqual(self.pay("1.00")["status"], "applied")  # proven not applied: it does not count, so it needs no route
+
+    def test_a_route_renamed_still_counts_the_claims_of_its_capability(self):
+        self.expect(self.pay("60.00"), "applied", None, 1)
+        (path,) = (self.state / "claims").glob("*.json")
+        path.write_text(json.dumps({**json.loads(path.read_text()), "route": "old-name"}))
+        self.expect(self.pay("50.00"), "refused", "over_limit", 1)
+
+    def test_a_total_on_a_route_that_does_not_limit_the_amount_is_refused_also_when_nothing_would_read_the_limits(self):
+        self.set("limits", {"revision": 1, "caps": {"journal": {"max_amount": "1000.00", "currency": "GBP", "decimals": 2, "total": TOTAL}}})
+        self.approve("a", payload=PAY)  # ledger.write: the route states no limit, the payload no amount
+        self.expect(self.ask(aid="a", payload=PAY), "refused", "not_allowed", 0)
+        self.approve("b", target="J-b", payload={"amount": "1.00"})
+        self.expect(self.ask(aid="b", target="J-b", payload={"amount": "1.00"}), "refused", "not_allowed", 0)
+        (self.control / "limits.json").write_text("{")  # a damaged record might state a total: it stops the route too
+        self.approve("c", target="J-c", payload=PAY)
+        self.expect(self.ask(aid="c", target="J-c", payload=PAY), "refused", "source_unreadable", 0)
+
+    def test_a_route_with_no_limits_record_or_no_total_in_it_is_exactly_as_before(self):
+        (self.control / "limits.json").unlink()
+        self.approve("a")
+        self.expect(self.ask(aid="a"), "applied", None, 1)
+        self.assertEqual(self.receipts()[-1]["limits_revision"], 1)
+        self.assertNotIn("limits", self.receipts()[-1]["sources"])  # the record was not a source of this action
+        self.set("limits", {"revision": 1, "caps": {"journal": {"max_amount": "5"}, "payments": {"total": TOTAL}}})  # no total for this route
+        self.approve("b", target="J-b")
+        self.expect(self.ask(aid="b", target="J-b"), "applied", None, 2)
+        self.assertNotIn("limits", self.receipts()[-1]["sources"])
+
     def test_each_route_has_its_own_total(self):
+        self.cfg["routes"]["ledger.write"]["limits"] = "amount"
+        self.config()
         self.set("limits", {"revision": 1, "caps": {"payments": {"max_amount": "1000.00", "currency": "GBP", "decimals": 2, "total": TOTAL},
                                                     "journal": {"max_amount": "1000.00", "currency": "GBP", "decimals": 2, "total": TOTAL}}})
         self.expect(self.pay("100.00"), "applied", None, 1)

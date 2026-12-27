@@ -8,26 +8,32 @@ Usage (standard library only, no network):
 
 The draft states its quotes on lines of the same kind as `Sources cited` and `Figure`: one line `Quotes: NAME, NAME` (`Quotes: none`), and for each name one line
     Quote NAME from SOURCE: "THE EXACT WORDS" for: THE STATEMENT THEY SUPPORT
-SOURCE must be on the draft's line `Sources cited`. The STATEMENT must be, word for word in the one form below, a whole line or list item of the draft's own text outside its quote lines
-(not a part of a sentence), so a quote cannot be given for words that the draft does not say. An omission is written as two quotes with the same statement, never with dots.
+A line that starts `Quote WORD from ` is a quote line and must be in this form; every other line is the draft's own text. SOURCE is on the draft's `Sources cited`. The STATEMENT is, word for
+word in the one form below, a whole line or list item of the draft's own text. An omission is written as two quotes with the same statement, never with dots.
 
-The text comes from the record that already stands for a source: `sources/SOURCE.json` in CONTROL, with its `revision` and, where the carrier could take the text out, `text`. There is no register
-of texts of its own. Outcomes for each quote: FOUND (with the line where it starts), NOT FOUND, CANNOT CHECK (no record, no revision, no text, a text over the limit, or a search that used up its near
-misses: only the reviewer can read it), and REFUSED for a badly formed quote (a statement that is not a whole line of the draft, a source that is not cited, too short, too long, an invisible or
-control character, or several places in the text).
+THE EXACT WORDS are one or more whole sentences in a row of one paragraph, or one whole table row. The text is read as units: a paragraph is the lines up to a blank line, joined by a space (a single
+line break is no boundary, because texts taken from a PDF wrap inside sentences); a line with ' | ' is a table row and a unit of its own. A sentence ends at . ! ? (and the marks of other
+scripts) followed by a space, unless a lower-case letter or a digit follows (approx. 30, No. 5, e.g. the); at 。！？｡ । ॥ wherever they stand; closing marks belong to it; and at the end of the unit.
+A capital after an abbreviation (Dr. Smith) is taken as a new sentence. A quote starts at a unit start or sentence start and ends at a sentence end or unit end, and stands in exactly one place.
 
-The one rule for both sides: Unicode composition (NFC), typographic quotation marks and apostrophes made straight, and every run of white space one space. Nothing else is ignored: not case, a hyphen or
-dash, a minus sign, a decimal point or comma, a word, a number or an invisible character in the text. A quote must start and end at a word edge, be at least 4 words and 20 characters long, and stand in
-exactly one place. Limits: 100 quotes, 5 million characters of text, 2 million near misses (places where the words are there but the edge is not) in all, so that the search ends in seconds.
+The text comes from the record that already stands for a source: `sources/SOURCE.json` in CONTROL, with its `revision` and, where the carrier could take the text out, `text`. Outcomes for each quote:
+FOUND (with the line where its paragraph or row starts), NOT FOUND (with the reason when the words are there but not as whole sentences), CANNOT CHECK (no record, revision or text, a text over the
+limit, or a search that used up its near misses: only the reviewer can read it), and REFUSED for a badly formed quote (a statement that is not a whole line of the draft, a source that is not cited,
+too short, too long, an invisible or control character, or several places).
+
+The one rule for both sides: Unicode composition (NFC), typographic quotation marks straight, every run of white space one space. Nothing else is ignored: not case, a hyphen or dash, a minus sign,
+a decimal point or comma, a word, a number, an invisible character or a look-alike letter. Length: 4 words and 20 characters, or 40 characters, or 10 characters where there is no space and no
+letter has a case (Japanese), at most 3000. Limits: 100 quotes, 5 million characters of text, 2 million near misses in all, so that the search ends in seconds.
 
 A number in the statement that its quotes do not hold is a WARNING that names it (and says whether the source has it elsewhere), never a refusal: dates and list numbers are such numbers too. A percent
-sign and a currency sign (a symbol, or three capital letters) are part of the number, with or without a space (30%, 30 %, GBP 30, 30 EUR): 30% and 30 days are different numbers. Not covered: a number or
-unit in words (percent, euros), a different order (EUR 30 and 30 EUR), per mille. A value on a `Figure NAME: VALUE UNIT` line comes from the figures program and is not named.
+sign and a currency sign (a symbol, or three capital letters) are part of the number, with or without a space: 30% and 30 days are different numbers. Not covered: a number or unit in words, another
+order (EUR 30, 30 EUR). A value on a `Figure NAME: VALUE UNIT` line comes from the figures program and is not named. Statements count and pool numbers by their normalised form.
 
-A statement for which the draft gives no quote is not noticed: the program cannot know which sentences are claims. The block says `quoted statements N`, which the reviewer compares with what the draft says.
+A statement for which the draft gives no quote is not noticed: the program cannot know which sentences are claims. The block says `quoted statements N`, which the reviewer compares with the draft.
 
-`make` writes the sheet once as `sources/ID.json`, with a revision that this program forms from what it says (never the time), tied to the item and to the draft's fingerprint. `check` reads the
-sheet again, works every quote out again from the records as they are now, and says what moved. The text of a source is never repeated in the sheet or in the block that goes into a task.
+`make` writes the sheet once as `sources/ID.json`, with a revision that this program forms from what it says (never the time), tied to the item and to the draft's fingerprint, and with the SHA-256 of
+the text of each source it read. `check` works every quote out again from the records as they are now and says what moved, a text that changed under one revision included. The text of a source is never
+repeated in the sheet or in the block that goes into a task.
 
 Exit codes: 0 every quote FOUND (warnings allowed), 1 a quote NOT FOUND or REFUSED (also when another is CANNOT CHECK), or the draft or an argument is wrong, or something moved, or the ID is taken,
 2 a record cannot be read or the sheet is damaged, 3 no quote stops the item and at least one CANNOT CHECK.
@@ -39,6 +45,8 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
+from bisect import bisect_right
+import hashlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checked_actions as CA  # noqa: E402
@@ -56,11 +64,17 @@ CODE = r"(?<![A-Za-z])[A-Z]{3}(?![A-Za-z])"  # three capital letters stand for a
 SIGN = f"(?:[{CURRENCY}]|{CODE})"
 NUMBER = re.compile(rf"(?<![\w.,])[-+]?(?:{SIGN}\s?)?[-+]?\d+(?:[.,]\d+)*(?:\s?%|\s?{SIGN})?")
 LIST_MARK = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
-MIN_WORDS, MIN_CHARS, MAX_QUOTE, MAX_QUOTES, MAX_TEXT, MAX_CANDIDATES = 4, 20, 1000, 100, 5_000_000, 2_000_000
-RULES = (f"quotes-2: the statement is a whole line or list item of the draft; a percent or currency sign is part of a number;  NFC, typographic quotation marks straight, white space one space, nothing else ignored; at least {MIN_WORDS} words and {MIN_CHARS} characters, at most {MAX_QUOTE}; "
-         f"exactly one place; at most {MAX_QUOTES} quotes, {MAX_TEXT} characters of text and {MAX_CANDIDATES} near misses in a search")
+QUOTE_LINE = re.compile(r"^Quote \S+ from ")  # a line that starts so is a quote line and must be in the form; any other line is the draft's own text
+SPACED_ENDS = ".!?\u061f\u06d4\u1362"  # a sentence ends here when a space follows and no lower-case letter or digit comes after it (so "approx. 30" and "e.g. the" do not end one)
+UNSPACED_ENDS = "\u3002\uff01\uff1f\uff61\u0964\u0965"  # these end a sentence wherever they stand
+CLOSERS, OPENERS = "\"')]}\u00bb", "\"'([{\u00ab"
+MIN_WORDS, MIN_CHARS, MIN_UNSPACED, MIN_ANY, MAX_QUOTE, MAX_QUOTES, MAX_TEXT, MAX_CANDIDATES = 4, 20, 10, 40, 3000, 100, 5_000_000, 2_000_000
+RULES = (f"quotes-3: the quote is one or more whole sentences of one paragraph, or one whole table row (a line with ' | '); the statement is a whole line or list item of the draft; "
+         f"a percent or currency sign is part of a number; NFC, typographic quotation marks straight, white space one space, nothing else ignored; at least {MIN_WORDS} words and {MIN_CHARS} characters "
+         f"(or {MIN_UNSPACED} where there is no space and no letter has a case, or {MIN_ANY}), at most {MAX_QUOTE}; exactly one place; at most {MAX_QUOTES} quotes, {MAX_TEXT} characters of text "
+         f"and {MAX_CANDIDATES} near misses in a search")
 RESULTS = ("FOUND", "NOT FOUND", "CANNOT CHECK", "REFUSED")
-SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "time", "rules", "cited", "figures", "quotes", "without_quote", "revision"}
+SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "time", "rules", "cited", "figures", "quotes", "without_quote", "texts", "revision"}
 ENTRY_FIELDS = {"name", "source", "source_revision", "result", "reason", "line", "quote", "statement", "warnings"}
 NOT_CITED = "the source is not on the line 'Sources cited'"
 NOT_WHOLE = "the statement is not, word for word, a whole line or list item of the draft outside its quote lines"
@@ -85,24 +99,68 @@ def normal(text) -> str:
     return WHITE.sub(" ", unicodedata.normalize("NFC", text).translate(MARKS))
 
 
-def word(c) -> bool:
-    return c.isalnum() or c == "_"
+def units(raw):
+    """The text as the program reads it: (the units joined by a line break, the offset where each unit starts, the line of the original where it starts).
+    A unit is a paragraph (lines up to a blank line, joined by a space: a line break inside a sentence is no boundary, as texts taken from a PDF wrap there) or a table row (a line with ' | ')."""
+    text = unicodedata.normalize("NFC", raw).translate(MARKS).replace("\r\n", "\n").replace("\u2029", "\n\n")
+    for c in "\r\u2028\x85\x0b\x0c":
+        text = text.replace(c, "\n")
+    out, starts, lines, held, first, size = [], [], [], [], 0, 0
+
+    def flush():
+        nonlocal size
+        unit = WHITE.sub(" ", " ".join(held)).strip()
+        if unit:
+            out.append(unit)
+            starts.append(size)
+            lines.append(first)
+            size += len(unit) + 1
+        held.clear()
+    for number, line in enumerate(text.split("\n"), 1):
+        if not line.strip():
+            flush()
+        elif " | " in line:
+            flush()
+            held.append(line)
+            first = number
+            flush()
+        else:
+            if not held:
+                first = number
+            held.append(line)
+    flush()
+    return "\n".join(out), starts, lines
 
 
-def at_edges(norm, p, quote) -> bool:
-    """Whether the quote at place p starts and ends at the edge of a word or number."""
-    first, last, end = quote[0], quote[-1], p + len(quote)
-    before, before2 = norm[p - 1:p], norm[p - 2:p - 1] if p >= 2 else ""
-    after, after2 = norm[end:end + 1], norm[end + 1:end + 2]
-    if first.isalnum() and (word(before) or before == "-" or (before == "'" and word(before2))):
+def opens(text, p) -> bool:
+    """Whether the sentence that begins at p (after any opening mark) is no continuation: not a lower-case letter or a digit."""
+    while p < len(text) and text[p] in OPENERS:
+        p += 1
+    return not (p < len(text) and (text[p].islower() or text[p].isdigit()))
+
+
+def sentence_start(text, p) -> bool:
+    if p == 0 or text[p - 1] == "\n":
+        return True
+    q = p - 1
+    spaced = text[q] == " "
+    q -= spaced
+    while q >= 0 and text[q] in CLOSERS:
+        q -= 1
+    if q < 0:
         return False
-    if first.isdigit() and before and (before in ".,/+" or unicodedata.category(before) == "Sc"):
+    return text[q] in UNSPACED_ENDS or (spaced and text[q] in SPACED_ENDS and opens(text, p))
+
+
+def sentence_end(text, end) -> bool:
+    if end >= len(text) or text[end] == "\n":
+        return True
+    q = end - 1
+    while q >= 0 and text[q] in CLOSERS:
+        q -= 1
+    if q < 0:
         return False
-    if not first.isalnum() and first in "-+.," and word(before):
-        return False
-    if last.isalnum() and (word(after) or after == "-" or (after == "'" and word(after2))):
-        return False
-    return not (last.isdigit() and after and (after in "%/" or (after in ".," and after2.isdigit())))
+    return text[q] in UNSPACED_ENDS or (text[q] in SPACED_ENDS and text[end] == " " and opens(text, end + 1))
 
 
 class Budget:
@@ -112,20 +170,21 @@ class Budget:
         self.left = MAX_CANDIDATES
 
 
-def places(norm, quote, budget):
-    """(the start of the first place, whether there is a second), or (None, False). None for the first and True for the second means the budget ran out."""
-    found, start = [], 0
+def places(text, quote, budget):
+    """(the start of the first place, whether there is a second, whether the words are there at all). A place is the words as whole sentences of one paragraph or a whole table row."""
+    found, start, near = [], 0, False
     while len(found) < 2:
-        p = norm.find(quote, start)
+        p = text.find(quote, start)
         if p < 0:
             break
+        near = True
         budget.left -= 1
         if budget.left < 0:
             raise OverBudget
-        if at_edges(norm, p, quote):
+        if sentence_start(text, p) and sentence_end(text, p + len(quote)):
             found.append(p)
         start = p + 1
-    return (found[0] if found else None), len(found) > 1
+    return (found[0] if found else None), len(found) > 1, near
 
 
 def numbers(text) -> list:
@@ -137,7 +196,7 @@ class Texts:
     """The text of each source at its record's revision, read once and put in the one form, or the reason why the program has none."""
 
     def __init__(self, control: Path):
-        self.control, self.known, self.cum, self.nums = control, {}, {}, {}
+        self.control, self.known, self.nums, self.sha = control, {}, {}, {}
 
     def get(self, name):
         if name not in self.known:
@@ -159,24 +218,28 @@ class Texts:
             return revision, "the record holds no text of the source, so only the reviewer can read it", None
         if len(doc["text"]) > MAX_TEXT:
             return revision, "the text of the source is larger than the program reads", None
-        return revision, None, (doc["text"], normal(doc["text"]))
-
+        self.sha[name] = hashlib.sha256(doc["text"].encode("utf-8")).hexdigest()
+        return revision, None, units(doc["text"])
 
     def line(self, name, start) -> int:
-        """The line of the original text on which the place starts: one, and the newlines in the runs of white space before it (counted once for the text)."""
-        text, norm = self.known[name][2]
-        if name not in self.cum:
-            total, self.cum[name] = 0, []
-            for run in WHITE.findall(unicodedata.normalize("NFC", text)):
-                total += run.count("\n")
-                self.cum[name].append(total)
-        before = norm.count(" ", 0, start)
-        return 1 + (self.cum[name][before - 1] if before else 0)
+        """The line of the original text on which the unit (paragraph or row) of the place starts."""
+        _, starts, lines = self.known[name][2]
+        return lines[bisect_right(starts, start) - 1]
 
     def numbers(self, name) -> set:
         if name not in self.nums:
-            self.nums[name] = set(numbers(self.known[name][2][1]))
+            self.nums[name] = set(numbers(self.known[name][2][0]))
         return self.nums[name]
+
+
+def key(statement) -> str:
+    """One key for a statement, for the count and for the numbers that its quotes hold together."""
+    return normal(statement).strip()
+
+
+def long_enough(quote) -> bool:
+    unspaced = " " not in quote and not any(c.isupper() or c.islower() for c in quote)  # a script that is written without spaces and without letter case
+    return len(quote) >= MIN_ANY or (len(quote.split(" ")) >= MIN_WORDS and len(quote) >= MIN_CHARS) or (unspaced and len(quote) >= MIN_UNSPACED)
 
 
 def judge(item, texts, cited, whole, budget):
@@ -184,31 +247,31 @@ def judge(item, texts, cited, whole, budget):
     source, raw = item["source"], item["quote"]
     if source not in cited:
         return "REFUSED", NOT_CITED, None, None
-    if normal(item["statement"]).strip() not in whole:
+    if key(item["statement"]) not in whole:
         return "REFUSED", NOT_WHOLE, None, None
     revision, why, text = texts.get(source)
     if len(raw) > MAX_QUOTE:
-        return "REFUSED", f"the quote is longer than {MAX_QUOTE} characters: give the part that the statement rests on", None, revision
+        return "REFUSED", f"the quote is longer than {MAX_QUOTE} characters: give the whole sentences that the statement rests on", None, revision
     if any(unicodedata.category(c)[0] == "C" and not c.isspace() for c in raw):
         return "REFUSED", "the quote has an invisible, control or unassigned character", None, revision
     quote = normal(raw).strip(" ")
-    if len(quote.split(" ")) < MIN_WORDS or len(quote) < MIN_CHARS:
-        return "REFUSED", f"the quote is shorter than {MIN_WORDS} words and {MIN_CHARS} characters", None, revision
+    if not long_enough(quote):
+        return "REFUSED", f"the quote is too short: {MIN_WORDS} words and {MIN_CHARS} characters, or {MIN_ANY} characters, or {MIN_UNSPACED} where no space and no letter case is used", None, revision
     if text is None:
         return "CANNOT CHECK", why, None, revision
     try:
-        start, several = places(text[1], quote, budget)
+        start, several, near = places(text[0], quote, budget)
     except OverBudget:
         return "CANNOT CHECK", "the text has too many near misses for the program to search it", None, revision
     if several:
-        return "REFUSED", "the quote stands in several places of the text: add the words that tell them apart", None, revision
+        return "REFUSED", "the quote stands in several places of the text: add the sentence before or after it that tells them apart", None, revision
     if start is None:
-        return "NOT FOUND", "the quote is not in the text of the source", None, revision
+        return "NOT FOUND", ("the words are in the text but not as whole sentences of one paragraph or as a whole table row" if near else "the quote is not in the text of the source"), None, revision
     return "FOUND", None, texts.line(source, start), revision
 
 
 def evaluate(control: Path, quotes, cited, figures, whole):
-    """One entry for each quote line, in the draft's order. `whole` holds the lines and list items of the draft outside its quote lines, in the one form."""
+    """(one entry for each quote line, in the draft's order, the SHA-256 of the text of each source that was read). `whole` holds the draft's own lines and list items, in the one form."""
     texts, entries, budget = Texts(control), [], Budget()
     for item in quotes:
         result, reason, line, revision = judge(item, texts, cited, whole, budget)
@@ -217,45 +280,52 @@ def evaluate(control: Path, quotes, cited, figures, whole):
     held = {}  # the numbers that the FOUND quotes of one statement hold together
     for e in entries:
         if e["result"] == "FOUND":
-            held.setdefault(e["statement"], set()).update(numbers(normal(e["quote"])))
+            held.setdefault(key(e["statement"]), set()).update(numbers(normal(e["quote"])))
     for e in entries:
         if e["result"] == "FOUND":
             elsewhere = texts.numbers(e["source"])
-            e["warnings"] = [{"number": n, "elsewhere": n in elsewhere} for n in numbers(e["statement"]) if n not in held[e["statement"]] and n not in figures]
-    return entries
+            e["warnings"] = [{"number": n, "elsewhere": n in elsewhere} for n in numbers(e["statement"]) if n not in held[key(e["statement"])] and n not in figures]
+    return entries, dict(sorted(texts.sha.items()))
 
 
 def parse(content):
-    """(the names that the draft cites, the values of its Figure lines, its quote lines), or Refused naming what is wrong."""
+    """(the names that the draft cites, the values of its Figure lines, its quote lines, its own lines in the one form), or Refused naming what is wrong. The cap is applied as lines are read."""
     cited = CA.cited_names(content)
     if cited is None:
         raise Refused("the draft has not exactly one well formed line 'Sources cited (N): NAME, NAME', so a quote has no source to be checked against")
     found = QUOTES_LINE.findall(content)
     if len(found) != 1:
         raise Refused("the draft has not exactly one line 'Quotes: NAME, NAME' (or 'Quotes: none')")
+    if found[0].count(", ") >= MAX_QUOTES:
+        raise Refused(f"the draft has more than {MAX_QUOTES} quotes")
     names = [] if found[0] == "none" else found[0].split(", ")
     if len(set(names)) != len(names):
         raise Refused("the draft's line 'Quotes:' is not names, each once, separated by a comma and a space")
-    problems, quotes = [], []
+    problems, quotes, seen, own = [], [], set(), set()
     for place, line in enumerate(content.split("\n"), 1):
-        if not line.startswith("Quote "):
+        if not QUOTE_LINE.match(line):
+            if not QUOTES_LINE.match(line):
+                own.add(key(LIST_MARK.sub("", line.strip(" \t\r"))))
             continue
         head = QUOTE_HEAD.match(line.rstrip(" \t\r"))
         rest = head[3] if head else ""
         if head is None or rest.count(END) != 1:
             problems.append(f"line {place} is not in the form: Quote NAME from SOURCE: \"WORDS\" for: STATEMENT (the words and the statement cannot hold the text '{END}')")
-        elif head[1] in {q["name"] for q in quotes}:
+        elif head[1] in seen:
             problems.append(f"line {place}: the quote {head[1]} is given twice")
+        elif len(quotes) >= MAX_QUOTES:
+            raise Refused(f"the draft has more than {MAX_QUOTES} quotes")
         else:
+            seen.add(head[1])
             quotes.append({"name": head[1], "source": head[2], "quote": rest.split(END)[0], "statement": rest.split(END)[1].strip()})
-    problems += [f"the quote {n}: the draft names it on its line 'Quotes:' and has no line 'Quote {n} from SOURCE: ...'" for n in names if n not in {q["name"] for q in quotes}]
-    problems += [f"the quote {q['name']}: the draft has a line for it and does not name it on its line 'Quotes:'" for q in quotes if q["name"] not in names]
-    if len(quotes) > MAX_QUOTES:
-        problems.append(f"the draft has more than {MAX_QUOTES} quotes")
+        if len(problems) > 20:
+            raise Refused(*problems, "and more lines that are wrong")
+    wanted = set(names)
+    problems += [f"the quote {n}: the draft names it on its line 'Quotes:' and has no line 'Quote {n} from SOURCE: ...'" for n in names if n not in seen]
+    problems += [f"the quote {q['name']}: the draft has a line for it and does not name it on its line 'Quotes:'" for q in quotes if q["name"] not in wanted]
     if problems:
         raise Refused(*problems)
-    lines = (LIST_MARK.sub("", line.strip(" \t\r")) for line in content.split("\n") if not line.startswith("Quote"))
-    return cited, FIGURE_VALUE.findall(content), quotes, {normal(line).strip() for line in lines} - {""}
+    return cited, FIGURE_VALUE.findall(content), quotes, own - {""}
 
 
 def body_of(doc):
@@ -269,7 +339,7 @@ def revision_of(body) -> str:
 def block(sheet_id, doc) -> str:
     """The sheet as it goes into a task: plain lines between two markers, one line for each quote. No quote, statement or text of a source stands in it."""
     lines = [f"<<quotes {sheet_id}>>", f"item {doc['item']}", f"draft {doc['draft_sha256']}", f"revision {doc['revision']}", f"time {doc['time']}",
-             f"quoted statements {len({e['statement'] for e in doc['quotes']})}, quotes {len(doc['quotes'])}"]
+             f"quoted statements {len({key(e['statement']) for e in doc['quotes']})}, quotes {len(doc['quotes'])}"]
     for e in doc["quotes"]:
         revision = "-" if e["source_revision"] is None else e["source_revision"]
         lines.append(f"{e['name']} | {e['source']} | revision {revision} | {e['result']}" + (f" | line {e['line']}" if e["line"] else f" | {e['reason']}"))
@@ -285,6 +355,7 @@ def check_sheet(doc, sheet_id):
     ok = isinstance(doc, dict) and set(doc) == SHEET_FIELDS and doc["kind"] == "quotes" and isinstance(doc["quotes"], list) and isinstance(doc["revision"], str)
     ok = ok and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS and e["result"] in RESULTS and isinstance(e["warnings"], list) for e in doc["quotes"])
     ok = ok and all(isinstance(doc[k], list) and all(isinstance(x, str) for x in doc[k]) for k in ("cited", "figures", "without_quote"))
+    ok = ok and isinstance(doc["texts"], dict) and all(isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in doc["texts"].items())
     if not (ok and doc["revision"] == revision_of(body_of(doc))):
         raise Unreadable(f"the sheet {sheet_id} is damaged: its content does not give its revision")
     return doc
@@ -303,7 +374,7 @@ def make(args) -> int:
             raise Refused("the draft is damaged: its own sha256 does not match its text, or a field is missing")
         draft, fingerprint = found
         cited, figures, quotes, whole = parse(draft["content"])
-        entries = evaluate(control, quotes, set(cited), figures, whole)
+        entries, hashes = evaluate(control, quotes, set(cited), figures, whole)
     except Refused as exc:
         print("REFUSED:\n" + "\n".join("- " + m for m in exc.messages))
         return 1
@@ -312,7 +383,7 @@ def make(args) -> int:
         return 2
     quoted = {q["source"] for q in quotes}
     doc = {"kind": "quotes", "item": args.item, "draft": draft["id"], "draft_sha256": fingerprint, "rules": RULES, "cited": cited, "figures": figures, "quotes": entries,
-           "without_quote": [n for n in cited if n not in quoted]}
+           "texts": hashes, "without_quote": [n for n in cited if n not in quoted]}
     doc = {**doc, "time": args.now, "revision": revision_of(body_of({**doc, "time": args.now, "revision": ""}))}
     try:
         CA.create(control / "sources" / f"{args.id}.json", doc)
@@ -337,12 +408,16 @@ def check(args) -> int:
         except CA.Unreadable:
             raise Unreadable(f"the sheet {args.id} cannot be read") from None
         whole = {normal(e["statement"]).strip() for e in doc["quotes"] if e["reason"] != NOT_WHOLE}  # the draft's own lines are not kept: a statement that passed stays passed
-        now = evaluate(control, [{k: e[k] for k in ("name", "source", "quote", "statement")} for e in doc["quotes"]], set(doc["cited"]), doc["figures"], whole)
+        now, hashes = evaluate(control, [{k: e[k] for k in ("name", "source", "quote", "statement")} for e in doc["quotes"]], set(doc["cited"]), doc["figures"], whole)
         problems = []
         for old, new in zip(doc["quotes"], now):
             if old["source_revision"] != new["source_revision"]:
                 problems.append(f"the source {old['source']} was at revision {old['source_revision']} and is now at {new['source_revision']}")
             problems += [f"quote {old['name']}: {k} was {old[k]} and is now {new[k]}" for k in sorted(ENTRY_FIELDS - {"source_revision"}) if old[k] != new[k]]
+        revisions = {e["source"]: e["source_revision"] for e in doc["quotes"]}
+        moved = {e["source"]: e["source_revision"] for e in now}
+        problems += [f"the text of the source {n} changed under its revision {rev}" for n, rev in revisions.items()
+                     if rev is not None and moved.get(n) == rev and n in doc["texts"] and hashes.get(n) != doc["texts"][n]]
         if args.draft:
             try:
                 found = CS.draft_of(args.draft)

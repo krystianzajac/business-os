@@ -26,8 +26,8 @@ ROOT = tq.ROOT
 LEGAL = ROOT / "blueprint-contract" / "departments" / "legal-compliance" / "README.md"
 FIGURES = ROOT / "blueprint-contract" / "tools" / "figures.py"
 ITEM, OTHER_ITEM, NOW = "ITEM-0042", "ITEM-0043", tq.NOW
-TERMS = ("INVENTED supplier terms, version 7.\n9.1 The supplier may change these terms by giving 60 days written notice.\n"
-         "9.2 The customer may end the contract by giving 30 days written notice\nat any time before the renewal date.\n9.3 Fees are shown in the price table.\n")
+TERMS = ("INVENTED supplier terms, version 7.\n\n9.1 The supplier may change these terms by giving 60 days written notice.\n\n"
+         "9.2 The customer may end the contract by giving 30 days written notice\nat any time before the renewal date.\n\n9.3 Fees are shown in the price table.\n")
 BLOCK = re.compile(r"<<quotes (\S+)>>\n(.*?)\n<<end quotes>>", re.S)
 
 
@@ -49,7 +49,7 @@ class Rehearsal(tq.Base):
 
     # ---------------------------------------------------------------- the operator stand-in
     def HELPER_operator_draft(self, quotes=None, cited=("vendor-terms",), name="D-1.json", claims=()):
-        quotes = quotes or [("q1", "vendor-terms", "The customer may end the contract by giving 30 days written notice at any time before the renewal date.",
+        quotes = quotes or [("q1", "vendor-terms", "9.2 The customer may end the contract by giving 30 days written notice at any time before the renewal date.",
                              "The customer can leave on 30 days notice; 3 clauses are open.")]
         lines = (["For approval. " + ITEM + ", route L04, terms of a supplier.", f"Sources cited ({len(cited)}): " + ", ".join(cited)] + [f"Quotes: " + ", ".join(x[0] for x in quotes)]
                  + [tq.q(*x) for x in quotes] + list(dict.fromkeys(x[3] for x in quotes)) + list(claims) + ["Figures: open-clauses", "Figure open-clauses: 3 entries", "Not done: nothing accepted, signed or sent."])
@@ -98,7 +98,7 @@ class Rehearsal(tq.Base):
         self.HELPER_figures(draft)
         code, block, out = self.HELPER_carrier(draft)
         self.assertEqual(code, 0, out)
-        self.assertIn("q1 | vendor-terms | revision v7 | FOUND | line 3", block)
+        self.assertIn("q1 | vendor-terms | revision v7 | FOUND | line 5", block)
         self.assertNotIn("warning", block)  # 30 is in the quote, and 3 is the figure that the figures program made
         verdict, record = self.HELPER_reviewer(block, ITEM, hashlib.sha256(draft.read_bytes()).hexdigest(), 1)
         self.assertEqual((verdict, record), ("PASS", f"Source quotes: revision {self.sheet('quotes-0042')['revision']}"))
@@ -110,8 +110,16 @@ class Rehearsal(tq.Base):
         self.assertEqual(code, 1)
         self.assertEqual(self.HELPER_reviewer(block, ITEM, hashlib.sha256(draft.read_bytes()).hexdigest(), 1)[0], "FAIL")
 
+    def test_a_quote_that_is_only_part_of_a_sentence_of_the_source_is_a_fail(self):
+        draft = self.HELPER_operator_draft([("q1", "vendor-terms", "The customer may end the contract by giving 30 days written notice at any time before the renewal date.",
+                                             "The customer can leave on 30 days notice; 3 clauses are open.")])
+        code, block, out = self.HELPER_carrier(draft)
+        self.assertEqual(code, 1)
+        self.assertIn("NOT FOUND | the words are in the text but not as whole sentences", block)
+        self.assertEqual(self.HELPER_reviewer(block, ITEM, hashlib.sha256(draft.read_bytes()).hexdigest(), 1)[0], "FAIL")
+
     def test_a_statement_with_a_figure_the_quote_does_not_hold_is_found_and_warned_by_name_for_the_reviewer(self):
-        draft = self.HELPER_operator_draft([("q1", "vendor-terms", "The supplier may change these terms by giving 60 days written notice.", "The supplier may change the terms on 60 days notice, and fees rise 4 percent.")])
+        draft = self.HELPER_operator_draft([("q1", "vendor-terms", "9.1 The supplier may change these terms by giving 60 days written notice.", "The supplier may change the terms on 60 days notice, and fees rise 4 percent.")])
         code, block, out = self.HELPER_carrier(draft)
         self.assertEqual(code, 0)
         self.assertIn("q1 | warning: the statement has 4, which the quote does not hold, and no text of the source has it", block)
@@ -126,7 +134,7 @@ class Rehearsal(tq.Base):
         self.assertEqual(self.HELPER_reviewer(block, ITEM, sha, 1, claims_in_draft=2)[0], "CANNOT VERIFY")
 
     def test_a_statement_that_is_only_part_of_a_line_of_the_draft_is_refused_and_the_reviewer_fails_it(self):
-        quote = "The customer may end the contract by giving 30 days written notice at any time before the renewal date."
+        quote = "9.2 The customer may end the contract by giving 30 days written notice at any time before the renewal date."
         draft = self.draft(["For approval. " + ITEM, "Sources cited (1): vendor-terms", "Quotes: q1", tq.q("q1", "vendor-terms", quote, "The customer can leave on 30 days notice"),
                             "The customer can leave on 30 days notice, and the fees are capped at 30%.", "Not done: nothing signed."])
         code, block, out = self.HELPER_carrier(draft)

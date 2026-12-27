@@ -19,12 +19,21 @@ TESTS = ROOT / "tests"
 FILE = "test_quotes.py"
 CITED, HEADER, FORM = ("test_a_draft_without_one_well_formed_sources_cited_line_has_nothing_to_check", "test_the_quotes_line_and_the_quote_lines_must_name_the_same_quotes",
                        "test_a_name_twice_or_a_line_that_is_not_in_the_form_is_refused_by_its_place")
-EDGES = "test_a_quote_cannot_begin_or_end_inside_a_number_or_a_word"
+PART = "test_a_part_of_a_sentence_is_not_found_whatever_the_edge_looks_like"
+LINEBREAK = "test_a_single_line_break_is_no_boundary_and_a_blank_line_is"
+ABBREVIATION = "test_an_abbreviation_or_a_number_before_a_point_does_not_end_a_sentence_when_a_digit_or_lower_case_follows"
+POINT = "test_a_point_that_is_part_of_a_number_or_follows_an_abbreviation_does_not_end_a_quote_and_an_opening_mark_does_not_hide_a_continuation"
+CLOSING = "test_closing_marks_belong_to_the_sentence_and_a_question_or_exclamation_ends_it"
+SCRIPTS = "test_sentences_of_other_scripts_end_at_their_own_marks"
+TWOSPELLINGS = "test_two_spellings_of_one_statement_are_one_statement_for_the_count_and_for_the_numbers"
+OWN = "test_a_sentence_that_starts_with_the_letters_quote_is_the_drafts_own_text_and_a_line_that_is_a_quote_line_must_be_in_the_form"
+CAP = "test_a_draft_with_a_huge_number_of_names_and_quote_lines_is_refused_while_it_is_read_and_within_the_time_limit"
+LONG = "test_a_long_quote_of_few_words_is_enough_and_a_single_long_word_with_a_case_is_not"
 NUMBERS = "test_a_sign_a_decimal_point_and_a_comma_make_another_number"
 DAMAGED = "test_a_sheet_with_a_result_or_a_key_that_the_program_never_writes_is_damaged_although_its_revision_fits"
 HAND = "test_a_sheet_edited_by_hand_is_damaged"
 NOT_CITED = "test_a_quote_from_a_source_that_is_not_cited_is_refused_and_one_from_another_cited_source_is_not_found"
-SHORT = "test_a_quote_that_is_too_short_is_refused_and_a_long_one_is_not_a_quote"
+SHORT = "test_a_quote_that_is_too_short_is_refused_and_one_that_is_too_long_is_not_a_quote"
 INVISIBLE = "test_a_quote_with_an_invisible_or_control_character_is_refused"
 SPACES = "test_line_breaks_runs_of_spaces_tabs_and_unusual_spaces_do_not_matter_on_either_side"
 LOOK = "test_look_alike_letters_from_another_alphabet_do_not_match_in_either_direction"
@@ -38,20 +47,12 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("a draft has exactly one line of quotes", "    if len(found) != 1:", "    if False:", HEADER),
     ("the names of the quotes line are each once", "if len(set(names)) != len(names):", "if False:", HEADER),
     ("a quote line is in the form, and its words and statement do not hold the divider", "if head is None or rest.count(END) != 1:", "if head is None:", FORM),
-    ("a quote is given once", '        elif head[1] in {q["name"] for q in quotes}:', "        elif False:", FORM),
-    ("every name on the quotes line has a line", 'for n in names if n not in {q["name"] for q in quotes}]', "for n in names if False]", HEADER),
-    ("every quote line is named on the quotes line", 'for q in quotes if q["name"] not in names]', "for q in quotes if False]", HEADER),
-    ("there are at most so many quotes", "    if len(quotes) > MAX_QUOTES:", "    if False:", "test_more_quotes_than_the_limit_is_refused"),
     ("a quote's source must be cited", "    if source not in cited:", "    if False:", NOT_CITED),
     ("a quote is not longer than the limit", "    if len(raw) > MAX_QUOTE:", "    if False:", SHORT),
     ("a quote has no invisible, control or unassigned character", 'if any(unicodedata.category(c)[0] == "C" and not c.isspace() for c in raw):', "if False:", INVISIBLE),
     ("white space in a quote is not a control character", 'unicodedata.category(c)[0] == "C" and not c.isspace() for c in raw', 'unicodedata.category(c)[0] == "C" for c in raw', SPACES),
-    ("a quote has at least so many words", "len(quote.split(\" \")) < MIN_WORDS", "False", SHORT),
-    ("a quote has at least so many characters", "len(quote) < MIN_CHARS", "False", SHORT),
-    ("a quote that stands in several places is refused", "    if several:", "    if False:", "test_a_quote_that_stands_in_several_places_is_refused_even_when_they_overlap"),
+    ("a quote that stands in several places is refused", "    if several:", "    if False:", "test_a_quote_that_stands_in_several_places_is_refused"),
     ("a quote that is not in the text is not found", "    if start is None:", "    if False:", "test_a_quote_that_is_not_in_the_text_is_not_found_and_stops_the_item"),
-    ("letter case is kept", ".translate(MARKS))", ".translate(MARKS).lower())", "test_a_difference_in_letter_case_is_a_difference"),
-    ("typographic quotation marks are made straight", "text).translate(MARKS))", "text))", "test_typographic_quotation_marks_and_apostrophes_do_not_matter_on_either_side"),
     ("runs of white space are one space", 'return WHITE.sub(" ", unicodedata.normalize("NFC", text).translate(MARKS))', 'return unicodedata.normalize("NFC", text).translate(MARKS)', SPACES),
     ("a source without a record gives no text", "except (OSError, CA.Unreadable):", "except ZeroDivisionError:", CANNOT),
     ("a record is not read when it is larger than the limit", "if path.lstat().st_size > 4 * MAX_TEXT:", "if False:", "test_a_record_far_larger_than_the_limit_is_cannot_check_and_is_not_read"),
@@ -62,8 +63,6 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("a text is not larger than the limit", 'if len(doc["text"]) > MAX_TEXT:', "if False:", "test_a_text_larger_than_the_limit_is_cannot_check_and_not_read"),
     ("a quote that was refused or not found stops the item", 'return 1 if results & {"NOT FOUND", "REFUSED"}', 'return 1 if results & {"NOT FOUND"}', NOT_CITED),
     ("a quote that cannot be checked is never a pass", 'else 3 if "CANNOT CHECK" in results else 0', "else 0", "test_exit_codes_one_for_a_quote_that_stops_the_item_three_for_one_that_cannot_be_checked_and_zero_only_when_all_are_found"),
-    ("a number of the statement is named", 'n not in held[e["statement"]] and ', "", HELD),
-    ("the numbers of several quotes for one statement are held together", 'n not in held[e["statement"]]', 'n not in numbers(normal(e["quote"]))', "test_two_quotes_for_one_statement_hold_its_numbers_together"),
     ("a figure of the figures program is not named", " and n not in figures", "", "test_a_figure_that_the_figures_program_states_in_the_draft_is_not_named"),
     ("a number that the source has elsewhere is said to be there", '"elsewhere": n in elsewhere', '"elsewhere": False', "test_a_number_that_is_in_the_source_elsewhere_is_said_to_be_there"),
     ("only a quote that was found has numbers named", '        if e["result"] == "FOUND":\n            elsewhere =', '        if True:\n            elsewhere =', "test_a_quote_that_stops_the_item_has_no_numbers_warned"),
@@ -84,29 +83,9 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("a source that moved is named", '        if old["source_revision"] != new["source_revision"]:', "        if False:", "test_check_says_unchanged_and_then_names_a_source_that_moved"),
     ("a text that changed under one revision is found", "for k in sorted(ENTRY_FIELDS - {\"source_revision\"}) if old[k] != new[k]]", "for k in () if old[k] != new[k]]", "test_check_finds_a_text_that_changed_under_the_same_revision"),
     ("another draft is found", 'if found is None or found[1] != doc["draft_sha256"]:', "if False:", "test_check_with_another_draft_or_a_changed_quote_line_says_so"),
-    ("places that overlap are several places", "        start = p + 1", "        start = p + len(quote)", "test_a_quote_that_stands_in_several_places_is_refused_even_when_they_overlap"),
-    ("a place that a word edge rejects is no place", "        if at_edges(norm, p, quote):", "        if True:", "test_a_place_that_a_boundary_rule_rejects_does_not_count_as_a_second_place"),
-    ("letters that can be written two ways are one letter (composition)", 'return WHITE.sub(" ", unicodedata.normalize("NFC", text).translate(MARKS))', 'return WHITE.sub(" ", text.translate(MARKS))',
-     "test_letters_that_can_be_written_in_two_ways_are_the_same_letter"),
-    ("compatibility forms (full width digits) are other characters", 'return WHITE.sub(" ", unicodedata.normalize("NFC", text).translate(MARKS))', 'return WHITE.sub(" ", unicodedata.normalize("NFKC", text).translate(MARKS))', LOOK),
-    ("a quote does not begin inside a word", 'first.isalnum() and (word(before) or before == "-" or', 'first.isalnum() and (False or before == "-" or', EDGES),
-    ("a quote does not begin after a hyphen", 'or before == "-" or (before == "\'" and word(before2))', 'or (before == "\'" and word(before2))', EDGES),
-    ("a quote does not begin after an apostrophe inside a word", '(before == "\'" and word(before2))', "False", EDGES),
-    ("a number does not begin after a point, a comma, a slash, a plus or a currency sign", 'if first.isdigit() and before and (before in ".,/+" or unicodedata.category(before) == "Sc"):', "if False:", EDGES),
-    ("a number does not begin after a currency sign", ' or unicodedata.category(before) == "Sc"', "", EDGES),
-    ("a quote that begins with a sign does not begin inside a number", 'if not first.isalnum() and first in "-+.," and word(before):', "if False:", EDGES),
-    ("a quote does not end inside a word", 'if last.isalnum() and (word(after) or after == "-"', 'if last.isalnum() and (False or after == "-"', EDGES),
-    ("a quote does not end before a hyphen", 'or after == "-" or (after == "\'" and word(after2))', 'or (after == "\'" and word(after2))', EDGES),
-    ("a quote does not end before an apostrophe inside a word", '(after == "\'" and word(after2))', "False", EDGES),
-    ("a number does not end before a percent sign or a slash", 'after in "%/" or ', "", EDGES),
-    ("a number does not end before a decimal part", ' or (after in ".," and after2.isdigit())', "", EDGES),
     ("a sign is part of a number", 'rf"(?<![\\w.,])[-+]?(?:{SIGN}\\s?)?[-+]?\\d+', 'rf"(?<![\\w.,])(?:{SIGN}\\s?)?\\d+', NUMBERS),
     ("a minus sign is a minus sign", 'for m in NUMBER.finditer(text.replace("\\u2212", "-"))', "for m in NUMBER.finditer(text)", NUMBERS),
-    ("the line of a place is counted", 'total += run.count("\\n")', "total += 0", "test_a_quote_that_is_in_the_text_is_found_with_the_line_it_starts_on"),
-    ("the statement is a whole line or list item of the draft", 'if normal(item["statement"]).strip() not in whole:', "if False:", "test_a_statement_that_is_only_part_of_a_sentence_of_the_draft_and_leaves_the_number_out_is_refused"),
     ("a list mark is not part of a line", 'LIST_MARK.sub("", line.strip(" \\t\\r"))', 'line.strip(" \\t\\r")', "test_a_statement_is_accepted_as_a_list_item_in_any_of_the_usual_marks_and_in_the_one_form"),
-    ("a line of the draft is read in the one form", "{normal(line).strip() for line in lines}", "{line.strip() for line in lines}", "test_a_statement_is_accepted_as_a_list_item_in_any_of_the_usual_marks_and_in_the_one_form"),
-    ("a quote line is no line of the draft's own text", 'if not line.startswith("Quote")', "if True", "test_a_statement_that_is_only_in_the_quote_lines_or_nowhere_is_refused"),
     ("a statement that was refused stays refused when a sheet is checked", 'if e["reason"] != NOT_WHOLE}', "if True}", "test_the_check_of_a_sheet_keeps_a_refusal_of_a_statement"),
     ("a percent sign is part of a number", r"(?:\s?%|\s?{SIGN})?", r"(?:\s?{SIGN})?", PERCENT),
     ("a space before a percent sign does not make another number", r"(?:\s?%|", r"(?:%|", SPACED),
@@ -115,10 +94,59 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("a currency sign after a number is part of it", r'|\s?{SIGN})?")', r')?")', PERCENT),
     ("a space before a currency sign after a number does not make another number", r'|\s?{SIGN})?")', r'|{SIGN})?")', SPACED),
     ("a code of three capital letters is a currency", 'SIGN = f"(?:[{CURRENCY}]|{CODE})"', 'SIGN = f"(?:[{CURRENCY}])"', PERCENT),
-    ("the block says how many statements are quoted", "len({e['statement'] for e in doc['quotes']})", "len(doc['quotes'])", "test_the_block_says_how_many_statements_are_quoted"),
     ("the near misses of a search are limited", "        if budget.left < 0:", "        if False:", "test_a_hostile_text_of_near_misses_uses_up_the_budget_and_is_cannot_check_within_the_time_limit_and_not_found_hides_nothing"),
     ("a quote that is not found is never hidden by one that cannot be checked", 'return 1 if results & {"NOT FOUND", "REFUSED"} else 3 if "CANNOT CHECK" in results else 0',
      'return 3 if "CANNOT CHECK" in results else 1 if results & {"NOT FOUND", "REFUSED"} else 0', "test_a_quote_that_is_not_found_is_never_hidden_by_one_that_cannot_be_checked"),
+    ("a quote is given once", "        elif head[1] in seen:", "        elif False:", FORM),
+    ("every name on the quotes line has a line", "for n in names if n not in seen]", "for n in names if False]", HEADER),
+    ("every quote line is named on the quotes line", 'for q in quotes if q["name"] not in wanted]', "for q in quotes if False]", HEADER),
+    ("there are at most so many quotes, counted as the lines are read", "        elif len(quotes) >= MAX_QUOTES:", "        elif False:", CAP),
+    ("the names of the quotes line are counted before they are listed", "    if found[0].count(\", \") >= MAX_QUOTES:", "    if False:", CAP),
+    ("the wrong lines that are named are few", "        if len(problems) > 20:", "        if False:", "test_a_draft_with_a_huge_number_of_wrong_lines_names_the_first_ones_and_stops"),
+    ("a number of the statement is named", 'n not in held[key(e["statement"])] and ', "", HELD),
+    ("the numbers of several quotes for one statement are held together", 'n not in held[key(e["statement"])]', 'n not in numbers(normal(e["quote"]))', TWOSPELLINGS),
+    ("one key for a statement", "    return normal(statement).strip()", "    return statement", TWOSPELLINGS),
+    ("the count of statements uses the key", "len({key(e['statement']) for e in doc['quotes']})", "len({e['statement'] for e in doc['quotes']})", TWOSPELLINGS),
+    ("the line of a place is the line of its unit", "return lines[bisect_right(starts, start) - 1]", "return lines[0]", "test_a_quote_that_is_in_the_text_is_found_with_the_line_it_starts_on"),
+    ("the statement is a whole line or list item of the draft", 'if key(item["statement"]) not in whole:', "if False:", "test_a_statement_that_is_only_part_of_a_sentence_of_the_draft_and_leaves_the_number_out_is_refused"),
+    ("a line of the draft is read in the one form", 'own.add(key(LIST_MARK.sub("", line.strip(" \\t\\r"))))', 'own.add(LIST_MARK.sub("", line.strip(" \\t\\r")))', "test_a_statement_is_accepted_as_a_list_item_in_any_of_the_usual_marks_and_in_the_one_form"),
+    ("only a quote line in the form is no line of the draft's own text", "        if not QUOTE_LINE.match(line):", '        if not line.startswith("Quote"):', OWN),
+    ("the line that names the quotes is no line of the draft's own text", "            if not QUOTES_LINE.match(line):", "            if True:", "test_a_statement_that_is_only_in_the_quote_lines_or_nowhere_is_refused"),
+    ("a quote has the words of a sentence or twenty characters at least", "(len(quote.split(\" \")) >= MIN_WORDS and len(quote) >= MIN_CHARS)", "(len(quote) >= MIN_CHARS)", LONG),
+    ("a quote has at least so many words", "(len(quote.split(\" \")) >= MIN_WORDS and len(quote) >= MIN_CHARS)", "(len(quote.split(\" \")) >= MIN_WORDS)", SHORT),
+    ("a long quote of few words is enough", "len(quote) >= MIN_ANY or ", "", LONG),
+    ("a script without spaces and letter case has a shorter minimum", "(unspaced and len(quote) >= MIN_UNSPACED)", "(False and len(quote) >= MIN_UNSPACED)", SCRIPTS),
+    ("a word with a letter case is not a script without spaces", " and not any(c.isupper() or c.islower() for c in quote)", "", LONG),
+    ("a paragraph is the lines up to a blank line", "        if not line.strip():", "        if False:", LINEBREAK),
+    ("a single line break is no boundary", "            held.append(line)\n    flush()\n    return", "            held.append(line)\n            flush()\n    flush()\n    return", LINEBREAK),
+    ("a paragraph separator is a blank line", '.replace("\\u2029", "\\n\\n")', "", LINEBREAK),
+    ("a table row is a unit of its own", '        elif " | " in line:', "        elif False:", "test_a_quote_of_a_table_row_must_hold_the_whole_row"),
+    ("the start of the text is a sentence start", '    if p == 0 or text[p - 1] == "\\n":', "    if False:", "test_the_whole_sentence_is_found_and_the_reason_for_a_part_is_said"),
+    ("a space before a sentence is passed over", "    q -= spaced", "    q -= 0", CLOSING),
+    ("closing marks before a sentence start are passed over", "    q -= spaced\n    while q >= 0 and text[q] in CLOSERS:", "    q -= spaced\n    while False:", "test_closing_marks_before_a_sentence_start_are_skipped_too"),
+    ("closing marks after a sentence end belong to it", "    q = end - 1\n    while q >= 0 and text[q] in CLOSERS:", "    q = end - 1\n    while False:", CLOSING),
+    ("a mark of another script ends a sentence at the start", "    return text[q] in UNSPACED_ENDS or (spaced and", "    return (spaced and", SCRIPTS),
+    ("a mark of another script ends a sentence at the end", "    return text[q] in UNSPACED_ENDS or (text[q] in SPACED_ENDS and", "    return (text[q] in SPACED_ENDS and", SCRIPTS),
+    ("a lower-case letter after a point is no new sentence at the start", "and opens(text, p))", ")", ABBREVIATION),
+    ("a lower-case letter after a point is no new sentence at the end", ' and text[end] == " " and opens(text, end + 1))', ' and text[end] == " ")', POINT),
+    ("a point must be followed by a space to end a sentence", ' and text[end] == " " and opens(text, end + 1))', " and opens(text, end + 1))", POINT),
+    ("a lower-case letter continues a sentence", "text[p].islower() or ", "", ABBREVIATION),
+    ("a digit continues a sentence", " or text[p].isdigit()", "", ABBREVIATION),
+    ("an opening mark does not hide a continuation", "    while p < len(text) and text[p] in OPENERS:", "    while False:", POINT),
+    ("a place is the words as whole sentences or a whole row", "        if sentence_start(text, p) and sentence_end(text, p + len(quote)):", "        if True:", PART),
+    ("a place must start at a sentence start", "if sentence_start(text, p) and sentence_end(", "if sentence_end(", PART),
+    ("a place must end at a sentence end", "and sentence_end(text, p + len(quote)):", ":", PART),
+    ("the reason says that the words are there but not whole sentences", "        near = True", "        near = False", "test_the_whole_sentence_is_found_and_the_reason_for_a_part_is_said"),
+    ("whole sentences that overlap are several places", "        start = p + 1", "        start = p + len(quote)", "test_whole_sentences_that_overlap_are_several_places"),
+    ("a place inside a sentence is no second place", "        if sentence_start(text, p) and sentence_end(text, p + len(quote)):", "        if len(found) < 1 or True:", "test_a_place_that_is_inside_a_sentence_does_not_count_as_a_second_place"),
+    ("the SHA-256 of a text is kept", '        self.sha[name] = hashlib.sha256(doc["text"].encode("utf-8")).hexdigest()', "        pass", "test_check_names_a_text_that_changed_under_one_revision_even_when_every_quote_still_stands"),
+    ("a changed text under one revision is named", 'if rev is not None and moved.get(n) == rev and n in doc["texts"] and hashes.get(n) != doc["texts"][n]]', "if False]", "test_check_names_a_text_that_changed_under_one_revision_even_when_every_quote_still_stands"),
+    ("the hashes of a sheet are hashes", '    ok = ok and isinstance(doc["texts"], dict) and all(isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in doc["texts"].items())', "    ok = ok", DAMAGED),
+    ("letter case is kept", '.translate(MARKS).replace("\\r\\n", "\\n")', '.translate(MARKS).lower().replace("\\r\\n", "\\n")', "test_a_difference_in_letter_case_is_a_difference"),
+    ("letters that can be written two ways are one letter (composition)", 'unicodedata.normalize("NFC", raw).translate(MARKS)', "raw.translate(MARKS)", "test_letters_that_can_be_written_in_two_ways_are_the_same_letter"),
+    ("compatibility forms (full width digits) are other characters", 'unicodedata.normalize("NFC", raw).translate(MARKS)', 'unicodedata.normalize("NFKC", raw).translate(MARKS)', LOOK),
+    ("typographic quotation marks of the text are made straight", '.translate(MARKS).replace("\\r\\n", "\\n")', '.replace("\\r\\n", "\\n")', "test_typographic_quotation_marks_and_apostrophes_do_not_matter_on_either_side"),
+    ("typographic quotation marks of the quote are made straight", "text).translate(MARKS))", "text))", "test_typographic_quotation_marks_and_apostrophes_do_not_matter_on_either_side"),
 ]
 
 

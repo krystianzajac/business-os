@@ -17,8 +17,9 @@ a filter compares text with text. The operations:
   deadline        `source`, `field`, `deadline`; optional `where`, `scope`: before, at or after, to the second
   score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
   colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
-  smallest-group  `source`, `group_by`; optional `where`: the number of DIFFERENT people in the smallest group. Which field stands for a person is stated by the SOURCE (its top-level
-                  `person_field`), never by the plan, which is refused if it names one; `unknown` (suppressed) where the source names none or a row of a group names no person
+  smallest-group  `of`: ONE earlier figure; optional `group_by`: the number of DIFFERENT people behind that figure, in the smallest group. It has no source and no filter of its own: it covers
+                  exactly the rows that figure used (a figure made from others, the rows of all of them), and the sheet says "behind NAME". Which field stands for a person is stated by the
+                  SOURCE (its `person_field`); `unknown` (suppressed) where a source names none or a row names no person
   lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `currency_field`, `places`; for tax or gross `tax_rounding` (per-line or total)
                   and one of `rate` (decimal text) or `rate_field`: the sum of quantity times price for each line, and the tax at a stated rate, rounded on each line or on the total
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `scope`:
@@ -67,21 +68,19 @@ ADD_UNITS = ("days", "weeks", "months", "years", "working-days")
 AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
 SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "capability", "time", "zone", "rounding", "spec", "figures", "revision"}
 ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
-UNITS = {"currency_field", "unit_field"}
 PLAIN_UNITS = ("rows", "entries", "people", "items", "points", "percent", "days", "hours", "minutes", "seconds", "units", "orders", "devices", "cases")  # no evidence needed per row
-MONEYISH = re.compile(r"(?i)[\u00a3\u20ac$\u00a5]|pound|sterling|euro|dollar|pence|cent\b|yen|franc|krona|zloty|\b(gbp|eur|usd|chf|jpy|sek|nok|dkk|pln|cad|aud)\b")
-ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
-        "min": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
-        "max": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
+ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
+        "min": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
+        "max": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
         "count": ({"source"}, {"where", "must_include", "unit", "distinct"}),
         "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
         "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
         "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
-        "smallest-group": ({"source", "group_by"}, {"where", "must_include"}),
-        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "rate", "rate_field", "tax_rounding"} | UNITS),
+        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "rate", "rate_field", "tax_rounding"}),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
+GROUPS = {"smallest-group": ({"of"}, {"group_by"})}  # protects one figure: it names it, and has no source and no filter of its own
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
-OPS = {**ROWS, **DERIVED}
+OPS = {**ROWS, **DERIVED, **GROUPS}
 
 
 class Refused(Exception):
@@ -239,6 +238,17 @@ class Source:
         if not CA.revision_value(self.revision) or not isinstance(doc.get("rows"), list) or not all(isinstance(r, dict) for r in doc["rows"]):
             raise Unreadable(f"the record {name} has no revision or no list of rows")
         self.doc, self.rows, self.problems, seen = doc, doc["rows"], [], set()
+        # what only the keeper of the record can know: which column is a person, which a currency, which another unit. The plan cannot say; it may not contradict.
+        field = doc.get("person_field")
+        self.person_field = field if isinstance(field, str) and CA.line_text(field) else None  # none stated, or not a field name: nobody can be counted
+        for key in ("currency_field", "unit_field"):
+            value = doc.get(key)
+            if value is not None and not (isinstance(value, str) and CA.line_text(value)):
+                self.problems.append(f"{name}: {key} is {value!r}, which is not a field name")
+                value = None
+            setattr(self, key, value)
+        if self.currency_field is not None and self.currency_field == self.unit_field:
+            self.problems.append(f"{name}: currency_field and unit_field both name the column {self.currency_field}; a column is the currency or another unit, never both")
         for place, row in enumerate(self.rows, 1):
             ident = row.get("id")
             if not CA.line_text(ident):  # an ID goes into the sheet that is put into a task: it cannot hold a line break, a bar, `<<` or a control character
@@ -248,14 +258,85 @@ class Source:
             seen.add(ident)
 
 
-def unit_problem(src, row, fig, unit):
-    """A row whose own statement of the unit or the currency is not the figure's, or that makes none, is an error naming the row."""
-    for key in ("currency_field", "unit_field"):
-        if key in fig:
-            if fig[key] not in row:
-                raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig[key]!r} that states the unit of this figure ({unit})")
-            if row[fig[key]] != unit:
-                raise Refused(f"{src.name}: row {label(src.name, row)}: {fig[key]} is {row[fig[key]]}, but this figure is in {unit}")
+def group_behind(fig, covers, exacts, now_text):
+    """The smallest number of different people behind one figure: exactly the rows that figure (or the figures it is made from) used, grouped as the plan says, the people
+    named by each source's own person_field. `unknown` (no number) where a source names none or a row names no person."""
+    name, target = fig["name"], fig["of"]
+    parts = [(s, u, l) for s, u, l in covers.get(target, []) if u]
+    if not parts:
+        raise Refused(f"{target} rests on no rows, so there is nobody to protect")
+    groups, unknown, seen, fields = {}, False, set(), []
+    for src, used, _ in parts:
+        field = src.person_field
+        fields.append((field, src.name))
+        for row in used:
+            if (src.name, row.get("id")) in seen:
+                continue
+            seen.add((src.name, row.get("id")))
+            key = ""
+            if "group_by" in fig:
+                key = text_of(row, fig["group_by"])
+                if key is None:
+                    raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
+            groups.setdefault(key, set())
+            who = text_of(row, field) if field else None
+            if who is None or not who.strip() or who.strip().lower() == "unknown":
+                unknown = True
+            else:
+                groups[key].add(who)
+    within = f", within {fig['group_by']}" if "group_by" in fig else ""
+    named = " and ".join(f"{f} (the person_field of the source {s})" for f, s in dict.fromkeys(fields) if f)
+    how = f"smallest group of different {named} behind {target}{within}" if all(f for f, _ in fields) else f"smallest group of different people behind {target}{within}: the source names no person field"
+    sources_ = {s.name: s for s, _, _ in parts}
+    if len(sources_) == 1:
+        src = next(iter(sources_.values()))
+        used, left = parts[0][1], parts[0][2]
+        where = (src.name, src.revision)
+    else:
+        used, left, where = [r for _, u, _ in parts for r in u], [], (f"rows behind {target}", "derived")
+    if unknown:
+        return entry(name, "unknown", "people", how, where[0], where[1], used, left, now_text)
+    smallest = min(len(people) for people in groups.values())
+    exacts[name] = Fraction(smallest)
+    return entry(name, str(smallest), "people", how, where[0], where[1], used, left, now_text)
+
+
+def merged(lists):
+    """The rows behind several figures, each row once: [(source, rows used, rows left out)] for every source."""
+    out, seen = {}, set()
+    for parts in lists:
+        for src, used, left in parts:
+            have = out.setdefault(src.name, (src, [], left))
+            for row in used:
+                if (src.name, row.get("id")) not in seen:
+                    seen.add((src.name, row.get("id")))
+                    have[1].append(row)
+    return list(out.values())
+
+
+def unit_field_for(src, unit):
+    """The column of each row that must state this figure's unit, or None where no evidence is needed (a plain unit from a source that states none). The source decides:
+    a three-letter code is a currency, and needs the source's currency_field; with only a currency_field every amount is money; another unit needs the unit_field."""
+    code = re.fullmatch(r"[A-Z]{3}", unit) is not None
+    if code:
+        if not src.currency_field:
+            raise Refused(f"record {src.name}: it states no currency_field, so {unit!r}, a three-letter code, cannot be checked: a code is a currency")
+        return src.currency_field
+    if src.currency_field and not src.unit_field:
+        raise Refused(f"record {src.name}: it states currency_field {src.currency_field!r}, so its amounts are money, and the unit of the figure must be a three-letter code, not {unit!r}")
+    if src.unit_field:
+        return src.unit_field
+    if unit in PLAIN_UNITS:
+        return None
+    raise Refused(f"record {src.name}: it states no currency_field or unit_field, so the unit {unit!r} cannot be checked; only the plain units ({', '.join(PLAIN_UNITS)}) need no evidence")
+
+
+def row_unit(src, row, field, unit):
+    """A row whose own statement of the unit is not the figure's, or that makes none, is an error naming the row."""
+    if field not in row:
+        raise Refused(f"{src.name}: row {label(src.name, row)}: no field {field!r}, which the record states to hold the unit of this figure ({unit})")
+    if row[field] != unit:
+        raise Refused(f"{src.name}: row {label(src.name, row)}: {field} is {row[field]}, but this figure is in {unit}")
 
 
 def label(source, row):
@@ -350,13 +431,20 @@ def check_plan(spec) -> list:
             out.append(f"{who}: weights are {{field: decimal text}}")
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
-        out += unit_problems(who, op, fig)
         if op == "date":
             out += date_problems(who, fig)
         if op == "lines":
             out += lines_problems(who, fig)
         if op == "colour":
             out += colour_problems(who, fig)
+        if op in ("count", "score") and isinstance(fig.get("unit"), str) and fig["unit"] not in PLAIN_UNITS:
+            out.append(f"{who}: the unit of a {op} is one of the plain units ({', '.join(PLAIN_UNITS)}), not {fig['unit']!r}")
+        if op == "smallest-group" and "of" in fig:
+            ref = fig["of"]
+            if not (isinstance(ref, str) and CA.NAME.fullmatch(ref)):
+                out.append(f"{who}: of names one earlier figure, whose rows it protects")
+            elif ref not in names[:-1]:
+                out.append(f"{who}: it works from {ref}, which is no figure before it")
         for ref in fig.get("of", []) if isinstance(fig.get("of"), list) else []:
             if ref not in names[:-1]:
                 out.append(f"{who}: it works from {ref}, which is no figure before it")
@@ -383,23 +471,6 @@ def date_problems(who, fig):
     elif "weekend" in fig or "holidays" in fig:
         out.append(f"{who}: weekend and holidays apply to working days only")
     return out
-
-
-def unit_problems(who, op, fig):
-    """A unit from the short list of plain ones needs no evidence. Money is written as a three-letter code, and any other spelling is refused. Every other unit (a code, kg,
-    an invented word) needs a field that each row states, which every row used must match: nothing is recognised or guessed."""
-    unit = fig.get("unit")
-    if "currency_field" in fig and not (isinstance(unit, str) and re.fullmatch(r"[A-Z]{3}", unit)):
-        return [f"{who}: {unit!r} with a currency_field is money, and money is written as a three-letter code such as GBP, in the plan and in each row"]
-    if "currency" in str(fig.get("unit_field", "")).lower():
-        return [f"{who}: the field {fig['unit_field']!r} states a currency, so it is named as currency_field, not unit_field"]
-    if not isinstance(unit, str) or unit in PLAIN_UNITS:
-        return []
-    if MONEYISH.search(unit) and not re.fullmatch(r"[A-Z]{3}", unit):
-        return [f"{who}: {unit!r} looks like money, and money is written as a three-letter code such as GBP"]
-    if op in ("sum", "min", "max", "lines") and UNITS & set(fig):
-        return []
-    return [f"{who}: the unit {unit!r} is not one of the plain units ({', '.join(PLAIN_UNITS)}), so it needs currency_field or unit_field: a field that every row used states, and that must match; nothing is assumed"]
 
 
 def lines_problems(who, fig):
@@ -455,7 +526,7 @@ def one_row(fig, used, src):
     return used[0]
 
 
-def work(fig, sources, done, exacts, zone, now, now_text):
+def work(fig, sources, done, exacts, covers, zone, now, now_text):
     """One figure's entry. Raises Refused naming the row or the plan's fault."""
     op, name = fig["op"], fig["name"]
     unit = fig.get("unit")
@@ -463,6 +534,7 @@ def work(fig, sources, done, exacts, zone, now, now_text):
     if op in DERIVED:
         parts = [done[n] for n in fig["of"]]
         ref = ", ".join(fig["of"])
+        covers[name] = merged([covers.get(n, []) for n in fig["of"]])  # a figure made from others rests on the rows of all of them
         numbers = [exacts.get(n) for n in fig["of"]]  # the exact values, never the rounded text that the sheet shows
         if op == "colour":
             limits = [exact(b["up_to"]) for b in fig["bands"][:-1]]
@@ -483,6 +555,8 @@ def work(fig, sources, done, exacts, zone, now, now_text):
                 raise Refused(f"{fig['of'][1]} is zero, so there is no share of it")
             value, unit, text = show(exacts, name, a / b * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
         return entry(name, value, unit, text, f"figures {ref}", "derived", [], [], now_text)
+    if op == "smallest-group":
+        return group_behind(fig, covers, exacts, now_text)
     src = sources(fig["source"])
     if op in ("age", "deadline", "date") and "zone" in src.doc and src.doc["zone"] != zone.key:
         raise Refused(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
@@ -498,39 +572,21 @@ def work(fig, sources, done, exacts, zone, now, now_text):
                     raise Refused(f"{src.name}: row {label(src.name, row)}: no {fig['distinct']} to count (it is missing or empty)")
                 seen.add(value)
             exacts[name] = Fraction(len(seen))
+            covers[name] = [(src, used, left)]
             return entry(name, str(len(seen)), unit or fig["distinct"], f"count of different {fig['distinct']} in {what}", src.name, src.revision, used, left, now_text)
         exacts[name] = Fraction(len(used))
+        covers[name] = [(src, used, left)]
         return entry(name, str(len(used)), unit or "rows", f"count of rows in {what}", src.name, src.revision, used, left, now_text)
-    if op == "smallest-group":
-        if not used:
-            raise Refused(f"no rows match, so there is no group ({what})")
-        field = src.doc.get("person_field")  # which field stands for a person is stated by whoever keeps the source, never by the plan
-        known = isinstance(field, str) and plain(field)
-        groups, unknown = {}, not known
-        for row in used:
-            key = text_of(row, fig["group_by"])
-            if key is None:
-                raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
-            groups.setdefault(key, set())
-            who = text_of(row, field) if known else None
-            if who is None or not who.strip() or who.strip().lower() == "unknown":
-                unknown = True  # a row that names no person: the people of its group cannot be counted
-            else:
-                groups[key].add(who)
-        how = (f"smallest group of different {field} (the person_field of the source {src.name}) within {fig['group_by']} in {what}" if known
-               else f"smallest group of different people within {fig['group_by']} in {what}: the source names no person field")
-        if unknown:
-            return entry(name, "unknown", "people", how, src.name, src.revision, used, left, now_text)
-        smallest = min(len(people) for people in groups.values())
-        exacts[name] = Fraction(smallest)
-        return entry(name, str(smallest), "people", how, src.name, src.revision, used, left, now_text)
     if op == "lines":
+        field = unit_field_for(src, unit)  # the source says which column holds the unit of its amounts
+        covers[name] = [(src, used, left)]
         problems, rows_ = [], []
         for row in used:
             try:
                 q, price = number_of(src.name, row, fig["quantity"], "quantity"), number_of(src.name, row, fig["price"], "price")
                 rate = exact(fig["rate"]) if "rate" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Fraction(0)
-                unit_problem(src, row, fig, unit)
+                if field:
+                    row_unit(src, row, field, unit)
                 rows_.append((q, price, rate))
             except Refused as exc:
                 problems += exc.messages
@@ -548,11 +604,14 @@ def work(fig, sources, done, exacts, zone, now, now_text):
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:
             raise Refused(f"no rows match, so there is no {op} ({what})")
+        field = unit_field_for(src, unit)
+        covers[name] = [(src, used, left)]
         problems, values = [], []
         for row in used:
             try:
                 values.append(number_of(src.name, row, fig["field"], op))
-                unit_problem(src, row, fig, unit)
+                if field:
+                    row_unit(src, row, field, unit)
             except Refused as exc:
                 problems += exc.messages
         if problems:
@@ -567,6 +626,7 @@ def work(fig, sources, done, exacts, zone, now, now_text):
         return entry(name, show(exacts, name, result, places), unit, f"{op} of {fig['field']} in {what}", src.name, src.revision, used, left, now_text)
     if op == "score":
         row = one_row(fig, used, src)
+        covers[name] = [(src, used, left)]
         pairs, text = [], []
         for field, weight in fig["weights"].items():
             if field not in row or exact(row[field]) is None:
@@ -579,6 +639,8 @@ def work(fig, sources, done, exacts, zone, now, now_text):
         return entry(name, show(exacts, name, result, places), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
     if op == "date":
         row = one_row(fig, used, src) if fig.get("scope") != "record" else None
+        if row is not None:
+            covers[name] = [(src, used, left)]
         owner = f"{src.name}: row {label(src.name, row)}" if row is not None else f"record {src.name}"
         have = (row if row is not None else src.doc).get(fig["field"])
         if not (isinstance(have, str) and PLAIN_DATE.fullmatch(have) and valid_date(have)):
@@ -621,6 +683,7 @@ def work(fig, sources, done, exacts, zone, now, now_text):
         owner = f"record {src.name}"
     else:
         row = one_row(fig, used, src)
+        covers[name] = [(src, used, left)]
         have, owner = row.get(fig["field"], None), f"{src.name}: row {label(src.name, row)}"
     if fig["field"] not in (src.doc if record else row):
         raise Refused(f"{owner}: no field {fig['field']!r}")
@@ -664,12 +727,12 @@ def compute(spec, control: Path, now_text):
         if name not in cache:
             cache[name] = Source(control, name)
         return cache[name]
-    done, exacts, entries, problems = {}, {}, [], []
+    done, exacts, covers, entries, problems = {}, {}, {}, [], []
     for fig in spec["figures"]:
         try:
-            if any(n not in done for n in fig.get("of", [])):
+            if any(n not in done for n in ([fig["of"]] if isinstance(fig.get("of"), str) else fig.get("of", []))):
                 raise Refused("it works from a figure that could not be worked out")
-            done[fig["name"]] = work(fig, sources, done, exacts, zone, now, now_text)
+            done[fig["name"]] = work(fig, sources, done, exacts, covers, zone, now, now_text)
             entries.append(done[fig["name"]])
         except Refused as exc:
             problems += [f"figure {fig['name']}: {m}" for m in exc.messages]

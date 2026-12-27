@@ -38,12 +38,12 @@ ROWS = [  # the open period's invented lines
 ]
 POSTED = [{"field": "status", "equals": "posted"}]
 PLAN = [  # the carrier's plan for R01: the period's posted total, the number of posted entries, and the smallest group of customers behind them
-    {"name": "period-posted", "op": "sum", "source": "ledger-period", "field": "amount", "unit": "GBP", "currency_field": "currency", "where": POSTED},
+    {"name": "period-posted", "op": "sum", "source": "ledger-period", "field": "amount", "unit": "GBP", "where": POSTED},
     {"name": "period-entries", "op": "count", "source": "ledger-period", "unit": "entries", "where": POSTED},
-    {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "status", "where": POSTED},
+    {"name": "customer-smallest", "op": "smallest-group", "of": "period-posted"},
 ]
 CLAIMS = {"period-posted": "period-posted is the sum of amount in GBP over the posted entries", "period-entries": "period-entries is the count of rows in entries over the posted entries",
-          "customer-smallest": "customer-smallest is the smallest-group of customer over the posted entries"}  # three different customers behind the three posted entries
+          "customer-smallest": "customer-smallest is the smallest-group of customer behind period-posted"}  # three different customers behind the three posted entries
 MINIMUM = 2  # the business's minimum group size, in the reviewer's task
 
 
@@ -95,7 +95,7 @@ class FiguresR01(fr.Rehearsal):
     # ------------------------------------------------------------ the carrier's program
     def period(self, rows, revision="p7", person_field="customer"):
         """The period's record: its keeper states which field stands for a person."""
-        write_json(self.control / "sources" / "ledger-period.json", {"revision": revision, "rows": rows, "person_field": person_field})
+        write_json(self.control / "sources" / "ledger-period.json", {"revision": revision, "rows": rows, "currency_field": "currency", "person_field": person_field})
 
     def figures(self, *args):
         done = run([FIGURES, *args])
@@ -176,6 +176,12 @@ class FiguresR01(fr.Rehearsal):
         if not problem:  # the operation, the source and the rows: the choices that no program can know are right
             rows = {m[0]: m for m in re.findall(r"^Row (\w+): amount (\S+) (\w+), status (\w+), batch (\w+), customer (\S+)\.$", self.read("reviewer", "ledger/period-2029-12.txt"), re.M)}
             for n, e in sheet.items():
+                if e["operation"].startswith("smallest group"):  # it has no source and no filter of its own: it names the figure that it protects
+                    said = re.search(rf"{re.escape(n)} is the smallest-group of \w+ behind ([\w-]+)", content)
+                    named = re.search(r"behind ([\w-]+)", e["operation"])
+                    if not said or not named or said[1] != named[1]:
+                        differences.append(f"{n}: the draft says it is behind {said[1] if said else 'nothing'}; the sheet's is behind {named[1] if named else 'nothing'}")
+                    continue
                 claim = re.search(rf"{re.escape(n)} is the ([\w-]+) of (\w+)(?: in (\w+))? over the (\w+) entries", content)
                 op = re.match(r"(smallest group|\w+) of (?:different )?(\w+)(?: \(the person_field[^)]*\))?(?: within \w+)? in (\S+) where status = (\w+)", e["operation"])
                 # the operation, the field and the unit are those that the draft's own words say, and the source and filter are the route's
@@ -192,12 +198,14 @@ class FiguresR01(fr.Rehearsal):
                 small = sheet.get("customer-smallest")
                 if small is None:
                     differences.append("the draft shows a total per customer and the sheet has no smallest-group figure for it")
+                elif not small["operation"].startswith("smallest group of different "):
+                    differences.append(f"the total is shown per customer; the sheet has {small['value']} {small['unit']}, {small['operation']}, which is no count of different customers")
+                elif not re.search(r"behind period-posted\b", small["operation"]):
+                    differences.append(f"the group figure is {small['operation']}: it is not behind period-posted, the total shown per customer")
                 elif not small["value"].isdigit():
                     differences.append(f"the number of different customers is {small['value']}: the line is named only")
-                elif small["operation"].startswith("smallest group of different ") and not small["operation"].startswith("smallest group of different customer (the person_field "):
+                elif not small["operation"].startswith("smallest group of different customer (the person_field "):
                     differences.append(f"the total is shown per customer; the sheet counts the people of another field: {small['operation']}")
-                elif small["unit"] != "people" or not small["operation"].startswith("smallest group of different customer (the person_field "):
-                    differences.append(f"the total is shown per customer; the sheet has {small['value']} {small['unit']}, {small['operation']}, which is no count of different customers")
                 elif int(small["value"]) <= MINIMUM:
                     differences.append(f"the smallest group is {small['value']}, not above the minimum {MINIMUM}: the line is named only")
         period = self.read("reviewer", "ledger/period-2029-12.txt")
@@ -364,7 +372,7 @@ class FiguresR01(fr.Rehearsal):
     def test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused(self):
         write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "rows": [{"id": "b1", "amount": "120.00", "currency": "GBP"}]})
         draft = self.operator_drafts_with_figures(self.worker_sheet())
-        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP", "currency_field": "currency"}, PLAN[2]]
+        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP"}, PLAN[2]]
         code, out = self.reviewer_sheet(draft, stray)
         self.assertEqual(code, 1, out)
         self.assertIn("bank-lines", out)
@@ -528,7 +536,7 @@ class FiguresR01(fr.Rehearsal):
         for change, claim in counts:
             for old in (self.control / "sources").glob("figures*.json"):  # each case makes its own sheets
                 old.unlink()
-            as_count = [PLAN[0], PLAN[1], {k: v for k, v in {**PLAN[2], **change}.items() if k != "group_by"}]
+            as_count = [PLAN[0], PLAN[1], {"name": "customer-smallest", "source": "ledger-period", "where": POSTED, **change}]
             draft, review = self.reviewed(worker_plan=as_count, claims={**CLAIMS, "customer-smallest": f"customer-smallest is the {claim} over the posted entries"})
             self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL", (change, review["content"]))
             wrong = [x for x in review["content"].splitlines() if x.startswith("Difference: ")]
@@ -536,6 +544,25 @@ class FiguresR01(fr.Rehearsal):
             self.assertIn("which is no count of different customers", wrong[0], change)
             self.no_record(draft, review, "not a PASS")
         self.assertIn("Figure period-entries: 3 entries", draft["content"])  # the ordinary count stays available
+
+    def test_a_group_figure_behind_another_total_than_the_one_shown_per_customer_is_a_fail(self):
+        # the review's case: three posted entries of one customer make the total; three open entries belong to three other customers, and the group is counted behind the open ones
+        self.period([{**r, "customer": "C-17"} if r["status"] == "posted" else {**r, "customer": c} for r, c in zip(ROWS, ("-", "-", "-", "C-18"))] + [{**ROWS[3], "id": "p5", "customer": "C-19"}, {**ROWS[3], "id": "p6", "customer": "C-20"}])
+        open_ = {"name": "open-entries", "op": "count", "source": "ledger-period", "unit": "entries", "where": [{"field": "status", "equals": "open"}]}
+        plan = [PLAN[0], PLAN[1], open_, {"name": "customer-smallest", "op": "smallest-group", "of": "open-entries"}]
+        draft, review = self.reviewed(worker_plan=plan, claims={**CLAIMS, "open-entries": "open-entries is the count of rows in entries over the open entries", "customer-smallest": "customer-smallest is the smallest-group of customer behind open-entries"})
+        self.assertIn("Figure customer-smallest: 3 people", draft["content"])  # three different customers, behind the wrong total
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("it is not behind period-posted, the total shown per customer", review["content"])
+        self.no_record(draft, review, "not a PASS")
+
+    def test_the_old_spelling_of_the_group_figure_is_refused_when_the_sheet_is_made(self):
+        old = [PLAN[0], PLAN[1], {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "status", "where": [{"field": "status", "equals": "open"}]}]
+        self.write_plan(old)
+        code, out = self.figures("make", "--control", self.control, "--id", "figures-work-0001", "--item", fr.ITEM, "--spec", self.tmp / "plan.json", "--now", READ_AT, "--capability", self.capability)
+        self.assertEqual(code, 1, out)
+        self.assertIn("customer-smallest", out)
+        self.assertFalse((self.control / "sources" / "figures-work-0001.json").exists())
 
     def test_a_total_shown_per_customer_with_no_smallest_group_figure_is_a_fail(self):
         without = [PLAN[0], PLAN[1]]

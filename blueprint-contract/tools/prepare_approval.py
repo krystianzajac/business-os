@@ -295,7 +295,7 @@ def main(argv=None) -> int:
     if spec and "amount" in named and not unmeasured:
         now_at = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         used, bad_used = CA.route_total(cfg["routes"], spec, now_at, route["route"], [
-            (f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", a, a["state"] in ("applied", "held")) for a in history if a["kind"] == "claim"])
+            (f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", a, lambda a=a: a["state"]) for a in history if a["kind"] == "claim"])
         problems += [f"the running total cannot be worked out: {b}" for b in bad_used[:3]]
         if not bad_used:
             u, t, c, left = (f"{x} {safe(spec['currency'])}" for x in CA.total_figures(spec, used, size))

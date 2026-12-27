@@ -295,12 +295,19 @@ def total_figures(spec, used, size):
 
 def route_total(cfg_routes, spec, now, route, items):
     """(the sum of the sizes of the amounts that count against the route in the period of `now`, the problems): the one function of the form and of the service. `items` are
-    (label, claim, counts): every claim, and whether it counts (applied, held or unknown; not one recorded as not applied with evidence). A claim counts for the route if it was written
+    (label, claim, state): every claim, and a function that gives its state by `claim_state` (a claim counts unless it is `not_applied`). A claim counts for the route if it was written
     with this route, or the configuration now maps its capability to it (a claim of two routes by these rules counts in both). A claim of the period that counts, holds an amount, and has
     no route the configuration knows and a capability it maps nowhere is a problem, as is one without an amount or in another currency, or from after the clock."""
     used, bad, here, known = Fraction(0), [], period_of(now, spec), {r["route"] for r in cfg_routes.values()}
-    for label, claim, counts in items:
-        if not counts:
+    for label, claim, state in items:
+        own, mapped = claim.get("route"), (cfg_routes.get(claim["capability"]) or {}).get("route")
+        if route not in (own, mapped) and not (own not in known and mapped is None):
+            continue  # another route's claim: nothing to read or add
+        try:
+            if state() == "not_applied":
+                continue
+        except (Unreadable, Broken):
+            bad.append(f"the records of {label} do not agree")
             continue
         at = claim["at"]
         if not (isinstance(at, str) and TIME.fullmatch(at)):
@@ -308,7 +315,7 @@ def route_total(cfg_routes, spec, now, route, items):
         elif at > now:
             bad.append(f"{label} is later than the clock, which went backwards")
         elif period_of(at, spec) == here:
-            size, own, mapped = amount_of(claim.get("amount")), claim.get("route"), (cfg_routes.get(claim["capability"]) or {}).get("route")
+            size = amount_of(claim.get("amount"))
             if route in (own, mapped):
                 if size is None:
                     bad.append(f"{label} holds no amount")
@@ -316,7 +323,7 @@ def route_total(cfg_routes, spec, now, route, items):
                     bad.append(f"{label} is not in the currency of the limits record now")
                 else:
                     used += abs(size)
-            elif own not in known and mapped is None and size is not None:
+            elif size is not None:
                 bad.append(f"{label} is of a route that the configuration no longer knows, and its capability is mapped nowhere")
     return used, bad
 
@@ -578,6 +585,7 @@ class Service:
         self.control, self.conn = Path(cfg["control"]), cfg["connector"]
         self.claims, self.outcomes, self.locks, self.sending = (state / x for x in ("claims", "outcomes", "locks", "sending"))
         self.chain = Chain(state)
+        self.entries = None  # the receipts, read when a claim's state is needed
 
     # ---- small things ----
     late = False  # set once the claim's lock is held: a test may let the clock move on from there
@@ -923,14 +931,14 @@ class Service:
                     other = load(p, shape="claim")
                 except Unreadable:
                     raise Stop("refused", "claim_failed", why="a claim file is damaged") from None
-                if other.get("intent") == intent and not self.proved_not_applied(other.get("key")):
+                if other.get("intent") == intent and self.stands(other):
                     raise Stop("refused", "approval_used", why="an earlier attempt of this action stands")
-                if route["once"] and (other["capability"], other["target"]) == (c["capability"], c["target"]) and not self.proved_not_applied(other.get("key")):
+                if route["once"] and (other["capability"], other["target"]) == (c["capability"], c["target"]) and self.stands(other):
                     raise Stop("refused", "once_per_target", why="this route allows one action for each target, and an earlier one stands: applied, or its outcome is unknown")
                 if set(other["approval"].split(",")) & set(ids):  # an approval is used up with the claim it was in, whatever came of it
                     raise Stop("refused", "approval_used", why="an approval of this request is used up in an earlier claim")
                 if total:
-                    items.append((f"the earlier claim {other['key'][:12]}", other, not self.proved_not_applied(other.get("key"))))
+                    items.append((f"the earlier claim {other['key'][:12]}", other, lambda other=other: self.state_of(other)))
             if total and named - {claim["key"] for _, claim, _ in items}:  # a receipt or an outcome names an attempt whose claim is missing: it is no history, and nothing is added up
                 raise Stop("refused", "source_unreadable", why="the history is incomplete: a receipt or an outcome names an attempt that has no claim")
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
@@ -973,9 +981,27 @@ class Service:
                 raise Stop("refused", "approval_expired", why="it expired before the claim")
             c["sources"][f"approval:{rec['id']}"] = {"revision": rec["expiry"], "digest": digest, "read_at": self.now()}
 
-    def proved_not_applied(self, key) -> bool:
-        o = self.outcome(key)
-        return bool(o) and o["outcome"] == "not_applied" and bool(o["evidence"].strip())
+    def state_of(self, claim) -> str:
+        """`applied`, `not_applied` or `held`, by the one rule of `claim_state`, from the outcome record and the receipts as they are now. The records that disagree (or a record that cannot
+        be read) are Unreadable. The outcome is read before the receipts, which are written first, so a claim still being closed is not taken for a contradiction."""
+        key = claim["key"]
+        for fresh in (False, True):
+            closed = read_outcome(self.outcomes, key)
+            if fresh or self.entries is None:
+                self.entries = self.chain.entries()
+            try:
+                return claim_state(claim, closed, [e for e in self.entries if e["operation"] == key and e["kind"] == "receipt"])[0]
+            except Unreadable:
+                if fresh:
+                    raise
+
+    def stands(self, claim) -> bool:
+        """Whether an earlier claim still blocks a retry or a second action for its target: only a claim whose records agree that it was not applied is free. Records that
+        disagree, or cannot be read, do not free it."""
+        try:
+            return self.state_of(claim) != "not_applied"
+        except (Unreadable, Broken):
+            return True
 
     def unsent(self, c, key, reason, status="refused", **more):
         """Nothing was or will be sent for this claim. The receipt comes first, then the closing of the claim as not_applied."""
@@ -1110,6 +1136,31 @@ class Service:
             raise Stop("refused", "not_allowed", why="no such held attempt, or it is in flight") from None
 
 
+def read_outcome(folder: Path, key):
+    """The recorded outcome of a claim, or None if there is none. A record that is damaged or says neither `applied` nor `not_applied` is Unreadable, never a closed attempt."""
+    path = folder / f"{key}.json"
+    if not os.path.lexists(path):
+        return None
+    closed = load(path, shape="outcome")
+    if closed["outcome"] not in ("applied", "not_applied"):
+        raise Unreadable(path.name)
+    return closed
+
+
+def claim_state(claim, closed, said):
+    """(`applied`, `not_applied` or `held`, the receipt that settled it): the one rule for whether an earlier claim stands, for the approval form, the total and the retry and
+    once rules of the service. `closed` is its outcome record (or None), `said` its receipts. It is `applied` or `not_applied` only when the outcome is proven (`applied`, or
+    `not_applied` with evidence) and a receipt bears it out; a receipt that says the opposite, or no receipt for a proven outcome, is Unreadable: the records disagree. Else `held`."""
+    proven = closed is not None and (closed["outcome"] == "applied" or bool(closed["evidence"].strip()))
+    # what settled it: the first receipt with that outcome, or the attempt's own call refused before the send. A refusal of a later call about it settles nothing.
+    settled = next((e for e in said if proven and (e["outcome"] == closed["outcome"] or (
+        closed["outcome"] == "not_applied" and e["decision"] == "refused" and e["call"] == claim["call"]))), None)
+    contrary = closed is not None and any(e["outcome"] in ("applied", "not_applied") and e["outcome"] != closed["outcome"] for e in said)
+    if contrary or (proven and settled is None):  # a receipt that says the opposite counts whether or not the saved outcome has evidence
+        raise Unreadable(f"{claim['key']}.json: the receipts do not say the same")  # the service writes the receipt first
+    return (closed["outcome"] if proven else "held"), settled
+
+
 def attempts(state: Path) -> list:
     """Every attempt that the service's own state shows, for a person's form to read. Read only: it takes no lock, creates nothing and writes nothing, and the
     request interface of the service has no call for it. An attempt is a claim (state `applied`, `not_applied` once a person or the connector proved it with
@@ -1132,22 +1183,12 @@ def attempts(state: Path) -> list:
         key = claim["key"]
         if p.name != f"{key}.json":
             raise Unreadable(p.name)
-        out = folders["outcomes"] / f"{key}.json"
-        closed = load(out, shape="outcome") if os.path.lexists(out) else None
-        if closed is not None and closed["outcome"] not in ("applied", "not_applied"):
-            raise Unreadable(out.name)
+        closed = read_outcome(folders["outcomes"], key)
         claimed.add(key)
-        proven = closed is not None and (closed["outcome"] == "applied" or bool(closed["evidence"].strip()))
-        said = [e for e in receipts.get(key, []) if e["kind"] == "receipt"]
-        # what settled it: the first receipt with that outcome, or the attempt's own call refused before the send. A refusal of a later call about it settles nothing.
-        settled = next((e for e in said if proven and (e["outcome"] == closed["outcome"] or (
-            closed["outcome"] == "not_applied" and e["decision"] == "refused" and e["call"] == claim["call"]))), None)
-        contrary = closed is not None and any(e["outcome"] in ("applied", "not_applied") and e["outcome"] != closed["outcome"] for e in said)
-        if contrary or (proven and settled is None):  # a receipt that says the opposite counts whether or not the saved outcome has evidence
-            raise Unreadable(f"{out.name}: the receipts do not say the same")  # the service writes the receipt first
+        state, settled = claim_state(claim, closed, [e for e in receipts.get(key, []) if e["kind"] == "receipt"])
         first = next((e for e in entries if e["operation"] == key and e["kind"] == "receipt"), None)  # the attempt's own receipt, not a later `asked_again`
         found.append({"kind": "claim", "capability": claim["capability"], "target": claim["target"], "payload_hash": claim["payload_hash"],
-                      "state": closed["outcome"] if proven else "held", "at": claim["at"], "receipt": first and first["id"],
+                      "state": state, "at": claim["at"], "receipt": first and first["id"],
                       "reference": closed and closed["reference"], "approver": first and first["approver"], "approvals": claim["approval"].split(","),
                       "settled_by": settled and settled["id"],
                       **{k: claim[k] for k in ("amount", "count", "currency", "route") if k in claim}})

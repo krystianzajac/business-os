@@ -1297,12 +1297,13 @@ class Totals(Case):
         path.write_text(json.dumps({k: v for k, v in claim.items() if k != "amount"} | {"capability": "ledger.write", "route": "journal"}))  # another route's claim does not count here
         self.expect(self.pay("10.00"), "applied", None, 3)
 
-    def test_a_damaged_claim_stops_the_action_and_a_damaged_outcome_counts_as_unknown(self):
+    def test_a_damaged_claim_stops_the_action_and_so_does_a_damaged_outcome_naming_the_claim(self):
         self.expect(self.pay("60.00"), "applied", None, 1)
         (path,) = (self.state / "claims").glob("*.json")
         outcome = self.state / "outcomes" / path.name
-        outcome.write_text("{")  # damaged: closes nothing, so the claim still counts
-        self.expect(self.pay("50.00"), "refused", "over_limit", 1)
+        outcome.write_text("{")  # damaged: the records cannot be read, so no total is worked out
+        self.expect(self.pay("1.00"), "refused", "not_allowed", 1)
+        self.assertIn(path.stem[:12], json.loads(self.receipts()[-1]["evidence"])["why"])
         path.write_text("{")
         self.expect(self.pay("1.00"), "refused", "claim_failed", 1)
 
@@ -1361,9 +1362,18 @@ class Totals(Case):
             body = {k: v for k, v in {**claim, "capability": "ledger.gone", **edit}.items() if v is not None}
             path.write_text(json.dumps(body))
             self.assertEqual(self.pay("1.00")["status"], "applied", edit)
+
+    def test_a_claim_recorded_as_not_applied_counts_for_nothing_and_needs_no_route(self):
+        aid, target, payload = "o1", "J-o1", {"amount": "60.00"}
+        self.approve(aid, cap="ledger.pay", target=target, payload=payload)
+        self.killed_at("before-send", aid=aid, cap="ledger.pay", target=target, payload=payload)
+        self.go({"call": "list_held"}, kind="person", who="person://ann")
+        key = self.key(aid, cap="ledger.pay", target=target, payload=payload)
+        self.person("record_outcome", operation=key, outcome="not_applied", evidence="the lookup shows no effect and the send never started")  # the outcome and its receipt, as the service writes them
+        path = self.state / "claims" / f"{key}.json"
+        claim = {k: v for k, v in json.loads(path.read_text()).items() if k != "route"}
         path.write_text(json.dumps({**claim, "capability": "ledger.gone"}))
-        (self.state / "outcomes" / path.name).write_text(json.dumps({"outcome": "not_applied", "by": "ann", "at": NOW, "reference": None, "evidence": "the lookup shows no effect"}))
-        self.assertEqual(self.pay("1.00")["status"], "applied")  # proven not applied: it does not count, so it needs no route
+        self.expect(self.pay("100.00"), "applied", None, 1)
 
     def test_a_route_renamed_still_counts_the_claims_of_its_capability(self):
         self.expect(self.pay("60.00"), "applied", None, 1)
@@ -1479,6 +1489,79 @@ class Totals(Case):
         self.limits(total=None)  # a route without a total reads no history, as before
         path.unlink()
         self.expect(self.pay("1.00"), "applied", None, 3)
+
+    def stored(self, outcome, receipt):
+        """A state with one claim, built by hand: its outcome record (None, or an outcome and its evidence) and one receipt (None, or the outcome that it says). The chain is real."""
+        CA.open_state(self.state)
+        svc = CA.Service(CA.configuration(self.tmp / "config.json"), self.state, NOW)
+        claim = {"key": "k" * 64, "operation": "k" * 64, "approval": "a", "action_hash": "h", "intent": "i", "attempt": 1, "target": "J-1", "payload_hash": "p",
+                 "capability": "ledger.pay", "role": "clerk", "run": "r", "call": "c1", "at": NOW, "amount": "5.00", "currency": "GBP", "route": "payments"}
+        CA.create(self.state / "claims" / f"{claim['key']}.json", claim)
+        if outcome is not None:
+            CA.create(self.state / "outcomes" / f"{claim['key']}.json", {"outcome": outcome[0], "by": "ann", "at": NOW, "reference": None, "evidence": outcome[1]})
+        if receipt is not None:
+            c = {"call": "c1", "who": "clerk", "run": "r", "capability": "ledger.pay", "target": "J-1", "key": claim["key"], "hash": "h"}
+            svc.chain.append(svc.entry(c, "receipt", receipt, None, receipt), NOW)
+        return svc, claim
+
+    def test_form_and_service_give_the_same_verdict_for_every_combination_of_outcome_and_receipts(self):
+        evidence = "the lookup shows no effect"
+        table = [  # (outcome record, receipt's outcome) -> the one verdict, or None where the records disagree
+            ((None, None), "held"), ((None, "applied"), "held"), ((None, "not_applied"), "held"),
+            ((("not_applied", evidence), None), None), ((("not_applied", evidence), "not_applied"), "not_applied"), ((("not_applied", evidence), "applied"), None),
+            ((("not_applied", " "), None), "held"), ((("not_applied", " "), "not_applied"), "held"), ((("not_applied", " "), "applied"), None),
+            ((("applied", evidence), None), None), ((("applied", evidence), "applied"), "applied"), ((("applied", evidence), "not_applied"), None),
+        ]
+        for (outcome, receipt), expected in table:
+            with self.subTest(outcome=outcome, receipt=receipt):
+                self.setUp()
+                svc, claim = self.stored(outcome, receipt)
+                try:
+                    form = CA.attempts(self.state)[0]["state"]
+                except CA.Unreadable:
+                    form = None
+                try:
+                    service = svc.state_of(claim)
+                except CA.Unreadable:
+                    service = None
+                self.assertEqual((form, service), (expected, expected))
+                self.assertEqual(svc.stands(claim), expected != "not_applied")  # retries and `once` use the same verdict
+
+    def test_a_total_whose_records_disagree_is_refused_naming_the_claim(self):
+        self.expect(self.pay("10.00"), "applied", None, 1)
+        (path,) = (self.state / "claims").glob("*.json")
+        (self.state / "outcomes" / path.name).write_text(json.dumps({"outcome": "not_applied", "by": "ann", "at": NOW, "reference": None, "evidence": "typed by hand"}))  # the receipt says applied
+        self.expect(self.pay("1.00"), "refused", "not_allowed", 1)
+        self.assertIn(path.stem[:12], json.loads(self.receipts()[-1]["evidence"])["why"])
+
+    def test_after_a_crash_between_the_receipt_and_the_outcome_a_person_records_it_again_and_the_target_is_free(self):
+        self.cfg["routes"]["ledger.pay"]["once"] = True
+        self.config()
+        aid, target, payload = "c1", "J-c", {"amount": "10.00"}
+        self.approve(aid, cap="ledger.pay", target=target, payload=payload)
+        self.killed_at("before-send", aid=aid, cap="ledger.pay", target=target, payload=payload)
+        self.go({"call": "list_held"}, kind="person", who="person://ann")
+        key = self.key(aid, cap="ledger.pay", target=target, payload=payload)
+        self.person("record_outcome", operation=key, outcome="not_applied", evidence="the lookup shows no effect and the send never started")
+        (self.state / "outcomes" / f"{key}.json").unlink()  # the process died after the receipt and before the outcome record
+        other = {"amount": "11.00"}  # another content for the same target: the rule of `once`, not of a retry
+        self.approve("c2", cap="ledger.pay", target=target, payload=other, expiry=f"{YEAR}-01-03T00:00:00Z")
+        self.expect(self.ask(aid="c2", cap="ledger.pay", target=target, payload=other, run="run-2"), "refused", "once_per_target", 0)  # held again: it stands
+        self.assertEqual([h["operation"] for h in self.person("list_held")["held"]], [key])  # and it is listed
+        self.person("record_outcome", operation=key, outcome="not_applied", evidence="the lookup shows no effect and the send never started")
+        self.expect(self.ask(aid="c2", cap="ledger.pay", target=target, payload=other, run="run-2"), "applied", None, 1)
+
+    def test_an_outcome_typed_by_hand_without_its_receipt_frees_nothing(self):
+        self.cfg["routes"]["ledger.pay"]["once"] = True
+        self.config()
+        aid, target, payload = "d1", "J-d", {"amount": "10.00"}
+        self.approve(aid, cap="ledger.pay", target=target, payload=payload)
+        self.killed_at("before-send", aid=aid, cap="ledger.pay", target=target, payload=payload)
+        key = self.key(aid, cap="ledger.pay", target=target, payload=payload)
+        (self.state / "outcomes" / f"{key}.json").write_text(json.dumps({"outcome": "not_applied", "by": "ann", "at": NOW, "reference": None, "evidence": "typed by hand"}))
+        other = {"amount": "11.00"}
+        self.approve("d2", cap="ledger.pay", target=target, payload=other, expiry=f"{YEAR}-01-03T00:00:00Z")
+        self.expect(self.ask(aid="d2", cap="ledger.pay", target=target, payload=other, run="run-2", receipts=2), "refused", "once_per_target", 0)
 
     def test_each_route_has_its_own_total(self):
         self.cfg["routes"]["ledger.write"]["limits"] = "amount"

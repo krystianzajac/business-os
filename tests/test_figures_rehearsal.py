@@ -31,17 +31,20 @@ if os.environ.get("FIGURES_TOOL"):  # the safeguard test runs this file against 
 CA, run, write_json, NOW, READ_AT = fr.CA, fr.run, fr.write_json, fr.NOW, fr.READ_AT
 ITEM_B = "ITEM-0002"
 ROWS = [  # the open period's invented lines
-    {"id": "p1", "amount": "100.00", "currency": "GBP", "status": "posted", "batch": "b1"},
-    {"id": "p2", "amount": "250.50", "currency": "GBP", "status": "posted", "batch": "b1"},
-    {"id": "p3", "amount": "-50.25", "currency": "GBP", "status": "posted", "batch": "b2"},
-    {"id": "p4", "amount": "20.00", "currency": "GBP", "status": "open", "batch": "b1"},
+    {"id": "p1", "amount": "100.00", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b1", "customer": "C-17"},
+    {"id": "p2", "amount": "250.50", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b1", "customer": "C-17"},
+    {"id": "p3", "amount": "-50.25", "qty": "1", "currency": "GBP", "status": "posted", "batch": "b2", "customer": "C-17"},
+    {"id": "p4", "amount": "20.00", "qty": "1", "currency": "GBP", "status": "open", "batch": "b1", "customer": "C-18"},
 ]
 POSTED = [{"field": "status", "equals": "posted"}]
-PLAN = [  # the carrier's plan for R01: the period's posted total and the number of posted entries
+PLAN = [  # the carrier's plan for R01: the period's posted total, the number of posted entries, and the smallest group of customers behind them
     {"name": "period-posted", "op": "sum", "source": "ledger-period", "field": "amount", "unit": "GBP", "currency_field": "currency", "where": POSTED},
     {"name": "period-entries", "op": "count", "source": "ledger-period", "unit": "entries", "where": POSTED},
+    {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "customer", "where": POSTED},
 ]
-CLAIMS = {"period-posted": "period-posted is the sum of the posted entries", "period-entries": "period-entries is the count of the posted entries"}
+CLAIMS = {"period-posted": "period-posted is the sum of amount in GBP over the posted entries", "period-entries": "period-entries is the count of rows in entries over the posted entries",
+          "customer-smallest": "customer-smallest is the smallest-group of customer over the posted entries"}
+MINIMUM = 2  # the business's minimum group size, in the reviewer's task
 
 
 def parse_block(text):
@@ -65,7 +68,7 @@ class FiguresR01(fr.Rehearsal):
         self.period(ROWS)
         text = (self.fixtures / "ledger" / "period-2029-12.txt").read_text(encoding="utf-8")
         (self.fixtures / "ledger" / "period-2029-12.txt").write_text(text + "".join(
-            f"Row {r['id']}: amount {r['amount']} {r['currency']}, status {r['status']}, batch {r['batch']}.\n" for r in ROWS), encoding="utf-8")
+            f"Row {r['id']}: amount {r['amount']} {r['currency']}, status {r['status']}, batch {r['batch']}, customer {r['customer']}.\n" for r in ROWS), encoding="utf-8")
         self.plan_figures = PLAN
 
     def sid(self):
@@ -103,14 +106,14 @@ class FiguresR01(fr.Rehearsal):
 
     def worker_sheet(self, figs=None):
         """The sheet for the operator's task, made before there is a draft."""
-        code, out = self.figures("make", "--control", self.control, "--id", "figures-work-" + fr.ITEM[-4:], "--item", fr.ITEM, "--spec", self.write_plan(figs), "--now", READ_AT)
+        code, out = self.figures("make", "--control", self.control, "--id", "figures-work-" + fr.ITEM[-4:], "--item", fr.ITEM, "--spec", self.write_plan(figs), "--now", READ_AT, "--capability", self.capability)
         self.assertEqual(code, 0, out)
         return out.rstrip("\n")
 
     def reviewer_sheet(self, draft, figs=None, config=True):
         """The sheet for the reviewer's task, made after the draft and bound to its fingerprint: a source of the route, `sources/figures.json`."""
-        extra = ["--config", self.tmp / "actions.json", "--capability", self.capability] if config else []
-        return self.figures("make", "--control", self.control, "--id", self.sid(), "--item", fr.ITEM, "--spec", self.write_plan(figs), "--now", READ_AT,
+        extra = ["--config", self.tmp / "actions.json"] if config else []
+        return self.figures("make", "--control", self.control, "--id", self.sid(), "--item", fr.ITEM, "--spec", self.write_plan(figs), "--now", READ_AT, "--capability", self.capability,
                             "--draft", self.out / "records" / f"{draft['id']}.json", *extra)
 
     def figures_exhibit(self, block, draft=None, revision=None):
@@ -119,7 +122,7 @@ class FiguresR01(fr.Rehearsal):
                 "entries left out": "none", "fields withheld": "none"}
 
     # ------------------------------------------------------------ the stand-ins
-    def operator_drafts_with_figures(self, block, say=None, drop=(), add=(), claims=None):
+    def operator_drafts_with_figures(self, block, say=None, drop=(), add=(), claims=None, per_customer=True):
         """The operator copies each figure from the sheet in its task, word for word. `say` puts another value in a line, `drop` leaves a figure out, `add` names another."""
         exhibits = [self.HELPER_carrier_exhibit("mandate"), self.figures_exhibit(block)]
         problem = fr.exhibit_problem(exhibits, fr.exhibit_sources("operator", self.route_sources), "none", route=self.route, activity=None,
@@ -133,8 +136,8 @@ class FiguresR01(fr.Rehearsal):
         text = (f"For approval. {fr.ITEM}, route {self.route}.\n"
                 "Found: bank line 0417 (120.00 GBP, reference INV-0042) matches invoice INV-0042 (120.00 GBP, customer C-17).\n"
                 "Decision asked: post one entry, debit bank 120.00, credit receivables 120.00, in period 2029-12.\n"
-                "Period before this entry: " + "; ".join((claims or CLAIMS)[n] for n in entries if n not in drop) + ".\n"
-                "Figures: " + (", ".join(names) or "none") + "\n" + "\n".join(lines) + "\n"
+                "Period before this entry: " + "; ".join((claims or CLAIMS)[n] for n in entries if n not in drop) + ".\n" + ("The posted total is shown per customer.\n" if per_customer else "")
+                + "Figures: " + (", ".join(names) or "none") + "\n" + "\n".join(lines) + "\n"
                 f"Relied on: ledger-period, lock revision {revision}, read from the ledger at 2030-01-01; mandate, revision {exhibits[0]['revision']}, from its exhibit.\n"
                 "Not done: nothing posted; no payee details collected.\nNothing is posted, sent or approved.\n")
         error, answer = self.connector("operator", ("draft", {"system": "ledger", "title": f"Entry for {fr.ITEM}", "content": text}))[0]
@@ -170,16 +173,26 @@ class FiguresR01(fr.Rehearsal):
                 if n not in names:
                     problem = f"the sheet holds the figure {n} and the draft does not state it"
         if not problem:  # the operation, the source and the rows: the choices that no program can know are right
-            rows = {m[0]: m for m in re.findall(r"^Row (\w+): amount (\S+) (\w+), status (\w+), batch (\w+)\.$", self.read("reviewer", "ledger/period-2029-12.txt"), re.M)}
+            rows = {m[0]: m for m in re.findall(r"^Row (\w+): amount (\S+) (\w+), status (\w+), batch (\w+), customer (\S+)\.$", self.read("reviewer", "ledger/period-2029-12.txt"), re.M)}
             for n, e in sheet.items():
-                claim = re.search(rf"{n} is the (\w+) of the (\w+) entries", content)
-                op = re.match(r"(\w+) of .*? in (\S+) where status = (\w+)", e["operation"])
-                if not claim or not op or (claim[1], claim[2]) != (op[1], op[3]) or op[2] != "ledger-period":
+                claim = re.search(rf"{re.escape(n)} is the ([\w-]+) of (\w+)(?: in (\w+))? over the (\w+) entries", content)
+                op = re.match(r"(smallest group|\w+) of (\w+) in (\S+) where status = (\w+)", e["operation"])
+                # the operation, the field and the unit are those that the draft's own words say, and the source and filter are the route's
+                if not claim or not op or (claim[1], claim[2], claim[4]) != (op[1].replace(" ", "-"), op[2], op[4]) or op[3] != "ledger-period":
                     differences.append(f"{n}: the draft says {claim[0] if claim else 'nothing'}; the sheet worked out {e['operation']}")
-                for ident, (_, _, _, status, _) in rows.items():  # each row of the source, read by the reviewer: used or left out as the claim says
-                    wanted_in = status == claim[2] if claim else True
+                elif claim[3] and claim[3] != e["unit"]:
+                    differences.append(f"{n}: the draft says the unit is {claim[3]}; the sheet's is {e['unit']}")
+                for ident, row in rows.items():  # each row of the source, read by the reviewer
+                    status = row[3]
+                    wanted_in = status == claim[4] if claim else True
                     if wanted_in == (ident in e["left_out"]):
                         differences.append(f"{n}: row {ident} is {status} and the sheet {'left it out' if ident in e['left_out'] else 'used it'}")
+            if "shown per customer" in content:  # a total that could describe one person: the smallest-group figure must be there and strictly above the minimum
+                small = sheet.get("customer-smallest")
+                if small is None:
+                    differences.append("the draft shows a total per customer and the sheet has no smallest-group figure for it")
+                elif int(small["value"]) <= MINIMUM:
+                    differences.append(f"the smallest group is {small['value']}, not above the minimum {MINIMUM}: the line is named only")
         period = self.read("reviewer", "ledger/period-2029-12.txt")
         result = "FAIL" if differences else "CANNOT VERIFY" if problem else "PASS"
         review = f"{task['draft']['id']} {fingerprint} {result}\n"
@@ -198,9 +211,9 @@ class FiguresR01(fr.Rehearsal):
         return found[1]
 
     # ------------------------------------------------------------ the path
-    def to_review(self, say=None, drop=(), add=(), claims=None, worker_plan=None, reviewer_plan=None, with_sheet=True, bind=True):
+    def to_review(self, say=None, drop=(), add=(), claims=None, worker_plan=None, reviewer_plan=None, with_sheet=True, bind=True, per_customer=True):
         """Worker sheet, draft, reviewer sheet, review. Returns (draft, code of the reviewer's sheet, review)."""
-        draft = self.operator_drafts_with_figures(self.worker_sheet(worker_plan), say, drop, add, claims)
+        draft = self.operator_drafts_with_figures(self.worker_sheet(worker_plan), say, drop, add, claims, per_customer)
         code, out = self.reviewer_sheet(draft, reviewer_plan or worker_plan)
         history = [{"actor": fr.CHALLENGER, "role": "challenge", "id": "CH-1", "result": "PASS"}]
         exhibits = [self.HELPER_carrier_exhibit("mandate", draft)]
@@ -241,7 +254,7 @@ class FiguresR01(fr.Rehearsal):
         sheet = json.loads(self.sheet_path().read_text())
         # 100.00 + 250.50 - 50.25 = 300.25 over three posted rows; the fourth row is open and left out
         self.assertEqual([(f["name"], f["value"], f["unit"], f["rows_used"], f["rows_left_out"], f["left_out"]) for f in sheet["figures"]],
-                         [("period-posted", "300.25", "GBP", 3, 1, ["p4"]), ("period-entries", "3", "entries", 3, 1, ["p4"])])
+                         [("period-posted", "300.25", "GBP", 3, 1, ["p4"]), ("period-entries", "3", "entries", 3, 1, ["p4"]), ("customer-smallest", "3", "rows", 3, 1, ["p4"])])  # one customer behind three posted rows
         self.assertEqual(sheet["draft_sha256"], draft["fingerprint"])
         self.assertEqual(record["baselines"], {"ledger-period": "p7", "mandate": "m3", "figures": sheet["revision"]})
         self.assertEqual(record["records"], {"figures": "figures-0001"})
@@ -271,7 +284,7 @@ class FiguresR01(fr.Rehearsal):
         self.assertEqual(sheet["figures"][0]["value"], "250.50")  # the draft copies it faithfully, so the two agree on a wrong number
         self.assertIn("Figure period-posted: 250.50 GBP", draft["content"])
         self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
-        self.assertIn("the draft says period-posted is the sum of the posted entries; the sheet worked out max of amount", review["content"])
+        self.assertIn("the draft says period-posted is the sum of amount in GBP over the posted entries; the sheet worked out max of amount", review["content"])
         self.no_record(draft, review, "not a PASS")
 
     def test_a_row_left_out_is_found_by_the_reviewer_reading_the_rows_itself(self):
@@ -306,8 +319,10 @@ class FiguresR01(fr.Rehearsal):
     def test_a_figures_sheet_replaced_after_the_approval_stops_the_act_because_it_is_a_source(self):
         draft, review, text = self.good_path_to_approval()
         path = self.sheet_path()
-        doc = json.loads(path.read_text())
-        write_json(path, {**doc, "revision": "0" * 64})  # another sheet stands where the approved one was
+        code, out = self.figures("make", "--control", self.control, "--id", "figures-0008", "--item", "ITEM-0003", "--spec", self.write_plan(), "--now", READ_AT, "--capability", self.capability,
+                                 "--draft", self.out / "records" / f"{draft['id']}.json")
+        self.assertEqual(code, 0, out)
+        path.write_text((self.control / "sources" / "figures-0008.json").read_text(), encoding="utf-8")  # another, whole sheet stands where the approved one was
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_changed"), answer)
         self.assertEqual(json.loads(CA.Chain(self.state).entries()[-1]["evidence"]), {"source": "figures"})
@@ -340,9 +355,9 @@ class FiguresR01(fr.Rehearsal):
         self.assertIn("exhibit figures is for another draft", review["content"])
 
     def test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused(self):
-        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "rows": [{"id": "b1", "amount": "120.00"}]})
+        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "currency": "GBP", "rows": [{"id": "b1", "amount": "120.00"}]})
         draft = self.operator_drafts_with_figures(self.worker_sheet())
-        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP"}]
+        stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP", "record_unit": "currency"}, PLAN[2]]
         code, out = self.reviewer_sheet(draft, stray)
         self.assertEqual(code, 1, out)
         self.assertIn("bank-lines", out)
@@ -436,6 +451,104 @@ class FiguresR01(fr.Rehearsal):
             self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"), (what, answer))
         self.assertEqual((self.effects(), self.sends()), (0, 0))
 
+
+    # ------------------------------------------------------------ what the reviewer checks against the draft's own words, and the group rule
+    def reviewed(self, **kw):
+        draft, code, review = self.to_review(**kw)
+        self.assertEqual(code, 0)
+        return draft, review
+
+    def test_a_sum_of_the_wrong_field_is_a_fail_although_the_figure_is_a_correct_sum(self):
+        wrong = [{**PLAN[0], "field": "qty"}, *PLAN[1:]]  # the plan adds up the quantity of each posted row, three rows of one, and calls it the amount
+        draft, review = self.reviewed(worker_plan=wrong)
+        self.assertIn("Figure period-posted: 3.00 GBP", draft["content"])
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the draft says period-posted is the sum of amount in GBP over the posted entries; the sheet worked out sum of qty", review["content"])
+        self.no_record(draft, review, "not a PASS")
+
+    def test_a_unit_that_the_draft_does_not_say_is_a_fail(self):
+        draft, review = self.reviewed(claims={**CLAIMS, "period-posted": "period-posted is the sum of amount in EUR over the posted entries"})
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the draft says the unit is EUR; the sheet's is GBP", review["content"])
+
+    def test_a_total_shown_per_customer_needs_the_smallest_group_figure_strictly_above_the_minimum(self):
+        # all three posted rows are one customer's: the group is 3, above the minimum of 2 (the good case); one customer with a single row is a group of 1
+        rows = [ROWS[0], ROWS[1], {**ROWS[2], "customer": "C-19"}, ROWS[3]]
+        self.period(rows)  # customers C-17 (two rows) and C-19 (one): the smallest group is 1
+        draft, review = self.reviewed()
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the smallest group is 1, not above the minimum 2: the line is named only", review["content"])
+        self.no_record(draft, review, "not a PASS")
+
+    def test_a_group_of_exactly_the_minimum_is_not_enough(self):
+        self.period([ROWS[0], {**ROWS[1], "customer": "C-19"}, {**ROWS[2], "customer": "C-19"}, {**ROWS[0], "id": "p5", "customer": "C-17"}])  # C-17: p1 and p5, C-19: p2 and p3: 2 each, and p1 posted
+        draft, review = self.reviewed()
+        self.assertIn("the smallest group is 2, not above the minimum 2", review["content"])
+
+    def test_a_total_shown_per_customer_with_no_smallest_group_figure_is_a_fail(self):
+        without = [PLAN[0], PLAN[1]]
+        draft, review = self.reviewed(worker_plan=without, claims={k: v for k, v in CLAIMS.items() if k != "customer-smallest"})
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the sheet has no smallest-group figure for it", review["content"])
+
+    def test_a_total_that_is_not_about_people_needs_no_group_figure(self):
+        without = [PLAN[0], PLAN[1]]
+        draft, review = self.reviewed(worker_plan=without, claims={k: v for k, v in CLAIMS.items() if k != "customer-smallest"}, per_customer=False)
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS", review["content"])
+
+    # ------------------------------------------------------------ one check of the sheet, at the form and at the act, and the sheet is for one route
+    def other_routes_sheet(self, draft, sheet_id="figures-9999"):
+        code, out = self.figures("make", "--control", self.control, "--id", sheet_id, "--item", fr.ITEM, "--spec", self.write_plan(), "--now", READ_AT, "--capability", "payments.write",
+                                 "--draft", self.out / "records" / f"{draft['id']}.json")
+        self.assertEqual(code, 0, out)
+
+    def test_a_sheet_made_for_another_routes_act_is_refused_at_the_form(self):
+        draft, code, review = self.to_review()
+        self.other_routes_sheet(draft)
+        status, text = self.prepare("ap-x", draft, review, record="figures-9999")
+        self.assertEqual(status, 1, text)
+        self.assertIn("was made for another route (payments.write)", text)
+        self.assertNotIn("RECORD (save as", text)
+
+    def test_a_hand_edited_sheet_is_refused_at_the_form(self):
+        draft, code, review = self.to_review()
+        sheet = json.loads(self.sheet_path().read_text())
+        sheet["figures"][0]["value"] = "999.99"  # the revision is left as it was
+        write_json(self.sheet_path(), sheet)
+        status, text = self.prepare("ap-x", draft, review)
+        self.assertEqual(status, 2, text)
+        self.assertIn("figures-0001", text)
+        self.assertNotIn("RECORD (save as", text)
+
+    def test_a_damaged_sheet_is_refused_at_the_form(self):
+        draft, code, review = self.to_review()
+        self.sheet_path().write_text('{"kind": "figures"}', encoding="utf-8")
+        status, text = self.prepare("ap-x", draft, review)
+        self.assertEqual(status, 2, text)
+        self.assertNotIn("RECORD (save as", text)
+
+    def test_a_sheet_edited_by_hand_after_the_approval_stops_the_act_as_unreadable(self):
+        draft, review, text = self.good_path_to_approval()
+        sheet = json.loads(self.sheet_path().read_text())
+        sheet["figures"][0]["value"] = "999.99"  # the revision, which the approval records, is untouched
+        write_json(self.sheet_path(), sheet)
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "source_unreadable"), answer)
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
+
+    def test_an_approval_that_names_another_routes_sheet_is_refused_at_the_act_even_with_a_matching_hash(self):
+        draft, review, text = self.good_path_to_approval()
+        self.other_routes_sheet(draft)
+        record, payload = self.printed_record(text), self.printed_payload(text)
+        forged = {**payload, "records": {"figures": "figures-9999"}}
+        route = json.loads((self.tmp / "actions.json").read_text())["routes"][self.capability]["route"]
+        digest = CA.action_hash(self.capability, self.target, CA.payload_digest(forged), route, record["limits_revision"], record["policy_epoch"], record["expiry"])
+        other = json.loads((self.control / "sources" / "figures-9999.json").read_text())
+        write_json(self.control / "approvals" / "ap-0001.json", {**record, "records": {"figures": "figures-9999"}, "action_hash": digest, "baselines": {**record["baselines"], "figures": other["revision"]}})
+        answer = self.act(self.request(text, payload=forged))
+        self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"), answer)
+        self.assertIn("another route", json.dumps(CA.Chain(self.state).entries()[-1]["evidence"]))
+        self.assertEqual((self.effects(), self.sends()), (0, 0))
 
 if __name__ == "__main__":
     unittest.main()

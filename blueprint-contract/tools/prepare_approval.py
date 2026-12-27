@@ -152,9 +152,13 @@ def main(argv=None) -> int:
             problems.append(f"the {who}'s role ({safe(role)}) is not a role of the rendered files")
     if not family(draft["instance"]) or family(draft["instance"]) != family(review["instance"]):
         problems.append(f"the draft ({safe(draft['instance'])}) and the review ({safe(review['instance'])}) are not of one instance family")
-    for slot, record_id in sorted(named_records.items()):  # an item's record is for that item's draft
-        if docs[slot].get("draft_sha256") != fingerprint:
-            problems.append(f"the record {safe(record_id)} for {safe(slot)} was made for another draft")
+    for slot, record_id in sorted(named_records.items()):  # an item's record is for that item's draft, and a figures sheet is whole and for this route's act
+        try:
+            problem = CA.item_record_problem(slot, record_id, docs[slot], args.capability, fingerprint)
+        except CA.Unreadable:
+            return fail(2, f"REFUSED: the record {safe(record_id)} for {safe(slot)} is damaged or was edited: it is not what the program made.")
+        if problem:
+            problems.append(safe(problem))
     entries = clist["doc"]["entries"] if clist else []
     if clist:  # the list of the sources that the draft cites: made for this draft, and exactly what its own line names
         if clist["doc"]["draft_sha256"] != fingerprint:

@@ -64,17 +64,18 @@ DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 PLAIN_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
 ADD_UNITS = ("days", "weeks", "months", "years", "working-days")
 AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
-SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "time", "zone", "rounding", "spec", "figures", "revision"}
+SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "capability", "time", "zone", "rounding", "spec", "figures", "revision"}
 ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
-ROWS = {"sum": ({"source", "field", "unit"}, {"where", "currency_field", "must_include", "places"}),
-        "min": ({"source", "field", "unit"}, {"where", "currency_field", "must_include", "places"}),
-        "max": ({"source", "field", "unit"}, {"where", "currency_field", "must_include", "places"}),
+UNITS = {"currency_field", "unit_field", "record_unit"}
+ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
+        "min": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
+        "max": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
         "count": ({"source"}, {"where", "must_include", "unit"}),
         "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
         "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
         "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
         "smallest-group": ({"source", "group_by"}, {"where", "must_include"}),
-        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "currency_field", "must_include", "places", "rate", "rate_field", "tax_rounding"}),
+        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "rate", "rate_field", "tax_rounding"} | UNITS),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
 OPS = {**ROWS, **DERIVED}
@@ -116,6 +117,12 @@ def round_fraction(x: Fraction, places) -> Decimal:
     with localcontext() as c:
         c.prec = 200
         return Decimal(-q if x < 0 else q).scaleb(-places)
+
+
+def show(exacts, name, dec: Decimal, frac: Fraction, places) -> str:
+    """The text of a figure; its exact value (not the rounded one) is kept for the figures that work from it."""
+    exacts[name] = (dec, frac)
+    return both(dec, frac, places, name)
 
 
 def both(dec: Decimal, frac: Fraction, places, what) -> str:
@@ -197,11 +204,21 @@ class Source:
         self.doc, self.rows, self.problems, seen = doc, doc["rows"], [], set()
         for place, row in enumerate(self.rows, 1):
             ident = row.get("id")
-            if not isinstance(ident, str) or not ident:
-                self.problems.append(f"{name}: row {place} has no id")
+            if not CA.line_text(ident):  # an ID goes into the sheet that is put into a task: it cannot hold a line break, a bar, `<<` or a control character
+                self.problems.append(f"{name}: row {place} has no id, or an id that is not one plain line (no '|', no '<<', no control character)")
             elif ident in seen:
                 self.problems.append(f"{name}: row {ident} appears twice")
             seen.add(ident)
+
+
+def unit_problem(src, row, fig, unit):
+    """A row whose own statement of the unit or the currency is not the figure's, or that makes none, is an error naming the row."""
+    for key in ("currency_field", "unit_field"):
+        if key in fig:
+            if fig[key] not in row:
+                raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig[key]!r} that states the unit of this figure ({unit})")
+            if row[fig[key]] != unit:
+                raise Refused(f"{src.name}: row {label(src.name, row)}: {fig[key]} is {row[fig[key]]}, but this figure is in {unit}")
 
 
 def label(source, row):
@@ -278,7 +295,7 @@ def check_plan(spec) -> list:
         places = fig.get("places", 0)
         if "places" in fig and not (isinstance(places, int) and not isinstance(places, bool) and 0 <= places <= 20):
             out.append(f"{who}: places is a whole number from 0 to 20")
-        for key in ("unit", "source", "field", "group_by", "currency_field"):
+        for key in ("unit", "source", "field", "group_by", "currency_field", "unit_field", "record_unit"):
             if key in fig and not (plain(fig[key]) and (key not in ("source",) or CA.NAME.fullmatch(fig[key]))):
                 out.append(f"{who}: {key} is one plain line")
         for cond in fig.get("where", []) if isinstance(fig.get("where", []), list) else [None]:
@@ -296,6 +313,8 @@ def check_plan(spec) -> list:
             out.append(f"{who}: weights are {{field: decimal text}}")
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
+        if op in ("sum", "min", "max", "lines") and isinstance(fig.get("unit"), str) and re.fullmatch(r"[A-Z]{3}", fig["unit"]) and not UNITS & set(fig):
+            out.append(f"{who}: the unit {fig['unit']} is a currency: say where the rows' currency is (currency_field, unit_field or record_unit), which is checked for every row; nothing is assumed")
         if op == "date":
             out += date_problems(who, fig)
         if op == "lines":
@@ -383,7 +402,7 @@ def one_row(fig, used, src):
     return used[0]
 
 
-def work(fig, sources, done, zone, now, now_text):
+def work(fig, sources, done, exacts, zone, now, now_text):
     """One figure's entry. Raises Refused naming the row or the plan's fault."""
     op, name = fig["op"], fig["name"]
     unit = fig.get("unit")
@@ -395,27 +414,30 @@ def work(fig, sources, done, zone, now, now_text):
             limits = [exact(b["up_to"]) for b in fig["bands"][:-1]]
             worst = 0
             for n, p in zip(fig["of"], parts):
-                v = exact(p["value"])
-                if v is None:
+                if n not in exacts:
                     raise Refused(f"{n} is {p['value']!r}, which is not a number to put into a band")
+                v = exacts[n][0]  # the exact value, not the rounded one that the sheet shows
                 worst = max(worst, next((i for i, lim in enumerate(limits) if v <= lim), len(limits)))
             bands = ", ".join(f"up to {b['up_to']} {b['colour']}" for b in fig["bands"][:-1]) + f", else {fig['bands'][-1]['colour']}"
             return entry(name, fig["bands"][worst]["colour"], "colour", f"colour: worst of {ref} by bands {bands}", f"figures {ref}", "derived", [], [], now_text)
-        a, b = (exact(p["value"]) for p in parts)
-        if a is None or b is None or parts[0]["unit"] != parts[1]["unit"]:
+        if not all(n in exacts for n in fig["of"]) or parts[0]["unit"] != parts[1]["unit"]:
             raise Refused(f"{ref}: both must be numbers in one unit, and are {parts[0]['unit']!r} and {parts[1]['unit']!r}")
+        (a, fa), (b, fb) = (exacts[n] for n in fig["of"])  # the exact values: only the shown result is rounded
         if op == "difference":
-            value, unit, text = both(a - b, Fraction(a) - Fraction(b), places, name), parts[0]["unit"], f"difference: {fig['of'][0]} minus {fig['of'][1]}"
+            value, unit, text = show(exacts, name, a - b, fa - fb, places), parts[0]["unit"], f"difference: {fig['of'][0]} minus {fig['of'][1]}"
         else:
             if b == 0:
                 raise Refused(f"{fig['of'][1]} is zero, so there is no share of it")
-            value, unit, text = both(_share(a, b), Fraction(a) / Fraction(b) * 100, places, name), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
+            value, unit, text = show(exacts, name, _share(a, b), fa / fb * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
         return entry(name, value, unit, text, f"figures {ref}", "derived", [], [], now_text)
     src = sources(fig["source"])
     used, left = select(src, fig)
     record = fig.get("scope") == "record"
     what = f"{src.name}{where_text(fig)}"
+    if op in ("sum", "min", "max", "lines") and "record_unit" in fig and src.doc.get(fig["record_unit"]) != unit:
+        raise Refused(f"record {src.name}: {fig['record_unit']} is {src.doc.get(fig['record_unit'])!r}, but this figure is in {unit}")
     if op == "count":
+        exacts[name] = (Decimal(len(used)), Fraction(len(used)))
         return entry(name, str(len(used)), unit or "rows", f"count of rows in {what}", src.name, src.revision, used, left, now_text)
     if op == "smallest-group":
         if not used:
@@ -426,6 +448,7 @@ def work(fig, sources, done, zone, now, now_text):
             if key is None:
                 raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
             groups[key] = groups.get(key, 0) + 1
+        exacts[name] = (Decimal(min(groups.values())), Fraction(min(groups.values())))
         return entry(name, str(min(groups.values())), "rows", f"smallest group of {fig['group_by']} in {what}", src.name, src.revision, used, left, now_text)
     if op == "lines":
         problems, nets, taxes = [], [], []
@@ -433,8 +456,7 @@ def work(fig, sources, done, zone, now, now_text):
             try:
                 q, price = number_of(src.name, row, fig["quantity"], "quantity"), number_of(src.name, row, fig["price"], "price")
                 rate = exact(fig["rate"]) if "rate" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Decimal(0)
-                if "currency_field" in fig and row.get(fig["currency_field"]) != unit:
-                    raise Refused(f"{src.name}: row {label(src.name, row)}: " + (f"currency {row.get(fig['currency_field'])}, but this figure is in {unit}" if fig["currency_field"] in row else f"no field {fig['currency_field']!r} for the currency"))
+                unit_problem(src, row, fig, unit)
                 nets.append((q * price, Fraction(q) * Fraction(price)))
                 taxes.append((q * price * rate, Fraction(q) * Fraction(price) * Fraction(rate)))
             except Refused as exc:
@@ -449,13 +471,13 @@ def work(fig, sources, done, zone, now, now_text):
         if fig["part"] == "net":
             pair = net
         elif fig["part"] == "tax":
-            pair = (round_decimal(tax[0], places), Fraction(round_fraction(tax[1], places)))
+            pair = tax
         else:
-            pair = (round_decimal(net[0], places) + round_decimal(tax[0], places), Fraction(round_fraction(net[1], places)) + Fraction(round_fraction(tax[1], places)))
+            pair = (net[0] + tax[0], net[1] + tax[1])  # one rounding, of the exact total
         how = "" if fig["part"] == "net" else f", tax at {fig['rate'] if 'rate' in fig else 'the rate in ' + fig['rate_field']} rounded {fig['tax_rounding']}"
         with localcontext() as c:
             c.prec = 200
-            value = both(Decimal(pair[0]), pair[1], places, name)
+            value = show(exacts, name, Decimal(pair[0]), pair[1], places)
         return entry(name, value, unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", src.name, src.revision, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:
@@ -464,10 +486,7 @@ def work(fig, sources, done, zone, now, now_text):
         for row in used:
             try:
                 values.append(number_of(src.name, row, fig["field"], op))
-                if "currency_field" in fig:
-                    cur = row.get(fig["currency_field"])
-                    if cur != unit:
-                        raise Refused(f"{src.name}: row {label(src.name, row)}: " + (f"currency {cur}, but this figure is in {unit}" if fig["currency_field"] in row else f"no field {fig['currency_field']!r} for the currency"))
+                unit_problem(src, row, fig, unit)
             except Refused as exc:
                 problems += exc.messages
         if problems:
@@ -477,7 +496,7 @@ def work(fig, sources, done, zone, now, now_text):
         else:
             pick = min if op == "min" else max
             dec, frac = pick(values), pick(Fraction(v) for v in values)
-        return entry(name, both(dec, frac, places, name), unit, f"{op} of {fig['field']} in {what}", src.name, src.revision, used, left, now_text)
+        return entry(name, show(exacts, name, dec, frac, places), unit, f"{op} of {fig['field']} in {what}", src.name, src.revision, used, left, now_text)
     if op == "score":
         row = one_row(fig, used, src)
         pairs, text = [], []
@@ -490,7 +509,7 @@ def work(fig, sources, done, zone, now, now_text):
             c.prec = 200
             dec = sum((w * x for w, x in pairs), Decimal(0))
         frac = sum((Fraction(w) * Fraction(x) for w, x in pairs), Fraction(0))
-        return entry(name, both(dec, frac, places, name), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
+        return entry(name, show(exacts, name, dec, frac, places), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
     if op == "date":
         row = one_row(fig, used, src) if fig.get("scope") != "record" else None
         owner = f"{src.name}: row {label(src.name, row)}" if row is not None else f"record {src.name}"
@@ -499,31 +518,36 @@ def work(fig, sources, done, zone, now, now_text):
             raise Refused(f"{owner}: {fig['field']} (the start) is {have!r}, which is not a plain date YYYY-MM-DD")
         unit_name, amount = next(iter(fig["add"].items()))
         start = datetime.date.fromisoformat(have)
-        if unit_name in ("days", "weeks"):
-            end = start + datetime.timedelta(days=amount * (7 if unit_name == "weeks" else 1))
-        elif unit_name in ("months", "years"):
-            total_months = start.year * 12 + start.month - 1 + amount * (12 if unit_name == "years" else 1)
-            year, month = divmod(total_months, 12)
-            month += 1
-            if not 1 <= year <= 9998:
-                raise Refused(f"{owner}: the date is out of range")
-            last = (datetime.date(year + (month == 12), month % 12 + 1, 1) - datetime.timedelta(days=1)).day
-            if start.day > last and fig["end_of_month"] == "refuse":
-                raise Refused(f"{owner}: {year:04d}-{month:02d}-{start.day:02d} does not exist, and the plan says refuse")
-            end = datetime.date(year, month, min(start.day, last))
-        else:
-            off = {DAYS.index(d) for d in fig["weekend"]}
-            holidays = {datetime.date.fromisoformat(h) for h in fig["holidays"]}
-            step, end, todo = (1 if amount > 0 else -1), start, abs(amount)
-            while todo:
-                end += datetime.timedelta(days=step)
-                if end.weekday() not in off and end not in holidays:
-                    todo -= 1
+        try:
+            if unit_name in ("days", "weeks"):
+                end = start + datetime.timedelta(days=amount * (7 if unit_name == "weeks" else 1))
+            elif unit_name in ("months", "years"):
+                total_months = start.year * 12 + start.month - 1 + amount * (12 if unit_name == "years" else 1)
+                year, month = divmod(total_months, 12)
+                month += 1
+                if not 1 <= year <= 9998:
+                    raise Refused(f"{owner}: the date is out of range")
+                last = (datetime.date(year + (month == 12), month % 12 + 1, 1) - datetime.timedelta(days=1)).day
+                if start.day > last and fig["end_of_month"] == "refuse":
+                    raise Refused(f"{owner}: {year:04d}-{month:02d}-{start.day:02d} does not exist, and the plan says refuse")
+                end = datetime.date(year, month, min(start.day, last))
+            else:
+                off = {DAYS.index(d) for d in fig["weekend"]}
+                holidays = {datetime.date.fromisoformat(h) for h in fig["holidays"]}
+                step, end, todo = (1 if amount > 0 else -1), start, abs(amount)
+                while todo:
+                    end += datetime.timedelta(days=step)
+                    if end.weekday() not in off and end not in holidays:
+                        todo -= 1
+        except OverflowError:
+            raise Refused(f"{owner}: the date is out of range") from None
         sign = "plus" if amount > 0 else "minus"
         rule = ", end of month: " + fig["end_of_month"] if unit_name in ("months", "years") else ""
         if unit_name == "working-days":
             rule = ", non-working: " + " and ".join([", ".join(fig["weekend"])] + ([", ".join(fig["holidays"])] if fig["holidays"] else []))
-        return entry(name, end.isoformat(), "date", f"date: start of {what}, {sign} {abs(amount)} {unit_name.replace('-', ' ')}{rule}", src.name, src.revision, used if row is not None else [], left, now_text)
+        where_part = where_text(fig).strip()
+        start_at = f"row {label(src.name, row)}" + (", " + where_part if where_part else "") if row is not None else "record"
+        return entry(name, end.isoformat(), "date", f"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign} {abs(amount)} {unit_name.replace('-', ' ')}{rule}", src.name, src.revision, used if row is not None else [], left, now_text)
     # age and deadline: one instant, from one row or from the record itself
     if record:
         have, used, left = src.doc.get(fig["field"]), [], []
@@ -545,11 +569,14 @@ def work(fig, sources, done, zone, now, now_text):
     if unit_name == "calendar-days":
         days = (at.astimezone(zone).date() - stamp.astimezone(zone).date()).days
         value = str(days)
+        exacts[name] = (Decimal(days), Fraction(days))
     else:
         delta = at - stamp
         seconds = delta.days * 86400 + delta.seconds
         scale = AGE_UNITS[unit_name]
-        value = str(seconds) if scale == 1 else both(Decimal(seconds) / Decimal(scale), Fraction(seconds, scale), places, name)
+        value = str(seconds) if scale == 1 else show(exacts, name, Decimal(seconds) / Decimal(scale), Fraction(seconds, scale), places)
+        if scale == 1:
+            exacts[name] = (Decimal(seconds), Fraction(seconds))
     return entry(name, value, unit_name, f"age in {unit_name} of {fig['field']} in {what} at {fig.get('at', now_text)} ({zone.key})", src.name, src.revision, used, left, now_text)
 
 
@@ -568,12 +595,12 @@ def compute(spec, control: Path, now_text):
         if name not in cache:
             cache[name] = Source(control, name)
         return cache[name]
-    done, entries, problems = {}, [], []
+    done, exacts, entries, problems = {}, {}, [], []
     for fig in spec["figures"]:
         try:
             if any(n not in done for n in fig.get("of", [])):
                 raise Refused("it works from a figure that could not be worked out")
-            done[fig["name"]] = work(fig, sources, done, zone, now, now_text)
+            done[fig["name"]] = work(fig, sources, done, exacts, zone, now, now_text)
             entries.append(done[fig["name"]])
         except Refused as exc:
             problems += [f"figure {fig['name']}: {m}" for m in exc.messages]
@@ -658,8 +685,8 @@ def load_spec(path):
 def make(args) -> int:
     control = Path(args.control)
     try:
-        if not SHEET_ID.fullmatch(args.id) or not CA.line_text(args.item) or not CA.TIME.fullmatch(args.now) or bool(args.config) != bool(args.capability):
-            raise Refused("the ID is `figures` or `figures-` and a name, the item is one plain line, the time is YYYY-MM-DDTHH:MM:SSZ, and --config goes with --capability")
+        if not SHEET_ID.fullmatch(args.id) or not CA.line_text(args.item) or not CA.TIME.fullmatch(args.now) or not CA.CAP.fullmatch(args.capability):
+            raise Refused("the ID is `figures` or `figures-` and a name, the item is one plain line, the time is YYYY-MM-DDTHH:MM:SSZ, and the capability is the act that the sheet is for, as `system.verb`")
         spec = load_spec(args.spec)
         entries = compute(spec, control, args.now)
         draft, fingerprint = ({"id": "none"}, "none")
@@ -673,7 +700,7 @@ def make(args) -> int:
             if problems:
                 raise Refused(*problems)
         if args.config:
-            route = CA.configuration(Path(args.config))["routes"].get(args.capability)
+            route = CA.configuration(Path(args.config))["routes"].get(args.capability)  # the sheet is for this act
             if route is None or (args.draft and not route.get("draft")):
                 raise Refused("the route is not one of the configuration, or it is not bound to a draft")
             if "figures" not in route.get("records", []):
@@ -687,9 +714,9 @@ def make(args) -> int:
     except (Unreadable, CA.Unreadable, CA.Broken, OSError, ValueError, KeyError) as exc:
         print(f"REFUSED: {exc if isinstance(exc, Unreadable) else 'a record or the configuration cannot be read'}")
         return 2
-    body = {"item": args.item, "draft": draft["id"], "draft_sha256": fingerprint, "zone": spec["zone"], "rounding": "half-up", "spec": spec,
+    body = {"item": args.item, "draft": draft["id"], "draft_sha256": fingerprint, "capability": args.capability, "zone": spec["zone"], "rounding": "half-up", "spec": spec,
             "figures": [{k: v for k, v in e.items() if k != "time"} for e in entries]}
-    doc = {"kind": "figures", **{k: body[k] for k in ("item", "draft", "draft_sha256")}, "time": args.now, **{k: body[k] for k in ("zone", "rounding", "spec")},
+    doc = {"kind": "figures", **{k: body[k] for k in ("item", "draft", "draft_sha256", "capability")}, "time": args.now, **{k: body[k] for k in ("zone", "rounding", "spec")},
            "figures": entries, "revision": sheet_revision(body)}
     try:
         CA.create(control / "sources" / f"{args.id}.json", doc)
@@ -703,19 +730,25 @@ def make(args) -> int:
     return 0
 
 
-def read_sheet(control: Path, sheet_id):
-    """The sheet as stored, whole and with the revision that its content gives, else Unreadable (damaged)."""
-    doc = strict_load(control / "sources" / f"{sheet_id}.json")
-    entries = doc.get("figures")
-    body = {k: doc.get(k) for k in ("item", "draft", "draft_sha256", "zone", "rounding", "spec")}
-    ok = (set(doc) == SHEET_FIELDS and doc["kind"] == "figures" and isinstance(entries, list) and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS for e in entries)
-          and isinstance(doc["revision"], str) and not check_plan(doc["spec"]))
+def check_sheet(doc, sheet_id):
+    """The one integrity check of a figures sheet, used by this program, by the approval form and by the service: the shape, the plan, and the revision that the
+    content gives. Raises Unreadable if the sheet is damaged or was edited. Returns the sheet."""
+    ok = isinstance(doc, dict) and set(doc) == SHEET_FIELDS and doc["kind"] == "figures"
+    entries = doc.get("figures") if isinstance(doc, dict) else None
+    ok = ok and isinstance(entries, list) and all(isinstance(e, dict) and set(e) == ENTRY_FIELDS for e in entries) and isinstance(doc["revision"], str) \
+        and isinstance(doc["capability"], str) and CA.CAP.fullmatch(doc["capability"]) is not None and isinstance(doc["spec"], dict) and not check_plan(doc["spec"])
     if ok:
+        body = {k: doc[k] for k in ("item", "draft", "draft_sha256", "capability", "zone", "rounding", "spec")}
         body["figures"] = [{k: v for k, v in e.items() if k != "time"} for e in entries]
         ok = doc["revision"] == sheet_revision(body)
     if not ok:
         raise Unreadable(f"the sheet {sheet_id} is damaged: its content does not give its revision")
     return doc
+
+
+def read_sheet(control: Path, sheet_id):
+    """The sheet as stored, through the check, else Unreadable (damaged)."""
+    return check_sheet(strict_load(control / "sources" / f"{sheet_id}.json"), sheet_id)
 
 
 def check(args) -> int:
@@ -760,9 +793,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Work out the figures that a decision depends on, and check them again")
     sub = ap.add_subparsers(dest="command", required=True)
     m = sub.add_parser("make")
-    for name in ("control", "id", "item", "spec", "now"):
+    for name in ("control", "id", "item", "spec", "now", "capability"):
         m.add_argument("--" + name, required=True)
-    for name in ("draft", "config", "capability"):
+    for name in ("draft", "config"):
         m.add_argument("--" + name)
     c = sub.add_parser("check")
     for name in ("control", "id"):

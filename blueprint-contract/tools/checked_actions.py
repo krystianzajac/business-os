@@ -257,6 +257,23 @@ def item_record_ok(slot, record_id) -> bool:
     return isinstance(slot, str) and isinstance(record_id, str) and NAME.fullmatch(slot) is not None and re.fullmatch(rf"{re.escape(slot)}(-[a-z0-9-]{{1,24}})?", record_id) is not None
 
 
+def item_record_problem(slot, record_id, doc, capability, draft_sha256):
+    """What is wrong with the record that stands in a slot for this item: None if it is right. A figures sheet goes through the one check of `figures.py` (Unreadable if it is damaged
+    or was edited), and is for this route's act; every record of a slot is for this very draft."""
+    if slot == "figures":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import figures  # noqa: PLC0415  imported when needed: figures.py itself imports this module
+        try:
+            figures.check_sheet(doc, record_id)
+        except figures.Unreadable:
+            raise Unreadable(record_id) from None
+        if doc["capability"] != capability:
+            return f"the record {record_id} was made for another route ({doc['capability']})"
+    if doc.get("draft_sha256") != draft_sha256:
+        return f"the record {record_id} was made for another draft"
+    return None
+
+
 def cited_names(content):
     """The sources that a draft names on its one line `Sources cited (N): NAME, NAME` (`none` for N = 0): a list of names, once each, N of them (a name that is no
     record's is found when the names are compared with the list's entries). None if the draft has not exactly one such line, or the line is not well formed. A source cited only in the draft's prose is not found here: that is the reviewer's check."""
@@ -690,8 +707,12 @@ class Service:
                 rev = listed["revision"]
             elif name in route["records"]:  # the record that the approval names for this slot, which must have been made for this very draft
                 rev, doc = read(rec["records"][name], True)
-                if doc.get("draft_sha256") != rec["draft_sha256"]:
-                    raise Stop("refused", "approval_mismatch", why=f"the record {rec['records'][name]} was made for another draft")
+                try:
+                    problem = item_record_problem(name, rec["records"][name], doc, c["capability"], rec["draft_sha256"])
+                except Unreadable:
+                    raise Stop("refused", "source_unreadable", unreadable=rec["records"][name]) from None
+                if problem:
+                    raise Stop("refused", "approval_mismatch", why=problem)
             else:
                 rev, _ = read(name, True)
             current[name] = rev

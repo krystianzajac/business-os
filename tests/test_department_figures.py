@@ -82,11 +82,11 @@ def roles(folder: Path):
 def figures_rule_missing(text: str, reviewer: bool) -> list[str]:
     """What the delivered text of a role must say about figures, as departments/README.md has it."""
     if reviewer:
-        must = ["Do not recalculate a figure.", "(for a date: its start, direction, length and rule)", "where your route lists `figures`, a sheet that is missing", "Where your route lists no `figures`, a figure that the draft states is a FAIL", "`Figure NAME: VALUE UNIT`", "`figures` exhibit", "character for character", "a FAIL naming the figure", "CANNOT VERIFY, never PASS",
+        must = ["Do not recalculate a figure.", "(for a date: its start, direction, length and rule)", "where your route lists `figures`, a sheet that is missing", "Where your route lists no `figures`, a figure that the draft states is a FAIL", "`Figure NAME: VALUE UNIT`", "`figures` exhibit", "character for character", "a FAIL naming the figure", "CANNOT VERIFY, never PASS", "strictly above the business's minimum group size", "a count of things that are not people is not covered",
                 "operation, field, filter and source", "at least three rows of the source yourself", "rows used and left out", "`smallest-group`", "`Source figures: revision R`"]
     else:
         must = ["Never work out a sum, count, date comparison, derived date, age, score or colour", "`figures` exhibit", "`Figures: NAME, NAME`", "`Figure NAME: VALUE UNIT`", "\"Not done\", with no number and the owner who could supply it", "where your task holds no `figures` exhibit",
-                "do not state the exhibit's revision", "`smallest-group`"]
+                "do not state the exhibit's revision", "`smallest-group`", "strictly above the business's minimum group size", "a count of things that are not people (devices, entries, orders) is shown however small"]
     return [m for m in must if m not in text]
 
 
@@ -208,6 +208,26 @@ class EveryRowIsConvertedOrSaysWhyNot(unittest.TestCase):
         key = next(iter(gone))
         del gone[key]
         self.assertEqual(sorted(set(mentions_without_figures()) - set(gone)), [key])
+
+
+class TheGroupSizeDutyHasAScope(unittest.TestCase):
+    def test_no_text_gives_a_default_group_size(self):
+        for f in team_folders():
+            for bp, _ in roles(f):
+                self.assertNotIn("2 where none is named", delivered(f, bp), bp.name)
+            self.assertNotIn("2 where none is named", (f / "README.md").read_text(encoding="utf-8"), f.name)
+        self.assertNotIn("2 where none is named", RULE)
+
+    def test_the_people_team_keeps_its_stricter_rule(self):
+        folder = DEPARTMENTS / "people-culture"
+        for bp, _ in roles(folder):
+            self.assertIn("above the minimum group size and no number at or below it can be worked out from the rest or as a remainder", delivered(folder, bp), bp.name)
+
+    def test_the_hardware_engineer_still_reports_every_count_of_devices(self):
+        folder = DEPARTMENTS / "hardware-firmware"
+        text = delivered(folder, folder / "hardware-engineer.blueprint.json")
+        self.assertIn("always draft the counts, also when a device failed or stayed silent", text)
+        self.assertIn("a count of things that are not people (devices, entries, orders) is shown however small", text)
 
 
 class Legal(unittest.TestCase):

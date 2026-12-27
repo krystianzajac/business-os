@@ -30,7 +30,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Engineer": "hardware-engineer", "Reviewer": "hardware-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [2, 1], 10
-REVIEWED = {"README.md": "45ffa92b318c1d3d54589191bfae657b5d19288a117a02550099045d6448581d", "hardware-engineer.blueprint.json": "03de5b4fb444ab6b53badfef8ceb4f7242331aec9a2e30ee920259dde6a2bd30", "hardware-reviewer.blueprint.json": "35e7357d14e79b478e8aa0c9eb7a8001ae361bbf5343cf4ea82e4784147fbf45"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "45ffa92b318c1d3d54589191bfae657b5d19288a117a02550099045d6448581d", "hardware-engineer.blueprint.json": "61d3efbe5f05e3f1972077768fa34c898315c7d0572cf3dde8627d15894bbe42", "hardware-reviewer.blueprint.json": "a846ffb1ae82603d64c91a90b1ffaac5d55a8337a4977bd14dcc82c01b98bde6"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:

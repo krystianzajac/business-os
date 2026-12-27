@@ -20,6 +20,7 @@ F = "test_figures.py"
 R = "test_figures_rehearsal.py"
 CAF, PAF, CON = "checked_actions.py", "prepare_approval.py", "test_connector.py"
 FR = "test_finance_rehearsal.py"
+CH = "test_checked_actions.py"
 
 SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check taken out, the test file, the test that must fail)
     ("a row with no id is an error", 'if not CA.line_text(ident):', "if False:", F, "test_a_row_without_an_id_is_an_error_naming_its_place"),
@@ -176,13 +177,44 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ('a gross names only nets and taxes of lines', 'problems = [f"{n} is not a net or a tax figure of `lines`" for n in names if n not in meta]', 'problems = []', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
     ('the old spelling of a gross is refused', 'if fig.get("part") == "gross":', 'if False:', F, 'test_the_old_spelling_of_a_gross_as_a_part_of_lines_is_refused_with_how_it_is_done_now'),
     ('a gross names two or more figures, each once', 'if op == "gross" and not (isinstance(fig.get("of"), list) and len(fig["of"]) >= 2 and all(isinstance(x, str) for x in fig["of"]) and len(set(fig["of"])) == len(fig["of"])):', 'if False:', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
+    ("a running total has a lock of its own", '(self.lock("m-" + sha(route["route"])) if total else contextlib.nullcontext())', 'contextlib.nullcontext()', CH, 'test_a_request_waits_while_another_holds_the_totals_lock', CAF),
+    ("two requests at the same moment cannot both pass a total", '(self.lock("m-" + sha(route["route"])) if total else contextlib.nullcontext())', 'contextlib.nullcontext()', CH, 'test_requests_at_the_same_moment_cannot_all_pass_the_total', CAF),
+    ("the locks have one order, the total's after the target's", '(self.lock("t-" + sha(canon([c["capability"], c["target"]]))) if route["once"] else contextlib.nullcontext()),\n              (self.lock("m-" + sha(route["route"])) if total else contextlib.nullcontext())', '(self.lock("m-" + sha(route["route"])) if total else contextlib.nullcontext()),\n              (self.lock("t-" + sha(canon([c["capability"], c["target"]]))) if route["once"] else contextlib.nullcontext())', CH, 'test_the_locks_are_taken_in_one_order_and_a_total_lock_comes_after_the_target_lock_and_before_the_key_lock', CAF),
+    ("the service refuses what takes a period over its total", 'if used + size > total["cap"]:', 'if False:', CH, 'test_a_total_refuses_what_would_take_the_period_over_its_cap_and_the_cap_itself_is_allowed', CAF),
+    ("the total is decided again when the action runs", 'if used + size > total["cap"]:', 'if False:', CH, 'test_the_limit_is_decided_again_at_the_moment_of_acting_not_when_it_was_approved', CAF),
+    ("a total counts sizes, so a credit frees no room", 'used += abs(size)', 'used += size', CH, 'test_a_credit_counts_by_its_size_and_frees_no_room', CAF),
+    ("only a claim proven not applied is left out of a total", '== route["route"] and not self.proved_not_applied(other.get("key")):', '== route["route"]:', CH, 'test_a_held_claim_counts_and_a_claim_proven_not_applied_does_not', CAF),
+    ("a held claim counts in a total", '== route["route"] and not self.proved_not_applied(other.get("key")):', '== route["route"] and (self.outcome(other.get("key")) or {}).get("outcome") == "applied":', CH, 'test_a_held_claim_counts_and_a_claim_proven_not_applied_does_not', CAF),
+    ("a total counts the claims of its own route only", 'if total and (self.cfg["routes"].get(other["capability"]) or {}).get("route") == route["route"]', 'if total', CH, 'test_each_route_has_its_own_total', CAF),
+    ("a total adds only one currency", 'elif a.get("currency") != spec["currency"]:', 'elif False:', CH, 'test_another_currency_than_an_earlier_claim_was_counted_in_is_refused_and_not_added', CAF),
+    ("a claim of the period without an amount stops the total", '            if size is None:\n                bad.append(f"{a[\'label\']} holds no amount")', '            if False:\n                bad.append(f"{a[\'label\']} holds no amount")', CH, 'test_an_earlier_claim_without_an_amount_or_a_currency_stops_the_total_and_is_named', CAF),
+    ("a claim is counted in its own period only", 'elif period_of(a["at"], spec) == here:', 'elif True:', CH, 'test_the_time_that_decides_is_the_claims_own_and_a_new_period_starts_empty', CAF),
+    ("a claim from the future of the clock stops the total", 'elif a["at"] > now:', 'elif False:', CH, 'test_a_clock_that_went_backwards_before_a_claim_stops_the_total_too', CAF),
+    ("the period is the calendar of the stated zone", '.astimezone(spec["zone"])', '.astimezone(datetime.timezone.utc)', CH, 'test_the_month_changes_at_midnight_of_the_stated_zone_and_not_of_utc', CAF),
+    ("the period is the calendar of the stated zone, in a day of 25 hours", '.astimezone(spec["zone"])', '.astimezone(datetime.timezone(datetime.timedelta(hours=1)))', CH, 'test_a_day_in_a_zone_that_changes_its_clock_has_the_hours_it_has', CAF),
+    ("a claim holds the currency it was counted in", '**({"currency": total["currency"]} if total else {}),', '**{},', CH, 'test_a_total_refuses_what_would_take_the_period_over_its_cap_and_the_cap_itself_is_allowed', CAF),
+    ("a claim may hold a currency", 'OPTIONAL = {"claim": {"amount", "count", "currency"},', 'OPTIONAL = {"claim": {"amount", "count"},', CH, 'test_a_route_without_a_total_behaves_exactly_as_before', CAF),
+    ("a total that cannot be used refuses", 'if bad or (isinstance(caps, dict) and "total" in caps and "amount" not in kinds):', 'if False:', CH, 'test_a_total_that_cannot_be_used_refuses_and_is_never_taken_as_no_total', CAF),
+    ("a total names an amount", 'if bad or (isinstance(caps, dict) and "total" in caps and "amount" not in kinds):', 'if bad:', CH, 'test_a_total_needs_an_action_that_names_an_amount', CAF),
+    ("a total has exactly a cap, a period and a timezone", 'if not (isinstance(total, dict) and set(total) == {"cap", "period", "timezone"}):', 'if False:', CH, 'test_a_total_that_cannot_be_used_refuses_and_is_never_taken_as_no_total', CAF),
+    ("a total's period is a day or a month", 'if total["period"] not in PERIODS:', 'if False:', CH, 'test_a_total_that_cannot_be_used_refuses_and_is_never_taken_as_no_total', CAF),
+    ("a total's timezone must be known", 'bad.append("the total\'s timezone is not known on this host")', 'pass', CH, 'test_a_total_that_cannot_be_used_refuses_and_is_never_taken_as_no_total', CAF),
+    ("a total needs the currency", 'bad.append("a total needs the limits record\'s currency, as text")', 'pass', CH, 'test_a_total_that_cannot_be_used_refuses_and_is_never_taken_as_no_total', CAF),
+    ("a total's cap is read like any cap", 'if wrong else []', 'if False else []', CH, 'test_a_total_that_cannot_be_used_refuses_and_is_never_taken_as_no_total', CAF),
+    ("a route without a total changes nothing", 'total = c.get("total")', 'total = c.get("total") or {"cap": Fraction(10 ** 18), "period": "month", "zone": ZoneInfo("UTC"), "currency": "GBP", "decimals": 2}', CH, 'test_a_route_without_a_total_behaves_exactly_as_before', CAF),
+    ("the form refuses what takes a period over its total", 'if used + size > spec["cap"]:', 'if False:', FR, 'test_the_form_gives_no_record_for_an_action_that_would_take_the_period_over_its_cap_and_counts_a_credit_by_its_size', PAF),
+    ("the form says that the figure can change", 'This figure can change until the action runs: the service works the total out again when it acts, and decides then.', '', FR, 'test_the_form_shows_used_this_action_and_what_is_left_and_that_it_can_change', PAF),
+    ("a history that gives no total stops the form", 'for b in bad_used[:3]]', 'for b in []]', FR, 'test_a_history_that_does_not_give_a_total_stops_the_form', PAF),
+    ("the form counts an applied or held attempt and no other", 'a["state"] in ("applied", "held") and (cfg["routes"]', 'a["state"] in ("applied", "held", "not_applied") and (cfg["routes"]', FR, 'test_the_form_counts_a_held_attempt_and_not_one_proven_not_to_have_happened', PAF),
+    ("the form stops at a total that cannot be used", 'problems += bad_total', 'problems += []', FR, 'test_a_total_that_cannot_be_used_stops_the_form', PAF),
+    ("the form reads the currency of each earlier attempt", '("amount", "count", "currency") if k in claim', '("amount", "count") if k in claim', FR, 'test_the_form_shows_used_this_action_and_what_is_left_and_that_it_can_change', CAF),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]
 
 
 def run_test(copy: Path, file: str, name: str) -> subprocess.CompletedProcess:
-    env = {"PATH": "/usr/bin:/bin", "FIGURES_TOOL": str(copy / "figures.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
+    env = {"PATH": "/usr/bin:/bin", "FIGURES_TOOL": str(copy / "figures.py"), "CHECKED_ACTIONS_TOOL": str(copy / "checked_actions.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
     return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", file, "-k", name], capture_output=True, text=True, env=env, timeout=600,
                           cwd=str(TESTS))
 

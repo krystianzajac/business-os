@@ -14,7 +14,7 @@ baselines and the fingerprints of the draft and of the review, the SHA-256 of ea
 It shows three more things that the decision depends on. First, every earlier attempt of the same action (same capability, target and content) and, apart,
 the similar ones (same target, other content), read from the service's own STATE folder, read only: the form has no call on the service and writes nothing
 there. Second, an amount or a count that the draft names in a field of its own (never read out of its text) beside the route's cap and what is left up to
-it. Third, for a route that names several duties, who has approved, who is still missing and that one approval alone is not enough; `--duty` says which duty
+it. Where the limits record states a running total for the route (`total`), the form also shows what is used in the period, this action and what is left, and gives no record for an action that would go over it (`--now` is for tests). Third, for a route that names several duties, who has approved, who is still missing and that one approval alone is not enough; `--duty` says which duty
 this record is for.
 
 A route whose draft relies on "the sources the draft cites" has a cited list for each item, made by the carrier's program (cited_sources.py), and `--cited-list` names it. The
@@ -38,6 +38,7 @@ damaged, or whose receipt chain does not verify gives no record).
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import re
@@ -89,6 +90,7 @@ def main(argv=None) -> int:
     for name in ("config", "state", "capability", "target", "draft", "review", "approver", "id", "expiry"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
+    ap.add_argument("--now", help="for tests")
     ap.add_argument("--cited-list", help="the ID of the item's list of cited sources, on a route that has one")
     ap.add_argument("--record", action="append", default=[], metavar="SLOT=ID", help="the record that stands in a slot of the route (such as figures) for this item")
     ap.add_argument("--duty", help="which duty of the route this approval is for (needed when the route names several)")
@@ -278,6 +280,21 @@ def main(argv=None) -> int:
             shown = (lambda x: CA.money(x, decimals)) if "decimals" in caps and kind == "amount" else str
             credit = "credit of " if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""
             numbers.append(f"{label}: {credit}{shown(size) if credit else named[kind] if 'decimals' not in caps else shown(size)}{tail}, cap {shown(cap)}{tail}, {shown(cap - size)}{tail} left up to the cap" + (" (a credit counts by its size and frees no room)." if credit else "."))
+    spec, bad_total = CA.total_of(caps)  # a running total of the route's amounts in a period: what is used, this action, and what is left, read from the service's own history
+    problems += bad_total
+    size, _, _, unmeasured = CA.measure("amount", named["amount"], caps) if "amount" in named else (None, None, 0, [])
+    if spec and "amount" in named and not unmeasured:
+        now_at = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        used, bad_used = CA.running_total(spec, now_at, [
+            {"label": f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", "at": a["at"], "amount": a.get("amount"), "currency": a.get("currency")}
+            for a in history if a["kind"] == "claim" and a["state"] in ("applied", "held") and (cfg["routes"].get(a["capability"]) or {}).get("route") == route["route"]])
+        problems += [f"the running total cannot be worked out: {b}" for b in bad_used[:3]]
+        if not bad_used:
+            fmt = lambda x: f"{CA.money(x, spec['decimals'])} {safe(spec['currency'])}"  # noqa: E731
+            if used + size > spec["cap"]:
+                problems.append(f"this action would take the {spec['period']}'s total over its cap: {fmt(used)} used, this action {fmt(size)}, cap {fmt(spec['cap'])}")
+            numbers.append(f"Total this {spec['period']} (calendar of {safe(spec['timezone'])}): {fmt(used)} used of {fmt(spec['cap'])}; this action {fmt(size)}; "
+                           f"{fmt(spec['cap'] - used - size)} left afterwards. This figure can change until the action runs: the service works the total out again when it acts, and decides then.")
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,

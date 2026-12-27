@@ -31,6 +31,7 @@ import time
 import unicodedata
 from fractions import Fraction
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blueprint  # noqa: E402  (sibling module: its secret patterns)
@@ -50,7 +51,7 @@ SHAPES = {  # what each stored record must look like on every read: a closed set
                  "mandate": MAYBE, "withdrawn": (bool,), "baselines": (dict,), "draft_sha256": MAYBE, "review_id": MAYBE, "review_sha256": MAYBE,
                  "person_checked": (dict,), "duty": TEXT, "cited_list": TEXT, "records": (dict,)},
     "claim": {"key": TEXT, "operation": TEXT, "approval": TEXT, "action_hash": TEXT, "intent": TEXT, "attempt": (int,), "target": TEXT, "payload_hash": TEXT,
-              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int, str), "count": (int,)},
+              "capability": TEXT, "role": TEXT, "run": TEXT, "call": TEXT, "at": TEXT, "amount": (int, str), "count": (int,), "currency": TEXT},
     "outcome": {"outcome": TEXT, "by": TEXT, "at": TEXT, "reference": MAYBE, "evidence": TEXT},
     "marker": {"operation": TEXT, "at": TEXT},
     "receipt": {"kind": TEXT, "call": TEXT, "operation": MAYBE, "role": TEXT, "run": MAYBE, "mode": TEXT, "capability": MAYBE, "target": MAYBE,
@@ -237,7 +238,61 @@ def money(x, decimals):
     return ("-" if n < 0 else "") + str(whole_part) + (f".{frac:0{decimals}d}" if decimals else "")
 
 
-OPTIONAL = {"claim": {"amount", "count"}, "approval": {"person_checked", "duty", "cited_list", "records"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
+OPTIONAL = {"claim": {"amount", "count", "currency"}, "approval": {"person_checked", "duty", "cited_list", "records"}}  # absent in an approval for a route that names no person's check, only one duty, no cited list
+
+
+PERIODS = ("day", "month")
+
+
+def total_of(caps):
+    """(the running total that a limits record states for a route, the problems). The record's `total` is `{"cap", "period", "timezone"}`: the most that the sizes of the route's amounts
+    may add up to in one period, `day` or `month`, of the calendar of that time zone, in the record's `currency`. The cap is read like `max_amount`, with the same decimals. None for the
+    total when the record states none; a total that is stated but cannot be used is a problem, never a total that is not there."""
+    caps = caps if isinstance(caps, dict) else {}
+    if "total" not in caps:
+        return None, []
+    total, bad = caps["total"], []
+    if not (isinstance(total, dict) and set(total) == {"cap", "period", "timezone"}):
+        return None, ["the limits record's total is not exactly a cap, a period and a timezone"]
+    _, cap, decimals, wrong = measure("amount", "0", {**caps, "max_amount": total["cap"]})
+    bad += ["the total's cap is not an amount of zero or more with at most the limits record's decimals"] if wrong else []
+    if total["period"] not in PERIODS:
+        bad.append("the total's period is neither day nor month")
+    zone = None
+    try:
+        zone = ZoneInfo(total["timezone"])
+    except (ValueError, TypeError, OSError, KeyError):  # a name that is not a time zone, or a host without the database: no total, so nothing is allowed
+        bad.append("the total's timezone is not known on this host")
+    currency = caps.get("currency")
+    if not (isinstance(currency, str) and currency.strip()):
+        bad.append("a total needs the limits record's currency, as text")
+    return (None if bad else {"cap": cap, "period": total["period"], "timezone": total["timezone"], "zone": zone, "currency": currency, "decimals": decimals}), bad
+
+
+def period_of(at, spec):
+    """The calendar day or month, in the total's own time zone, that a moment (UTC text) falls in. A local hour that exists twice is one hour of one day."""
+    local = datetime.datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).astimezone(spec["zone"])
+    return (local.year, local.month) + ((local.day,) if spec["period"] == "day" else ())
+
+
+def running_total(spec, now, counted):
+    """(the sum of the sizes of the counted amounts that fall in the period of `now`, the problems). `counted` are the earlier claims that count (applied, held or unknown), each with
+    a label, its own time, its amount and its currency. A claim of the period without an amount or in another currency, or from the future, is a problem: the total is not worked out from a guess."""
+    used, bad, here = Fraction(0), [], period_of(now, spec)
+    for a in counted:
+        if not (isinstance(a["at"], str) and TIME.fullmatch(a["at"])):
+            bad.append(f"{a['label']} has no readable time")
+        elif a["at"] > now:
+            bad.append(f"{a['label']} is later than the clock, which went backwards")
+        elif period_of(a["at"], spec) == here:
+            size = amount_of(a.get("amount"))
+            if size is None:
+                bad.append(f"{a['label']} holds no amount")
+            elif a.get("currency") != spec["currency"]:
+                bad.append(f"{a['label']} is not in the currency of the limits record now")
+            else:
+                used += abs(size)
+    return used, bad
 
 
 def revision_of(doc):
@@ -745,6 +800,9 @@ class Service:
                     raise Stop("refused", "not_allowed", why="; ".join(bad))
                 if rev != rec["limits_revision"] or size > cap:
                     raise Stop("refused", "over_limit")
+            c["total"], bad = total_of(caps)
+            if bad or (isinstance(caps, dict) and "total" in caps and "amount" not in kinds):
+                raise Stop("refused", "not_allowed", why="; ".join(bad) or "the limits record states a total, and this action names no amount")
         current, listed = {}, None  # the revisions now; and, on a route with a cited list, that list read together with each of its entries
         for name in route["relies_on"]:  # what the draft relied on: a baseline is needed, and the source must be as it was
             if name == route["cited"]:
@@ -804,9 +862,12 @@ class Service:
         return listed
 
     def claim_and_send(self, c, req, route, recs, ids, key, intent, system, action, digest):
-        with self.lock(f"i-{intent}"), (self.lock("t-" + sha(canon([c["capability"], c["target"]]))) if route["once"] else contextlib.nullcontext()):  # one target, one action at a time
+        total = c.get("total")  # the order of the locks, always: i-intent, t-target, m-route, k-key; a lock that waits is never asked for while a later one in this list is held, so no two wait for each other
+        with (self.lock(f"i-{intent}"), (self.lock("t-" + sha(canon([c["capability"], c["target"]]))) if route["once"] else contextlib.nullcontext()),
+              (self.lock("m-" + sha(route["route"])) if total else contextlib.nullcontext())):  # one target, and one total, at a time
             if os.path.lexists(self.claims / f"{key}.json"):
                 return self.replay(c, key)
+            counted = []
             for p in self.claims.iterdir():  # the same intent under another approval is a retry: only after a person proved it did not happen
                 if p.name.startswith("."):
                     continue
@@ -820,10 +881,21 @@ class Service:
                     raise Stop("refused", "once_per_target", why="this route allows one action for each target, and an earlier one stands: applied, or its outcome is unknown")
                 if set(other["approval"].split(",")) & set(ids):  # an approval is used up with the claim it was in, whatever came of it
                     raise Stop("refused", "approval_used", why="an approval of this request is used up in an earlier claim")
+                if total and (self.cfg["routes"].get(other["capability"]) or {}).get("route") == route["route"] and not self.proved_not_applied(other.get("key")):
+                    counted.append({"label": f"the earlier claim {other['key'][:12]}", "at": other["at"], "amount": other.get("amount"), "currency": other.get("currency")})
+            at = self.now()  # the time that decides which period this claim is in, and the claim's own
+            if total:
+                used, bad = running_total(total, at, counted)
+                if bad:
+                    raise Stop("refused", "not_allowed", why="the running total cannot be worked out: " + "; ".join(bad[:3]))
+                size = abs(amount_of(req["payload"]["amount"]))
+                if used + size > total["cap"]:
+                    raise Stop("refused", "over_limit", why=f"the total of this {total['period']} would be over its cap: {money(used, total['decimals'])} used, this action {money(size, total['decimals'])}, cap {money(total['cap'], total['decimals'])}")
             with self.lock(f"k-{key}"):  # taken before the claim shows, so that nobody reads a claim whose writer is still at work
                 self.look_at_approval(c, recs)  # waiting for the locks can take a while: the approvals are read again, directly before the claim
                 claim = {"key": key, "operation": key, "approval": ",".join(sorted(ids)), "action_hash": c["hash"], "intent": intent, "attempt": 1, "target": c["target"],
-                         "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": self.now(),
+                         "payload_hash": digest, "capability": c["capability"], "role": c["who"], "run": c["run"], "call": c["call"], "at": at,
+                         **({"currency": total["currency"]} if total else {}),
                          **{k: req["payload"][k] for k in ("amount", "count") if isinstance(req["payload"], dict) and (amount_of(req["payload"].get(k)) is not None if k == "amount" else whole(req["payload"].get(k)))}}  # so that a person's form can show it
                 try:
                     full_disk("claim")
@@ -1025,7 +1097,7 @@ def attempts(state: Path) -> list:
                       "state": closed["outcome"] if proven else "held", "at": claim["at"], "receipt": first and first["id"],
                       "reference": closed and closed["reference"], "approver": first and first["approver"], "approvals": claim["approval"].split(","),
                       "settled_by": settled and settled["id"],
-                      **{k: claim[k] for k in ("amount", "count") if k in claim}})
+                      **{k: claim[k] for k in ("amount", "count", "currency") if k in claim}})
     closed_only = {p.stem for p in folders["outcomes"].iterdir() if not p.name.startswith(".")}
     if (closed_only | set(receipts)) - claimed:  # an outcome or a receipt whose claim is not here: part of the history is missing, so it is no history
         raise Unreadable("claims: an attempt that the receipts or the outcomes name is missing")

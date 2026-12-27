@@ -540,11 +540,11 @@ class Rehearsal(unittest.TestCase):
         return found[1]
 
     # ---------------------------------------------------------------- the people: the real preparation tool, then the person's own act
-    def prepare(self, aid, draft, review, approver=OWNER, expiry=EXPIRY, person_checked=(), duty=None, state=None):
+    def prepare(self, aid, draft, review, approver=OWNER, expiry=EXPIRY, person_checked=(), duty=None, state=None, now=None):
         """The tool reads the draft, the review, the route and the sources now. Returns (exit code, what it printed)."""
         done = run([PREPARE, "--config", self.tmp / "actions.json", "--capability", self.capability, "--target", self.target, "--draft", self.out / "records" / f"{draft['id']}.json",
                     "--review", self.out / "records" / f"{review['id']}.json", "--approver", approver, "--id", aid, "--expiry", expiry,
-                    "--state", state or self.state, *(["--duty", duty] if duty else []), *(x for c in person_checked for x in ("--person-checked", c))])
+                    "--state", state or self.state, *(["--now", now] if now else []), *(["--duty", duty] if duty else []), *(x for c in person_checked for x in ("--person-checked", c))])
         self.assertIn(done.returncode, (0, 1, 2), done.stderr)
         return done.returncode, done.stdout
 
@@ -2068,6 +2068,111 @@ class DecimalAmounts(Rehearsal):
             self.assertIsNone(CA.amount_of(bad), bad)
         self.assertEqual(CA.money(CA.amount_of("-36.6"), 2), "-36.60")
         self.assertEqual(CA.money(CA.amount_of("7"), 0), "7")
+
+
+class RunningTotals(Rehearsal):
+    """A limit on the running total of a route's amounts in a month: the approval form shows what is used, this action and what is left, refuses what would go over, and says that the
+    figure can change until the action runs; the service decides again when it acts."""
+    route_limits = "amount"
+    caps = {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": 2, "total": {"cap": "100.00", "period": "month", "timezone": "Europe/London"}}}
+    review_of = Refusals.review_of
+    save_as = Refusals.save_as
+    TAIL = "Source ledger-period: revision p7\nSource mandate: revision m3\n"
+
+    def setUp(self):
+        super().setUp()
+        self.seed_memory()
+
+    def drafted(self, amount):
+        draft = self.HELPER_carrier_reads(self.operator_drafts(amount=amount))
+        return draft, self.review_of(draft, self.TAIL + f"Amount checked: {amount}\n")
+
+    def approved_and_acted(self, aid, amount):
+        draft, review = self.drafted(amount)
+        code, text = self.prepare(aid, draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        self.owner_saves(aid, text)
+        return text, self.act(self.request(text, aid=aid, run_id=f"run-{aid}"))
+
+    def test_the_form_shows_used_this_action_and_what_is_left_and_that_it_can_change(self):
+        draft, review = self.drafted("30.00")
+        code, text = self.prepare("ap-0001", draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        line = next(x for x in text.splitlines() if x.startswith("Total this month"))
+        self.assertEqual(line, "Total this month (calendar of Europe/London): 0.00 GBP used of 100.00 GBP; this action 30.00 GBP; 70.00 GBP left afterwards. "
+                               "This figure can change until the action runs: the service works the total out again when it acts, and decides then.")
+        text, answer = self.approved_and_acted("ap-0001", "30.00")
+        self.assertEqual(answer["status"], "applied", answer)
+        draft, review = self.drafted("50.00")
+        code, text = self.prepare("ap-0002", draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        self.assertIn("30.00 GBP used of 100.00 GBP; this action 50.00 GBP; 20.00 GBP left afterwards.", text)
+        code, text = self.prepare("ap-0002", draft, review, now="2030-02-01T00:00:00Z")  # the next month starts empty
+        self.assertIn("0.00 GBP used of 100.00 GBP; this action 50.00 GBP; 50.00 GBP left afterwards.", text)
+
+    def test_the_form_gives_no_record_for_an_action_that_would_take_the_period_over_its_cap_and_counts_a_credit_by_its_size(self):
+        self.approved_and_acted("ap-0001", "60.00")
+        for amount in ("40.01", "-40.01"):
+            draft, review = self.drafted(amount)
+            code, text = self.prepare("ap-0002", draft, review, now=NOW)
+            self.assertEqual(code, 1, (amount, text))
+            self.assertIn("over its cap: 60.00 GBP used, this action 40.01 GBP, cap 100.00 GBP", text)
+            self.assertNotIn("RECORD (save as", text)
+        draft, review = self.drafted("-40.00")
+        self.assertEqual(self.prepare("ap-0002", draft, review, now=NOW)[0], 0)
+
+    def test_the_figure_can_change_between_the_form_and_the_act_and_the_service_decides_again(self):
+        draft, review = self.drafted("60.00")
+        code, text = self.prepare("ap-0001", draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0001", text)
+        self.approved_and_acted("ap-0002", "50.00")  # another approved payment goes first
+        answer = self.act(self.request(text, aid="ap-0001", run_id="run-late"))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "over_limit", 1), answer)
+
+    def test_a_history_that_does_not_give_a_total_stops_the_form(self):
+        self.approved_and_acted("ap-0001", "10.00")
+        (path,) = (self.state / "claims").glob("*.json")
+        claim = json.loads(path.read_text())
+        draft, review = self.drafted("10.00")
+        for field in ("amount", "currency"):
+            write_json(path, {k: v for k, v in claim.items() if k != field})
+            code, text = self.prepare("ap-0002", draft, review, now=NOW)
+            self.assertEqual(code, 1, (field, text))
+            self.assertIn("running total cannot be worked out", text)
+            self.assertNotIn("RECORD (save as", text)
+        write_json(path, claim)
+        self.assertEqual(self.prepare("ap-0002", draft, review, now=NOW)[0], 0)
+
+    def test_the_form_counts_a_held_attempt_and_not_one_proven_not_to_have_happened(self):
+        draft, review = self.drafted("60.00")
+        code, text = self.prepare("ap-0001", draft, review, now=NOW)
+        self.owner_saves("ap-0001", text)
+        self.kill_at("before-send", self.request(text))  # claimed, never sent: its outcome is unknown
+        draft, review = self.drafted("50.00")
+        code, text = self.prepare("ap-0002", draft, review, now=NOW)
+        self.assertEqual(code, 1, text)
+        self.assertIn("60.00 GBP used", text)
+        held = self.held()
+        self.service("person", {"call": "record_outcome", "operation": held[0]["operation"], "outcome": "not_applied", "evidence": "The lookup shows no effect, and the send never started."}, OWNER)
+        code, text = self.prepare("ap-0002", draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        self.assertIn("0.00 GBP used of 100.00 GBP; this action 50.00 GBP", text)
+
+    def test_a_total_that_cannot_be_used_stops_the_form(self):
+        draft, review = self.drafted("10.00")
+        for total in ({"cap": "100.00", "period": "week", "timezone": "Europe/London"}, {"cap": "100.00", "period": "month", "timezone": "Nowhere/Town"}, {"cap": "x", "period": "month", "timezone": "UTC"}):
+            write_json(self.control / "limits.json", {"revision": 1, "caps": {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": 2, "total": total}}})
+            code, text = self.prepare("ap-0001", draft, review, now=NOW)
+            self.assertEqual(code, 1, (total, text))
+            self.assertNotIn("RECORD (save as", text)
+
+    def test_a_route_without_a_total_shows_no_total_line(self):
+        write_json(self.control / "limits.json", {"revision": 1, "caps": {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": 2}}})
+        draft, review = self.drafted("10.00")
+        code, text = self.prepare("ap-0001", draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("Total this", text)
 
 
 class OncePerTarget(Rehearsal):

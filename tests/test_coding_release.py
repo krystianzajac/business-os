@@ -743,7 +743,8 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             ("if the folder was swapped after the check, nothing is removed", "if the folder was swapped after the check, the new folder is removed"),
         )),
         ("MASTER_PLAYBOOK.md", (
-            ("comes with a replay of recorded real inputs through the old and the new version", "comes with its passing tests"),
+            ("is replayed on recorded real inputs through the old and the new version before it goes live", "comes with its passing tests"),
+            ("the reviewer looks for that count and those reasons, not for the command's output", "the reviewer looks for the command's output"),
             ("a changed verdict with no reason, or a new refusal of a routine harmless input, is a finding", "a changed verdict with no reason is no finding"),
             ("the review's first question is the opposite one: could a rightful user ever be stopped by it?", "the review's first question is whether the check can be bypassed"),
             ("its register entry stays `open` with a link to the merged change until the next retro has seen that it held", "its register entry is closed as `held` the day it is built"),
@@ -765,8 +766,9 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
         )),
         ("OPERATIONS/RELEASE_NOTES.md", (
             ("is counted from the code, not from board states", "is counted from the board states"),
-            ("`git diff --stat PRODUCTION INTEGRATION` is the truth", "`git log PRODUCTION..INTEGRATION` is the truth"),
-            ("an empty result means nothing waits", "an empty list of commits means nothing waits"),
+            ("equal means production and integration have the same content and nothing waits, and no setting of the repository can change that", "an empty list of commits means nothing waits"),
+            ("an empty or short list never overrides different IDs", "an empty list means nothing waits"),
+            ("`git diff --stat --ignore-submodules=none PRODUCTION INTEGRATION`, run at the top folder of the repository", "`git diff --stat PRODUCTION INTEGRATION`"),
             ("after a squash, a rebase or a cherry-pick it also lists work that is live already", "after a squash, a rebase or a cherry-pick it lists only work that waits"),
             ("`git log --first-parent INTEGRATION..PRODUCTION` shows what only production has (hotfixes, reverts, release commits), each looked at before the next release", "production has nothing that integration lacks"),
             ("matches (b) and (c) with (a), says what could not be matched", "copies (b) into the report"),
@@ -801,8 +803,66 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             for sentence in re.split(r"(?<=[.;:])\s", text):
                 if re.search(r"replay_rule|replay", sentence):
                     seen += 1
-                    self.assertNotRegex(sentence, r"(?i)attach(ed)?\b(?!.*(never|not))|no recorded text|holds no recorded|can be attached", (page.name, sentence[:120]))
+                    self.assertNotRegex(sentence, r"(?i)attach(ed)?\b(?!.*(never|not))|no recorded text|holds no recorded|can be attached"
+                                        r"|replay (list|report|output|result)|(list|report|output|result)s? of the (replay|command)|comes with (a|the) replay"
+                                        r"|hand(ed|s)? (it |them )?over|submit|(include|give|show)s? the (list|report|output)", (page.name, sentence[:120]))
         self.assertGreater(seen, 8)
+
+    def test_the_documented_waiting_commands_see_what_settings_hide(self):
+        """The commands of RELEASE_NOTES.md, run in a throwaway repository where a submodule is marked ignore = all and
+        diff.relative is on: the tree IDs differ and the diff in step (a) names the files, run from the top folder."""
+        page = " ".join((PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8").split())
+        commands = re.findall(r"`(git [^`]*PRODUCTION[^`]*)`", page)
+        proof = next(c for c in commands if c.startswith("git rev-parse"))
+        listing = next(c for c in commands if c.startswith("git diff"))
+        candidates = next(c for c in commands if "PRODUCTION..INTEGRATION" in c)
+        only_production = next(c for c in commands if "INTEGRATION..PRODUCTION" in c)
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+        with tempfile.TemporaryDirectory() as top:
+            top = os.path.realpath(top)
+
+            def git(cwd, *args):
+                return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+
+            sub, repo = os.path.join(top, "sub"), os.path.join(top, "repo")
+            for d in (sub, repo):
+                os.mkdir(d)
+                git(d, "init", "-q", "-b", "main")
+            for name in ("one", "two"):
+                Path(sub, "f").write_text(name)
+                git(sub, "add", "f")
+                git(sub, "commit", "-q", "-m", name)
+            first = git(sub, "rev-parse", "HEAD~1").strip()
+            second = git(sub, "rev-parse", "HEAD").strip()
+            os.mkdir(os.path.join(repo, "folder"))
+            Path(repo, "folder", "x").write_text("x")
+            git(repo, "add", ".")
+            git(repo, "commit", "-q", "-m", "base")
+            git(repo, "update-index", "--add", "--cacheinfo", "160000,%s,sm" % second)
+            Path(repo, ".gitmodules").write_text('[submodule "sm"]\n\tpath = sm\n\turl = ../sub\n\tignore = all\n')
+            git(repo, "add", ".gitmodules")
+            git(repo, "commit", "-q", "-m", "submodule")
+            git(repo, "branch", "prod")
+            git(repo, "update-index", "--cacheinfo", "160000,%s,sm" % first)
+            git(repo, "commit", "-q", "-m", "move the submodule (#1)")
+            git(repo, "config", "diff.relative", "true")
+            os.mkdir(os.path.join(repo, "sm"))                       # the checked-out submodule folder, as in a real clone
+
+            def run(command, cwd):
+                words = [w.replace("PRODUCTION", "prod").replace("INTEGRATION", "main").strip('"') for w in command.split()]
+                return subprocess.run(words, cwd=cwd, env=env, capture_output=True, text=True).stdout
+
+            ids = run(proof, repo).split()
+            self.assertEqual(len(ids), 2)
+            self.assertNotEqual(ids[0], ids[1], "different trees: the work waits, whatever the settings")
+            self.assertIn("sm", run(listing, repo), "the listing, run at the top folder, names the submodule")
+            self.assertEqual(run("git diff --stat prod main", repo).strip(), "", "the plain command is empty: this is what the proof prevents")
+            self.assertIn("move the submodule", run(candidates, repo))
+            self.assertEqual(run(only_production, repo).strip(), "")
+            git(repo, "branch", "-f", "prod", "main")
+            ids = run(proof, repo).split()
+            self.assertEqual(ids[0], ids[1], "same content: nothing waits")
 
     def test_the_waiting_count_is_three_commands_and_no_script(self):
         self.assertFalse((PLAYBOOK / "CONTROL" / "scripts" / "waiting_for_release.py").exists())

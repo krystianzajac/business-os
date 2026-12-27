@@ -12,7 +12,7 @@
 - "Finished work that waits for release" is counted from the code, not from board states, in three Git commands: the difference between production and integration is the truth (empty means nothing waits); the first-parent list of integration not in production gives candidates, which after a squash, a rebase or a cherry-pick also holds live work; the first-parent list of production not in integration shows hotfixes, reverts and release commits. The person preparing the release matches them and says what could not be matched.
 
 ## What gets stricter
-- A reviewer rejects a new or widened blocking rule that comes with no replay list, a changed verdict with no reason, and a new refusal of a routine harmless input.
+- A reviewer rejects a new or widened blocking rule whose change gives no count of changed verdicts and no reasons in the author's own words, a changed verdict with no reason, and a new refusal of a routine harmless input.
 - A test double with only instant answers, or a network test with no silent run, is a review finding. A stored value without an origin word is a finding.
 
 ## Who should take it

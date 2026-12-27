@@ -284,7 +284,7 @@ class ProjectContract(OtherRecord, Case, unittest.TestCase):
 
 
 class QualityCases(Case, unittest.TestCase):
-    expected_reach = {"stop", "revocations", "policy-epoch", "source:hold", "source:revocations", "source:limits", "source:revision", "source:cases", "approval:ap-quality-owner", "approval:ap-legal-owner", "approval:ap-cx-owner"}
+    expected_reach = {"stop", "revocations", "policy-epoch", "source:hold", "source:revocations", "source:limits", "source:revision", "source:cases", "source:figures", "approval:ap-quality-owner", "approval:ap-legal-owner", "approval:ap-cx-owner"}
     team, worker, reviewer, route, label, source, expected_record = "quality-management", "quality-operator", "quality-reviewer", "R07", "R07", "cases", "cases"
 
     def setUp(self):

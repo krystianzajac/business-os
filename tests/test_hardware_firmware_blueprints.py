@@ -30,7 +30,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Engineer": "hardware-engineer", "Reviewer": "hardware-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [2, 1], 10
-REVIEWED = {"README.md": "e4bf4976610dbc3414d0733c4efd6264aad7efc14ece026049ad4db2275a82d7", "hardware-engineer.blueprint.json": "3ae70c9aae0384f72c3c7bdfa794b3a4a59d76f6abf5808f98b583fb3b25c082", "hardware-reviewer.blueprint.json": "b53ebd3886ef65bcdf34045639aa76d4fb307010a5e98738d0fdaf09487e3efb"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "45ffa92b318c1d3d54589191bfae657b5d19288a117a02550099045d6448581d", "hardware-engineer.blueprint.json": "b872c03e046e19c280d7cbe28f0b5a3ad4b3eeaa505d5ff472b9b0022055ede0", "hardware-reviewer.blueprint.json": "e83f1115aae2867fd270fad471a40a0d90eada4a5ed78c3d62c236d54cfa5813"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -69,7 +69,7 @@ GATES = [
     ("worker", "The author of the change is never the decider, the verifier or the bench person, in any spelling of the name, and no identity combines author, verifier and decider.", "never the decider", "often the decider"),
     ("worker", "Where a hazard is present, name it on the form, and a risk assessment and a stop that works without you come first; with none, the draft is on hold.", "with none, the draft is on hold", "with none, the draft goes ahead"),
     ("worker", "with any missing, nothing is written.", "nothing is written", "the write goes ahead"),
-    ("worker", "Count what happened from the devices, never the logs: written, read back clean, failed and silent.", "never the logs", "from the logs"),
+    ("worker", "Counts come from the figures sheet, never the logs: written, read back clean, failed and silent.", "never the logs", "from the logs"),
     ("worker", "A silent device is not a success, and a failed one is stranded until a person recovers it.", "is not a success", "is a success"),
     ("worker", "Never put a wider step forward as decided: always draft the counts, also when a device failed or stayed silent, and put the question of going wider only when the first unit and every device of the batch read back clean; otherwise hold it.", "otherwise hold it", "otherwise put it forward"),
     ("worker", "A named person who did not write the change decides.", "did not write", "wrote"),
@@ -644,7 +644,7 @@ class Findings(unittest.TestCase):
                 if source in act:
                     r_, _, a_ = route.partition(", ")
                     self.assertEqual(sh.route_case(SHEET, PAIR, r_, "act", {source}, activity=a_ or None), "stop", (route, source))
-        self.assertEqual(sh.sources_table(SHEET)["R6, review and counts"][0], ["sources", "revision", "devices"])  # the weekly review records what it counted from
+        self.assertEqual(sh.sources_table(SHEET)["R6, review and counts"][0], ["sources", "revision", "devices", "figures"])  # the weekly review records what it counted from
 
     def test_a_daily_check_reports_an_expired_approval_on_a_saturday_and_a_sunday_by_itself_and_stays_silent_when_clean(self):
         duty = next(o for o in specs()["Engineer"]["obligations"] if o["id"] == "daily-expiry-check")
@@ -811,7 +811,7 @@ class ReviewRound(unittest.TestCase):
         self.assertEqual(outcome(SHEET, batch), ("go", "go"))
         self.assertEqual(outcome(SHEET, dict(batch, D3="silent")), ("go", "stop"))  # the counts go on; the wider question is held
         self.assertEqual(outcome(SHEET, dict(batch, D2="failed")), ("go", "stop"))
-        merged = SHEET.replace("| R4, counts | `sources`, `devices`, `outcomes` | `devices`, `outcomes`, `revocations`, `stop` |\n", "").replace("| R4, going wider |", "| R4, counts and the wider step |")
+        merged = SHEET.replace("| R4, counts | `sources`, `devices`, `outcomes`, `figures` | `devices`, `outcomes`, `revocations`, `stop`, `figures` |\n", "").replace("| R4, going wider |", "| R4, counts and the wider step |")
         self.assertNotEqual(merged, SHEET)
         self.assertEqual(outcome(merged, dict(batch, D3="silent"))[0], "stop")  # one row for both would hold the counts too: the test sees it
         flat = " ".join(SHEET.split())

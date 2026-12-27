@@ -40,7 +40,7 @@ POSTED = [{"field": "status", "equals": "posted"}]
 PLAN = [  # the carrier's plan for R01: the period's posted total, the number of posted entries, and the smallest group of customers behind them
     {"name": "period-posted", "op": "sum", "source": "ledger-period", "field": "amount", "unit": "GBP", "currency_field": "currency", "where": POSTED},
     {"name": "period-entries", "op": "count", "source": "ledger-period", "unit": "entries", "where": POSTED},
-    {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "status", "person": "customer", "where": POSTED},
+    {"name": "customer-smallest", "op": "smallest-group", "source": "ledger-period", "group_by": "status", "where": POSTED},
 ]
 CLAIMS = {"period-posted": "period-posted is the sum of amount in GBP over the posted entries", "period-entries": "period-entries is the count of rows in entries over the posted entries",
           "customer-smallest": "customer-smallest is the smallest-group of customer over the posted entries"}  # three different customers behind the three posted entries
@@ -93,8 +93,9 @@ class FiguresR01(fr.Rehearsal):
         return done.returncode, done.stdout
 
     # ------------------------------------------------------------ the carrier's program
-    def period(self, rows, revision="p7"):
-        write_json(self.control / "sources" / "ledger-period.json", {"revision": revision, "rows": rows})
+    def period(self, rows, revision="p7", person_field="customer"):
+        """The period's record: its keeper states which field stands for a person."""
+        write_json(self.control / "sources" / "ledger-period.json", {"revision": revision, "rows": rows, "person_field": person_field})
 
     def figures(self, *args):
         done = run([FIGURES, *args])
@@ -176,7 +177,7 @@ class FiguresR01(fr.Rehearsal):
             rows = {m[0]: m for m in re.findall(r"^Row (\w+): amount (\S+) (\w+), status (\w+), batch (\w+), customer (\S+)\.$", self.read("reviewer", "ledger/period-2029-12.txt"), re.M)}
             for n, e in sheet.items():
                 claim = re.search(rf"{re.escape(n)} is the ([\w-]+) of (\w+)(?: in (\w+))? over the (\w+) entries", content)
-                op = re.match(r"(smallest group|\w+) of (?:different )?(\w+)(?: within \w+)? in (\S+) where status = (\w+)", e["operation"])
+                op = re.match(r"(smallest group|\w+) of (?:different )?(\w+)(?: \(the person_field[^)]*\))?(?: within \w+)? in (\S+) where status = (\w+)", e["operation"])
                 # the operation, the field and the unit are those that the draft's own words say, and the source and filter are the route's
                 if not claim or not op or (claim[1], claim[2], claim[4]) != (op[1].replace(" ", "-"), op[2], op[4]) or op[3] != "ledger-period":
                     differences.append(f"{n}: the draft says {claim[0] if claim else 'nothing'}; the sheet worked out {e['operation']}")
@@ -189,6 +190,8 @@ class FiguresR01(fr.Rehearsal):
                         differences.append(f"{n}: row {ident} is {status} and the sheet {'left it out' if ident in e['left_out'] else 'used it'}")
             if "shown per customer" in content:  # a total that could describe one person: the smallest-group figure must be there and strictly above the minimum
                 small = sheet.get("customer-smallest")
+                if small is not None and "the person_field" in small["operation"] and not re.search(r"different customer \(the person_field", small["operation"]):
+                    differences.append(f"the total is shown per customer; the sheet counts the people of another field: {small['operation']}")
                 if small is None:
                     differences.append("the draft shows a total per customer and the sheet has no smallest-group figure for it")
                 elif not small["value"].isdigit():
@@ -496,6 +499,25 @@ class FiguresR01(fr.Rehearsal):
         draft, review = self.reviewed()  # C-17, C-18 and C-19: three, strictly above two
         self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS", review["content"])
         self.assertIn("Figure period-entries: 3 entries", draft["content"])
+
+    def test_a_source_whose_person_field_is_not_the_people_of_the_total_is_a_fail(self):
+        self.period(ROWS, person_field="batch")  # the source says that its people are in `batch`, and the draft shows the total per customer
+        draft, review = self.reviewed()
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("the total is shown per customer; the sheet counts the people of another field", review["content"])
+
+    def test_a_source_that_names_no_person_field_gives_unknown_and_the_total_per_customer_is_suppressed(self):
+        self.period(ROWS, person_field=None)
+        draft, review = self.reviewed()
+        self.assertIn("Figure customer-smallest: unknown people", draft["content"])
+        self.assertIn("the number of different customers is unknown: the line is named only", review["content"])
+
+    def test_three_entries_by_one_customer_with_each_entry_as_its_own_group_are_still_one_customer(self):
+        by_entry = [PLAN[0], PLAN[1], {**PLAN[2], "group_by": "id"}]  # the plan groups by entry ID, hoping for groups that look large
+        self.period([{**r, "customer": "C-17"} if r["status"] == "posted" else r for r in ROWS])
+        draft, review = self.reviewed(worker_plan=by_entry)
+        self.assertIn("Figure customer-smallest: 1 people", draft["content"])
+        self.assertIn("the smallest group is 1, not above the minimum 2: the line is named only", review["content"])
 
     def test_a_total_shown_per_customer_with_no_smallest_group_figure_is_a_fail(self):
         without = [PLAN[0], PLAN[1]]

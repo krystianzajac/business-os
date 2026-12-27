@@ -17,8 +17,8 @@ a filter compares text with text. The operations:
   deadline        `source`, `field`, `deadline`; optional `where`, `scope`: before, at or after, to the second
   score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
   colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
-  smallest-group  `source`, `group_by`, `person`; optional `where`: the number of DIFFERENT people (values of the field `person`) in the smallest group; `unknown` (suppressed) where a row of a
-                  group names no person, and a plan without `person` is refused: a group is people, not rows
+  smallest-group  `source`, `group_by`; optional `where`: the number of DIFFERENT people in the smallest group. Which field stands for a person is stated by the SOURCE (its top-level
+                  `person_field`), never by the plan, which is refused if it names one; `unknown` (suppressed) where the source names none or a row of a group names no person
   lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `currency_field`, `places`; for tax or gross `tax_rounding` (per-line or total)
                   and one of `rate` (decimal text) or `rate_field`: the sum of quantity times price for each line, and the tax at a stated rate, rounded on each line or on the total
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `scope`:
@@ -68,6 +68,8 @@ AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
 SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "capability", "time", "zone", "rounding", "spec", "figures", "revision"}
 ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
 UNITS = {"currency_field", "unit_field"}
+PLAIN_UNITS = ("rows", "entries", "people", "items", "points", "percent", "days", "hours", "minutes", "seconds", "units", "orders", "devices", "cases")  # no evidence needed per row
+MONEYISH = re.compile(r"(?i)[\u00a3\u20ac$\u00a5]|pound|sterling|euro|dollar|pence|cent\b|yen|franc|krona|zloty|\b(gbp|eur|usd|chf|jpy|sek|nok|dkk|pln|cad|aud)\b")
 ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
         "min": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
         "max": ({"source", "field", "unit"}, {"where", "must_include", "places"} | UNITS),
@@ -75,7 +77,7 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}
         "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
         "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
         "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
-        "smallest-group": ({"source", "group_by", "person"}, {"where", "must_include"}),
+        "smallest-group": ({"source", "group_by"}, {"where", "must_include"}),
         "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "rate", "rate_field", "tax_rounding"} | UNITS),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
@@ -330,7 +332,7 @@ def check_plan(spec) -> list:
         places = fig.get("places", 0)
         if "places" in fig and not (isinstance(places, int) and not isinstance(places, bool) and 0 <= places <= 20):
             out.append(f"{who}: places is a whole number from 0 to 20")
-        for key in ("unit", "source", "field", "group_by", "person", "distinct", "currency_field", "unit_field"):
+        for key in ("unit", "source", "field", "group_by", "distinct", "currency_field", "unit_field"):
             if key in fig and not (plain(fig[key]) and (key not in ("source",) or CA.NAME.fullmatch(fig[key]))):
                 out.append(f"{who}: {key} is one plain line")
         for cond in fig.get("where", []) if isinstance(fig.get("where", []), list) else [None]:
@@ -348,8 +350,7 @@ def check_plan(spec) -> list:
             out.append(f"{who}: weights are {{field: decimal text}}")
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
-        if op in ("sum", "min", "max", "lines") and isinstance(fig.get("unit"), str) and re.fullmatch(r"[A-Z]{3}", fig["unit"]) and not UNITS & set(fig):
-            out.append(f"{who}: the unit {fig['unit']} is a currency: say where each row states its currency (currency_field or unit_field), which is checked for every row; nothing is assumed, and a statement for the whole record is not accepted")
+        out += unit_problems(who, op, fig)
         if op == "date":
             out += date_problems(who, fig)
         if op == "lines":
@@ -382,6 +383,19 @@ def date_problems(who, fig):
     elif "weekend" in fig or "holidays" in fig:
         out.append(f"{who}: weekend and holidays apply to working days only")
     return out
+
+
+def unit_problems(who, op, fig):
+    """A unit from the short list of plain ones needs no evidence. Money is written as a three-letter code, and any other spelling is refused. Every other unit (a code, kg,
+    an invented word) needs a field that each row states, which every row used must match: nothing is recognised or guessed."""
+    unit = fig.get("unit")
+    if not isinstance(unit, str) or unit in PLAIN_UNITS:
+        return []
+    if MONEYISH.search(unit) and not re.fullmatch(r"[A-Z]{3}", unit):
+        return [f"{who}: {unit!r} looks like money, and money is written as a three-letter code such as GBP"]
+    if op in ("sum", "min", "max", "lines") and UNITS & set(fig):
+        return []
+    return [f"{who}: the unit {unit!r} is not one of the plain units ({', '.join(PLAIN_UNITS)}), so it needs currency_field or unit_field: a field that every row used states, and that must match; nothing is assumed"]
 
 
 def lines_problems(who, fig):
@@ -466,6 +480,8 @@ def work(fig, sources, done, exacts, zone, now, now_text):
             value, unit, text = show(exacts, name, a / b * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
         return entry(name, value, unit, text, f"figures {ref}", "derived", [], [], now_text)
     src = sources(fig["source"])
+    if op in ("age", "deadline", "date") and "zone" in src.doc and src.doc["zone"] != zone.key:
+        raise Refused(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
     used, left = select(src, fig)
     record = fig.get("scope") == "record"
     what = f"{src.name}{where_text(fig)}"
@@ -484,18 +500,21 @@ def work(fig, sources, done, exacts, zone, now, now_text):
     if op == "smallest-group":
         if not used:
             raise Refused(f"no rows match, so there is no group ({what})")
-        groups, unknown = {}, False
+        field = src.doc.get("person_field")  # which field stands for a person is stated by whoever keeps the source, never by the plan
+        known = isinstance(field, str) and plain(field)
+        groups, unknown = {}, not known
         for row in used:
             key = text_of(row, fig["group_by"])
             if key is None:
                 raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
-            who = text_of(row, fig["person"])
+            groups.setdefault(key, set())
+            who = text_of(row, field) if known else None
             if who is None or not who.strip() or who.strip().lower() == "unknown":
                 unknown = True  # a row that names no person: the people of its group cannot be counted
-                groups.setdefault(key, set())
             else:
-                groups.setdefault(key, set()).add(who)
-        how = f"smallest group of different {fig['person']} within {fig['group_by']} in {what}"
+                groups[key].add(who)
+        how = (f"smallest group of different {field} (the person_field of the source {src.name}) within {fig['group_by']} in {what}" if known
+               else f"smallest group of different people within {fig['group_by']} in {what}: the source names no person field")
         if unknown:
             return entry(name, "unknown", "people", how, src.name, src.revision, used, left, now_text)
         smallest = min(len(people) for people in groups.values())

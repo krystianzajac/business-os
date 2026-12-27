@@ -6,6 +6,7 @@ removing a check fails a named test here.
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOL = Path(os.environ.get("FIGURES_TOOL") or ROOT / "blueprint-contract" / "tools" / "figures.py")
@@ -31,6 +33,12 @@ def run(*args, cwd=None):
     return done.returncode, done.stdout + done.stderr
 
 
+def utc(text):
+    """The same instant as text of the one form that the sheet's time takes: a local time is read in London."""
+    when = datetime.datetime.fromisoformat(text.replace("Z", "+00:00").replace(" ", "T"))
+    return when.replace(tzinfo=when.tzinfo or ZoneInfo("Europe/London")).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def figure(name, op, **more):
     return {"name": name, "op": op, **more}
 
@@ -42,6 +50,15 @@ class Base(unittest.TestCase):
         self.control = self.tmp / "control"
         (self.control / "sources").mkdir(parents=True)
         self.source("ledger", LEDGER)
+        self.policy_rows, self.policy_more = [], {}  # what the keeper of the record also states at its top, such as its zone
+
+    def rule(self, kind, value, confirmed_by="the finance owner", row=None, unit=None, valid_from=None, valid_to=None):
+        """A row of the business's own record `policy`, as its keeper writes it: a type, a value and who confirmed it. Returns what a plan says to name it."""
+        ident = row or f"row-{len(self.policy_rows) + 1}"
+        self.policy_rows = [r for r in self.policy_rows if r["id"] != ident] + [{"id": ident, "type": kind, "value": value, "confirmed_by": confirmed_by, **({"unit": unit} if unit else {}),
+                                                                                     **({"valid_from": valid_from or ("2000-01-01" if kind == "rate" else None)} if valid_from or kind == "rate" else {}), **({"valid_to": valid_to} if valid_to else {})}]
+        self.source("policy", self.policy_rows, money=False, revision="p1", **self.policy_more)
+        return {"source": "policy", "row": ident}
 
     def source(self, name, rows, revision="r1", money=None, **more):
         """A source record. A money source (the default where a row has a `currency`) states its currency column; each row states its currency, as its keeper has to."""
@@ -233,8 +250,8 @@ class Counting(Base):
     def test_min_max_score_age_and_deadline_refuse_an_empty_set(self):
         none = [{"field": "id", "equals": "zzz"}]
         cases = [figure("a", "min", source="ledger", field="amount", unit="GBP", where=none), figure("a", "max", source="ledger", field="amount", unit="GBP", where=none),
-                 figure("a", "score", source="ledger", weights={"amount": "1"}, where=none), figure("a", "age", source="ledger", field="amount", **{"in": "hours"}, where=none),
-                 figure("a", "deadline", source="ledger", field="amount", deadline="2030-01-01T00:00:00Z", where=none)]
+                 figure("a", "score", source="ledger", policy=self.rule("weights", {"amount": "1"}), where=none), figure("a", "age", source="ledger", field="amount", **{"in": "hours"}, where=none),
+                 figure("a", "deadline", source="ledger", field="amount", policy=self.rule("instant", "2030-01-01T00:00:00Z"), where=none)]
         for fig in cases:
             with self.subTest(op=fig["op"]):
                 self.refused([fig], "a", "no row")
@@ -362,9 +379,9 @@ class ExactThresholds(Base):
         self.source("ev", [{"id": f"e{i}", "at": f"2030-01-01T08:{59 - s // 60:02d}:{(60 - s % 60) % 60:02d}Z"} for i, s in enumerate(seconds)], money=False)
         return [figure(f"a{i}", "age", source="ev", field="at", **{"in": unit}, where=[{"field": "id", "equals": f"e{i}"}]) for i, _ in enumerate(seconds)]
 
-    def band_of(self, figs, of, up_to):
+    def band_of(self, figs, of, up_to, unit="percent"):
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        return self.value([*figs, figure("c", "colour", of=[of], bands=[{"up_to": up_to, "colour": "green"}, {"colour": "red"}])])[0]
+        return self.value([*figs, figure("c", "colour", of=[of], policy=self.rule("bands", [{"up_to": up_to, "colour": "green"}, {"colour": "red"}], unit=unit))])[0]
 
     def test_exactly_equal_to_the_threshold_one_unit_below_and_one_above(self):
         figs = [*self.ages(4, 2), figure("s", "share", of=["a0", "a1"])]  # 200 percent, exactly
@@ -379,7 +396,7 @@ class ExactThresholds(Base):
         self.assertEqual(self.make(figs)[0], 0)
         self.assertEqual([f["value"] for f in self.sheet()["figures"]], ["0.33", "0.67", "0.33"])  # 1/3, 2/3, and 2/3 - 1/3 = 1/3 (the shown 0.67 - 0.33 would give 0.34)
         for up_to, want in (("0.33", "red"), ("0.34", "green")):  # 1/3 is above 0.33 and below 0.34
-            self.assertEqual(self.band_of(figs, "d", up_to), want, up_to)
+            self.assertEqual(self.band_of(figs, "d", up_to, "minutes"), want, up_to)
 
     def test_one_third_as_a_share_against_a_band_on_either_side(self):
         self.source("x", [{"id": "a", "n": "1"}, {"id": "b", "n": "3"}], money=False)
@@ -398,7 +415,7 @@ class ExactThresholds(Base):
 
     def test_a_deadline_is_still_met_to_the_second(self):
         self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
-        fig = figure("d", "deadline", source="ev", field="at", deadline="2030-01-01T08:59:59Z", where=[{"field": "id", "equals": "e"}])
+        fig = figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T08:59:59Z"), where=[{"field": "id", "equals": "e"}])
         self.assertEqual(self.value([fig])[0], "at")
 
 
@@ -406,12 +423,13 @@ class Dates(Base):
     """Instants carry a zone: Z, an offset, or a local time read in the sheet's zone (an hour that does not exist, or happens twice, is refused)."""
 
     def when(self, ts, at, unit, places=None, scope=None):
-        self.source("events", [{"id": "e1", "created": ts}])
-        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at=at, **{"in": unit})
+        """The age at `at`: the sheet is made at that time, since an age is always taken at the time of the sheet."""
+        self.source("events", [{"id": "e1", "created": ts}], zone="Europe/London")
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": unit})
         if places is not None:
             fig["places"] = places
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        return self.value([fig])[0]
+        return self.value([fig], now=utc(at))[0]
 
     def test_leap_day(self):
         # 2028 is a leap year: 28 Feb noon to 1 March noon is two days and 48 hours; in 2027 it is one day and 24 hours
@@ -438,10 +456,10 @@ class Dates(Base):
         self.assertEqual(self.when("2026-10-25 00:00:00", "2026-10-26 00:00:00", "calendar-days"), "1")
 
     def test_an_hour_that_does_not_exist_or_happens_twice_is_refused(self):
-        self.source("events", [{"id": "e1", "created": "2026-03-29 01:30:00"}])  # 01:30 never happened in London on 29 March 2026
-        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at="2030-01-01T00:00:00Z", **{"in": "hours"})
+        self.source("events", [{"id": "e1", "created": "2026-03-29 01:30:00"}], zone="Europe/London")  # 01:30 never happened in London on 29 March 2026
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
         self.refused([fig], "e1", "does not exist")
-        self.source("events", [{"id": "e1", "created": "2026-10-25 01:30:00"}])  # 01:30 happened twice on 25 October 2026
+        self.source("events", [{"id": "e1", "created": "2026-10-25 01:30:00"}], zone="Europe/London")  # 01:30 happened twice on 25 October 2026
         self.refused([fig], "e1", "twice")
 
     def test_an_offset_or_z_is_exact_and_a_fraction_of_a_second_or_a_date_alone_is_refused(self):
@@ -449,9 +467,21 @@ class Dates(Base):
         for bad in ("2026-03-29T01:30:00.5Z", "2026-03-29", "tomorrow", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z"):
             with self.subTest(bad=bad):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-                self.source("events", [{"id": "e1", "created": bad}])
-                fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at="2030-01-01T00:00:00Z", **{"in": "hours"})
+                self.source("events", [{"id": "e1", "created": bad}], zone="Europe/London")
+                fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
                 self.refused([fig], "e1")
+
+    def test_an_instant_in_a_row_without_an_offset_needs_the_zone_from_the_record_and_not_from_the_plan(self):
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
+        self.source("events", [{"id": "e1", "created": "2030-01-01 06:00:00"}])
+        self.refused([fig], "age", "row e1", "no offset", "states no zone")
+        for given in ("2030-01-01T06:00:00Z", "2030-01-01T06:00:00+00:00"):
+            with self.subTest(given=given):
+                self.source("events", [{"id": "e1", "created": given}])
+                self.assertEqual(self.value([fig])[0], "3.00")
+                (self.control / "sources" / "figures.json").unlink()
+        self.source("events", [{"id": "e1", "created": "2030-01-01 06:00:00"}], zone="Europe/London")
+        self.assertEqual(self.value([fig])[0], "3.00")
 
     def test_age_defaults_to_the_time_of_the_sheet(self):
         self.source("events", [{"id": "e1", "created": "2030-01-01T06:00:00Z"}])
@@ -464,10 +494,12 @@ class Dates(Base):
         self.assertEqual(self.value([fig]), ("60", "minutes"))
 
     def test_a_deadline_is_met_to_the_second(self):
+        self.policy_more = {"zone": "Europe/London"}  # the business states the zone of a deadline that has no offset
+
         def verdict(ts, deadline="2026-06-01T12:00:00Z"):
             self.source("events", [{"id": "e1", "at": ts}])
             (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-            return self.value([figure("d", "deadline", source="events", field="at", where=[{"field": "id", "equals": "e1"}], deadline=deadline)])
+            return self.value([figure("d", "deadline", source="events", field="at", where=[{"field": "id", "equals": "e1"}], policy=self.rule("instant", deadline))])
         self.assertEqual(verdict("2026-06-01T11:59:59Z"), ("before", "verdict"))
         self.assertEqual(verdict("2026-06-01T12:00:00Z")[0], "at")
         self.assertEqual(verdict("2026-06-01T12:00:01Z")[0], "after")
@@ -481,7 +513,7 @@ class Dates(Base):
         self.refused([figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "seconds"})], "e1", "after")
 
     def test_a_source_that_states_its_time_zone_must_agree_with_the_plan(self):
-        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], at="2030-01-01T00:00:00Z", **{"in": "hours"})
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
         self.source("events", [{"id": "e1", "created": "2026-03-29 00:00:00"}], money=False, zone="Europe/Paris")
         self.refused([fig], "events", "zone")
         self.source("events", [{"id": "e1", "created": "2026-03-29 00:00:00"}], money=False, zone="Europe/London")
@@ -489,11 +521,11 @@ class Dates(Base):
 
     def test_a_zone_that_does_not_exist_is_refused(self):
         self.source("events", [{"id": "e1", "at": "2026-06-01T11:59:59Z"}])
-        self.refused([figure("d", "deadline", source="events", field="at", where=[{"field": "id", "equals": "e1"}], deadline="2026-06-01T12:00:00Z")], "zone", zone="Mars/Olympus")
+        self.refused([figure("d", "deadline", source="events", field="at", where=[{"field": "id", "equals": "e1"}], policy=self.rule("instant", "2026-06-01T12:00:00Z"))], "zone", zone="Mars/Olympus")
 
     def test_two_rows_where_one_is_expected_are_refused(self):
         self.source("events", [{"id": "e1", "at": "2026-06-01T11:59:59Z"}, {"id": "e2", "at": "2026-06-01T11:59:59Z"}])
-        self.refused([figure("d", "deadline", source="events", field="at", deadline="2026-06-01T12:00:00Z")], "d", "2 rows")
+        self.refused([figure("d", "deadline", source="events", field="at", policy=self.rule("instant", "2026-06-01T12:00:00Z"))], "d", "2 rows")
 
 
 class Scores(Base):
@@ -503,15 +535,15 @@ class Scores(Base):
     def test_a_weighted_score(self):
         self.source("ideas", self.ROW)
         # 0.2 * 8 + 0.5 * 6 + 0.3 * 10 = 1.6 + 3.0 + 3.0 = 7.6
-        self.assertEqual(self.value([figure("s", "score", source="ideas", weights=self.WEIGHTS, where=[{"field": "id", "equals": "i1"}])]), ("7.60", "points"))
+        self.assertEqual(self.value([figure("s", "score", source="ideas", policy=self.rule("weights", self.WEIGHTS), where=[{"field": "id", "equals": "i1"}])]), ("7.60", "points"))
 
     def test_an_unknown_input_gives_no_score_and_is_not_zero(self):
         for bad in (None, "Unknown", "", "n/a"):
             with self.subTest(bad=bad):
                 self.source("ideas", [{**self.ROW[0], "impact": bad}])
-                self.refused([figure("s", "score", source="ideas", weights=self.WEIGHTS, where=[{"field": "id", "equals": "i1"}])], "i1", "impact")
+                self.refused([figure("s", "score", source="ideas", policy=self.rule("weights", self.WEIGHTS), where=[{"field": "id", "equals": "i1"}])], "i1", "impact")
         self.source("ideas", [{k: v for k, v in self.ROW[0].items() if k != "impact"}])
-        self.refused([figure("s", "score", source="ideas", weights=self.WEIGHTS, where=[{"field": "id", "equals": "i1"}])], "i1", "impact")
+        self.refused([figure("s", "score", source="ideas", policy=self.rule("weights", self.WEIGHTS), where=[{"field": "id", "equals": "i1"}])], "i1", "impact")
 
     def test_a_colour_by_fixed_bands_with_the_boundary_in_the_better_band_and_the_worst_input_winning(self):
         bands = [{"up_to": "5", "colour": "green"}, {"up_to": "10", "colour": "amber"}, {"colour": "red"}]
@@ -522,9 +554,9 @@ class Scores(Base):
         for ident, want in (("d", "green"), ("e", "amber"), ("f", "amber"), ("g", "red")):
             with self.subTest(days=ident):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-                self.assertEqual(self.value([days("x", ident), figure("c", "colour", of=["x"], bands=bands)]), (want, "colour"))
+                self.assertEqual(self.value([days("x", ident), figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="days"))]), (want, "colour"))
         (self.control / "sources" / "figures.json").unlink()
-        self.assertEqual(self.value([days("x", "d"), days("y", "g"), figure("c", "colour", of=["x", "y"], bands=bands)])[0], "red")  # the worst of green and red
+        self.assertEqual(self.value([days("x", "d"), days("y", "g"), figure("c", "colour", of=["x", "y"], policy=self.rule("bands", bands, unit="days"))])[0], "red")  # the worst of green and red
 
     def test_bands_must_rise_and_end_with_one_that_has_no_limit(self):
         self.source("late", [{"id": "d", "days": "5"}])
@@ -532,7 +564,7 @@ class Scores(Base):
         for bands in ([{"up_to": "10", "colour": "green"}, {"up_to": "5", "colour": "red"}, {"colour": "red"}], [{"up_to": "5", "colour": "green"}],
                       [{"colour": "green"}, {"up_to": "5", "colour": "red"}], [{"up_to": "5", "colour": "green"}, {"up_to": "5", "colour": "red"}, {"colour": "red"}]):
             with self.subTest(bands=bands):
-                self.refused(base + [figure("c", "colour", of=["x"], bands=bands)], "c", "bands")
+                self.refused(base + [figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="days"))], "c", "bands")
 
 
 class RowsAreCheckedNeverSkipped(Base):
@@ -632,12 +664,12 @@ class InvoiceLines(Base):
     """Quantity times price for each line, then the sum, the tax at a stated rate and a stated rounding (per line or on the total). Worked out by hand:
     3 x 9.99 = 29.97 and 2 x 0.335 = 0.67, so the net is 30.64; tax at 20 percent is 5.994 -> 5.99 and 0.134 -> 0.13, so 6.12 rounded per line, and 6.128 -> 6.13 rounded on the total."""
 
-    ROWS = [{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "2", "price": "0.335", "currency": "GBP"}]
+    ROWS = [{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP", "taxed": "2030-01-01"}, {"id": "b", "qty": "2", "price": "0.335", "currency": "GBP", "taxed": "2030-01-01"}]
 
     def lines(self, part, rounding=None, rows=None, **more):
         self.source("inv", rows or self.ROWS)
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part=part, **({"tax_rounding": rounding} if rounding else {}), **more)
+        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part=part, **({"tax_rounding": rounding} if rounding else {}), **({"date_field": "taxed"} if "policy" in more else {}), **more)
         return self.value([fig])
 
     def test_the_net_is_the_sum_of_quantity_times_price_for_each_line(self):
@@ -645,10 +677,10 @@ class InvoiceLines(Base):
         self.assertEqual(self.lines("net", rows=[*self.ROWS, {"id": "c", "qty": "-1", "price": "10.00", "currency": "GBP"}])[0], "20.64")  # a credit line
 
     def test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny(self):
-        self.assertEqual(self.lines("tax", "per-line", rate="0.20")[0], "6.12")
-        self.assertEqual(self.lines("tax", "total", rate="0.20")[0], "6.13")
-        self.assertEqual(self.lines("gross", "per-line", rate="0.20")[0], "36.76")  # 30.64 + 6.12
-        self.assertEqual(self.lines("gross", "total", rate="0.20")[0], "36.77")  # 30.64 + 6.13
+        self.assertEqual(self.lines("tax", "per-line", policy=self.rule("rate", "0.20"))[0], "6.12")
+        self.assertEqual(self.lines("tax", "total", policy=self.rule("rate", "0.20"))[0], "6.13")
+        self.assertEqual(self.lines("gross", "per-line", policy=self.rule("rate", "0.20"))[0], "36.76")  # 30.64 + 6.12
+        self.assertEqual(self.lines("gross", "total", policy=self.rule("rate", "0.20"))[0], "36.77")  # 30.64 + 6.13
 
     def test_a_rate_in_each_row_is_read_from_the_row(self):
         rows = [{"id": "a", "qty": "1", "price": "10.00", "currency": "GBP", "rate": "0.20"}, {"id": "b", "qty": "1", "price": "20.00", "currency": "GBP", "rate": "0.05"}]
@@ -659,12 +691,12 @@ class InvoiceLines(Base):
         self.source("inv", self.ROWS)
         base = dict(source="inv", quantity="qty", price="price", unit="GBP")
         self.refused([figure("v", "lines", **base, part="net", tax_rounding="total")], "v", "tax_rounding")
-        self.refused([figure("v", "lines", **base, part="tax", rate="0.20")], "v", "tax_rounding")
+        self.refused([figure("v", "lines", **base, part="tax", policy=self.rule("rate", "0.20"))], "v", "tax_rounding")
         self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total")], "v", "rate")
-        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total", rate="0.2", rate_field="rate")], "v", "rate")
-        self.refused([figure("v", "lines", **base, part="vat", tax_rounding="total", rate="0.2")], "v", "part")
-        self.refused([figure("v", "lines", **base, part="net", rate="0.2")], "v", "rate")
-        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="sometimes", rate="0.2")], "v", "tax_rounding")
+        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total", policy=self.rule("rate", "0.2"), rate_field="rate")], "v", "rate")
+        self.refused([figure("v", "lines", **base, part="vat", tax_rounding="total", policy=self.rule("rate", "0.2"))], "v", "part")
+        self.refused([figure("v", "lines", **base, part="net", policy=self.rule("rate", "0.2"))], "v", "rate")
+        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="sometimes", policy=self.rule("rate", "0.2"))], "v", "tax_rounding")
 
     def test_a_line_that_is_not_a_number_or_in_another_currency_is_named(self):
         self.refused(self.lines_fig([{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "two", "price": "1", "currency": "GBP"}]), "b", "qty")
@@ -698,7 +730,7 @@ class ExactOperands(Base):
 
     def test_a_colour_compares_the_unrounded_value_with_the_band(self):
         bands = [{"up_to": "5", "colour": "green"}, {"colour": "amber"}]
-        self.assertEqual(self.value([*self.two("5.004", "1"), figure("c", "colour", of=["p"], bands=bands)])[0], "amber")  # shown as 5.00, which is not above 5
+        self.assertEqual(self.value([*self.two("5.004", "1"), figure("c", "colour", of=["p"], policy=self.rule("bands", bands, unit="units"))])[0], "amber")  # shown as 5.00, which is not above 5
 
     def test_a_figure_made_from_a_derived_figure_keeps_the_exact_value(self):
         # 0.014 - 0.010 = 0.004 (shown as 0.00), and 0.004 of 0.010 is 40 percent
@@ -778,7 +810,7 @@ class UnitsAreChecked(Base):
 
     def test_a_count_or_a_score_has_a_plain_unit_whatever_the_source_states(self):
         self.source("m", [{"id": "a", "amount": "1"}])
-        for op in (figure("n", "count", source="m", unit="GBP"), figure("n", "count", source="m", unit="kg"), figure("n", "score", source="m", weights={"amount": "1"}, unit="GBP")):
+        for op in (figure("n", "count", source="m", unit="GBP"), figure("n", "count", source="m", unit="kg"), figure("n", "score", source="m", policy=self.rule("weights", {"amount": "1"}), unit="GBP")):
             with self.subTest(op=op["op"], unit=op["unit"]):
                 self.refused([op], "n", "unit")
 
@@ -948,6 +980,340 @@ class SeveralSources(Base):
         self.assertEqual(module.route_missing(entries, ["a", "b"]), ["figures"])
 
 
+class TheBusinessDecidesItsValues(Base):
+    """A tax rate, a deadline, a working calendar, colour bands and score weights are decided by the business, so a plan (written by the carrier or an agent) names a row of a source
+    record that holds them and cannot state them. The sheet shows the row, who confirmed it, and the record with its revision."""
+
+    ROWS = [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP", "taxed": "2030-01-01"}]
+
+    def tax(self, ref, rows=None, **more):
+        self.source("inv", rows or self.ROWS)
+        return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", policy=ref, date_field="taxed", **more)
+
+    def test_the_old_spellings_are_refused_and_say_where_the_value_belongs(self):
+        self.source("inv", self.ROWS)
+        self.source("ideas", [{"id": "i1", "reach": "8"}])
+        self.source("deals", [{"id": "d1", "start": "2026-12-18"}])
+        where = [{"field": "id", "equals": "i1"}]
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total")
+        old = [(figure("v", "lines", **base, rate="0.20"), "rate", "rate"),
+               (figure("v", "deadline", source="inv", field="qty", deadline="2030-01-01T00:00:00Z"), "deadline", "instant"),
+               (figure("v", "date", source="deals", field="start", add={"working-days": 1}, weekend=["saturday", "sunday"], holidays=[]), "weekend", "calendar"),
+               (figure("v", "date", source="deals", field="start", add={"working-days": 1}, holidays=[]), "holidays", "calendar"),
+               (figure("v", "score", source="ideas", where=where, weights={"reach": "1"}), "weights", "weights"),
+               (figure("v", "colour", of=["x"], bands=[{"up_to": "1", "colour": "a"}, {"colour": "b"}]), "bands", "bands")]
+        for fig, key, kind in old:
+            with self.subTest(key=key):
+                code, out = self.make([figure("x", "count", source="inv"), fig])
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"{key} is a value that the business decides", out)
+                self.assertIn(f"type {kind}", out)
+                self.assertIn("policy", out)
+                self.assertFalse((self.control / "sources" / "figures.json").exists())
+
+    def test_an_age_is_always_taken_at_the_time_of_the_sheet(self):
+        self.source("events", [{"id": "e1", "created": "2030-01-01T06:00:00Z"}])
+        self.refused([figure("age", "age", source="events", field="created", **{"in": "hours"}, at="2030-01-01T07:00:00Z")], "age", "time of the sheet")
+
+    def test_a_tax_rate_from_a_row_is_used_and_the_sheet_names_the_row_who_confirmed_it_and_the_revision(self):
+        ref = self.rule("rate", "0.20", confirmed_by="the finance owner", row="standard-rate")
+        self.assertEqual(self.value([self.tax(ref)]), ("6.00", "GBP"))  # 3 x 10.00 = 30.00, at 20 percent 6.00
+        entry = self.sheet()["figures"][0]
+        self.assertEqual(entry["sources"], [{"name": "inv", "revision": "r1"}, {"name": "policy", "revision": "p1"}])
+        self.assertIn("row standard-rate of policy, confirmed by the finance owner", entry["operation"])
+        self.assertIn("tax at 0.20", entry["operation"])
+
+    def test_a_row_of_the_wrong_type_or_without_a_confirmation_or_with_a_value_that_is_not_that_type_is_refused(self):
+        self.refused([self.tax(self.rule("instant", "2030-01-01T00:00:00Z"))], "v", "type 'instant'", "needs a row of type rate")
+        self.refused([self.tax(self.rule("rate", "0.20", confirmed_by=""))], "v", "confirmed_by")
+        self.refused([self.tax(self.rule("rate", "0.20", confirmed_by="a | b"))], "v", "confirmed_by")
+        for bad in ("a fifth", 0.2, None, "1e-1"):
+            with self.subTest(bad=bad):
+                self.refused([self.tax(self.rule("rate", bad))], "v", "not a valid rate")
+        self.refused([self.tax({"source": "policy", "row": "nothing"})], "v", "no row 'nothing'")
+
+    def test_the_plan_names_a_row_and_nothing_else(self):
+        for bad in ("standard-rate", {"source": "policy"}, {"source": "policy", "row": "r", "value": "0.2"}, {"source": "../policy", "row": "r"}, {"source": "policy", "row": ""}):
+            with self.subTest(bad=bad):
+                self.refused([self.tax(bad)], "v", "policy is {source, row}")
+
+    def test_a_record_with_a_doubled_row_cannot_hold_the_business_values(self):
+        ref = self.rule("rate", "0.20", row="standard-rate")
+        self.source("policy", [*self.policy_rows, dict(self.policy_rows[0])], money=False, revision="p1")
+        self.refused([self.tax(ref)], "v", "standard-rate appears twice")
+
+    def test_a_deadline_and_a_calendar_and_weights_and_bands_come_from_rows_too(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
+        fig = figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T09:00:00Z", row="cutoff"), where=[{"field": "id", "equals": "e"}])
+        self.assertEqual(self.value([fig])[0], "before")
+        self.assertIn("(Europe/London; row cutoff of policy, confirmed by the finance owner)", self.sheet()["figures"][-1]["operation"])
+        (self.control / "sources" / "figures.json").unlink()
+        self.refused([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "tomorrow"), where=[{"field": "id", "equals": "e"}])], "d", "not a valid instant")
+
+    def test_a_colour_names_its_bands_row_and_record(self):
+        self.source("late", [{"id": "d", "days": "5"}])
+        bands = self.rule("bands", [{"up_to": "5", "colour": "green"}, {"colour": "red"}], row="late-bands", unit="days")
+        self.assertEqual(self.value([figure("x", "sum", source="late", field="days", unit="days"), figure("c", "colour", of=["x"], policy=bands)]), ("green", "colour"))
+        entry = self.sheet()["figures"][-1]
+        self.assertEqual(entry["sources"], [{"name": "late", "revision": "r1"}, {"name": "policy", "revision": "p1"}])
+        self.assertIn("row late-bands of policy, confirmed by the finance owner", entry["operation"])
+
+    def test_the_policy_record_is_a_source_of_the_route_like_any_other(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("figures_under_test_4", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(self.make([self.tax(self.rule("rate", "0.20"))])[0], 0)
+        entries = self.sheet()["figures"]
+        self.assertEqual(module.route_missing(entries, ["inv", "policy", "figures"]), [])
+        self.assertEqual(module.route_missing(entries, ["inv", "figures"]), ["policy"])
+
+    def test_a_record_that_states_another_zone_than_the_plan_is_refused_for_every_value_it_holds(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
+        where = [{"field": "id", "equals": "e"}]
+        self.policy_more = {"zone": "Europe/Paris"}
+        self.refused([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T09:00:00Z"), where=where)], "d", "policy", "Europe/Paris", "Europe/London")
+        self.refused([self.tax(self.rule("rate", "0.20"))], "v", "Europe/Paris")
+        self.policy_more = {"zone": "Europe/London"}
+        self.assertEqual(self.value([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T09:00:00Z"), where=where)])[0], "before")
+
+    def test_a_deadline_without_an_offset_needs_the_zone_from_the_business_and_not_from_the_plan(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T08:59:59Z"}], money=False)
+        where = [{"field": "id", "equals": "e"}]
+        local = lambda: [figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01 09:00:00"), where=where)]  # noqa: E731
+        self.refused(local(), "d", "no offset", "states no zone")
+        for given in ("2030-01-01T09:00:00Z", "2030-01-01T10:00:00+01:00"):
+            with self.subTest(given=given):
+                self.assertEqual(self.value([figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", given), where=where)])[0], "before")
+                (self.control / "sources" / "figures.json").unlink()
+        self.policy_more = {"zone": "Europe/London"}
+        self.assertEqual(self.value(local())[0], "before")
+
+    def test_bands_state_their_unit_and_it_is_the_unit_of_every_figure_they_band(self):
+        self.source("late", [{"id": "d", "days": "5"}, {"id": "e", "n": "1"}], money=False)
+        bands = [{"up_to": "5", "colour": "green"}, {"colour": "red"}]
+        days = figure("x", "sum", source="late", field="days", unit="days", where=[{"field": "id", "equals": "d"}])
+        self.refused([days, figure("c", "colour", of=["x"], policy=self.rule("bands", bands))], "c", "bands in the unit None", "days")  # no unit stated
+        self.refused([days, figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="hours"))], "c", "'hours'", "days")  # another unit
+        units = figure("y", "sum", source="late", field="n", unit="units", where=[{"field": "id", "equals": "e"}])
+        self.refused([days, units, figure("c", "colour", of=["x", "y"], policy=self.rule("bands", bands, unit="days"))], "c", "days", "units")  # one input in another unit
+        self.assertEqual(self.value([days, figure("c", "colour", of=["x"], policy=self.rule("bands", bands, unit="days"))])[0], "green")
+
+    def test_a_rate_is_from_zero_up_to_but_not_including_one(self):
+        for bad in ("20", "1", "1.5", "-0.1"):
+            with self.subTest(bad=bad):
+                self.refused([self.tax(self.rule("rate", bad))], "v", "20 percent is 0.20")
+        for good, want in (("0", "0.0000"), ("0.9999", "29.9970")):  # 3 x 10.00 = 30.00 at the rate
+            with self.subTest(good=good):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                self.assertEqual(self.value([{**self.tax(self.rule("rate", good)), "places": 4}])[0], want)
+
+    def test_the_business_rate_is_checked_when_it_is_read_even_if_no_line_is_selected(self):
+        none = [{"field": "taxed", "equals": "1999-01-01"}]
+        for bad in ("20", "1", "-0.1"):
+            with self.subTest(bad=bad):
+                self.refused([{**self.tax(self.rule("rate", bad)), "where": none}], "v", "20 percent is 0.20")
+        self.assertEqual(self.value([{**self.tax(self.rule("rate", "0.20")), "where": none}])[0], "0.00")  # nothing selected at a good rate is zero
+
+    def test_a_row_of_the_business_with_a_field_that_its_type_does_not_use_is_refused_and_not_ignored(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T06:00:00Z"}])
+        self.source("inv", self.ROWS)
+        deadline = lambda policy: figure("d", "deadline", source="ev", field="at", policy=policy)
+        self.refused([deadline(self.rule("instant", "2030-01-01T08:00:00Z", valid_from="2024-01-01", valid_to="2024-12-31"))], "d", "valid_from", "instant")
+        self.refused([deadline(self.rule("instant", "2030-01-01T08:00:00Z", unit="days"))], "d", "unit", "instant")
+        self.refused([self.tax(self.rule("rate", "0.20", unit="percent"))], "v", "unit", "rate")
+        ref = self.rule("rate", "0.20")
+        self.policy_rows[-1]["valid_until"] = "2029-12-31"  # misspelled: ignored, the rate would never end
+        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.refused([self.tax(ref)], "v", "valid_until")
+        del self.policy_rows[-1]["valid_until"]
+        self.policy_rows[-1]["note"] = "agreed at the yearly review"  # the one field for people
+        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.assertEqual(self.value([self.tax(ref)])[0], "6.00")
+
+    def test_a_rate_states_from_when_it_is_valid_and_a_line_outside_that_is_refused_by_name_with_both_dates(self):
+        self.refused([self.tax(self.rule("rate", "0.20", valid_to="2029-12-31"))], "v", "row a", "taxed 2030-01-01", "valid from 2000-01-01 to 2029-12-31")  # the line is after the last day
+        self.refused([self.tax(self.rule("rate", "0.20", valid_from="2030-01-02"))], "v", "row a", "2030-01-01", "valid from 2030-01-02")  # and before the first
+        self.assertEqual(self.value([self.tax(self.rule("rate", "0.20", valid_from="2030-01-01", valid_to="2030-01-01"))]), ("6.00", "GBP"))  # both ends belong to it
+        entry = self.sheet()["figures"][0]
+        self.assertIn("valid from 2030-01-01 to 2030-01-01", entry["operation"])  # the reviewer sees the validity beside the row
+
+    def test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates(self):
+        for bad in ("2030-01-01T00:00:00Z", "tomorrow", "", None):
+            with self.subTest(bad=bad):
+                self.refused([self.tax(self.rule("rate", "0.20"), rows=[{**self.ROWS[0], "taxed": bad}])], "v", "row a", "tax date")
+        for kw in ({"valid_from": "yesterday"}, {"valid_to": "2030-13-01"}, {"valid_from": "2030-02-01", "valid_to": "2030-01-01"}):
+            with self.subTest(kw=kw):
+                self.refused([self.tax(self.rule("rate", "0.20", **kw))], "v", "valid")
+        self.refused([self.tax(self.rule("rate", "0.20", valid_from="2030-02-01", valid_to="2030-01-01"))], "v", "ends before it begins")
+        self.rule("rate", "0.20", row="no-start")
+        next(r for r in self.policy_rows if r["id"] == "no-start").pop("valid_from")
+        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.refused([self.tax({"source": "policy", "row": "no-start"})], "v", "a rate states valid_from")
+
+    def test_the_tax_date_field_goes_with_policy_and_nothing_else(self):
+        self.source("inv", self.ROWS)
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total")
+        self.refused([figure("v", "lines", **base, policy=self.rule("rate", "0.20"))], "v", "date_field")
+        self.refused([figure("v", "lines", **base, rate_field="rate", date_field="taxed")], "v", "date_field")
+
+    def test_an_invoice_across_a_change_of_rate_is_two_figures_with_filters_or_one_with_a_rate_per_row(self):
+        rows = [{"id": "a", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-03-31", "regime": "old", "rate": "0.20"},
+                {"id": "b", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-04-01", "regime": "new", "rate": "0.25"}]
+        old = self.rule("rate", "0.20", row="old-rate", valid_to="2030-03-31")
+        new = self.rule("rate", "0.25", row="new-rate", valid_from="2030-04-01")
+        self.source("inv", rows)
+        kw = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", date_field="taxed")
+        figs = [figure("old", "lines", **kw, policy=old, where=[{"field": "regime", "equals": "old"}]), figure("new", "lines", **kw, policy=new, where=[{"field": "regime", "equals": "new"}])]
+        self.assertEqual(self.make(figs)[0], 0)
+        self.assertEqual([f["value"] for f in self.sheet()["figures"]], ["20.00", "25.00"])  # 100.00 at 20 percent, and 100.00 at 25 percent
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("all", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")])[0], "45.00")
+        (self.control / "sources" / "figures.json").unlink()
+        one = figure("one", "lines", **kw, policy=old)  # the wrong row for the line of April: refused, and the line is named
+        self.refused([one], "one", "row b", "2030-04-01", "to 2030-03-31")
+
+    def test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through(self):
+        self.source("ideas", [{"id": "i1", "reach": "8"}], money=False)
+        where = [{"field": "id", "equals": "i1"}]
+        for kw, ok in (({"valid_to": "2029-12-31"}, False), ({"valid_from": "2030-01-02"}, False), ({"valid_from": "2030-01-01", "valid_to": "2030-01-01"}, True)):
+            with self.subTest(kw=kw):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                fig = figure("s", "score", source="ideas", policy=self.rule("weights", {"reach": "1"}, **kw), where=where)
+                if ok:
+                    self.assertEqual(self.value([fig])[0], "8.00")
+                else:
+                    self.refused([fig], "s", "the sheet is made on 2030-01-01")
+        (self.control / "sources" / "figures.json").unlink()
+        self.source("deals", [{"id": "d1", "start": "2026-12-18"}])
+        base = dict(source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add={"working-days": 1})
+        week = {"weekend": ["saturday", "sunday"], "holidays": []}
+        self.refused([figure("due", "date", **base, policy=self.rule("calendar", week, valid_to="2026-12-18"))], "due", "2026-12-18 to 2026-12-21", "valid to 2026-12-18")  # Friday to Monday
+        self.assertEqual(self.value([figure("due", "date", **base, policy=self.rule("calendar", week, valid_from="2026-12-18", valid_to="2026-12-21"))])[0], "2026-12-21")
+
+    def test_a_rate_in_each_row_follows_the_same_bounds_as_a_rate_of_the_business(self):
+        def tax(rates):
+            rows = [{"id": f"l{i}", "qty": "1", "price": "100.00", "currency": "GBP", "rate": r} for i, r in enumerate(rates)]
+            self.source("inv", rows)
+            (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+            return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")
+        for bad, row in ((["0.20", "20"], "l1"), (["-0.1"], "l0"), (["0.05", "0.20", "1"], "l2")):
+            with self.subTest(bad=bad):
+                self.refused([tax(bad)], "v", f"row {row}", "from 0 up to but not including 1")
+        self.assertEqual(self.value([tax(["0", "0.05", "0.20", "0.9999"])])[0], "124.99")  # four lines of 100.00: 0 + 5.00 + 20.00 + 99.99; mixed valid rates stay possible
+
+    def test_a_changed_deadline_or_confirmer_under_the_same_revision_is_found_although_the_verdict_stays(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T13:00:00Z"}], money=False)
+        fig = figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T12:00:00Z", row="cutoff"), where=[{"field": "id", "equals": "e"}])
+        self.assertEqual(self.make([fig])[0], 0)
+        self.assertEqual(run("check", "--control", self.control, "--id", "figures")[0], 0)
+        self.source("policy", [{"id": "cutoff", "type": "instant", "value": "2030-01-01T12:10:00Z", "confirmed_by": "somebody else"}], money=False, revision="p1")  # the revision is kept
+        code, out = run("check", "--control", self.control, "--id", "figures")
+        self.assertEqual(code, 1, out)
+        self.assertIn("figure d: operation was", out)
+        self.assertIn("12:10:00Z", out)
+        self.assertIn("somebody else", out)
+
+    def test_a_unit_of_the_bands_that_is_not_text_is_a_refusal_naming_the_record_and_the_row(self):
+        self.source("late", [{"id": "d", "days": "5"}], money=False)
+        days = figure("x", "sum", source="late", field="days", unit="days")
+        for bad in (["days"], {"a": "days"}, 7, True):
+            with self.subTest(bad=bad):
+                self.refused([days, figure("c", "colour", of=["x"], policy=self.rule("bands", [{"up_to": "9", "colour": "g"}, {"colour": "r"}], unit=bad))], "c", "policy", "row row-1", "its unit")
+                self.policy_rows = []
+
+    def test_a_rate_that_was_changed_under_the_same_sheet_is_found(self):
+        self.assertEqual(self.make([self.tax(self.rule("rate", "0.20", row="standard-rate"))])[0], 0)
+        self.source("policy", [{"id": "standard-rate", "type": "rate", "value": "0.25", "confirmed_by": "the finance owner", "valid_from": "2000-01-01"}], money=False, revision="p2")
+        code, out = run("check", "--control", self.control, "--id", "figures")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the source policy was at revision p1 and is now at p2", out)
+        self.assertIn("value was 6.00 and is now 7.50", out)
+
+
+class AnyJsonTypeInAnyField(Base):
+    """Every JSON type (null, true, a number, text, a list, an object) in every field of a policy row, of a source record's top and of the rows that a figure uses, and in every key of the
+    plan: the program accepts it as a value or refuses it by name, and never stops with a traceback."""
+
+    TYPES = {"null": None, "true": True, "number": 7, "text": "text", "list": ["a"], "object": {"a": 1}}
+    Z = "2030-01-01T08:00:00Z"
+
+    def scenarios(self):
+        money = {"currency_field": "currency"}
+        rate = {"id": "r", "type": "rate", "value": "0.20", "confirmed_by": "owner", "valid_from": "2000-01-01", "valid_to": "2099-12-31"}
+        inv = {"revision": "r1", **money, "rows": [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP", "taxed": "2030-01-01", "rate": "0.20", "regime": "x"}]}
+        late = {"revision": "r1", "rows": [{"id": "d", "days": "5", "customer": "C-1", "kind": "days", "at": self.Z}], "person_field": "customer", "unit_field": "kind", "zone": "Europe/London"}
+        pol = lambda kind, value, **more: {"revision": "p1", "rows": [{"id": "r", "type": kind, "value": value, "confirmed_by": "owner", **more}]}  # noqa: E731
+        where = [{"field": "id", "equals": "d"}]
+        late_sum = {"name": "x", "op": "sum", "source": "late", "field": "days", "unit": "days", "where": where}
+        return [
+            ({"inv": inv, "policy": {"revision": "p1", "rows": [rate]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "gross", "tax_rounding": "total",
+                                                                           "policy": {"source": "policy", "row": "r"}, "date_field": "taxed", "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]}]),
+            ({"inv": inv}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "per-line", "rate_field": "rate"}]),
+            ({"late": late, "policy": pol("instant", self.Z, note="agreed")}, [{"name": "d", "op": "deadline", "source": "late", "field": "at", "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": late, "policy": pol("weights", {"days": "2"}, valid_to="2099-01-01")}, [{"name": "s", "op": "score", "source": "late", "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": late, "policy": pol("bands", [{"up_to": "9", "colour": "green"}, {"colour": "red"}], unit="days")},
+             [late_sum, {"name": "c", "op": "colour", "of": ["x"], "policy": {"source": "policy", "row": "r"}}]),
+            ({"late": {**late, "rows": [{"id": "d", "start": "2030-01-01"}]}, "policy": pol("calendar", {"weekend": ["saturday", "sunday"], "holidays": ["2030-01-02"]})},
+             [{"name": "due", "op": "date", "source": "late", "field": "start", "add": {"working-days": 3}, "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": {**late, "rows": [{"id": "d", "start": "2030-01-31"}]}}, [{"name": "due", "op": "date", "source": "late", "field": "start", "add": {"months": 1}, "end_of_month": "clamp", "where": where}]),
+            ({"late": {**late, "rows": [], "as_of": self.Z}}, [{"name": "age", "op": "age", "source": "late", "field": "as_of", "in": "hours", "scope": "record", "places": 1}]),
+            ({"late": late}, [late_sum, {"name": "n", "op": "count", "source": "late", "distinct": "customer", "unit": "people"}, {"name": "g", "op": "smallest-group", "of": "x", "group_by": "kind"},
+                              {"name": "m", "op": "max", "source": "late", "field": "days", "unit": "days"}, {"name": "dd", "op": "difference", "of": ["x", "m"]}, {"name": "sh", "op": "share", "of": ["x", "m"]}]),
+        ]
+
+    def run_in_process(self, files, figures):
+        import contextlib
+        import importlib.util
+        import io
+        spec = importlib.util.spec_from_file_location("figures_under_test_fuzz", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for name, doc in files.items():
+            (self.control / "sources" / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        (self.tmp / "spec.json").write_text(json.dumps({"zone": "Europe/London", "figures": figures}), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = module.main(["make", "--control", str(self.control), "--id", "figures", "--item", "ITEM-0001", "--spec", str(self.tmp / "spec.json"), "--now", NOW, "--capability", "ledger.write"])
+        return code, out.getvalue()
+
+    def test_no_type_in_any_field_makes_the_program_stop_with_a_traceback(self):
+        import copy
+        for number, (files, figures) in enumerate(self.scenarios()):
+            self.assertEqual(self.run_in_process(files, figures)[0], 0, f"scenario {number} must work as it stands, or the changes below prove nothing")
+            names = {f["name"] for f in figures} | set(files) | {"figure #1", "text"}
+            targets = [(("file", n, k), None) for n, doc in files.items() for k in doc] + [(("row", n, i, k), None) for n, doc in files.items() for i, row in enumerate(doc["rows"]) for k in row]
+            targets += [(("fig", i, k), None) for i, f in enumerate(figures) for k in f]
+            for target, _ in targets:
+                for kind, bad in self.TYPES.items():
+                    with self.subTest(scenario=number, target=target, type=kind):
+                        f2, g2 = copy.deepcopy(files), copy.deepcopy(figures)
+                        if target[0] == "file":
+                            f2[target[1]][target[2]] = bad
+                        elif target[0] == "row":
+                            f2[target[1]]["rows"][target[2]][target[3]] = bad
+                        else:
+                            g2[target[1]][target[2]] = bad
+                        try:
+                            code, out = self.run_in_process(f2, g2)
+                        except Exception as exc:  # noqa: BLE001  any exception is a traceback for the person who runs the program
+                            self.fail(f"{type(exc).__name__}: {exc}")
+                        self.assertIn(code, (0, 1, 2))
+                        if code:
+                            self.assertTrue(any(n in out for n in names), out)
+
+    def test_a_validity_that_is_null_or_not_a_date_is_a_refusal_and_not_for_ever(self):
+        ref = {"source": "policy", "row": "r"}
+        inv = {"revision": "r1", "currency_field": "currency", "rows": [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP", "taxed": "2030-01-01"}]}
+        for bad in (None, True, 7, "", ["2000-01-01"], {"a": 1}):
+            with self.subTest(bad=bad):
+                code, out = self.run_in_process({"inv": inv, "policy": {"revision": "p1", "rows": [{"id": "r", "type": "rate", "value": "0.2", "confirmed_by": "o", "valid_from": bad}]}},
+                                                [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "total", "policy": ref, "date_field": "taxed"}])
+                self.assertEqual(code, 1, out)
+                self.assertIn("valid_from", out)
+
+
 class DerivedDates(Base):
     """A date derived from a start date: whole days, weeks, months, years or working days, with the end-of-month rule and the non-working days stated in the plan.
     Expected values were worked out by hand from the calendar (2026-05-31 is a Sunday, 2026-12-25 a Friday, 2026-12-30 a Wednesday, 2027-01-04 a Monday)."""
@@ -987,7 +1353,7 @@ class DerivedDates(Base):
         self.assertEqual(self.date_of("2026-11-30", {"months": 3})[0], "2027-02-28")
 
     def working(self, start, n, holidays=("2026-12-25", "2026-12-28")):
-        return self.date_of(start, {"working-days": n}, None, weekend=self.WEEK, holidays=list(holidays))[0]
+        return self.date_of(start, {"working-days": n}, None, policy=self.rule("calendar", {"weekend": self.WEEK, "holidays": list(holidays)}))[0]
 
     def test_working_days_across_a_weekend_and_a_listed_holiday(self):
         self.assertEqual(self.working("2026-12-18", 1), "2026-12-21")  # Friday, then the weekend, then Monday
@@ -998,13 +1364,14 @@ class DerivedDates(Base):
         self.assertEqual(self.working("2026-12-30", 2, holidays=("2027-01-01",)), "2027-01-04")  # across the change of year: 31 Dec, then 1 Jan is listed, then the weekend, then Monday
         self.assertEqual(self.working("2027-01-04", -1, holidays=("2027-01-01",)), "2026-12-31")
 
-    def test_working_days_need_the_weekend_and_the_list_of_non_working_days_in_the_plan(self):
+    def test_working_days_need_a_calendar_of_the_business_with_the_weekend_and_the_list_of_non_working_days(self):
         self.source("deals", [{"id": "d1", "start": "2026-12-18"}])
         base = dict(source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add={"working-days": 1})
-        self.refused([figure("due", "date", **base, weekend=self.WEEK)], "due", "holidays")  # no built-in assumption about public holidays
-        self.refused([figure("due", "date", **base, holidays=[])], "due", "weekend")
-        self.refused([figure("due", "date", **base, weekend=self.WEEK, holidays=["25 December"])], "due", "holidays")
-        self.refused([figure("due", "date", **base, weekend=["saturday", "funday"], holidays=[])], "due", "weekend")
+        self.refused([figure("due", "date", **base)], "due", "calendar")  # no built-in assumption about public holidays or the weekend
+        for bad in ({"weekend": self.WEEK}, {"holidays": []}, {"weekend": self.WEEK, "holidays": ["25 December"]}, {"weekend": ["saturday", "funday"], "holidays": []},
+                    {"weekend": ["saturday", "sunday", "monday", "tuesday", "wednesday", "thursday", "friday"], "holidays": []}):
+            with self.subTest(bad=bad):
+                self.refused([figure("due", "date", **base, policy=self.rule("calendar", bad))], "due", "calendar")
 
     def test_the_rule_is_stated_where_months_and_years_are_added_and_nowhere_else(self):
         self.source("deals", [{"id": "d1", "start": "2026-05-31"}])
@@ -1014,7 +1381,8 @@ class DerivedDates(Base):
         self.refused([figure("due", "date", **base, add={"days": 3, "weeks": 1})], "due", "add")
         self.refused([figure("due", "date", **base, add={"fortnights": 3})], "due", "add")
         self.refused([figure("due", "date", **base, add={"days": "3"})], "due", "add")
-        self.refused([figure("due", "date", **base, add={"working-days": 0}, weekend=self.WEEK, holidays=[])], "due", "add")
+        self.refused([figure("due", "date", **base, add={"working-days": 0}, policy=self.rule("calendar", {"weekend": self.WEEK, "holidays": []}))], "due", "add")
+        self.refused([figure("due", "date", **base, add={"days": 3}, policy=self.rule("calendar", {"weekend": self.WEEK, "holidays": []}))], "due", "policy")
 
     def test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule(self):
         for bad in ("2026-05-31T00:00:00Z", "31/05/2026", "2026-02-30", "", None, 20260531):
@@ -1029,7 +1397,7 @@ class DerivedDates(Base):
     def test_the_sheet_lists_the_non_working_days_it_used(self):
         self.working("2026-12-18", 1)
         op = self.sheet()["figures"][0]["operation"]
-        self.assertEqual(op, "date: deals.start = 2026-12-18 (row d1, where id = d1), plus 1 working days, non-working: saturday, sunday and 2026-12-25, 2026-12-28")
+        self.assertEqual(op, "date: deals.start = 2026-12-18 (row d1, where id = d1), plus 1 working days, non-working: saturday, sunday and 2026-12-25, 2026-12-28 (row row-1 of policy, confirmed by the finance owner)")
 
 
 class NastyInput(Base):
@@ -1060,9 +1428,9 @@ class NastyInput(Base):
 
     def test_a_figure_cannot_work_from_itself_or_from_a_later_one(self):
         self.source("x", [{"id": "a", "n": "1"}])
-        bands = [{"up_to": "1", "colour": "a"}, {"colour": "b"}]
-        self.refused([figure("c", "colour", of=["c"], bands=bands)], "c", "before")
-        self.refused([figure("c", "colour", of=["t"], bands=bands), figure("t", "sum", source="x", field="n", unit="units")], "c", "before")
+        bands = self.rule("bands", [{"up_to": "1", "colour": "a"}, {"colour": "b"}])
+        self.refused([figure("c", "colour", of=["c"], policy=bands)], "c", "before")
+        self.refused([figure("c", "colour", of=["t"], policy=bands), figure("t", "sum", source="x", field="n", unit="units")], "c", "before")
 
     def test_a_zone_that_is_a_path_is_refused(self):
         self.source("x", [{"id": "a", "n": "1"}])

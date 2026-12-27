@@ -103,6 +103,33 @@ def exhibit_rule_missing(text: str, reviewer: bool) -> list[str]:
     return [m for m in must if m not in text]
 
 
+def approving_duties(sheet: str, route: str) -> list[str]:
+    """The duties whose holders approve a draft of this route, from the sheet's table "Who approves": the rows for "A draft and its review" and every row whose kind
+    names the route in its closing brackets, in the table's order, each duty once. A rehearsal takes its approvers from here, never from its own list."""
+    found: list[str] = []
+    for r in rows(section(sheet, "Who approves")):
+        bracket = re.search(r"\(([^)]*)\)[^()]*$", r[1])
+        if r[1] == "A draft and its review" or (bracket and route in [x.strip() for x in bracket[1].split(",")]):
+            found += [d for d in names(r[2]) if d not in found]
+    return found
+
+
+def cited_rule_missing(text: str, reviewer: bool) -> list[str]:
+    """What the delivered text of a role must say about the list of the sources a draft cites, as departments/README.md has it."""
+    must = ["`cited list`"]
+    if reviewer:
+        must += ["`<<cited list ID>>`", "`<<end cited list>>`", "cited and not listed", "listed and not cited", "`Source LISTNAME: revision L`", "never PASS", "`a person checks: WHAT`",
+                 "the result is CANNOT VERIFY", "is a FAIL (a real contradiction)", "stands for both"]
+    else:
+        must += ["`Sources cited (N): NAME, NAME`", "carrier makes the list", "missing from the line"]
+    return [m for m in must if m not in text]
+
+
+def cited_sheets() -> list[Path]:
+    """The teams whose sheet marks a source `cited list`."""
+    return [f for f in folders() if any(names(w) == ["cited list"] for _, w, _, _ in parse(load(f)[0])["table"])]
+
+
 def number_rule_missing(text: str, reviewer: bool) -> list[str]:
     """What the delivered text of a role must say about the number a limit applies to, and (for a reviewer) about every line that the approval form demands of a review."""
     if not reviewer:
@@ -150,8 +177,10 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             found.append(f"{key}: {who} has no way to read it")
         elif words == ["exhibit"]:
             return
-        elif cell.strip() == "route data" and kind == "source":
+        elif words == ["cited list"] and kind in ("source", "domain"):
             return
+        elif cell.strip() == "route data":
+            found.append(f"{key}: `route data` stands for no record: the sources a draft cites are a `cited list`")
         elif not words:
             found.append(f"{key}: {who} has an unreadable cell {cell!r}")
         else:
@@ -176,18 +205,29 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
         for who, cell in zip(("worker", "reviewer"), by_key[key]):
             check(key, who, cell, "act only")
     for k, (w, r) in sorted(by_key.items()):
+        if "`cited list`" in (w.strip(), r.strip()) and w.strip() != r.strip():
+            found.append(f"{k}: a `cited list` is the same for both agents")
+        if "`cited list`" in (w.strip(), r.strip()) and not re.search(r"the reviewer reads each entry: (?:own access or exhibit|exhibit); entries come from: [^;]+; an exhibit holds: \S", holds[k]):
+            found.append(f"{k}: a `cited list` row does not say what its entries are")
+    for k, (w, r) in sorted(by_key.items()):
         if "`exhibit`" in (w.strip(), r.strip()) and (len(holds[k].split()) < 3 or holds[k].strip() == "-"):
             found.append(f"{k}: an exhibit is marked, and the row does not say what it contains")
     for k, h in sorted(holds.items()):
         if "a person checks" in h:
             if not re.search(r"a person checks:\s*\S", h):
                 found.append(f"{k}: `a person checks` says nothing about what")
-            if by_key[k][1].strip() != "`exhibit`":
-                found.append(f"{k}: `a person checks` stands on a row that is not an exhibit for the reviewer")
+            if by_key[k][1].strip() not in ("`exhibit`", "`cited list`"):
+                found.append(f"{k}: `a person checks` stands on a row that is not an exhibit or a cited list for the reviewer")
     for k, h in sorted(holds.items()):  # a list is given as its entries: whoever checks membership needs them, so a revision alone does not stand for it
         if re.search(r"\bor (?:its|the list's|the) revision\b", h):
             found.append(f"{k}: an exhibit may not give a revision in place of the entries")
     checks = person_checks(sheet)
+    seen_records = person_records(sheet)
+    for source in sorted(checks):  # a person's part names the record that the person looks at: its revision is what the approver confirms
+        if source not in seen_records:
+            found.append(f"{source}: `a person checks` does not name the record that the person looks at (\"the person looks at the record `NAME`\")")
+    for source in sorted(set(seen_records) - set(checks)):
+        found.append(f"{source}: names a record that the person looks at, and no part that a person checks")
     complete = completeness(sheet)
     for source in sorted(complete):
         if not re.match(r"complete: all \S", holds[source]):
@@ -209,8 +249,8 @@ def problems(sheet: str, specs: dict[str, dict]) -> list[str]:
             found.append(f"{d}: a route lists it, and the reviewer has neither {d}.read nor a row")
         else:
             check(d, "reviewer", by_key[d][1], "domain")
-            if by_key[d][1].strip() != "`exhibit`":
-                found.append(f"{d}: the reviewer does not hold {d}.read, so its cell must be `exhibit`")
+            if by_key[d][1].strip() not in ("`exhibit`", "`cited list`"):
+                found.append(f"{d}: the reviewer does not hold {d}.read, so its cell must be `exhibit` or a `cited list` of exhibits")
     return found
 
 
@@ -221,6 +261,16 @@ def person_checks(sheet: str) -> dict[str, str]:
         marked = re.search(r"a person checks:\s*(\S.*)$", holds)
         if marked:
             found.update({k: marked[1].strip() for k in ks})
+    return found
+
+
+def person_records(sheet: str) -> dict[str, str]:
+    """The record that the person looks at for each part that only a person checks, as {source: record}: the name after "the person looks at the record" in the table's last column."""
+    found = {}
+    for ks, _, _, holds in parse(sheet)["table"]:
+        marked = re.search(r"the person looks at the record `([^`]+)`", holds)
+        if marked:
+            found.update({k: marked[1] for k in ks})
     return found
 
 
@@ -360,6 +410,75 @@ class ReadableSources(unittest.TestCase):
                         self.assertTrue(number_rule_missing(text.replace(part, "x"), reviewer), part)
                     roles += 1
             self.assertEqual(roles, 22)
+
+    def test_the_sources_a_draft_cites_are_a_cited_list_in_every_sheet_that_has_them(self):
+        found = {f.name for f in cited_sheets()}
+        self.assertEqual(found, {"executive-management", "hardware-firmware", "it-cybersecurity", "product-management", "project-management"})
+        for f in folders():
+            self.assertNotIn("route data", "\n".join(x for x in section(load(f)[0], SECTION).splitlines() if x.startswith("|")), f.name)  # no collective source is left without a record
+
+    def test_the_check_fails_for_a_collective_source_with_no_record_and_for_a_list_read_two_ways(self):
+        for f in cited_sheets():
+            sheet, specs = load(f)
+            row = next(x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and names(x.split("|")[2]) == ["cited list"])
+            cells = row.split("|")
+            self.assertEqual(problems(sheet, specs), [], f.name)
+            old = sheet.replace(row, "|".join(cells[:2] + [" route data ", " route data "] + cells[4:]), 1)
+            self.assertTrue(any("stands for no record" in p for p in problems(old, specs)), f.name)
+            split = sheet.replace(row, "|".join(cells[:3] + [" `exhibit` "] + cells[4:]), 1)
+            self.assertTrue(any("same for both" in p for p in problems(split, specs)), f.name)
+            bare = sheet.replace(row, "|".join(cells[:4] + [" - "] + cells[5:]), 1)
+            self.assertTrue(any("does not say what its entries are" in p for p in problems(bare, specs)), f.name)
+
+    def test_every_person_check_names_the_record_the_person_looks_at(self):
+        total = 0
+        for f in folders():
+            sheet, specs = load(f)
+            for source, what in person_checks(sheet).items():
+                total += 1
+                self.assertIn(source, person_records(sheet), f.name)
+                row = next(x for x in section(sheet, SECTION).splitlines() if x.startswith("| `") and names(x.split("|")[1]) == [source])
+                changed = sheet.replace(row, re.sub(r"the person looks at the record `[^`]+`; ", "", row), 1)
+                self.assertTrue(any(source in p and "does not name the record" in p for p in problems(changed, specs)), f"{f.name} {source}")
+        self.assertEqual(total, 7)
+
+    def test_the_approving_duties_come_from_the_sheet_by_a_program(self):
+        project, it, finance = (load(DEPARTMENTS / t)[0] for t in ("project-management", "it-cybersecurity", "finance"))
+        self.assertEqual(approving_duties(project, "PM01"), ["pm-owner", "sponsor"])  # the draft and its review, and the charter
+        self.assertEqual(approving_duties(project, "PM06"), ["pm-owner"])
+        self.assertEqual(approving_duties(it, "IT06"), ["security-owner"])
+        self.assertEqual(approving_duties(finance, "R01"), ["finance-owner"])
+        self.assertEqual(approving_duties(finance, "R02"), ["finance-owner", "legal-owner"])
+        self.assertEqual(approving_duties(project, "NOPE"), ["pm-owner"])
+
+    def test_the_rule_for_the_cited_list_is_written_once_and_each_sheet_refers_to_it(self):
+        text = (DEPARTMENTS / "README.md").read_text(encoding="utf-8")
+        part = text.split("\n### The sources the draft cites\n", 1)[1].split("\n## ", 1)[0].split("\n### ", 1)[0]
+        for needed in ("`Sources cited (N): NAME, NAME`", "cited_sources.py", "<<cited list ID>>", "<<end cited list>>", "`source_changed`", "`source_unreadable`", "`approval_mismatch`",
+                       "cited and not listed", "listed and not cited", "`--cited-list`", "`Source LISTNAME: revision L`", "a person checks"):
+            self.assertIn(needed, part)
+        for f in cited_sheets():
+            sheet = load(f)[0]
+            self.assertIn("(../README.md#the-sources-the-draft-cites)", section(sheet, SECTION), f.name)
+            prose = re.sub(r"```text\n.*?\n```", "", sheet, flags=re.S)  # a sheet that holds its start texts has the rule there, as the roles are told it
+            self.assertNotIn("<<cited list", prose, f.name)  # the mechanism is not copied into a sheet
+            self.assertNotIn("Sources cited (", prose, f.name)
+
+    def test_every_role_of_a_team_with_a_cited_list_is_told_how_to_cite_and_how_to_check_it(self):
+        with tempfile.TemporaryDirectory(prefix="delivered-") as tmp:
+            roles = 0
+            for f in cited_sheets():
+                for path in sorted(f.glob("*.blueprint.json")):
+                    spec = json.loads(path.read_text(encoding="utf-8"))["spec"]
+                    reviewer = spec["roles"] == ["reviewer"]
+                    text = delivered(f, path, Path(tmp))
+                    self.assertEqual(cited_rule_missing(text, reviewer), [], f"{f.name} {spec['roles'][0]}")
+                    lines = text.split("\n")
+                    self.assertTrue(len(lines) <= 40 and all(0 < len(x) <= 1000 for x in lines), f"{f.name} {spec['roles'][0]}")
+                    for part in cited_rule_missing("", reviewer):  # the check is real: without the sentence, or one of its parts, it refuses
+                        self.assertTrue(cited_rule_missing(text.replace(part, "x"), reviewer), part)
+                    roles += 1
+            self.assertEqual(roles, 10)
 
     def test_a_person_check_source_is_in_the_draft_column_of_every_row_that_lists_it(self):
         found = 0

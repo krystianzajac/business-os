@@ -80,7 +80,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `limits` | `exhibit` | `exhibit` | complete: all of the owner's caps and conditions for this route, word for word, with the revision |
 | `disposition-record` | `exhibit` | `exhibit` | the decision: scope, conditions, expiry and who decided, word for word |
 | `supplier-approval` | `suppliers.read` | `suppliers.read` | - |
-| `cases` | `cases.read` | `exhibit` | complete: all cases in scope, one entry for each with its product details; contact details withheld and named in `fields withheld`; a person checks: any single case |
+| `cases` | `cases.read` | `exhibit` | complete: all cases in scope, one entry for each with its product details; contact details withheld and named in `fields withheld`; the revision of `cases` is formed by the program from the ID and revision of every case in scope, so that a changed or an added case moves it; the person looks at the record `cases`; a person checks: any single case |
 | `stop`, `competence`, `containment`, `calibration`, `reservation`, `action-acceptance`, `recurrence`, `legal-determination`, `notice-authority`, `auditor-independence`, `compliance-confirmation` | act only | act only | - |
 ## What each agent is told at the start
 

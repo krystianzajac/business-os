@@ -198,6 +198,17 @@ def contents(files: dict) -> str:
     return blueprint.digest({name: sha(text) for name, text in files.items()})
 
 
+
+def revision_of_source(doc):
+    """The revision of a business source, by the checked-actions service's own function (a computed set is formed from its members), so that the two cannot differ.
+    ValueError for a record that it cannot read: the caller compares, and a record that cannot be read has moved."""
+    import checked_actions
+    try:
+        return checked_actions.revision_of(doc)
+    except checked_actions.Unreadable as exc:
+        raise ValueError(str(exc)) from None
+
+
 class Connector:
     def __init__(self, config: Path, fixtures: Path, out: Path, playbooks: list, operations: bool = False, faults: tuple = (), compare: Path = None, now: str = None):
         self.faults = parse_faults(faults, operations)
@@ -511,7 +522,7 @@ class Connector:
             try:
                 raw = path.with_name(path.name + ".json").read_bytes()
                 doc = json.loads(raw)
-                now = doc["expiry" if approval else "epoch" if name == "policy-epoch" else "revision"]
+                now = revision_of_source(doc) if name.startswith("source:") else doc["expiry" if approval else "epoch" if name == "policy-epoch" else "revision"]  # a business source, a computed set included
             except (OSError, ValueError, KeyError, TypeError):
                 now = None
                 raw = b""

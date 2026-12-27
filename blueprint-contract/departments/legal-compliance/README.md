@@ -76,7 +76,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `approved-version` | `documents.read` | `documents.read` | - |
 | `confirmed-date` | `exhibit` | `exhibit` | the date, who confirmed it and when, word for word |
 | `signatory-authority` | `corporate-records.read` | `corporate-records.read` | - |
-| `board` | `board.read` | `exhibit` | the extract of the board record that the draft cites, word for word, marked as shortened; a person checks: the rest of the record |
+| `board` | `board.read` | `exhibit` | the extract of the board record that the draft cites, word for word, marked as shortened; the person looks at the record `board`; a person checks: the rest of the record |
 | `stop-and-revocation`, `finance-reservation`, `terms-check`, `publication-gate`, `hold-status`, `reporting-decision`, `conflicts-check`, `access-grant` | act only | act only | - |
 ## What each agent is told at the start
 

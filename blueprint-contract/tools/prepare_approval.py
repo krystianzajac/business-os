@@ -3,7 +3,7 @@
 
 Usage (standard library only, no network):
   prepare_approval.py --config CONFIG.json --state STATE --capability CAP --target TARGET --draft D-1.json --review D-2.json \\
-      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--duty DUTY] [--mandate ID] [--person-checked SOURCE=REVISION ...]
+      --approver person://X --id APPROVAL-ID --expiry 2030-01-02T09:00:00Z [--duty DUTY] [--mandate ID] [--cited-list ID] [--person-checked SOURCE=REVISION ...]
 
 CONFIG is the checked-actions configuration. The draft and the review are the saved files of the test connector; who prepared the draft and who
 reviewed it are read from those files (their `role`), never from the command line. It reads the draft, the review, the route and the sources
@@ -17,12 +17,17 @@ there. Second, an amount or a count that the draft names in a field of its own (
 it. Third, for a route that names several duties, who has approved, who is still missing and that one approval alone is not enough; `--duty` says which duty
 this record is for.
 
+A route whose draft relies on "the sources the draft cites" has a cited list for each item, made by the carrier's program (cited_sources.py), and `--cited-list` names it. The
+form reads the list and every entry again, forms the list's revision from them, shows each entry, and records the list's ID and revision in the approval; the review must hold one
+`Source NAME: revision R` for each entry and one for the list itself, and the list must be the one made for this draft and hold exactly the sources that the draft's own line
+`Sources cited (N): NAME, NAME` names.
+
 Everything that comes from a file is shown escaped (control, format, line-separator and non-ASCII space characters as \\x.. or \\u....), and
 the draft's text line by line behind `| `, so that a draft cannot imitate this form: the one line that starts with `RECORD (save as` is the
 real one, and what follows it is the record. It prints no record, and exits 1, when: a file's own `sha256` does not match its text; the review
 is not a PASS on this draft's fingerprint; the review comes from the draft's own role, from the approver, from a role that is not in the
 rendered files, or from another instance family; the review lacks, rewords or adds a `Person checks: SOURCE: what` line for a part that the route's
-configuration says only a person checks, or has more than one Source line for it; an earlier attempt of the same action was applied (already done) or is held
+configuration says only a person checks, or has more than one Source line for it; the list of cited sources is not the one of this draft, does not hold what the draft cites, or is damaged (exit 2: an entry that cannot be read); an earlier attempt of the same action was applied (already done) or is held
 (first somebody settles it); an amount or a count is over its cap, has no cap, is missing where the route limits it, or is not confirmed by exactly one
 `Amount checked: N` or `Count checked: N` line of the review; the duty is not one of the route's, is already approved, or the person already approved this
 action for another duty; the approver has not named each such part as checked with the
@@ -84,6 +89,7 @@ def main(argv=None) -> int:
     for name in ("config", "state", "capability", "target", "draft", "review", "approver", "id", "expiry"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
+    ap.add_argument("--cited-list", help="the ID of the item's list of cited sources, on a route that has one")
     ap.add_argument("--duty", help="which duty of the route this approval is for (needed when the route names several)")
     ap.add_argument("--person-checked", action="append", default=[], metavar="SOURCE=REVISION")
     args = ap.parse_args(argv)
@@ -91,14 +97,26 @@ def main(argv=None) -> int:
     route = cfg["routes"].get(args.capability)
     if route is None or not route.get("draft") or not CA.TIME.fullmatch(args.expiry) or not CA.ID.fullmatch(args.id):
         return fail(2, "REFUSED: no draft-bound route for that capability, or the expiry or the ID is malformed.")
+    cited = route.get("cited")  # the source of the route that is "the sources the draft cites", which no single record stands for
+    if bool(cited) != bool(args.cited_list):
+        return fail(1, "NO RECORD. Nothing here can be approved:", "- " + (f"the route relies on the sources the draft cites, and the command line names no cited list (--cited-list)" if cited
+                                                                         else "the route has no cited list, and the command line names one"))
     try:
         # each file is read once: what is checked, shown and fingerprinted is the same bytes
         raw, review_raw = Path(args.draft).read_bytes(), Path(args.review).read_bytes()
         draft, review = read_record(raw), read_record(review_raw)
         control = Path(cfg["control"])
         names = route["relies_on"] + route["act_only"]
-        docs = {n: CA.load(control / "sources" / f"{n}.json", fractions=True) for n in names}
-        now = {n: d["revision"] for n, d in docs.items()}
+        docs = {n: CA.load(control / "sources" / f"{n}.json", fractions=True) for n in names if n != cited}
+        now = {n: CA.revision_of(d) for n, d in docs.items()}
+        clist = CA.cited_list(control, args.cited_list) if cited else None
+        if clist:
+            docs[cited] = {"cited list": args.cited_list, "revision": clist["revision"], "entries": clist["doc"]["count"]}
+            now[cited] = clist["revision"]
+            now.update({k: v for k, v in clist["fresh"].items() if k not in now})
+        # the record that the person looks at, for each part that names one: the route's (from the sheet), an entry's, never one that the approver picks
+        asked = set(route.get("person_records", {}).values()) | ({e["person_record"] for e in clist["doc"]["entries"] if e["person_record"]} if clist else set())
+        looked = {r: CA.revision_of(CA.load(control / "sources" / f"{r}.json", fractions=True)) for r in asked}  # an entry never takes the place of a source of the route; the form refuses such a list below
         revoked = CA.load(control / "revocations.json")["revoked"]
         stop = CA.load(control / "stop.json")
         epoch = CA.load(control / "policy-epoch.json")["epoch"]
@@ -112,7 +130,8 @@ def main(argv=None) -> int:
     fingerprint = hashlib.sha256(raw).hexdigest()
     review_fingerprint = hashlib.sha256(review_raw).hexdigest()
     named = {k: draft[k] for k in ("amount", "count") if CA.whole(draft.get(k))}  # numbers that the draft names in fields of its own, never read from its text
-    payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint, **named}
+    payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint, **named,
+               **({"cited_list": args.cited_list} if cited else {})}
     action_hash = CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)
     preparer, reviewer = draft["role"], review["role"]  # from the files the connector wrote, not from the command line
     first = review["content"].splitlines()[0].split() if review["content"] else []
@@ -128,14 +147,39 @@ def main(argv=None) -> int:
             problems.append(f"the {who}'s role ({safe(role)}) is not a role of the rendered files")
     if not family(draft["instance"]) or family(draft["instance"]) != family(review["instance"]):
         problems.append(f"the draft ({safe(draft['instance'])}) and the review ({safe(review['instance'])}) are not of one instance family")
+    entries = clist["doc"]["entries"] if clist else []
+    if clist:  # the list of the sources that the draft cites: made for this draft, and exactly what its own line names
+        if clist["doc"]["draft_sha256"] != fingerprint:
+            problems.append(f"the cited list {safe(args.cited_list)} was made for another draft (item {safe(clist['doc']['item'])}, draft {safe(clist['doc']['draft'])})")
+        if cited in {e["name"] for e in entries}:  # a source that the route names AND the draft cites has one line for both; only the list's own name is taken
+            problems.append(f"an entry of the cited list has the list's own name ({safe(cited)}): the review's line for it would be two things")
+        said = CA.cited_names(draft["content"])
+        have = {e["name"] for e in entries}
+        if said is None:
+            problems.append("the draft has not exactly one well formed line 'Sources cited (N): NAME, NAME'")
+        elif set(said) != have:
+            problems.append("the cited list does not hold the sources that the draft cites: cited and not listed: " + (safe(", ".join(sorted(set(said) - have))) or "none")
+                            + "; listed and not cited: " + (safe(", ".join(sorted(have - set(said)))) or "none"))
     found = RECORDED.findall(review["content"])
     recorded = dict(found)
     for name in sorted({n for n, _ in found}):
         if sum(1 for n, _ in found if n == name) > 1:
             problems.append(f"source {safe(name)} is recorded more than once in the review")
-        if name not in names:
+        if name not in now:
             problems.append(f"source {safe(name)} in the review is not a source of this route")
-    wanted = route.get("person_checks", {})
+    wanted = {**route.get("person_checks", {}), **{e["name"]: e["person_checks"] for e in entries if e["person_checks"]},
+              **({cited: clist["doc"]["person_checks"]} if clist and clist["doc"]["person_checks"] else {})}  # the list's own parts count even if the route's configuration forgot them
+    for e in entries:
+        if e["person_checks"] and route.get("person_checks", {}).get(e["name"], e["person_checks"]) != e["person_checks"]:
+            problems.append(f"{safe(e['name'])} is a source of the route and an entry, and the two name different person's parts")
+    seen = dict(now)
+    for name in wanted:  # the revision of the record that the part names, where the sheet names one other than the source itself
+        record = next((e["person_record"] for e in entries if e["name"] == name), None) or route.get("person_records", {}).get(name)
+        if record:
+            seen[name] = looked[record]
+    # (and for the whole list, the record that the list names:) the revision of what the person looks at: the source itself, or for the whole list the record that the sheet names, not the list's
+    if clist and clist["person_seen"]:
+        seen[cited] = clist["person_seen"][0]  # the route's, and those that the list's entries name
     lines = PERSON.findall(review["content"])
     for name, what in sorted(wanted.items()):
         if lines.count((name, what)) != 1:
@@ -150,9 +194,9 @@ def main(argv=None) -> int:
             problems.append(f"--person-checked names {safe(name)}, which is not a part that this route leaves to a person")
         elif confirmed.get(name) is None:
             problems.append(f"the approver has not named {safe(name)} as checked by a person (--person-checked {safe(name)}=REVISION)")
-        elif confirmed[name] != str(now[name]):
-            problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(now[name])}")
-    for name in route["relies_on"]:
+        elif confirmed[name] != str(seen[name]):
+            problems.append(f"the approver saw {safe(name)} at revision {safe(confirmed[name])}, now it is {safe(seen[name])}")
+    for name in route["relies_on"] + [e["name"] for e in entries]:
         if recorded.get(name) != str(now[name]):
             problems.append(f"source {name}: the review recorded revision {safe(recorded.get(name))}, now it is {safe(now[name])}")
     if {"all", cfg["department"], route["route"], args.capability} & set(stop["stopped"]):
@@ -220,9 +264,9 @@ def main(argv=None) -> int:
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,
               "limits_revision": limits["revision"], "policy_epoch": epoch, "mandate": args.mandate, "withdrawn": False,
               "baselines": {n: now[n] for n in route["relies_on"]}, "draft_sha256": fingerprint,
-              "person_checked": {n: now[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
+              "person_checked": {n: seen[n] for n in sorted(wanted)},  # the source's own value with its own type, once the text of the confirmation matched it
               "review_id": review["id"], "review_sha256": review_fingerprint,
-              "action_hash": action_hash, **({"duty": duty} if len(duties) > 1 else {})}
+              "action_hash": action_hash, **({"duty": duty} if len(duties) > 1 else {}), **({"cited_list": args.cited_list} if cited else {})}
     def shown(text):
         lines = text.split("\n")
         if lines and lines[-1] == "":
@@ -270,6 +314,9 @@ def main(argv=None) -> int:
         "(a reservation of the reviewer is in it):",
         *("| " + safe(line) for line in review_lines),
         "Sources the draft relied on, as the review recorded them and as they are now: " + "; ".join(f"{safe(n)} = {safe(CA.canon(docs[n]))}" for n in route["relies_on"]),
+        *(["The sources the draft cites, as the carrier's list " + safe(args.cited_list) + f" holds them (item {safe(clist['doc']['item'])}, {clist['doc']['count']} entries), each read again now:"]
+          + [f"  {safe(e['name'])} | {safe(e['origin'])} | revision {safe(now[e['name']])} | {safe(e['read'])}" + (f" | a person checks: {safe(e['person_checks'])}" if e["person_checks"] else "")
+             for e in entries] if clist else []),
         "Sources only the act relies on, read now: " + ("; ".join(f"{safe(n)} = {safe(CA.canon(docs[n]))}" for n in route["act_only"]) or "none"),
         f"Limits: revision {safe(limits['revision'])}, caps {caps}. Policy epoch {safe(epoch)}. Stop: none for this route.",
         f"Approver {safe(args.approver)}, duty {safe(duty)}. Prepared by {safe(preparer)}.",

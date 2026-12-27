@@ -347,6 +347,41 @@ class Sentences(Base):
         self.assertEqual(self.found(thai[:-6], thai + "\n"), "NOT FOUND")
         self.assertEqual(self.found(thai, thai + "\n"), "FOUND")
 
+    def test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do(self):
+        text = "Refunds are not given unless\n\nthe goods are faulty.\n"
+        for quote in ("Refunds are not given unless", "the goods are faulty.", "Refunds are not given unless the goods are faulty."):
+            with self.subTest(quote=quote):
+                code, out, e = self.one(quote, text=text)
+                self.assertEqual(e["result"], "NOT FOUND")
+                self.assertIn("the carrier joins", e["reason"])
+        self.assertEqual(self.found("Refunds are not given unless the goods are faulty.", "Refunds are not given unless the goods are faulty.\n"), "FOUND")  # joined by the carrier
+
+    def test_a_blank_line_before_a_digit_and_a_lower_case_word_is_no_boundary_either(self):
+        text = "Delivery is made within\n\n30 days of delivery of the goods.\n"
+        for quote in ("Delivery is made within", "30 days of delivery of the goods."):
+            with self.subTest(quote=quote):
+                self.assertEqual(self.found(quote, text), "NOT FOUND")
+
+    def test_a_blank_line_after_a_sentence_end_a_colon_or_a_semicolon_is_a_boundary_whatever_follows(self):
+        text = "Refunds are not given.\n\nthe goods are faulty today.\n\nThe kit for buyers includes:\n\nthe first part of the kit;\n\nthe second part of the kit.\n"
+        for quote in ("Refunds are not given. the goods are faulty today.", ):
+            self.assertEqual(self.found(quote, text), "NOT FOUND")  # a quote never crosses the blank line
+        for quote in ("Refunds are not given.", "the goods are faulty today.", "The kit for buyers includes:", "the first part of the kit;", "the second part of the kit."):
+            with self.subTest(quote=quote):
+                self.assertEqual(self.found(quote, text), "FOUND")
+
+    def test_closing_marks_after_a_sentence_end_do_not_make_a_paragraph_a_broken_off_one(self):
+        self.assertEqual(self.found("the goods are faulty today.", 'He wrote "Pay in full."\n\nthe goods are faulty today.\n'), "FOUND")
+        self.assertEqual(self.found('He wrote "Pay in full."', 'He wrote "Pay in full."\n\nthe goods are faulty today.\n'), "FOUND")
+
+    def test_a_heading_a_numbered_paragraph_and_a_table_row_stay_whole_after_a_paragraph_without_a_mark(self):
+        text = "Payment terms for buyers\n\n4.2 The customer may end the contract.\n\nFees apply to all buyers\n\nnotice | 30 days | all customers\n\nPrices in the table are\n\nThe table here is final.\n"
+        text = text.replace("Prices in the table are", "the goods here are faulty today.\n\nPrices in the table are")
+        for quote in ("Payment terms for buyers", "4.2 The customer may end the contract.", "Fees apply to all buyers", "notice | 30 days | all customers", "Prices in the table are", "The table here is final.",
+                      "the goods here are faulty today."):
+            with self.subTest(quote=quote):
+                self.assertEqual(self.found(quote, text), "FOUND")
+
     def test_a_quote_of_a_table_row_must_hold_the_whole_row(self):
         text = "Plan name | Units per month\nBronze plan | 20 units per month\nSilver plan | 30 units per month\n"
         self.assertEqual(self.found("Bronze plan | 20 units per month", text), "FOUND")

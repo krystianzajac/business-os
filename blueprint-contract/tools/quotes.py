@@ -14,7 +14,8 @@ word in the one form below, a whole line or list item of the draft's own text. A
 THE EXACT WORDS are one or more whole sentences in a row of one paragraph, or one whole table row. The text is read as units: a paragraph is the lines up to a blank line, joined by a space (a single
 line break is no boundary, because texts taken from a PDF wrap inside sentences); a line with ' | ' is a table row and a unit of its own. A sentence ends at . ! ? (and the marks of other
 scripts) followed by a space, unless a lower-case letter or a digit follows (approx. 30, No. 5, e.g. the); at 。！？｡ । ॥ wherever they stand; closing marks belong to it; and at the end of the unit.
-A capital after an abbreviation (Dr. Smith) is taken as a new sentence. A quote starts at a unit start or sentence start and ends at a sentence end or unit end, and stands in exactly one place.
+A blank line in the middle of a sentence (a page break) is no boundary: where a paragraph stops without an end mark, colon or semicolon and the next goes on with a lower-case letter, or a number and a
+lower-case word, neither half is a place and no quote can hold the sentence; the carrier joins it in the text, and removes page numbers and running headers. A capital after an abbreviation (Dr. Smith) is taken as a new sentence. A quote starts at a unit start or sentence start and ends at a sentence end or unit end, and stands in exactly one place.
 
 The text comes from the record that already stands for a source: `sources/SOURCE.json` in CONTROL, with its `revision` and, where the carrier could take the text out, `text`. Outcomes for each quote:
 FOUND (with the line where its paragraph or row starts), NOT FOUND (with the reason when the words are there but not as whole sentences), CANNOT CHECK (no record, revision or text, a text over the
@@ -63,6 +64,7 @@ CURRENCY = "".join(re.escape(c) for c in map(chr, range(0x3000)) if unicodedata.
 CODE = r"(?<![A-Za-z])[A-Z]{3}(?![A-Za-z])"  # three capital letters stand for a currency code
 SIGN = f"(?:[{CURRENCY}]|{CODE})"
 NUMBER = re.compile(rf"(?<![\w.,])[-+]?(?:{SIGN}\s?)?[-+]?\d+(?:[.,]\d+)*(?:\s?%|\s?{SIGN})?")
+GOES_ON = re.compile(r"(?:\d+(?:[.,]\d+)*\s+)?(\S)")
 LIST_MARK = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
 QUOTE_LINE = re.compile(r"^Quote \S+ from ")  # a line that starts so is a quote line and must be in the form; any other line is the draft's own text
 SPACED_ENDS = ".!?\u061f\u06d4\u1362"  # a sentence ends here when a space follows and no lower-case letter or digit comes after it (so "approx. 30" and "e.g. the" do not end one)
@@ -99,18 +101,35 @@ def normal(text) -> str:
     return WHITE.sub(" ", unicodedata.normalize("NFC", text).translate(MARKS))
 
 
+def broken_off(unit) -> bool:
+    """Whether a paragraph stops without a sentence end, a colon or a semicolon (closing marks do not count)."""
+    q = len(unit) - 1
+    while q >= 0 and unit[q] in CLOSERS:
+        q -= 1
+    return q >= 0 and unit[q] not in SPACED_ENDS + UNSPACED_ENDS + ":;"
+
+
+def goes_on(unit) -> bool:
+    """Whether a paragraph goes on with a lower-case letter, or with a number and a lower-case word (30 days)."""
+    m = GOES_ON.match(unit)
+    return m is not None and m[1].islower()
+
+
 def units(raw):
     """The text as the program reads it: (the units joined by a line break, the offset where each unit starts, the line of the original where it starts).
     A unit is a paragraph (lines up to a blank line, joined by a space: a line break inside a sentence is no boundary, as texts taken from a PDF wrap there) or a table row (a line with ' | ')."""
     text = unicodedata.normalize("NFC", raw).translate(MARKS).replace("\r\n", "\n").replace("\u2029", "\n\n")
     for c in "\r\u2028\x85\x0b\x0c":
         text = text.replace(c, "\n")
-    out, starts, lines, held, first, size = [], [], [], [], 0, 0
+    out, starts, lines, held, first, size, joined, kinds = [], [], [], [], 0, 0, set(), []
 
-    def flush():
+    def flush(row=False):
         nonlocal size
         unit = WHITE.sub(" ", " ".join(held)).strip()
         if unit:
+            if not row and kinds and kinds[-1] == "p" and broken_off(out[-1]) and goes_on(unit):
+                joined.add(len(out))  # a page break in the middle of a sentence: no boundary here, in either direction
+            kinds.append("r" if row else "p")
             out.append(unit)
             starts.append(size)
             lines.append(first)
@@ -123,13 +142,13 @@ def units(raw):
             flush()
             held.append(line)
             first = number
-            flush()
+            flush(True)
         else:
             if not held:
                 first = number
             held.append(line)
     flush()
-    return "\n".join(out), starts, lines
+    return "\n".join(out), starts, lines, joined
 
 
 def opens(text, p) -> bool:
@@ -139,9 +158,10 @@ def opens(text, p) -> bool:
     return not (p < len(text) and (text[p].islower() or text[p].isdigit()))
 
 
-def sentence_start(text, p) -> bool:
+def sentence_start(doc, p) -> bool:
+    text, starts, _, joined = doc
     if p == 0 or text[p - 1] == "\n":
-        return True
+        return bisect_right(starts, p) - 1 not in joined
     q = p - 1
     spaced = text[q] == " "
     q -= spaced
@@ -152,9 +172,10 @@ def sentence_start(text, p) -> bool:
     return text[q] in UNSPACED_ENDS or (spaced and text[q] in SPACED_ENDS and opens(text, p))
 
 
-def sentence_end(text, end) -> bool:
+def sentence_end(doc, end) -> bool:
+    text, starts, _, joined = doc
     if end >= len(text) or text[end] == "\n":
-        return True
+        return end >= len(text) or bisect_right(starts, end) not in joined
     q = end - 1
     while q >= 0 and text[q] in CLOSERS:
         q -= 1
@@ -170,8 +191,9 @@ class Budget:
         self.left = MAX_CANDIDATES
 
 
-def places(text, quote, budget):
+def places(doc, quote, budget):
     """(the start of the first place, whether there is a second, whether the words are there at all). A place is the words as whole sentences of one paragraph or a whole table row."""
+    text = doc[0]
     found, start, near = [], 0, False
     while len(found) < 2:
         p = text.find(quote, start)
@@ -181,7 +203,7 @@ def places(text, quote, budget):
         budget.left -= 1
         if budget.left < 0:
             raise OverBudget
-        if sentence_start(text, p) and sentence_end(text, p + len(quote)):
+        if sentence_start(doc, p) and sentence_end(doc, p + len(quote)):
             found.append(p)
         start = p + 1
     return (found[0] if found else None), len(found) > 1, near
@@ -223,7 +245,7 @@ class Texts:
 
     def line(self, name, start) -> int:
         """The line of the original text on which the unit (paragraph or row) of the place starts."""
-        _, starts, lines = self.known[name][2]
+        _, starts, lines, _ = self.known[name][2]
         return lines[bisect_right(starts, start) - 1]
 
     def numbers(self, name) -> set:
@@ -260,13 +282,16 @@ def judge(item, texts, cited, whole, budget):
     if text is None:
         return "CANNOT CHECK", why, None, revision
     try:
-        start, several, near = places(text[0], quote, budget)
+        start, several, near = places(text, quote, budget)
     except OverBudget:
         return "CANNOT CHECK", "the text has too many near misses for the program to search it", None, revision
     if several:
         return "REFUSED", "the quote stands in several places of the text: add the sentence before or after it that tells them apart", None, revision
     if start is None:
-        return "NOT FOUND", ("the words are in the text but not as whole sentences of one paragraph or as a whole table row" if near else "the quote is not in the text of the source"), None, revision
+        say = ("the words are in the text but not as whole sentences of one paragraph or as a whole table row" if near else "the quote is not in the text of the source")
+        if text[3]:
+            say += "; the text has a sentence that a blank line (a page break) splits, and the carrier joins it in the text"
+        return "NOT FOUND", say, None, revision
     return "FOUND", None, texts.line(source, start), revision
 
 

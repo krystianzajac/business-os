@@ -40,56 +40,83 @@ Payment terms for buyers
 
 See Dr. Smith for the signed copy of the deed. The fee is 10.5 percent of the amount due.
 
+Refunds are not given unless
+
+the goods are faulty. Credit is given for returned goods only if
+
+30 days of delivery have not passed. The kit for buyers includes:
+
+the first part of the kit;
+
+the second part of the kit.
+
 Fees apply. The seller may end the agreement by giving 90 days written notice at any time. Notice must be in writing, and must not be sent by telephone.
 """
 
 
 def reference(text):
-    """Every quote that is allowed in the text, as a set of strings in the one form: a whole sentence or a run of sentences of one paragraph, or a whole table row."""
+    """Every quote that is allowed in the text, as a set of strings in the one form: a whole sentence or a run of sentences of one paragraph, or a whole table row.
+    A paragraph that goes on where the one before it broke off (no end mark, colon or semicolon there, and a lower-case letter, or a number and a lower-case word, here) is cut off from it."""
     text = unicodedata.normalize("NFC", text).translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'})
-    allowed, paragraph = set(), []
+    blocks, paragraph = [], []  # ("p", text) or ("r", row)
 
     def close():
         if paragraph:
-            one = re.sub(r"\s+", " ", " ".join(paragraph)).strip()
-            sentences, start, i = [], 0, 0
-            while i < len(one):
-                c = one[i]
-                end = None
-                if c in "。！？｡।॥":
-                    end = i + 1
-                elif c in ".!?؟۔።" and (i + 1 == len(one) or one[i + 1] in " \"')]}»"):
-                    j = i + 1
-                    while j < len(one) and one[j] in "\"')]}»":
-                        j += 1
-                    k = j
-                    while k < len(one) and one[k] == " ":
-                        k += 1
-                    m = k
-                    while m < len(one) and one[m] in "\"'([{«":
-                        m += 1
-                    if j == len(one) or (k > j and not (m < len(one) and (one[m].islower() or one[m].isdigit()))):
-                        end = j
-                if end is not None:
-                    sentences.append(one[start:end].strip())
-                    start, i = end, end
-                else:
-                    i += 1
-            if one[start:].strip():
-                sentences.append(one[start:].strip())
-            for a in range(len(sentences)):
-                for b in range(a, len(sentences)):
-                    allowed.add(" ".join(sentences[a:b + 1]))
+            blocks.append(("p", re.sub(r"\s+", " ", " ".join(paragraph)).strip()))
             paragraph.clear()
     for line in text.replace("\r", "").split("\n"):
         if not line.strip():
             close()
         elif " | " in line:
             close()
-            allowed.add(re.sub(r"\s+", " ", line).strip())
+            blocks.append(("r", re.sub(r"\s+", " ", line).strip()))
         else:
             paragraph.append(line)
     close()
+    allowed = set()
+    for n, (kind, one) in enumerate(blocks):
+        if kind == "r":
+            allowed.add(one)
+            continue
+        sentences, start, i = [], 0, 0
+        while i < len(one):
+            c = one[i]
+            end = None
+            if c in "\u3002\uff01\uff1f\uff61\u0964\u0965":
+                end = i + 1
+            elif c in ".!?\u061f\u06d4\u1362" and (i + 1 == len(one) or one[i + 1] in " \"')]}\u00bb"):
+                j = i + 1
+                while j < len(one) and one[j] in "\"')]}\u00bb":
+                    j += 1
+                k = j
+                while k < len(one) and one[k] == " ":
+                    k += 1
+                m = k
+                while m < len(one) and one[m] in "\"'([{\u00ab":
+                    m += 1
+                if j == len(one) or (k > j and not (m < len(one) and (one[m].islower() or one[m].isdigit()))):
+                    end = j
+            if end is not None:
+                sentences.append(one[start:end].strip())
+                start, i = end, end
+            else:
+                i += 1
+        if one[start:].strip():
+            sentences.append(one[start:].strip())
+
+        def goes_on(block):
+            return block[0] == "p" and re.match(r"(\d+([.,]\d+)*\s+)?[^\W\d_]", block[1]) is not None and re.match(r"(\d+([.,]\d+)*\s+)?(\S)", block[1])[3].islower()
+
+        def broken_off(block):
+            tail = block[1].rstrip("\"')]}\u00bb")
+            return block[0] == "p" and bool(tail) and tail[-1] not in ".!?\u061f\u06d4\u1362\u3002\uff01\uff1f\uff61\u0964\u0965:;"
+        first_cut = n > 0 and broken_off(blocks[n - 1]) and goes_on(blocks[n])
+        last_cut = n + 1 < len(blocks) and broken_off(blocks[n]) and goes_on(blocks[n + 1])
+        for a in range(len(sentences)):
+            for b in range(a, len(sentences)):
+                if (a == 0 and first_cut) or (b == len(sentences) - 1 and last_cut):
+                    continue
+                allowed.add(" ".join(sentences[a:b + 1]))
     return allowed
 
 
@@ -120,6 +147,8 @@ class Attack(tq.Base):
                 out.append(" ".join(x for x in w if x != "not"))  # remove a negation
             out += [q.rstrip(".!?"), q[:-1] if len(q) > 3 else q, q[:rng.randrange(5, max(6, len(q)))], q.replace("30", "-30"), q.replace("30", "+30"), q.replace("30", "−30"),
                     q.replace("-30", "30").replace("−30", "30"), q.replace("30", "31"), q.replace("30 ", "30% "), q.replace("30 ", "30 EUR "), q.replace(" ", "  ", 1)]
+        out += ["Refunds are not given unless the goods are faulty.", "Credit is given for returned goods only if 30 days of delivery have not passed.",
+                "Credit is given for returned goods only if", "30 days of delivery have not passed.", "The kit for buyers includes: the first part of the kit;"]
         for _ in range(200):  # two sentences from two places, in either order, and a sentence with the start of another
             a, b = rng.sample(base, 2)
             out += [a + " " + b, a.rstrip(".") + " " + b, a + " " + " ".join(b.split(" ")[:3])]

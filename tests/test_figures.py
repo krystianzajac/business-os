@@ -812,6 +812,65 @@ class RowsBehindDerivedFigures(Base):
         entry = self.sheet()["figures"][-1]
         self.assertEqual((entry["value"], entry["rows_used"], entry["rows_left_out"], entry["left_out"]), ("4", 4, 0, []))
 
+    def test_a_group_figure_that_is_an_operand_keeps_the_rows_behind_it(self):
+        self.source("east", [{"id": "e1", "who": "Ann"}], person_field="who")
+        self.source("west", [{"id": "w1", "who": "Ben"}], person_field="who")
+        self.assertEqual(self.make([figure("n", "count", source="east"), figure("g", "smallest-group", of="n"), figure("w", "count", source="west", distinct="who", unit="people"),
+                                    figure("d", "difference", of=["g", "w"], places=0), figure("behind", "smallest-group", of="d")])[0], 0)
+        found = {f["name"]: f for f in self.sheet()["figures"]}
+        self.assertEqual((found["d"]["value"], found["behind"]["value"]), ("0", "2"))
+        self.assertEqual([s["name"] for s in found["behind"]["sources"]], ["east", "west"])
+
+    def test_a_source_of_which_no_row_was_selected_stays_with_its_revision_and_its_rows_left_out(self):
+        self.source("east", [{"id": "e1", "who": "Ann", "state": "open"}], person_field="who")
+        self.source("west", [{"id": "w1", "who": "Ben", "state": "shut"}], revision="r7")  # it names no person field, and no row of it counts
+        self.assertEqual(self.make([figure(n, "count", source=s, where=[{"field": "state", "equals": "open"}]) for n, s in (("a", "east"), ("b", "west"))]
+                                   + [figure("d", "difference", of=["a", "b"]), figure("g", "smallest-group", of="d")])[0], 0)
+        g = self.sheet()["figures"][-1]
+        self.assertEqual((g["value"], g["rows_used"], g["rows_left_out"], g["left_out"]), ("1", 1, 1, ["west:w1"]))
+        self.assertEqual(g["sources"], [{"name": "east", "revision": "r1"}, {"name": "west", "revision": "r7"}])
+
+    def test_for_random_chains_of_figures_each_group_covers_all_rows_and_sources_behind_it(self):
+        """The rows behind a figure are worked out a second time here, for any chain of counts, differences and groups, with filters that may select nothing."""
+        import random
+        rnd = random.Random(20261228)
+        nested = empty = 0
+        for turn in range(60):
+            rows = {}
+            for s in ("east", "west", "north"):
+                rows[s] = [{"id": f"r{i}", "who": rnd.choice(["Ann", "Ben", "Cid", "Dee"]), "state": rnd.choice(["open", "shut", "held"])} for i in range(rnd.randint(1, 4))]
+                (self.control / "sources" / f"{s}.json").unlink(missing_ok=True)
+                self.source(s, rows[s], person_field="who")
+            plan, behind, groups = [], {}, set()
+            for i in range(9):
+                name, op = f"f{i}", rnd.choice(["count", "count", "difference", "smallest-group"]) if i > 1 else "count"
+                if op == "count":
+                    s, state = rnd.choice(sorted(rows)), rnd.choice(["open", "shut", "held"])
+                    plan.append(figure(name, "count", source=s, unit="people", where=[{"field": "state", "equals": state}]))
+                    behind[name] = ({s}, {(s, r["id"]) for r in rows[s] if r["state"] == state})
+                    empty += not behind[name][1]
+                    continue
+                of = rnd.sample(sorted(behind), 2) if op == "difference" else [rnd.choice(sorted(behind))]
+                sources, used = set().union(*(behind[n][0] for n in of)), set().union(*(behind[n][1] for n in of))
+                if op == "smallest-group":
+                    if not used:
+                        continue  # nobody to protect: refused, and tested by itself
+                    groups.add(name)
+                nested += bool(groups & set(of))
+                plan.append(figure(name, op, of=of if op == "difference" else of[0], **({"places": 0} if op == "difference" else {})))
+                behind[name] = (sources, used)
+            code, out = self.make(plan, id=f"figures-t{turn}")
+            self.assertEqual(code, 0, out)
+            for f in self.sheet(f"figures-t{turn}")["figures"]:
+                sources, used = behind[f["name"]]
+                self.assertEqual({s["name"] for s in f["sources"]}, sources, (turn, f["name"]))
+                if f["name"] in groups:
+                    who = {r["who"] for s in sources for r in rows[s] if (s, r["id"]) in used}
+                    every = {(s, r["id"]) for s in sources for r in rows[s]}
+                    left = {tuple(i.split(":")) if ":" in i else (min(sources), i) for i in f["left_out"]}
+                    self.assertEqual((f["value"], f["rows_used"], f["rows_left_out"], left), (str(len(who)), len(used), len(every - used), every - used), (turn, f["name"]))
+        self.assertGreater(min(nested, empty), 20)  # both cases really occur
+
     def test_for_random_small_plans_the_rows_used_and_left_out_fit_each_other_and_the_operands(self):
         import random
         rnd = random.Random(20261227)

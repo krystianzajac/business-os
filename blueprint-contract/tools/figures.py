@@ -262,13 +262,14 @@ def group_behind(fig, covers, exacts, now_text):
     """The smallest number of different people behind one figure: exactly the rows that figure (or the figures it is made from) used, grouped as the plan says, the people
     named by each source's own person_field. `unknown` (no number) where a source names none or a row names no person."""
     name, target = fig["name"], fig["of"]
-    parts = [(s, u, l) for s, u, l in covers.get(target, []) if u]
-    if not parts:
+    parts = covers.get(target, [])  # a source of which no row was selected stays: the sheet names it, with its rows left out
+    if not any(used for _, used, _ in parts):
         raise Refused(f"{target} rests on no rows, so there is nobody to protect")
     groups, unknown, seen, fields = {}, False, set(), []
     for src, used, _ in parts:
         field = src.person_field
-        fields.append((field, src.name))
+        if used:
+            fields.append((field, src.name))
         for row in used:
             if (src.name, row.get("id")) in seen:
                 continue
@@ -580,6 +581,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
             value, unit, text = show(exacts, name, a / b * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
         return entry(name, value, unit, text, sources_of(parts), None, [], [], now_text)
     if op == "smallest-group":
+        covers[name] = covers.get(fig["of"], [])  # so that a figure made from this one still rests on the rows behind it
         return group_behind(fig, covers, exacts, now_text)
     src = sources(fig["source"])
     if op in ("age", "deadline", "date") and "zone" in src.doc and src.doc["zone"] != zone.key:

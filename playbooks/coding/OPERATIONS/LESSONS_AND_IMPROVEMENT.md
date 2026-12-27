@@ -52,6 +52,7 @@ Hold one every week with the recipe [`weekly-retro`](../../../recipes/weekly-ret
 
 This is the "Weekly per active project" review above, not a second one. It is the team's retro that every agent's start-up instructions cover, and it follows the recipe.
 
+- **A proposal is built or dropped.** A measure that exists only as "proposed" does not hold. Each change the retro decides is built the same day, as a test, hook or checklist, and its register entry names the merged change (`built`), or it is dropped with a dated reason and the role that dropped it. The retro records which of the two happened. Check: list last week's proposals; each links to a merged change or carries a dated "dropped because" line, and none is only "proposed".
 - **Failure signals:** "tests pass" claims the verifier could not reproduce; reviews waiting too long; defects that reached users; rollbacks; a broken main branch; corrections the owner had to repeat.
 - **Metric:** pass claims checked that week that the verifier could not reproduce, out of all pass claims checked that week.
 

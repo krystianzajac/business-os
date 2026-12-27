@@ -62,7 +62,7 @@ class EverySectionIsThere(Words):
                 self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
 
     def test_the_numbered_rules_are_whole(self):
-        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 17),
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 18),
                                             ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
@@ -76,37 +76,49 @@ class EverySectionIsThere(Words):
         entry = next(p for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "coding")
         return entry["version"]
 
+    @staticmethod
+    def rc_number(current: str):
+        m = re.fullmatch(r"8\.1\.0-rc\.([1-9]\d*)", current)
+        return int(m.group(1)) if m else None
+
     def stale_in(self, name: str, text: str, current: str) -> bool:
         """True when a page still names a candidate number it should not: any number but the registry's, and the one before it
         only on the pages that keep history."""
         text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", text)       # the recipe table states each recipe's own version
-        keep = {current} | ({"8.1.0-rc.1"} if name in self.HISTORY else set())
+        number = self.rc_number(current)       # the earlier candidates stay on the pages that keep history; after the release, all of them
+        earlier = {"8.1.0-rc.%d" % k for k in range(1, (number if number is not None else 1000))}
+        keep = {current} | (earlier if name in self.HISTORY else set())
         # Whole tokens only: rc.20 is not rc.2 and rc.10 is not rc.1.
         text = re.sub(r"(?<![0-9.])8\.1\.0-rc\.\d+(?![\w]|\.\d)", lambda m: "8.1.0" if m.group(0) in keep else m.group(0), text)
         return re.search(self.STALE, text) is not None
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         current = self.current_candidate()
-        self.assertRegex(current, r"^8\.1\.0-rc\.\d+$")
+        self.assertRegex(current, r"^8\.1\.0(-rc\.\d+)?$")
         for page in PLAYBOOK.rglob("*.md"):
             self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
 
     def test_an_unknown_candidate_number_is_found_on_any_page_and_the_earlier_one_only_where_history_is_kept(self):
         current = self.current_candidate()
+        n = self.rc_number(current) or 1000
+        earlier = "8.1.0-rc.%d" % (n - 1)
         self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.999: open for field testing", current))
         self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.999, 26 December 2026", current))
-        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.1: open for field testing", current))
-        self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, 25 December 2026", current))
+        if n > 1:
+            self.assertTrue(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % earlier, current))
+            self.assertFalse(self.stale_in("CHANGELOG.md", "Version v%s, 25 December 2026" % earlier, current))
+            self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, 25 December 2026", current))
         self.assertFalse(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % current, current))
 
     def test_a_longer_number_with_the_same_start_is_not_the_candidate(self):
         current = self.current_candidate()
-        self.assertEqual(current, "8.1.0-rc.2")
-        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.20: open for field testing", current))
-        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.2.1: open for field testing", current))
-        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.10, 25 December 2026", current))
-        self.assertTrue(self.stale_in("VALIDATION.md", "carried from 8.1.0-rc.10", current))
-        self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, then v8.1.0-rc.2.", current))
+        n = self.rc_number(current) or 1000
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.%d0: open for field testing" % n, current))
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.%d.1: open for field testing" % n, current))
+        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.%d0, 25 December 2026" % n, current))
+        self.assertTrue(self.stale_in("VALIDATION.md", "carried from 8.1.0-rc.%d0" % n, current))
+        if n > 1:
+            self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, then v%s." % current, current))
 
     def test_every_file_the_changed_pages_name_exists(self):
         seen = 0

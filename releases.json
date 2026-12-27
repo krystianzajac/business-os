@@ -27,15 +27,15 @@
     {
       "id": "coding",
       "name": "Coding Playbook",
-      "version": "8.1.0-rc.2",
+      "version": "8.1.0-rc.3",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "880ccfcffd8f371c691c370582e4c5089ba0d729bf15eaeb86a4a6146aa6f61b",
-      "file_count": 145,
+      "manifest_sha256": "554896b7409949f8947cc46eda2caa92c7c06e9e38c3ec61893f11110256d6f4",
+      "file_count": 151,
       "status": "release prepared",
       "published": false,
-      "tag": "coding-v8.1.0-rc.2",
-      "archive_root": "Coding Playbook v8.1.0-rc.2",
+      "tag": "coding-v8.1.0-rc.3",
+      "archive_root": "Coding Playbook v8.1.0-rc.3",
       "offline_tests": [
         [
           "-m",

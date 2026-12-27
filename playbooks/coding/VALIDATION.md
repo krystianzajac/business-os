@@ -17,6 +17,15 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
+### This revision, 8.1.0-rc.3 (27 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.3 adds three scripts with their tests and sharpens existing rules in text.
+
+- **Three new scripts, each with its own tests** (offline, standard library, throwaway folders and repositories, invented inputs): `CONTROL/scripts/replay_rule.py` (`CONTROL/tests/test_replay_rule.py`, 9 tests: a changed verdict is listed and fails until explained, an empty explanation does not count, a secret-shaped input and a reason that repeats it are masked, no input is executed, the real guard replays as Bash events); `CONTROL/scripts/scratch_dir.py` (`CONTROL/tests/test_scratch_dir.py`, 7 tests: the shared root, its parents, an unprinted path, another worker's folder, a link, a copied marker and the working folder are refused with nothing removed, the printed path is removed); `CONTROL/scripts/waiting_for_release.py` (`CONTROL/tests/test_waiting_for_release.py`, 7 tests: merge commits, a squash promotion, a rebase with a changed file, equal content, an unnumbered change, a board that agrees and one that drifts both ways). TESTED LOCAL
+- **Package offline tests** (`python3 -I -B -m unittest discover -s CONTROL/tests`, empty environment): 809 tests, PASS.
+- **Repository checks on the candidate:** `tests/test_coding_release.py` now reads the candidate number from the registry and counts eighteen quality tests. The result of the complete run is not recorded here: the commit it ran on cannot hold its own result.
+- NOT RUN: the three scripts on a real recording, a real clone with a real production branch, or in a real project; the rules in a real project. No independent review.
+
 ### This revision, 8.1.0-rc.2 (26 December 2026)
 
 Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.2 changes no script: it adds one test and sharpens existing rules in text.

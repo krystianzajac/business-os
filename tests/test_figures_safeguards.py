@@ -124,6 +124,13 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a deadline without an offset needs the zone from the business", '.group(7) or "zone" in src.doc)', ".group(7) or True)", F, "test_a_deadline_without_an_offset_needs_the_zone_from_the_business_and_not_from_the_plan"),
     ("bands are in the unit of every figure they band", '    elif kind == "bands" and {row.get("unit")} != set(units):', "    elif False:", F, "test_bands_state_their_unit_and_it_is_the_unit_of_every_figure_they_band"),
     ("a rate is from zero up to but not including one", '"rate": lambda v: rate_ok(v) and 0 <= exact(v) < 1,', '"rate": rate_ok,', F, "test_a_rate_is_from_zero_up_to_but_not_including_one"),
+    ('the tax date field goes with policy', 'if ("date_field" in fig) != ("policy" in fig):', 'if False:', F, 'test_the_tax_date_field_goes_with_policy_and_nothing_else'),
+    ('a validity is a plain date and a rate states where it begins', 'elif any(row.get(k) is not None and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):', 'elif False:', F, 'test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates'),
+    ('a validity does not end before it begins', 'elif span_of(row)[0] and span_of(row)[1] and span_of(row)[0] > span_of(row)[1]:', 'elif False:', F, 'test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates'),
+    ('bands and weights are valid on the day of the sheet', 'elif kind in ("bands", "weights") and not inside(span_of(row), now.astimezone(zone).date()):', 'elif False:', F, 'test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through'),
+    ('the tax date of a line is a plain date', '                    if taxed_on is None:', '                    if False:', F, 'test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates'),
+    ('the rate is valid on the tax date of every line', '                    if not inside(span, taxed_on):', '                    if False:', F, 'test_an_invoice_across_a_change_of_rate_is_two_figures_with_filters_or_one_with_a_rate_per_row'),
+    ('a calendar is valid on every day the calculation passes through', 'if held and not (inside(span, min(start, end))', 'if False and not (inside(span, min(start, end))', F, 'test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through'),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]

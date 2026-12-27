@@ -52,10 +52,11 @@ class Base(unittest.TestCase):
         self.source("ledger", LEDGER)
         self.policy_rows, self.policy_more = [], {}  # what the keeper of the record also states at its top, such as its zone
 
-    def rule(self, kind, value, confirmed_by="the finance owner", row=None, unit=None):
+    def rule(self, kind, value, confirmed_by="the finance owner", row=None, unit=None, valid_from=None, valid_to=None):
         """A row of the business's own record `policy`, as its keeper writes it: a type, a value and who confirmed it. Returns what a plan says to name it."""
         ident = row or f"row-{len(self.policy_rows) + 1}"
-        self.policy_rows = [r for r in self.policy_rows if r["id"] != ident] + [{"id": ident, "type": kind, "value": value, "confirmed_by": confirmed_by, **({"unit": unit} if unit else {})}]
+        self.policy_rows = [r for r in self.policy_rows if r["id"] != ident] + [{"id": ident, "type": kind, "value": value, "confirmed_by": confirmed_by, **({"unit": unit} if unit else {}),
+                                                                                     **({"valid_from": valid_from or ("2000-01-01" if kind == "rate" else None)} if valid_from or kind == "rate" else {}), **({"valid_to": valid_to} if valid_to else {})}]
         self.source("policy", self.policy_rows, money=False, revision="p1", **self.policy_more)
         return {"source": "policy", "row": ident}
 
@@ -651,12 +652,12 @@ class InvoiceLines(Base):
     """Quantity times price for each line, then the sum, the tax at a stated rate and a stated rounding (per line or on the total). Worked out by hand:
     3 x 9.99 = 29.97 and 2 x 0.335 = 0.67, so the net is 30.64; tax at 20 percent is 5.994 -> 5.99 and 0.134 -> 0.13, so 6.12 rounded per line, and 6.128 -> 6.13 rounded on the total."""
 
-    ROWS = [{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "2", "price": "0.335", "currency": "GBP"}]
+    ROWS = [{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP", "taxed": "2030-01-01"}, {"id": "b", "qty": "2", "price": "0.335", "currency": "GBP", "taxed": "2030-01-01"}]
 
     def lines(self, part, rounding=None, rows=None, **more):
         self.source("inv", rows or self.ROWS)
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part=part, **({"tax_rounding": rounding} if rounding else {}), **more)
+        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part=part, **({"tax_rounding": rounding} if rounding else {}), **({"date_field": "taxed"} if "policy" in more else {}), **more)
         return self.value([fig])
 
     def test_the_net_is_the_sum_of_quantity_times_price_for_each_line(self):
@@ -971,11 +972,11 @@ class TheBusinessDecidesItsValues(Base):
     """A tax rate, a deadline, a working calendar, colour bands and score weights are decided by the business, so a plan (written by the carrier or an agent) names a row of a source
     record that holds them and cannot state them. The sheet shows the row, who confirmed it, and the record with its revision."""
 
-    ROWS = [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP"}]
+    ROWS = [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP", "taxed": "2030-01-01"}]
 
-    def tax(self, ref):
-        self.source("inv", self.ROWS)
-        return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", policy=ref)
+    def tax(self, ref, rows=None, **more):
+        self.source("inv", rows or self.ROWS)
+        return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", policy=ref, date_field="taxed", **more)
 
     def test_the_old_spellings_are_refused_and_say_where_the_value_belongs(self):
         self.source("inv", self.ROWS)
@@ -1095,9 +1096,69 @@ class TheBusinessDecidesItsValues(Base):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
                 self.assertEqual(self.value([{**self.tax(self.rule("rate", good)), "places": 4}])[0], want)
 
+    def test_a_rate_states_from_when_it_is_valid_and_a_line_outside_that_is_refused_by_name_with_both_dates(self):
+        self.refused([self.tax(self.rule("rate", "0.20", valid_to="2029-12-31"))], "v", "row a", "taxed 2030-01-01", "valid from 2000-01-01 to 2029-12-31")  # the line is after the last day
+        self.refused([self.tax(self.rule("rate", "0.20", valid_from="2030-01-02"))], "v", "row a", "2030-01-01", "valid from 2030-01-02")  # and before the first
+        self.assertEqual(self.value([self.tax(self.rule("rate", "0.20", valid_from="2030-01-01", valid_to="2030-01-01"))]), ("6.00", "GBP"))  # both ends belong to it
+        entry = self.sheet()["figures"][0]
+        self.assertIn("valid from 2030-01-01 to 2030-01-01", entry["operation"])  # the reviewer sees the validity beside the row
+
+    def test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates(self):
+        for bad in ("2030-01-01T00:00:00Z", "tomorrow", "", None):
+            with self.subTest(bad=bad):
+                self.refused([self.tax(self.rule("rate", "0.20"), rows=[{**self.ROWS[0], "taxed": bad}])], "v", "row a", "tax date")
+        for kw in ({"valid_from": "yesterday"}, {"valid_to": "2030-13-01"}, {"valid_from": "2030-02-01", "valid_to": "2030-01-01"}):
+            with self.subTest(kw=kw):
+                self.refused([self.tax(self.rule("rate", "0.20", **kw))], "v", "valid")
+        self.refused([self.tax(self.rule("rate", "0.20", valid_from="2030-02-01", valid_to="2030-01-01"))], "v", "ends before it begins")
+        self.rule("rate", "0.20", row="no-start")
+        next(r for r in self.policy_rows if r["id"] == "no-start").pop("valid_from")
+        self.source("policy", self.policy_rows, money=False, revision="p1")
+        self.refused([self.tax({"source": "policy", "row": "no-start"})], "v", "a rate states valid_from")
+
+    def test_the_tax_date_field_goes_with_policy_and_nothing_else(self):
+        self.source("inv", self.ROWS)
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total")
+        self.refused([figure("v", "lines", **base, policy=self.rule("rate", "0.20"))], "v", "date_field")
+        self.refused([figure("v", "lines", **base, rate_field="rate", date_field="taxed")], "v", "date_field")
+
+    def test_an_invoice_across_a_change_of_rate_is_two_figures_with_filters_or_one_with_a_rate_per_row(self):
+        rows = [{"id": "a", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-03-31", "regime": "old", "rate": "0.20"},
+                {"id": "b", "qty": "1", "price": "100.00", "currency": "GBP", "taxed": "2030-04-01", "regime": "new", "rate": "0.25"}]
+        old = self.rule("rate", "0.20", row="old-rate", valid_to="2030-03-31")
+        new = self.rule("rate", "0.25", row="new-rate", valid_from="2030-04-01")
+        self.source("inv", rows)
+        kw = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", date_field="taxed")
+        figs = [figure("old", "lines", **kw, policy=old, where=[{"field": "regime", "equals": "old"}]), figure("new", "lines", **kw, policy=new, where=[{"field": "regime", "equals": "new"}])]
+        self.assertEqual(self.make(figs)[0], 0)
+        self.assertEqual([f["value"] for f in self.sheet()["figures"]], ["20.00", "25.00"])  # 100.00 at 20 percent, and 100.00 at 25 percent
+        (self.control / "sources" / "figures.json").unlink()
+        self.assertEqual(self.value([figure("all", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")])[0], "45.00")
+        (self.control / "sources" / "figures.json").unlink()
+        one = figure("one", "lines", **kw, policy=old)  # the wrong row for the line of April: refused, and the line is named
+        self.refused([one], "one", "row b", "2030-04-01", "to 2030-03-31")
+
+    def test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through(self):
+        self.source("ideas", [{"id": "i1", "reach": "8"}], money=False)
+        where = [{"field": "id", "equals": "i1"}]
+        for kw, ok in (({"valid_to": "2029-12-31"}, False), ({"valid_from": "2030-01-02"}, False), ({"valid_from": "2030-01-01", "valid_to": "2030-01-01"}, True)):
+            with self.subTest(kw=kw):
+                (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+                fig = figure("s", "score", source="ideas", policy=self.rule("weights", {"reach": "1"}, **kw), where=where)
+                if ok:
+                    self.assertEqual(self.value([fig])[0], "8.00")
+                else:
+                    self.refused([fig], "s", "the sheet is made on 2030-01-01")
+        (self.control / "sources" / "figures.json").unlink()
+        self.source("deals", [{"id": "d1", "start": "2026-12-18"}])
+        base = dict(source="deals", field="start", where=[{"field": "id", "equals": "d1"}], add={"working-days": 1})
+        week = {"weekend": ["saturday", "sunday"], "holidays": []}
+        self.refused([figure("due", "date", **base, policy=self.rule("calendar", week, valid_to="2026-12-18"))], "due", "2026-12-18 to 2026-12-21", "valid to 2026-12-18")  # Friday to Monday
+        self.assertEqual(self.value([figure("due", "date", **base, policy=self.rule("calendar", week, valid_from="2026-12-18", valid_to="2026-12-21"))])[0], "2026-12-21")
+
     def test_a_rate_that_was_changed_under_the_same_sheet_is_found(self):
         self.assertEqual(self.make([self.tax(self.rule("rate", "0.20", row="standard-rate"))])[0], 0)
-        self.source("policy", [{"id": "standard-rate", "type": "rate", "value": "0.25", "confirmed_by": "the finance owner"}], money=False, revision="p2")
+        self.source("policy", [{"id": "standard-rate", "type": "rate", "value": "0.25", "confirmed_by": "the finance owner", "valid_from": "2000-01-01"}], money=False, revision="p2")
         code, out = run("check", "--control", self.control, "--id", "figures")
         self.assertEqual(code, 1, out)
         self.assertIn("the source policy was at revision p1 and is now at p2", out)

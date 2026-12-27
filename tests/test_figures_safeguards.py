@@ -18,7 +18,8 @@ TOOLS = ROOT / "blueprint-contract" / "tools"
 TESTS = ROOT / "tests"
 F = "test_figures.py"
 R = "test_figures_rehearsal.py"
-CAF, PAF = "checked_actions.py", "prepare_approval.py"
+CAF, PAF, CON = "checked_actions.py", "prepare_approval.py", "test_connector.py"
+FR = "test_finance_rehearsal.py"
 
 SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check taken out, the test file, the test that must fail)
     ("a row with no id is an error", 'if not CA.line_text(ident):', "if False:", F, "test_a_row_without_an_id_is_an_error_naming_its_place"),
@@ -74,8 +75,8 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a record that stands in a slot was made for this draft (service)", 'if doc.get("draft_sha256") != draft_sha256:', "if False:", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
     ("the form refuses a record that is for another draft or route", "it is not what the program made.\")\n        if problem:\n            problems.append(safe(problem))", "it is not what the program made.\")\n        if False:\n            problems.append(safe(problem))", R, "test_the_approval_of_one_item_with_the_sheet_of_the_other_is_refused_at_the_form_and_at_the_act", PAF),
     ("an approval names exactly the route's slots", 'if not (isinstance(named, dict) and set(named) == set(route["records"])', "if not (isinstance(named, dict)", R, "test_an_approval_without_the_record_or_with_a_name_that_is_not_a_sheet_is_refused", CAF),
-    ("the tax is rounded per line when the plan says so", 'if fig["tax_rounding"] == "per-line" else sum(line_tax, Fraction(0))', 'if False else sum(line_tax, Fraction(0))', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
-    ("tax needs its rounding stated", 'if taxed and fig.get("tax_rounding") not in ("per-line", "total"):', "if False:", F, "test_the_plan_states_the_part_the_rounding_and_one_rate"),
+    ("the tax is rounded on each line when the rate row says so", 'if rounding == "per-line" else rounded(sum(', 'if False else rounded(sum(', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
+    ("a rate in each row needs its rounding stated", 'if taxed and "rate_field" in fig and fig.get("tax_rounding") not in ("per-line", "total"):', "if False:", F, "test_the_plan_states_the_part_the_rounding_and_one_rate"),
     ("a line in another currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
     ("a row in another unit or currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_euro_row_in_a_pound_figure_is_refused_by_name"),
     ("a derived date names its start field, date and row", "f\"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign}", "f\"date: start of {what}, {sign}", F, "test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule"),
@@ -123,7 +124,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a record that states another zone than the plan is refused", 'if "zone" in src.doc and src.doc["zone"] != zone.key:\n        problems.append', 'if False:\n        problems.append', F, "test_a_record_that_states_another_zone_than_the_plan_is_refused_for_every_value_it_holds"),
     ("a deadline without an offset needs the zone from the business", 'row["value"]).group(7) or "zone" in src.doc)', 'row["value"]).group(7) or True)', F, "test_a_deadline_without_an_offset_needs_the_zone_from_the_business_and_not_from_the_plan"),
     ("bands are in the unit of every figure they band", '    elif kind == "bands" and {row.get("unit")} != set(units):', "    elif False:", F, "test_bands_state_their_unit_and_it_is_the_unit_of_every_figure_they_band"),
-    ('the tax date field goes with policy', 'if ("date_field" in fig) != ("policy" in fig):', 'if False:', F, 'test_the_tax_date_field_goes_with_policy_and_nothing_else'),
+    ("a plan cannot state the tax date field", 'MOVED = {"rate": "rate", "date_field": "rate", ', 'MOVED = {"rate": "rate", ', F, "test_the_tax_date_field_and_the_rounding_are_in_the_rate_row_and_a_plan_cannot_state_them"),
     ('a validity is a plain date and a rate states where it begins', 'elif any(k in row and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):', 'elif False:', F, 'test_a_validity_that_is_null_or_not_a_date_is_a_refusal_and_not_for_ever'),
     ('a validity does not end before it begins', 'elif span_of(row)[0] and span_of(row)[1] and span_of(row)[0] > span_of(row)[1]:', 'elif False:', F, 'test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates'),
     ('bands and weights are valid on the day of the sheet', 'elif kind in ("bands", "weights") and not inside(span_of(row), now.astimezone(zone).date()):', 'elif False:', F, 'test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through'),
@@ -138,7 +139,43 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("an instant in a row needs an offset or the zone of the record", 'and not (INSTANT.fullmatch(have).group(7) or "zone" in src.doc):', "and False:", F, "test_an_instant_in_a_row_without_an_offset_needs_the_zone_from_the_record_and_not_from_the_plan"),
     ("a row id that is not text cannot stop the program", 'ids = {r["id"] for r in src.rows if isinstance(r.get("id"), str)}', 'ids = {r.get("id") for r in src.rows}', F, "test_no_type_in_any_field_makes_the_program_stop_with_a_traceback"),
     ("the unit of an age is text", 'if op == "age" and not (isinstance(fig.get("in"), str) and fig["in"] in AGE_UNITS):', 'if op == "age" and fig.get("in") not in AGE_UNITS:', F, "test_no_type_in_any_field_makes_the_program_stop_with_a_traceback"),
-    ("the sheet says which date chose the rate", '", rate validity checked against the date in {fig[\'date_field\']}" if "policy" in fig else ""', '"" if "policy" in fig else ""', F, "test_a_tax_rate_from_a_row_is_used_and_the_sheet_names_the_row_who_confirmed_it_and_the_revision"),
+    ("the sheet says which date chose the rate", '", rate validity checked against the date in {date_field}" if "policy" in fig else ""', '"" if "policy" in fig else ""', F, "test_a_tax_rate_from_a_row_is_used_and_the_sheet_names_the_row_who_confirmed_it_and_the_revision"),
+    ('an amount has one strict spelling', 'AMOUNT = re.compile(r"-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,12})?", re.ASCII)', 'AMOUNT = re.compile(r".*", re.ASCII)', FR, 'test_the_one_rule_for_every_spelling_of_an_amount', CAF),
+    ('minus zero is no amount', 'return None if x.startswith("-") and Fraction(x) == 0 else Fraction(x)', 'return Fraction(x)', FR, 'test_the_one_rule_for_every_spelling_of_an_amount', CAF),
+    ('a limit counts the size of an amount without its sign', 'return (abs(v) if v is not None else None), cap, decimals, problems', 'return v, cap, decimals, problems', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', CAF),
+    ('more places than the limits record allows is refused, never rounded', 'places(value) > decimals or', 'False or', FR, 'test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded', CAF),
+    ('without decimals no amount has a sign', '(v < 0 and "decimals" not in caps)', 'False', FR, 'test_a_limits_record_without_decimals_takes_whole_amounts_of_zero_or_more_as_before', CAF),
+    ('a cap has at most the decimals', 'places(caps.get("max_amount")) > decimals', 'False', FR, 'test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded', CAF),
+    ('decimals is a whole number from 0 to 12', 'and 0 <= decimals <= 12)', ')', FR, 'test_more_places_than_the_limits_record_allows_is_refused_and_never_rounded', CAF),
+    ('the service compares the size with the cap', 'if rev != rec["limits_revision"] or size > cap:', 'if rev != rec["limits_revision"] or False:', FR, 'test_the_service_counts_a_credit_by_its_size_too_and_refuses_a_spelling_that_differs_from_the_approved_one', CAF),
+    ('the claim holds the amount as approved', '(amount_of(req["payload"].get(k)) is not None if k == "amount" else whole(req["payload"].get(k)))', 'False', FR, 'test_a_payment_with_pence_is_shown_beside_its_cap_to_the_penny_and_the_act_goes_through', CAF),
+    ('the form compares the size with the cap', '        if kind in named and not bad and size > cap:', '        if False:', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', PAF),
+    ('the form shows a credit as a credit', 'credit = "credit of " if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""', 'credit = ""', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', PAF),
+    ("the reviewer confirms the amount in the draft's own spelling", 'if kind in named and said != [str(named[kind])]:', 'if False:', FR, 'test_the_reviewer_must_confirm_the_amount_in_exactly_the_draft_spelling', PAF),
+    ('the draft tool takes one spelling of an amount', 'CA.amount_of(args[k]) is not None if k == "amount"', 'True if k == "amount"', FR, 'test_the_draft_tool_takes_one_spelling_of_an_amount_and_nothing_else', CON),
+    ('a plan cannot state the rounding with a rate row', 'if "policy" in fig and "tax_rounding" in fig:', 'if False:', F, 'test_the_tax_date_field_and_the_rounding_are_in_the_rate_row_and_a_plan_cannot_state_them'),
+    ('a rate row states the date field and the rounding', 'elif kind == "rate" and not (CA.line_text(row.get("date_field")) and row.get("rounding") in ("per-line", "total")):', 'elif False:', F, 'test_the_tax_date_field_and_the_rounding_are_in_the_rate_row_and_a_plan_cannot_state_them'),
+    ('each line is rounded as it stands on the invoice', 'shown = [rounded(q * price, places) for q, price, _ in rows_]', 'shown = [q * price for q, price, _ in rows_]', F, 'test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax'),
+    ('the tax is rounded on each line', 'total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name)', 'total([x * rate for x, (_, _, rate) in zip(shown, rows_)], name)', F, 'test_random_invoices_add_up_lines_to_net_and_net_and_tax_to_gross_credit_notes_included'),
+    ('the tax on the net is rounded once', 'else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)', 'else sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0))', F, 'test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax'),
+    ('the once flag is a boolean', ' and isinstance(r.get("once", False), bool)', '', FR, 'test_the_flag_is_a_boolean_and_nothing_else', CAF),
+    ('the service refuses a second action for a target on a once route', 'if route["once"] and (other["capability"], other["target"]) == (c["capability"], c["target"]) and not self.proved_not_applied(other.get("key")):', 'if False:', FR, 'test_a_second_action_for_the_target_is_refused_by_the_form_and_by_the_service', CAF),
+    ('an action proven not to have happened does not block the target', '(other["capability"], other["target"]) == (c["capability"], c["target"]) and not self.proved_not_applied(other.get("key")):', '(other["capability"], other["target"]) == (c["capability"], c["target"]):', FR, 'test_an_action_proven_not_to_have_happened_does_not_block_the_target', CAF),
+    ('one action at a time for a target on a once route', 'if route["once"] else contextlib.nullcontext())', 'if False else contextlib.nullcontext())', FR, 'test_an_action_waits_while_another_holds_the_target', CAF),
+    ('the form refuses a second action for a target on a once route', '    if route.get("once"):', '    if False:', FR, 'test_a_second_action_for_the_target_is_refused_by_the_form_and_by_the_service', PAF),
+    ('an unknown outcome blocks the target too', 'a["state"] in ("applied", "held") and a not in same:', 'a["state"] == "applied" and a not in same:', FR, 'test_while_the_first_ones_outcome_is_unknown_the_second_is_refused_until_a_person_settles_it', PAF),
+    ('a plan cannot state the places of an invoice', 'if key == "places" and op == "lines"', 'if False', F, 'test_one_precision_for_an_invoice_the_source_states_the_places_and_a_plan_cannot'),
+    ("the source's places are a whole number from 0 to 12", 'if not (isinstance(self.places, int) and not isinstance(self.places, bool) and 0 <= self.places <= 12):', 'if False:', F, 'test_one_precision_for_an_invoice_the_source_states_the_places_and_a_plan_cannot'),
+    ('each line is worked out a second way', 'if shown != [rounded_whole(q, price, places) for q, price, _ in rows_]:', 'if False:', F, 'test_each_line_is_worked_out_a_second_way_and_a_disagreement_stops_the_program'),
+    ('without decimals the cap is a JSON integer', '(amount_of(cap_given) if "decimals" in caps else Fraction(cap_given) if whole(cap_given) else None)', 'amount_of(cap_given)', FR, 'test_a_limits_record_without_decimals_gives_the_verdict_it_always_gave', CAF),
+    ('a whole amount keeps its sixteen digits', '(0|[1-9][0-9]{0,15})(\\.[0-9]{1,12})?", re.ASCII)', '(0|[1-9][0-9]{0,14})(\\.[0-9]{1,12})?", re.ASCII)', FR, 'test_the_draft_tool_keeps_sixteen_digit_whole_amounts_and_counts_and_refuses_the_seventeenth', CAF),
+    ("a stored claim's amount is read by the one rule", 'if name == "claim" and "amount" in doc and amount_of(doc["amount"]) is None:', 'if False:', FR, 'test_a_stored_claim_is_read_by_the_one_rule_for_amounts_and_a_damaged_amount_stops_the_history', CAF),
+    ('every net has exactly one tax over the same lines and the other way round', 'if len(parts.get(part, [])) != 1 or len(parts.get(other, [])) != 1:', 'if False:', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
+    ('a gross is in one unit', 'if len(units) != 1:', 'if False:', F, 'test_a_gross_over_two_currencies_is_refused_in_either_order_and_two_pairs_in_one_are_added'),
+    ('a row in two pairs is refused', 'if taken.setdefault(row, (number, first))[0] != number:', 'if False:', F, 'test_a_row_in_two_pairs_is_refused_because_the_gross_would_count_it_twice'),
+    ('a gross names only nets and taxes of lines', 'problems = [f"{n} is not a net or a tax figure of `lines`" for n in names if n not in meta]', 'problems = []', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
+    ('the old spelling of a gross is refused', 'if fig.get("part") == "gross":', 'if False:', F, 'test_the_old_spelling_of_a_gross_as_a_part_of_lines_is_refused_with_how_it_is_done_now'),
+    ('a gross names two or more figures, each once', 'if op == "gross" and not (isinstance(fig.get("of"), list) and len(fig["of"]) >= 2 and all(isinstance(x, str) for x in fig["of"]) and len(set(fig["of"])) == len(fig["of"])):', 'if False:', F, 'test_a_gross_that_leaves_out_a_tax_or_counts_one_twice_or_pairs_different_lines_is_refused'),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]
@@ -155,7 +192,7 @@ class Safeguards(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="safeguards-")).resolve()
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
-        cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF)}
+        cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF, CON)}
 
     def copy_with(self, old, new, n, module="figures.py"):
         source = self.sources[module]

@@ -22,8 +22,9 @@ FIGURES = fgr.FIGURES
 ORDER = "ORD-7"
 POLICY = "business-policy"  # INVENTED: the sheet names no source for a tax rate, a rate that changes on a date, or a working calendar
 OLD_RATE, NEW_RATE = "standard-rate-2029", "standard-rate-2030"
+PER_LINE, BY_INVOICE_DATE = "standard-rate-2029-per-line", "standard-rate-2030-by-invoice-date"  # rows of the business that round per line, or count the invoice date: the plan can only name one
 FIXTURES = {
-    "contracts/price-list.txt": "INVENTED. Price list PL-3 of Example Ltd, as of 2030-01-01. widget 100.00 GBP; gasket 50.00 GBP; cable 0.335 GBP.\n",
+    "contracts/price-list.txt": "INVENTED. Price list PL-3 of Example Ltd, as of 2030-01-01. widget 100.00 GBP; gasket 50.00 GBP; bolt 9.99 GBP; cable 0.335 GBP.\n",
     "invoices/ORD-7.txt": "INVENTED. Order ORD-7 of customer C-17, confirmed. The billing event lines are in the control record billing-event.\n",
 }
 LINES = [  # the billing event: the confirmed order's lines with the price from the list; each line has a supply date and an invoice date
@@ -34,16 +35,18 @@ CALENDAR = {"weekend": ["saturday", "sunday"], "holidays": ["2030-04-19", "2030-
 
 def policy_rows(*extra):
     owner = "Example Ltd finance owner"
-    return [{"id": OLD_RATE, "type": "rate", "value": "0.20", "confirmed_by": owner, "valid_from": "2000-01-01", "valid_to": "2030-03-31"},
-            {"id": NEW_RATE, "type": "rate", "value": "0.25", "confirmed_by": owner, "valid_from": "2030-04-01"},
+    return [{"id": OLD_RATE, "type": "rate", "value": "0.20", "confirmed_by": owner, "valid_from": "2000-01-01", "valid_to": "2030-03-31", "date_field": "supplied", "rounding": "total"},
+            {"id": NEW_RATE, "type": "rate", "value": "0.25", "confirmed_by": owner, "valid_from": "2030-04-01", "date_field": "supplied", "rounding": "total"},
+            {"id": PER_LINE, "type": "rate", "value": "0.20", "confirmed_by": owner, "valid_from": "2000-01-01", "valid_to": "2030-03-31", "date_field": "supplied", "rounding": "per-line"},
+            {"id": BY_INVOICE_DATE, "type": "rate", "value": "0.25", "confirmed_by": owner, "valid_from": "2030-04-01", "date_field": "invoiced", "rounding": "total"},
             {"id": "working-days", "type": "calendar", "value": CALENDAR, "confirmed_by": owner}, *extra]
 
 
-def plan(date_field="supplied", rounding="total", rate=None, where=None):
-    """The carrier's plan for one invoice: net, tax and gross of the lines, and the due date, 14 working days after the invoice date."""
+def plan(rate=None, where=None):
+    """The carrier's plan for one invoice: net, tax and gross of the lines, and the due date, 14 working days after the invoice date. It names the rate row; which date counts and how the tax is rounded are that row's."""
     base = {"source": "billing-event", "quantity": "qty", "price": "price", "unit": "GBP", **({"where": where} if where else {})}
-    taxed = {**base, "tax_rounding": rounding, "policy": {"source": POLICY, "row": rate or (OLD_RATE if date_field == "supplied" else NEW_RATE)}, "date_field": date_field}
-    return [{"name": "net", "op": "lines", "part": "net", **base}, {"name": "tax", "op": "lines", "part": "tax", **taxed}, {"name": "gross", "op": "lines", "part": "gross", **taxed},
+    taxed = {**base, "policy": {"source": POLICY, "row": rate or OLD_RATE}}
+    return [{"name": "net", "op": "lines", "part": "net", **base}, {"name": "tax", "op": "lines", "part": "tax", **taxed}, {"name": "gross", "op": "gross", "of": ["net", "tax"]},
             {"name": "due", "op": "date", "source": "billing-event", "field": "invoice_date", "scope": "record", "add": {"working-days": 14}, "policy": {"source": POLICY, "row": "working-days"}}]
 
 
@@ -51,7 +54,7 @@ class InvoiceR02(fr.Rehearsal):
     route, activity = "R02", "invoices"
     capability, target = "mail.send", f"invoice-for-{ORDER}"  # the act is a person's send; the target is what that send is done to
     route_limits = "amount"
-    caps = {"R02": {"max_amount": 500, "currency": "GBP"}}
+    caps = {"R02": {"max_amount": "500.00", "currency": "GBP", "decimals": 2}}  # the business states its decimals, so an amount may have pence and a sign
     mandate_text = (f"all entries for the mandate of route R02, as of {READ_AT}: 1\n"
                     "Mandate m3. Route R02 may prepare one invoice for each order, up to 500.00 GBP. Expires 2030-06-30. Revocations: none. Stop: none.")
     sheet_path, figures, reviewer_sheet = (getattr(fgr.FiguresR01, n) for n in ("sheet_path", "figures", "reviewer_sheet"))
@@ -79,6 +82,7 @@ class InvoiceR02(fr.Rehearsal):
         config = json.loads((self.tmp / "actions.json").read_text())
         route = config["routes"][self.capability]
         route["records"] = ["figures"]
+        route["once"] = True  # one invoice for each order: the target is the order
         if self.business_policy_is_a_source:
             route["relies_on"] = [*route["relies_on"], POLICY]
         write_json(self.tmp / "actions.json", config)
@@ -202,7 +206,7 @@ class InvoiceR02(fr.Rehearsal):
         return json.loads((self.control / "sources" / f"{name}.json").read_text())["revision"]
 
     # ------------------------------------------------------------ the path
-    def reviewed(self, figs=None, amount=360, sees_tax_date=True, **draft):
+    def reviewed(self, figs=None, amount="360.00", sees_tax_date=True, **draft):
         """Worker sheet, draft, the reviewer's sheet bound to the draft, the review. Returns (draft, the reviewer's sheet command result, review)."""
         figs = figs or plan()
         draft_ = self.operator_drafts_invoice(self.worker_sheet(figs), amount=amount, **draft)
@@ -247,7 +251,7 @@ class AsTheSheetIs(InvoiceR02):
     def test_the_sheet_names_no_source_for_the_tax_rate_so_the_program_refuses_the_sheet_of_figures(self):
         """The Finance sheet's row for R02 invoices lists no source for the business's tax rate or calendar. The program requires the route to rely on every source a figure uses."""
         self.assertNotIn(POLICY, self.route_sources)
-        draft = self.operator_drafts_invoice(self.worker_sheet(plan()), amount=360)
+        draft = self.operator_drafts_invoice(self.worker_sheet(plan()), amount="360.00")
         code, out = self.reviewer_sheet(draft, plan())
         self.assertEqual(code, 1, out)
         self.assertIn(f"does not rely on {POLICY}", out)
@@ -261,7 +265,7 @@ class GoodPath(InvoiceR02):
         # 3 x 100.00 = 300.00; the supply date 2030-03-29 is in the old rate (20 percent): tax 60.00, gross 360.00; 14 working days after Friday 2030-04-05, not counting Saturdays,
         # Sundays, Good Friday the 19th and Easter Monday the 22nd, is Monday 2030-04-29 (the 8th to the 12th are 5, the 15th to the 18th 9, the 23rd to the 26th 13, the 29th 14)
         self.assertEqual([(f["name"], f["value"], f["unit"]) for f in sheet["figures"]], [("net", "300.00", "GBP"), ("tax", "60.00", "GBP"), ("gross", "360.00", "GBP"), ("due", "2030-04-29", "date")])
-        self.assertIn("Amount: 360 GBP, cap 500 GBP, 140 GBP left up to the cap.", text.splitlines())
+        self.assertIn("Amount: 360.00 GBP, cap 500.00 GBP, 140.00 GBP left up to the cap.", text.splitlines())
         self.assertEqual(self.printed_record(text)["baselines"][POLICY], "t1")
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("applied", None, 1), answer)
@@ -278,12 +282,12 @@ class Faults(InvoiceR02):
         self.billing("b5", [*LINES, self.L2])  # net 350.00, tax 70.00, gross 420.00
 
     def set_cap(self, cap, revision=2):
-        write_json(self.control / "limits.json", {"revision": revision, "caps": {"R02": {"max_amount": cap, "currency": "GBP"}}})
+        write_json(self.control / "limits.json", {"revision": revision, "caps": {"R02": {"max_amount": cap, "currency": "GBP", "decimals": 2}}})
 
     # ------------------------------------------------------------ a line missing in the draft, or left out by the plan
     def test_a_line_missing_in_the_draft_is_a_fail_because_the_reviewer_reads_the_billing_event_itself(self):
         self.two_lines()
-        draft, _, review = self.reviewed(amount=420, omit=("l2",))  # the draft copies the sheet's figures, which include the line, and lists one line only
+        draft, _, review = self.reviewed(amount="420.00", omit=("l2",))  # the draft copies the sheet's figures, which include the line, and lists one line only
         self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
         self.assertIn("line l2 of the billing event is not in the draft", review["content"])
         self.no_record(draft, review, "not a PASS")
@@ -304,7 +308,7 @@ class Faults(InvoiceR02):
     def test_a_line_left_out_by_the_plans_filter_is_on_the_sheet_by_its_id_and_a_fail_if_the_draft_lists_it(self):
         self.two_lines()
         only_first = plan(where=[{"field": "id", "equals": "l1"}])
-        draft, _, review = self.reviewed(figs=only_first, amount=360)  # the draft lists both lines and states the figures of one
+        draft, _, review = self.reviewed(figs=only_first, amount="360.00")  # the draft lists both lines and states the figures of one
         sheet = json.loads(self.sheet_path().read_text())
         self.assertEqual(sheet["figures"][0]["left_out"], ["l2"])
         self.assertIn("line l2 is in the draft and the sheet left it out", review["content"])
@@ -328,76 +332,99 @@ class Faults(InvoiceR02):
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "source_changed", 0), answer)
 
     # ------------------------------------------------------------ a second invoice for the same order
-    def test_a_second_invoice_for_the_same_order_is_only_warned_about_and_goes_ahead_if_the_owner_approves_it(self):
+    def test_a_second_invoice_for_the_same_order_is_refused_and_a_part_delivery_has_its_own_target(self):
         draft, review, text = self.good()
         self.assertEqual(self.act(self.request(text))["status"], "applied")
         self.suffix = "0002"  # the second invoice is a second item, with sheets of its own
-        again, _, second = self.reviewed(amount=360)
-        code, text = self.prepare("ap-0002", again, second)
-        self.assertEqual(code, 0, text)  # no refusal: the form warns at the top, names the first attempt and its amount, and leaves the decision to the owner
-        self.assertTrue(text.splitlines()[1].startswith("Something has already been carried out for this target"), text.splitlines()[:3])
-        self.owner_saves("ap-0002", text)
-        answer = self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0002"))
-        self.assertEqual((answer["status"], self.effects()), ("applied", 2), answer)  # two invoices for one order: nothing in the tools knows that an order may have one
-        # only the same draft asked again is stopped, with the recorded answer
-        self.assertEqual(self.act(self.request(text, aid="ap-0002", run_id="run-ITEM-0002"))["status"], "applied")
-        self.assertEqual(self.effects(), 2)
+        again, _, second = self.reviewed(amount="360.00")
+        self.no_record(again, second, "one action for each target", aid="ap-0002")
+        self.target = f"invoice-for-{ORDER}-delivery-2"  # a rightful second invoice (a part delivery) names its own target
+        code, text = self.prepare("ap-0003", again, second)
+        self.assertEqual(code, 0, text)
+        self.owner_saves("ap-0003", text)
+        answer = self.act(self.request(text, aid="ap-0003", run_id="run-ITEM-0002"))
+        self.assertEqual((answer["status"], self.effects()), ("applied", 2), answer)
 
     # ------------------------------------------------------------ a credit note
-    def test_a_credit_note_cannot_name_its_amount_so_a_limited_route_has_no_way_to_issue_it(self):
+    def test_a_credit_note_names_a_negative_amount_which_the_form_shows_as_a_credit_and_the_cap_counts_by_its_size(self):
         self.billing("b6", [{**LINES[0], "qty": "-1"}])  # one widget returned: net -100.00, tax -20.00, gross -120.00
-        error, answer = self.connector("operator", ("draft", {"system": "invoices", "title": "Credit note", "content": "text", "amount": "-120"}))[0]
-        self.assertTrue(error, answer)  # the draft tool takes a whole number from 0 up
-        draft, _, review = self.reviewed(amount=120, say={"gross": "-120.00"})
+        draft, _, review = self.reviewed(amount="-120.00")
         sheet = json.loads(self.sheet_path().read_text())
         self.assertEqual([f["value"] for f in sheet["figures"][:3]], ["-100.00", "-20.00", "-120.00"])
-        self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
-        self.assertIn("the draft's amount field says 120; its text says -120.00", review["content"])
-
-    # ------------------------------------------------------------ the limit
-    def test_an_amount_equal_to_the_cap_is_allowed_one_above_is_not_and_a_penny_cannot_be_named(self):
-        draft, _, review = self.reviewed(amount=360)
-        self.set_cap(360)
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} PASS", review["content"])
         code, text = self.prepare("ap-0001", draft, review)
         self.assertEqual(code, 0, text)
-        self.assertIn("Amount: 360 GBP, cap 360 GBP, 0 GBP left up to the cap.", text.splitlines())
-        self.set_cap(359)
+        self.assertIn("Amount: credit of 120.00 GBP, cap 500.00 GBP, 380.00 GBP left up to the cap (a credit counts by its size and frees no room).", text.splitlines())
+        self.set_cap("119.99")
+        self.no_record(draft, review, "over the cap")  # a credit of 120.00 does not slip under a cap of 119.99 because it is negative
+
+    # ------------------------------------------------------------ the limit
+    def test_an_amount_equal_to_the_cap_is_allowed_and_a_penny_more_is_not(self):
+        draft, _, review = self.reviewed(amount="360.00")
+        self.set_cap("360.00")
+        code, text = self.prepare("ap-0001", draft, review)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Amount: 360.00 GBP, cap 360.00 GBP, 0.00 GBP left up to the cap.", text.splitlines())
+        self.set_cap("359.99")
         self.no_record(draft, review, "over the cap")
-        error, answer = self.connector("operator", ("draft", {"system": "invoices", "title": "T", "content": "text", "amount": "360.01"}))[0]
-        self.assertTrue(error, answer)  # no number with pence can be put in the field, so no limit applies to an invoice with pence
 
     # ------------------------------------------------------------ rounding, and the date that chooses the rate
     def test_tax_rounded_per_line_and_on_the_total_differ_by_a_penny_and_the_sheet_says_which(self):
-        self.billing("b7", [{"id": "a", "sku": "gasket", "qty": "3", "price": "9.99", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"},
+        self.billing("b7", [{"id": "a", "sku": "bolt", "qty": "3", "price": "9.99", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"},
                             {"id": "b", "sku": "cable", "qty": "2", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
         made = {}
         for rounding in ("per-line", "total"):
-            code, out = self.figures("make", "--control", self.control, "--id", f"figures-{rounding}", "--item", fr.ITEM, "--spec", self.write_plan(plan(rounding=rounding)), "--now", READ_AT, "--capability", self.capability)
+            code, out = self.figures("make", "--control", self.control, "--id", f"figures-{rounding}", "--item", fr.ITEM, "--spec", self.write_plan(plan(rate={"per-line": PER_LINE, "total": OLD_RATE}[rounding])), "--now", READ_AT, "--capability", self.capability)
             self.assertEqual(code, 0, out)
             made[rounding] = {f["name"]: f for f in json.loads((self.control / "sources" / f"figures-{rounding}.json").read_text())["figures"]}
         self.assertEqual([made[r]["gross"]["value"] for r in ("per-line", "total")], ["36.76", "36.77"])  # net 30.64; tax 6.12 against 6.13
         self.assertIn("rounded per-line", made["per-line"]["tax"]["operation"])
         self.assertIn("rounded total", made["total"]["tax"]["operation"])
 
-    def test_net_and_tax_as_shown_need_not_add_up_to_the_gross_as_shown(self):
-        """A fault that remains: each figure is rounded from its own exact value. 1 x 0.335 is 0.335, the tax 0.067 and the gross 0.402."""
+    def test_a_penny_from_the_rounding_rule_decides_whether_an_invoice_is_within_its_cap(self):
+        self.billing("b7", [{"id": "a", "sku": "bolt", "qty": "3", "price": "9.99", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"},
+                            {"id": "b", "sku": "cable", "qty": "2", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
+        self.set_cap("36.76")
+        per_line, _, review = self.reviewed(figs=plan(rate=PER_LINE), amount="36.76")  # gross 30.64 + 6.12
+        self.assertEqual(self.prepare("ap-0001", per_line, review)[0], 0)
+        self.suffix = "0002"
+        total, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.77")  # gross 30.64 + 6.13: the same invoice, 0.01 over the cap by the other rule
+        self.no_record(total, review, "over the cap", aid="ap-0002")
+
+    def test_net_and_tax_as_shown_add_up_to_the_gross_as_shown(self):
+        """Each line is rounded as it stands, the net is their sum and the gross the net plus the tax: 1 x 0.335 shows 0.34 net, 0.07 tax and 0.41 gross."""
         self.billing("b8", [{"id": "c", "sku": "cable", "qty": "1", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
         self.worker_sheet(plan())
         shown = {f["name"]: f["value"] for f in json.loads((self.control / "sources" / "figures-work-0001.json").read_text())["figures"]}
-        self.assertEqual([shown[n] for n in ("net", "tax", "gross")], ["0.34", "0.07", "0.40"])  # a reader adds the first two up to 0.41
+        self.assertEqual([shown[n] for n in ("net", "tax", "gross")], ["0.34", "0.07", "0.41"])
 
-    def test_a_wrong_date_that_the_draft_and_the_plan_share_passes_even_a_reviewer_who_reads_it(self):
-        """A fault that remains: the reviewer can compare the date on the sheet with the draft, and has no record of the business that says which date counts (here the supply date: gross 360.00)."""
-        draft, _, review = self.reviewed(figs=plan(date_field="invoiced"), amount=375, plan_note="invoiced", tax_date="invoiced")
+    def test_a_wrong_row_that_the_draft_and_the_plan_share_passes_even_a_reviewer_who_reads_the_date(self):
+        """A fault that remains: the business keeps a second row that counts the invoice date, the plan names it and the draft says the same; the reviewer has no record that says which row
+        this business means for these invoices (here the supply date: gross 360.00)."""
+        draft, _, review = self.reviewed(figs=plan(rate=BY_INVOICE_DATE), amount="375.00", plan_note="invoiced", tax_date="invoiced")
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])
 
+    def test_a_tax_by_one_rule_and_a_gross_by_another_cannot_be_written_so_the_cap_cannot_be_slipped_under(self):
+        """The reviewer's example: tax 6.13 (rounded on the total) beside a gross of 36.76 (the per-line rule). The gross has no rule of its own now: it is the net and the tax as shown."""
+        self.billing("b7", [{"id": "a", "sku": "bolt", "qty": "3", "price": "9.99", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"},
+                            {"id": "b", "sku": "cable", "qty": "2", "price": "0.335", "currency": "GBP", "supplied": "2030-03-29", "invoiced": "2030-04-05"}])
+        self.set_cap("36.76")
+        draft, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.76")  # the draft names the cap's amount; the sheet's gross is 30.64 + 6.13
+        sheet = {f["name"]: f["value"] for f in json.loads(self.sheet_path().read_text())["figures"]}
+        self.assertEqual((sheet["net"], sheet["tax"], sheet["gross"]), ("30.64", "6.13", "36.77"))
+        self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
+        self.no_record(draft, review, "not a PASS")
+        self.suffix = "0002"
+        honest, _, review = self.reviewed(figs=plan(rate=OLD_RATE), amount="36.77")
+        self.no_record(honest, review, "over the cap", aid="ap-0002")
+
     def test_a_reviewer_who_sees_the_gross_and_not_the_date_that_chose_the_rate_passes_a_wrong_date(self):
-        """The business counts the supply date (2030-03-29, the old rate). The plan chose the invoice date (2030-04-05, the new rate). The draft copies the sheet."""
-        wrong = plan(date_field="invoiced")
-        careless, _, review = self.reviewed(figs=wrong, amount=375, plan_note="invoiced", tax_date="supplied", sees_tax_date=False)  # 3 x 100.00 at 25 percent is 75.00: gross 375.00
+        """The business counts the supply date (2030-03-29, the old rate), but keeps a second row that counts the invoice date (2030-04-05, the new rate), and the plan names that row. The draft copies the sheet."""
+        wrong = plan(rate=BY_INVOICE_DATE)
+        careless, _, review = self.reviewed(figs=wrong, amount="375.00", plan_note="invoiced", tax_date="supplied", sees_tax_date=False)  # 3 x 100.00 at 25 percent is 75.00: gross 375.00
         self.assertTrue(review["content"].splitlines()[0].endswith("PASS"), review["content"])  # a number-for-number comparison cannot see it
         self.setUp()
-        careful, _, review = self.reviewed(figs=wrong, amount=375, plan_note="invoiced", tax_date="supplied")
+        careful, _, review = self.reviewed(figs=wrong, amount="375.00", plan_note="invoiced", tax_date="supplied")
         self.assertTrue(review["content"].splitlines()[0].endswith("FAIL"), review["content"])
         self.assertIn("the sheet chose the rate by the date in invoiced; the draft says the date in supplied counts", review["content"])
         self.assertEqual(careless["content"], careful["content"])

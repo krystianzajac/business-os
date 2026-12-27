@@ -97,6 +97,7 @@ A model without a program gets a total over many rows, a time difference, an age
 | `person_field` | the column that names the person that a row is about | a group figure behind a total of this source is `unknown`, and such a total is not shown |
 | `currency_field` | the column that holds each row's currency, as a three-letter code | no figure in a currency can be made from it |
 | `unit_field` | the column that holds each row's other unit (kg, g and so on) | only the plain units can be used |
+| `places` | the decimal places of the amounts that a `lines` figure shows (0 to 12), the same for every figure of an invoice; a plan cannot state them | 2 places |
 | `zone` | the time zone of its local times | the plan's zone is used, and the reviewer checks it; a zone that is stated must be the plan's |
 
 `currency_field` and `unit_field` are never the same column. Each is a plain field name; anything else is refused.
@@ -105,7 +106,7 @@ A model without a program gets a total over many rows, a time difference, an age
 
 | `type` | `value` | More fields | When it must be valid |
 |---|---|---|---|
-| `rate` | from 0 up to but not including 1 (20 percent is 0.20) | `valid_from`, and `valid_to` if it ends | on the tax date of every line, which the plan names as `date_field` |
+| `rate` | from 0 up to but not including 1 (20 percent is 0.20) | `date_field`, the field of each line that holds the tax date; `rounding`, `per-line` or `total`; `valid_from`, and `valid_to` if it ends | on the tax date of every line, from the field that the row names |
 | `instant` (a deadline) | a time with an offset or Z, or the record states its `zone` | none | it is one moment and has no period |
 | `calendar` | the weekend and the non-working days | `valid_from` and `valid_to`, if wanted | on every day that the calculation passes through |
 | `bands` | the bands of a colour | `unit`, the unit of every figure that it bands; `valid_from` and `valid_to`, if wanted | on the day of the sheet |
@@ -113,7 +114,8 @@ A model without a program gets a total over many rows, a time difference, an age
 
 `valid_to` is the last day. A field that the type does not use is refused, never ignored, and so are a row that nobody confirmed and a record that states another zone than the plan. The sheet shows the row, its period, who confirmed it and the record with its revision, so the route must rely on that record too, and a changed value moves a source that the approval records.
 
-- **A rate in each line** stays a field of the source (`rate_field`), within the same bounds.
+- **A rate in each line** stays a field of the source (`rate_field`), within the same bounds; the plan then states `tax_rounding`, since no row of the business is named.
+- **An invoice adds up on paper.** The source states the places. Each line is rounded to them as it stands on the invoice (half away from zero), the net is the sum of the lines as shown, and the tax is rounded on each shown line or once on the net, as the rate row says. The gross is its own figure (`gross`, `of` the nets and taxes): the sum of their shown values, with no source, filter, rate or rounding of its own, so no plan can give the tax and the gross different rules. Every net has exactly one tax over exactly the same lines (source, quantity, price, filter and rows used), and every tax one net; exempt lines have a tax at rate 0, which the business states; a row in two pairs is refused, since it would be counted twice; an invoice of several rates is several pairs, and one across a rate change is one pair for each side. A row in no pair is shown as left out. A credit note is the exact opposite of its invoice. The program does not decide which date counts for tax or which rounding a country requires: the rate row does.
 - **Which date counts for tax** (invoice date, supply date and so on) is the business's decision, not the program's.
 - **Two rows that both apply on a day** are possible: the plan names one, and the reviewer sees its period in the sheet.
 - **A time in a row** without an offset or Z is read in the zone that its record states, and refused where it states none. The plan never decides the zone. A date without a time is not affected.

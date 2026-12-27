@@ -8,10 +8,10 @@ Version v8.1.0-rc.3, 27 December 2026 (candidate, open for field testing, not re
 
 Scripts and tests that changed (high risk, because a script runs):
 - `CONTROL/scripts/replay_rule.py`, SHA-256 `7a2f2c21fa15d36237b17960106bf2054de1d4256bc94d171313f66e6ee67c6f` (new: replays recorded inputs through two versions of a rule as text and lists every changed verdict by line number, id and verdict only; it runs no input and holds no recorded text in its report)
-- `CONTROL/scripts/scratch_dir.py`, SHA-256 `fb7c2db68084d403811b39cdf1a5294f2cb516ae10c6b9cd7148a3b7131ad867` (new: removes only the scratch folder the lead made and printed, checked and removed by identity)
+- `CONTROL/scripts/scratch_dir.py`, SHA-256 `f8365d1e284804876154eb72da29f993bf1a3b41f8b404253b3bcc26f9d444b9` (new: removes only the scratch folder the lead made and printed, checked and removed by identity)
 - `CONTROL/scripts/waiting_for_release.py`, SHA-256 `446e1fb68bb6ea3677d3944d55464d595dd0c6946861fbda716328a748f2173e` (new: read-only list of finished work not yet live, from the commit history and the content; any revert or unexplained file is reported as uncertain and exits 1)
 - `CONTROL/tests/test_replay_rule.py`, SHA-256 `9f19b89afc3fb76bf425a88805cc22ce68edbd222c255ed4ce5834ff18b87ea2` (new test)
-- `CONTROL/tests/test_scratch_dir.py`, SHA-256 `99846cfd11b0838455eb57ef3c43a73c764c54bfbf5dc3a2ae52590e20655116` (new test)
+- `CONTROL/tests/test_scratch_dir.py`, SHA-256 `b4980275f4c5c622ead1b866ecac3f85b576abadb2fdf3c9ee87c4228d6fd1c4` (new test)
 - `CONTROL/tests/test_waiting_for_release.py`, SHA-256 `e39930ad5eb4b904aa89e6b51865e8519701cf1210d26de22d34ae645a0a9860` (new test)
 - `CONTROL/tests/test_v69_consistency.py`, SHA-256 `5ce5ea2967f7c5b46adc5f92ec0065107db0e34b87acce2e110c0683cf04acb7` (a test; it checks the version number)
 

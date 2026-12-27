@@ -15,7 +15,7 @@ or one above it. It then renames the folder inside ROOT to a fresh private name,
 folder with the one it checked, and only then removes it. If they differ (the folder was swapped after the check) it renames
 the folder back if the old name is still free, removes nothing and exits 2.
 
-Exit 0 removed (or made), 2 an error or a refusal (nothing removed).
+Exit 0 removed (or made), 2 an error or a refusal (nothing removed), 3 the removal broke off: the message names what is left.
 
 Limits. The working-folder check sees only this process's own current folder, not other running jobs: nothing a running job or
 a scheduled watcher needs lives in scratch. It stops the mistake of "remove my scratch folder" meaning the shared one, not a
@@ -114,7 +114,10 @@ def remove(root, name, path):
                 return 2, "the folder was replaced after the check: nothing removed" + ("" if not taken else " (left under a private name in ROOT)")
         finally:
             os.close(fd)
-        shutil.rmtree(os.path.join(root_real, private))
+        try:
+            shutil.rmtree(os.path.join(root_real, private))
+        except OSError as e:
+            return 3, "the removal broke off (%s): what is left is in %s" % (type(e).__name__, os.path.join(root_real, private))
         return 0, "removed " + os.path.join(root_real, base)
     except OSError as e:
         return 2, "refused, nothing removed (%s)" % type(e).__name__
@@ -129,7 +132,7 @@ def main(argv):
             return 0
         if len(argv) == 4 and argv[0] == "remove":
             code, message = remove(argv[1], argv[2], argv[3])
-            print(("scratch_dir: refused, nothing removed: " if code else "") + message, file=sys.stderr if code else sys.stdout)
+            print(("scratch_dir: refused, nothing removed: " if code == 2 else "scratch_dir: " if code else "") + message, file=sys.stderr if code else sys.stdout)
             return code
     except (OSError, ValueError) as e:
         print("scratch_dir: %s" % e, file=sys.stderr)

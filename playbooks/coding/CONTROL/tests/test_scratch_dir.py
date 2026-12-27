@@ -167,5 +167,25 @@ class Swapped(unittest.TestCase):
         self.assertTrue(self.mine.exists())
 
 
+class RemovalThatBreaksOff(unittest.TestCase):
+    def test_a_removal_that_breaks_off_halfway_never_says_that_nothing_was_removed(self):
+        import importlib.util
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        script = Path(__file__).resolve().parent.parent / "scripts" / "scratch_dir.py"
+        spec = importlib.util.spec_from_file_location("scratch_dir_breaks_off", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as root:
+            path = module.make(root, "worker")
+            with mock.patch.object(module.shutil, "rmtree", side_effect=PermissionError("a file that may not be removed")):
+                code, message = module.remove(root, "worker", path)
+            left = [p.name for p in Path(root).iterdir()]
+            self.assertEqual((code, len(left)), (3, 1))
+            self.assertNotIn("nothing removed", message)
+            self.assertIn(left[0], message)  # it names the folder that is still there
+
+
 if __name__ == "__main__":
     unittest.main()

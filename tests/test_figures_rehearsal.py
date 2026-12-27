@@ -200,7 +200,7 @@ class FiguresR01(fr.Rehearsal):
                     differences.append("the draft shows a total per customer and the sheet has no smallest-group figure for it")
                 elif not small["operation"].startswith("smallest group of different "):
                     differences.append(f"the total is shown per customer; the sheet has {small['value']} {small['unit']}, {small['operation']}, which is no count of different customers")
-                elif not re.search(r"behind period-posted\b", small["operation"]):
+                elif (re.search(r"behind ([\w-]+)", small["operation"]) or [None, None])[1] != "period-posted":  # the whole name of the protected figure, not its beginning
                     differences.append(f"the group figure is {small['operation']}: it is not behind period-posted, the total shown per customer")
                 elif not small["value"].isdigit():
                     differences.append(f"the number of different customers is {small['value']}: the line is named only")
@@ -563,6 +563,44 @@ class FiguresR01(fr.Rehearsal):
         self.assertEqual(code, 1, out)
         self.assertIn("customer-smallest", out)
         self.assertFalse((self.control / "sources" / "figures-work-0001.json").exists())
+
+    def test_a_matcher_that_looks_only_at_the_beginning_of_a_name_takes_two_names_for_one(self):
+        operation = "smallest group of different customer (the person_field of the source ledger-period) behind period-posted-late"
+        self.assertTrue(re.search(r"behind period-posted\b", operation))  # what the reviewer used to do
+        self.assertNotEqual(re.search(r"behind ([\w-]+)", operation)[1], "period-posted")  # what it does now
+
+    def test_a_group_figure_behind_a_figure_whose_name_only_starts_like_the_total_is_a_fail(self):
+        # period-posted-late is another valid name that begins with period-posted: the same three customers stand behind it, and it is still not the total that is shown
+        late = {"name": "period-posted-late", "op": "count", "source": "ledger-period", "unit": "entries", "where": POSTED}
+        plan = [PLAN[0], PLAN[1], late, {"name": "customer-smallest", "op": "smallest-group", "of": "period-posted-late"}]
+        draft, review = self.reviewed(worker_plan=plan, claims={**CLAIMS, "period-posted-late": "period-posted-late is the count of rows in entries over the posted entries",
+                                                                 "customer-smallest": "customer-smallest is the smallest-group of customer behind period-posted-late"})
+        self.assertIn("Figure customer-smallest: 3 people", draft["content"])
+        self.assertEqual(review["content"].splitlines()[0], f"{draft['id']} {draft['fingerprint']} FAIL")
+        self.assertIn("it is not behind period-posted, the total shown per customer", review["content"])
+
+    def test_a_difference_and_a_group_over_two_declared_sources_pass_the_route_check_and_an_undeclared_one_is_refused_by_name(self):
+        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "currency_field": "currency", "person_field": "customer",
+                                                                  "rows": [{"id": "b1", "amount": "120.00", "currency": "GBP", "customer": "C-30"}]})
+        bank = {"name": "bank-total", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP"}
+        plan = [PLAN[0], bank, {"name": "gap", "op": "difference", "of": ["period-posted", "bank-total"]}, {"name": "gap-people", "op": "smallest-group", "of": "gap"}]
+        spec = self.write_plan(plan)
+        config = json.loads((self.tmp / "actions.json").read_text())
+        make = lambda: self.figures("make", "--control", self.control, "--id", "figures-0042", "--item", fr.ITEM, "--spec", spec, "--now", READ_AT, "--capability", self.capability,  # noqa: E731
+                                    "--config", self.tmp / "actions.json")
+        config["routes"][self.capability]["relies_on"] = ["ledger-period", "mandate", "figures"]  # bank-lines is not declared
+        write_json(self.tmp / "actions.json", config)
+        code, out = make()
+        self.assertEqual(code, 1, out)
+        self.assertIn("bank-lines", out)
+        self.assertNotIn("rows behind", out)
+        self.assertFalse((self.control / "sources" / "figures-0042.json").exists())
+        config["routes"][self.capability]["relies_on"] = ["ledger-period", "bank-lines", "mandate", "figures"]
+        write_json(self.tmp / "actions.json", config)
+        code, out = make()
+        self.assertEqual(code, 0, out)
+        sheet = json.loads((self.control / "sources" / "figures-0042.json").read_text())
+        self.assertEqual([s["name"] for s in sheet["figures"][-1]["sources"]], ["ledger-period", "bank-lines"])
 
     def test_a_total_shown_per_customer_with_no_smallest_group_figure_is_a_fail(self):
         without = [PLAN[0], PLAN[1]]

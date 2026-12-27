@@ -67,7 +67,7 @@ PLAIN_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
 ADD_UNITS = ("days", "weeks", "months", "years", "working-days")
 AGE_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "calendar-days": None}
 SHEET_FIELDS = {"kind", "item", "draft", "draft_sha256", "capability", "time", "zone", "rounding", "spec", "figures", "revision"}
-ENTRY_FIELDS = {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"}
+ENTRY_FIELDS = {"name", "value", "unit", "operation", "sources", "rows_used", "rows_left_out", "left_out", "time"}
 PLAIN_UNITS = ("rows", "entries", "people", "items", "points", "percent", "days", "hours", "minutes", "seconds", "units", "orders", "devices", "cases")  # no evidence needed per row
 ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
         "min": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
@@ -287,31 +287,30 @@ def group_behind(fig, covers, exacts, now_text):
     within = f", within {fig['group_by']}" if "group_by" in fig else ""
     named = " and ".join(f"{f} (the person_field of the source {s})" for f, s in dict.fromkeys(fields) if f)
     how = f"smallest group of different {named} behind {target}{within}" if all(f for f, _ in fields) else f"smallest group of different people behind {target}{within}: the source names no person field"
-    sources_ = {s.name: s for s, _, _ in parts}
-    if len(sources_) == 1:
-        src = next(iter(sources_.values()))
+    sources_ = [{"name": s.name, "revision": s.revision} for s, _, _ in parts]
+    if len(parts) == 1:
         used, left = parts[0][1], parts[0][2]
-        where = (src.name, src.revision)
-    else:
-        used, left, where = [r for _, u, _ in parts for r in u], [], (f"rows behind {target}", "derived")
+    else:  # rows of several sources: each is named with its source, as the IDs of two sources may be the same
+        used = [{"id": f"{s.name}:{r['id']}"} for s, u, _ in parts for r in u]
+        left = [{"id": f"{s.name}:{r['id']}"} for s, _, l in parts for r in l]
     if unknown:
-        return entry(name, "unknown", "people", how, where[0], where[1], used, left, now_text)
+        return entry(name, "unknown", "people", how, sources_, None, used, left, now_text)
     smallest = min(len(people) for people in groups.values())
     exacts[name] = Fraction(smallest)
-    return entry(name, str(smallest), "people", how, where[0], where[1], used, left, now_text)
+    return entry(name, str(smallest), "people", how, sources_, None, used, left, now_text)
 
 
 def merged(lists):
-    """The rows behind several figures, each row once: [(source, rows used, rows left out)] for every source."""
+    """The rows behind several figures: first the union of all the rows that they used, each row once, then what is left of each source. [(source, used, left)]"""
     out, seen = {}, set()
     for parts in lists:
-        for src, used, left in parts:
-            have = out.setdefault(src.name, (src, [], left))
+        for src, used, _ in parts:
+            have = out.setdefault(src.name, (src, []))
             for row in used:
                 if (src.name, row.get("id")) not in seen:
                     seen.add((src.name, row.get("id")))
                     have[1].append(row)
-    return list(out.values())
+    return [(src, used, [r for r in src.rows if (src.name, r.get("id")) not in seen]) for src, used in out.values()]
 
 
 def unit_field_for(src, unit):
@@ -514,8 +513,33 @@ def colour_problems(who, fig):
 
 # ------------------------------------------------------------------ one figure
 def entry(name, value, unit, operation, source, revision, used, left, now):
-    return {"name": name, "value": value, "unit": unit, "operation": operation, "source": source, "source_revision": revision, "rows_used": len(used), "rows_left_out": len(left),
+    """A figure's entry. The sources are data: a list of name and revision (`source` is one name, or already such a list); every check reads that list, and the text
+    that shows it is made from it, never the other way round."""
+    sources = source if isinstance(source, list) else [{"name": source, "revision": revision}]
+    return {"name": name, "value": value, "unit": unit, "operation": operation, "sources": sources, "rows_used": len(used), "rows_left_out": len(left),
             "left_out": [r["id"] for r in left], "time": now}
+
+
+def sources_of(entries):
+    """The sources behind the entries, each once, in order: [{name, revision}]."""
+    out = {}
+    for e in entries:
+        for s in e["sources"]:
+            out.setdefault(s["name"], s)
+    return list(out.values())
+
+
+def sources_text(sources):
+    """How the sources are shown: made from the list."""
+    if not sources:
+        return "no source"
+    parts = ", ".join(f"{s['name']} revision {s['revision']}" for s in sources)
+    return ("source " if len(sources) == 1 else "sources ") + parts
+
+
+def route_missing(entries, relies_on):
+    """The sources that the route does not rely on, by their names: those of every figure's `sources`, and the figures sheet itself."""
+    return sorted(({s["name"] for e in entries for s in e["sources"]} | {"figures"}) - set(relies_on))
 
 
 def one_row(fig, used, src):
@@ -544,7 +568,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
                     raise Refused(f"{n} is {done[n]['value']!r}, which is not a number to put into a band")
                 worst = max(worst, next((i for i, lim in enumerate(limits) if v <= lim), len(limits)))
             bands = ", ".join(f"up to {b['up_to']} {b['colour']}" for b in fig["bands"][:-1]) + f", else {fig['bands'][-1]['colour']}"
-            return entry(name, fig["bands"][worst]["colour"], "colour", f"colour: worst of {ref} by bands {bands}", f"figures {ref}", "derived", [], [], now_text)
+            return entry(name, fig["bands"][worst]["colour"], "colour", f"colour: worst of {ref} by bands {bands}", sources_of(parts), None, [], [], now_text)
         if None in numbers or parts[0]["unit"] != parts[1]["unit"]:
             raise Refused(f"{ref}: both must be numbers in one unit, and are {parts[0]['unit']!r} ({parts[0]['value']}) and {parts[1]['unit']!r} ({parts[1]['value']})")
         a, b = numbers
@@ -554,7 +578,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
             if b == 0:
                 raise Refused(f"{fig['of'][1]} is zero, so there is no share of it")
             value, unit, text = show(exacts, name, a / b * 100, places), "percent", f"share: {fig['of'][0]} of {fig['of'][1]}"
-        return entry(name, value, unit, text, f"figures {ref}", "derived", [], [], now_text)
+        return entry(name, value, unit, text, sources_of(parts), None, [], [], now_text)
     if op == "smallest-group":
         return group_behind(fig, covers, exacts, now_text)
     src = sources(fig["source"])
@@ -751,7 +775,7 @@ def block(sheet_id, doc) -> str:
     for e in doc["figures"]:
         ids = e["left_out"][:20]
         left = f"left out {e['rows_left_out']}" + (f" ({', '.join(ids)}" + (f" and {len(e['left_out']) - 20} more" if len(e["left_out"]) > 20 else "") + ")" if ids else "")
-        lines.append(f"{e['name']} | {e['value']} {e['unit']} | {e['operation']} | source {e['source']} revision {e['source_revision']} | rows used {e['rows_used']}, {left} | time {e['time']}")
+        lines.append(f"{e['name']} | {e['value']} {e['unit']} | {e['operation']} | {sources_text(e['sources'])} | rows used {e['rows_used']}, {left} | time {e['time']}")
     return "\n".join(lines + ["<<end figures>>"])
 
 
@@ -837,7 +861,7 @@ def make(args) -> int:
                 raise Refused("the route is not one of the configuration, or it is not bound to a draft")
             if "figures" not in route.get("records", []):
                 raise Refused("the route does not name `figures` as an item record, so the approval could not name this sheet")
-            missing = sorted(({e["source"] for e in entries if not e["source"].startswith("figures ")} | {"figures"}) - set(route["relies_on"]))
+            missing = route_missing(entries, route["relies_on"])
             if missing:
                 raise Refused("the route does not rely on " + ", ".join(missing) + ", so a change there would not void an approval")
     except Refused as exc:
@@ -892,8 +916,10 @@ def check(args) -> int:
         now = compute(doc["spec"], control, doc["time"])
         problems = []
         for old, new in zip(doc["figures"], now):
-            if old["source_revision"] != new["source_revision"]:
-                problems.append(f"figure {old['name']}: the source {old['source']} was at revision {old['source_revision']} and is now at {new['source_revision']}")
+            was, now_ = {s["name"]: s["revision"] for s in old["sources"]}, {s["name"]: s["revision"] for s in new["sources"]}
+            for source in dict.fromkeys([*was, *now_]):
+                if was.get(source) != now_.get(source):
+                    problems.append(f"figure {old['name']}: the source {source} was at revision {was.get(source)} and is now at {now_.get(source)}")
             for key in ("value", "unit", "rows_used", "rows_left_out", "left_out"):
                 if old[key] != new[key]:
                     problems.append(f"figure {old['name']}: {key} was {old[key]} and is now {new[key]}")

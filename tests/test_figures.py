@@ -793,6 +793,102 @@ class UnitsAreChecked(Base):
         self.refused([figure("t", "sum", source="m", field="amount", unit="points")], "t", "three-letter code")
 
 
+class RowsBehindDerivedFigures(Base):
+    """The rows behind a derived figure are the union of the rows of all its operands; what is left out is the rest of each source, and a row that one operand uses is never left out."""
+
+    def test_a_row_that_one_operand_uses_is_not_left_out_of_the_difference(self):
+        # the review's case: three rows; the first figure uses the first row, the second the second; the third row is the only one left out
+        self.source("sales", [{"id": f"r{i}", "amount": "1", "customer": f"C-{i}"} for i in range(3)], money=False, person_field="customer")
+        one = lambda name, ident: figure(name, "sum", source="sales", field="amount", unit="units", where=[{"field": "id", "equals": ident}])  # noqa: E731
+        self.assertEqual(self.value([one("a", "r0"), one("b", "r1"), figure("d", "difference", of=["a", "b"]), figure("g", "smallest-group", of="d")]), ("2", "people"))
+        entry = self.sheet()["figures"][-1]
+        self.assertEqual((entry["rows_used"], entry["rows_left_out"], entry["left_out"]), (2, 1, ["r2"]))
+
+    def test_the_union_of_overlapping_operands_counts_each_row_once(self):
+        self.source("sales", [{"id": f"r{i}", "k": "x" if i < 2 else "y", "amount": "1", "customer": f"C-{i}"} for i in range(4)], money=False, person_field="customer")
+        every = figure("all", "sum", source="sales", field="amount", unit="units")
+        some = figure("some", "sum", source="sales", field="amount", unit="units", where=[{"field": "k", "equals": "x"}])
+        self.value([every, some, figure("s", "share", of=["some", "all"]), figure("g", "smallest-group", of="s")])
+        entry = self.sheet()["figures"][-1]
+        self.assertEqual((entry["value"], entry["rows_used"], entry["rows_left_out"], entry["left_out"]), ("4", 4, 0, []))
+
+    def test_for_random_small_plans_the_rows_used_and_left_out_fit_each_other_and_the_operands(self):
+        import random
+        rnd = random.Random(20261227)
+        for trial in range(40):
+            rows = [{"id": f"r{i}", "k": rnd.choice("abc"), "amount": str(rnd.randint(1, 9)), "customer": f"C-{rnd.randint(1, 4)}"} for i in range(rnd.randint(1, 7))]
+            self.source("sales", rows, money=False, person_field="customer")
+            (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+            figs, uses = [], {}
+            for j in range(rnd.randint(2, 4)):  # sums over a random filter
+                ks = rnd.choice([None, "a", "b", "c"])
+                figs.append(figure(f"s{j}", "sum", source="sales", field="amount", unit="units", **({"where": [{"field": "k", "equals": ks}]} if ks else {})))
+                uses[f"s{j}"] = {r["id"] for r in rows if ks is None or r["k"] == ks}
+            a, b = rnd.sample(range(len(figs)), 2) if len(figs) > 1 else (0, 0)
+            figs.append(figure("d", "difference", of=[f"s{a}", f"s{b}"]))
+            uses["d"] = uses[f"s{a}"] | uses[f"s{b}"]
+            figs.append(figure("g", "smallest-group", of="d"))
+            code, out = self.make(figs)
+            if code != 0:  # a plan that rests on no row at all is refused, as it should be
+                self.assertIn("no rows", out, (trial, out))
+                continue
+            for entry in self.sheet()["figures"]:
+                if entry["name"] in ("g",):
+                    expected = uses["d"]
+                    self.assertEqual(entry["rows_used"], len(expected), (trial, entry))
+                    self.assertEqual(sorted(entry["left_out"]), sorted(r["id"] for r in rows if r["id"] not in expected), (trial, entry))
+                if entry["name"].startswith("s"):
+                    expected = uses[entry["name"]]
+                    self.assertEqual((entry["rows_used"], entry["rows_left_out"]), (len(expected), len(rows) - len(expected)), (trial, entry))
+                    self.assertFalse(expected & set(entry["left_out"]), (trial, entry))
+                if entry["rows_used"] or entry["rows_left_out"]:
+                    self.assertEqual(entry["rows_used"] + entry["rows_left_out"], len(rows), (trial, entry))  # every row is used or left out, once
+
+
+class SeveralSources(Base):
+    """The sources of a figure are data in the sheet (a list of name and revision); the display text is made from them, and every check reads the data."""
+
+    def two(self):
+        self.source("a", [{"id": "a1", "n": "5", "customer": "C-1"}, {"id": "a2", "n": "2", "customer": "C-2"}], money=False, person_field="customer", revision="ra")
+        self.source("b", [{"id": "b1", "n": "3", "customer": "C-3"}], money=False, person_field="customer", revision="rb")
+        return [figure("sa", "sum", source="a", field="n", unit="units"), figure("sb", "sum", source="b", field="n", unit="units"), figure("d", "difference", of=["sa", "sb"]),
+                figure("g", "smallest-group", of="d")]
+
+    def test_a_figure_from_two_sources_names_both_as_data(self):
+        self.assertEqual(self.value(self.two()), ("3", "people"))
+        entries = {e["name"]: e for e in self.sheet()["figures"]}
+        for name in ("d", "g"):
+            self.assertEqual(entries[name]["sources"], [{"name": "a", "revision": "ra"}, {"name": "b", "revision": "rb"}], name)
+        self.assertEqual(entries["sa"]["sources"], [{"name": "a", "revision": "ra"}])
+        self.assertEqual((entries["g"]["rows_used"], entries["g"]["rows_left_out"]), (3, 0))
+
+    def test_the_displayed_text_is_made_from_the_data(self):
+        code, out = self.make(self.two())
+        self.assertIn("d | 4.00 units | difference: sa minus sb | sources a revision ra, b revision rb | rows used 0, left out 0", out)
+        line = next(x for x in out.splitlines() if x.startswith("g | "))
+        self.assertIn("| sources a revision ra, b revision rb | rows used 3, left out 0", line)
+
+    def test_a_source_that_moved_is_found_for_a_derived_figure_too(self):
+        self.assertEqual(self.make(self.two())[0], 0)
+        self.source("b", [{"id": "b1", "n": "3", "customer": "C-3"}], money=False, person_field="customer", revision="rb2")
+        code, out = run("check", "--control", self.control, "--id", "figures")
+        self.assertEqual(code, 1, out)
+        self.assertIn("figure d: the source b was at revision rb and is now at rb2", out)
+        self.assertIn("figure g: the source b was at revision rb and is now at rb2", out)
+
+    def test_the_route_must_rely_on_every_source_by_name(self):
+        import importlib.util
+        sys.path.insert(0, str(TOOL.parent))
+        spec = importlib.util.spec_from_file_location("figures_under_test_3", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(self.make(self.two())[0], 0)
+        entries = self.sheet()["figures"]
+        self.assertEqual(module.route_missing(entries, ["a", "b", "figures"]), [])
+        self.assertEqual(module.route_missing(entries, ["a", "figures"]), ["b"])  # one undeclared among them, named
+        self.assertEqual(module.route_missing(entries, ["a", "b"]), ["figures"])
+
+
 class DerivedDates(Base):
     """A date derived from a start date: whole days, weeks, months, years or working days, with the end-of-month rule and the non-working days stated in the plan.
     Expected values were worked out by hand from the calendar (2026-05-31 is a Sunday, 2026-12-25 a Friday, 2026-12-30 a Wednesday, 2027-01-04 a Monday)."""
@@ -926,8 +1022,8 @@ class TheSheet(Base):
         self.assertEqual(code, 0, out)
         doc = self.sheet()
         entry = doc["figures"][0]
-        self.assertEqual(set(entry), {"name", "value", "unit", "operation", "source", "source_revision", "rows_used", "rows_left_out", "left_out", "time"})
-        self.assertEqual((entry["name"], entry["value"], entry["unit"], entry["source"], entry["source_revision"], entry["time"]), ("t", "69.50", "GBP", "ledger", "r1", NOW))
+        self.assertEqual(set(entry), {"name", "value", "unit", "operation", "sources", "rows_used", "rows_left_out", "left_out", "time"})
+        self.assertEqual((entry["name"], entry["value"], entry["unit"], entry["sources"], entry["time"]), ("t", "69.50", "GBP", [{"name": "ledger", "revision": "r1"}], NOW))
         self.assertEqual(entry["operation"], "sum of amount in ledger where status = posted")
         self.assertEqual((doc["item"], doc["draft"], doc["draft_sha256"], doc["time"], doc["zone"], doc["rounding"]), ("ITEM-0001", "none", "none", NOW, "Europe/London", "half-up"))
         self.assertEqual(doc["capability"], "ledger.write")  # the sheet is for one route's act
@@ -949,7 +1045,7 @@ class TheSheet(Base):
                 where=[{"field": "id", "equals": "b"}]), figure("d", "difference", of=["p", "q"])]
         self.assertEqual(self.make(figs)[0], 0)
         entry = self.sheet()["figures"][-1]
-        self.assertEqual((entry["value"], entry["source"], entry["operation"], entry["rows_used"], entry["rows_left_out"]), ("3.00", "figures p, q", "difference: p minus q", 0, 0))
+        self.assertEqual((entry["value"], entry["sources"], entry["operation"], entry["rows_used"], entry["rows_left_out"]), ("3.00", [{"name": "x", "revision": "r1"}], "difference: p minus q", 0, 0))
 
     def test_a_sheet_is_never_overwritten(self):
         self.assertEqual(self.make([figure("n", "count", source="ledger")])[0], 0)

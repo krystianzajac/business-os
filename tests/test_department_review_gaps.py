@@ -309,7 +309,7 @@ ACT_ONLY = {  # source: (reason, why a replacement cannot change what was approv
                           "people-event", "competence", "calibration", "recurrence", "access-readback", "payroll-cutoff", "send-queue", "equipment-checks", "case-state", "site-readiness")},
 }
 OWN_TEXT = "the approved text cites the evidence with its as-of date, so it names what it was derived from; a later change is a new draft, and the act reads the sources again"
-FIGURE_SOURCES = {"figures", "cases", "device-status", "board", "measures", "ledger", "backup", "stock", "purchasing", "documents", "equipment", "training-status", "pay-ranges", "people-totals", "ideas", "usage", "decisions", "capacity", "inspections"}  # the records that the figures of a route read: they stand in its act column because its draft relied on them
+FIGURE_SOURCES = {"figures", "cases", "device-status", "board", "measures", "ledger", "backup", "stock", "purchasing", "documents", "equipment", "training-status", "pay-ranges", "people-totals", "ideas", "usage", "decisions", "capacity", "inspections", "invoices", "purchases", "budget", "assets", "qms", "subscriptions"}  # the records that the figures of a route read: they stand in its act column because its draft relied on them
 OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, route): (reason, why)
     ("customer-experience", "R9"): ("a closing check: the outcome it proved is in the text and the case state is read again when it closes", OWN_TEXT),
     ("finance", "R13"): ("draft policies with blanks: nothing in them is derived from a record", OWN_TEXT),
@@ -321,7 +321,6 @@ OWN_EVIDENCE = {  # a route whose draft relies on its own evidence only: (pair, 
     ("people-culture", "R01, role card"): ("a role card: the capabilities and outcomes are the text", OWN_TEXT),
     ("people-culture", "R07, forms and policy text"): ("blank forms and policy text: nothing in them is derived from a record", OWN_TEXT),
     ("hardware-firmware", "R6, placing a halt or a hold"): ("placing a halt or a hold: the stop and the revocations are all it needs, so it goes on at once and never waits for a record", OWN_TEXT),
-    ("it-cybersecurity", "IT12"): ("assurance questions and a plan: answers are cited with their dates", OWN_TEXT),
     ("legal-compliance", "L07"): ("law changes marked unverified: each names its source and date", OWN_TEXT),
     ("quality-management", "R09"): ("an audit plan and questions: each names the record it samples", OWN_TEXT),
     ("executive-management", "E05"): ("decision items, agendas and minutes drafts: the attendees are in the text and the owner's agreement is read again", OWN_TEXT),

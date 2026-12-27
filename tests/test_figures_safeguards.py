@@ -73,6 +73,9 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a record that stands in a slot was made for this draft (service)", 'if doc.get("draft_sha256") != rec["draft_sha256"]:', "if False:", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
     ("a record that stands in a slot was made for this draft (form)", 'if docs[slot].get("draft_sha256") != fingerprint:', "if False:", R, "test_the_approval_of_one_item_with_the_sheet_of_the_other_is_refused_at_the_form_and_at_the_act", PAF),
     ("an approval names exactly the route's slots", 'if not (isinstance(named, dict) and set(named) == set(route["records"])', "if not (isinstance(named, dict)", R, "test_an_approval_without_the_record_or_with_a_name_that_is_not_a_sheet_is_refused", CAF),
+    ("the tax is rounded per line when the plan says so", 'if fig["part"] != "net" and fig["tax_rounding"] == "per-line":', 'if False:', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
+    ("tax needs its rounding stated", 'if taxed and fig.get("tax_rounding") not in ("per-line", "total"):', "if False:", F, "test_the_plan_states_the_part_the_rounding_and_one_rate"),
+    ("a line in another currency is named", 'if "currency_field" in fig and row.get(fig["currency_field"]) != unit:', "if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
     ("a source of the figures must be a source of the route", "            if missing:\n                raise Refused", "            if False:\n                raise Refused", R,
      "test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused"),
 ]

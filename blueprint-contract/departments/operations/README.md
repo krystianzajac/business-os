@@ -59,14 +59,14 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
 | O01 | `reservation`, `authority`, `stock`, `figures` | `reservation`, `authority`, `stock`, `figures` |
-| O02, supplier file | `authority`, `vendor-record` | `authority`, `vendor-record` |
-| O02, comparison | `authority` | `authority` |
+| O02, supplier file | `authority`, `vendor-record`, `purchasing`, `figures` | `authority`, `vendor-record`, `purchasing`, `figures` |
+| O02, comparison | `authority`, `purchasing`, `figures` | `authority`, `purchasing`, `figures` |
 | O03, purchase request | `reservation`, `authority`, `vendor-record`, `purchasing`, `figures` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record`, `purchasing`, `figures` |
-| O03, amend and cancel | `reservation`, `authority` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations` |
+| O03, amend and cancel | `reservation`, `authority`, `purchasing`, `figures` | `reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `purchasing`, `figures` |
 | O04, work order | `hold`, `authority`, `spec-revision` | `hold`, `authority`, `reservation`, `spec-revision` |
 | O04, capacity request | `hold`, `authority` | `hold`, `authority`, `reservation` |
 | O05, receipt record | `hold` | `hold` |
-| O05, match to the order line | `hold`, `po-revision` | `hold`, `po-revision` |
+| O05, match to the order line | `hold`, `po-revision`, `purchasing`, `figures` | `hold`, `po-revision`, `purchasing`, `figures` |
 | O06 | `hold`, `authority`, `reservation`, `stock`, `figures` | `hold`, `authority`, `reservation`, `custody`, `stock`, `figures` |
 | O07 | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody`, `limits`, `policy-epoch`, `customs-clearance`, `stop`, `revocations` |
 | O08 | `hold`, `authority` | `hold`, `authority`, `site-conditions` |
@@ -76,7 +76,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | O10, containment | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority`, `custody` |
 | O10, continuity actions | `hold`, `reservation`, `authority` | `hold`, `reservation`, `authority` |
 | O11, cost review | `reservation`, `authority`, `purchasing`, `figures` | `reservation`, `authority`, `purchasing`, `figures` |
-| O11, write-off | `reservation`, `authority`, `custody` | `reservation`, `authority`, `custody` |
+| O11, write-off | `reservation`, `authority`, `custody`, `stock`, `figures` | `reservation`, `authority`, `custody`, `stock`, `figures` |
 | O12 | `hold`, `authority`, `documents`, `figures` | `hold`, `authority`, `documents`, `figures` |
 | O13, equipment | `hold`, `equipment`, `figures` | `hold`, `equipment-checks`, `equipment`, `figures` |
 | O13, office routine | `hold` | `hold` |

@@ -18,6 +18,8 @@ a filter compares text with text. The operations:
   score           `source`, `weights` {field: weight}; optional `where`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
   colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
   smallest-group  `source`, `group_by`; optional `where`: the number of rows in the smallest group
+  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `currency_field`, `places`; for tax or gross `tax_rounding` (per-line or total)
+                  and one of `rate` (decimal text) or `rate_field`: the sum of quantity times price for each line, and the tax at a stated rate, rounded on each line or on the total
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `scope`:
                   a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `weekend`
                   (day names) and `holidays` (dates, possibly an empty list): there is no built-in list of public holidays. Which rule applies, whether days are clear days and when a notice counts as received are not this program's to decide.
@@ -72,6 +74,7 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "currency_field", "must_i
         "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
         "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
         "smallest-group": ({"source", "group_by"}, {"where", "must_include"}),
+        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "currency_field", "must_include", "places", "rate", "rate_field", "tax_rounding"}),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
 OPS = {**ROWS, **DERIVED}
@@ -295,6 +298,8 @@ def check_plan(spec) -> list:
             out.append(f"{who}: of names two figures")
         if op == "date":
             out += date_problems(who, fig)
+        if op == "lines":
+            out += lines_problems(who, fig)
         if op == "colour":
             out += colour_problems(who, fig)
         for ref in fig.get("of", []) if isinstance(fig.get("of"), list) else []:
@@ -322,6 +327,25 @@ def date_problems(who, fig):
             out.append(f"{who}: holidays is a list of dates YYYY-MM-DD, empty if there are none: there is no built-in list, for working days")
     elif "weekend" in fig or "holidays" in fig:
         out.append(f"{who}: weekend and holidays apply to working days only")
+    return out
+
+
+def lines_problems(who, fig):
+    out = []
+    if fig.get("part") not in ("net", "tax", "gross"):
+        out.append(f"{who}: part is net, tax or gross")
+    taxed = fig.get("part") in ("tax", "gross")
+    if taxed and fig.get("tax_rounding") not in ("per-line", "total"):
+        out.append(f"{who}: tax and gross need tax_rounding, per-line or total")
+    if not taxed and ("tax_rounding" in fig or "rate" in fig or "rate_field" in fig):
+        out.append(f"{who}: tax_rounding and the rate apply to tax and gross only (the rate is not for the net)")
+    if taxed and (("rate" in fig) == ("rate_field" in fig)):
+        out.append(f"{who}: tax and gross need exactly one of rate and rate_field")
+    if "rate" in fig and (not isinstance(fig["rate"], str) or exact(fig["rate"]) is None):
+        out.append(f"{who}: rate is decimal text")
+    for key in ("quantity", "price", "rate_field"):
+        if key in fig and not plain(fig[key]):
+            out.append(f"{who}: {key} is the name of a field")
     return out
 
 
@@ -403,6 +427,36 @@ def work(fig, sources, done, zone, now, now_text):
                 raise Refused(f"{src.name}: row {label(src.name, row)}: no field {fig['group_by']!r} to group by")
             groups[key] = groups.get(key, 0) + 1
         return entry(name, str(min(groups.values())), "rows", f"smallest group of {fig['group_by']} in {what}", src.name, src.revision, used, left, now_text)
+    if op == "lines":
+        problems, nets, taxes = [], [], []
+        for row in used:
+            try:
+                q, price = number_of(src.name, row, fig["quantity"], "quantity"), number_of(src.name, row, fig["price"], "price")
+                rate = exact(fig["rate"]) if "rate" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Decimal(0)
+                if "currency_field" in fig and row.get(fig["currency_field"]) != unit:
+                    raise Refused(f"{src.name}: row {label(src.name, row)}: " + (f"currency {row.get(fig['currency_field'])}, but this figure is in {unit}" if fig["currency_field"] in row else f"no field {fig['currency_field']!r} for the currency"))
+                nets.append((q * price, Fraction(q) * Fraction(price)))
+                taxes.append((q * price * rate, Fraction(q) * Fraction(price) * Fraction(rate)))
+            except Refused as exc:
+                problems += exc.messages
+        if problems:
+            raise Refused(*problems[:6])
+        net = (sum((d for d, _ in nets), Decimal(0)), sum((f for _, f in nets), Fraction(0)))
+        if fig["part"] != "net" and fig["tax_rounding"] == "per-line":
+            tax = (sum((round_decimal(d, places) for d, _ in taxes), Decimal(0)), sum((Fraction(round_fraction(f, places)) for _, f in taxes), Fraction(0)))
+        elif fig["part"] != "net":
+            tax = (sum((d for d, _ in taxes), Decimal(0)), sum((f for _, f in taxes), Fraction(0)))
+        if fig["part"] == "net":
+            pair = net
+        elif fig["part"] == "tax":
+            pair = (round_decimal(tax[0], places), Fraction(round_fraction(tax[1], places)))
+        else:
+            pair = (round_decimal(net[0], places) + round_decimal(tax[0], places), Fraction(round_fraction(net[1], places)) + Fraction(round_fraction(tax[1], places)))
+        how = "" if fig["part"] == "net" else f", tax at {fig['rate'] if 'rate' in fig else 'the rate in ' + fig['rate_field']} rounded {fig['tax_rounding']}"
+        with localcontext() as c:
+            c.prec = 200
+            value = both(Decimal(pair[0]), pair[1], places, name)
+        return entry(name, value, unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", src.name, src.revision, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:
             raise Refused(f"no rows match, so there is no {op} ({what})")

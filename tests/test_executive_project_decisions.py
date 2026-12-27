@@ -235,8 +235,8 @@ def sheet_points_once(sheet: str) -> bool:
 class Recipients(unittest.TestCase):
     def test_the_exact_recipient_list_is_approved_with_the_text_and_read_again_at_the_send(self):
         for pair, route, row, draft, own, act in (
-                (EX, "E07", "| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances` |",
-                 ("`sources`, `recipients` | `baseline`", "`sources` | `baseline`"), ("| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients` | ", "| E07, board and investor drafts | its own evidence only | "), ("`stop`, `recipients`, `clearances` |", "`stop`, `clearances` |")),
+                (EX, "E07", "| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients`, `measures`, `figures` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances`, `measures`, `figures` |",
+                 ("`sources`, `recipients`, `measures`, `figures` | `baseline`", "`sources`, `measures`, `figures` | `baseline`"), ("| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients`, `measures`, `figures` | ", "| E07, board and investor drafts | its own evidence only | "), ("`stop`, `recipients`, `clearances`, `measures`, `figures` |", "`stop`, `clearances`, `measures`, `figures` |")),
                 (PM, "PM07", "| PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | `hold`, `sources`, `recipients`, `revocations`, `stop`, `contract-clauses` |",
                  ("| PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | ", "| PM07, customer report | `hold`, `sources`, `contract-clauses` | "), ("| PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | ", "| PM07, customer report | its own evidence only | "), ("`sources`, `recipients`, `revocations`, `stop`, `contract-clauses` |", "`sources`, `revocations`, `stop`, `contract-clauses` |"))):
             sheet = sh.raw_sheet(pair)

@@ -440,6 +440,59 @@ class NothingIsEvaluated(Base):
         self.refused([total([]), total([])], "twice")
 
 
+class InvoiceLines(Base):
+    """Quantity times price for each line, then the sum, the tax at a stated rate and a stated rounding (per line or on the total). Worked out by hand:
+    3 x 9.99 = 29.97 and 2 x 0.335 = 0.67, so the net is 30.64; tax at 20 percent is 5.994 -> 5.99 and 0.134 -> 0.13, so 6.12 rounded per line, and 6.128 -> 6.13 rounded on the total."""
+
+    ROWS = [{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "2", "price": "0.335", "currency": "GBP"}]
+
+    def lines(self, part, rounding=None, rows=None, **more):
+        self.source("inv", rows or self.ROWS)
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", currency_field="currency", part=part, **({"tax_rounding": rounding} if rounding else {}), **more)
+        return self.value([fig])
+
+    def test_the_net_is_the_sum_of_quantity_times_price_for_each_line(self):
+        self.assertEqual(self.lines("net"), ("30.64", "GBP"))
+        self.assertEqual(self.lines("net", rows=[*self.ROWS, {"id": "c", "qty": "-1", "price": "10.00", "currency": "GBP"}])[0], "20.64")  # a credit line
+
+    def test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny(self):
+        self.assertEqual(self.lines("tax", "per-line", rate="0.20")[0], "6.12")
+        self.assertEqual(self.lines("tax", "total", rate="0.20")[0], "6.13")
+        self.assertEqual(self.lines("gross", "per-line", rate="0.20")[0], "36.76")  # 30.64 + 6.12
+        self.assertEqual(self.lines("gross", "total", rate="0.20")[0], "36.77")  # 30.64 + 6.13
+
+    def test_a_rate_in_each_row_is_read_from_the_row(self):
+        rows = [{"id": "a", "qty": "1", "price": "10.00", "currency": "GBP", "rate": "0.20"}, {"id": "b", "qty": "1", "price": "20.00", "currency": "GBP", "rate": "0.05"}]
+        self.assertEqual(self.lines("tax", "total", rows=rows, rate_field="rate")[0], "3.00")  # 2.00 + 1.00
+        self.assertEqual(self.lines("gross", "total", rows=rows, rate_field="rate")[0], "33.00")
+
+    def test_the_plan_states_the_part_the_rounding_and_one_rate(self):
+        self.source("inv", self.ROWS)
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+        self.refused([figure("v", "lines", **base, part="net", tax_rounding="total")], "v", "tax_rounding")
+        self.refused([figure("v", "lines", **base, part="tax", rate="0.20")], "v", "tax_rounding")
+        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total")], "v", "rate")
+        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total", rate="0.2", rate_field="rate")], "v", "rate")
+        self.refused([figure("v", "lines", **base, part="vat", tax_rounding="total", rate="0.2")], "v", "part")
+        self.refused([figure("v", "lines", **base, part="net", rate="0.2")], "v", "rate")
+        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="sometimes", rate="0.2")], "v", "tax_rounding")
+
+    def test_a_line_that_is_not_a_number_or_in_another_currency_is_named(self):
+        self.refused(self.lines_fig([{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "two", "price": "1", "currency": "GBP"}]), "b", "qty")
+        self.refused(self.lines_fig([{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "2", "price": "1", "currency": "EUR"}]), "b", "EUR")
+        self.refused(self.lines_fig([{"id": "a", "qty": "3", "price": "9.99", "currency": "GBP"}, {"id": "b", "qty": "2", "currency": "GBP"}]), "b", "price")
+
+    def lines_fig(self, rows):
+        self.source("inv", rows)
+        return [figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", currency_field="currency", part="net")]
+
+    def test_an_empty_invoice_is_zero(self):
+        self.source("inv", [{"id": "a", "qty": "1", "price": "1", "currency": "GBP", "status": "open"}])
+        fig = figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="net", where=[{"field": "status", "equals": "void"}])
+        self.assertEqual(self.value([fig])[0], "0.00")
+
+
 class DerivedDates(Base):
     """A date derived from a start date: whole days, weeks, months, years or working days, with the end-of-month rule and the non-working days stated in the plan.
     Expected values were worked out by hand from the calendar (2026-05-31 is a Sunday, 2026-12-25 a Friday, 2026-12-30 a Wednesday, 2027-01-04 a Monday)."""

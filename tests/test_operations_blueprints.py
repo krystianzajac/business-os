@@ -1023,7 +1023,7 @@ DECISIONS: list[tuple[str, str]] = [
     ('start Reviewer', 'Never copy an exhibit into a review'),
     ('start Reviewer', 'the result is CANNOT VERIFY, or FAIL if you also find a real difference or the content does not cover the draft, and never PASS'),
     ('start Coordinator', 'Never work out a sum'),
-    ('start Reviewer', 'or the sheet holds and the draft does not state, and a sheet that is missing or made for another item or draft, is CANNOT VERIFY, never PASS'),
+    ('start Reviewer', 'or the sheet holds and the draft does not state, and, where your route lists `figures`, a sheet that is missing or made for another item or draft, is CANNOT VERIFY, never PASS'),
     ('doc:What each route relies on', "made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on))"),
     ('row:What each route relies on:O03, purchase request', '`reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `vendor-record`, `purchasing`, `figures`'),
     ('row:What each route relies on:O06', '`hold`, `authority`, `reservation`, `stock`, `figures`'),
@@ -1032,6 +1032,11 @@ DECISIONS: list[tuple[str, str]] = [
     ('row:What each route relies on:O13, equipment', '`hold`, `equipment`, `figures`'),
     ('row:What each route relies on:O13, equipment', '`hold`, `equipment-checks`, `equipment`, `figures`'),
     ('row:How each source is read:figures', 'the program that the carrier runs makes it'),
+    ('row:What each route relies on:O03, amend and cancel', '`reservation`, `authority`, `limits`, `policy-epoch`, `stop`, `revocations`, `purchasing`, `figures`'),
+    ('row:What each route relies on:O05, match to the order line', '`hold`, `po-revision`, `purchasing`, `figures`'),
+    ('start Coordinator', 'or that you need where your task holds no `figures` exhibit'),
+    ('start Reviewer', 'or the sheet holds and the draft does not state, and, where your route lists `figures`, a sheet that is missing or made for another item or draft, is CANNOT VERIFY, never PASS'),
+    ('start Reviewer', 'nobody could have worked it out'),
     # DECISIONS-END
     ('doc:What each route relies on', 'A route whose act lists no source stops the item'),
     ('row:How work passes between them:8', 'a person acts on it only after a successful fresh read, at that moment, of each source that the act relies on in the table What each route relies on'),
@@ -1149,7 +1154,7 @@ PINS: dict[str, str] = {
     "start Coordinator 35": "fe9bbdff54d1",
     "start Coordinator 36": "89a461be62a3",
     "start Coordinator 37": "00296f414c1b",
-    "start Coordinator 38": "bd7fe265a69f",
+    "start Coordinator 38": "38a7a64299a7",
     "start Coordinator 39": "8f1d871c83be",
     "start Coordinator 40": "15f82be28e5a",
     "start Reviewer 1": "75988d674de9",
@@ -1185,7 +1190,8 @@ PINS: dict[str, str] = {
     "start Reviewer 31": "b3787fc1829c",
     "start Reviewer 32": "d1f04a8f193b",
     "start Reviewer 33": "c102ce61baab",
-    "start Reviewer 34": "e0eaf7f27505",
+    "start Reviewer 34": "35ebac6eda4b",
+    "start Reviewer 35": "754868902f1d",
     # PINS-END
 }
 OPPOSITE.update({"records the revision of each source": "skips the revision of each source", "each source that the act relies on": "any one source that the act relies on",
@@ -1590,9 +1596,9 @@ class ReviewedText(unittest.TestCase):
     The gate sentences, and the other checks above, are the decisions whose meaning is tested; other sentences rest on the hashes and a reviewer."""
 
     REVIEWED = {
-        "README.md": "bd12db47070ea77155397153117dcd1e2792a3f893c956ceeec07dd95a001e1f",
-        "operations-coordinator.blueprint.json": "5f6d2ac697f2d3093426231022ea224d7f848b08bac3a751aa9144c1d69d6e8c",
-        "operations-reviewer.blueprint.json": "9b912085af70844ce2bc535ee53857fc79318062dbaaba8a61897b9252451e37",
+        "README.md": "3e0ea9c16217d2264d26238835c90f23230d2241c46aecbfa863c9e70a1299b4",
+        "operations-coordinator.blueprint.json": "55919d1f1e81442c286c8dd7276120885d5f1c00b94ebebb8edbe6fe5c57f075",
+        "operations-reviewer.blueprint.json": "0ee2ea75b30628ac9ef6e23cb4384490862224b3d20f05c7648f809be303b40c",
     }
 
     def test_the_three_files_are_the_reviewed_text(self):

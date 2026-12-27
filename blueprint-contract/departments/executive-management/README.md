@@ -54,19 +54,19 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
 | E01 | `authority` | `authority`, `stop` |
-| E02 | `baseline`, `authority` | `baseline`, `authority`, `stop` |
+| E02 | `baseline`, `authority`, `measures`, `figures` | `baseline`, `authority`, `stop`, `measures`, `figures` |
 | E03 | `baseline`, `authority`, `board`, `figures` | `baseline`, `authority`, `stop`, `capacity`, `board`, `figures` |
 | E04 | `authority`, `sources`, `board`, `figures` | `authority`, `sources`, `stop`, `capacity`, `reservation`, `board`, `figures` |
 | E05 | its own evidence only | `authority`, `stop`, `calendar`, `attendees` |
 | E06, role definition | `authority` | `authority`, `stop`, `capability` |
 | E06, evaluation | `authority`, `criteria` | `authority`, `stop`, `capability`, `criteria` |
-| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances` |
+| E07, board and investor drafts | `baseline`, `authority`, `sources`, `recipients`, `measures`, `figures` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `clearances`, `measures`, `figures` |
 | E07, quarterly and monthly drafts | `baseline`, `authority`, `sources`, `recipients`, `measures`, `figures` | `baseline`, `authority`, `sources`, `stop`, `recipients`, `measures`, `figures` |
 | E08 | `baseline`, `authority` | `baseline`, `authority`, `stop` |
-| E09 | `authority` | `authority`, `stop` |
+| E09 | `authority`, `figures` | `authority`, `stop`, `figures` |
 | E10 | `measures`, `figures` | `authority`, `stop`, `measures`, `figures` |
 | E11, review | `authority`, `sources`, `measures`, `figures` | `authority`, `sources`, `stop`, `measures`, `figures` |
-| E11, claim check | `authority`, `sources` | `authority`, `sources`, `stop`, `clearances` |
+| E11, claim check | `authority`, `sources`, `measures`, `figures` | `authority`, `sources`, `stop`, `clearances`, `measures`, `figures` |
 
 The sources: `authority` is the authority record, with the owner's card, its scope and expiry, and the revocations; `stop` is the stop that IT and the owner hold; `baseline` is the last approved baseline revision; `capacity` is the resource owners' confirmed capacity; `sources` is the frozen sources the pack cites, each with its as-of date, which the carrier's list for the item stands for; `reservation` is Finance's reservation for the money, by its ID; `capability` is the verified capability of the runtime, in IT's capability register; `recipients` is the authenticated recipient list: for an E07 report, the exact distribution list or its revision, which the owner approves with the text; `attendees` is the owner's recorded agreement to the attendee list of an invite; `calendar` is a current read of the owner's calendar at the booking step, with a check for an existing invite with the same title, time and attendees; `criteria` is the role's criteria and evidence window, by the revision frozen at the start of the period; `clearances` is the recorded clearance of Legal, GTM or the evidence owner that the act needs, with its expiry. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
 

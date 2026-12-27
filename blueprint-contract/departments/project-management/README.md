@@ -56,16 +56,16 @@ Each route has two entries. **The draft relies on** the sources that its review 
 |---|---|---|
 | PM01 | `sources` | `sources`, `revocations`, `stop` |
 | PM02 | its own evidence only | `revocations`, `stop` |
-| PM03 | `baseline`, `hold`, `reservations` | `baseline`, `hold`, `reservations`, `revocations`, `stop` |
+| PM03 | `baseline`, `hold`, `reservations`, `figures` | `baseline`, `hold`, `reservations`, `revocations`, `stop`, `figures` |
 | PM04 | `board`, `figures` | `revocations`, `stop`, `board`, `figures` |
-| PM05 | `baseline`, `reservations` | `baseline`, `reservations`, `revocations`, `stop` |
+| PM05 | `baseline`, `reservations`, `figures` | `baseline`, `reservations`, `revocations`, `stop`, `figures` |
 | PM06 | `hold`, `sources` | `hold`, `sources`, `revocations`, `stop` |
 | PM07, readiness | `hold`, `sources` | `hold`, `sources`, `revocations`, `stop`, `site-readiness` |
 | PM07, customer report | `hold`, `sources`, `recipients`, `contract-clauses` | `hold`, `sources`, `recipients`, `revocations`, `stop`, `contract-clauses` |
 | PM07, views, measures and contacts | `hold`, `sources` | `hold`, `sources`, `revocations`, `stop` |
 | PM08 | `baseline`, `reservations`, `capacity`, `figures` | `baseline`, `reservations`, `revocations`, `stop`, `capacity`, `figures` |
 | PM09 | `reservations`, `sources` | `reservations`, `sources`, `revocations`, `stop`, `hold` |
-| PM10 | `hold`, `reservations` | `hold`, `reservations`, `revocations`, `stop` |
+| PM10 | `hold`, `reservations`, `figures` | `hold`, `reservations`, `revocations`, `stop`, `figures` |
 
 The sources: `sources` is the sources the draft cites, each with its as-of date, which the carrier's list for the item stands for; `baseline` is the approved baseline revision; `hold` is the hold record and its revision; `reservations` is the capacity reservations with their expiry; `revocations` is the revocations of the authority that the act uses; `stop` is the stop that IT holds; `recipients` is the exact recipient list of a customer report, or its revision, which the relationship owner approves with the report; `contract-clauses` is Legal's confirmation of the contract clauses that the report states; `site-readiness` is the survey, permit, site-ready and proof records that the gate relies on. `contract` is the contract that holds the value, with its revision: the person looks at it, and no route relies on it. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
 

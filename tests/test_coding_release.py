@@ -735,14 +735,15 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             ("your own scratch folder only by the exact path your brief names (the lead made it with [CONTROL/scripts/scratch_dir.py](CONTROL/scripts/scratch_dir.py))", "your scratch folder by the name that looks right"),
         )),
         ("CONTROL/README.md", (
-            ("by line number, id and old and new verdict only (never the input or the rule's reason, since a rule can quote its input)", "with the input and the rule's reason, up to 200 characters"),
+            ("Everything that the command prints stays on the machine that holds the recording, as the rules it loads can print too.", "The report can be attached to the change."),
+            ("In the change, write in your own words how many verdicts changed and why.", "Attach the list to the change."),
             ("an explanation fits only that input and those two verdicts", "an explanation fits any change"),
             ("It runs only rules the team has reviewed, because it loads and runs both files.", "It runs any rule file."),
             ("the working folder of its own process (it does not see other running jobs)", "the working folder of every running job"),
             ("if the folder was swapped after the check, nothing is removed", "if the folder was swapped after the check, the new folder is removed"),
         )),
         ("MASTER_PLAYBOOK.md", (
-            ("comes with the replay list of recorded real inputs through the old and the new version", "comes with its passing tests"),
+            ("comes with a replay of recorded real inputs through the old and the new version", "comes with its passing tests"),
             ("a changed verdict with no reason, or a new refusal of a routine harmless input, is a finding", "a changed verdict with no reason is no finding"),
             ("the review's first question is the opposite one: could a rightful user ever be stopped by it?", "the review's first question is whether the check can be bypassed"),
             ("its register entry stays `open` with a link to the merged change until the next retro has seen that it held", "its register entry is closed as `held` the day it is built"),
@@ -763,9 +764,12 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             ("The recipe and its check are unchanged.", "The recipe's check fails on a proposal that was never built."),
         )),
         ("OPERATIONS/RELEASE_NOTES.md", (
-            ("is counted from the history, not from board states", "is counted from the board states"),
-            ("after a squash or a rebase the original commits are never ancestors of production although their content is live", "after a squash or a rebase the original commits are ancestors of production"),
-            ("`CONTROL/scripts/waiting_for_release.py` does both", "`CONTROL/scripts/waiting_for_release.py` counts commits"),
+            ("is counted from the code, not from board states", "is counted from the board states"),
+            ("`git diff --stat PRODUCTION INTEGRATION` is the truth", "`git log PRODUCTION..INTEGRATION` is the truth"),
+            ("an empty result means nothing waits", "an empty list of commits means nothing waits"),
+            ("after a squash, a rebase or a cherry-pick it also lists work that is live already", "after a squash, a rebase or a cherry-pick it lists only work that waits"),
+            ("`git log --first-parent INTEGRATION..PRODUCTION` shows what only production has (hotfixes, reverts, release commits), each looked at before the next release", "production has nothing that integration lacks"),
+            ("matches (b) and (c) with (a), says what could not be matched", "copies (b) into the report"),
         )),
     )
 
@@ -788,6 +792,23 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
                 continue
             text = " ".join(page.read_text(encoding="utf-8").split())
             self.assertNotRegex(text, r"(?i)(the )?(writer|worker) makes the folder with `[^`]*scratch_dir", page.name)
+
+    def test_nothing_says_that_what_the_replay_prints_may_leave_the_machine(self):
+        pages = [p for p in PLAYBOOK.rglob("*.md")] + [PLAYBOOK / "CONTROL" / "scripts" / "replay_rule.py", ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.3.md"]
+        seen = 0
+        for page in pages:
+            text = " ".join(page.read_text(encoding="utf-8").split())
+            for sentence in re.split(r"(?<=[.;:])\s", text):
+                if re.search(r"replay_rule|replay", sentence):
+                    seen += 1
+                    self.assertNotRegex(sentence, r"(?i)attach(ed)?\b(?!.*(never|not))|no recorded text|holds no recorded|can be attached", (page.name, sentence[:120]))
+        self.assertGreater(seen, 8)
+
+    def test_the_waiting_count_is_three_commands_and_no_script(self):
+        self.assertFalse((PLAYBOOK / "CONTROL" / "scripts" / "waiting_for_release.py").exists())
+        for page in PLAYBOOK.rglob("*.md"):
+            if page.name != "CHANGELOG.md":
+                self.assertNotIn("waiting_for_release", page.read_text(encoding="utf-8"), page.name)
 
     def test_the_recipe_is_the_one_that_is_published(self):
         """The retro rule fits the recipe as it stands: the register's statuses are open, held and dropped, and its check has no `built` field."""

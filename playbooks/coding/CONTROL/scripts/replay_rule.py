@@ -13,10 +13,10 @@ The inputs are only read as text and handed to the rule. This script runs no inp
 connection; it does load and run the two rule files, so give it only rules the team has reviewed, never a file from an
 unknown source.
 
-The report holds no recorded text at all: not the input, not the reason a rule gave (a rule can quote its input). For each
-changed input it prints the line number in INPUTS, a short id, the old and the new verdict ("allow", "refuse" or "refuse,
-other reason") and the reviewed explanation. Whoever must see the input opens the local file at that line; the recorded inputs
-stay on the machine where they were recorded, and are never copied, attached or published. The report can be attached.
+This script itself prints no recorded text: not the input, not the reason a rule gave. For each changed input it prints the
+line number in INPUTS, a short id, the old and the new verdict ("allow", "refuse" or "refuse, other reason") and the reviewed
+explanation. Everything that the command prints stays on the machine that holds the recording, as the rules it loads can print
+too; the recorded inputs are never copied or published. In the change, write in your own words how many verdicts changed and why.
 
 --explained FILE is a JSON object from an id in the report to a one-line reason why the change is intended. The id is a hash
 of the input and of both verdicts, reasons included, so an explanation written for another input, for the opposite change or

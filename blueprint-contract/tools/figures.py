@@ -725,7 +725,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         if fig["part"] != "net":
             tax = total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name) if rounding == "per-line" else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)
         value_ = net if fig["part"] == "net" else tax if fig["part"] == "tax" else net + tax  # gross: the net shown and the tax shown
-        how = "" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", the rate chosen by the date in {date_field}" if "policy" in fig else "")
+        how = "" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")
         return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", refs, None, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:

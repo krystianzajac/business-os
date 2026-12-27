@@ -424,7 +424,7 @@ class Dates(Base):
 
     def when(self, ts, at, unit, places=None, scope=None):
         """The age at `at`: the sheet is made at that time, since an age is always taken at the time of the sheet."""
-        self.source("events", [{"id": "e1", "created": ts}])
+        self.source("events", [{"id": "e1", "created": ts}], zone="Europe/London")
         fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": unit})
         if places is not None:
             fig["places"] = places
@@ -456,10 +456,10 @@ class Dates(Base):
         self.assertEqual(self.when("2026-10-25 00:00:00", "2026-10-26 00:00:00", "calendar-days"), "1")
 
     def test_an_hour_that_does_not_exist_or_happens_twice_is_refused(self):
-        self.source("events", [{"id": "e1", "created": "2026-03-29 01:30:00"}])  # 01:30 never happened in London on 29 March 2026
+        self.source("events", [{"id": "e1", "created": "2026-03-29 01:30:00"}], zone="Europe/London")  # 01:30 never happened in London on 29 March 2026
         fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
         self.refused([fig], "e1", "does not exist")
-        self.source("events", [{"id": "e1", "created": "2026-10-25 01:30:00"}])  # 01:30 happened twice on 25 October 2026
+        self.source("events", [{"id": "e1", "created": "2026-10-25 01:30:00"}], zone="Europe/London")  # 01:30 happened twice on 25 October 2026
         self.refused([fig], "e1", "twice")
 
     def test_an_offset_or_z_is_exact_and_a_fraction_of_a_second_or_a_date_alone_is_refused(self):
@@ -467,9 +467,21 @@ class Dates(Base):
         for bad in ("2026-03-29T01:30:00.5Z", "2026-03-29", "tomorrow", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z"):
             with self.subTest(bad=bad):
                 (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-                self.source("events", [{"id": "e1", "created": bad}])
+                self.source("events", [{"id": "e1", "created": bad}], zone="Europe/London")
                 fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
                 self.refused([fig], "e1")
+
+    def test_an_instant_in_a_row_without_an_offset_needs_the_zone_from_the_record_and_not_from_the_plan(self):
+        fig = figure("age", "age", source="events", field="created", where=[{"field": "id", "equals": "e1"}], **{"in": "hours"})
+        self.source("events", [{"id": "e1", "created": "2030-01-01 06:00:00"}])
+        self.refused([fig], "age", "row e1", "no offset", "states no zone")
+        for given in ("2030-01-01T06:00:00Z", "2030-01-01T06:00:00+00:00"):
+            with self.subTest(given=given):
+                self.source("events", [{"id": "e1", "created": given}])
+                self.assertEqual(self.value([fig])[0], "3.00")
+                (self.control / "sources" / "figures.json").unlink()
+        self.source("events", [{"id": "e1", "created": "2030-01-01 06:00:00"}], zone="Europe/London")
+        self.assertEqual(self.value([fig])[0], "3.00")
 
     def test_age_defaults_to_the_time_of_the_sheet(self):
         self.source("events", [{"id": "e1", "created": "2030-01-01T06:00:00Z"}])
@@ -1156,6 +1168,37 @@ class TheBusinessDecidesItsValues(Base):
         self.refused([figure("due", "date", **base, policy=self.rule("calendar", week, valid_to="2026-12-18"))], "due", "2026-12-18 to 2026-12-21", "valid to 2026-12-18")  # Friday to Monday
         self.assertEqual(self.value([figure("due", "date", **base, policy=self.rule("calendar", week, valid_from="2026-12-18", valid_to="2026-12-21"))])[0], "2026-12-21")
 
+    def test_a_rate_in_each_row_follows_the_same_bounds_as_a_rate_of_the_business(self):
+        def tax(rates):
+            rows = [{"id": f"l{i}", "qty": "1", "price": "100.00", "currency": "GBP", "rate": r} for i, r in enumerate(rates)]
+            self.source("inv", rows)
+            (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+            return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")
+        for bad, row in ((["0.20", "20"], "l1"), (["-0.1"], "l0"), (["0.05", "0.20", "1"], "l2")):
+            with self.subTest(bad=bad):
+                self.refused([tax(bad)], "v", f"row {row}", "from 0 up to but not including 1")
+        self.assertEqual(self.value([tax(["0", "0.05", "0.20", "0.9999"])])[0], "124.99")  # four lines of 100.00: 0 + 5.00 + 20.00 + 99.99; mixed valid rates stay possible
+
+    def test_a_changed_deadline_or_confirmer_under_the_same_revision_is_found_although_the_verdict_stays(self):
+        self.source("ev", [{"id": "e", "at": "2030-01-01T13:00:00Z"}], money=False)
+        fig = figure("d", "deadline", source="ev", field="at", policy=self.rule("instant", "2030-01-01T12:00:00Z", row="cutoff"), where=[{"field": "id", "equals": "e"}])
+        self.assertEqual(self.make([fig])[0], 0)
+        self.assertEqual(run("check", "--control", self.control, "--id", "figures")[0], 0)
+        self.source("policy", [{"id": "cutoff", "type": "instant", "value": "2030-01-01T12:10:00Z", "confirmed_by": "somebody else"}], money=False, revision="p1")  # the revision is kept
+        code, out = run("check", "--control", self.control, "--id", "figures")
+        self.assertEqual(code, 1, out)
+        self.assertIn("figure d: operation was", out)
+        self.assertIn("12:10:00Z", out)
+        self.assertIn("somebody else", out)
+
+    def test_a_unit_of_the_bands_that_is_not_text_is_a_refusal_naming_the_record_and_the_row(self):
+        self.source("late", [{"id": "d", "days": "5"}], money=False)
+        days = figure("x", "sum", source="late", field="days", unit="days")
+        for bad in (["days"], {"a": "days"}, 7, True):
+            with self.subTest(bad=bad):
+                self.refused([days, figure("c", "colour", of=["x"], policy=self.rule("bands", [{"up_to": "9", "colour": "g"}, {"colour": "r"}], unit=bad))], "c", "policy", "row row-1", "its unit")
+                self.policy_rows = []
+
     def test_a_rate_that_was_changed_under_the_same_sheet_is_found(self):
         self.assertEqual(self.make([self.tax(self.rule("rate", "0.20", row="standard-rate"))])[0], 0)
         self.source("policy", [{"id": "standard-rate", "type": "rate", "value": "0.25", "confirmed_by": "the finance owner", "valid_from": "2000-01-01"}], money=False, revision="p2")
@@ -1163,6 +1206,89 @@ class TheBusinessDecidesItsValues(Base):
         self.assertEqual(code, 1, out)
         self.assertIn("the source policy was at revision p1 and is now at p2", out)
         self.assertIn("value was 6.00 and is now 7.50", out)
+
+
+class AnyJsonTypeInAnyField(Base):
+    """Every JSON type (null, true, a number, text, a list, an object) in every field of a policy row, of a source record's top and of the rows that a figure uses, and in every key of the
+    plan: the program accepts it as a value or refuses it by name, and never stops with a traceback."""
+
+    TYPES = {"null": None, "true": True, "number": 7, "text": "text", "list": ["a"], "object": {"a": 1}}
+    Z = "2030-01-01T08:00:00Z"
+
+    def scenarios(self):
+        money = {"currency_field": "currency"}
+        rate = {"id": "r", "type": "rate", "value": "0.20", "confirmed_by": "owner", "valid_from": "2000-01-01", "valid_to": "2099-12-31"}
+        inv = {"revision": "r1", **money, "rows": [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP", "taxed": "2030-01-01", "rate": "0.20", "regime": "x"}]}
+        late = {"revision": "r1", "rows": [{"id": "d", "days": "5", "customer": "C-1", "kind": "days", "at": self.Z}], "person_field": "customer", "unit_field": "kind", "zone": "Europe/London"}
+        pol = lambda kind, value, **more: {"revision": "p1", "rows": [{"id": "r", "type": kind, "value": value, "confirmed_by": "owner", **more}]}  # noqa: E731
+        where = [{"field": "id", "equals": "d"}]
+        late_sum = {"name": "x", "op": "sum", "source": "late", "field": "days", "unit": "days", "where": where}
+        return [
+            ({"inv": inv, "policy": {"revision": "p1", "rows": [rate]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "gross", "tax_rounding": "total",
+                                                                           "policy": {"source": "policy", "row": "r"}, "date_field": "taxed", "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]}]),
+            ({"inv": inv}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "per-line", "rate_field": "rate"}]),
+            ({"late": late, "policy": pol("instant", self.Z, valid_from="2000-01-01")}, [{"name": "d", "op": "deadline", "source": "late", "field": "at", "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": late, "policy": pol("weights", {"days": "2"}, valid_to="2099-01-01")}, [{"name": "s", "op": "score", "source": "late", "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": late, "policy": pol("bands", [{"up_to": "9", "colour": "green"}, {"colour": "red"}], unit="days")},
+             [late_sum, {"name": "c", "op": "colour", "of": ["x"], "policy": {"source": "policy", "row": "r"}}]),
+            ({"late": {**late, "rows": [{"id": "d", "start": "2030-01-01"}]}, "policy": pol("calendar", {"weekend": ["saturday", "sunday"], "holidays": ["2030-01-02"]})},
+             [{"name": "due", "op": "date", "source": "late", "field": "start", "add": {"working-days": 3}, "policy": {"source": "policy", "row": "r"}, "where": where}]),
+            ({"late": {**late, "rows": [{"id": "d", "start": "2030-01-31"}]}}, [{"name": "due", "op": "date", "source": "late", "field": "start", "add": {"months": 1}, "end_of_month": "clamp", "where": where}]),
+            ({"late": {**late, "rows": [], "as_of": self.Z}}, [{"name": "age", "op": "age", "source": "late", "field": "as_of", "in": "hours", "scope": "record", "places": 1}]),
+            ({"late": late}, [late_sum, {"name": "n", "op": "count", "source": "late", "distinct": "customer", "unit": "people"}, {"name": "g", "op": "smallest-group", "of": "x", "group_by": "kind"},
+                              {"name": "m", "op": "max", "source": "late", "field": "days", "unit": "days"}, {"name": "dd", "op": "difference", "of": ["x", "m"]}, {"name": "sh", "op": "share", "of": ["x", "m"]}]),
+        ]
+
+    def run_in_process(self, files, figures):
+        import contextlib
+        import importlib.util
+        import io
+        spec = importlib.util.spec_from_file_location("figures_under_test_fuzz", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for name, doc in files.items():
+            (self.control / "sources" / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        (self.tmp / "spec.json").write_text(json.dumps({"zone": "Europe/London", "figures": figures}), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = module.main(["make", "--control", str(self.control), "--id", "figures", "--item", "ITEM-0001", "--spec", str(self.tmp / "spec.json"), "--now", NOW, "--capability", "ledger.write"])
+        return code, out.getvalue()
+
+    def test_no_type_in_any_field_makes_the_program_stop_with_a_traceback(self):
+        import copy
+        for number, (files, figures) in enumerate(self.scenarios()):
+            self.assertEqual(self.run_in_process(files, figures)[0], 0, f"scenario {number} must work as it stands, or the changes below prove nothing")
+            names = {f["name"] for f in figures} | set(files) | {"figure #1", "text"}
+            targets = [(("file", n, k), None) for n, doc in files.items() for k in doc] + [(("row", n, i, k), None) for n, doc in files.items() for i, row in enumerate(doc["rows"]) for k in row]
+            targets += [(("fig", i, k), None) for i, f in enumerate(figures) for k in f]
+            for target, _ in targets:
+                for kind, bad in self.TYPES.items():
+                    with self.subTest(scenario=number, target=target, type=kind):
+                        f2, g2 = copy.deepcopy(files), copy.deepcopy(figures)
+                        if target[0] == "file":
+                            f2[target[1]][target[2]] = bad
+                        elif target[0] == "row":
+                            f2[target[1]]["rows"][target[2]][target[3]] = bad
+                        else:
+                            g2[target[1]][target[2]] = bad
+                        try:
+                            code, out = self.run_in_process(f2, g2)
+                        except Exception as exc:  # noqa: BLE001  any exception is a traceback for the person who runs the program
+                            self.fail(f"{type(exc).__name__}: {exc}")
+                        self.assertIn(code, (0, 1, 2))
+                        if code:
+                            self.assertTrue(any(n in out for n in names), out)
+
+    def test_a_validity_that_is_null_or_not_a_date_is_a_refusal_and_not_for_ever(self):
+        ref = {"source": "policy", "row": "r"}
+        inv = {"revision": "r1", "currency_field": "currency", "rows": [{"id": "a", "qty": "3", "price": "10.00", "currency": "GBP", "taxed": "2030-01-01"}]}
+        for bad in (None, True, 7, "", ["2000-01-01"], {"a": 1}):
+            with self.subTest(bad=bad):
+                code, out = self.run_in_process({"inv": inv, "policy": {"revision": "p1", "rows": [{"id": "r", "type": "rate", "value": "0.2", "confirmed_by": "o", "valid_from": bad}]}},
+                                                [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "total", "policy": ref, "date_field": "taxed"}])
+                self.assertEqual(code, 1, out)
+                self.assertIn("valid_from", out)
 
 
 class DerivedDates(Base):

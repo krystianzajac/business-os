@@ -260,7 +260,8 @@ class Source:
                 self.problems.append(f"{name}: row {place} has no id, or an id that is not one plain line (no '|', no '<<', no control character)")
             elif ident in seen:
                 self.problems.append(f"{name}: row {ident} appears twice")
-            seen.add(ident)
+            else:
+                seen.add(ident)
 
 
 def group_behind(fig, covers, exacts, now_text):
@@ -376,7 +377,7 @@ def select(src: Source, fig):
             elif have != cond["equals"]:
                 keep = False
         (used if keep else left).append(row)
-    ids = {r.get("id") for r in src.rows}
+    ids = {r["id"] for r in src.rows if isinstance(r.get("id"), str)}
     problems += [f"{src.name}: row {m} is missing, and it must be there" for m in fig.get("must_include", []) if m not in ids]
     if problems:
         raise Refused(*problems[:6])
@@ -429,7 +430,7 @@ def check_plan(spec) -> list:
             out.append(f"{who}: must_include is a list of row IDs")
         if "scope" in fig and (fig["scope"] not in ("row", "record") or (fig["scope"] == "record" and "where" in fig)):
             out.append(f"{who}: scope is row, or record without a where")
-        if op == "age" and fig.get("in") not in AGE_UNITS:
+        if op == "age" and not (isinstance(fig.get("in"), str) and fig["in"] in AGE_UNITS):
             out.append(f"{who}: 'in' is one of {', '.join(AGE_UNITS)}")
         if op == "age" and "places" in fig and fig.get("in") in ("seconds", "calendar-days"):
             out.append(f"{who}: places does not apply to an age in {fig['in']}")
@@ -527,7 +528,12 @@ def bands_ok(bands):
             and all(isinstance(x, str) and exact(x) is not None for x in limits) and all(exact(a) < exact(b) for a, b in zip(limits, limits[1:])))
 
 
-VALUE_OK = {"rate": lambda v: rate_ok(v) and 0 <= exact(v) < 1, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None}
+def rate_in_bounds(x):
+    """One rule for every rate that a line is taxed at, the business's and the one in each row: from 0 up to but not including 1 (20 percent is 0.20)."""
+    return 0 <= x < 1
+
+
+VALUE_OK = {"rate": rate_ok, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None}
 
 
 def day_of(text):
@@ -541,7 +547,7 @@ def inside(span, day):
 
 def policy_of(fig, sources, zone, now, units=()):
     """(the value, how the sheet shows it, the record as {name, revision}): the business's value that this figure rests on, from the row of the record that the plan names. The row must
-    be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate from 0 up to but not including 1 (20 percent is 0.20), an instant that has an
+    be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate (checked on each line that it is used on), an instant that has an
     offset or Z, or else the record states its zone, and bands in the unit of every figure that they band. A record that states another zone than the plan is refused. A row may state valid_from and valid_to (the last day), and a rate must state valid_from: bands and
     weights must be valid on the day of the sheet. Returns the span as the last item, for the checks that run on the rows or days of a figure."""
     ref, kind = fig["policy"], POLICY[fig["op"]]
@@ -556,11 +562,13 @@ def policy_of(fig, sources, zone, now, units=()):
         problems.append(f"{src.name}: row {ref['row']} is of type {row.get('type')!r}, and {fig['name']} needs a row of type {kind}")
     elif not CA.line_text(row.get("confirmed_by")):
         problems.append(f"{src.name}: row {ref['row']} does not say, in one plain line, who confirmed it (confirmed_by)")
+    elif "unit" in row and not CA.line_text(row["unit"]):
+        problems.append(f"{src.name}: row {ref['row']}: its unit is one plain line of text")
     elif not VALUE_OK[kind](row.get("value")):
-        problems.append(f"{src.name}: the value of row {ref['row']} is not a valid {kind}" + (" (a rate is from 0 up to but not including 1: 20 percent is 0.20)" if kind == "rate" else ""))
+        problems.append(f"{src.name}: the value of row {ref['row']} is not a valid {kind}")
     elif kind == "instant" and not (INSTANT.fullmatch(row["value"]).group(7) or "zone" in src.doc):
         problems.append(f"{src.name}: the value of row {ref['row']} has no offset and the record states no zone, so the business has not said which zone it is in: give an offset or Z, or a zone in the record")
-    elif any(row.get(k) is not None and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):
+    elif any(k in row and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):
         problems.append(f"{src.name}: row {ref['row']}: valid_from and valid_to are plain dates YYYY-MM-DD (valid_to the last day), and a rate states valid_from")
     elif span_of(row)[0] and span_of(row)[1] and span_of(row)[0] > span_of(row)[1]:
         problems.append(f"{src.name}: row {ref['row']} is valid {valid_text(span_of(row))}, which ends before it begins")
@@ -686,6 +694,8 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
                 rate = exact(value) if "policy" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Fraction(0)
                 if field:
                     row_unit(src, row, field, unit)
+                if not rate_in_bounds(rate):
+                    raise Refused(f"{src.name}: row {label(src.name, row)}: the rate {row.get(fig.get('rate_field'), value)} is not from 0 up to but not including 1 (20 percent is 0.20)")
                 if "policy" in fig:  # the date that decides comes from the line, and the business's rate must be valid on it
                     taxed_on = day_of(row.get(fig["date_field"]))
                     if taxed_on is None:
@@ -794,6 +804,8 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         have, owner = row.get(fig["field"], None), f"{src.name}: row {label(src.name, row)}"
     if fig["field"] not in (src.doc if record else row):
         raise Refused(f"{owner}: no field {fig['field']!r}")
+    if isinstance(have, str) and INSTANT.fullmatch(have) and not (INSTANT.fullmatch(have).group(7) or "zone" in src.doc):
+        raise Refused(f"{owner}: {fig['field']} {have!r} has no offset and the record states no zone, so the business has not said which zone it is in: give an offset or Z, or a zone in the record")
     stamp = instant(have, zone, f"{owner}: {fig['field']}")
     if op == "deadline":
         limit = instant(value, zone, f"{name}: deadline")
@@ -1002,7 +1014,7 @@ def check(args) -> int:
             for source in dict.fromkeys([*was, *now_]):
                 if was.get(source) != now_.get(source):
                     problems.append(f"figure {old['name']}: the source {source} was at revision {was.get(source)} and is now at {now_.get(source)}")
-            for key in ("value", "unit", "rows_used", "rows_left_out", "left_out"):
+            for key in sorted(old.keys() - {"time", "sources"}):  # everything that a fresh sheet says, so that a new key cannot be forgotten; the sources are named above
                 if old[key] != new[key]:
                     problems.append(f"figure {old['name']}: {key} was {old[key]} and is now {new[key]}")
         if args.draft:

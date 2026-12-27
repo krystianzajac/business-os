@@ -2177,6 +2177,46 @@ class RunningTotals(Rehearsal):
         self.assertIn("states a total", text)
         self.assertNotIn("RECORD (save as", text)
 
+    def test_an_impossible_time_for_the_form_is_a_readable_refusal(self):
+        draft, review = self.drafted("10.00")
+        for bad in ("2030-02-30T00:00:00Z", "2030-13-01T00:00:00Z", "2030-01-01T24:00:00Z", "2030-01-01", "tomorrow"):
+            code, text = self.prepare("ap-0001", draft, review, now=bad)
+            self.assertEqual(code, 2, (bad, text))
+            self.assertIn("not a real time", text)
+            self.assertNotIn("Traceback", text)
+
+    def test_the_decimals_of_the_record_changed_since_an_earlier_claim_the_form_shows_every_figure_with_the_places_it_needs(self):
+        self.set_caps_total("10.00", decimals=2)
+        self.approved_and_acted("ap-0001", "0.25")
+        write_json(self.control / "limits.json", {"revision": 2, "caps": {"R01": {"max_amount": 500, "currency": "GBP", "decimals": 0, "total": {"cap": 10, "period": "month", "timezone": "Europe/London"}}}})
+        draft, review = self.drafted("1")
+        code, text = self.prepare("ap-0002", draft, review, now=NOW)
+        self.assertEqual(code, 0, text)
+        self.assertIn("0.25 GBP used of 10.00 GBP; this action 1.00 GBP; 8.75 GBP left afterwards.", text)
+
+    def set_caps_total(self, cap, decimals=2):
+        write_json(self.control / "limits.json", {"revision": 1, "caps": {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": decimals, "total": {"cap": cap, "period": "month", "timezone": "Europe/London"}}}})
+
+    def test_the_form_and_the_service_give_the_same_balance_after_the_route_is_renamed(self):
+        self.approved_and_acted("ap-0001", "60.00")
+        config = json.loads((self.tmp / "actions.json").read_text())
+        config["routes"][self.capability]["route"] = "R01b"
+        write_json(self.tmp / "actions.json", config)
+        write_json(self.control / "limits.json", {"revision": 1, "caps": {"R01b": self.caps["R01"]}})
+        draft, review = self.drafted("50.00")
+        code, text = self.prepare("ap-0002", draft, review, now=NOW)
+        self.assertEqual(code, 1, text)
+        self.assertIn("60.00 GBP used", text)
+
+    def test_a_history_with_a_claim_missing_gives_no_total_in_the_form_too(self):
+        self.approved_and_acted("ap-0001", "10.00")
+        (path,) = (self.state / "claims").glob("*.json")
+        path.unlink()
+        draft, review = self.drafted("10.00")
+        code, text = self.prepare("ap-0002", draft, review, now=NOW)
+        self.assertEqual(code, 2, text)
+        self.assertNotIn("RECORD (save as", text)
+
     def test_a_route_without_a_total_shows_no_total_line(self):
         write_json(self.control / "limits.json", {"revision": 1, "caps": {"R01": {"max_amount": "500.00", "currency": "GBP", "decimals": 2}}})
         draft, review = self.drafted("10.00")

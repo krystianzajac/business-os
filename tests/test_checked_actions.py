@@ -1392,6 +1392,94 @@ class Totals(Case):
         self.expect(self.ask(aid="b", target="J-b"), "applied", None, 2)
         self.assertNotIn("limits", self.receipts()[-1]["sources"])
 
+    def test_an_amount_that_does_not_fit_the_places_is_an_error_and_the_figures_shown_add_up(self):
+        import random
+        from fractions import Fraction
+        for bad in (Fraction(1, 4), Fraction(35, 100), Fraction(1, 3) * 3 + Fraction(1, 8)):
+            with self.assertRaises(ValueError):
+                CA.money(bad, 0 if bad.denominator == 4 else 1)
+        self.assertEqual(CA.money(Fraction(1, 4), 2), "0.25")
+        spec = {"cap": Fraction(10), "decimals": 0}
+        self.assertEqual(CA.total_figures(spec, Fraction(1, 4), Fraction(1)), ("0.25", "1.00", "10.00", "8.75"))  # more places where a figure needs them, one number of places for all
+        rng = random.Random(7)
+        for _ in range(400):
+            decimals = rng.randint(0, 4)
+            fixed = lambda places: Fraction(rng.randint(0, 10 ** (places + 3)), 10 ** places)  # noqa: E731
+            spec = {"cap": fixed(decimals), "decimals": decimals}
+            used, size = fixed(rng.randint(0, 6)), fixed(rng.randint(0, decimals))  # what was used was counted under other decimals, this action under these
+            shown = CA.total_figures(spec, used, size)
+            read = [Fraction(x) for x in shown]
+            self.assertEqual(read, [used, size, spec["cap"], spec["cap"] - used - size])
+            self.assertEqual(read[0] + read[1] + read[3], read[2], shown)
+            self.assertEqual(len({len(x.partition(".")[2]) for x in shown}), 1, shown)
+            self.assertGreaterEqual(len(shown[0].partition(".")[2]), decimals)
+
+    def test_the_decimals_of_the_record_changed_since_an_earlier_claim_still_shows_what_it_was(self):
+        self.limits(max_amount="1000.00", total={**TOTAL, "cap": "10.00"})
+        self.expect(self.pay("0.25"), "applied")
+        self.limits(revision=2, decimals=0, max_amount=1000, total={**TOTAL, "cap": 10})
+        ans = self.pay("10", limits=2)
+        self.expect(ans, "refused", "over_limit")
+        self.assertIn("0.25 used, this action 10.00, cap 10.00", json.loads(self.receipts()[-1]["evidence"])["why"])
+
+    def test_one_balance_for_a_route_whichever_capability_asks_also_after_a_rename(self):
+        for cap in ("ledger.pay", "ledger.update"):  # the route has two capabilities; a claim of one counts for the other
+            with self.subTest(cap=cap):
+                self.setUp()
+                self.cfg["routes"]["ledger.update"] = {**ROUTES["ledger.update"], "route": "payments", "limits": "amount"}
+                self.config()
+                self.expect(self.pay("60.00"), "applied", None, 1)
+                caps = {"max_amount": "1000.00", "currency": "GBP", "decimals": 2, "total": TOTAL}
+                self.set("limits", {"revision": 1, "caps": {"payments2": caps}})  # the route is renamed, both capabilities with it
+                for name in ("ledger.pay", "ledger.update"):
+                    self.cfg["routes"][name]["route"] = "payments2"
+                self.config()
+                aid, target, payload = "x1", "J-x1", {"amount": "50.00"}
+                digest = CA.payload_digest(payload)
+                self.approve(aid, cap=cap, target=target, payload=payload, hashed=CA.action_hash(cap, target, digest, "payments2", 1, 1, EXPIRY))
+                self.expect(self.ask(aid=aid, cap=cap, target=target, payload=payload), "refused", "over_limit", 1)
+                aid, target, payload = "x2", "J-x2", {"amount": "40.00"}
+                self.approve(aid, cap=cap, target=target, payload=payload, hashed=CA.action_hash(cap, target, CA.payload_digest(payload), "payments2", 1, 1, EXPIRY))
+                self.expect(self.ask(aid=aid, cap=cap, target=target, payload=payload), "applied", None, 2)
+
+    def test_a_claim_of_a_route_the_configuration_does_not_know_and_a_capability_mapped_nowhere_is_refused_and_named(self):
+        self.expect(self.pay("10.00"), "applied", None, 1)
+        (path,) = (self.state / "claims").glob("*.json")
+        claim = json.loads(path.read_text())
+        path.write_text(json.dumps({**claim, "capability": "ledger.gone", "route": "no-such-route"}))
+        self.expect(self.pay("1.00"), "refused", "not_allowed", 1)
+        self.assertIn(claim["key"][:12], json.loads(self.receipts()[-1]["evidence"])["why"])
+        path.write_text(json.dumps({**claim, "capability": "ledger.gone", "route": "journal"}))  # a route that the configuration knows, of another route: nothing to count
+        self.expect(self.pay("1.00"), "applied", None, 2)
+
+    def test_the_clock_is_read_after_the_claims_lock_and_once_for_the_period_the_sum_and_the_claim(self):
+        """The clock passes midnight at the end of the month while a request waits for its locks: it is judged and stored by the time it has when it gets them."""
+        self.limits(total={**TOTAL, "timezone": "UTC"})
+        end = f"{YEAR}-03-01T00:00:00Z"
+        self.expect(self.pay("100.00"), "applied", None, 1)  # January is full
+        late = f"{YEAR}-02-01T00:00:01Z"
+        ans = self.pay("100.00", now=f"{YEAR}-01-31T23:59:59Z", expiry=end, env={"CHECKED_ACTIONS_CLOCK_LATER": late})
+        self.expect(ans, "applied", None, 2)  # a new month by the time it holds the lock
+        self.assertEqual(sorted(c["at"] for c in self.claims()), [NOW, late])
+        self.setUp()
+        self.limits(total={**TOTAL, "timezone": "UTC"})
+        self.expect(self.pay("100.00"), "applied", None, 1)
+        still = f"{YEAR}-01-31T23:59:59Z"
+        self.expect(self.pay("100.00", now=f"{YEAR}-01-31T23:59:58Z", expiry=end, env={"CHECKED_ACTIONS_CLOCK_LATER": still}), "refused", "over_limit", 1)
+
+    def test_a_history_with_a_claim_missing_gives_no_total_and_nothing_is_added_up(self):
+        self.expect(self.pay("10.00"), "applied", None, 1)
+        (path,) = (self.state / "claims").glob("*.json")
+        saved = path.read_text()
+        path.unlink()  # its receipts and its outcome remain
+        self.expect(self.pay("1.00"), "refused", "source_unreadable", 1)
+        self.assertIn("incomplete", json.loads(self.receipts()[-1]["evidence"])["why"])
+        path.write_text(saved)
+        self.expect(self.pay("1.00"), "applied", None, 2)
+        self.limits(total=None)  # a route without a total reads no history, as before
+        path.unlink()
+        self.expect(self.pay("1.00"), "applied", None, 3)
+
     def test_each_route_has_its_own_total(self):
         self.cfg["routes"]["ledger.write"]["limits"] = "amount"
         self.config()

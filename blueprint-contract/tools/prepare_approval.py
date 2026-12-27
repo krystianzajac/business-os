@@ -96,6 +96,13 @@ def main(argv=None) -> int:
     ap.add_argument("--duty", help="which duty of the route this approval is for (needed when the route names several)")
     ap.add_argument("--person-checked", action="append", default=[], metavar="SOURCE=REVISION")
     args = ap.parse_args(argv)
+    if args.now is not None:
+        try:
+            if not CA.TIME.fullmatch(args.now):
+                raise ValueError
+            datetime.datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            return fail(2, "REFUSED: --now is not a real time (YYYY-MM-DDTHH:MM:SSZ).")
     cfg = CA.configuration(Path(args.config))
     route = cfg["routes"].get(args.capability)
     if route is None or not route.get("draft") or not CA.TIME.fullmatch(args.expiry) or not CA.ID.fullmatch(args.id):
@@ -287,17 +294,15 @@ def main(argv=None) -> int:
     size, _, _, unmeasured = CA.measure("amount", named["amount"], caps) if "amount" in named else (None, None, 0, [])
     if spec and "amount" in named and not unmeasured:
         now_at = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        used, bad_used = CA.running_total(spec, now_at, [
-            {"label": f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", "at": a["at"], "capability": a["capability"], "amount": a.get("amount"),
-             "route": a.get("route") or (cfg["routes"].get(a["capability"]) or {}).get("route"), "currency": a.get("currency")}
-            for a in history if a["kind"] == "claim" and a["state"] in ("applied", "held")], route["route"], args.capability)
+        used, bad_used = CA.route_total(cfg["routes"], spec, now_at, route["route"], [
+            (f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", a, a["state"] in ("applied", "held")) for a in history if a["kind"] == "claim"])
         problems += [f"the running total cannot be worked out: {b}" for b in bad_used[:3]]
         if not bad_used:
-            fmt = lambda x: f"{CA.money(x, spec['decimals'])} {safe(spec['currency'])}"  # noqa: E731
+            u, t, c, left = (f"{x} {safe(spec['currency'])}" for x in CA.total_figures(spec, used, size))
             if used + size > spec["cap"]:
-                problems.append(f"this action would take the {spec['period']}'s total over its cap: {fmt(used)} used, this action {fmt(size)}, cap {fmt(spec['cap'])}")
-            numbers.append(f"Total this {spec['period']} (calendar of {safe(spec['timezone'])}): {fmt(used)} used of {fmt(spec['cap'])}; this action {fmt(size)}; "
-                           f"{fmt(spec['cap'] - used - size)} left afterwards. This figure can change until the action runs: the service works the total out again when it acts, and decides then.")
+                problems.append(f"this action would take the {spec['period']}'s total over its cap: {u} used, this action {t}, cap {c}")
+            numbers.append(f"Total this {spec['period']} (calendar of {safe(spec['timezone'])}): {u} used of {c}; this action {t}; {left} left afterwards. "
+                           "This figure can change until the action runs: the service works the total out again when it acts, and decides then.")
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,

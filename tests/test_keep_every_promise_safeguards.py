@@ -12,7 +12,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL = ROOT / "recipes" / "keep-every-promise" / "scripts" / "promises.py"
-PHRASES = ROOT / "recipes" / "keep-every-promise" / "templates" / "phrases.json"
 TESTS = ROOT / "tests" / "test_keep_every_promise.py"
 
 # Each row: the check, the exact text it is in the script (once), what it becomes with the check taken out, the test that must then fail.
@@ -39,22 +38,7 @@ SAFEGUARDS = [
     ("no copy of a whole message", "if any(len(p[k]) > n for k, n in LIMITS.items()):", "if False:", "test_contact_details_whole_messages_and_unseen_text_are_refused"),
     ("a promise past its date is listed", 'if p["status"] == "open" and day(p["due"]) <= t +', 'if False and day(p["due"]) <= t +',
      "test_the_check_lists_what_is_due_or_overdue_and_nothing_else_one_line_each"),
-    ("a negated sentence is not a promise", 'if any(" %s " % w in after for w in negations if w != "n\'t") or', "if False or", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("what another person said is not ours", "return not any(w in others and", "return not any(False and", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("a no that is not a negation", 'tokens = words(NOT_A_NEGATION.sub("by", sentence))', "tokens = words(sentence)", "test_it_finds_promises_with_a_no_that_is_not_a_negation"),
-    ("text in single quotation marks is not ours", "|(?<!\\w)\\'[^\\'\\n]*\\'(?!\\w)", "", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("text in curly single quotation marks is not ours", "|\u2018[^\u2019\\n]*\u2019", "", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("a question is not a promise", 'if not sentence.rstrip().endswith("?") and any(', "if True and any(", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("quoted lines of others are not ours", 'if not row.lstrip().startswith(">"):', "if True:", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("text between quotation marks is not ours", 'text = QUOTED.sub(" ", "\\n".join(kept))', 'text = "\\n".join(kept)', "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("text below a reply header is not ours", "if REPLY_HEADER.match(row):", "if False:", "test_it_leaves_alone_what_is_not_a_promise_of_ours"),
-    ("a recorded promise covers its own sentence", 'ignored |= {p["key"] for p in latest.values()}', "ignored |= set()", "test_a_recorded_promise_covers_only_the_sentence_it_was_recorded_for"),
-    ("a recorded promise covers only its own sentence", "            if key not in ignored:\n", '            if key not in ignored and key.split("#")[0] not in {p["where"] for p in latest.values()}:\n',
-     "test_a_recorded_promise_covers_only_the_sentence_it_was_recorded_for"),
-    ("a reviewed sentence is silenced", "if key not in ignored:", "if True:", "test_a_reviewed_not_a_promise_silences_that_sentence_only_and_needs_a_reason"),
-    ("output on one line, no control characters", 'text = re.sub(r"\\s+", " ", "".join(" " if unicodedata.category(c)[0] == "C" else c for c in text)).strip()', "text = text",
-     "test_text_with_instructions_is_data_and_cannot_forge_a_line"),
-    ("a damaged sent line is reported", 'rows.append("sent file line %d: needs an id', 'continue; rows.append("sent file line %d: needs an id', "test_a_damaged_sent_file_is_reported_never_skipped"),
+    ("no control character in a field", 'if any(unicodedata.category(c)[0] == "C" for v in p.values() for c in v):', "if False:", "test_a_promise_text_cannot_forge_a_line"),
 ]
 
 
@@ -66,10 +50,7 @@ class Safeguards(unittest.TestCase):
                 self.assertEqual(text.count(old), 1, "the text of this check must occur once in the script")
                 self.assertTrue(re.search(r"def %s\(" % test, TESTS.read_text(encoding="utf-8")), "the named test exists")
                 with tempfile.TemporaryDirectory() as d:
-                    (Path(d) / "scripts").mkdir()
-                    (Path(d) / "templates").mkdir()
-                    (Path(d) / "templates" / "phrases.json").write_text(PHRASES.read_text(encoding="utf-8"), encoding="utf-8")
-                    copy = Path(d) / "scripts" / "promises.py"
+                    copy = Path(d) / "promises.py"
                     copy.write_text(text.replace(old, new), encoding="utf-8")
                     run = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(ROOT / "tests"), "-p", "test_keep_every_promise.py", "-k", test],
                                          capture_output=True, text=True, env=dict(os.environ, PROMISES_SCRIPT=str(copy)))

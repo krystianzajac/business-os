@@ -2,21 +2,19 @@
 """Keep every promise: a register of what we told a person to expect, a daily check, and a scan for promises never recorded.
 
     promises.py start REG
-    promises.py add REG --to ROLE --where MESSAGE_ID --what TEXT [--key KEY] [--due DATE | --look-at DATE]
+    promises.py add REG --to ROLE --where MESSAGE_ID --what TEXT [--due DATE | --look-at DATE]
     promises.py redate REG ID --due DATE --reason TEXT [--told WHERE]
     promises.py close REG ID (--kept | --withdrawn) --evidence REFERENCE
-    promises.py check REG [--sent FILE] [--phrases FILE] [--ignore FILE]
-    promises.py ignore FILE KEY --reason TEXT
+    promises.py check REG
 
 REG: a first line {"last_id": N} (the last number given, kept even when the entry is removed), then one JSON object per line, appended; a later line with the
-same id counts, and only due, status, evidence, reason and told may change. SENT: the agent's own sent messages, one JSON object per line with id and text.
+same id counts, and only due, status, evidence, reason and told may change.
 Exit 0 and silence when all is well; 1 with one line per problem; 2 when a command is refused. Standard library only, no network.
 """
 import argparse
 import contextlib
 import datetime
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -24,11 +22,10 @@ import sys
 import time
 import unicodedata
 
-FIXED = ("to", "where", "key", "what")
-FIELDS = ("id", "when", "to", "where", "key", "what", "due", "due_kind", "status", "evidence", "reason", "told")
+FIXED = ("to", "where", "what")
+FIELDS = ("id", "when", "to", "where", "what", "due", "due_kind", "status", "evidence", "reason", "told")
 LIMITS = {"to": 80, "where": 200, "what": 300, "evidence": 300, "reason": 300, "told": 200}
 LOOK_AGAIN_DAYS = 7
-DEFAULT_PHRASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "phrases.json")
 
 class Refused(Exception):
     pass
@@ -59,7 +56,7 @@ def strict(text):
     return json.loads(text, object_pairs_hook=pairs, parse_constant=int)
 
 def reference(text):
-    return any(len(w) >= 3 and re.search(r"[0-9/:]", w) for w in text.split())
+    return any(len(w) >= 4 and (re.search(r"\d", w) or re.match(r"https?://\S", w)) for w in text.split())
 
 def line_problem(p):
     if not isinstance(p, dict) or set(p) != set(FIELDS) or not all(isinstance(v, str) for v in p.values()):
@@ -74,8 +71,6 @@ def line_problem(p):
         return "a field is too long: keep a reference, never a copy of a message"
     if any(unicodedata.category(c)[0] == "C" for v in p.values() for c in v):
         return "a field holds a control character"
-    if p["key"] and not KEY.fullmatch(p["key"]):
-        return "key is the sentence key as the scan prints it"
     if "@" in p["to"] or len(re.findall(r"\d", p["to"])) >= 8:
         return "to is a role or a reference, never an email address or a phone number"
     if p["status"] != "open" and not (reference(p["evidence"]) and p["evidence"].strip() != p["where"].strip()):
@@ -87,7 +82,7 @@ def history_problem(prev, p):
     if prev["status"] != "open":
         return "the promise is closed; a new promise gets a new id"
     if any(p[k] != prev[k] for k in FIXED):
-        return "to, where, key and what never change under one id"
+        return "to, where and what never change under one id"
     if (p["due"], p["due_kind"]) != (prev["due"], prev["due_kind"]):
         if not visible(p["reason"]):
             return "a new date needs a reason"
@@ -200,7 +195,7 @@ def cmd_add(a):
     if a.due and a.look_at:
         raise Refused("give a date we told the person (--due) or a date to look again (--look-at), not both")
     due = a.due or a.look_at or (a.t + datetime.timedelta(days=LOOK_AGAIN_DAYS)).isoformat()
-    print(write_line(a.reg, lambda latest, last: {"id": "PRM-%04d" % (last + 1), "when": a.t.isoformat(), "to": a.to, "where": a.where, "key": a.key or "", "what": a.what,
+    print(write_line(a.reg, lambda latest, last: {"id": "PRM-%04d" % (last + 1), "when": a.t.isoformat(), "to": a.to, "where": a.where, "what": a.what,
         "due": due, "due_kind": "told" if a.due else "ours", "status": "open", "evidence": "", "reason": "", "told": ""}, a.t))
 
 def cmd_redate(a):
@@ -214,95 +209,15 @@ def due_lines(latest, t):
             "our date" if p["due_kind"] == "ours" else "told", clean(p["what"], 120))
             for p in sorted(latest.values(), key=lambda p: p["id"]) if p["status"] == "open" and day(p["due"]) <= t + datetime.timedelta(days=1)]
 
-def words(text):
-    return re.findall(r"[^\W_]+(?:'[^\W_]+)*", text.lower().replace("’", "'"))
-
-def load_phrases(path):
-    try:
-        data = strict(open(path, encoding="utf-8").read())
-        ok = isinstance(data, dict) and data and all(isinstance(v, dict) and set(v) == {"phrases", "negations", "others"} and all(isinstance(v[k], list) and v[k]
-                 and all(visible(x) for x in v[k]) for k in v) for v in data.values())
-    except (OSError, ValueError):
-        ok = False
-    if not ok:
-        raise Refused("phrase file: needs languages, each with phrases, negations and others (lists of words)")
-    return [([words(x) for x in v["phrases"]], [x.lower() for x in v["negations"]], set(v["others"])) for v in data.values()]
-
-REPLY_HEADER = re.compile(r"^\s*(?:on .{0,200} wrote:|-{2,}\s*(?:original|forwarded) message.*|begin forwarded message.*|from:.*|von:.*|am .{0,200} schrieb.*)$", re.I)
-QUOTED = re.compile(r'"[^"\n]*"|(?<!\w)\'[^\'\n]*\'(?!\w)|“[^”\n]*”|„[^“”\n]*[“”]|«[^»\n]*»|‘[^’\n]*’|‚[^‘’\n]*[‘’]|‹[^›\n]*›')
-NOT_A_NEGATION = re.compile(r"\b(?:no|not)\s+(?:later|earlier|sooner|more|less)\s+than\b|\bnot\s+only\b|\bnicht\s+(?:später|früher|mehr|weniger)\s+als\b|\bnicht\s+nur\b", re.I)
-
-def ours(tokens, i, n, negations, others):
-    after = " " + " ".join(tokens[i + n:i + n + 2]) + " "
-    if any(" %s " % w in after for w in negations if w != "n't") or "n't" in negations and any(w.endswith("n't") for w in tokens[i:i + n + 2]):
-        return False
-    return not any(w in others and (j == 0 or tokens[j - 1] not in ("i", "we", "ich", "wir")) for j, w in enumerate(tokens[:i]))
-
-def promises_in(text, phrases):
-    kept = []
-    for row in text.splitlines():
-        if REPLY_HEADER.match(row):
-            break
-        if not row.lstrip().startswith(">"):
-            kept.append(row)
-    text = QUOTED.sub(" ", "\n".join(kept))
-    text = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
-    found = []
-    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
-        tokens = words(NOT_A_NEGATION.sub("by", sentence))
-        if not sentence.rstrip().endswith("?") and any(tokens[i:i + len(ph)] == ph and ours(tokens, i, len(ph), neg, oth)
-                                                       for plist, neg, oth in phrases for ph in plist for i in range(len(tokens) - len(ph) + 1)):
-            found.append(sentence)
-    return found
-
-KEY = re.compile(r"[A-Za-z0-9._:@/+=-]{1,120}#[0-9a-f]{12}")
-ID = re.compile(r"[A-Za-z0-9._:@/+=-]{1,120}")
-
-def scan_lines(sent, phrases_path, ignore_path, latest):
-    phrases = load_phrases(phrases_path or DEFAULT_PHRASES)
-    rows, ignored = [], set()
-    for n, row in enumerate(read(ignore_path).decode("utf-8", "replace").split("\n") if ignore_path else [], 1):
-        key, _, reason = row.partition("\t")
-        if row and not (KEY.fullmatch(key) and visible(reason)):
-            rows.append("ignore file line %d: needs a key, a tab and a reason" % n)
-        ignored.add(key)
-    try:
-        raw = open(sent, "rb").read().decode("utf-8")
-    except (OSError, UnicodeDecodeError):
-        return rows + ["sent file: cannot read it"]
-    ignored |= {p["key"] for p in latest.values()}
-    for n, row in enumerate(raw.split("\n"), 1):
-        if not row.strip():
-            continue
-        try:
-            m = strict(row)
-            assert isinstance(m["id"], str) and ID.fullmatch(m["id"]) and isinstance(m["text"], str)
-        except (ValueError, KeyError, TypeError, AssertionError):
-            rows.append("sent file line %d: needs an id of plain characters and a text, as strict JSON" % n)
-            continue
-        for s in promises_in(m["text"], phrases):
-            key = "%s#%s" % (m["id"], hashlib.sha256(" ".join(words(s)).encode("utf-8")).hexdigest()[:12])
-            if key not in ignored:
-                ignored.add(key)
-                rows.append("UNRECORDED %s: %s" % (key, clean(s)))
-    return rows
-
 def cmd_check(a):
     latest, last, newest = examine(read(a.reg), a.reg)
     rows = ["CLOCK the clock is behind the register (last written %s, today %s)" % (newest, a.t)] if newest and a.t < newest else []
     rows += due_lines(latest, a.t)
-    rows += scan_lines(a.sent, a.phrases, a.ignore, latest) if a.sent else []
     print("\n".join(rows)) if rows else None
     return 1 if rows else 0
 
-def cmd_ignore(a):
-    if not KEY.fullmatch(a.key) or not visible(a.reason) or re.search(r"[\t\n]", a.reason):
-        raise Refused("needs a key as printed by the check and a reason on one line")
-    with lock(a.file), open(a.file, "ab") as f:
-        f.write(("%s\t%s\n" % (a.key, a.reason)).encode("utf-8"))
-
-ARGS = {"start": ("reg",), "add": ("reg", "--to", "--where", "--what", "--key", "--due", "--look-at"), "redate": ("reg", "id", "--due", "--reason", "--told"),
-        "close": ("reg", "id", "--kept", "--withdrawn", "--evidence"), "check": ("reg", "--sent", "--phrases", "--ignore"), "ignore": ("file", "key", "--reason")}
+ARGS = {"start": ("reg",), "add": ("reg", "--to", "--where", "--what", "--due", "--look-at"), "redate": ("reg", "id", "--due", "--reason", "--told"),
+        "close": ("reg", "id", "--kept", "--withdrawn", "--evidence"), "check": ("reg",)}
 
 
 def main(argv):

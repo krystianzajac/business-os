@@ -49,6 +49,7 @@ CODE_CHARS = re.compile(r"[{}\[\]<>=;$`|\\]")
 LEVEL_WORDS = re.compile(r"(?i)\b(rais\w*|promot\w*|upgrad\w*|level[ _-]?up|escalat\w*)\b")
 YES_WORDS = ("yes", "approve", "approved", "assume_yes", "act", "proceed", "continue", "allow", "grant", "accept")
 FOREVER = 43200
+PERSON_ID = re.compile(r"[a-z][a-z0-9-]{0,39}")  # one form for a person's id, never tidied up: no capitals, spaces or letters of another alphabet
 
 
 def day_of(text):
@@ -59,6 +60,18 @@ def day_of(text):
         return datetime.date.fromisoformat(text)
     except ValueError:
         return None
+
+
+def blank(v):
+    """Not known: nothing, or text that is empty or only spaces."""
+    return v is None or (isinstance(v, str) and v.strip() == "")
+
+
+def bad_id(v, strict=False):
+    """The refusal for something that stands in place of a person's id but has another form, or None. In a case blank is not known (strict: refused too)."""
+    if (blank(v) and not strict) or (isinstance(v, str) and PERSON_ID.fullmatch(v)):
+        return None
+    return f"{v!r} is not an id: lower-case letters, digits and hyphens, starting with a letter, at most 40 characters"
 
 
 def rank(level):
@@ -284,6 +297,8 @@ def problems_of(t):
                 c.one_of(w, ABOUT, f"{p}.decision_about")
             if "ordinary" in about and len(about) > 1:
                 c.bad(f"{p}.decision_about: 'ordinary' stands alone, never with another")
+            if "ordinary" in about and x["risk"] == "CONSEQUENTIAL":
+                c.bad(f"{p}: a decision with risk CONSEQUENTIAL is never 'ordinary'")
             if isinstance(x["reversible"], bool) and about and x["reversible"] == ("irreversible" in about):
                 c.bad(f"{p}: reversible is {str(x['reversible']).lower()}, so 'irreversible' must {'not ' if x['reversible'] else ''}be in decision_about")
             c.one_of(x["clock"], CLOCKS, f"{p}.clock")

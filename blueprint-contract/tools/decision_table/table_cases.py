@@ -32,12 +32,12 @@ def approvals(yes):
 def unknown_relations(d, c, agents):
     """For each relation in 'excluded', who it is. Missing, null, empty or an agent's role id is not known, and what is not known holds."""
     def person(v):
-        return isinstance(v, str) and v != "" and v not in agents
+        return not blank(v) and isinstance(v, str) and v not in agents
 
     def people(v):
         return isinstance(v, list) and all(person(x) for x in v)
     sets, unknown = {}, []
-    for r in d["excluded"]:
+    for r in d["excluded"]:  # (an id of the wrong form is refused before this, in judge_decision)
         if r == "preparer":
             by, agent = c.get("prepared_by"), c.get("prepared_by_agent") is True
             if not people(by) or (not by and not agent):
@@ -70,6 +70,11 @@ def judge_decision(t, c):
     if d is None:
         return {"verdict": "refused", "reasons": [f"the table has no decision '{c.get('decision')}'"]}
     kinds = {r["id"]: r["kind"] for r in t["roles"]}
+    named = [c.get(k) for k in ("requested_by", "subject")] + [x for k in ("prepared_by", "earlier_deciders", "agent_side") if isinstance(c.get(k), list) for x in c[k]] \
+        + [a.get("person") for a in c.get("answers", []) if isinstance(a, dict)]
+    wrong = [m for m in map(bad_id, named) if m]
+    if wrong:
+        return {"verdict": "refused", "reasons": [f"refused: {m}" for m in wrong]}
     rel, unknown = unknown_relations(d, c, {k for k, v in kinds.items() if v == "agent"})
     waited = c.get("working_minutes_waited") if d["clock"] == "working" and c.get("working_minutes_waited") is not None else c.get("minutes_waited", 0)
     asked = list(d["deciders"]) + ([d["deputy_role"]] if d["on_no_answer"] == "deputy" and waited >= d["no_answer_after_minutes"] else [])
@@ -81,13 +86,17 @@ def judge_decision(t, c):
         why = [f"'{who}' is excluded as the {r}" for r in d["excluded"] if who in rel[r] and who is not None]
         if role not in asked or kinds.get(role) != "person":
             why.append(f"the role '{role}' may not decide this")
-        if a.get("table_revision") is None or a.get("content") is None:
+        if blank(who):
+            why.append("who answered is not known")
+        if blank(a.get("table_revision")) or blank(a.get("content")):
             why.append("an answer names the table revision and the content it was given for")
+        elif blank(c.get("content")):
+            why.append("the content in front of it is not known")
         elif a["table_revision"] != t["revision"]:
             why.append(f"it was given for revision {a['table_revision']} of the table, which is now revision {t['revision']}")
         elif a["content"] != c.get("content"):
             why.append("it was given for other content than the one in front of it now")
-        if a.get("given_at") != "record_owner":
+        if blank(a.get("given_at")) or a.get("given_at") != "record_owner":
             why.append("every decision is answered in exactly one place, the one the owner of the record names; this answer was given elsewhere")
         if not why and role == d.get("deputy_role") and d.get("deputy_may") == "investigate":
             reasons.append(f"not an approval: the deputy role '{role}' may only investigate")
@@ -237,6 +246,7 @@ def people_problems(t, m):
     if not isinstance(roles, dict) or not all(isinstance(v, list) and all(isinstance(x, str) and x for x in v) for v in roles.values()):
         return ["roles must map each role id to a list of person ids"], []
     for r, ids in roles.items():
+        bad += [f"{m}, in the role '{r}'" for m in map(lambda i: bad_id(i, True), ids) if m]
         if r not in kinds:
             bad.append(f"the role '{r}' is not in the table")
         elif kinds[r] == "agent" and ids:
@@ -247,6 +257,9 @@ def people_problems(t, m):
     side = top.get("agent_side", [])
     if not isinstance(side, list) or not all(isinstance(x, str) and x for x in side):
         return bad + ["agent_side must be a list of person ids"], warn
+    bad += [f"{m}, in agent_side" for m in map(lambda i: bad_id(i, True), side) if m]
+    if bad:
+        return bad, warn
 
     def can(d, out):
         """Whether the decision can get its approvals from different people in different roles, with these people out."""
@@ -264,6 +277,8 @@ def people_problems(t, m):
         if not can(d, certain):
             bad.append(f"{d['id']} needs {d['approvals_required']} approval(s) from different people in different roles, and the mapping" + (" (with the agent side out)" if certain else "") + " cannot give them")
             continue
+        if not [r for r in d["excluded"] if r != "agent_side" or not side]:
+            continue  # nothing in this decision's own exclusions could take a person out
         for x in sorted({x for r in d["deciders"] for x in roles.get(r, [])} - certain):
             if not can(d, certain | {x}):
                 warn.append(f"with person {x} excluded, {d['id']} can't be decided")

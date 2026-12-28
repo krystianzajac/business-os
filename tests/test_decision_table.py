@@ -244,7 +244,7 @@ class Refusals(unittest.TestCase):
     def test_the_preparer_may_stay_for_contract_irreversible_or_ordinary_with_one_approval(self):
         for about, rev in ((["contract", "irreversible"], False), (["irreversible"], False), (["ordinary"], True), (["contract"], True)):
             with self.subTest(about=about):
-                self.assertEqual(DT.problems_of(table(lambda t, a=about, r=rev: decision(t, "send-quote").update(decision_about=a, reversible=r), QUOTE_BASE)), [])
+                self.assertEqual(DT.problems_of(table(lambda t, a=about, r=rev: decision(t, "send-quote").update(decision_about=a, reversible=r, risk="ROUTINE_BOUNDED" if "ordinary" in a else "CONSEQUENTIAL"), QUOTE_BASE)), [])
 
     def test_the_agent_side_is_excluded_where_two_approvals_are_needed_and_allowed_with_one(self):
         self.refused(lambda t: decision(t, "approve-payment").update(excluded=["preparer", "requester", "subject", "earlier_decider"]),
@@ -293,6 +293,12 @@ class Refusals(unittest.TestCase):
     def test_risk_is_from_the_shared_classes_and_prohibited_is_decided_by_nobody(self):
         self.refused(lambda t: decision(t, "approve-payment").update(risk="T1"), "risk 'T1' is not one of")
         self.refused(lambda t: decision(t, "approve-payment").update(risk="PROHIBITED"), "nobody decides what is prohibited")
+
+    def test_an_ordinary_decision_is_never_consequential(self):
+        def change(t):
+            decision(t, "send-quote").update(decision_about=["ordinary"], reversible=True, risk="CONSEQUENTIAL")
+        self.refused(change, "a decision with risk CONSEQUENTIAL is never 'ordinary'", QUOTE_BASE)
+        self.assertEqual(DT.problems_of(table(lambda t: decision(t, "send-quote").update(decision_about=["ordinary"], reversible=True, risk="ROUTINE_BOUNDED"), QUOTE_BASE)), [])
 
     def test_reversible_is_true_or_false(self):
         self.refused(lambda t: decision(t, "approve-payment").update(reversible="maybe"), "reversible must be true or false")
@@ -894,6 +900,61 @@ class Decisions(unittest.TestCase):
         self.assertEqual(r["verdict"], "refused")
         self.assertEqual(sum("may not decide this" in x for x in r["reasons"]), 2)
 
+    # blank is not known, and an id has one form
+    def test_blank_text_in_a_case_is_not_known_and_never_met(self):
+        for blanks in ("", "   ", None):
+            with self.subTest(blank=blanks):
+                a = [self.yes("p1", content=blanks), self.yes("p2", "payment-maker", content=blanks)]
+                r = self.pay(content=blanks, answers=a)
+                self.assertEqual(r["verdict"], "refused")
+        r = self.pay(content="", answers=[self.yes("p1"), self.yes("p2", "payment-maker")])
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("refused answer: the content in front of it is not known", r["reasons"])
+
+    def test_a_blank_field_of_an_answer_is_refused_whichever_it_is(self):
+        for field in ("content", "given_at", "person", "role", "answer", "table_revision"):
+            for blanks in ("", "  "):
+                with self.subTest(field=field, blank=blanks):
+                    r = self.pay(answers=[self.yes("p1"), dict(self.yes("p2", "payment-maker"), **{field: blanks})])
+                    self.assertNotEqual(r["verdict"], "met", r)
+                    self.assertEqual(self.pay(answers=[self.yes("p1"), self.yes("p2", "payment-maker")])["verdict"], "met")
+
+    def test_a_blank_relation_is_not_known_and_waits(self):
+        for kw in ({"requested_by": ""}, {"requested_by": "  "}, {"subject": " "}, {"prepared_by": [" "], "prepared_by_agent": False}):
+            with self.subTest(kw=kw):
+                self.assertEqual(self.two(**kw)["verdict"], "waiting")
+
+    def test_an_id_has_exactly_one_form_and_is_never_tidied_up(self):
+        for bad in ("Person-D", "person-d ", " person-d", "person-d\n", "p\u0435rson-d", "1person", "person_d", "x" * 41, "person d"):
+            for field in ("prepared_by", "requested_by", "subject", "earlier_deciders", "agent_side"):
+                with self.subTest(bad=bad, field=field):
+                    value = [bad] if field in ("prepared_by", "earlier_deciders", "agent_side") else bad
+                    kw = {field: value}
+                    if field == "prepared_by":
+                        kw["prepared_by_agent"] = False
+                    r = self.two(**kw)
+                    self.assertEqual(r["verdict"], "refused")
+                    self.assertTrue(any("is not an id: lower-case letters, digits and hyphens, starting with a letter, at most 40 characters" in x for x in r["reasons"]), r)
+
+    def test_a_preparer_written_with_a_capital_or_a_trailing_space_does_not_slip_past_the_exclusion(self):
+        for bad in ("Person-D", "person-d "):
+            r = self.pay(prepared_by=[bad], prepared_by_agent=False, answers=[self.yes("person-d"), self.yes("p2", "payment-maker")])
+            self.assertEqual(r["verdict"], "refused")
+            self.assertNotIn("excluded as the preparer", " ".join(r["reasons"]))
+            self.assertIn(f"refused: {bad!r} is not an id", " ".join(r["reasons"]).replace("refused: refused", "refused"))
+
+    def test_a_cyrillic_letter_in_an_id_is_refused(self):
+        r = self.two(requested_by="p\u0435rson-d")
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("is not an id", r["reasons"][0])
+
+    def test_the_answering_person_has_the_same_one_form(self):
+        r = self.pay(answers=[self.yes("Person-A"), self.yes("p2", "payment-maker")])
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("'Person-A' is not an id", r["reasons"][0])
+        for good in ("person-d", "a", "p1", "x" * 40, "a-b-c-1"):
+            self.assertEqual(self.pay(answers=[self.yes(good), self.yes("p2", "payment-maker")])["verdict"], "met", good)
+
     # silence, deputies and the clock
     def test_no_answer_by_the_time_keeps_the_money_on_hold_and_is_never_yes(self):
         r = self.pay(minutes_waited=480, answers=[self.yes("p1")])
@@ -1175,6 +1236,26 @@ class WithThePeople(unittest.TestCase):
 
     def test_a_decision_that_survives_every_single_exclusion_gets_no_warning(self):
         self.assertNotIn("WARNING", cli("check", EXAMPLE, "--people", PEOPLE / "people-good.json").stdout)
+
+    def test_a_warning_names_only_a_person_that_a_relation_of_the_decisions_own_exclusions_could_take_out(self):
+        m = {"roles": {"seller": ["person-a"], "sales-lead": ["person-b"]}, "agent_side": ["person-a"]}
+        with tempfile.TemporaryDirectory() as d:
+            r = cli("check", QUOTE, "--people", written(d, "p.json", m))
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "ok"))
+        code, out = self.people({"roles": {"finance-owner": ["person-a"], "finance-deputy": ["person-b"], "exception-reviewer": ["person-e"],
+                                           "payment-maker": ["person-c", "person-d"], "payment-checker": ["person-d", "person-b"]}, "agent_side": ["person-a"]})
+        self.assertIn("WARNING: with person person-a excluded, review-payee-change can't be decided", out)
+
+    def test_an_id_of_another_form_in_the_people_file_is_refused_and_not_tidied_up(self):
+        for bad in ("Person-A", "person-a ", "p\u0435rson-a", " ", "1abc"):
+            for where in ("role", "agent_side"):
+                with self.subTest(bad=bad, where=where):
+                    m = self.mapping(**({"finance-deputy": [bad]} if where == "role" else {}))
+                    if where == "agent_side":
+                        m["agent_side"] = [bad]
+                    code, out = self.people(m)
+                    self.assertEqual(code, 1)
+                    self.assertIn("is not an id: lower-case letters, digits and hyphens, starting with a letter, at most 40 characters", out)
 
     def test_the_people_file_has_a_closed_shape(self):
         for bad in ([], {"roles": []}, {"roles": {"finance-owner": "person-a"}}, {"roles": {}, "who": []}, {"roles": {"finance-owner": [""]}}):

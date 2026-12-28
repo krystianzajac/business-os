@@ -31,7 +31,7 @@ Scripts and tests that changed since 8.0.1 (high risk, because a script runs):
 - `CONTROL/tests/test_check_tests_ran.py`, SHA-256 `e7399e6246d3fcc598fe3c0e0930080639756cd23f262e2564691c55893913e7` (a test)
 - `CONTROL/tests/test_ci_gate_example.py`, SHA-256 `37cc3a0ef39bca4bbf470f50a499b2f287b79fe327062b77a43a5dd6a365847b` (new: runs the two example gates of `OPERATIONS/GITHUB.md` in `/bin/bash` with made-up inputs; it needs `jq`)
 - `CONTROL/tests/test_ci_poll.py`, SHA-256 `0cf0a958428504b85a732820bf2eed1d44dd0b4781980203d0c901f4b73d1bef` (a test)
-- `CONTROL/tests/test_claude_md.py`, SHA-256 `4b824e9563fbc4814e929ef62ddc6f8cf5fa0f18ae2cede85463f786c6522b99` (a test)
+- `CONTROL/tests/test_claude_md.py`, SHA-256 `0e51580af7bccec8d3c7984e8a9d433ba966e71eb956996a3dd60899f07ae892` (a test)
 - `CONTROL/tests/test_copies_report.py`, SHA-256 `7b306212c35089de651db9f5f8ef6dea47c1c868a91f59f3424177e23405a0b9` (a test)
 - `CONTROL/tests/test_heavy_run.py`, SHA-256 `40ccd131fd7d5b4b7dc2fa5b26bd4e9580378810d3191820a8ee63dc676a9c75` (a test)
 - `CONTROL/tests/test_heavy_run_priority.py`, SHA-256 `9e79484568aeb5e2e1c5fd0f8b2dd626cb0623c6d86841d76dcb503368dca396` (a test)

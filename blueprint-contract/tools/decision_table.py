@@ -29,7 +29,7 @@ SITUATIONS = {"normal": "Evidence complete, consistent and fresh", "evidence_mis
 RECOVER = ("evidence_missing", "evidence_contradictory", "evidence_old")
 RELATIONS = ("preparer", "requester", "subject", "earlier_decider")
 NOBODY_ACTS = ("harm", "money", "delay", "none")  # what happens if nobody acts; sorts the open questions, worst first
-ABOUT = ("money", "access", "contract", "other")
+ABOUT = ("money", "access", "contract", "irreversible", "ordinary")  # set by whoever writes the table, never derived from a title
 ANSWER_AT = ("record_owner", "anywhere")
 DEPUTY_MAY = ("decide", "investigate")
 NO_ANSWER = ("stay_open", "deputy", "decline", "stop")
@@ -259,9 +259,18 @@ def problems_of(t):
             elif "then_decides" in x or "then_after_minutes" in x:
                 c.bad(f"{p}: then_decides and then_after_minutes are given only when the deputy may only investigate")
             c.one_of(x["if_nobody_acts"], NOBODY_ACTS, f"{p}.if_nobody_acts")
-            c.one_of(x["about"], ABOUT, f"{p}.about")
-            if c.one_of(x["answer_at"], ANSWER_AT, f"{p}.answer_at") and x["answer_at"] != "record_owner" and (x["about"] in ABOUT[:3] or x["reversible"] is not True):
-                c.bad(f"{p}.answer_at must be 'record_owner': a decision about money, access or a contract, or one that cannot be undone, is answered in the record owner's own record, never in a message")
+            about = x["about"]
+            if not isinstance(about, list) or not about or len(set(map(str, about))) != len(about):
+                c.bad(f"{p}.about must be a list of what the decision is about, each once")
+                about = []
+            for w in about:
+                c.one_of(w, ABOUT, f"{p}.about")
+            if "ordinary" in about and len(about) > 1:
+                c.bad(f"{p}.about: 'ordinary' stands alone, never with another")
+            if isinstance(x["reversible"], bool) and about and x["reversible"] == ("irreversible" in about):
+                c.bad(f"{p}: reversible is {str(x['reversible']).lower()}, so 'irreversible' must {'not ' if x['reversible'] else ''}be in about")
+            if c.one_of(x["answer_at"], ANSWER_AT, f"{p}.answer_at") and x["answer_at"] != "record_owner" and any(w in ABOUT[:4] for w in about):
+                c.bad(f"{p}.answer_at must be 'record_owner': a decision about money, access, a contract or something that cannot be undone is answered in the record owner's own record, one at a time, never together with others in one go")
             if "deputy_role" in x:
                 person(x["deputy_role"], f"{p}.deputy_role")
                 if x["deputy_role"] in x["deciders"] if isinstance(x["deciders"], list) else False:
@@ -506,7 +515,7 @@ def show(t):
         L(f"    {' or '.join(d['deciders'])}; {d['approvals_required']} approval(s) from different people; not: {', '.join(d['excluded']) or 'nobody excluded'}")
         L(f"    risk {d['risk']}, {'can' if d['reversible'] else 'cannot'} be undone; no answer after {d['no_answer_after_minutes']} min: " +
           (f"ask {d['deputy_role']}, who may only {d['deputy_may']}" + (f"; after {d['then_after_minutes']} min ask {d['then_decides']}" if "then_decides" in d else "") if d["on_no_answer"] == "deputy" else d["on_no_answer"].replace("_", " ")) + " (never yes)")
-        L(f"    answered {'in the record owner' + chr(39) + 's own record' if d['answer_at'] == 'record_owner' else 'anywhere'}; about {d['about']}")
+        L(f"    answered {'in the record owner' + chr(39) + 's own record' if d['answer_at'] == 'record_owner' else 'anywhere'}; about {', '.join(d['about'])}")
     L(); L("LIMITS  " + (", ".join(f"{x['number']} {x['unit']} per {x['period']}" for x in t["limits"]) or "none"))
     L(); L("THE LEVEL FALLS BY ITSELF")
     for x in t["lower_when"]:

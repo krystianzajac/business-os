@@ -190,21 +190,37 @@ class Refusals(unittest.TestCase):
         self.refused(lambda t: decision(t, "approve-payment").pop("if_nobody_acts"), "decisions[0] is missing 'if_nobody_acts'")
         self.refused(lambda t: decision(t, "approve-payment").update(if_nobody_acts="fine"), "if_nobody_acts 'fine' is not one of")
 
-    def test_what_a_decision_is_about_comes_from_the_closed_list(self):
-        self.refused(lambda t: decision(t, "approve-payment").update(about="everything"), "about 'everything' is not one of")
+    def test_what_a_decision_is_about_is_a_list_from_the_closed_list(self):
+        self.refused(lambda t: decision(t, "approve-payment").update(about="money"), "about must be a list of what the decision is about")
+        self.refused(lambda t: decision(t, "approve-payment").update(about=[]), "about must be a list of what the decision is about")
+        self.refused(lambda t: decision(t, "approve-payment").update(about=["money", "money"]), "about must be a list of what the decision is about, each once")
+        self.refused(lambda t: decision(t, "approve-payment").update(about=["everything"]), "about 'everything' is not one of")
+        self.refused(lambda t: decision(t, "approve-payment").pop("about"), "decisions[0] is missing 'about'")
 
-    def test_money_access_contract_or_irreversible_is_answered_at_the_record_owner(self):
-        for about in ("money", "access", "contract"):
-            with self.subTest(about=about):
-                self.refused(lambda t, a=about: decision(t, "approve-payment").update(about=a, answer_at="anywhere", reversible=True, risk="ROUTINE_BOUNDED"),
-                             "answer_at must be 'record_owner'")
-        self.refused(lambda t: decision(t, "approve-payment").update(about="other", answer_at="anywhere"), "answer_at must be 'record_owner'")
+    def test_ordinary_stands_alone(self):
+        self.refused(lambda t: decision(t, "approve-payment").update(about=["ordinary", "money"]), "'ordinary' stands alone, never with another")
+
+    def test_each_of_the_four_other_words_forces_the_record_owner(self):
+        for word in ("money", "access", "contract", "irreversible"):
+            with self.subTest(word=word):
+                def change(t, w=word):
+                    rev = w != "irreversible"
+                    decision(t, "approve-payment").update(about=[w], answer_at="anywhere", reversible=rev, risk="ROUTINE_BOUNDED")
+                self.refused(change, "answer_at must be 'record_owner'")
         self.refused(lambda t: decision(t, "approve-payment").update(answer_at="in_chat"), "answer_at 'in_chat' is not one of")
 
-    def test_a_reversible_decision_about_something_else_may_be_answered_anywhere(self):
+    def test_irreversible_is_in_about_exactly_when_the_decision_cannot_be_undone(self):
+        self.refused(lambda t: decision(t, "approve-payment").update(about=["money"]), "reversible is false, so 'irreversible' must be in about")
+        self.refused(lambda t: decision(t, "approve-payment").update(reversible=True, risk="ROUTINE_BOUNDED"), "reversible is true, so 'irreversible' must not be in about")
+
+    def test_an_ordinary_reversible_decision_may_be_answered_anywhere(self):
         def change(t):
-            decision(t, "approve-payment").update(about="other", answer_at="anywhere", reversible=True, risk="ROUTINE_BOUNDED")
-            t["max_level"] = "ask"
+            decision(t, "approve-payment").update(about=["ordinary"], answer_at="anywhere", reversible=True, risk="ROUTINE_BOUNDED")
+        self.assertEqual(DT.problems_of(table(change)), [])
+
+    def test_the_value_is_set_by_the_writer_and_not_read_from_the_title(self):
+        def change(t):
+            decision(t, "approve-payment").update(title="Pay the supplier invoice in money", about=["ordinary"], answer_at="anywhere", reversible=True, risk="ROUTINE_BOUNDED")
         self.assertEqual(DT.problems_of(table(change)), [])
 
     def test_a_deputy_may_decide_or_investigate_exactly_when_there_is_a_deputy(self):

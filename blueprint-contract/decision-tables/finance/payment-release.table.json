@@ -93,7 +93,10 @@
     {
       "id": "approve-payment",
       "title": "Approve the prepared payment and release it",
-      "about": "money",
+      "about": [
+        "money",
+        "irreversible"
+      ],
       "deciders": [
         "payment-maker",
         "payment-checker"
@@ -114,7 +117,10 @@
     {
       "id": "review-payee-change",
       "title": "Decide how to treat a new payee or a change of bank details",
-      "about": "money",
+      "about": [
+        "money",
+        "irreversible"
+      ],
       "deciders": [
         "finance-owner"
       ],

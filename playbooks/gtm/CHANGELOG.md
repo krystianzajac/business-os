@@ -4,6 +4,20 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.2.0 | 28 December 2026
+##### If you are on 4.1.0
+Nothing breaks if you change nothing. To use the new rule: start one list of the owner's decisions, in the owner's own words, as the shared recipe `one-list-of-decisions` describes.
+
+##### What is different
+- **A person's decision is final** (core rule 26, first under Authority). What the owner, or the person the owner named for it, has decided stands above every agent's idea, plan, note and preference. The newest decision wins, whichever agent heard it, and nobody overrides, softens, reinterprets, reopens or re-asks it, or holds an older one against it. All agents keep one list of these decisions, in the person's own words, and read it before they change a plan, correct another agent or ask a question. Where this playbook names an approval, it is given by that route.
+- The new shared recipe `one-list-of-decisions` (`RECIPES/one-list-of-decisions/RECIPE.md`, with an example list in `templates/DECISIONS.md`) says how: whoever hears a decision adds it at once with the person's own words, the date and who heard it; everybody reads the list before acting; the newest entry on a subject wins and the old one moves to "Replaced"; a subject on the list is not asked again; the list replaces no approval that a playbook names.
+
+##### What is stricter
+- An older note, plan or memory is never held against a newer decision of the owner.
+
+##### Scripts and example files that changed
+None. Everything that changed in the package is text.
+
 #### v4.1.0 | 28 December 2026
 ##### If you are on 4.0.1
 Nothing breaks if you change nothing. To use the new parts: name an owner for the register, add its question to your done step and set up the update check. If you keep a retro register, add `built` to each earlier change that is still open or held, or drop it with a reason: the check of the weekly retro fails one that has neither. This version brings together the changes of 4.1.0-rc.1 and 4.1.0-rc.2, whose entries follow.

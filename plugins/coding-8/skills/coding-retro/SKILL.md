@@ -3,7 +3,7 @@ name: coding-retro
 description: "Use for the weekly retro and its register of changes. Opens the recipe for the weekly retro and its check. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.1.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.2.0, in this order, and follow them:
 
 1. `RECIPES/weekly-retro/RECIPE.md`
 

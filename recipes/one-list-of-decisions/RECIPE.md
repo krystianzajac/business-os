@@ -73,4 +73,4 @@ A week of entries, each with the person's own words, the date and who heard it; 
 
 ## Evidence level
 
-SPECIFIED. The rules and the example are checked offline on invented text (`tests/test_persons_decision_is_final.py`); not used in a business yet.
+SPECIFIED. The rules and the example are checked offline on invented text (`tests/test_persons_decision_is_final.py`).

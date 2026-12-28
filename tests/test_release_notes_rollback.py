@@ -25,6 +25,10 @@ RELEASES = {"coding": ("8.1.0", "8.0.1"), "gtm": ("4.1.0", "4.0.1"), **{d: ("1.2
 # the eleven releases after them and the release that each follows; the earlier release already has the retro recipe, so its notes keep the register and name the file to take back
 NEXT_RELEASES = {"coding": ("8.2.0", "8.1.0"), "gtm": ("4.2.0", "4.1.0"), **{d: ("1.3.0", "1.2.0") for d in RELEASES if d not in ("coding", "gtm")}}
 
+# and the eleven after those: each follows the release before it, and its notes say the rule that is new
+NEWEST_RELEASES = {"coding": ("8.3.0", "8.2.0"), "gtm": ("4.3.0", "4.2.0"), **{d: ("1.4.0", "1.3.0") for d in RELEASES if d not in ("coding", "gtm")}}
+NEW_IN = ((NEXT_RELEASES, ("A person's decision is final", "one-list-of-decisions")), (NEWEST_RELEASES, ("Talk to the other agents yourself", "work-with-other-agents")))
+
 
 class Rollback(unittest.TestCase):
     def notes(self):
@@ -74,45 +78,58 @@ class Rollback(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
 
 
-class RollbackOfTheNextEleven(unittest.TestCase):
+class RollbackOfTheLaterEleven(unittest.TestCase):
     """The same eleven packages one release later: each note says what is new and gives the way back to the release it follows, with that release's ZIP and SHA-256 from releases.json."""
 
     def entries(self):
         return {e["id"]: e for e in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
 
     def test_a_note_for_each_of_the_eleven_with_the_way_back_to_the_release_before(self):
+        for releases, _ in NEW_IN:
+            self.way_back(releases)
+
+    def way_back(self, releases):
         entries = self.entries()
-        self.assertEqual(len(NEXT_RELEASES), 11)
-        for pid, (version, earlier) in NEXT_RELEASES.items():
+        self.assertEqual(len(releases), 11)
+        for pid, (version, earlier) in releases.items():
             with self.subTest(pid):
                 text = (ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md").read_text(encoding="utf-8")
                 self.assertIn(version, text.splitlines()[0])
                 self.assertEqual(re.findall(r"(?m)^## (.+)$", text), ["What is new", "What changed in scripts and example files", "How to go back"])
                 back = text.split("## How to go back\n", 1)[1]
-                last = entries[pid]["last_published"]
-                self.assertEqual(last["version"], earlier)
-                for needle in (last["asset"]["name"], last["asset"]["sha256"], last["release_url"], f"Go back to {earlier}"):
+                if releases is NEWEST_RELEASES:                  # the registry still holds the release before the current one
+                    last = entries[pid]["last_published"]
+                    self.assertEqual(last["version"], earlier)
+                    needles = (last["asset"]["name"], last["asset"]["sha256"], last["release_url"], f"Go back to {earlier}")
+                else:                                             # an older note: the same facts in the form the note gives them
+                    self.assertRegex(back, r"download `[^`]+\.zip` from https://github\.com/[^ ]+/releases/tag/%s-v%s, check it against SHA-256 `[0-9a-f]{64}`" % (re.escape(pid), re.escape(earlier)))
+                    needles = (f"Go back to {earlier}",)
+                for needle in needles:
                     self.assertIn(needle, back)
                 self.assertIn("never remove them", back)
                 self.assertIsNone(re.search(r"(?i)\bremove\b[^.]*\bretro register", back.replace("never remove them", "")), back)
 
-    def test_the_two_sets_are_two_steps_of_the_same_eleven(self):
+    def test_the_three_sets_are_three_steps_of_the_same_eleven(self):
         self.assertEqual(set(RELEASES), set(NEXT_RELEASES))
+        self.assertEqual(set(RELEASES), set(NEWEST_RELEASES))
         for pid in RELEASES:
             self.assertEqual(RELEASES[pid][0], NEXT_RELEASES[pid][1])
+            self.assertEqual(NEXT_RELEASES[pid][0], NEWEST_RELEASES[pid][1])
 
     def test_each_new_note_says_the_rule_and_lists_its_changed_files_with_the_checksum_of_each(self):
         import hashlib
-        for pid, (version, _) in NEXT_RELEASES.items():
-            text = (ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md").read_text(encoding="utf-8")
-            with self.subTest(pid):
-                self.assertIn("A person's decision is final", text)
-                self.assertIn("one-list-of-decisions", text)
-                rows = re.findall(r"(?m)^\| `([^`]+)` \| `([0-9a-f]{64})` \|", text)
-                said = re.search(r"Scripts and example files that changed: (\d+)", text)
-                self.assertEqual(int(said.group(1)), len(rows))
-                for path, digest in rows:
-                    self.assertEqual(hashlib.sha256((ROOT / "playbooks" / pid / path).read_bytes()).hexdigest(), digest, path)
+        for releases, phrases in NEW_IN:
+            for pid, (version, _) in releases.items():
+                text = (ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md").read_text(encoding="utf-8")
+                with self.subTest(pid=pid, version=version):
+                    for phrase in phrases:
+                        self.assertIn(phrase, text)
+                    rows = re.findall(r"(?m)^\| `([^`]+)` \| `([0-9a-f]{64})` \|", text)
+                    said = re.search(r"Scripts and example files that changed: (\d+)", text)
+                    self.assertEqual(int(said.group(1)), len(rows))
+                    if releases is NEWEST_RELEASES:               # the files are in the state of the newest release only
+                        for path, digest in rows:
+                            self.assertEqual(hashlib.sha256((ROOT / "playbooks" / pid / path).read_bytes()).hexdigest(), digest, path)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ The line above imports the project's `AGENTS.md` (stack, install/build/**single-
 - Read the adopted playbook's `CORE_RULES.md` at [installed playbook path], then the applicable route (`NEW_SOFT`, `EXISTING_SOFT` or `CONFIG_AS_CODE`) when starting a new workstream.
 - Reconcile the *existing* board, approved product intent, working tree, CI, current deployment state, agent sessions and spend envelope before changing code. Respect any stronger installed project controls.
 - At session start read the short capabilities register and `MEMORY_INDEX.md`; reconcile `RESUME_POINT.md` with Git, board and processes.
+- Never ask the owner about your own work, and add no disclaimer, caveat, safety note or label that nobody asked for. A real risk: one line to the owner, outside the work.
 
 ## Rules for every turn
 
@@ -41,7 +42,6 @@ Short restatements; `CORE_RULES.md` and `MASTER_PLAYBOOK.md` govern where they d
 - **Protected authority and spending policy:** [references only]
 - **CI/security scans/deployed-vulnerability monitor/release/recovery:** [links]
 - **Lessons register:** [board view or one LESSONS.md]
-- Never ask the owner about your own work, and add no disclaimer, caveat, safety note or label that nobody asked for. A real risk: one line to the owner, outside the work.
 
 # Compact instructions
 

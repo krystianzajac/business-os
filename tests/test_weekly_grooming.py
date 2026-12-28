@@ -162,7 +162,7 @@ class Example(unittest.TestCase):
         cases = {
             "eight items": ("## Decisions beyond", more + "## Decisions beyond"),
             "no recommendation": ("- Recommendation: next, because it blocks", "- Why: next, because it blocks"),
-            "no next step": ("- Smallest next step: ask the supplier for a written quote; nothing is ordered before you approve it.\n", ""),
+            "no next step": ("- Smallest next step: draft the request for a quote; it is sent only after you approve it, and nothing is ordered without you.\n", ""),
             "no choice": ("Recommendation: drop, because", "Recommendation: keep, because"),
             "later three times and not dropped": ("Recommendation: drop, because", "Recommendation: later, because"),
             "no reason asked for drop": ("- Your answer: next / later / drop (reason)\n\n### 4.", "- Your answer: next / later / drop\n\n### 4."),
@@ -195,25 +195,49 @@ class Example(unittest.TestCase):
 
 
 class Limit(unittest.TestCase):
-    """The example's two cases, worked out by the rule of step 6 and compared with the numbers the example prints."""
-    IN_PROGRESS = ("R-9", "R-11", "R-14")
+    """The cases that the example prints, worked out by the rule of step 6 from the IDs and numbers that stand on the page itself."""
 
-    def test_the_example_prints_what_the_rule_gives(self):
-        limit = int(re.search(r"Work in progress: \d+ of (\d+) allowed", EXAMPLE).group(1))
-        written, waits = resolve(self.IN_PROGRESS, limit, {"R-21": "next"})
-        self.assertEqual((waits, written), (set(), {"R-21"}))
-        self.assertIn("work is 4 of 4 and R-14 carries on", EXAMPLE)
-        answers = {"R-8": "next", "R-21": "next", "R-5": "drop", "R-11": "next"}
-        written, waits = resolve(self.IN_PROGRESS, limit, answers)
-        self.assertEqual(len(set(self.IN_PROGRESS) | {"R-8", "R-21"}), 5)
-        self.assertIn("work would be 5 of 4", EXAMPLE)
-        self.assertEqual(written, {"R-5", "R-11"})
-        self.assertTrue({"R-8", "R-21", "R-14"} <= waits)
+    def setUp(self):
+        used, self.limit, ids = re.search(r"Work in progress: (\d+) of (\d+) allowed: ([^\n]*)\.", EXAMPLE).groups()
+        self.limit, self.active = int(self.limit), tuple(re.findall(ID, ids))
+        self.assertEqual(int(used), len(self.active))
 
-    def test_answers_that_fit_are_all_written_and_a_later_frees_room(self):
-        self.assertEqual(resolve(self.IN_PROGRESS, 4, {"R-8": "next"}), ({"R-8"}, set()))
-        self.assertEqual(resolve(self.IN_PROGRESS, 4, {"R-8": "next", "R-21": "next", "R-14": "later"}), ({"R-8", "R-21", "R-14"}, set()))
-        self.assertIn("R-8", resolve(self.IN_PROGRESS, 3, {"R-8": "next"})[1])
+    def after(self, answers):
+        return len((set(self.active) | {i for i, a in answers.items() if a == "next"}) - {i for i, a in answers.items() if a in ("later", "drop")})
+
+    def test_each_case_on_the_page_is_what_the_rule_gives(self):
+        one, n, of = re.search(rf"If only ({ID}) is next, work is (\d+) of (\d+)", EXAMPLE).groups()
+        self.assertNotIn(one, self.active)
+        self.assertEqual((self.after({one: "next"}), self.limit), (int(n), int(of)))
+        self.assertEqual(resolve(self.active, self.limit, {one: "next"}), ({one}, set()))
+        x, y, n, of = re.search(rf"If ({ID}) and ({ID}) are both next and nothing in progress is later or dropped, it would be (\d+) of (\d+): I ask which one waits", EXAMPLE).groups()
+        self.assertFalse({x, y} & set(self.active))
+        both = {x: "next", y: "next"}
+        self.assertEqual((self.after(both), self.limit), (int(n), int(of)))
+        self.assertEqual(resolve(self.active, self.limit, {**both, "R-5": "drop"}), ({"R-5"}, {x, y, *self.active}))
+        for freed in self.active:  # any one of them that is answered later makes room, and then nothing is asked
+            self.assertEqual(resolve(self.active, self.limit, {**both, freed: "later"}), ({x, y, freed}, set()), freed)
+        self.assertIn("With one of them later, all of it fits", EXAMPLE)
+
+    def test_answers_beyond_the_limit_wait(self):
+        self.assertIn("R-8", resolve(self.active, 3, {"R-8": "next"})[1])
+
+
+def seven(items):
+    """The rule of step 3 worked out: items are (reason, week or day, ID). Returns the seven for the page and those that are named beyond it."""
+    order = sorted(items, key=lambda i: (ORDER.index(i[0]), i[1], int(i[2][2:])))
+    return order[:7], order[7:]
+
+
+class Order(unittest.TestCase):
+    def test_the_same_items_give_the_same_seven_in_whatever_order_they_are_read(self):
+        same_day = [("new", 5, f"R-{n}") for n in (31, 9, 40, 12, 33, 28, 100, 27)]
+        page, beyond = seven(same_day)
+        self.assertEqual((page, beyond), seven(same_day[::-1]))
+        self.assertEqual([i[2] for i in beyond], ["R-100"])  # by the number, not by the text
+        page, _ = seven([*same_day, ("unanswered", 7, "R-200"), ("promised", 7, "R-3")])
+        self.assertEqual([i[2] for i in page[:2]], ["R-200", "R-3"])
+        self.assertIn("where two are equal, the lower ID comes first", RECIPE)
 
 
 if __name__ == "__main__":

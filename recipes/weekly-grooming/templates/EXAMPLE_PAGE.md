@@ -22,7 +22,7 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 - For: stock of the best selling cushion is gone.
 - Costs or blocks: about GBP 610, from the last order (invoice I-150); blocks the cushion repairs.
 - Recommendation: next, because it blocks paid repairs.
-- Smallest next step: ask the supplier for a written quote; nothing is ordered before you approve it.
+- Smallest next step: draft the request for a quote; it is sent only after you approve it, and nothing is ordered without you.
 - Your answer: next / later / drop (reason)
 
 ### 2. R-11 Send the repair price list to the hotel
@@ -44,8 +44,8 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 ### 4. R-21 New: answer the enquiry for a wedding hire of 40 chairs
 - Why here: new, in the order it arrived.
 - For: a customer wants chairs for a wedding and has asked for a price.
-- Costs or blocks: no estimate, no hire work done before. If you answer only R-21 as next, work is 4 of 4 and R-14 carries on. If R-8 and R-21 are both next and R-14 is not answered later, work would be 5 of 4: I write your other answers and ask which one waits.
-- Recommendation: next, and R-14 moves to later to make room, because the customer is waiting for a reply.
+- Costs or blocks: no estimate, no hire work done before. If only R-21 is next, work is 4 of 4. If R-8 and R-21 are both next and nothing in progress is later or dropped, it would be 5 of 4: I ask which one waits. With one of them later, all of it fits.
+- Recommendation: next, because the customer is waiting for a reply. If R-8 is next too, I suggest that R-14 waits.
 - Smallest next step: draft a reply that a quote follows; it is sent only after you approve it and agree to take the job.
 - Your answer: next / later / drop (reason)
 

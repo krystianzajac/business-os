@@ -36,6 +36,8 @@
         "purchases.read",
         "share-register.read",
         "suppliers.read",
+        "tax-rates.read",
+        "working-calendar.read",
         "documents.draft",
         "protected-findings.draft"
       ],

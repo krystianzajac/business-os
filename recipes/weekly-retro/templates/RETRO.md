@@ -22,4 +22,4 @@ For each item: what happened, the one cause in the work (no names), and the numb
 
 ## Last week's changes
 
-Update `changes.json`: set each change you looked at to `looked_at` = this week's date and `status` `open`, `held` (with evidence) or `dropped` (with the role in `by` and the reason). Add each new change at the end with the next number, and raise `last_id` and set `last_retro` to this week's date. Never delete or renumber a change. Then fill in the last row of the table above, and keep a copy of `changes.json` with this note.
+Update `changes.json`: set each change you looked at to `looked_at` = this week's date and `status` `open`, `held` (with evidence) or `dropped` (with the role in `by` and the reason). Add each new change at the end with the next number (build it the same day and name the merged change in `built`, or drop it with the reason), and raise `last_id` and set `last_retro` to this week's date. Never delete or renumber a change. Then fill in the last row of the table above, and keep a copy of `changes.json` with this note.

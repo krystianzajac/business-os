@@ -244,6 +244,9 @@ def main(argv):
         return 2
     except SystemExit as e:
         return 2 if e.code else 0
+    except Exception as e:  # a file that cannot be read, or anything unforeseen: never status 1, which means "checked, lines to act on"
+        print(f"could not work: {type(e).__name__}: {e}")
+        return 2
 
 
 if __name__ == "__main__":

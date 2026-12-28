@@ -45,7 +45,7 @@ The operator prepares every route. Every route stays off until the finance owner
 | Route | Operator prepares | A person does | Reviewer checks | Data the operator reads |
 |---|---|---|---|---|
 | R01 | Matches and draft entries, missing documents | Posts entries | Sample against source documents | invoices, ledger, bank-feed |
-| R02 | Draft invoices, reminders, customer checks | Approves terms, sends | Price, tax and delivery evidence | contracts, crm, invoices, ledger |
+| R02 | Draft invoices, reminders, customer checks | Approves terms, sends | Price, tax and delivery evidence | contracts, crm, invoices, ledger, tax-rates, working-calendar |
 | R03 | Bill matching, expense checks, exceptions | Approves spend | Duplicates, budget, split spend | purchases, suppliers, invoices, budget |
 | R04 | Payment proposal only | Makes, checks, releases and reconciles | Payee against the verified master, totals | ledger, suppliers |
 | R05 | Bank matching, 13-week forecast, warnings | Decides what to do about cash | Opening cash to the statement | bank-feed, ledger |
@@ -66,7 +66,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | Route | The draft relies on | The act relies on |
 |---|---|---|
 | R01 | `ledger-period`, `mandate`, `figures` | `ledger-period`, `mandate`, `approval-record`, `action-state`, `figures` |
-| R02, invoices | `mandate`, `billing-event`, `crm`, `invoices`, `figures` | `mandate`, `billing-event`, `crm`, `invoices`, `figures` |
+| R02, invoices | `mandate`, `billing-event`, `crm`, `invoices`, `tax-rates`, `working-calendar`, `figures` | `mandate`, `billing-event`, `crm`, `invoices`, `tax-rates`, `working-calendar`, `figures` |
 | R02, reminders | `mandate`, `crm`, `invoices`, `figures` | `mandate`, `contact-policy`, `crm`, `invoices`, `figures` |
 | R02, customer checks | `mandate`, `crm` | `mandate`, `crm` |
 | R03 | `mandate`, `purchases`, `budget`, `figures` | `mandate`, `reservation`, `purchases`, `budget`, `figures` |
@@ -88,7 +88,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 | R14, cap table comparison | `mandate`, `share-register`, `figures` | `mandate`, `share-register`, `approval-record`, `figures` |
 | R14, event checklist | `mandate` | `mandate`, `approval-record` |
 
-The sources: `ledger-period` is the open period and its lock; `mandate` is the mandate with its revocations, stop and caps; `approval-record` is the exact approval of this draft: who approved which fingerprint, its expiry, any withdrawal and whether it was already used; `action-state` is the action's state and unique key for this item: a duplicate, a lease or fence in doubt, or an unknown or partial outcome; `billing-event` is the verified contract billing event, with the approved contract and numbering it comes from; `contact-policy` is the contact's current relationship owner, lawful basis, suppression, active dispute and cadence; `reservation` is the reservation for this exposure: its ID, amount, window, expiry and remaining headroom; `payee-details` is the payee's verified details; `balance` is the balance, by its statement or feed version and as-of time; `hold` is every open hold on the item or on what it shares: the team's own hold, a legal hold, a Quality hold, a bank segregation or a one-signer condition; `one-signer-decision` is on a one-signer line only: the enablement decision, with its expiry, scope, caps and named people; `filing-calendar` is the entity's confirmed filing calendar, with its due dates and the adviser's confirmation; `recipient-list` is the verified named recipients, their purpose and the scope each may see, which the owner approves with the text, or its revision; `send-queue` is whether the item is still queued, and any hold or cancellation that the queue owner has confirmed; `facility-terms` is the facility's or grant's terms: covenants, conditions precedent, undrawn amount and restricted use; `claim-record` is the costs already claimed, by claim; `share-register` is the legal share and option register, by its revision; `payroll-input` is People's approved payroll input for the run, by its revision; `budget-baseline` is the last approved budget baseline, by its revision; `crm` is the customer record fields that the draft cites, as an extract with the contact details masked. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
+The sources: `ledger-period` is the open period and its lock; `mandate` is the mandate with its revocations, stop and caps; `approval-record` is the exact approval of this draft: who approved which fingerprint, its expiry, any withdrawal and whether it was already used; `action-state` is the action's state and unique key for this item: a duplicate, a lease or fence in doubt, or an unknown or partial outcome; `billing-event` is the verified contract billing event, with the approved contract and numbering it comes from; `contact-policy` is the contact's current relationship owner, lawful basis, suppression, active dispute and cadence; `reservation` is the reservation for this exposure: its ID, amount, window, expiry and remaining headroom; `payee-details` is the payee's verified details; `balance` is the balance, by its statement or feed version and as-of time; `hold` is every open hold on the item or on what it shares: the team's own hold, a legal hold, a Quality hold, a bank segregation or a one-signer condition; `one-signer-decision` is on a one-signer line only: the enablement decision, with its expiry, scope, caps and named people; `filing-calendar` is the entity's confirmed filing calendar, with its due dates and the adviser's confirmation; `recipient-list` is the verified named recipients, their purpose and the scope each may see, which the owner approves with the text, or its revision; `send-queue` is whether the item is still queued, and any hold or cancellation that the queue owner has confirmed; `facility-terms` is the facility's or grant's terms: covenants, conditions precedent, undrawn amount and restricted use; `claim-record` is the costs already claimed, by claim; `share-register` is the legal share and option register, by its revision; `payroll-input` is People's approved payroll input for the run, by its revision; `budget-baseline` is the last approved budget baseline, by its revision; `crm` is the customer record fields that the draft cites, as an extract with the contact details masked; `tax-rates` is the business's own tax rate records, each rate with its dates of validity, the date that decides which rate applies, its rounding and who confirmed it; `working-calendar` is the business's own working calendar, the weekend and the holidays, with who confirmed it, from which the program counts working days. `figures` is the figures sheet for this item, made by the carrier's program ([the rule](../README.md#figures-that-a-decision-depends-on)).
 
 ## How each source is read
 
@@ -112,6 +112,8 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `budget-baseline` | `budget.read` | `budget.read` | - |
 | `facility-terms` | `contracts.read` | `contracts.read` | - |
 | `share-register` | `share-register.read` | `share-register.read` | - |
+| `tax-rates` | `tax-rates.read` | `tax-rates.read` | - |
+| `working-calendar` | `working-calendar.read` | `working-calendar.read` | - |
 | `crm` | `crm.read` | `exhibit` | the customer record fields that the draft cites, word for word, contact details masked; the person looks at the record `crm`; a person checks: the contact details |
 | `approval-record`, `action-state`, `contact-policy`, `reservation`, `hold`, `one-signer-decision`, `send-queue`, `claim-record` | act only | act only | - |
 ## What each agent is told at the start
@@ -271,7 +273,7 @@ The team is not for use on such cases until a later, separately accepted version
 
 | Item | Operator | Reviewer |
 |---|---|---|
-| Access | Reads 12 systems; drafts entries, invoices, payment proposals, messages, documents and board items | Reads 11 of the same systems (not the customer system); drafts documents and protected findings |
+| Access | Reads 14 systems; drafts entries, invoices, payment proposals, messages, documents and board items | Reads 13 of the same systems (not the customer system); drafts documents and protected findings |
 | Write access outside | None. A draft stays with the agent until a person enters or sends it | None |
 | Bank | A read-only feed of transactions, never a bank login | The same |
 | Payee bank details | Masked: enough to match, not to pay | Masked; a person compares the full details |

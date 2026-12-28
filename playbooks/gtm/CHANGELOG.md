@@ -4,6 +4,20 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.1.0-rc.2 | 28 December 2026 (open for field testing)
+##### If you are on 4.1.0-rc.1
+Nothing breaks if you change nothing. If you keep a retro register, add `built` to each earlier change that is still open or held, or drop it with a reason: the check of the weekly retro now fails one that has neither. A candidate is for field testing: stay on 4.0.1 unless you want to test.
+
+##### What is different
+- Shared recipe `copywriting` has new rules: give the reader their reason in one line built only from given facts, and ask it as a question where the facts do not prove the link; one plain human line in a message to a person, never three; no long dashes; a shortened text is never stronger than its source (keep "can" and "may", add no "most", no time and no group that the source does not have); and after a correction, search the whole text for the old claim and tick off each requested fix.
+- Shared recipes `durable-memory-and-resume` and `register-recurring-responsibility` now say that a file or register that several writers share is written only if it is unchanged since you read it; otherwise read it again, merge, and say so.
+- Shared recipe `cold-email-send-watch-and-resume` says the same for a shared campaign or record.
+- Shared recipe `weekly-retro`: a change in the register may carry a `built` field naming the merged change, and the check fails a change that was decided in an earlier retro, is not dropped and has no `built`; the retro template says to build the change the day it is decided, or drop it with a reason.
+
+##### What is risky in this upgrade
+Text only (low risk): no document of the package folder changed except the version number, which a person reads and judges: `COMMON/COMPATIBILITY.md`, `MASTER_PLAYBOOK.md`, `NOTICE.md`, `REVIEW.md`, `START_HERE.md`, `VALIDATION.md`.
+Scripts that changed (high risk): one shared-recipe script in the ZIP, `RECIPES/weekly-retro/scripts/check_retro.py`, SHA-256 `40c4e97b440b220a4061dd4a13bd40859963718a81c80a39a962bd5f976a1b76` (the optional `built` field and the new failure; it reads one file and sends nothing).
+
 #### v4.1.0-rc.1 | 24 December 2026 (open for field testing)
 ##### If you are on 4.0.1
 Nothing breaks if you change nothing. To adopt it, keep the Intangible Assets Register in a private place with controlled access, name its owner, add its question to your done step, and set up the update check. A candidate is for field testing: stay on 4.0.1 unless you want to test.

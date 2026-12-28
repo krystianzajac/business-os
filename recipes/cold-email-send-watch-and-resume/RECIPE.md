@@ -48,7 +48,7 @@ Every number in this recipe is an example to replace with your own. Use for cold
 14. [agent] An out-of-office reply goes into the resume queue with its return date, not into the reply count. With no date, use the day the next step was due. If it says the person has left, stop; a named replacement is a new contact and starts at step 1.
 15. [agent] The first sending day after the return date plus one working day, check again: no genuine reply since, not suppressed or blocked, and the legal basis still holds.
 16. [agent, person decides] A person approves the resumes, singly or as a list. Resume inside the same campaign. Never delete and add again: that restarts at the first message.
-17. [agent] A resumed message passes the same check as step 6 when it leaves; the approval in step 16 does not replace it. Read back: active, next send time set, same thread and text. Later, check that the next message really went out.
+17. [agent] A resumed message passes the same check as step 6 when it leaves; the approval in step 16 does not replace it. Change a shared campaign or record only if it is unchanged since you read it; otherwise read it again, merge, and say so. Read back: active, next send time set, same thread and text. Later, check that the next message really went out.
 
 **Closing a programme**
 

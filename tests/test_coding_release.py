@@ -760,9 +760,9 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             ("A value without a word is refused or stored as `unknown`, never as `measured`", "A value without a word is stored as `measured`"),
         )),
         ("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", (
-            ("Its register entry then stays `open`, with the link to the merged change in the entry's `change` text, until the next retro has seen whether it held and sets it `held` with evidence.", "Its register entry is set `held` when it is built."),
+            ("Its register entry then stays `open`, with the merged change named in its `built` field, until the next retro has seen whether it held and sets it `held` with evidence.", "Its register entry is set `held` when it is built."),
             ("Otherwise only a person drops it: `dropped`, with the reason and the role that dropped it", "Otherwise an agent may drop it"),
-            ("The recipe and its check are unchanged.", "The recipe's check fails on a proposal that was never built."),
+            ("The recipe's check fails an earlier change that has no `built` and was not dropped.", "The recipe and its check are unchanged."),
         )),
         ("OPERATIONS/RELEASE_NOTES.md", (
             ("is counted from the content of the two branches, not from board states", "is counted from the board states"),
@@ -802,7 +802,7 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
 
     def test_nothing_says_that_what_the_replay_prints_may_leave_the_machine(self):
         script = PLAYBOOK / "CONTROL" / "scripts" / "replay_rule.py"
-        pages = [p for p in PLAYBOOK.rglob("*.md")] + [script, ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.4.md", ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.5.md"]
+        pages = [p for p in PLAYBOOK.rglob("*.md")] + [script, ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.4.md", ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.5.md", ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.6.md"]
         seen = 0
         for page in pages:
             text = " ".join(page.read_text(encoding="utf-8").split())
@@ -950,10 +950,12 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
                 self.assertNotIn("waiting_for_release", page.read_text(encoding="utf-8"), page.name)
 
     def test_the_recipe_is_the_one_that_is_published(self):
-        """The retro rule fits the recipe as it stands: the register's statuses are open, held and dropped, and its check has no `built` field."""
+        """The retro rule fits the recipe as it stands: the register's statuses are open, held and dropped, and its check knows the optional `built` field the Coding text names."""
         check = (ROOT / "recipes" / "weekly-retro" / "scripts" / "check_retro.py").read_text(encoding="utf-8")
         self.assertIn('STATUS = {"open", "held", "dropped"}', check)
-        self.assertNotIn("built", check)
+        self.assertIn('OPTIONAL = {"built"}', check)
+        for page in ("MASTER_PLAYBOOK.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md"):
+            self.assertIn("`built`", (PLAYBOOK / page).read_text(encoding="utf-8"), page)
 
 
 class Guards(unittest.TestCase):

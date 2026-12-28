@@ -53,6 +53,8 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 6. **Specific beats vague.** "Saves 3 hours a week" beats "saves time". Name the thing, the number, the date.
 7. **Benefit before feature.** Say what changes for the reader, then how, using only benefits that are true and given.
 8. **The vivid word.** When two words are equally clear, choose the one the reader can picture.
+9. **Give the reader their reason.** Before you ask for anything, say why it is worth it to this reader, in one line, built only from given facts. If the facts do not prove the link to their situation, ask it as a question ("Would one set of books for both practices help?") and never state it as a fact ("Two practices mean twice the paperwork").
+10. **Sound like a person who is glad to write.** Shorter is not colder. In a message to a person, one plain human line is worth its place: thanks for something that is true, a word about what the change means for them, or a clear invitation to reply. In bad news it comes before the options. One such line, not three, and nothing that you would not say to their face.
 
 ## Cut
 
@@ -60,6 +62,8 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 2. **Delete every sentence the reader would not miss.** Background they know, throat-clearing, restating.
 3. **Move asides out of the way.** A side point goes at the end, or nowhere.
 4. **Soften what is harsh, never what is true.** Remove sharpness that does not help; keep every fact, risk and bad news plainly stated.
+5. **No long dashes.** Use a full stop, a comma, a colon or brackets, and "to" for a range ("9 to 5"). Never an em dash or an en dash.
+6. **A shortened text is never stronger than its source.** Keep "can" and "may". Add no "most", no time and no group that the source does not have: "Four checks can make a guide easier to use" never becomes "Four checks that answer most questions within a day". This holds for headlines and list lead-ins too.
 
 ## Check
 
@@ -69,6 +73,7 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 4. **Truth test, line by line.** Compare every sentence with the facts you were given. Delete anything that is not there: a promise, an outcome, a number, urgency, scarcity, a quote or proof. Check that no placeholder is left.
 5. **House rules.** Apply the business's own brand book and writing rules where they exist (voice, spelling, banned words). They win over this skill where they differ.
 6. **Fresh eyes.** For anything important (a launch, a proposal, a customer apology), ask one person or a second agent what confused them or dragged, and fix that.
+7. **After a correction, search the whole text.** Look for the old claim and its variants in the summary, tables, lists, closing and companion texts. Read each edited sentence in full. Tick off each requested fix.
 
 ## By format
 

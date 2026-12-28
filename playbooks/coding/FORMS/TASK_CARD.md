@@ -4,7 +4,7 @@
 **Risk tier:** [T1 / T2 / T3; based on actual effect, not effort or specification length]
 **Outcome and boundary:** [one observable result, unchanged behaviour, explicit non-goals]
 **Acceptance examples:** [positive behaviour and a meaningful negative/failure/regression case, or why N/A]
-**Design (anything a person sees):** [link and version, agreed by, date, where the yes can be read / NOT AGREED: only mock-ups to choose from, the visible part is not built / none needed: nothing visible, or which agreed design it uses unchanged]
+**Design (anything a person sees):** [link and version, agreed by, date, where the yes can be read / NOT AGREED: only mock-ups to choose from, the visible part is not built / none needed: nothing visible, or which agreed design it uses unchanged]. Also: where you looked for an existing or ongoing design (this product, other products, teams, design systems) and what the owner answered
 **Requirement links:** [optional IDs from existing spec/brief; otherwise the outcome above is enough]
 **Evidence expected:** [real test, independent probe, UI journey or config read-back]
 **Technical plan / dependencies:** [short plan or linked ADR; predecessor and unique writer worktree]

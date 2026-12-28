@@ -37,6 +37,8 @@
         "purchases.read",
         "share-register.read",
         "suppliers.read",
+        "tax-rates.read",
+        "working-calendar.read",
         "board.draft",
         "documents.draft",
         "invoices.draft",

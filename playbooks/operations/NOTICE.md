@@ -1,6 +1,6 @@
 # Notice
 
-Operations playbook v1.2.0-rc.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Operations playbook v1.2.0-rc.2, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
 Source: https://github.com/krystianzajac/business-os, folder `playbooks/operations`. This is a candidate, open for field testing: not released, not certified.
 

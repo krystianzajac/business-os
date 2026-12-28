@@ -1596,9 +1596,9 @@ SOURCES = {
         "R11, terms and notices": (['revocations', 'stop', 'terms-register'], ['revocations', 'stop', 'limits', 'terms-register']),
         "R11, damage claim record": (['revocations', 'stop', 'cases', 'figures'], ['revocations', 'stop', 'limits', 'cases', 'figures']),
     }},
-    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register', 'payroll-input', 'budget-baseline', 'crm', 'figures', 'ledger', 'invoices', 'purchases', 'budget'], "routes": {
+    "finance": {"vocab": ['ledger-period', 'mandate', 'approval-record', 'action-state', 'billing-event', 'contact-policy', 'reservation', 'payee-details', 'balance', 'hold', 'one-signer-decision', 'filing-calendar', 'recipient-list', 'send-queue', 'facility-terms', 'claim-record', 'share-register', 'payroll-input', 'budget-baseline', 'crm', 'figures', 'ledger', 'invoices', 'purchases', 'budget', 'tax-rates', 'working-calendar'], "routes": {
         "R01": (['ledger-period', 'mandate', 'figures'], ['ledger-period', 'mandate', 'approval-record', 'action-state', 'figures']),
-        "R02, invoices": (['mandate', 'billing-event', 'crm', 'invoices', 'figures'], ['mandate', 'billing-event', 'crm', 'invoices', 'figures']),
+        "R02, invoices": (['mandate', 'billing-event', 'crm', 'invoices', 'tax-rates', 'working-calendar', 'figures'], ['mandate', 'billing-event', 'crm', 'invoices', 'tax-rates', 'working-calendar', 'figures']),
         "R02, reminders": (['mandate', 'crm', 'invoices', 'figures'], ['mandate', 'contact-policy', 'crm', 'invoices', 'figures']),
         "R02, customer checks": (['mandate', 'crm'], ['mandate', 'crm']),
         "R03": (['mandate', 'purchases', 'budget', 'figures'], ['mandate', 'reservation', 'purchases', 'budget', 'figures']),

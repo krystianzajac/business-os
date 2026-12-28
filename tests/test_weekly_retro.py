@@ -21,7 +21,8 @@ spec.loader.exec_module(C)
 
 def change(**kw):
     c = {"id": 1, "opened": "2026-11-30", "change": "Every quote gets a second read before it is sent", "owner": "Office owner", "due": "2026-12-14",
-         "sign": "No quote corrected after sending", "status": "open", "looked_at": "2026-12-07", "evidence": "", "reason": "", "by": ""}
+         "sign": "No quote corrected after sending", "status": "open", "looked_at": "2026-12-07", "evidence": "", "reason": "", "by": "",
+         "built": "Merged change: second-read step in the quote checklist"}
     c.update(kw)
     return c
 
@@ -56,6 +57,17 @@ class Check(unittest.TestCase):
     def test_an_open_change_not_looked_at_in_the_last_retro_fails(self):
         self.rejects(register(change(looked_at="2026-11-30")), "stale")
         self.assertEqual(C.check(register(change(status="held", evidence="Held", looked_at="2026-11-30"))), [], "a closed change need not be looked at again")
+
+    def test_a_change_from_an_earlier_retro_needs_a_built_change_unless_dropped(self):
+        bare = {k: v for k, v in change().items() if k != "built"}
+        self.rejects(register(bare), "proposed only, never built")
+        self.rejects(register(change(built="")), "an empty built")
+        self.rejects(register(change(built=" \u3164 ")), "a built that cannot be seen")
+        self.rejects(register(change(built=7)), "a built that is not text")
+        self.rejects(register({**bare, "status": "held", "evidence": "No corrected quotes in two weeks"}), "held with nothing built")
+        self.assertEqual(C.check(register({**bare, "opened": "2026-12-07", "due": "2026-12-14"})), [], "opened in this very retro")
+        self.assertEqual(C.check(register({**bare, "status": "dropped", "reason": "Supplier stopped", "by": "Office owner"})), [], "dropped needs a reason, not a build")
+        self.assertEqual(C.check(register(change(), HELD, DROPPED)), [])
 
     def test_held_needs_evidence_and_dropped_needs_a_reason_and_a_role(self):
         self.rejects(register(change(status="held")), "held without evidence")
@@ -187,6 +199,21 @@ class TheNoteCarriesTheNumber(unittest.TestCase):
         for words in ("First compare the register with last week's signed note", "nothing is added until it is put right", "write the closing date and number into the note", "A copy of that week's `changes.json` is kept with it"):
             self.assertIn(words, recipe)
         self.assertNotIn("NOT HELD", recipe)
+
+
+
+GUIDANCE = ("Keep the original register and work on a copy: copy each `built` reference into `change`, the older place for it, and only then remove the field. "
+            "Run the older check on the copy.")
+
+
+class GoingBack(unittest.TestCase):
+    def test_no_note_tells_a_reader_to_throw_away_the_reference_to_the_built_change(self):
+        root = Path(__file__).resolve().parents[1]; seen = 0
+        for page in [*(root / "docs" / "release-notes").glob("*.md"), *(root / "playbooks").glob("*/CHANGELOG.md")]:
+            for sentence in re.findall(r"[^.]*check refuses a register that has `built` fields[^.]*\.[^.]*\.[^.]*\.", page.read_text(encoding="utf-8")):
+                seen += 1
+                self.assertIn(GUIDANCE, sentence, page)
+        self.assertEqual(seen, 21)
 
 
 if __name__ == "__main__":

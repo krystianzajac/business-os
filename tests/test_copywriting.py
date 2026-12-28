@@ -5,6 +5,7 @@ and fails on a copy with the text taken out. This proves wording is present, not
 Run: python3 -I -m unittest discover -s tests -p test_copywriting.py
 """
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -22,6 +23,27 @@ GTM_PLACES = ("AGENTS/writer.md", "FORMS/BRAND_BOOK.md", "FORMS/CAMPAIGN_BRIEF.m
 # the drafts and the judgements are not in the repository, so no test here can prove 17 of 20.
 EVIDENCE_MARKS = ("SPECIFIED.", "offline result", "not reproduced by anyone else", "not independent evidence")
 LINK = "recipes/copywriting/RECIPE.md"
+# One phrase per rule, in both texts. Dashes are written as escapes so that this file holds none.
+RULE_MARKS = ("**Give the reader their reason.**", "never state it as a fact",
+              "**Sound like a person who is glad to write.**", "nothing that you would not say to their face",
+              "**No long dashes.**", "Never an em dash or an en dash.",
+              "**A shortened text is never stronger than its source.**", 'Keep "can" and "may".',
+              'Add no "most", no time and no group that the source does not have',
+              "**After a correction, search the whole text.**", "companion texts", "Tick off each requested fix.")
+LONG_DASH = re.compile("[\u2013\u2014]")
+
+
+def rules(root):
+    errs = []
+    for rel in (RECIPE, SKILL):
+        try:
+            t = read(root, rel)
+        except FileNotFoundError:
+            continue
+        errs += [f"{rel} lacks {m!r}" for m in RULE_MARKS if m not in t]
+        if LONG_DASH.search(t):
+            errs.append(f"{rel} holds an en or em dash")
+    return errs
 
 
 def read(root, rel):
@@ -85,7 +107,7 @@ def pointers(root):
     return errs
 
 
-ALL = (recipe, pointers)
+ALL = (recipe, pointers, rules)
 
 
 class Copywriting(unittest.TestCase):
@@ -121,6 +143,22 @@ class Copywriting(unittest.TestCase):
         shutil.copy(ROOT / RECIPE, self.tmp / RECIPE)
         self.cut(RECIPE, "Nobody independent has checked the recipe.", "This proves the recipe works.")
         self.assertIn("the evidence section claims proof", recipe(self.tmp))
+
+    def test_each_new_rule_is_needed_in_both_texts(self):
+        for rel in (RECIPE, SKILL):
+            for mark in RULE_MARKS:
+                with self.subTest(file=rel, mark=mark):
+                    shutil.copy(ROOT / rel, self.tmp / rel)
+                    self.cut(rel, mark, "x")
+                    self.assertIn(f"{rel} lacks {mark!r}", rules(self.tmp))
+
+    def test_a_long_dash_in_either_text_fails(self):
+        for rel in (RECIPE, SKILL):
+            for dash in ("\u2013", "\u2014"):
+                with self.subTest(file=rel, dash=ascii(dash)):
+                    shutil.copy(ROOT / rel, self.tmp / rel)
+                    self.cut(rel, "Draft fast.", f"Draft {dash} fast.")
+                    self.assertIn(f"{rel} holds an en or em dash", rules(self.tmp))
 
     def test_a_missing_recipe_fails(self):
         shutil.rmtree(self.tmp / "recipes/copywriting")

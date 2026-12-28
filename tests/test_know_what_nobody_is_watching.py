@@ -251,6 +251,15 @@ class Script(unittest.TestCase):
         self.assertEqual((code, len([l for l in out.splitlines() if l.startswith("CLOCK")])), (1, 2))
         self.assertIn("up to five minutes ahead is allowed", RECIPE)
 
+    def test_a_fallback_is_never_called_good_on_a_call_older_than_two_hours(self):
+        """The row of a stale fallback: a call five hours ago, a check seen to fire, a limit of 26 hours."""
+        code, out = self.cli(row(kind="fallback", last_good="2027-03-01T07:00:00Z", max_age_hours=26))
+        self.assertEqual((code, "list line 1: a fallback counts only with a call in the last 2 hours" in out), (2, True), out)
+        self.assertEqual(self.cli(row(kind="fallback", last_good="2027-03-01T10:00:00Z", max_age_hours=3))[0], 2)
+        self.assertEqual(self.cli(row(kind="fallback", last_good="2027-03-01T10:00:00Z", max_age_hours=2)), (0, ""))
+        self.assertIn("OLD", self.cli(row(kind="fallback", last_good="2027-03-01T09:59:59Z", max_age_hours=2))[1])
+        self.assertEqual(self.cli(row(last_good="2027-03-01T07:00:00Z", max_age_hours=26)), (0, ""))  # the limit is for fallbacks only
+
     def test_bytes_that_are_not_text_are_named_with_their_own_line(self):
         for n in (1, 2, 3):
             good = b"".join(row(name="Row %d" % i).encode() for i in range(1, n))

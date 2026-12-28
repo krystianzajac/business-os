@@ -26,6 +26,7 @@ SAFEGUARDS = [
     ("a time in the future is a clock problem", "if when and when > t + SKEW:", "if False:", "test_a_time_in_the_future_is_a_clock_problem_not_a_good_result"),
     ("a wrong time never hides an old result", "        if not good or t - good >", "        if not (fired and fired > t + SKEW) and not good or not (fired and fired > t + SKEW) and t - good >", "test_a_firing_in_the_future_does_not_hide_a_result_that_is_too_old"),
     ("bytes that are not text name their line", 'raw.count(b"\\n", 0, e.start) + 1', "1", "test_bytes_that_are_not_text_are_named_with_their_own_line"),
+    ("a fallback has a limit of two hours", 'if r["check"] and r["kind"] == "fallback" and r["max_age_hours"] > FALLBACK_HOURS:', "if False:", "test_a_fallback_is_never_called_good_on_a_call_older_than_two_hours"),
     ("a cut off list is an error", 'if not text.endswith("\\n"):', "if False:", "test_a_missing_empty_or_cut_off_list_is_an_error_never_a_quiet_day"),
     ("a missing list is an error", "except FileNotFoundError:", "except ZeroDivisionError:", "test_a_missing_empty_or_cut_off_list_is_an_error_never_a_quiet_day"),
     ("a field given twice is refused", "if len(dict(items)) != len(items):", "if False:", "test_a_damaged_row_stops_the_check_and_names_its_line"),

@@ -16,6 +16,7 @@ import unicodedata
 
 KINDS = ("model", "fallback", "credential", "credit", "quota", "backup", "job", "memory", "channel", "monitor", "cost")
 FIELDS = ("name", "kind", "owner", "check", "max_age_hours", "last_good", "last_fired", "action")
+FALLBACK_HOURS = 2
 SKEW = datetime.timedelta(minutes=5)  # two clocks may differ this much; a time further ahead is reported
 
 
@@ -62,6 +63,8 @@ def row_problem(r):
         return "last_good and last_fired are empty or a time like 2027-03-01T08:00:00Z"
     if r["check"] and (not visible(r["check"]) or r["max_age_hours"] < 1):
         return "a check needs visible text and a limit of at least one hour"
+    if r["check"] and r["kind"] == "fallback" and r["max_age_hours"] > FALLBACK_HOURS:
+        return "a fallback counts only with a call in the last %d hours, so its limit cannot be longer" % FALLBACK_HOURS
 
 def read(path):
     try:

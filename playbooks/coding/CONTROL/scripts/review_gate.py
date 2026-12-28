@@ -8,11 +8,11 @@
                                 never exempts. An agent on neither list is refused (a visible warning on stderr when no --settings file is given).
   builder --plan FILE           the same check from the command line (add --settings FILE to apply the design check).
   Design check (only when the settings file says "design_gate": true; a missing key changes nothing, a value that is not true
-                or false is refused): the plan must hold exactly ONE line, either 'Design: none, REASON' (nothing a person will
+                or false, or a file that cannot be read, is refused): the plan must hold exactly ONE line, either 'Design: none, REASON' (nothing a person will
                 see, or an agreed design used unchanged; REASON at least 8 characters) or 'Design: .playbook/designs/NAME.json',
                 a committed record with design (repository path or https link), version, design_sha256 (for a repository path:
-                the sha256 of the exact committed bytes), agreed_by, agreed_at (ISO date), where, author. agreed_by must differ from
-                author, and the design file must still match its hash. It runs for T1, T2 and T3 plans alike, before the tier
+                the sha256 of the exact committed bytes), agreed_by, agreed_at (ISO date), where, recorded_by (who wrote this record, not who
+                drew the design). agreed_by must differ from recorded_by, and the design file must still match its hash. It runs for T1, T2 and T3 plans alike, before the tier
                 check, and never replaces the challenge of a T1 plan.
                 Limits: it checks that a record of the yes exists and fits the design, not that the person really said yes;
                 agreed_by is a typed name unless the record is protected or signed; it cannot see whether a task is visible
@@ -56,10 +56,6 @@ VERDICTS = {'plan': ('GO', 'NO_GO'), 'commit': ('PASS', 'FAIL'), 'patrol': ('PAS
 
 class Refused(Exception):
     pass
-
-
-class DesignSwitchError(Refused):
-    """The "design_gate" key of the settings file holds something other than true or false."""
 
 
 def git(root, *args, raw=False):
@@ -198,7 +194,7 @@ def design_gate(root, ref, plan_text):
         raise Refused(f'design record {line} is not a committed JSON file at {ref}; commit it (an uncommitted file counts for nothing) or correct the path')
     if not isinstance(rec, dict):
         raise Refused(f'design record {line} is not a JSON object')
-    missing = [k for k in ('design', 'version', 'agreed_by', 'agreed_at', 'where', 'author')
+    missing = [k for k in ('design', 'version', 'agreed_by', 'agreed_at', 'where', 'recorded_by')
                if not (isinstance(rec.get(k), (str, int, float)) and not isinstance(rec.get(k), bool) and str(rec.get(k)).strip())]
     if missing:
         raise Refused(f'design record {line} has no value for: {", ".join(missing)}; fill them in')
@@ -206,8 +202,8 @@ def design_gate(root, ref, plan_text):
         date.fromisoformat(str(rec['agreed_at']))
     except ValueError:
         raise Refused(f'design record {line}: agreed_at must be an ISO date such as 2026-12-31')
-    if str(rec['agreed_by']).strip().lower() == str(rec['author']).strip().lower():
-        raise Refused(f'design record {line}: the design was agreed by its own author; the owner, or the person the owner named for design, must agree it')
+    if str(rec['agreed_by']).strip().lower() == str(rec['recorded_by']).strip().lower():
+        raise Refused(f'design record {line}: whoever wrote the record also gave the yes; the owner, or the person the owner named for design, must agree it')
     design = str(rec['design']).strip()
     if design.startswith('https://'):
         return f'design {line} agreed by {str(rec["agreed_by"]).strip()} (link; its content is not checked)'
@@ -298,8 +294,8 @@ def load_settings(path):
     except (OSError, ValueError) as exc:
         raise Refused(f'review gate settings {path} cannot be read ({type(exc).__name__})')
     if isinstance(data, dict) and 'design_gate' in data and not isinstance(data['design_gate'], bool):
-        raise DesignSwitchError(f'review gate settings {path}: "design_gate" must be true or false, not {json.dumps(data["design_gate"])[:40]}; '
-                                f'a wrong value is never read as off')
+        raise Refused(f'review gate settings {path}: "design_gate" must be true or false, not {json.dumps(data["design_gate"])[:40]}; '
+                      f'a wrong value is never read as off')
     ok = isinstance(data, dict) and all(isinstance(data.get(k), list) and all(isinstance(x, str) and x.strip() for x in data[k])
                                         for k in ('builders', 'non_builders'))
     if not ok:
@@ -402,8 +398,6 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
         ids = [str(ti.get('to')).strip()] if ti.get('to') is not None and str(ti.get('to')).strip() else []
     else:
         return None
-    if isinstance(settings_error, DesignSwitchError):
-        raise Refused(str(settings_error))
     builder = is_builder(ids, pattern, settings)
     if is_start and not builder and settings and typ and typ.lower() in settings['non_builders']:
         return None
@@ -432,6 +426,8 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
     path = (base / m.group(1)).resolve(strict=False)
     if base not in path.parents or not path.is_file():
         raise Refused(f'plan {m.group(1)} is not a file inside the project')
+    if settings_error:                              # nobody can tell whether the design check is on: never read as off
+        raise Refused(f'the settings cannot be used, so it is unknown whether the design check is on: {settings_error}')
     return plan_gate(base, ref, path.read_bytes(), is_signed, design=bool(settings and settings.get('design_gate') is True))
 
 
@@ -460,17 +456,10 @@ def main(argv=None):
                 try:
                     loaded = load_settings(a.settings)
                 except Refused as exc:
-                    error = exc
+                    error = str(exc)
             out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref, settings=loaded, settings_error=error, state=a.state)
         elif a.mode == 'builder':
-            switch = False
-            if a.settings:
-                try:
-                    switch = load_settings(a.settings)['design_gate']
-                except DesignSwitchError:
-                    raise
-                except Refused:
-                    pass                    # as before: the lists are not used by this mode
+            switch = bool(a.settings) and load_settings(a.settings)['design_gate']
             out = plan_gate(a.root, a.ref, Path(a.plan).read_bytes(), design=switch)
         elif a.mode == 'merge':
             out = merge_gate(a.root, a.head or 'HEAD', a.tier, a.plan)

@@ -685,7 +685,7 @@ class DesignGate(Repo):
 
     def record(self, name='home', drop=(), **kw):
         r = {'design': 'designs/home.html', 'version': '3', 'design_sha256': hashlib.sha256(self.DESIGN).hexdigest(),
-             'agreed_by': 'owner-1', 'agreed_at': '2026-12-20', 'where': 'comment 4 on the task card', 'author': 'agent-1'}
+             'agreed_by': 'owner-1', 'agreed_at': '2026-12-20', 'where': 'comment 4 on the task card', 'recorded_by': 'agent-1'}
         r.update(kw)
         for k in drop:
             r.pop(k)
@@ -756,7 +756,7 @@ class DesignGate(Repo):
 
     # the record
     def test_each_missing_field_is_named(self):
-        for field in ('design', 'version', 'agreed_by', 'agreed_at', 'where', 'author'):
+        for field in ('design', 'version', 'agreed_by', 'agreed_at', 'where', 'recorded_by'):
             with self.subTest(field):
                 self.record(drop=(field,))
                 self.refused(f'no value for: {field}')
@@ -770,7 +770,7 @@ class DesignGate(Repo):
 
     def test_agreed_by_the_author_is_refused_whatever_the_case(self):
         self.record(agreed_by='  Agent-1 ')
-        self.refused('agreed by its own author')
+        self.refused('whoever wrote the record also gave the yes')
 
     def test_a_bad_date_is_refused(self):
         self.record(agreed_at='soon')
@@ -887,6 +887,20 @@ class DesignGate(Repo):
             with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(rg.main(['builder', '--root', str(self.root), '--plan', str(self.root / 'plan.md'), '--settings', f]), want)
         self.assertIn('has 0 "Design:" lines', err.getvalue())
+
+    def test_settings_that_cannot_be_read_stop_a_builder_with_a_good_plan(self):
+        self.plan('Tier: T2\nDesign: .playbook/designs/home.json\n'); self.snap()
+        ev = {'tool_name': 'Agent', 'session_id': 's', 'tool_input': {'subagent_type': 'implementer', 'prompt': 'Plan: plan.md'}}
+        rg.hook(ev, self.root, 'implementer', 'HEAD', settings=self.ON)                    # the same start passes with good settings
+        with self.assertRaisesRegex(rg.Refused, 'unknown whether the design check is on: broken file'):
+            rg.hook(ev, self.root, 'implementer', 'HEAD', settings_error='broken file')
+        r = subprocess.run([sys.executable, '-I', str(Path(rg.__file__)), 'builder', '--root', str(self.root), '--plan', str(self.root / 'plan.md'),
+                            '--settings', str(self.root / 'nope.json')], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2); self.assertIn('cannot be read', r.stderr)
+
+    def test_an_owner_who_drew_the_design_can_agree_it(self):
+        self.record(agreed_by='owner-1', recorded_by='agent-1', drawn_by='owner-1')
+        self.assertIn('agreed by owner-1', self.check())
 
     def test_the_example_settings_file_switches_it_on_and_is_valid(self):
         got = rg.load_settings(ROOT / 'examples/review_gate_settings.json')

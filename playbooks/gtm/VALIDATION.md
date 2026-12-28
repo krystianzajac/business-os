@@ -4,7 +4,7 @@ Template: VALIDATION v1
 
 ## What was tested
 
-Nothing in this table was run by an independent person or on a live system. The checks below ran offline, in the repository, on version 4.1.0. Each shows only what its description says.
+Nothing in this table was run by an independent person or on a live system. The checks below ran offline, in the repository, on version 4.2.0. Each shows only what its description says.
 
 - `python3 scripts/validate.py` (repository): the manifest of the package, its SHA-256 hashes, its file count and the registry entry agree. Date of the run: recorded on the pull request.
 - `python3 scripts/check_playbook_templates.py --base origin/main`: this playbook has every template document, in its order, with the template text unchanged and no instruction line left; a rule number cited in any page exists. It shows the structure, not that the content is right.

@@ -17,6 +17,12 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
+### This revision, 8.2.0 (28 December 2026)
+Run on the working branch of the release by the engineer who prepared it. 8.2.0 adds the rule "A person's decision is final" (core rule 2, `AGENTS/lead.md`, `FORMS/CLAUDE.md`) and the shared recipe `one-list-of-decisions`, and changes version numbers; the always-read pages lost words that other always-read pages say again, and stay under their word limits (`CORE_RULES.md` fewer than 800, `FORMS/CLAUDE.md` fewer than 700). No script changes, apart from the version number in `CONTROL/tests/test_v69_consistency.py`.
+
+- **Repository checks:** `scripts/validate.py`, `scripts/check_versions.py`, `scripts/check_candidate.py --all`, `scripts/check_playbook_templates.py` and `scripts/build_plugin.py --check`: PASS. The plugin `coding-8` is rebuilt for 8.2.0.
+- **Rule test:** `tests/test_persons_decision_is_final.py` checks the decisive words in all eleven core rules, the lead profile, the `CLAUDE.md` form, `AGENTS.md` and the recipe, and that each check fails when the words are taken out of a copy.
+
 ### This revision, 8.1.0 (28 December 2026)
 Run on the working branch of the release by the engineer who prepared it; the counts are of that run only. 8.1.0 brings together the candidates 8.1.0-rc.1 to 8.1.0-rc.6 and changes version numbers and the wording of status lines; no rule and no script changes, apart from the version number in `CONTROL/tests/test_v69_consistency.py`. The sections below record the checks of those candidates.
 

@@ -17,6 +17,7 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [versioning](../../recipes/versioning/RECIPE.md) | All routes. Use it when: You change a document that the business relies on more than once. | Nothing added or limited here. Every recipe is a candidate and draft-only: prepare and show, and stop before any effect ([START_HERE.md](START_HERE.md)) |
 | [stay-current](../../recipes/stay-current/RECIPE.md) | All routes. Use it when: You set up the playbook, and want to hear when a newer version is published. | It adds no gate and grants no authority. It reads the public release list, proposes an upgrade and never installs one itself. A draft recipe: prepare and show |
 | [weekly-retro](../../recipes/weekly-retro/RECIPE.md) | All routes. Use it when: You hold the weekly retro. | It adds no gate and grants no authority. It never sends; a person decides every change. A draft recipe: prepare and show |
+| [one-list-of-decisions](../../recipes/one-list-of-decisions/RECIPE.md) | All routes. Use it when: More than one agent works for a person. | It adds no gate and grants no authority. It replaces no approval that this playbook names. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

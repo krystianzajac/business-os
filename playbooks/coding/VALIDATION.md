@@ -17,6 +17,13 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
+### This revision, 8.1.0-rc.5 (28 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.5 changes one script and adds an optional check for the rule "design before code"; no other script changes.
+
+- **The design check** (offline, standard library, invented repositories): `CONTROL/tests/test_review_gate.py` (92 tests, 27 more than rc.4, none removed). The new tests refuse a plan with no `Design:` line or two, a reason shorter than 8 characters, a record that is not committed, a record with a missing field, a record where the same person agreed and wrote, a design file that changed after it was agreed, a settings value that is not `true` or `false`, and a settings file that cannot be read, including for a plan that has a good record. A missing key changes nothing.
+- NOT RUN: the check in a real project or against a real host's hook calls. The check proves that a record exists and fits the design; it does not prove that the person said yes, and it cannot see whether a task is visible when the plan says "none". No independent review.
+
 ### This revision, 8.1.0-rc.4 (28 December 2026)
 
 Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.4 adds one script with its tests, adds the rule "design before code" in text and sharpens existing rules in text. No script checks that a design was agreed: the lead checks the task card before a start, and the reviewer checks it again.

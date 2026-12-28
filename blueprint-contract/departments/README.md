@@ -82,6 +82,38 @@ Where a sheet's table marks a source `cited list`, the source is a collective te
 
 A rehearsal takes its approving duties from the sheet's table "Who approves" by a program (`approving_duties` in `tests/test_department_readable_sources.py`: the rows for "A draft and its review" and those whose kind names the route), never from a list of its own. `tests/test_cited_rehearsal.py` takes one item of the Project team's route PM01 from its real sheet through the carrier's program, the form and the service in test mode, with a refusal at each hand-over, and `tests/test_department_readable_sources.py` fails when a sheet gives a collective source no record, or a role's delivered start text lacks the rule.
 
+## Quotes that a cited statement rests on
+
+A draft that says what a source says can give the exact words. The carrier's program [`tools/quotes.py`](../tools/quotes.py) looks for them in the source's text, at the revision of its record, with no model. A route may adopt it; no sheet lists it yet, and no department has to use it.
+
+| | |
+|---|---|
+| **The draft** | `Quotes: NAME, NAME` (or `none`), and for each name `Quote NAME from SOURCE: "THE EXACT WORDS" for: THE STATEMENT`. A line that starts `Quote WORD from ` must be in that form; every other line is the draft's own text. The statement is, word for word, a whole line or list item of that text. |
+| **The quote** | One or more whole sentences in a row of one paragraph, or one whole table row. A paragraph is the lines up to a blank line; a single line break is no boundary. A sentence ends at a full stop, `!` or `?` and a space (not before a lower-case letter or digit: "approx. 30"), at `。！？` `।`, and at the end of the paragraph. A closing mark (also `」`) belongs to its sentence. In a table row only the whole row counts. No quote crosses a blank line or a row. Omissions are two quotes, never dots. |
+| **Page breaks** | A blank line in the middle of a sentence (no end mark, colon or semicolon before it, a lower-case letter or a number and a lower-case word after it) is no boundary: neither half can be quoted, and the carrier joins the sentence in the text. |
+| **The text** | `text` in the source's own record (`sources/NAME.json`, beside its `revision`), as the carrier took it out. |
+| **Outcomes** | FOUND (and the line where its paragraph or row starts); NOT FOUND (the reason says when the words are there but not as whole sentences); CANNOT CHECK (no record, revision or text, a text or search over the limits); REFUSED (statement not a whole line, source not cited, too short or long, an invisible character, several places). NOT FOUND and REFUSED stop the item, also beside a CANNOT CHECK, which alone passes nothing (reviewer: CANNOT VERIFY). |
+| **One rule** | Both sides: Unicode composition, curly quotes straight, white space one space. Not ignored: case, hyphen or dash, minus sign, decimal point, a word, an invisible character, a look-alike letter. Length: 4 words and 20 characters, or 40 characters, or 10 where there is no space and no letter case (Japanese); at most 3000. |
+| **Numbers** | A number in the statement that the quotes do not hold is a named warning (dates and clause numbers are numbers too). A percent or currency sign is part of the number: 30% is not 30 days. Not covered: words (percent, euros), another order (EUR 30, 30 EUR). A `Figure` line's value is not named. |
+| **Limits** | 100 quotes, 5 million characters, 2 million near misses in one run. |
+| **The sheet** | `sources/ID.json`, its revision formed from its content, never the time, with the SHA-256 of each text read: `check` compares each source once and names one that moved or a text that changed under one revision, whatever the quotes say. The block holds no quote, statement or text, and says `quoted statements N`. |
+
+**A statement with no quote is not noticed.** The reviewer compares `quoted statements N` with the claims it finds, and reads every "cited and not quoted" source.
+
+**What it does not do** (the reviewer judges each):
+- A true quote out of context: the next sentence takes it back, or it belongs to another party, version or condition.
+- A statement that says more than its quote in words (always, all), or says it of someone else or another source.
+- Numbers that match but mean something else (30 days, 30 working days), numbers in words, or one excused by an unrelated `Figure` line.
+- A statement with no quote, and other lines of the draft that contradict a quoted line.
+- A wrong document or version, or a wrongly copied text (then NOT FOUND, not wrong).
+- Quotation marks set apart by a space inside, as in French, are not read as part of the sentence.
+- A capital letter after an abbreviation (Dr. Smith) is taken as a new sentence, so a part of such a sentence can be quoted.
+- A page number or running header between the halves of a split sentence hides the split: the carrier removes headers and page numbers from the text.
+
+**What the sentence rule makes harder.** A clause of a long sentence: quote the whole sentence. A heading or a list item without a full stop and with no blank line around it: it joins the next line, so quote the whole run or have the carrier put blank lines in. A scan: CANNOT CHECK, the reviewer opens it. A script with no sentence marks (Thai): the whole paragraph. A very short Japanese sentence (under 10 characters). A table cell: the whole row. A source summarised as a whole: no quote line, and the reviewer reads it. Soft hyphens, zero-width characters and hyphenated line ends are not repaired: the carrier removes them from the text.
+
+**To require it, a sheet would need** (none does): a row `quotes` in "How each source is read" (an exhibit for the reviewer); `quotes` among the route's sources and item records; the sources' texts in the control store; a line in the reviewer's start text to read each warning and quote in context. The checked-actions service checks a `figures` sheet's integrity only, so the same for `quotes` is a change to a shared tool and needs its own decision. First routes to consider: Legal L04 and L07, and Customer experience `article-basis` and `terms-register`.
+
 ## Figures that a decision depends on
 
 A model without a program gets a total over many rows, a time difference, an age, a deadline, a score or a count wrong, and does not notice. So **no agent in a team works one out.** A sum, a count, a smallest or largest value, a difference, a share, an age at a time, a date derived from another, an invoice total (quantity times price for each line, then the tax at the business's rate, rounded on each line or on the total, as the plan says), a comparison with a deadline, a weighted score, a colour by fixed thresholds and the size of the smallest group are worked out by the carrier's program, [`tools/figures.py`](../tools/figures.py), from saved records, and reach the agents as a **figures sheet**. Everything below holds for a route whose row in "What each route relies on" lists `figures`; the sheet's table "How each source is read" gives `figures` as an `exhibit` for both agents.

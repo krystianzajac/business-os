@@ -104,7 +104,7 @@ class Present(unittest.TestCase):
         for page in pages:
             for line in page.read_text(encoding="utf-8").splitlines():
                 if HEAD in line or page.parent == RECIPE_DIR:
-                    self.assertNotRegex(line, "[–—]", page.name)
+                    self.assertNotRegex(line, "[\u2013\u2014]", page.name)
 
 
 class TakenOutOfACopy(unittest.TestCase):

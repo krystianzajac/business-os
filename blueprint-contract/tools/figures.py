@@ -23,9 +23,9 @@ a filter compares text with text. The operations:
   lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net or tax); optional `where`, `must_include` (never places of its own: the SOURCE states them, as places, default 2); a tax has one
                   of `policy` (a rate row, which also states the field of each line that holds its tax date, which must lie within the rate's validity, and the rounding, per-line or total) or `rate_field`
                   with `rounding_policy` (a row of type rounding, whose value is per-line or total). Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line
-                  or once on the net
+                  or once on the net of each rate
   gross           `of`: [figures], two or more, each a net or a tax of `lines`: the sum of their SHOWN values. Lines at the same exact rate that are rounded on the total must stand in ONE tax figure of a gross
-                  (two tax figures with a rate in common, either rounded on the total, are refused: a split would change the tax); per-line rounding may be split any way, and different rates need figures of their own. It has no source, filter, rate or rounding of its own. Every net needs exactly one tax over
+                  (two tax figures with a rate in common, either rounded on the total, are refused: a split would change the tax); per-line rounding may be split any way, and lines of different rates may share a figure or not: each rate is rounded for itself, with the same result. It has no source, filter, rate or rounding of its own. Every net needs exactly one tax over
                   exactly the same lines (source, quantity, price, filter and rows used), and every tax one net; a row in two pairs is refused (it would be counted twice); exempt lines have a tax at
                   rate 0, which the business states. So the lines add up to the net and the net and the tax to the gross, credit notes included, and an invoice of several rates is several pairs
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `must_include`, `scope`:
@@ -693,7 +693,7 @@ def invoice(fig, done, exacts, covers, meta, now_text):
         for b in taxes[i + 1:]:
             shared = meta[a]["rates"] & meta[b]["rates"]
             if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):
-                raise Refused(f"{a} and {b} both hold lines at the rate {Decimal(min(shared).numerator) / Decimal(min(shared).denominator):f} and one of them is rounded on the total: put those lines in one figure, since splitting them changes the tax"
+                raise Refused(f"{a} and {b} both hold lines at the rate {digits_of(min(shared), scaled([min(shared)])[1])} and one of them is rounded on the total: put those lines in one figure, since splitting them changes the tax"
                               + (" (and one rounding is for the lines of one gross)" if meta[a]["rounding"] != meta[b]["rounding"] else ""))
     units = sorted({done[n]["unit"] for n in names})
     if len(units) != 1:
@@ -800,12 +800,15 @@ def work(fig, sources, done, exacts, covers, meta, zone, now, now_text):
             raise Unreadable(f"the two ways of working out the lines of {name} disagree; nothing was written")
         net = total(shown, name)  # exact, and added a second way in whole numbers of the smallest unit
         if fig["part"] != "net":
-            tax = total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name) if rounding == "per-line" else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)
+            by_rate = {}  # rounded on the total means once for each rate, so the tax is the same however a plan groups lines of different rates
+            for x, (_, _, rate) in zip(shown, rows_):
+                by_rate[rate] = by_rate.get(rate, Fraction(0)) + x * rate
+            tax = total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)] if rounding == "per-line" else [rounded(t, places) for t in by_rate.values()], name)
         value_ = net if fig["part"] == "net" else tax
         meta[name] = {"part": fig["part"], "source": src.name, "places": places, "rounding": rounding if fig["part"] == "tax" else None, "rates": {rate for _, _, rate in rows_},  # exact rates of the lines used
                        "rows": {(src.name, r["id"]) for r in used},  # what the gross needs to know to pair a net with its tax
                       "key": (src.name, fig["quantity"], fig["price"], json.dumps(fig.get("where", []), sort_keys=True), tuple(sorted(r["id"] for r in used)))}
-        how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}{' (' + rnote + ')' if 'rounding_policy' in fig else ''}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
+        how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}{' of each rate' if rounding == 'total' else ''}{' (' + rnote + ')' if 'rounding_policy' in fig else ''}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
         return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", refs, None, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:

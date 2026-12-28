@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from fractions import Fraction
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -935,6 +936,23 @@ class InvoiceLines(Base):
 
     def fresh(self):
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+
+    def test_lines_of_several_rates_give_one_tax_however_the_plan_groups_them(self):
+        def shown(plan):
+            self.fresh()
+            return self.value(plan)[0]
+
+        def both(rows, grouped):  # every line in one tax figure, then one tax figure for each rate: the gross and the sum of the taxes
+            plans = [(groups, self.split(rows, groups)) for groups in ([[]], grouped)]
+            return [(shown(plan), sum(Fraction(shown(plan[:2 * n + 2])) for n in range(len(groups)))) for groups, plan in plans]
+        rows = [{**self.TINY[0]}, {**self.TINY[1], "rate": "0.19"}]  # 0.006 and 0.0057: each rate rounds to 0.01, the pooled 0.0117 to 0.01
+        self.assertEqual(both(rows, [["a"], ["b"]]), [("0.08", Fraction("0.02"))] * 2)
+        credit = [{**r, "price": "-0.03"} for r in rows]
+        self.assertEqual(both(credit, [["a"], ["b"]]), [("-0.08", Fraction("-0.02"))] * 2)
+        same = [{**self.TINY[0]}, {**self.TINY[1], "rate": "0.2"}]  # 0.20 and 0.2 are one rate: 0.012 is rounded once
+        self.assertEqual(shown(self.split(same, [[]])), "0.07")
+        long = "0.99999999999999999999999999999"  # the message names the exact rate, not a rounded one
+        self.fresh(); self.refused(self.split([{**r, "rate": long} for r in self.TINY], [["a"], ["b"]]), "tax-0", "tax-1", f"at the rate {long} and")
 
     def test_lines_at_one_rate_rounded_on_the_total_stand_in_one_tax_figure_of_a_gross(self):
         self.assertEqual(self.value(self.split(self.TINY, [[]])), ("0.07", "GBP"))  # tax 0.012 -> 0.01

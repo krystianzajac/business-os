@@ -672,7 +672,7 @@ class InvoiceLines(Base):
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
         base = dict(source="inv", quantity="qty", price="price", unit="GBP")
         net = figure("n" if part == "gross" else "v", "lines", part="net", **base)
-        tax = figure("t" if part == "gross" else "v", "lines", part="tax", **({"tax_rounding": rounding} if rounding and "policy" not in more else {}), **more, **base)
+        tax = figure("t" if part == "gross" else "v", "lines", part="tax", **({"rounding_policy": self.rule("rounding", rounding)} if rounding and "policy" not in more else {}), **more, **base)
         return self.value({"net": [net], "tax": [tax], "gross": [net, tax, figure("v", "gross", of=["n", "t"])]}[part])
 
     def test_the_net_is_the_sum_of_quantity_times_price_for_each_line(self):
@@ -691,7 +691,7 @@ class InvoiceLines(Base):
         figs, names = [], []
         for n, where, tax in pairs:
             w = {"where": where} if where else {}
-            figs += [figure(f"net-{n}", "lines", part="net", **w, **base), figure(f"tax-{n}", "lines", part="tax", **w, **({"policy": tax} if isinstance(tax, dict) else {"rate_field": tax, "tax_rounding": "total"}), **base)]
+            figs += [figure(f"net-{n}", "lines", part="net", **w, **base), figure(f"tax-{n}", "lines", part="tax", **w, **({"policy": tax} if isinstance(tax, dict) else {"rate_field": tax, "rounding_policy": self.rule("rounding", "total")}), **base)]
             names += [f"net-{n}", f"tax-{n}"]
         return [*figs, *extra, figure("gross", "gross", of=names)]
 
@@ -702,7 +702,7 @@ class InvoiceLines(Base):
         self.assertEqual(self.value(self.invoice_plan(("all", None, self.rule("rate", "0.20", rounding="total"))))[0], "36.77")
         (self.control / "sources" / "figures.json").unlink()
         self.refused([figure("g", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="gross", policy=self.rule("rate", "0.20", rounding="per-line"))], "g", "the gross is its own figure now")
-        for key in ({"policy": {"source": "policy", "row": "x"}}, {"tax_rounding": "total"}, {"source": "inv"}, {"where": []}, {"places": 2}):
+        for key in ({"policy": {"source": "policy", "row": "x"}}, {"tax_rounding": "total"}, {"rounding_policy": {"source": "policy", "row": "x"}}, {"source": "inv"}, {"where": []}, {"places": 2}):
             with self.subTest(key=key):
                 self.refused([figure("g", "gross", of=["a", "b"], **key)], "g")
 
@@ -713,7 +713,7 @@ class InvoiceLines(Base):
         ref = self.rule("rate", "0.20", rounding="total")
         base = dict(source="inv", quantity="qty", price="price", unit="GBP")
         net_x, tax_x = figure("net-x", "lines", part="net", where=[{"field": "regime", "equals": "x"}], **base), figure("tax-x", "lines", part="tax", where=[{"field": "regime", "equals": "x"}], policy=ref, **base)
-        net_y, tax_y = figure("net-y", "lines", part="net", where=[{"field": "regime", "equals": "y"}], **base), figure("tax-y", "lines", part="tax", where=[{"field": "regime", "equals": "y"}], rate_field="rate", tax_rounding="total", **base)
+        net_y, tax_y = figure("net-y", "lines", part="net", where=[{"field": "regime", "equals": "y"}], **base), figure("tax-y", "lines", part="tax", where=[{"field": "regime", "equals": "y"}], rate_field="rate", rounding_policy=self.rule("rounding", "total"), **base)
         self.assertEqual(self.value([net_x, tax_x, net_y, tax_y, figure("gross", "gross", of=["net-x", "tax-x", "net-y", "tax-y"])])[0], "172.50")  # 100.00 + 20.00 + 50.00 + 2.50: two rates, two pairs
         for why, plan, words in (("a net with no tax", [net_x, tax_x, net_y, figure("gross", "gross", of=["net-x", "tax-x", "net-y"])], ("net-y", "exactly one tax")),
                                  ("a tax with no net", [net_x, tax_x, tax_y, figure("gross", "gross", of=["net-x", "tax-x", "tax-y"])], ("tax-y", "exactly one net")),
@@ -896,6 +896,28 @@ class InvoiceLines(Base):
         finally:
             module.rounded = real
 
+    def test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan(self):
+        rows = [{**r, "rate": "0.20"} for r in self.ROWS]  # the same lines as above: 6.12 rounded per line, 6.13 on the total
+        self.assertEqual(self.lines("tax", "per-line", rows=rows, rate_field="rate")[0], "6.12")
+        self.assertEqual(self.lines("tax", "total", rows=rows, rate_field="rate")[0], "6.13")
+        self.assertEqual(self.lines("gross", "per-line", rows=rows, rate_field="rate")[0], "36.76")
+        self.assertEqual(self.lines("gross", "total", rows=rows, rate_field="rate")[0], "36.77")
+        sources = [s["name"] for s in self.sheet()["figures"][1]["sources"]]
+        self.assertEqual(sources, ["inv", "policy"])  # the sheet rests on the business's row, so the route must rely on its record too
+        self.source("inv", rows)
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", rate_field="rate")
+        self.refused([figure("v", "lines", **base, tax_rounding="total")], "v", "tax_rounding", "name a row of type rounding")  # the old form says what to write instead
+        self.refused([figure("v", "lines", **base)], "v", "needs rounding_policy")
+        self.refused([figure("v", "lines", **base, rounding_policy={"source": "policy", "row": "nothing"})], "v", "no row 'nothing'")
+        self.refused([figure("v", "lines", **base, rounding_policy=self.rule("rate", "0.20"))], "v", "needs a row of type rounding")
+        self.refused([figure("v", "lines", **base, rounding_policy=self.rule("rounding", "sometimes"))], "v", "not a valid rounding")
+        self.refused([figure("v", "lines", **base, rounding_policy=self.rule("rounding", "total", confirmed_by=""))], "v", "who confirmed it")
+        self.refused([figure("v", "lines", **base, rounding_policy=self.rule("rounding", "total", valid_to="2029-12-31"))], "v", "the sheet is made on 2030-01-01")
+        self.refused([figure("v", "lines", **base, rounding_policy=self.rule("rounding", "total", valid_from="2030-01-02"))], "v", "the sheet is made on 2030-01-01")
+        self.refused([{**figure("v", "lines", **{k: x for k, x in base.items() if k != "rate_field"}, policy=self.rule("rate", "0.20")), "rounding_policy": self.rule("rounding", "total")}], "v", "one place only")
+        self.refused([figure("v", "lines", **{**base, "part": "net"}, rounding_policy=self.rule("rounding", "total"))], "v", "tax only")
+
     def test_a_rate_in_each_row_is_read_from_the_row(self):
         rows = [{"id": "a", "qty": "1", "price": "10.00", "currency": "GBP", "rate": "0.20"}, {"id": "b", "qty": "1", "price": "20.00", "currency": "GBP", "rate": "0.05"}]
         self.assertEqual(self.lines("tax", "total", rows=rows, rate_field="rate")[0], "3.00")  # 2.00 + 1.00
@@ -906,9 +928,9 @@ class InvoiceLines(Base):
         base = dict(source="inv", quantity="qty", price="price", unit="GBP")
         self.refused([figure("v", "lines", **base, part="net", tax_rounding="total")], "v", "tax_rounding")
         self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total", policy=self.rule("rate", "0.20"))], "v", "tax_rounding", "the business decides")
-        self.refused([figure("v", "lines", **base, part="tax", rate_field="rate")], "v", "needs tax_rounding")
+        self.refused([figure("v", "lines", **base, part="tax", rate_field="rate")], "v", "needs rounding_policy")
         self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total")], "v", "rate")
-        self.refused([figure("v", "lines", **base, part="tax", tax_rounding="total", policy=self.rule("rate", "0.2"), rate_field="rate")], "v", "rate")
+        self.refused([figure("v", "lines", **base, part="tax", policy=self.rule("rate", "0.2"), rate_field="rate")], "v", "exactly one of policy")
         self.refused([figure("v", "lines", **base, part="vat", tax_rounding="total", policy=self.rule("rate", "0.2"))], "v", "part")
         self.refused([figure("v", "lines", **base, part="net", policy=self.rule("rate", "0.2"))], "v", "rate")
         self.refused([figure("v", "lines", **base, part="tax", tax_rounding="sometimes", policy=self.rule("rate", "0.2"))], "v", "tax_rounding")
@@ -1210,7 +1232,7 @@ class TheBusinessDecidesItsValues(Base):
         self.source("ideas", [{"id": "i1", "reach": "8"}])
         self.source("deals", [{"id": "d1", "start": "2026-12-18"}])
         where = [{"field": "id", "equals": "i1"}]
-        base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total")
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax")
         old = [(figure("v", "lines", **base, rate="0.20"), "rate", "rate"),
                (figure("v", "deadline", source="inv", field="qty", deadline="2030-01-01T00:00:00Z"), "deadline", "instant"),
                (figure("v", "date", source="deals", field="start", add={"working-days": 1}, weekend=["saturday", "sunday"], holidays=[]), "weekend", "calendar"),
@@ -1373,7 +1395,7 @@ class TheBusinessDecidesItsValues(Base):
         self.source("inv", self.ROWS)
         base = dict(source="inv", quantity="qty", price="price", unit="GBP", part="tax")
         self.refused([figure("v", "lines", **base, policy=self.rule("rate", "0.20"), date_field="taxed")], "v", "date_field is a value that the business decides", "type rate")
-        self.refused([figure("v", "lines", **base, rate_field="rate", tax_rounding="total", date_field="taxed")], "v", "date_field is a value that the business decides")
+        self.refused([figure("v", "lines", **base, rate_field="rate", rounding_policy=self.rule("rounding", "total"), date_field="taxed")], "v", "date_field is a value that the business decides")
         self.refused([figure("v", "lines", **base, policy=self.rule("rate", "0.20"), tax_rounding="total")], "v", "tax_rounding is a rule that the business decides")
         for bad in ({"date_field": None}, {"date_field": ""}, {"date_field": ["taxed"]}, {"rounding": "sometimes"}, {"rounding": None}, {"rounding": ["total"]}, {"rounding": "Total"}):
             with self.subTest(bad=bad):
@@ -1397,7 +1419,7 @@ class TheBusinessDecidesItsValues(Base):
         self.assertEqual(self.make(figs)[0], 0)
         self.assertEqual([f["value"] for f in self.sheet()["figures"]], ["20.00", "25.00"])  # 100.00 at 20 percent, and 100.00 at 25 percent
         (self.control / "sources" / "figures.json").unlink()
-        self.assertEqual(self.value([figure("all", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")])[0], "45.00")
+        self.assertEqual(self.value([figure("all", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", rounding_policy=self.rule("rounding", "total"), rate_field="rate")])[0], "45.00")
         (self.control / "sources" / "figures.json").unlink()
         pairs = [figure("net-old", "lines", part="net", source="inv", quantity="qty", price="price", unit="GBP", where=[{"field": "regime", "equals": "old"}]),
                  figure("net-new", "lines", part="net", source="inv", quantity="qty", price="price", unit="GBP", where=[{"field": "regime", "equals": "new"}])]
@@ -1430,7 +1452,7 @@ class TheBusinessDecidesItsValues(Base):
             rows = [{"id": f"l{i}", "qty": "1", "price": "100.00", "currency": "GBP", "rate": r} for i, r in enumerate(rates)]
             self.source("inv", rows)
             (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-            return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", tax_rounding="total", rate_field="rate")
+            return figure("v", "lines", source="inv", quantity="qty", price="price", unit="GBP", part="tax", rounding_policy=self.rule("rounding", "total"), rate_field="rate")
         for bad, row in ((["0.20", "20"], "l1"), (["-0.1"], "l0"), (["0.05", "0.20", "1"], "l2")):
             with self.subTest(bad=bad):
                 self.refused([tax(bad)], "v", f"row {row}", "from 0 up to but not including 1")
@@ -1484,7 +1506,7 @@ class AnyJsonTypeInAnyField(Base):
             ({"inv": inv, "policy": {"revision": "p1", "rows": [rate]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "net", "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]},
                                                                           {"name": "w", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "policy": {"source": "policy", "row": "r"},
                                                                            "where": [{"field": "regime", "equals": "x"}], "must_include": ["a"]}, {"name": "g", "op": "gross", "of": ["v", "w"]}]),
-            ({"inv": inv}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "tax_rounding": "per-line", "rate_field": "rate"}]),
+            ({"inv": inv, "policy": {"revision": "p1", "rows": [{"id": "r", "type": "rounding", "value": "per-line", "confirmed_by": "owner"}]}}, [{"name": "v", "op": "lines", "source": "inv", "quantity": "qty", "price": "price", "unit": "GBP", "part": "tax", "rounding_policy": {"source": "policy", "row": "r"}, "rate_field": "rate"}]),
             ({"late": late, "policy": pol("instant", self.Z, note="agreed")}, [{"name": "d", "op": "deadline", "source": "late", "field": "at", "policy": {"source": "policy", "row": "r"}, "where": where}]),
             ({"late": late, "policy": pol("weights", {"days": "2"}, valid_to="2099-01-01")}, [{"name": "s", "op": "score", "source": "late", "policy": {"source": "policy", "row": "r"}, "where": where}]),
             ({"late": late, "policy": pol("bands", [{"up_to": "9", "colour": "green"}, {"colour": "red"}], unit="days")},

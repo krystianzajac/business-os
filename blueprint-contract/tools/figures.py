@@ -22,7 +22,7 @@ a filter compares text with text. The operations:
                   SOURCE (its `person_field`); `unknown` (suppressed) where a source names none or a row names no person
   lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net or tax); optional `where`, `must_include` (never places of its own: the SOURCE states them, as places, default 2); a tax has one
                   of `policy` (a rate row, which also states the field of each line that holds its tax date, which must lie within the rate's validity, and the rounding, per-line or total) or `rate_field`
-                  with `tax_rounding` (per-line or total). Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line
+                  with `rounding_policy` (a row of type rounding, whose value is per-line or total). Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line
                   or once on the net
   gross           `of`: [figures], two or more, each a net or a tax of `lines`: the sum of their SHOWN values. It has no source, filter, rate or rounding of its own. Every net needs exactly one tax over
                   exactly the same lines (source, quantity, price, filter and rows used), and every tax one net; a row in two pairs is refused (it would be counted twice); exempt lines have a tax at
@@ -84,12 +84,12 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}
         "age": ({"source", "field", "in"}, {"where", "scope", "places", "must_include"}),
         "deadline": ({"source", "field", "policy"}, {"where", "scope", "must_include"}),
         "score": ({"source", "policy"}, {"where", "places", "unit", "must_include"}),
-        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "policy", "rate_field", "tax_rounding"}),
+        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "policy", "rate_field", "rounding_policy"}),
         "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "policy"})}
 GROUPS = {"smallest-group": ({"of"}, {"group_by"})}  # protects one figure: it names it, and has no source and no filter of its own
 DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "gross": ({"of"}, set()), "colour": ({"of", "policy"}, set())}
 OPS = {**ROWS, **DERIVED, **GROUPS}
-POLICY = {"lines": "rate", "deadline": "instant", "date": "calendar", "score": "weights", "colour": "bands"}  # the type of the row that each operation takes its business value from
+POLICY = {"lines": "rate", "deadline": "instant", "date": "calendar", "score": "weights", "colour": "bands", "rounding_policy": "rounding"}  # the type of the row that each operation takes its business value from
 MOVED = {"rate": "rate", "date_field": "rate", "deadline": "instant", "weekend": "calendar", "holidays": "calendar", "bands": "bands", "weights": "weights"}  # old plan keys: a value that the business decides
 
 
@@ -433,7 +433,9 @@ def check_plan(spec) -> list:
             continue
         need, may = OPS[op]
         for key in sorted(set(fig) - need - may - {"name", "op"}):
-            out.append(f"{who}: {key} is a value that the business decides, so a plan cannot state it: put it in a row of a source record (type {MOVED[key]}, with value and confirmed_by) and name the row with policy {{source, row}}"
+            out.append(f"{who}: tax_rounding is a rule that the business decides, so a plan cannot state it: with policy it is the rounding of the rate row, and with rate_field name a row of type rounding "
+                       "(value per-line or total, with confirmed_by) as rounding_policy {source, row}" if key == "tax_rounding" and op == "lines"
+                       else f"{who}: {key} is a value that the business decides, so a plan cannot state it: put it in a row of a source record (type {MOVED[key]}, with value and confirmed_by) and name the row with policy {{source, row}}"
                        if key in MOVED else f"{who}: the places of an invoice are stated by its source, beside its currency_field, so that every figure of one invoice has the same: a plan cannot state them" if key == "places" and op == "lines" else f"{who}: an age is always taken at the time of the sheet, so a plan cannot state `at`" if key == "at" and op == "age" else f"{who}: {op} has no key {key!r}")
         for key in sorted(need - set(fig)):
             out.append(f"{who}: {op} needs the key {key!r}")
@@ -454,9 +456,10 @@ def check_plan(spec) -> list:
             out.append(f"{who}: 'in' is one of {', '.join(AGE_UNITS)}")
         if op == "age" and "places" in fig and fig.get("in") in ("seconds", "calendar-days"):
             out.append(f"{who}: places does not apply to an age in {fig['in']}")
-        ref = fig.get("policy")
-        if "policy" in fig and not (isinstance(ref, dict) and set(ref) == {"source", "row"} and isinstance(ref["source"], str) and CA.NAME.fullmatch(ref["source"]) and plain(ref["row"])):
-            out.append(f"{who}: policy is {{source, row}}: a row of a source record")
+        for key in ("policy", "rounding_policy"):
+            ref = fig.get(key)
+            if key in fig and not (isinstance(ref, dict) and set(ref) == {"source", "row"} and isinstance(ref["source"], str) and CA.NAME.fullmatch(ref["source"]) and plain(ref["row"])):
+                out.append(f"{who}: {key} is {{source, row}}: a row of a source record")
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
         if op == "date":
@@ -507,12 +510,12 @@ def lines_problems(who, fig):
     elif fig.get("part") not in ("net", "tax"):
         out.append(f"{who}: part is net or tax")
     taxed = fig.get("part") == "tax"
-    if taxed and "rate_field" in fig and fig.get("tax_rounding") not in ("per-line", "total"):
-        out.append(f"{who}: a rate in each row needs tax_rounding, per-line or total")
-    if "policy" in fig and "tax_rounding" in fig:
-        out.append(f"{who}: tax_rounding is a rule that the business decides, so a plan cannot state it with policy: put it in the rate row (rounding, per-line or total)")
-    if not taxed and ("tax_rounding" in fig or "policy" in fig or "rate_field" in fig):
-        out.append(f"{who}: tax_rounding and the rate apply to tax only (the rate is not for the net)")
+    if taxed and "rate_field" in fig and "rounding_policy" not in fig:
+        out.append(f"{who}: a rate in each row needs rounding_policy, a row of type rounding (per-line or total) that the business confirmed")
+    if "policy" in fig and "rounding_policy" in fig:
+        out.append(f"{who}: the rounding comes from one place only: the rate row of policy, so rounding_policy is not used with it")
+    if not taxed and ("rounding_policy" in fig or "policy" in fig or "rate_field" in fig):
+        out.append(f"{who}: the rate and its rounding apply to tax only (the rate is not for the net)")
     if taxed and (("policy" in fig) == ("rate_field" in fig)):
         out.append(f"{who}: tax needs exactly one of policy (a row of type rate) and rate_field")
     for key in ("quantity", "price", "rate_field"):
@@ -557,7 +560,7 @@ def rate_in_bounds(x):
     return 0 <= x < 1
 
 
-VALUE_OK = {"rate": rate_ok, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None}
+VALUE_OK = {"rate": rate_ok, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None, "rounding": lambda v: v in ("per-line", "total")}
 
 
 def day_of(text):
@@ -570,15 +573,15 @@ def inside(span, day):
 
 
 ROW_KEYS = {"id", "type", "value", "confirmed_by", "note"}  # what every row of the business may have; `note` is for people
-TYPE_KEYS = {"rate": {"valid_from", "valid_to", "date_field", "rounding"}, "instant": set(), "calendar": {"valid_from", "valid_to"}, "bands": {"unit", "valid_from", "valid_to"}, "weights": {"valid_from", "valid_to"}}
+TYPE_KEYS = {"rate": {"valid_from", "valid_to", "date_field", "rounding"}, "instant": set(), "calendar": {"valid_from", "valid_to"}, "bands": {"unit", "valid_from", "valid_to"}, "weights": {"valid_from", "valid_to"}, "rounding": {"valid_from", "valid_to"}}
 
 
-def policy_of(fig, sources, zone, now, units=()):
+def policy_of(fig, sources, zone, now, units=(), key="policy"):
     """(the value, how the sheet shows it, the record as {name, revision}): the business's value that this figure rests on, from the row of the record that the plan names. The row must
     be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate from 0 up to but not including 1, an instant that has an
     offset or Z, or else the record states its zone, and bands in the unit of every figure that they band. A record that states another zone than the plan is refused. Only the fields of its type are allowed. A row other than an instant may state valid_from and valid_to (the last day), and a rate must state valid_from: bands and
     weights must be valid on the day of the sheet. Returns the span as the last item, for the checks that run on the rows or days of a figure."""
-    ref, kind = fig["policy"], POLICY[fig["op"]]
+    ref, kind = fig[key], POLICY[key if key != "policy" else fig["op"]]
     src = sources(ref["source"])
     row = next((r for r in src.rows if r.get("id") == ref["row"]), None)
     problems = list(src.problems)
@@ -606,7 +609,7 @@ def policy_of(fig, sources, zone, now, units=()):
         problems.append(f"{src.name}: row {ref['row']}: valid_from and valid_to are plain dates YYYY-MM-DD (valid_to the last day), and a rate states valid_from")
     elif span_of(row)[0] and span_of(row)[1] and span_of(row)[0] > span_of(row)[1]:
         problems.append(f"{src.name}: row {ref['row']} is valid {valid_text(span_of(row))}, which ends before it begins")
-    elif kind in ("bands", "weights") and not inside(span_of(row), now.astimezone(zone).date()):
+    elif kind in ("bands", "weights", "rounding") and not inside(span_of(row), now.astimezone(zone).date()):
         problems.append(f"{src.name}: row {ref['row']} is valid {valid_text(span_of(row))}, and the sheet is made on {now.astimezone(zone).date()}")
     elif kind == "bands" and {row.get("unit")} != set(units):
         problems.append(f"{src.name}: row {ref['row']} bands in the unit {row.get('unit')!r}, but {fig['name']} bands figures in {', '.join(sorted(set(units)))}")
@@ -737,8 +740,13 @@ def work(fig, sources, done, exacts, covers, meta, zone, now, now_text):
         raise Refused(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
     used, left = select(src, fig)
     value, note, held, span, prow = policy_of(fig, sources, zone, now) if "policy" in fig else (None,) * 5
-    date_field, rounding = (prow["date_field"], prow["rounding"]) if op == "lines" and prow else (None, fig.get("tax_rounding"))  # from the business's row, or from the plan where each row has its own rate
+    date_field, rounding = (prow["date_field"], prow["rounding"]) if op == "lines" and prow else (None, None)  # from the business's rate row
+    if op == "lines" and "rounding_policy" in fig:  # each row has its own rate: the rounding is a row of its own, which the business confirmed
+        rvalue, rnote, rheld, _, _ = policy_of(fig, sources, zone, now, key="rounding_policy")
+        rounding = rvalue
     refs = [{"name": src.name, "revision": src.revision}] + ([held] if held else [])  # the record and the business's rule that the figure rests on, each with its revision
+    if op == "lines" and "rounding_policy" in fig and rheld not in refs:
+        refs.append(rheld)
     record = fig.get("scope") == "record"
     what = f"{src.name}{where_text(fig)}"
     if op == "count":
@@ -788,7 +796,7 @@ def work(fig, sources, done, exacts, covers, meta, zone, now, now_text):
         value_ = net if fig["part"] == "net" else tax
         meta[name] = {"part": fig["part"], "source": src.name, "places": places, "rows": {(src.name, r["id"]) for r in used},  # what the gross needs to know to pair a net with its tax
                       "key": (src.name, fig["quantity"], fig["price"], json.dumps(fig.get("where", []), sort_keys=True), tuple(sorted(r["id"] for r in used)))}
-        how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
+        how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}{' (' + rnote + ')' if 'rounding_policy' in fig else ''}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
         return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", refs, None, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:

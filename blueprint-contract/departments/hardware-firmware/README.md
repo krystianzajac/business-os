@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft, for a **candidate** playbook. Both files pass the contract's validator, and the offline checks in `tests/test_hardware_firmware_blueprints.py` and `tests/test_department_shared_rules.py` pass. Nothing is deployed. **No real business has run this team, no device has been written to, no agent has run on these files, none of the tests below has been run, and a live exercise is outstanding.** |
+| Status | Draft, for a **candidate** playbook. Both files pass the contract's validator, and the offline checks in `tests/test_hardware_firmware_blueprints.py` and `tests/test_department_shared_rules.py` pass. Nothing is deployed. **No device has been written to, no agent has run on these files, none of the tests below has been run, and a live exercise is outstanding.** |
 | Playbook | [Hardware and firmware](../../../candidates/hardware-firmware/START_HERE.md), a candidate (0.1.0-rc.1), not released and not certified. Each Blueprint names the candidate revision it was written against, not a release. |
 | Files | [hardware-engineer](hardware-engineer.blueprint.json), [hardware-reviewer](hardware-reviewer.blueprint.json) |
 
@@ -335,7 +335,7 @@ The playbook marks each of its loops NOT AUTOMATED until a scheduler is qualifie
 
 ## What has not been run
 
-- This is a candidate. No real business has run this team, and a live exercise is outstanding.
+- This is a candidate. A live exercise is outstanding.
 - No device has been written to, and no bench, programmer, rig, power stop, recovery test, bench test or read-back has been done with these files.
 - No agent has run on these files, in any runtime. No test below has been run, so each counts as failed.
 - No live install, no real device register, change record, test record, rig reading, IT confirmation, consent record or quality system and no real data. Every example is invented.

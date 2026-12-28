@@ -121,7 +121,7 @@ A complete session record; envelopes sharing the session `correlation_id`; posit
 
 ## Evidence level
 
-SPECIFIED. Not yet observed in operation. No claim that a council gives better advice than a single reviewer: that is for a later qualification to test.
+SPECIFIED. No claim that a council gives better advice than a single reviewer: that is for a later qualification to test.
 
 ## Limits
 

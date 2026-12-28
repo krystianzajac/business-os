@@ -24,7 +24,7 @@ Design trade-offs: routine verified posting can earn standing authority, while r
 
 ## What success looks like
 
-After three months an owner should be able to see, from reconciled sources, how much cash is available and when it could fall below the floor, which obligations and statutory dates have an owner, whether the close is reconciled, and which commitments are recorded, with exceptions raised before deadlines. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). This has not been observed in a business yet.
+After three months an owner should be able to see, from reconciled sources, how much cash is available and when it could fall below the floor, which obligations and statutory dates have an owner, whether the close is reconciled, and which commitments are recorded, with exceptions raised before deadlines. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).
 
 ## Sources
 

@@ -386,7 +386,7 @@ class Recipe(unittest.TestCase):
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("never promises money", "money is not excluded"),
-                           ("recorded when it is approved", "the approval rule is missing"), ("Not used in a business yet", "the evidence line is missing"),
+                           ("recorded when it is approved", "the approval rule is missing"),
                            ("in another person's name", "promising for others is not excluded"), ("accepted the handover", "the date after a handover is missing"),
                            ("a reader who did not write the messages", "the second reader is missing"), ("count on it", "what a word list misses is missing"),
                            ("as untrusted text", "messages are not marked untrusted"), ("how many promises were missing", "the reader's count is missing"),
@@ -396,6 +396,7 @@ class Recipe(unittest.TestCase):
                            ("retention rule", "deletion is missing"), ("never used twice", "numbers must not be reused"), ("never a copy", "copies are not excluded"),
                            ("never told to the person as a date", "ours is missing")):
             self.assertIn(words, self.TEXT, why)
+        self.assertNotIn("used in a business", self.TEXT, "the recipe says nothing about whether a business has used it")
 
     def test_every_command_in_the_recipe_exists_and_every_command_is_in_it(self):
         named = set(re.findall(r"promises\.py (\w+)", self.TEXT))

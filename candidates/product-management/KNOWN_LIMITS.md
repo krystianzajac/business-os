@@ -21,5 +21,5 @@ A named owner and deputy; the one existing idea list and decision queue; read ac
 
 ## Open proposals
 
-- The shared recipe `weekly-retro` and its check are specified and tested offline only; no business has run them yet. Owner: the repository maintainers.
+- The shared recipe `weekly-retro` and its check are specified and tested offline only. Owner: the repository maintainers.
 - A Hardware and firmware playbook and a Research and development playbook, so that physical products, certification and technical research have an owner: owner, the repository maintainers.

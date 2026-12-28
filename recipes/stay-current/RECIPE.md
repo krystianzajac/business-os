@@ -69,4 +69,4 @@ A run is complete when the record has a line for the check, the hash was compare
 
 ## Evidence level
 
-SPECIFIED. Nobody has run this recipe with a real playbook yet, and nobody independent has checked it.
+SPECIFIED. Nobody independent has checked it.

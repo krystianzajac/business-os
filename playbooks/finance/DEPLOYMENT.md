@@ -30,7 +30,7 @@ A change of role, system or provider means qualifying the route again. Before an
 
 ## Emergency stop
 
-The independent stop is held outside the agents, by the human control plane (CONTROL_AND_INTERFACES.md, Independent control boundary), and survives an agent outage (rule 11 in CORE_RULES.md). IT owns identities, the runtime and the stop; Finance has no separate reboot authority. The Devil's Advocate may stop a consequential item for material new risk, even after approval, pending the owner's decision. After a stop, unrelated safe read-only work continues, and affected actions are held while dispatching and unknown ones are reconciled first by the independent verifier and reconciler. The stop is tested in the quarterly recovery drill (stop mid-dispatch, and stop and revoke independently), as described under recovery and resume below. No stop has been tested in a business yet: NOT RUN.
+The independent stop is held outside the agents, by the human control plane (CONTROL_AND_INTERFACES.md, Independent control boundary), and survives an agent outage (rule 11 in CORE_RULES.md). IT owns identities, the runtime and the stop; Finance has no separate reboot authority. The Devil's Advocate may stop a consequential item for material new risk, even after approval, pending the owner's decision. After a stop, unrelated safe read-only work continues, and affected actions are held while dispatching and unknown ones are reconciled first by the independent verifier and reconciler. The stop is tested in the quarterly recovery drill (stop mid-dispatch, and stop and revoke independently), as described under recovery and resume below. No stop has been tested: NOT RUN.
 
 ## Recovery and resume
 

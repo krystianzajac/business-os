@@ -125,8 +125,9 @@ class Recipe(unittest.TestCase):
                            ("one tick per fix", "the fix list is missing"), ("checks the finished copy of every text, not the fix list", "the fix list is not checked against the copy"),
                            ("opens the sources themselves", "the reviewer may use the writer's quotes"), ("The reviewer does not edit", "the reviewer may edit"),
                            ("that claim waits, and so does the article", "an unread source does not hold the article"), ("It gives no legal advice", "legal advice is not excluded"),
-                           ("Tested offline on invented data", "the evidence line is missing"), ("not used in a business yet", "the evidence line is missing")):
+                           ("Tested offline on invented data", "the evidence line is missing")):
             self.assertIn(words, TEXT, why)
+        self.assertNotIn("used in a business", TEXT, "the recipe says nothing about whether a business has used it")
 
     def test_every_step_says_who_acts_and_the_numbers_run(self):
         steps = re.findall(r"^(\d+)\. \[(agent|agent, person decides|person)\] ", TEXT.split("## Steps")[1].split("\n## ")[0], re.M)

@@ -14,9 +14,9 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 ## What is not proven
 
 - No agent has passed an acceptance test, and no live integration has been tested. Scenarios A01 to A39 are specifications, NOT RUN. The policy model passes 51 synthetic cases and is not a gateway. See [VALIDATION.md](VALIDATION.md).
-- The one-signer payment route is disabled, and its bounded design has had no independent review and no real trial.
-- No template has been used in a business, and no tax or legal statement in the templates has been checked by a qualified person.
-- No independent reviewer has reviewed this version (see [REVIEW.md](REVIEW.md)). It has not been tried in a business.
+- The one-signer payment route is disabled, and its bounded design has had no independent review.
+- No tax or legal statement in the templates has been checked by a qualified person.
+- No independent reviewer has reviewed this version (see [REVIEW.md](REVIEW.md)).
 - The Common Architecture it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

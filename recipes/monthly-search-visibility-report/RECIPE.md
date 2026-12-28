@@ -59,4 +59,4 @@ A report in which each question shows "n of m" for each service asked, each gap 
 
 ## Evidence level
 
-SPECIFIED. Tested offline on invented data (the text states its rules, and its example keeps them); not used in a business yet.
+SPECIFIED. Tested offline on invented data (the text states its rules, and its example keeps them).

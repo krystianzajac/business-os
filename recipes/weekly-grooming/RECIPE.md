@@ -77,4 +77,4 @@ Three weekly pages in a row, each with at most seven items, a recommendation and
 
 ## Evidence level
 
-SPECIFIED. The example and the rules are checked offline on invented text (`tests/test_weekly_grooming.py`); not used in a business yet.
+SPECIFIED. The example and the rules are checked offline on invented text (`tests/test_weekly_grooming.py`).

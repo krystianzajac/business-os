@@ -11,7 +11,7 @@ Template: VALIDATION v1
 
 ## What was not tested
 
-NOT RUN: any agent working from these files, any acceptance scenario below, any live business, any real customer contact, any scheduler, the emergency stop, the urgent warning route and every independent review. The offline model reads no record and the forms were not tried by a small business. This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
+NOT RUN: any agent working from these files, any acceptance scenario below, any real customer contact, any scheduler, the emergency stop, the urgent warning route and every independent review. The offline model reads no record. This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 
 ## Assurance map
 

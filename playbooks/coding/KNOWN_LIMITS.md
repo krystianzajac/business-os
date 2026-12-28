@@ -13,7 +13,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
-- None of the rules has been tried in a real project. No live secret guard, CI secret scan, machine-wide hook, container VM clean-up, load test, failover, on-call page or hosted agent was run. The tests check the scripts and the wording ([VALIDATION.md](VALIDATION.md)).
+- No live secret guard, CI secret scan, machine-wide hook, container VM clean-up, load test, failover, on-call page or hosted agent was run. The tests check the scripts and the wording ([VALIDATION.md](VALIDATION.md)).
 - Whether scouting, the short rules or the reused reviewers save anything is not measured. NOT CHECKED.
 - The assurance of every control beyond SPECIFIED or TESTED LOCALLY depends on each project's own installation.
 - This version has had no independent review (see [REVIEW.md](REVIEW.md)).
@@ -30,5 +30,5 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## Open proposals
 
-- The shared recipe `weekly-retro` and its check are specified and tested offline only; no business has run them yet ([OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md)).
+- The shared recipe `weekly-retro` and its check are specified and tested offline only ([OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md)).
 - Migration to the common contract is a separate task, owned by the repository maintainer. Its open findings (C-1 to C-4) are in the repository's compatibility matrix.

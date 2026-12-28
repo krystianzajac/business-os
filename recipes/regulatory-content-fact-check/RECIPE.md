@@ -61,4 +61,4 @@ Run the example on a real article: each claim has all ten fields, each quoted se
 
 ## Evidence level
 
-SPECIFIED. Tested offline on invented data (the text states its rules, and its example keeps them); not used in a business yet.
+SPECIFIED. Tested offline on invented data (the text states its rules, and its example keeps them).

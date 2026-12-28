@@ -90,7 +90,7 @@ The policy model cases (G01 to G30) that cover each scenario. A21 is new in vers
 
 ## Gap fill, 13 December 2026
 
-Three templates and short additions to L01, L03, L05, L07 and L09. `tests/test_legal_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no new case. No template has been used in a business, and no qualified lawyer has checked the text.
+Three templates and short additions to L01, L03, L05, L07 and L09. `tests/test_legal_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no new case. No qualified lawyer has checked the text.
 
 ## Definition of done disposition
 

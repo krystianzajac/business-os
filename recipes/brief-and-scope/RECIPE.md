@@ -106,4 +106,4 @@ How to check it: take five recent briefs. Each has every section filled, marked 
 
 ## Evidence level
 
-SPECIFIED. Not yet used on real requests; the worked examples are invented.
+SPECIFIED. The worked examples are invented.

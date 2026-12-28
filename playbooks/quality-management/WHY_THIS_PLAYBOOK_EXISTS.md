@@ -27,4 +27,4 @@ Non-goals: replace ERP, MES, ticketing, source control, certification bodies, le
 
 ## What success looks like
 
-After three months an owner should see, on one page, the escaped defects, time to contain, recurrence and overdue actions with their sources and unknowns shown as Unknown, and every open hold with its owner and next review, without chasing anyone. The measures are in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). This has not been observed in a business yet.
+After three months an owner should see, on one page, the escaped defects, time to contain, recurrence and overdue actions with their sources and unknowns shown as Unknown, and every open hold with its owner and next review, without chasing anyone. The measures are in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).

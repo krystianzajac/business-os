@@ -21,7 +21,6 @@ The results of the runs for this version are on the pull request. They are not r
 - The 82 acceptance scenarios in the table below and in [VALIDATION/ACCEPTANCE_TESTS.md](VALIDATION/ACCEPTANCE_TESTS.md): NOT RUN with real agents or real systems.
 - Any live integration (a real CRM, an email service, an advertising account, a consent record): NOT RUN.
 - Any independent human review, and any check by a qualified expert of the legal, privacy or tax content: NOT RUN.
-- Any use of the methods on live work, and any field test of version 4.1.0-rc.2: NOT RUN.
 - Any measurement of token saving: NOT RUN.
 This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 

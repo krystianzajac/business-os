@@ -16,7 +16,7 @@ Checks run on version 1.1.0: `node policy_model.js` from the package folder pass
 
 AGENT_ACCEPTANCE and LIVE_INTEGRATION: not executed, blocked pending real installation and approved sandbox. All live routes disabled. NOT RUN.
 
-No real agent, real system or real person has taken part in any check. No independent review of this version has been done, and no qualified expert has checked the content or any tax or legal statement: NOT RUN. No template has been used in a business.
+No real agent, real system or real person has taken part in any check. No independent review of this version has been done, and no qualified expert has checked the content or any tax or legal statement: NOT RUN.
 
 ## Assurance map
 
@@ -89,7 +89,7 @@ Each scenario is a test specification, not an executed result. Owner named by ro
 
 ## Gap fill, 13 December 2026
 
-Seven templates, two routes (R13, R14) and short additions to R01, R02, R05, R11 and R12. `tests/test_finance_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no case for R13 or R14. No template has been used in a business, and no tax or legal statement has been checked by a qualified person.
+Seven templates, two routes (R13, R14) and short additions to R01, R02, R05, R11 and R12. `tests/test_finance_candidate.py` in the repository checks that routes, configuration, templates, check IDs and links agree. The policy model is unchanged and has no case for R13 or R14. No tax or legal statement has been checked by a qualified person.
 
 ## Briefs and investor wording, 13 December 2026
 

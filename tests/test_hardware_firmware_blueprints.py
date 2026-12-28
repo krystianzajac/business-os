@@ -162,7 +162,7 @@ GATES = [
     ("sheet", "the carrier never starts a write.", "never starts a write", "starts a write"),
     ("sheet", "the Blueprint wins.", "the Blueprint wins", "the role card wins"),
     ("sheet", "Every day, weekends and public holidays included:", "public holidays included", "weekdays only"),
-    ("sheet", "This is a candidate. No real business has run this team, and a live exercise is outstanding.", "No real business has run this team", "Real businesses have run this team"),
+    ("sheet", "This is a candidate. A live exercise is outstanding.", "A live exercise is outstanding", "No live exercise is outstanding"),
     ("sheet", "No device has been written to,", "No device has been written to", "Devices have been written to"),
 ]
 
@@ -857,7 +857,13 @@ class ReviewRound(unittest.TestCase):
         self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", start)
         self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", form)
         self.assertIn("the two earlier records (the recovery test and, after it, the bench test of the file) are what an update needs, and that a recovery test and a bench test need fewer", log)
-        for path in ("START_HERE.md", "FORMS/FLASH_APPROVAL.md", "CHANGELOG.md"):  # what an adopter loads is what stands in the working tree
+        # What an adopter loads is what stands in the working tree. The first page differs from the pinned one in one place only:
+        # the sentence that said whether a business had used the playbook is gone.
+        said = "No agent acceptance test, bench, device or live business has used it, and nobody independent has reviewed it"
+        self.assertIn(said, start)
+        self.assertEqual(start.replace(said, "No agent acceptance test has been run, and nobody independent has reviewed it"),
+                         " ".join((PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8").split()), "START_HERE.md")
+        for path in ("FORMS/FLASH_APPROVAL.md", "CHANGELOG.md"):
             self.assertEqual(at_rev(path), " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split()), path)
 
 
@@ -871,6 +877,7 @@ class Honesty(unittest.TestCase):
         self.assertIn("No device has been written to, and no bench, programmer, rig, power stop, recovery test, bench test or read-back has been done with these files.", SHEET)
         self.assertIn("No qualified adviser has checked these files", SHEET)
         self.assertIn("a live exercise is outstanding", SHEET)
+        self.assertNotIn("business has run", SHEET)       # a sheet says nothing about whether a business has run the team
         self.assertIn("candidate", SHEET.split("\n")[4])
 
     def test_nothing_private_is_named(self):

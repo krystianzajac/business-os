@@ -2,7 +2,7 @@
 
 Run with python3 -I policy_model.py. All inputs are fictional aggregate counts.
 Each result is a recommendation. Nothing here reads a live record, proves an identity or grants authority.
-It checks invented examples only: no business has run it.
+It checks invented examples only.
 """
 
 from dataclasses import dataclass

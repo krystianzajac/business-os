@@ -6,7 +6,7 @@
 
 **What it does.** The assistant prepares work, such as lists and drafts. A person checks it. In the first steps it sends nothing, pays nothing and changes nothing.
 
-**What it does not do.** It does not run your business for you, it is not certified, and most of it has not been tested in a real company yet.
+**What it does not do.** It does not run your business for you, and it is not certified.
 
 **Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). What an AI assistant costs depends on your own arrangement with its provider.
 
@@ -17,7 +17,7 @@ The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, acr
 
 Unattended work is only safe if something checks it. That is why each playbook's review and evidence requirements still apply when a person supervises; how strict they are depends on the risk of the change. The tools for running without a person, such as watchdogs, restart and reboot rules and standing agent teams, are optional when someone supervises the agents.
 
-Public since November 2026. Early-stage project with limited external adoption and testing. Nothing here is certified. The Coding playbook is about a year of the author's own practice. The GTM playbook and the department playbooks have not been tested in a real company.
+Public since November 2026. Nothing here is certified.
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 

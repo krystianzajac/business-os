@@ -940,7 +940,7 @@
       "path": "candidates/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "91446081443ed2fc8d6883cb05f70f89e8e3d5c06e776ba710a4dec2bda95cb9",
+      "manifest_sha256": "e5094f23861ebd52009a6261fe3c7684bd74b62598bc0711e45df201d4db9a1d",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -967,7 +967,7 @@
       "path": "candidates/hardware-firmware",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "dba5bdc94ee7d62261870da5c013b59ea3e0ac7ae4f96c6503293b7c637701e6",
+      "manifest_sha256": "dd62bb65e6ee9549d91923b824aa60ef3eb9b87504de46ddfee221ab9b88af07",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

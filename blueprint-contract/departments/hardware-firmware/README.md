@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft, for a **candidate** playbook. Both files pass the contract's validator, and the offline checks in `tests/test_hardware_firmware_blueprints.py` and `tests/test_department_shared_rules.py` pass. Nothing is deployed. **No device has been written to, no agent has run on these files, none of the tests below has been run, and a live exercise is outstanding.** |
+| Status | Draft, for a **candidate** playbook. Both files pass the contract's validator, and the offline checks in `tests/test_hardware_firmware_blueprints.py` and `tests/test_department_shared_rules.py` pass. Nothing is deployed. **No agent has run on these files, none of the tests below has been run, and a live exercise is outstanding.** |
 | Playbook | [Hardware and firmware](../../../candidates/hardware-firmware/START_HERE.md), a candidate (0.1.0-rc.1), not released and not certified. Each Blueprint names the candidate revision it was written against, not a release. |
 | Files | [hardware-engineer](hardware-engineer.blueprint.json), [hardware-reviewer](hardware-reviewer.blueprint.json) |
 

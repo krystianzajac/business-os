@@ -52,6 +52,82 @@ class HandOut(unittest.TestCase):
             ir.git(self.repo, "push", "-q", "origin", "main")
         self.sha = ir.git(self.repo, "rev-parse", "HEAD")
 
+    def second_package(self):
+        """A second invented candidate, "other", with a last release of its own."""
+        shutil.copytree(self.repo / "playbooks" / "sample", self.repo / "playbooks" / "other")
+        for name in ("releases.json", "packages.json"):
+            f = self.repo / name
+            d = json.loads(f.read_text())
+            twin = json.loads(json.dumps(next(p for p in d["packages"] if p["id"] == "sample")).replace("sample-v", "other-v").replace("playbooks/sample", "playbooks/other"))
+            twin["id"] = "other"
+            d["packages"].append(twin)
+            f.write_text(json.dumps(d, indent=2))
+        self.commit_all("a second package", push=True)
+        ir.git(self.repo, "tag", "other-v1.1.1")
+        return "other-v" + TAG.split("-v", 1)[1]
+
+    def both(self, *extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = hand_out_candidate.main(["sample", "other", "--commit", self.sha, "--root", str(self.repo), "--out", "dist", *extra])
+        return code, buf.getvalue()
+
+    def new_tags(self, where):
+        return sorted(t for t in ir.git(where, "tag", "--list").split() if "-rc." in t)
+
+    def test_several_candidates_are_all_checked_before_the_first_tag_leaves(self):
+        other = self.second_package()
+        code, out = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.new_tags(self.bare), sorted([TAG, other]))
+        self.assertEqual(out.count("HAND-OUT PASS"), 2)
+        self.assertLess(out.rindex("tag names the commit"), out.index("HAND-OUT PASS"))  # every build is done before the first push
+
+    def test_one_run_after_another_stops_until_the_first_is_recorded(self):
+        self.second_package()
+        self.assertEqual(self.go()[0], 0)
+        self.assertEqual(self.go(package="other")[0], 6)  # the reason for handing out several in one run
+
+    def test_if_one_of_several_does_not_build_none_is_tagged(self):
+        self.second_package()
+        (self.repo / "scripts" / "package_release.py").rename(self.repo / "scripts" / "real_release.py")
+        (self.repo / "scripts" / "package_release.py").write_text("import sys, runpy\nif __name__ == '__main__' and 'other' in sys.argv:\n    sys.exit(1)\n"
+                                                                  "g = runpy.run_path(__file__.replace('package_release', 'real_release'), run_name=__name__)\nglobals().update(g)\n")
+        self.commit_all("the second does not build", push=True)
+        code, out = self.both()
+        self.assertEqual(code, 9, out)
+        self.assertEqual((self.new_tags(self.repo), self.new_tags(self.bare)), ([], []))
+
+    def test_if_one_of_several_exists_already_none_is_tagged(self):
+        other = self.second_package()
+        ir.git(self.repo, "push", "-q", "origin", f"{self.first}:refs/tags/{other}")
+        code, out = self.both()
+        self.assertEqual(code, 7, out)
+        self.assertEqual(self.new_tags(self.bare), [other])
+        self.assertNotIn(TAG, self.new_tags(self.repo))
+
+    def test_a_refused_push_names_what_is_out_and_keeps_no_tag_that_was_not_tried(self):
+        other = self.second_package()
+        self.hook("pre-receive", f"while read a b ref; do [ $ref = refs/tags/{TAG} ] && exit 1; done; exit 0")
+        code, out = self.both()
+        self.assertEqual(code, 11, out)
+        self.assertIn("handed out before the stop: none", out)
+        self.assertEqual((self.new_tags(self.repo), self.new_tags(self.bare)), ([TAG], []))
+        self.hook("pre-receive", f"while read a b ref; do [ $ref = refs/tags/{other} ] && exit 1; done; exit 0")
+        ir.git(self.repo, "tag", "-d", TAG)
+        code, out = self.both()
+        self.assertEqual(code, 11, out)
+        self.assertIn(f"handed out before the stop: {TAG}", out)
+        self.assertEqual(self.new_tags(self.bare), [TAG])
+
+    def test_a_dry_run_of_several_leaves_no_tag_and_the_same_package_twice_is_refused(self):
+        self.second_package()
+        code, out = self.both("--dry-run")
+        self.assertEqual((code, out.count("DRY RUN PASS")), (0, 2), out)
+        self.assertEqual((self.new_tags(self.repo), self.new_tags(self.bare)), ([], []))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(hand_out_candidate.main(["sample", "sample", "--commit", self.sha, "--root", str(self.repo)]), 2)
+
     def go(self, *extra, commit=None, package="sample"):
         buf = io.StringIO()
         with redirect_stdout(buf):

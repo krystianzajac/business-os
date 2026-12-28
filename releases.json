@@ -317,6 +317,17 @@
         },
         "manifest_sha256": "af854360e13d2172722230473540d6c8adb5f65123f2c36fa8685f3e58b79dac",
         "file_count": 38
+      },
+      "candidate_release": {
+        "version": "1.2.0-rc.1",
+        "tag": "project-management-v1.2.0-rc.1",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.2.0-rc.1",
+        "release_date": "2026-12-28",
+        "commit": "83384b0f40837008f2922a78c5e7c3d585ab6702",
+        "asset": {
+          "name": "Project-management-playbook-v1.2.0-rc.1.zip",
+          "sha256": "7d1e29393e55099bafd31eb299d8a75298acd84f1c8a7cec88a6ec50d21856f0"
+        }
       }
     },
     {

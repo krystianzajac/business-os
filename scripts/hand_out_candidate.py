@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Hand out a release candidate: make its tag, prove the build from that tag, push exactly that tag, read it back.
+"""Hand out release candidates: make each tag, prove the build from it, push exactly that tag, read it back.
 
 Standard library only. Run it in a clean checkout of the approved commit of main:
 
-    python3 -I -B scripts/hand_out_candidate.py PACKAGE_ID --commit FULL_SHA [--remote origin] [--out dist] [--dry-run]
+    python3 -I -B scripts/hand_out_candidate.py PACKAGE_ID [PACKAGE_ID ...] --commit FULL_SHA [--remote origin] [--out dist] [--dry-run]
 
 It stops at the first step that is not right, with the exit code of that step, and says which step it was:
 
@@ -26,7 +26,11 @@ exactly that address, whatever the checkout's push settings say; the commit is o
 nor there (before the checks, because an existing tag always fails check_versions and would hide the cause); validate and
 check_versions; the local tag is made; the build; the tag is compared with the commit; the tag is pushed;
 its commit is read back. A failed build, or a tag that does not name the commit, removes only the local tag this run made.
---dry-run does everything except the push, and removes the tag it made. The tool never forces a push, never deletes a remote
+Several candidates of one commit are handed out in one run, because after the first tag check_versions.py stops every other run
+until the hand-out is recorded. All of them are checked, tagged here and built before the first tag is pushed; if one is not right,
+no tag stays and nothing is pushed. Then each tag is pushed by itself and read back. A stop in between names the tags that are out,
+and removes the local tags that were not tried.
+--dry-run does everything except the push, and removes the tags it made. The tool never forces a push, never deletes a remote
 tag and never publishes the draft release that the pushed tag starts: publishing is a decision under GOVERNANCE.md.
 
 Exit status: 0 the tag is on the remote at the commit.
@@ -90,7 +94,8 @@ def say(step: str, text: str = "ok") -> None:
     print(f"{step}: {text}")
 
 
-def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: bool) -> str:
+def candidate(root: Path, pid: str) -> tuple[str, str]:
+    """(version, tag) of a prepared, unpublished candidate."""
     try:
         entry = next(p for p in json.loads((root / "releases.json").read_text(encoding="utf-8"))["packages"] if p.get("id") == pid)
     except (OSError, ValueError, StopIteration, KeyError):
@@ -98,8 +103,14 @@ def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: 
     version = str(entry.get("version"))
     if "-rc." not in version or entry.get("published") is True or entry.get("status") != "release prepared":
         raise Stop(2, f"{pid} {version} is not a prepared, unpublished candidate")
-    tag = f"{pid}-v{version}"
+    return version, f"{pid}-v{version}"
 
+
+def prepare(root: Path, pids: list[str], commit: str, remote: str) -> tuple[str, list[tuple[str, str, str]]]:
+    """Everything that is checked before a tag exists. Returns the one address and (package, version, tag) for each candidate."""
+    if len(set(pids)) != len(pids):
+        raise Stop(2, "a package is named twice")
+    wanted = [(pid, *candidate(root, pid)) for pid in pids]
     dirty = git(root, "status", "--porcelain=v1", "--untracked-files=all")
     if dirty.returncode != 0 or dirty.stdout.strip():
         raise Stop(3, "the checkout is not clean: " + (", ".join(l[3:] for l in dirty.stdout.splitlines()[:5]) or "git status failed"))
@@ -119,41 +130,36 @@ def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: 
     fetched = git(root, "fetch", "--quiet", "--no-prune", "--tags", dest)
     if fetched.returncode != 0:
         raise Stop(8, f"cannot fetch the tags of {remote}: {fetched.stderr.strip()}")
-    if git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
-        raise Stop(7, f"tag {tag} exists here already")
-    listed = git(root, "ls-remote", dest, f"refs/tags/{tag}")
-    if listed.returncode != 0:
-        raise Stop(8, f"cannot read the tags of {remote}: {listed.stderr.strip()}")
-    if listed.stdout.strip():
-        raise Stop(7, f"tag {tag} exists on {remote} already")
-    say("tag is new", tag)
+    for _, _, tag in wanted:
+        if git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
+            raise Stop(7, f"tag {tag} exists here already")
+        listed = git(root, "ls-remote", dest, f"refs/tags/{tag}")
+        if listed.returncode != 0:
+            raise Stop(8, f"cannot read the tags of {remote}: {listed.stderr.strip()}")
+        if listed.stdout.strip():
+            raise Stop(7, f"tag {tag} exists on {remote} already")
+        say("tag is new", tag)
     for script in ("validate.py", "check_versions.py"):
         r = run([sys.executable, "-I", "-B", str(root / "scripts" / script)], root)
         if r.returncode != 0:
             raise Stop(6, f"{script} exited {r.returncode}: " + " | ".join(l for l in r.stdout.splitlines() if l.startswith("FAIL"))[:600])
     say("validate and check_versions", "exit 0")
+    return dest, wanted
 
-    made = git(root, "update-ref", f"refs/tags/{tag}", commit, "0" * 40)   # a plain tag, only if it is new, whatever the signing settings say
-    if made.returncode != 0:
-        raise Stop(7, f"cannot make tag {tag}: {made.stderr.strip()}")
 
-    def drop() -> None:
-        git(root, "tag", "-d", tag)          # only the tag this run made
-
+def build(root: Path, pid: str, version: str, tag: str, commit: str, out: str) -> None:
     built = run([sys.executable, "-I", "-B", str(root / "scripts" / "package_release.py"), pid, "--commit", commit,
                  "--expect-version", version, "--out", out], root)
     if built.returncode != 0 or "CANDIDATE BUILD PASS" not in built.stdout:
-        drop()
-        raise Stop(9, f"the build exited {built.returncode}: " + " | ".join(built.stdout.splitlines()[-3:])[:600])
+        raise Stop(9, f"the build of {tag} exited {built.returncode}: " + " | ".join(built.stdout.splitlines()[-3:])[:600])
     say("build", built.stdout.strip().splitlines()[-1][:120])
     named = git(root, "rev-parse", f"refs/tags/{tag}^{{commit}}").stdout.strip()
     if named != commit:
-        drop()
         raise Stop(10, f"tag {tag} names {named[:12] or 'nothing'}, not {commit[:12]}")
-    say("tag names the commit")
-    if dry_run:
-        drop()
-        return f"DRY RUN PASS {tag} {commit}: everything but the push; the tag made here is removed"
+    say("tag names the commit", tag)
+
+
+def push(root: Path, dest: str, tag: str, commit: str, remote: str) -> None:
     pushed = git(root, "push", "--no-follow-tags", "--recurse-submodules=no", dest, f"refs/tags/{tag}:refs/tags/{tag}")
     if pushed.returncode != 0:
         raise Stop(11, f"the push of {tag} was refused: {pushed.stderr.strip()[:400]}; the local tag stays")
@@ -163,12 +169,39 @@ def hand_out(root: Path, pid: str, commit: str, remote: str, out: str, dry_run: 
     got = back.stdout.split()[0] if back.stdout.split() else ""
     if got != commit:
         raise Stop(12, f"{remote} returned {got[:12] or 'nothing'} for {tag}, not {commit[:12]}")
-    return f"HAND-OUT PASS {tag} {commit}: pushed and read back from {remote}. Publishing the draft is a separate decision"
+
+
+def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dry_run: bool) -> None:
+    dest, wanted = prepare(root, pids, commit, remote)
+    made: list[str] = []          # the tags this run made and has not tried to push: only these are ever removed
+    done: list[str] = []
+    try:
+        for pid, version, tag in wanted:
+            new = git(root, "update-ref", f"refs/tags/{tag}", commit, "0" * 40)   # a plain tag, only if it is new, whatever the signing settings say
+            if new.returncode != 0:
+                raise Stop(7, f"cannot make tag {tag}: {new.stderr.strip()}")
+            made.append(tag)
+            build(root, pid, version, tag, commit, out)
+        if dry_run:
+            for tag in made:
+                print(f"DRY RUN PASS {tag} {commit}: everything but the push; the tag made here is removed")
+            return
+        for tag in list(made):
+            made.remove(tag)
+            try:
+                push(root, dest, tag, commit, remote)
+            except Stop as stop:
+                raise Stop(stop.code, f"{stop}; handed out before the stop: {', '.join(done) or 'none'}") from None
+            done.append(tag)
+            print(f"HAND-OUT PASS {tag} {commit}: pushed and read back from {remote}. Publishing the draft is a separate decision", flush=True)
+    finally:
+        for tag in made:
+            git(root, "tag", "-d", tag)
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Hand out a release candidate")
-    ap.add_argument("package")
+    ap = argparse.ArgumentParser(description="Hand out release candidates of one commit")
+    ap.add_argument("package", nargs="+")
     ap.add_argument("--commit", required=True)
     ap.add_argument("--remote", default="origin")
     ap.add_argument("--out", default="dist")
@@ -179,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL --commit must be the full 40-character commit")
         return 2
     try:
-        print(hand_out(args.root.resolve(), args.package, args.commit, args.remote, args.out, args.dry_run))
+        hand_out(args.root.resolve(), args.package, args.commit, args.remote, args.out, args.dry_run)
     except Stop as stop:
         print(f"FAIL ({stop.code}) {stop}")
         return stop.code

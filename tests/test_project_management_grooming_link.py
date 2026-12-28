@@ -23,7 +23,7 @@ class GroomingLink(unittest.TestCase):
     def test_pm02_says_the_weekly_order_is_decided_with_the_recipe_and_what_it_adds(self):
         text = pm02()
         for words in ("The weekly order is decided with the recipe [weekly-grooming]" + LINK, "PM02 adds to it the choice to merge",
-                      "what happens after a decision", "a do goes to Intake/charter"):
+                      "what happens after a decision", "a do goes to PM01"):
             self.assertIn(words, text)
 
     def test_the_route_index_names_the_recipe_for_pm02(self):

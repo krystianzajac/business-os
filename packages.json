@@ -858,7 +858,7 @@
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "e44033480b374d312be6876afb00b14817b1575737737fd5c915b31833832f74",
+      "manifest_sha256": "3dc893b26061ea6ddb195e733385e159a54e4a8be99e230b0d6373d9fad64225",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

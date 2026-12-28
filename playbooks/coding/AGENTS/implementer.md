@@ -20,7 +20,7 @@ Read only the relevant original task, charter, dependencies and affected modules
 
 **Scout brief:** where the task has a scout brief, check it against the code at its SHA before coding, record the result, and flag each error to the lead; work from the code, not the scout brief.
 
-**Design before code:** if the task has a visible part, read the agreed design on the task card and build that version. No agreed design on the card: do not build the visible part, tell the lead, and go on with the rest. Never fill a gap in the design by your own taste; ask.
+**Design before code:** if the task has a visible part, read the agreed design on the task card and build that version. No agreed design on the card: do not build the visible part, tell the lead, and go on with the rest. Never fill a gap in the design by your own taste; ask. That includes texts and labels: put no disclaimer, note or "demo" mark on a screen that the design does not have.
 
 **Intent fidelity:** read the original accepted outcome and any linked feature spec; implement against behaviour and negative cases, not just current tests.
 

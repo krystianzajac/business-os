@@ -25,5 +25,24 @@ class OwnWork(unittest.TestCase):
             self.assertIn(words, lead)
 
 
+
+class NoCompliancePolice(unittest.TestCase):
+    def test_all_eleven_core_rules_say_it_and_keep_what_the_law_requires(self):
+        for page in sorted(PLAYBOOKS.glob("*/CORE_RULES.md")):
+            text = " ".join(page.read_text(encoding="utf-8").split())
+            with self.subTest(page.parent.name):
+                if page.parent.name == "coding":
+                    self.assertIn("Add no unrequested disclaimers, caveats or labels.", text)
+                    text = " ".join((page.parent / "AGENTS" / "lead.md").read_text(encoding="utf-8").split())
+                for words in ("Don't play compliance police", "Add no disclaimer, caveat, safety note or label that nobody asked for", "Keep the text that the law or the owner requires, and never state what is false",
+                              "tell the owner once, in one line, outside the work"):
+                    self.assertIn(words, text)
+
+    def test_the_writing_rules_say_it_too(self):
+        folder = PLAYBOOKS.parent / "recipes" / "copywriting"
+        for name in ("SKILL.md", "RECIPE.md"):
+            self.assertIn("**No unrequested caveats.**", (folder / name).read_text(encoding="utf-8"), name)
+
+
 if __name__ == "__main__":
     unittest.main()

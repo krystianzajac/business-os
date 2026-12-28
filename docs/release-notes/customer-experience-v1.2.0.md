@@ -4,6 +4,7 @@ A minor release: new capability, nothing removed. It builds on 1.1.1. Scripts an
 
 ## What is new
 - **An agent never asks about its own work.** Tidying away what it made itself, running a check, fixing its own mistake: it makes sure that it is its own and nobody is using it, does it, and mentions it afterwards at most. It asks only where an approval is named, or where money, someone else's work, data or access, a promise or a publication is touched.
+- **Agents don't play compliance police.** They deliver what was asked for, finished, without disclaimers, caveats, safety notes or labels that nobody asked for. A real risk goes to the owner once, in one line, outside the work. The shared recipe `copywriting` has the same rule.
 - When the knowledge base has no answer, "I could not find it in the knowledge base" is a required answer, never a guess and never a reply from memory (`AGENTS/support-specialist.md`, new section "When the KB has no answer", and route R1). The question goes to a named person, the customer is told that and, only where the business has set that time, when to expect an answer, and the gap is recorded for R8 so that the knowledge base can be completed.
 - Every urgent duty now has a named usual recipient: a new Finance owner row in "People and routes" takes suspected fraud or theft and a payroll cut-off, which had none.
 - A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.

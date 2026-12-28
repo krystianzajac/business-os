@@ -47,7 +47,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "8e9cfe2f40dc4787925ac6a49482bb22435e977fdd137c0e7a9b2a9f398b60ee"
+      "manifest_sha256": "045216c87c4fa7f63df7bde6492db66d53f683e66d5478c8e6c92df7e494fe94"
     },
     {
       "id": "gtm",
@@ -106,7 +106,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "29f4df8eea2517af6d9ee09fb409e9607a36613b58a93ecfdb484a5dd447ba3d"
+      "manifest_sha256": "b13bb3565c58138cfa08cd201601143142edcc5b6519b3abc2fe056cff92ec7b"
     },
     {
       "id": "design-kit",
@@ -651,7 +651,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "1421831cd47d13c033cfdf25bd7ee42e8eb4a08fc60110402b7a35ff35edca6a",
+      "manifest_sha256": "a858bc6b61d3ab5284c931bc6793359a8c01d4683c2bd82104135caf68292efe",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -681,7 +681,7 @@
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f2926d63cef04733411a18555517a501fcdc509513fad4367ba33dc0dc623f08",
+      "manifest_sha256": "a7c7a9e01d5a9687fc44a9ed2fe61dd5253823ca998b77a8f235ed3f0a9b455c",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -711,7 +711,7 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "b40f87eb7984ba914925fa90563a05abf9a3113f196b6827644295b9096ab9b6",
+      "manifest_sha256": "90b988ed1c81c19e775e5e3a3a3b405c653a49404881667fecb871509b8c6a83",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -744,7 +744,7 @@
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "6445b8fa958d693e2848303e78751a9de1ec3fef664f8701e1d488c4c07adfad",
+      "manifest_sha256": "92fdf7500a937bb9237d793c29bb85f35f065cb3ea123c7da28406c7374e2ba7",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -774,7 +774,7 @@
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "10b9312826be93544ddec6072ec68a1631a48d8a11accd3096edccc42652ad64",
+      "manifest_sha256": "7b607da5a4309b0272f47a4f5aca1d73e02900c70e2104bbf743d86dcad9647c",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -802,7 +802,7 @@
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "180b9a84570d5caa1a460ef98d19b02f39a18e5bbfaf974646516f3c2d16766f",
+      "manifest_sha256": "dab1f77b392d0ec7afe6cc3504a689140b8741e2f7c9f7457c81273f731880f0",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -829,7 +829,7 @@
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "435cdbba86770ef0f1e19392fa888c239628eda8a4152fe0e746b8d41d3fdae2",
+      "manifest_sha256": "23d5ac1fa2c18914b116bdaf9520847aac35b1c0c86e0128b46ee03490372d8e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -858,7 +858,7 @@
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "a0056f49c2e7ce5a6c96d1ba59a1573788749f93840ddcfcefc32c98a091c7cf",
+      "manifest_sha256": "06311ff957c261cb655ae0e44e1f2d6268d5dcc5c80df347eb5b9ee02f886547",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -886,7 +886,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "ceec31e82a9f51f8af2e3caf19e97364cb6937f8a96fe6b3a164d7d9418bca9a",
+      "manifest_sha256": "726d1c21ab9989d024ab5e274e111b1ff5063465ed7f0e41caeff7c126608f48",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

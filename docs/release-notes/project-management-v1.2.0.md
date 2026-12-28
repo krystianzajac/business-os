@@ -4,6 +4,7 @@ A minor release: new capability, nothing removed. It builds on 1.1.1. Scripts an
 
 ## What is new
 - **An agent never asks about its own work.** Tidying away what it made itself, running a check, fixing its own mistake: it makes sure that it is its own and nobody is using it, does it, and mentions it afterwards at most. It asks only where an approval is named, or where money, someone else's work, data or access, a promise or a publication is touched.
+- **Agents don't play compliance police.** They deliver what was asked for, finished, without disclaimers, caveats, safety notes or labels that nobody asked for. A real risk goes to the owner once, in one line, outside the work. The shared recipe `copywriting` has the same rule.
 - Route PM02 (backlog grooming) names the new shared recipe `weekly-grooming`, which puts the order of work on one page of at most seven items for the owner to decide, and says what PM02 adds to it: the choice to merge, and what happens after a decision. The recipe is new in the ZIP (text only) and is in the recipe table of START_HERE and in COOKBOOK.md.
 - Every urgent duty now has a named usual recipient: new Finance owner and Legal owner rows take suspected fraud or theft, a payroll cut-off, a statutory or legal deadline and a legal hold, and the IT owner row adds a security or cyber exposure.
 - A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.

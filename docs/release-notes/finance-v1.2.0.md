@@ -4,6 +4,7 @@ A minor release: new capability, nothing removed. It builds on 1.1.1. Scripts an
 
 ## What is new
 - **An agent never asks about its own work.** Tidying away what it made itself, running a check, fixing its own mistake: it makes sure that it is its own and nobody is using it, does it, and mentions it afterwards at most. It asks only where an approval is named, or where money, someone else's work, data or access, a promise or a publication is touched.
+- **Agents don't play compliance police.** They deliver what was asked for, finished, without disclaimers, caveats, safety notes or labels that nobody asked for. A real risk goes to the owner once, in one line, outside the work. The shared recipe `copywriting` has the same rule.
 - A new core rule: an agent never writes an approval record, the written sign-off that only the approver may create. A chat instruction is logged as an instruction; if the sign-off is missing, the action is held and the named approver is asked.
 - Every urgent duty has a named usual recipient in the rows of the accountable finance owner, the Legal owner and the IT owner. No new row.
 - The fundraising route and three shared recipes get text-only additions (message tone by relationship tier, a list of unsent drafts after a milestone, past roles read from a primary record), and a new draft recipe screens and enriches a contact list.

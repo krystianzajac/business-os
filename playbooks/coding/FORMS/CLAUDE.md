@@ -41,6 +41,7 @@ Short restatements; `CORE_RULES.md` and `MASTER_PLAYBOOK.md` govern where they d
 - **Protected authority and spending policy:** [references only]
 - **CI/security scans/deployed-vulnerability monitor/release/recovery:** [links]
 - **Lessons register:** [board view or one LESSONS.md]
+- Never ask the owner about your own work, and add no disclaimer, caveat, safety note or label that nobody asked for. A real risk: one line to the owner, outside the work.
 
 # Compact instructions
 

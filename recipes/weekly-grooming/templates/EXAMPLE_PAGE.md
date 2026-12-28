@@ -3,7 +3,7 @@
 Example Ltd sells and repairs garden furniture. This page and its records are invented. Amounts are in GBP. Answer by item ID: next, later, or drop with a reason in half a sentence. No answer means nothing changes. This page stays as issued; a correction gets the next number, and an answer is matched with the page it was given to.
 
 Work in progress: 3 of 4 allowed: R-9, R-11, R-14.
-Open items: 39 in total: 4 here, 2 more decisions wait, 2 in the question below, 31 others unchanged.
+Open items: 37 in total: 4 here, 0 more decisions wait, 2 in the question below, 31 others unchanged.
 
 ## Last week
 
@@ -51,4 +51,4 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 
 ## Decisions beyond these
 
-2 more decisions wait: R-30 "Renew the van insurance", R-33 "Reply to the paint supplier". Say "show" to see them.
+None this week. When more than seven items need a decision, the rest are named here.

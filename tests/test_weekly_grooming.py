@@ -97,7 +97,9 @@ def problems(page):
     total = re.search(r"Open items: (\d+) in total: (\d+) here, (\d+) more decisions wait, (\d+) in the question below, (\d+) others unchanged", page)
     if not (q and qids and int(q.group(1)) == len(qids)):
         out.append("the question's count differs from its names")
-    if not (waiting and int(waiting.group(1)) == len(wids)):
+    if wids and len(items) < 7:
+        out.append("decisions wait although the page has room for them")
+    if waiting and int(waiting.group(1)) != len(wids):
         out.append("the waiting decisions' count differs from their names")
     if not (total and others and int(total.group(5)) == int(others.group(1)) and total.group(1, 2, 3, 4) == tuple(map(str, (sum(map(int, total.group(2, 3, 4, 5))) , len(items), len(wids), len(qids))))):
         out.append("the totals do not add up")
@@ -137,7 +139,7 @@ class Recipe(unittest.TestCase):
                        "After two weeks without an answer the agent asks once", "No date is invented", "Estimates only with their basis",
                        "nothing is sent before the owner approves it", "never to decide priorities, money, people or promises",
                        "The retro looks back", "never followed", "2 more decisions wait", "](../../playbooks/project-management/ROUTES.md)",
-                       "its handover of a \"do\" to intake or charter"):
+                       "its choices, merge included"):
             self.assertIn(phrase, RECIPE.replace("**", ""))
         self.assertTrue((ROOT / "playbooks/project-management/ROUTES.md").is_file())
         steps = re.findall(r"(?m)^(\d+)\. \[([^\]]+)\]", RECIPE)
@@ -169,9 +171,9 @@ class Example(unittest.TestCase):
             "wrong order": ("- Why here: unanswered since page 2027-W08-1.", "- Why here: new, in the order it arrived."),
             "no record for a finished item": ("R-10 (order O-77 delivered)", "R-10"),
             "finished count differs": ("Marked done from a record: 3:", "Marked done from a record: 4:"),
-            "totals do not add up": ("39 in total", "38 in total"),
+            "totals do not add up": ("37 in total", "38 in total"),
             "others differ from the total": ("31 others unchanged.", "30 others unchanged."),
-            "waiting count differs": ("2 more decisions wait: R-30", "3 more decisions wait: R-30"),
+            "waiting count differs": ("None this week.", "3 more decisions wait: R-30 \"Renew the van insurance\". Say \"show\"."),
             "question count differs": ("Close or merge these 2?", "Close or merge these 3?"),
             "over the limit": ("3 of 4 allowed: R-9, R-11, R-14", "5 of 4 allowed: R-9, R-11, R-14"),
             "work in progress list differs": ("3 of 4 allowed: R-9, R-11, R-14", "3 of 4 allowed: R-9, R-11"),
@@ -188,7 +190,7 @@ class Example(unittest.TestCase):
     def test_a_list_of_seven_is_allowed(self):
         item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason)\n\n"
         page = EXAMPLE.replace("## Decisions beyond", item.format(n=5) + item.format(n=6) + item.format(n=7) + "## Decisions beyond")
-        page = page.replace("4 here", "7 here").replace("39 in total", "42 in total")
+        page = page.replace("4 here", "7 here").replace("37 in total", "40 in total")
         self.assertEqual(problems(page), [])
 
 

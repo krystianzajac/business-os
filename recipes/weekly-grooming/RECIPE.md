@@ -33,7 +33,7 @@ Weekly, for one team or function. The retro looks back at how the team works; th
 7. [agent] **Keep within the limit.** The owner sets how many items may be in progress; a new item that would pass it goes with a proposal for which one makes room, and only the owner moves one out. An item answered "later" three weeks in a row is proposed for dropping.
 8. [agent] **No answer.** The page still comes, short: only what needs a decision, and the counts. After two weeks without an answer the agent asks once whether the rhythm is right (every two weeks, monthly, or someone else answers) and records that it asked.
 
-For project work [PM02](../../playbooks/project-management/ROUTES.md) applies as well: its choices, merge included, and its handover of a "do" to intake or charter.
+For project work [PM02](../../playbooks/project-management/ROUTES.md) applies as well: its choices, merge included, and what happens after a "do".
 
 ## Human touchpoints
 

@@ -20,7 +20,8 @@ import test_figures_rehearsal as fgr  # noqa: E402  the figures helpers of the l
 CA, run, write_json, NOW, READ_AT = fr.CA, fr.run, fr.write_json, fr.NOW, fr.READ_AT
 FIGURES = fgr.FIGURES
 ORDER = "ORD-7"
-POLICY = "business-policy"  # INVENTED: the sheet names no source for a tax rate, a rate that changes on a date, or a working calendar
+RATES, WORKDAYS = "tax-rates", "working-calendar"  # the two sources that the Finance sheet gives R02 invoices for the business's tax rates and working calendar
+CALENDAR_REVISION = "c1"
 OLD_RATE, NEW_RATE = "standard-rate-2029", "standard-rate-2030"
 PER_LINE, BY_INVOICE_DATE = "standard-rate-2029-per-line", "standard-rate-2030-by-invoice-date"  # rows of the business that round per line, or count the invoice date: the plan can only name one
 FIXTURES = {
@@ -45,9 +46,9 @@ def policy_rows(*extra):
 def plan(rate=None, where=None):
     """The carrier's plan for one invoice: net, tax and gross of the lines, and the due date, 14 working days after the invoice date. It names the rate row; which date counts and how the tax is rounded are that row's."""
     base = {"source": "billing-event", "quantity": "qty", "price": "price", "unit": "GBP", **({"where": where} if where else {})}
-    taxed = {**base, "policy": {"source": POLICY, "row": rate or OLD_RATE}}
+    taxed = {**base, "policy": {"source": RATES, "row": rate or OLD_RATE}}
     return [{"name": "net", "op": "lines", "part": "net", **base}, {"name": "tax", "op": "lines", "part": "tax", **taxed}, {"name": "gross", "op": "gross", "of": ["net", "tax"]},
-            {"name": "due", "op": "date", "source": "billing-event", "field": "invoice_date", "scope": "record", "add": {"working-days": 14}, "policy": {"source": POLICY, "row": "working-days"}}]
+            {"name": "due", "op": "date", "source": "billing-event", "field": "invoice_date", "scope": "record", "add": {"working-days": 14}, "policy": {"source": WORKDAYS, "row": "working-days"}}]
 
 
 class InvoiceR02(fr.Rehearsal):
@@ -83,11 +84,10 @@ class InvoiceR02(fr.Rehearsal):
         route = config["routes"][self.capability]
         route["records"] = ["figures"]
         route["once"] = True  # one invoice for each order: the target is the order
-        if self.business_policy_is_a_source:
-            route["relies_on"] = [*route["relies_on"], POLICY]
+        route["relies_on"] = [n for n in route["relies_on"] if n != self.left_out]
         write_json(self.tmp / "actions.json", config)
 
-    business_policy_is_a_source = True  # what a package would have to add to the sheet; the first case runs with the sheet as it is
+    left_out = None  # a source taken out of the route's reliance, to show that the program then refuses the sheet
 
     def setUp(self):
         super().setUp()
@@ -112,7 +112,9 @@ class InvoiceR02(fr.Rehearsal):
             f"Line {r['id']}: sku {r['sku']}, qty {r['qty']}, price {r['price']} {r['currency']}, supplied {r['supplied']}, invoiced {r['invoiced']}.\n" for r in self.lines), encoding="utf-8")
 
     def policy(self, rows, revision):
-        write_json(self.control / "sources" / f"{POLICY}.json", {"revision": revision, "rows": rows})
+        """The rate rows go into the tax-rates record with this revision; the calendar row into the working-calendar record."""
+        write_json(self.control / "sources" / f"{RATES}.json", {"revision": revision, "rows": [r for r in rows if r["type"] == "rate"]})
+        write_json(self.control / "sources" / f"{WORKDAYS}.json", {"revision": CALENDAR_REVISION, "rows": [r for r in rows if r["type"] == "calendar"]})
 
     # ------------------------------------------------------------ the stand-ins
     def operator_drafts_invoice(self, block, plan_note="supplied", omit=(), say=None, amount=None, extra="", tax_date=None):
@@ -186,9 +188,8 @@ class InvoiceR02(fr.Rehearsal):
         if problem:
             review += f"Cannot verify: {problem}.\n"
         else:
-            # HELPER: the sheet gives the reviewer no way to read the business's policy record (no capability, no exhibit), so its revision here is the carrier's own reading
-            review += "".join(f"Source {n}: revision {r}\n" for n, r in (("billing-event", self.revision("billing-event")), ("invoices", self.revision("invoices")),
-                                                                         (POLICY, self.revision(POLICY)))[: 3 if self.business_policy_is_a_source else 2])
+            # HELPER: the reviewer reads these through their read capabilities (the sheet lists them); here the revision is the carrier's own reading
+            review += "".join(f"Source {n}: revision {self.revision(n)}\n" for n in ("billing-event", "invoices", RATES, WORKDAYS))
             review += "".join(f"Source {n}: revision {by_name[n]['revision']}\n" for n in needed)
             review += f"Exhibit mandate: checked against route R02 and amount {amount}\n"
             for name, what in fr.sheet_person_checks([e["exhibit"] for e in task["exhibits"]]).items():
@@ -246,15 +247,29 @@ class InvoiceR02(fr.Rehearsal):
 
 
 class AsTheSheetIs(InvoiceR02):
-    business_policy_is_a_source = False
+    def test_the_sheet_lists_the_rates_and_the_calendar_for_the_draft_the_act_and_both_agents(self):
+        """The Finance sheet's row for R02 invoices names the business's tax rates and working calendar, and both agents have a read capability for each."""
+        draft_sources, act_sources = fr.sheet_row("R02", "invoices")
+        for name in (RATES, WORKDAYS):
+            self.assertIn(name, draft_sources)
+            self.assertIn(name, act_sources)
+            self.assertIn(name, self.route_sources)
+        folder = Path(__file__).resolve().parent.parent / "blueprint-contract" / "departments" / "finance"
+        for agent in ("operator", "reviewer"):
+            allowed = json.loads((folder / f"finance-{agent}.blueprint.json").read_text(encoding="utf-8"))["spec"]["permissions"]["allow"]
+            for name in (RATES, WORKDAYS):
+                self.assertIn(f"{name}.read", allowed, agent)
 
-    def test_the_sheet_names_no_source_for_the_tax_rate_so_the_program_refuses_the_sheet_of_figures(self):
-        """The Finance sheet's row for R02 invoices lists no source for the business's tax rate or calendar. The program requires the route to rely on every source a figure uses."""
-        self.assertNotIn(POLICY, self.route_sources)
+
+class SheetLacksASource(InvoiceR02):
+    def test_a_route_that_does_not_rely_on_the_rates_has_its_sheet_refused(self):
+        """Without the rates among the route's sources the program refuses the figures sheet: it requires the route to rely on every source a figure uses."""
+        self.left_out = RATES
+        self.service_config()
         draft = self.operator_drafts_invoice(self.worker_sheet(plan()), amount="360.00")
         code, out = self.reviewer_sheet(draft, plan())
         self.assertEqual(code, 1, out)
-        self.assertIn(f"does not rely on {POLICY}", out)
+        self.assertIn(f"does not rely on {RATES}", out)
         self.assertFalse(self.sheet_path().exists())
 
 
@@ -266,7 +281,8 @@ class GoodPath(InvoiceR02):
         # Sundays, Good Friday the 19th and Easter Monday the 22nd, is Monday 2030-04-29 (the 8th to the 12th are 5, the 15th to the 18th 9, the 23rd to the 26th 13, the 29th 14)
         self.assertEqual([(f["name"], f["value"], f["unit"]) for f in sheet["figures"]], [("net", "300.00", "GBP"), ("tax", "60.00", "GBP"), ("gross", "360.00", "GBP"), ("due", "2030-04-29", "date")])
         self.assertIn("Amount: 360.00 GBP, cap 500.00 GBP, 140.00 GBP left up to the cap.", text.splitlines())
-        self.assertEqual(self.printed_record(text)["baselines"][POLICY], "t1")
+        self.assertEqual(self.printed_record(text)["baselines"][RATES], "t1")
+        self.assertEqual(self.printed_record(text)["baselines"][WORKDAYS], CALENDAR_REVISION)
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("applied", None, 1), answer)
         self.assertEqual(self.receipts()[-1][:2], ("receipt", "applied"))
@@ -318,16 +334,22 @@ class Faults(InvoiceR02):
     def test_a_tax_rate_changed_between_the_review_and_the_approval_gives_no_record_and_the_sheet_check_names_it(self):
         draft, _, review = self.reviewed()
         self.policy(policy_rows()[:0] + [{**policy_rows()[0], "value": "0.21"}, *policy_rows()[1:]], "t2")  # the owner corrects the rate; the revision moves
-        text = self.no_record(draft, review, POLICY)
-        self.assertIn(f"source {POLICY}: the review recorded revision t1, now it is t2", text)
+        text = self.no_record(draft, review, RATES)
+        self.assertIn(f"source {RATES}: the review recorded revision t1, now it is t2", text)
         checked = self.figures("check", "--control", self.control, "--id", self.sid(), "--draft", self.out / "records" / f"{draft['id']}.json")
         self.assertEqual(checked[0], 1, checked[1])
-        self.assertIn(f"the source {POLICY} was at revision t1 and is now at t2", checked[1])
+        self.assertIn(f"the source {RATES} was at revision t1 and is now at t2", checked[1])
         self.assertIn("figure tax: value was 60.00 and is now 63.00", checked[1])
 
     def test_a_tax_rate_changed_after_the_approval_stops_the_act(self):
         draft, review, text = self.good()
         self.policy([{**policy_rows()[0], "value": "0.21"}, *policy_rows()[1:]], "t2")
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "source_changed", 0), answer)
+
+    def test_a_calendar_changed_after_the_approval_stops_the_act(self):
+        draft, review, text = self.good()
+        write_json(self.control / "sources" / f"{WORKDAYS}.json", {"revision": "c2", "rows": [{"id": "working-days", "type": "calendar", "value": {**CALENDAR, "holidays": ["2030-04-19"]}, "confirmed_by": "Example Ltd finance owner"}]})
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "source_changed", 0), answer)
 

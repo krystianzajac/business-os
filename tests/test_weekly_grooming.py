@@ -114,13 +114,12 @@ def problems(page):
 
 
 class Recipe(unittest.TestCase):
-    def test_it_meets_the_contract_and_is_listed_once_in_no_package(self):
+    def test_it_meets_the_contract_and_ships_in_project_management_only(self):
         self.assertEqual(validate.check_recipe(RECIPE), [])
         self.assertEqual(validate.check_versions(ROOT), [])
         reg = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]
         self.assertEqual([p["id"] for p in reg].count("weekly-grooming"), 1)
-        for p in reg:
-            self.assertNotIn("weekly-grooming", p.get("recipes", []), p["id"])
+        self.assertEqual([p["id"] for p in reg if "weekly-grooming" in p.get("recipes", [])], ["project-management"])
         self.assertIn("(weekly-grooming/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
         self.assertTrue((FOLDER / "NOTICE.md").is_file())
         self.assertEqual(sorted(p.name for p in FOLDER.rglob("*") if p.is_file()), ["EXAMPLE_PAGE.md", "NOTICE.md", "RECIPE.md"])

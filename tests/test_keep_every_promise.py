@@ -335,6 +335,55 @@ class Recipe(unittest.TestCase):
         self.assertLess(len(REAL.read_text(encoding="utf-8").splitlines()), 260)
         self.assertLess(len(self.TEXT.splitlines()), 65)
 
+    def test_the_daily_check_has_its_own_alarm_for_a_run_that_did_not_happen(self):
+        step2 = re.search(r"^2\. (.*)$", self.TEXT, re.M).group(1)
+        for words in ("its own alarm for a run that did not happen", "on the same schedule", "outside the check itself",
+                      "a dead check never looks like a quiet day", "writes one receipt line with the time and the exit status, on a quiet day too"):
+            self.assertIn(words, step2)
+
+    def test_the_receipt_tells_a_quiet_day_from_a_run_that_did_not_happen(self):
+        line, = re.findall(r"`(python3 promises\.py check[^`]*receipts\.txt)`", self.TEXT)
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d); (work / "promises.py").write_bytes(REAL.read_bytes()); receipts = work / "receipts.txt"
+            run = lambda c: subprocess.run(["sh", "-c", c], cwd=work, capture_output=True, text=True)
+            self.assertFalse(receipts.exists())                                          # no run, no receipt: the alarm speaks
+            broken = run(line)                                                           # no register yet: the check cannot work
+            self.assertRegex(receipts.read_text(), r"\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ exit 2\n\Z", broken.stderr)
+            start = run("python3 promises.py start promises.txt"); self.assertEqual(start.returncode, 0, start.stderr)
+            quiet = run(line)
+            self.assertEqual(quiet.stdout, "")                                           # a quiet day prints nothing, and still leaves its receipt
+            self.assertRegex(receipts.read_text().splitlines()[-1], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ exit 0$")
+            late = run("python3 promises.py add promises.txt --to 'customer, order 1042' --where message-77 --what 'send the invoice' --made 2020-03-02 --due 2020-03-03")
+            self.assertEqual(late.returncode, 0, late.stdout + late.stderr)
+            due = run(line)
+            self.assertIn("OVERDUE", due.stdout); self.assertTrue(receipts.read_text().endswith("Z exit 1\n"))   # 1 only for lines to act on
+
+    def test_a_register_that_cannot_be_read_never_gives_the_status_of_a_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg = Path(d) / "promises.txt"
+            run = lambda *a: subprocess.run([sys.executable, "-I", "-B", str(REAL), *map(str, a)], capture_output=True, text=True)
+            self.assertEqual(run("start", reg).returncode, 0)
+            folder = Path(d) / "folder"; folder.mkdir()
+            binary = Path(d) / "binary"; binary.write_bytes(b"\xff\xfe\x00\x81")
+            for bad in (folder, binary, Path(d) / "missing"):
+                r = run("check", bad)
+                self.assertEqual(r.returncode, 2, (bad.name, r.stdout, r.stderr)); self.assertTrue(r.stdout.strip(), bad.name); self.assertNotIn("Traceback", r.stderr)
+            if os.geteuid():                                                             # an administrator may read everything
+                reg.chmod(0)
+                try:
+                    r = run("check", reg)
+                finally:
+                    reg.chmod(0o600)
+                self.assertEqual((r.returncode, "Traceback" in r.stderr), (2, False)); self.assertIn("PermissionError", r.stdout)
+
+    def test_a_date_past_the_calendar_is_refused_and_not_a_crash(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg = Path(d) / "promises.txt"
+            run = lambda *a: subprocess.run([sys.executable, "-I", "-B", str(REAL), *map(str, a)], capture_output=True, text=True)
+            run("start", reg); before = reg.read_bytes()
+            r = run("add", reg, "--to", "customer, order 1", "--where", "message-77", "--what", "send it", "--made", "9999-12-31")
+            self.assertEqual((r.returncode, "Traceback" in r.stderr, reg.read_bytes()), (2, False, before))
+
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("never promises money", "money is not excluded"),
                            ("recorded when it is approved", "the approval rule is missing"), ("Not used in a business yet", "the evidence line is missing"),

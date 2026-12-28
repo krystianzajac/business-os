@@ -31,9 +31,9 @@ Use from the first working day of every function package (Executive, Finance, CX
 ## Steps
 
 1. Create `memory/` in the function's private workspace with [`MEMORY_INDEX.md`](templates/MEMORY_INDEX.md) and [`RESUME_POINT.md`](templates/RESUME_POINT.md). Keep the index short enough to read at every start.
-2. Store one durable fact per file, each with source, date verified and what it supersedes. Retire obsolete facts instead of appending contradictions.
+2. Store one durable fact per file, each with source, date verified and what it supersedes. Retire obsolete facts instead of appending contradictions. Where several writers share a file, write it only if it is unchanged since you read it; otherwise read it again, merge, and say so.
 3. **At session start:** read the index, then reconcile it with the authoritative board, records and systems. Where memory and an authenticated source disagree, the source wins; fix the memory. Read only the fact files the task needs.
-4. **Before stopping, summarising or handing over:** update the resume point: goal, next safe action, open work and its owner, what was verified and how, pending external results, open findings, blockers, and the next owner and due date for anything finished.
+4. **Before stopping, summarising or handing over:** update the resume point: goal, next safe action, open work and its owner, what was verified and how, pending external results, open findings, blockers, and the next owner and due date for anything finished. The same rule applies: write the resume point only if it is unchanged since you read it; otherwise read it again, merge, and say so.
 5. **After an incident or surprise:** record a lesson with [`LESSON_ENTRY.md`](templates/LESSON_ENTRY.md); a repeated failure becomes a check, test or rule change, not just a note. Where an agent acted on a wrong picture of the state, it may add an [`AGENT_EXPERIENCE_REPORT.md`](templates/AGENT_EXPERIENCE_REPORT.md): what it could see, what it believed, what was true, why it could not tell them apart, and an acceptance test. The report is linked, never merged into the technical cause, and only its lines marked verified count as fact.
 
 ## Acceptance evidence

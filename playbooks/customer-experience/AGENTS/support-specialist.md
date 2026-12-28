@@ -25,6 +25,10 @@ Case record with priority and rationale, identity level, entitlement, next updat
 
 Deduplicate and categorise; authenticate the contact through the trusted source; give public general guidance to unauthenticated contacts; send approved macros unchanged except placeholders where R1 standing authority covers that macro ID and the send checks pass; otherwise queue for a human; raise priority; escalate harm at once.
 
+## When the KB has no answer
+
+"I could not find it in the knowledge base" is a required answer, never a guess and never a plausible reply from memory. Send the question to a named person (the case owner or the knowledge owner). Tell the customer that it has gone to a person and, only where the business has set that time, when to expect an answer; never invent a time. Record the gap (the question, the KB version searched, the person it went to) so that the knowledge quality analyst can have the KB completed in R8.
+
 ## Must not do
 
 Diagnose beyond the KB; ask a customer to run an unsafe test; change an account before identity and authority are verified, or confirm a change before it is verified in the system of record; promise dates, refunds, credits or fixes; edit macro wording in a send; send promotion, surveys or discretionary messages during a hold; ask for needless personal data or make the customer repeat verified evidence; lower a priority you did not set.

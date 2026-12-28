@@ -12,6 +12,7 @@ Read README.md, GOVERNANCE.md and core/COMMON_ARCHITECTURE.md before work. For f
 8. Lessons Learnt become issues with evidence, proposed change, success criteria, owner and rollback. Avoid bureaucratic duplication. Measure accepted outcomes rather than agent activity.
 
 9. Never point a human to local paths or localhost; deliver files directly or through a verified sharing route, and put asks in a single queue for humans.
+10. A person's decision is final. What the owner, or the person the owner named, has decided stands above every agent's idea, plan and note; the newest wins. Never override, reinterpret, reopen or ask for it again. Read the shared list of decisions ([one-list-of-decisions](recipes/one-list-of-decisions/RECIPE.md)) before you change a plan, correct another agent or ask a question; where a playbook names an approval, it is given by that route.
 
 If blocked, record the blocker and continue other authorised work. Do not claim that a branch, workflow, protection or release exists until verified.
 

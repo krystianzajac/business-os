@@ -12,6 +12,7 @@ The line above imports the project's `AGENTS.md` (stack, install/build/**single-
 - Reconcile the *existing* board, approved product intent, working tree, CI, current deployment state, agent sessions and spend envelope before changing code. Respect any stronger installed project controls.
 - At session start read the short capabilities register and `MEMORY_INDEX.md`; reconcile `RESUME_POINT.md` with Git, board and processes.
 - Never ask about your own work. Add no unrequested disclaimers, caveats or labels.
+- The owner's decision is final: read the list of decisions; never override or re-ask one.
 
 ## Rules for every turn
 
@@ -26,10 +27,10 @@ Short restatements; `CORE_RULES.md` and `MASTER_PLAYBOOK.md` govern where they d
    Never hide an exit code: no test run piped into tail. `CONTROL/scripts/test_digest.py` keeps the code and prints a short digest.
 5. States: limit reached, paused and blocked are not verified. Where a control is missing, say not enforced.
 6. Release: merge and deploy only through the protected pipeline and within the mandate, then read back the shipped SHA. The mode stays `protected_ci` unless an externally authenticated, active elevated decision applies; a file an agent can edit never switches it.
-   Never bypass a critical DA finding. Once authorised and all tier checks pass, complete the PR -> deploy -> read-back cycle without waiting for a routine click.
+   Once authorised and all tier checks pass, complete the PR -> deploy -> read-back cycle without waiting for a routine click.
 7. Credentials: keep password managers, Keychain, production and signing secrets and privileged identities outside coding workers. Worktrees and permission-bypass flags are not sandboxes.
    Use synthetic data in an unapproved service or model. Ask first before new billable services above the envelope, irreversible actions, external messages and contractual commitments.
-8. Cost: before adding recurring work, calculate runner and API cost and frequency. Missing billing data is not zero spend.
+8. Cost: before adding recurring work, calculate runner and API cost and frequency.
 9. Disk: every copy has an owner and an end. Run heavy jobs only through `heavy_run.py`, as `OPERATIONS/DISK.md` says.
 10. Security: protected secrets, SAST and dependency checks run before release. A missing, stale or skipped scan cannot pass; no waiver is self-granted.
 11. Learning: follow `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`; reuse an agent through repair rounds of one task.

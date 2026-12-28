@@ -56,6 +56,17 @@
         },
         "manifest_sha256": "074c0f6537b19eebe8874b368151992eda20c6e07a4e10e5011d9f6359bc176d",
         "file_count": 122
+      },
+      "candidate_release": {
+        "version": "8.1.0-rc.4",
+        "tag": "coding-v8.1.0-rc.4",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v8.1.0-rc.4",
+        "release_date": "2026-12-28",
+        "commit": "1ea9f544543b86fb404aadc76cc7f2372d53a8af",
+        "asset": {
+          "name": "Coding-Playbook-v8.1.0-rc.4.zip",
+          "sha256": "ed78e783760e61357330a2cc0274c42ecb53d26c659d6ab6b715fcbee5b1287c"
+        }
       }
     },
     {

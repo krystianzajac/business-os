@@ -25,7 +25,8 @@ AGENTS_WORDS = ("A person's decision is final", "the newest wins", "Never overri
                 "(recipes/one-list-of-decisions/RECIPE.md)", "it is given by that route")
 RECIPE_WORDS = ("Add it at once", "the person's own words", "The newest entry wins", "Replaced", "never quoted as valid", "is not asked again",
                 "what the person told THEM", "never overrules", "never an agent's reading", "carries that agent's name and place",
-                "does not replace an approval")
+                "does not replace an approval", "An end date ends it", "up to and including that day", "may be asked again, once", "the owner's word stands",
+                "A newer date alone never beats the person who has the say", "it binds nobody, the last decision in force stays", "who decided it")
 
 
 def flat(path):
@@ -34,6 +35,32 @@ def flat(path):
 
 def missing(text, words):
     return [w for w in words if w not in text]
+
+
+def example_problems(page):
+    """What the example list gets wrong about its own rules: one entry in force per subject, nothing past its end date in force, each kind of open entry shown."""
+    today = re.search(r"as they were on (\d{4}-\d\d-\d\d)", page)
+    if not today:
+        return ["no date of the list"]
+    parts, out = {}, []
+    for part in page.split("\n## ")[1:]:
+        rows = [[c.strip() for c in l.strip("|").split("|")] for l in part.splitlines() if l.startswith("|")][2:]
+        parts[part.splitlines()[0]] = rows
+    if list(parts) != ["In force", "To be settled", "Replaced"]:
+        return ["the three headings are not there in order"]
+    force = parts["In force"]
+    subjects = [r[0] for r in force]
+    out += ["two entries in force on one subject"] if len(set(subjects)) != len(subjects) else []
+    out += ["in force without who decided it: " + r[0] for r in force if not r[2]]
+    out += ["in force after its end date: " + r[0] for r in force if r[4] and r[4] < today.group(1)]
+    out += [] if any(r[4] for r in force) else ["no entry in force with an end date"]
+    out += ["settled without an entry in force: " + r[0] for r in parts["To be settled"] if r[0] not in subjects]
+    text = " ".join(r[3] + " " + r[4] for r in parts["To be settled"])
+    out += [] if "cannot be found" in text and "not the owner" in text else ["no entry without a source"]
+    out += [] if "has the say" in text and "One question to the owner" in text else ["no two people who differ"]
+    out += ["ended after the date of the list: " + r[0] for r in parts["Replaced"] if r[4] > today.group(1)]
+    out += [] if any("Its own end date" in r[5] for r in parts["Replaced"]) else ["no entry that ended by its own date"]
+    return out
 
 
 def rule_text(core_rules_text, number_pattern=r"\d+"):
@@ -92,8 +119,11 @@ class Present(unittest.TestCase):
         self.assertEqual(missing(flat(RECIPE_DIR / "RECIPE.md"), RECIPE_WORDS), [])
         self.assertTrue((RECIPE_DIR / "NOTICE.md").is_file())
         template = flat(RECIPE_DIR / "templates" / "DECISIONS.md")
-        for word in ("Example Ltd", "Replaced", "In the person's own words", "Heard by"):
+        for word in ("Example Ltd", "Replaced", "In the person's own words", "Heard by", "Decided by", "Until"):
             self.assertIn(word, template)
+
+    def test_the_example_shows_an_end_a_missing_source_and_two_people_who_differ(self):
+        self.assertEqual(example_problems((RECIPE_DIR / "templates" / "DECISIONS.md").read_text(encoding="utf-8")), [])
 
     def test_the_readme_names_it_among_the_principles(self):
         self.assertIn("recipes/one-list-of-decisions/RECIPE.md", flat(ROOT / "README.md"))
@@ -109,6 +139,17 @@ class Present(unittest.TestCase):
 
 class TakenOutOfACopy(unittest.TestCase):
     """For each part: delete each decisive word from a copy of the real text and the same check must refuse the copy."""
+
+    def test_an_example_that_breaks_its_own_rules_is_refused(self):
+        page = (RECIPE_DIR / "templates" / "DECISIONS.md").read_text(encoding="utf-8")
+        cases = {"in force after its end date": ("| 2027-12-31 |", "| 2027-04-30 |"), "in force without who decided it": ("| Workshop lead | 2027-04-28", "|  | 2027-04-28"),
+                 "two entries in force": ("| Order of repairs in the workshop |", "| Supplier for oak boards |"), "no entry without a source": ("cannot be found", "is known"),
+                 "no two people who differ": ("One question to the owner", "Wait"), "no entry that ended by its own date": ("Its own end date", "Unknown"),
+                 "the three headings": ("## To be settled", "## Open")}
+        for want, (old, new) in cases.items():
+            with self.subTest(want):
+                self.assertIn(old, page)
+                self.assertTrue([p for p in example_problems(page.replace(old, new, 1)) if want in p], want)
 
     def check_each(self, text, words):
         self.assertEqual(missing(text, words), [])

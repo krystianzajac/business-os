@@ -87,6 +87,13 @@ class Splitting(unittest.TestCase):
             with self.assertRaises(ValueError):
                 st.part_files(part, of, ROOT)
 
+    def test_no_part_of_the_real_folder_is_much_heavier_than_the_average(self):
+        """The hosted parts have a time limit: with the weights as they are, the heaviest part stays within a quarter of the average or is one file that cannot be divided."""
+        parts = len(re.search(r"^\s+part: \[([0-9, ]+)\]\s*$", (ROOT / ".github/workflows/validate.yml").read_text(encoding="utf-8"), re.M).group(1).split(","))
+        got = st.split(st.find_files(ROOT), parts)
+        load = [sum(st.SLOW.get(f, 1) for f in p) for p in got]
+        self.assertLessEqual(max(load), max(1.25 * sum(load) / parts, max(st.SLOW.values())), load)
+
     def test_an_entry_of_the_slow_table_that_is_gone_is_harmless(self):
         self.assertEqual(sum(len(p) for p in st.split(["tests/test_x.py"], 3, slow={"tests/test_gone.py": 9})), 1)
 

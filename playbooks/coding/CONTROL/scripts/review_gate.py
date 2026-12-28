@@ -6,7 +6,17 @@
                                 type and name) unless the plan named on a 'Plan: PATH' line has a GO record for its exact
                                 sha256 (T1, or no tier line). A start is exempt only by a TYPE on the non_builders list; a name
                                 never exempts. An agent on neither list is refused (a visible warning on stderr when no --settings file is given).
-  builder --plan FILE           the same check from the command line.
+  builder --plan FILE           the same check from the command line (add --settings FILE to apply the design check).
+  Design check (only when the settings file says "design_gate": true; a missing key changes nothing, a value that is not true
+                or false is refused): the plan must hold exactly ONE line, either 'Design: none, REASON' (nothing a person will
+                see, or an agreed design used unchanged; REASON at least 8 characters) or 'Design: .playbook/designs/NAME.json',
+                a committed record with design (repository path or https link), version, design_sha256 (for a repository path:
+                the sha256 of the exact committed bytes), agreed_by, agreed_at (ISO date), where, author. agreed_by must differ from
+                author, and the design file must still match its hash. It runs for T1, T2 and T3 plans alike, before the tier
+                check, and never replaces the challenge of a T1 plan.
+                Limits: it checks that a record of the yes exists and fits the design, not that the person really said yes;
+                agreed_by is a typed name unless the record is protected or signed; it cannot see whether a task is visible
+                when the plan says 'none', so the reviewer checks that reason.
   merge --head SHA --tier N     pre-merge / CI: T1 and T2 need a commit record bound to the head (T1: the verifier's, plus
                                 the plan's GO, with --plan FILE); T3 passes.
   patrol [--max-days N]         warns (never blocks) when the DA has no scheduled patrol record inside the period.
@@ -34,6 +44,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 REVIEWS = '.playbook/reviews'
+DESIGN_RECORD = re.compile(r'\.playbook/designs/[A-Za-z0-9._-]{1,100}\.json')
 EXCEPTIONS = '.playbook/owner/exceptions'
 FOLDERS = ('da', 'verifier', 'combined')
 SHA = re.compile(r'^[0-9a-f]{40}$')
@@ -45,6 +56,10 @@ VERDICTS = {'plan': ('GO', 'NO_GO'), 'commit': ('PASS', 'FAIL'), 'patrol': ('PAS
 
 class Refused(Exception):
     pass
+
+
+class DesignSwitchError(Refused):
+    """The "design_gate" key of the settings file holds something other than true or false."""
 
 
 def git(root, *args, raw=False):
@@ -163,7 +178,60 @@ def exception(root, ref, recs, match, is_signed=signed):
     return None
 
 
-def plan_gate(root, ref, plan_text, is_signed=signed, low_tier_ok=True):
+def design_gate(root, ref, plan_text):
+    """The plan names its agreed design (or says why none is needed) on exactly one 'Design:' line. Returns a short note or raises."""
+    lines = re.findall(rb'(?m)^Design:[ \t]*(.*?)[ \t]*\r?$', plan_text)
+    if len(lines) != 1:
+        raise Refused(f'the plan has {len(lines)} "Design:" lines; it needs exactly one: "Design: none, REASON" (nothing a person will see) '
+                      f'or "Design: .playbook/designs/NAME.json" (the committed record of the agreed design)')
+    line = lines[0].decode(errors='replace')
+    m = re.fullmatch(r'none(?:,[ \t]*(.*))?', line)
+    if m:
+        if len((m.group(1) or '').strip()) < 8:
+            raise Refused('"Design: none" needs a reason of at least 8 characters after the comma: say what is not visible, or which agreed design is used unchanged')
+        return 'design: none, reason given'
+    if not DESIGN_RECORD.fullmatch(line):
+        raise Refused(f'the "Design:" line {line[:80]!r} is neither "none, REASON" nor a path like .playbook/designs/NAME.json; fix the line')
+    try:
+        rec = json.loads(git(root, 'show', f'{ref}:{line}'))
+    except (ValueError, Refused):
+        raise Refused(f'design record {line} is not a committed JSON file at {ref}; commit it (an uncommitted file counts for nothing) or correct the path')
+    if not isinstance(rec, dict):
+        raise Refused(f'design record {line} is not a JSON object')
+    missing = [k for k in ('design', 'version', 'agreed_by', 'agreed_at', 'where', 'author')
+               if not (isinstance(rec.get(k), (str, int, float)) and not isinstance(rec.get(k), bool) and str(rec.get(k)).strip())]
+    if missing:
+        raise Refused(f'design record {line} has no value for: {", ".join(missing)}; fill them in')
+    try:
+        date.fromisoformat(str(rec['agreed_at']))
+    except ValueError:
+        raise Refused(f'design record {line}: agreed_at must be an ISO date such as 2026-12-31')
+    if str(rec['agreed_by']).strip().lower() == str(rec['author']).strip().lower():
+        raise Refused(f'design record {line}: the design was agreed by its own author; the owner, or the person the owner named for design, must agree it')
+    design = str(rec['design']).strip()
+    if design.startswith('https://'):
+        return f'design {line} agreed by {str(rec["agreed_by"]).strip()} (link; its content is not checked)'
+    if design.startswith('/') or '\\' in design or '..' in design.split('/'):
+        raise Refused(f'design record {line}: design must be a path inside the repository or an https link')
+    try:
+        data = git(root, 'show', f'{ref}:{design}', raw=True)
+    except Refused:
+        raise Refused(f'design record {line}: the design file {design} is not committed at {ref}; commit it, or give an https link')
+    want = str(rec.get('design_sha256') or '').strip().lower()
+    if not re.fullmatch(r'[0-9a-f]{64}', want):
+        raise Refused(f'design record {line}: a design in the repository needs design_sha256, the sha256 of the committed file')
+    if hashlib.sha256(data).hexdigest() != want:
+        raise Refused(f'design record {line}: the design file {design} changed since it was agreed; get the new version agreed and update the record')
+    return f'design {line} agreed by {str(rec["agreed_by"]).strip()}'
+
+
+def plan_gate(root, ref, plan_text, is_signed=signed, low_tier_ok=True, design=False):
+    note = design_gate(root, ref, plan_text) if design else None
+    out = plan_gate_tier(root, ref, plan_text, is_signed, low_tier_ok)
+    return f'{note}; {out}' if note else out
+
+
+def plan_gate_tier(root, ref, plan_text, is_signed=signed, low_tier_ok=True):
     digest = hashlib.sha256(plan_text).hexdigest()
     if low_tier_ok and re.search(rb'(?mi)^tier:\s*T?[23]\b', plan_text):
         return f'plan {digest[:12]} declares a tier below T1; builder gate not required (merge gate still applies)'
@@ -229,11 +297,16 @@ def load_settings(path):
         data = json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError) as exc:
         raise Refused(f'review gate settings {path} cannot be read ({type(exc).__name__})')
+    if isinstance(data, dict) and 'design_gate' in data and not isinstance(data['design_gate'], bool):
+        raise DesignSwitchError(f'review gate settings {path}: "design_gate" must be true or false, not {json.dumps(data["design_gate"])[:40]}; '
+                                f'a wrong value is never read as off')
     ok = isinstance(data, dict) and all(isinstance(data.get(k), list) and all(isinstance(x, str) and x.strip() for x in data[k])
                                         for k in ('builders', 'non_builders'))
     if not ok:
         raise Refused(f'review gate settings {path} must be a JSON object with the lists "builders" and "non_builders" of non-empty strings')
-    return {k: {x.strip().lower() for x in data[k]} for k in ('builders', 'non_builders')}
+    out = {k: {x.strip().lower() for x in data[k]} for k in ('builders', 'non_builders')}
+    out['design_gate'] = data.get('design_gate', False)
+    return out
 
 
 def is_builder(ids, pattern, settings):
@@ -329,6 +402,8 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
         ids = [str(ti.get('to')).strip()] if ti.get('to') is not None and str(ti.get('to')).strip() else []
     else:
         return None
+    if isinstance(settings_error, DesignSwitchError):
+        raise Refused(str(settings_error))
     builder = is_builder(ids, pattern, settings)
     if is_start and not builder and settings and typ and typ.lower() in settings['non_builders']:
         return None
@@ -357,7 +432,7 @@ def hook(event, root, pattern, ref, is_signed=signed, settings=None, settings_er
     path = (base / m.group(1)).resolve(strict=False)
     if base not in path.parents or not path.is_file():
         raise Refused(f'plan {m.group(1)} is not a file inside the project')
-    return plan_gate(base, ref, path.read_bytes(), is_signed)
+    return plan_gate(base, ref, path.read_bytes(), is_signed, design=bool(settings and settings.get('design_gate') is True))
 
 
 def main(argv=None):
@@ -385,10 +460,18 @@ def main(argv=None):
                 try:
                     loaded = load_settings(a.settings)
                 except Refused as exc:
-                    error = str(exc)
+                    error = exc
             out = hook(json.load(sys.stdin), a.root, a.implementer_pattern, a.ref, settings=loaded, settings_error=error, state=a.state)
         elif a.mode == 'builder':
-            out = plan_gate(a.root, a.ref, Path(a.plan).read_bytes())
+            switch = False
+            if a.settings:
+                try:
+                    switch = load_settings(a.settings)['design_gate']
+                except DesignSwitchError:
+                    raise
+                except Refused:
+                    pass                    # as before: the lists are not used by this mode
+            out = plan_gate(a.root, a.ref, Path(a.plan).read_bytes(), design=switch)
         elif a.mode == 'merge':
             out = merge_gate(a.root, a.head or 'HEAD', a.tier, a.plan)
         else:

@@ -1,0 +1,2 @@
+{"kind": "decision", "decision": "approve-payment", "prepared_by": "person-a", "minutes_waited": 20,
+ "answers": [{"person": "person-b", "role": "payment-checker", "answer": "yes"}, {"person": "person-c", "role": "payment-maker", "answer": "yes"}]}

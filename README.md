@@ -6,7 +6,7 @@
 
 **What it does.** The assistant prepares work, such as lists and drafts. A person checks it. In the first steps it sends nothing, pays nothing and changes nothing.
 
-**What it does not do.** It does not run your business for you, and it is not certified.
+**What it does not do.** It does not run your business for you: you decide what the agents may do.
 
 **Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). What an AI assistant costs depends on your own arrangement with its provider.
 
@@ -17,11 +17,11 @@ The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, acr
 
 Unattended work is only safe if something checks it. That is why each playbook's review and evidence requirements still apply when a person supervises; how strict they are depends on the risk of the change. The tools for running without a person, such as watchdogs, restart and reboot rules and standing agent teams, are optional when someone supervises the agents.
 
-Public since November 2026. Nothing here is certified.
+Public since November 2026. The Coding playbook grew out of about a year of the author's own practice.
 
 An open-source operating system for businesses run largely by AI agents, with humans setting purpose, strategy and boundaries. Provider-independent: agents from different AI vendors work from the same material.
 
-**Status: in development, in the open.** The versions marked "Released" in [the table below](#the-playbooks) are the ones to use. Coding is at v8.0.1, GTM at v4.0.1, the nine department playbooks at v1.1.1 and the design kit at v1.0; Coding v8.1.0, GTM v4.1.0 and the nine department playbooks v1.2.0 are prepared and not yet published. The nine department playbooks are the text only, with conditions not met that each one lists on its first page. A "candidate" is a draft that is still being tested: do not use it for real work. No operational authorisation or certification claim. Each business keeps its own mandate, data, policies and human accountability. Dates and history are in the table and in [CHANGELOG.md](CHANGELOG.md).
+**Status: in development, in the open.** The versions marked "Released" in [the table below](#the-playbooks) are the ones to use. Coding is at v8.0.1, GTM at v4.0.1, the nine department playbooks at v1.1.1 and the design kit at v1.0; Coding v8.1.0, GTM v4.1.0 and the nine department playbooks v1.2.0 are prepared and not yet published. The nine department playbooks are the text only, with conditions not met that each one lists on its first page. A "candidate" is a draft that is still being tested: do not use it for real work. Each business keeps its own mandate, data, policies and human accountability. Dates and history are in the table and in [CHANGELOG.md](CHANGELOG.md).
 
 **Start here:** [Manifesto](docs/ecosystem/MANIFESTO.md) | [What we provide, what you own](docs/ecosystem/WHAT_WE_PROVIDE_WHAT_YOU_OWN.md) | [Visual guide](docs/VISUAL_GUIDE.md) | [Architecture](docs/ecosystem/ARCHITECTURE.md) | [Roadmap](docs/ecosystem/ROADMAP.md) | [Getting started](docs/ecosystem/GETTING_STARTED.md) | [Scope](docs/ecosystem/SCOPE.md)
 
@@ -93,7 +93,7 @@ Eleven playbooks are released: Coding v8.0.1, GTM v4.0.1 and nine department pla
 | Quality management: prevent customer harm by making correct outcomes demonstrable | [Released 15 December 2026, v1.1.1](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.1); v1.1.0 [released 14 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.0) | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | Product and innovation | Planned | |
 
-The nine department playbooks v1.1.1 (and v1.2.0, prepared) are text, with no grant of authority. No agent acceptance test or live integration has been passed, and no qualified expert has checked the content. Each first page lists, under "Not met at 1.1.1" (1.2.0: "Not met at 1.2.0"), the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
+The nine department playbooks v1.1.1 (and v1.2.0, prepared) are text and grant no authority by themselves. Each first page lists, under "Not met at 1.1.1" (1.2.0: "Not met at 1.2.0"), the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
 
 ### Candidates
 

@@ -2,7 +2,7 @@
 
 Template: START_HERE v2
 
-**Version 4.1.0, release tag `gtm-v4.1.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. No agent acceptance test or live integration has been passed ([VALIDATION.md](VALIDATION.md)), and no independent review of this version has been done yet ([REVIEW.md](REVIEW.md)).
+**Version 4.1.0, release tag `gtm-v4.1.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
 
 **Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main) on its main branch, which can be newer than this version.
 

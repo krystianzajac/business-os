@@ -29,7 +29,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
      "test_a_row_that_leaves_out_the_field_is_an_error_naming_it"),
     ("only a plain decimal is a number", 'DECIMAL = re.compile(r"-?(0|[1-9][0-9]*)(\\.[0-9]+)?", re.ASCII)', 'DECIMAL = re.compile(r".*", re.ASCII)', F,
      "test_a_value_that_is_not_a_plain_decimal_is_an_error_naming_the_row"),
-    ("a mixed currency is an error", "    if row[field] != unit:", "            if False:", F, "test_mixed_currency_is_an_error_naming_the_row"),
+    ("a mixed currency is an error", "    if row[field] != unit:", "    if False:", F, "test_mixed_currency_is_an_error_naming_the_row"),
     ("a row that must be there", 'for m in fig.get("must_include", []) if m not in ids]', 'for m in fig.get("must_include", []) if False]', F,
      "test_a_row_that_must_be_there_and_is_not_is_an_error_naming_it"),
     ("a row that cannot be decided by the filter", "            if have is None:\n                problems.append", "            if False:\n                problems.append", F,
@@ -76,10 +76,10 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a record that stands in a slot was made for this draft (service)", 'if doc.get("draft_sha256") != draft_sha256:', "if False:", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
     ("the form refuses a record that is for another draft or route", "it is not what the program made.\")\n        if problem:\n            problems.append(safe(problem))", "it is not what the program made.\")\n        if False:\n            problems.append(safe(problem))", R, "test_the_approval_of_one_item_with_the_sheet_of_the_other_is_refused_at_the_form_and_at_the_act", PAF),
     ("an approval names exactly the route's slots", 'if not (isinstance(named, dict) and set(named) == set(route["records"])', "if not (isinstance(named, dict)", R, "test_an_approval_without_the_record_or_with_a_name_that_is_not_a_sheet_is_refused", CAF),
-    ("the tax is rounded on each line when the rate row says so", 'if rounding == "per-line" else rounded(sum(', 'if False else rounded(sum(', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
-    ("a rate in each row needs its rounding stated", 'if taxed and "rate_field" in fig and fig.get("tax_rounding") not in ("per-line", "total"):', "if False:", F, "test_the_plan_states_the_part_the_rounding_and_one_rate"),
-    ("a line in another currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
-    ("a row in another unit or currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_euro_row_in_a_pound_figure_is_refused_by_name"),
+    ("the tax is rounded on each line when the rate row says so", 'if rounding == "per-line" else [rounded(t', 'if False else [rounded(t', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
+    ("a rate in each row needs a rounding row named", 'if taxed and "rate_field" in fig and "rounding_policy" not in fig:', "if False:", F, "test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan"),
+    ("a line in another currency is named", "    if row[field] != unit:", "    if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
+    ("a row in another unit or currency is named", "    if row[field] != unit:", "    if False:", F, "test_a_euro_row_in_a_pound_figure_is_refused_by_name"),
     ("a derived date names its start field, date and row", "f\"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign}", "f\"date: start of {what}, {sign}", F, "test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule"),
     ("the sheet is for one route's act", '"draft_sha256": fingerprint, "capability": args.capability, "zone":', '"draft_sha256": fingerprint, "zone":', F, "test_the_capability_is_in_the_sheet_and_in_its_revision"),
     ("the service reads the sheet through the one check", "            figures.check_sheet(doc, record_id)", "            pass", R, "test_a_sheet_edited_by_hand_after_the_approval_stops_the_act_as_unreadable", CAF),
@@ -113,7 +113,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a figure made from others carries the sources of its operands", '        for s in e["sources"]:\n            out.setdefault(s["name"], s)', '        for s in e["sources"][:0]:\n            out.setdefault(s["name"], s)', F, "test_a_figure_from_two_sources_names_both_as_data"),
     ("a value that the business decides cannot be stated in the plan", "if key in MOVED else", "if False else", F, "test_the_old_spellings_are_refused_and_say_where_the_value_belongs"),
     ("an age is always taken at the time of the sheet", 'if key == "at" and op == "age"', "if False", F, "test_an_age_is_always_taken_at_the_time_of_the_sheet"),
-    ("the plan names a row and nothing else", 'if "policy" in fig and not (isinstance(ref, dict)', 'if False and not (isinstance(ref, dict)', F, "test_the_plan_names_a_row_and_nothing_else"),
+    ("the plan names a row and nothing else", 'if key in fig and not (isinstance(ref, dict)', 'if False and not (isinstance(ref, dict)', F, "test_the_plan_names_a_row_and_nothing_else"),
     ("tax needs exactly one of a rate from the business and a rate per row", 'if taxed and (("policy" in fig) == ("rate_field" in fig)):', "if False:", F, "test_the_plan_states_the_part_the_rounding_and_one_rate"),
     ("the row must be there", "    if row is None:", "    if False:", F, "test_a_row_of_the_wrong_type_or_without_a_confirmation_or_with_a_value_that_is_not_that_type_is_refused"),
     ("the row must be of the type that the operation needs", '    elif row.get("type") != kind:', "    elif False:", F, "test_a_row_of_the_wrong_type_or_without_a_confirmation_or_with_a_value_that_is_not_that_type_is_refused"),
@@ -128,7 +128,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a plan cannot state the tax date field", 'MOVED = {"rate": "rate", "date_field": "rate", ', 'MOVED = {"rate": "rate", ', F, "test_the_tax_date_field_and_the_rounding_are_in_the_rate_row_and_a_plan_cannot_state_them"),
     ('a validity is a plain date and a rate states where it begins', 'elif any(k in row and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):', 'elif False:', F, 'test_a_validity_that_is_null_or_not_a_date_is_a_refusal_and_not_for_ever'),
     ('a validity does not end before it begins', 'elif span_of(row)[0] and span_of(row)[1] and span_of(row)[0] > span_of(row)[1]:', 'elif False:', F, 'test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates'),
-    ('bands and weights are valid on the day of the sheet', 'elif kind in ("bands", "weights") and not inside(span_of(row), now.astimezone(zone).date()):', 'elif False:', F, 'test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through'),
+    ('bands and weights are valid on the day of the sheet', 'elif kind in ("bands", "weights", "rounding") and not inside(span_of(row), now.astimezone(zone).date()):', 'elif False:', F, 'test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through'),
     ('the tax date of a line is a plain date', '                    if taxed_on is None:', '                    if False:', F, 'test_the_date_of_a_line_is_a_plain_date_and_the_rate_row_has_valid_dates'),
     ('the rate is valid on the tax date of every line', '                    if not inside(span, taxed_on):', '                    if False:', F, 'test_an_invoice_across_a_change_of_rate_is_two_figures_with_filters_or_one_with_a_rate_per_row'),
     ('a calendar is valid on every day the calculation passes through', 'if held and not (inside(span, min(start, end))', 'if False and not (inside(span, min(start, end))', F, 'test_bands_and_weights_must_be_valid_on_the_day_of_the_sheet_and_a_calendar_on_every_day_it_passes_through'),
@@ -154,11 +154,25 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ('the form shows a credit as a credit', 'credit = "credit of " if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""', 'credit = ""', FR, 'test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room', PAF),
     ("the reviewer confirms the amount in the draft's own spelling", 'if kind in named and said != [str(named[kind])]:', 'if False:', FR, 'test_the_reviewer_must_confirm_the_amount_in_exactly_the_draft_spelling', PAF),
     ('the draft tool takes one spelling of an amount', 'CA.amount_of(args[k]) is not None if k == "amount"', 'True if k == "amount"', FR, 'test_the_draft_tool_takes_one_spelling_of_an_amount_and_nothing_else', CON),
-    ('a plan cannot state the rounding with a rate row', 'if "policy" in fig and "tax_rounding" in fig:', 'if False:', F, 'test_the_tax_date_field_and_the_rounding_are_in_the_rate_row_and_a_plan_cannot_state_them'),
+    ('the rounding comes from one place only', 'if "policy" in fig and "rounding_policy" in fig:', 'if False:', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('a plan that states tax_rounding is told what to write instead', 'if key == "tax_rounding" and op == "lines"', 'if False', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('the rounding row is per-line or total', '"rounding": lambda v: v in ("per-line", "total")}', '"rounding": lambda v: True}', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('the rounding row is valid on the day of the sheet', 'kind in ("bands", "weights", "rounding") and not inside', 'kind in ("bands", "weights") and not inside', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('the rounding is the business row, not a default', 'if op == "lines" and "rounding_policy" in fig:', 'if False:', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('the sheet rests on the rounding row record', 'if op == "lines" and "rounding_policy" in fig and rheld not in refs:', 'if False:', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('lines at one rate rounded on the total stand in one tax figure', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if False:', F, 'test_lines_at_one_rate_rounded_on_the_total_stand_in_one_tax_figure_of_a_gross'),
+    ('lines at one rate rounded on the total stand in one tax figure, also when the plan mixes rates', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if False:', F, 'test_a_split_that_mixes_rates_or_roundings_for_one_rate_is_refused'),
+    ('a finished sheet is checked for a split too', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if False:', F, 'test_a_finished_sheet_is_refused_when_its_rounding_row_changes_into_a_split'),
+    ('a split is refused only where a rate is shared', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if "total" in (meta[a]["rounding"], meta[b]["rounding"]):', F, 'test_what_stays_allowed_when_lines_are_split'),
+    ('a split is refused only where a rounding is on the total', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if shared:', F, 'test_what_stays_allowed_when_lines_are_split'),
+    ('the rates compared are the exact rates of the lines used', '"rates": {rate for _, _, rate in rows_}', '"rates": {id(rate) for _, _, rate in rows_}', F, 'test_lines_at_one_rate_rounded_on_the_total_stand_in_one_tax_figure_of_a_gross'),
+    ('one rounding for the lines of one gross', '(" (and one rounding is for the lines of one gross)" if meta[a]["rounding"] != meta[b]["rounding"] else "")', '""', F, 'test_a_split_that_mixes_rates_or_roundings_for_one_rate_is_refused'),
+    ('the rounding row is for tax only', 'if not taxed and ("rounding_policy" in fig or', 'if False and ("rounding_policy" in fig or', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
     ('a rate row states the date field and the rounding', 'elif kind == "rate" and not (CA.line_text(row.get("date_field")) and row.get("rounding") in ("per-line", "total")):', 'elif False:', F, 'test_the_tax_date_field_and_the_rounding_are_in_the_rate_row_and_a_plan_cannot_state_them'),
     ('each line is rounded as it stands on the invoice', 'shown = [rounded(q * price, places) for q, price, _ in rows_]', 'shown = [q * price for q, price, _ in rows_]', F, 'test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax'),
-    ('the tax is rounded on each line', 'total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name)', 'total([x * rate for x, (_, _, rate) in zip(shown, rows_)], name)', F, 'test_random_invoices_add_up_lines_to_net_and_net_and_tax_to_gross_credit_notes_included'),
-    ('the tax on the net is rounded once', 'else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)', 'else sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0))', F, 'test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax'),
+    ('the tax is rounded on each line', '[rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)] if', '[x * rate for x, (_, _, rate) in zip(shown, rows_)] if', F, 'test_random_invoices_add_up_lines_to_net_and_net_and_tax_to_gross_credit_notes_included'),
+    ('the tax on the net is rounded once', 'else [rounded(t, places) for t in by_rate.values()]', 'else [t for t in by_rate.values()]', F, 'test_an_invoice_adds_up_on_paper_each_line_rounded_and_the_net_their_sum_and_the_gross_the_net_and_the_tax'),
+    ('each rate is rounded for itself', 'by_rate[rate] = by_rate.get(rate, Fraction(0)) + x * rate', 'by_rate[None] = by_rate.get(None, Fraction(0)) + x * rate', F, 'test_lines_of_several_rates_give_one_tax_however_the_plan_groups_them'),
     ('the once flag is a boolean', ' and isinstance(r.get("once", False), bool)', '', FR, 'test_the_flag_is_a_boolean_and_nothing_else', CAF),
     ('the service refuses a second action for a target on a once route', 'if route["once"] and (other["capability"], other["target"]) == (c["capability"], c["target"]) and self.stands(other):', 'if False:', FR, 'test_a_second_action_for_the_target_is_refused_by_the_form_and_by_the_service', CAF),
     ('an action proven not to have happened does not block the target', '(other["capability"], other["target"]) == (c["capability"], c["target"]) and self.stands(other):', '(other["capability"], other["target"]) == (c["capability"], c["target"]):', FR, 'test_an_action_proven_not_to_have_happened_does_not_block_the_target', CAF),
@@ -251,12 +265,21 @@ class Safeguards(unittest.TestCase):
     def copy_with(self, old, new, n, module="figures.py"):
         source = self.sources[module]
         self.assertEqual(source.count(old), 1, f"the text to take out must occur once in {module}: {old!r}")
+        changed = source.replace(old, new)
+        try:
+            compile(changed, module, "exec")  # a copy that does not even parse fails every test and proves nothing
+        except SyntaxError as exc:
+            self.fail(f"the changed {module} is not valid Python ({exc}): {new!r}")
         folder = self.tmp / f"copy-{n}"
         folder.mkdir()
         for p in TOOLS.glob("*.py"):
             shutil.copy(p, folder / p.name)
-        (folder / module).write_text(source.replace(old, new), encoding="utf-8")
+        (folder / module).write_text(changed, encoding="utf-8")
         return folder
+
+    def test_a_change_that_is_not_valid_python_is_no_proof(self):
+        with self.assertRaisesRegex(AssertionError, "is not valid Python"):
+            self.copy_with('if rounding == "per-line" else [rounded(t', "if False else rounded(sum(", "broken")
 
     def test_every_safeguard_names_a_test_that_exists_and_passes_with_the_check_in(self):
         for check, old, new, file, name, *module in SAFEGUARDS:

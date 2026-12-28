@@ -374,3 +374,20 @@ class Builder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PathsAsGitRecords(unittest.TestCase):
+    """On a file system that ignores case a wrong spelling of a folder hides. Git's record is the spelling that other machines see."""
+
+    def test_the_paths_git_records_are_the_paths_the_build_makes_by_exact_case(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import build_plugin
+        pkg, about, reg = build_plugin.package(ROOT, "coding")
+        # a candidate gets no plugin and a released one stays as its tag holds it; any other version is built from the folder
+        files, entry = (build_plugin.published(ROOT, build_plugin.major(pkg)) if build_plugin.candidate(pkg) or build_plugin.tagged(ROOT, pkg)
+                        else build_plugin.plugin(ROOT, pkg, about, reg))
+        folder = "plugins/%s/" % entry["name"]
+        made = {n for n in files if n.startswith(folder)}
+        recorded = set(subprocess.run(["git", "-C", str(ROOT), "ls-files", folder], capture_output=True, text=True, check=True).stdout.split("\n")) - {""}
+        self.assertEqual(sorted(made - recorded), [], "made by the build, not recorded by Git (case counts)")
+        self.assertEqual(sorted(recorded - made), [], "recorded by Git, not made by the build (case counts)")

@@ -21,7 +21,7 @@ What gets stricter:
 - A shared file or register is written only after a check that nobody changed it since it was read, and text written with `copywriting` is held to its rules.
 
 ## How to go back
-Go back to 1.1.1: download `Executive-management-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.1.1, check it against SHA-256 `2a39a2ca3cbb7bff01c63724cf721dc211e2d718931ebfbd0365579305219d75`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step, and any retro register you started with `weekly-retro`.
+Go back to 1.1.1: download `Executive-management-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.1.1, check it against SHA-256 `2a39a2ca3cbb7bff01c63724cf721dc211e2d718931ebfbd0365579305219d75`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step. Keep a retro register and its history, never remove it. The earlier release has no retro recipe and no check for the register, so copy the folder `RECIPES/weekly-retro` of this version to a place of its own before you replace the playbook: it works alone, with the register as it is. Only if you use an older version of that recipe that you installed separately: work on a copy of the register, copy each `built` reference into `change`, the older place for it, remove the `built` field in the copy, and run that older check on the copy.
 
 ## Scripts that changed
 Everything else that changed in the package is text, listed file by file in its `CHANGELOG.md`.

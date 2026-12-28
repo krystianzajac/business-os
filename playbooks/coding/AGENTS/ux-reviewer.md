@@ -33,9 +33,13 @@ Real-browser UX/a11y reviewer for applicable product changes; checks screenshots
 
 Check user journeys, real rendered screenshots, accessible keyboard paths, small screens, loading, empty/error states and visual regressions.
 
+Read the agreed design named on the task card, at the version recorded there. A visible change with no agreed design is a finding, however good it looks.
+
 ## Outputs
 
 Report independently with links/evidence for the exact deployed or review build.
+
+**Design test:** compare the built screens with the agreed design, on phone and computer and in every state it shows, and list each difference.
 
 **Intent test:** compare the rendered user journey against originally agreed outcomes, including expected errors, empty states and accessibility behaviour. A polished screenshot does not prove a missing journey was delivered. Create one specific coverage gap, not a new speculative redesign.
 

@@ -24,6 +24,12 @@ Use stable IDs only where they help track several requirements. Each material re
 | R-01 | [...] | works when [...] / refuses or recovers when [...] | `[SPEC <feature-ID> AS-1]` test or independent scenario link |
 | R-02 | [...] | [...] | [...] |
 
+## Design of what people see
+
+**Design:** [link and version / none: nothing visible]
+**Shows:** [journey; phone and computer; empty, loading, failed, not allowed, long text; wording; keyboard and screen reader]
+**Agreed by:** [the owner or the person the owner named for design; date; where the yes can be read / NOT AGREED: the visible part is not built]
+
 ## Clarification and assumptions
 
 | Question / ambiguity | Evidence or permitted assumption | Decision owner | Resolution and source |
@@ -46,6 +52,7 @@ Record unknowns explicitly. An unproven assumption is not a fact. Resolve materi
 
 - [ ] Requirements agree with the authorised product brief and unchanged behaviour.
 - [ ] Every requirement has at least one responsible task and intended evidence; no orphan tasks or invented features.
+- [ ] Everything a person will see has a design that the owner, or the person the owner named for design, has agreed at this version.
 - [ ] Plan and dependencies can implement the intent, including error, permission, data, rollback and boundary behaviour as applicable.
 - [ ] Contradictions, circular dependencies and risky assumptions are resolved or routed to the right decision-maker.
 

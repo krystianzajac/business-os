@@ -19,7 +19,7 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 
 ### This revision, 8.1.0-rc.4 (28 December 2026)
 
-Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.4 adds one script with its tests and sharpens existing rules in text.
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.4 adds one script with its tests, adds the rule "design before code" in text and sharpens existing rules in text. No script checks that a design was agreed: the lead checks the task card before a start, and the reviewer checks it again.
 
 - **One new script, with its own tests** (offline, standard library, invented test folders): `CONTROL/scripts/check_test_names.py` (`CONTROL/tests/test_check_test_names.py`, 8 tests: a removed test, a renamed test beside an added one, a lost literal subTest and a lost comma that turns two parameter cases into one are each named while the number of test functions is the same; a name gone with a written reason passes, an empty reason and a reason for another name do not; cases made by a loop are reported as not seen; a file that cannot be read, a folder with no test file and a missing folder are "not checked", never a pass).
 - **Repository checks on the candidate:** `tests/test_coding_release.py` reads the candidate number from the registry and now reads every sentence in the help of the replay script, also one that does not name the replay, for wording that lets its output leave the machine. The package suite as a whole and the complete run were not repeated for this revision. No independent review.

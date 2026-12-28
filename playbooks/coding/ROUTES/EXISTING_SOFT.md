@@ -6,9 +6,10 @@ Existing applications are *not* blank slates. Production behaviour, customer dat
 
 1. Record baseline commit and uncommitted work. Inspect only the affected paths, current behaviour, interfaces, tests and relevant downstream consumers.
 2. Compare expected outcome with observed intended behaviour. Write the bug symptom, intended observable behaviour and negative regression case directly in the task card for ordinary changes. For material new behaviour or interacting components, use a linked feature spec with explicit requirements and existing contracts. Resolve only consequential ambiguity; block only that task if material owner intent is unknown. Do not silently invent a replacement product.
-3. Assign risk tier from impact, not file count. Characterise intended behaviour before a behaviour-risk change; distinguish existing bugs from contractual behaviour.
-4. Implement the smallest fix with regression/negative proof. For material features, check requirement -> task -> acceptance evidence coverage before code and after the frozen change. Tier 1 gets separate DA and verifier; Tier 2 gets a fresh combined independent reviewer; Tier 3 is lightweight. Preserve baseline and exact frozen-state evidence. A narrow T1 security fix still does not require a full feature-spec document.
-5. Use existing protected CI and release pipeline to auto-merge/deploy within standing authority. Check the real deployment. No routine owner clicks.
+3. If the change adds or alters something a person sees, get its design agreed before building that part (`MASTER_PLAYBOOK.md`, section 5, "Design before code"). A repair that brings back the agreed look needs none.
+4. Assign risk tier from impact, not file count. Characterise intended behaviour before a behaviour-risk change; distinguish existing bugs from contractual behaviour.
+5. Implement the smallest fix with regression/negative proof. For material features, check requirement -> task -> acceptance evidence coverage before code and after the frozen change. Tier 1 gets separate DA and verifier; Tier 2 gets a fresh combined independent reviewer; Tier 3 is lightweight. Preserve baseline and exact frozen-state evidence. A narrow T1 security fix still does not require a full feature-spec document.
+6. Use existing protected CI and release pipeline to auto-merge/deploy within standing authority. Check the real deployment. No routine owner clicks.
 
 ## Broad audit/remediation (only when scope justifies it)
 

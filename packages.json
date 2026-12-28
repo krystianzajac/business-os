@@ -355,6 +355,18 @@
       ]
     },
     {
+      "id": "keep-every-promise",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/keep-every-promise",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "stay-current",
       "type": "recipe",
       "version": "0.1.0-rc.1",

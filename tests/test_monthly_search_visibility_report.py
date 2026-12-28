@@ -1,5 +1,7 @@
 """The monthly search visibility report recipe: it states its rules, and its invented example keeps them. A changed example must be refused.
 
+The checks find words, not meaning: a cause can be claimed in words that no list holds, so a person still reads the report.
+
 Run: python3 -I -B -m unittest discover -s tests -p test_monthly_search_visibility_report.py
 """
 from __future__ import annotations
@@ -45,6 +47,13 @@ def problems(page):
     if "%d of %d" % (seen, total) not in headline:
         found.append("the headline counts do not add up")
     facts = section(page, "Facts")
+    asked = re.search(r"^- Asked on (\d{4}-\d\d-\d\d)\. Read each time: (.+)\.$", facts, re.M)
+    if not asked or not 0 <= days(asked.group(1), date) <= 31:
+        found.append("the date of the asks")
+    parts = asked.group(2).split("; ") if asked else []
+    services = [c.strip() for c in section(page, "Did").strip().splitlines()[0].strip("|").split("|")][1:]
+    if [p.split(",")[0] for p in parts] != services or any(not re.search(r"\b[1-9]\d*\b", p.split(",", 1)[-1]) for p in parts):
+        found.append("how many results were read in each service")
     sums = re.search(r"(\d+) questions x (\d+) services x (\d+) = (\d+) asks", facts)
     if not sums or int(sums.group(4)) != total or int(sums.group(1)) * int(sums.group(2)) * int(sums.group(3)) != total or int(sums.group(1)) != len(grid) or int(sums.group(2)) != len(section(page, "Did").splitlines()[1].split("|")) - 3:
         found.append("the number of asks does not match the table")
@@ -56,7 +65,8 @@ def problems(page):
     d = re.search(r"Search data: no data\. Last successful look: (\S+?)\. The gap is (\d+) days\.", gap)
     if not d or int(d.group(2)) != days(d.group(1), date) or days(d.group(1), date) <= 0:
         found.append("the gap does not match the date of the last successful look")
-    if re.search(r"\b0 (visits|sign-ups|clicks)\b", page):
+    figures = r"(visits|sign-ups|clicks|impressions)"
+    if re.search(r"\b0 %s\b|\b%s\b[^.\n|]{0,20}\b0\b" % (figures, figures), page, re.I) or re.search(r"\b(0|zero)\b", gap.replace("This is not zero.", ""), re.I):
         found.append("missing data written as zero")
     proposals = rows(section(page, "Proposals"))
     declared = re.search(r"^## Proposals \((\d+), at most 5\)", page, re.M)
@@ -65,7 +75,7 @@ def problems(page):
     for r in rows(section(page, "Still open")):
         if r[2] != "%d days" % days(r[1], date):
             found.append("age of an open proposal")
-    if re.search(r"\b(because|due to|caused|as a result of)\b", page):
+    if re.search(r"\b(because|due to|caused?|causes|as a result of|drove|driven by|led to|leads to|thanks to|owing to|explains?|the reason)\b", page, re.I):
         found.append("a cause is claimed")
     if "ai-ready-website report of" not in facts or "not run again" not in facts:
         found.append("the technical state comes from the ai-ready-website report")
@@ -102,6 +112,20 @@ class Recipe(unittest.TestCase):
         self.assertIn("a cause is claimed", changed("This report does not say why the number is low.", "The number is low because of the new layout."))
         self.assertIn("which AI services were asked", changed("Not asked: Service C.", ""))
         self.assertIn("the technical state comes from the ai-ready-website report", changed("(not run again)", ""))
+
+    def test_how_the_sample_was_looked_at_is_part_of_it(self):
+        line = "- Asked on 2027-01-04. Read each time: Service A, the first 10 results; Service B, the answer and the 5 sources it named.\n"
+        self.assertEqual(EXAMPLE.count(line), 1)
+        self.assertIn("the date of the asks", problems(EXAMPLE.replace(line, "")))
+        self.assertIn("the date of the asks", problems(EXAMPLE.replace("Asked on 2027-01-04", "Asked on 2027-02-04")))
+        for old, new in (("the first 10 results", "the first results"), ("; Service B, the answer and the 5 sources it named", ""), ("the 5 sources", "its sources")):
+            self.assertEqual(problems(EXAMPLE.replace(old, new)), ["how many results were read in each service"])
+
+    def test_missing_data_as_zero_and_a_cause_in_other_words_are_refused(self):
+        for words in ("Search clicks: 0.", "Clicks were 0 this month.", "0 clicks.", "Search data: 0."):
+            self.assertIn("missing data written as zero", problems(EXAMPLE.replace("This is not zero.", "This is not zero. " + words)), words)
+        for words in ("The new design drove the fall.", "The new design led to it.", "The new design explains the fall.", "Thanks to the new design it fell."):
+            self.assertIn("a cause is claimed", problems(EXAMPLE.replace("answers vary between runs.", "answers vary between runs. " + words)), words)
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("**Authority, here:** none from this recipe.", "authority is not denied"),

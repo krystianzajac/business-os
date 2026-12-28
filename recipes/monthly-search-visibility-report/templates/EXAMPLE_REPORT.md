@@ -8,6 +8,7 @@ Report date: 2027-01-05. Everything here is invented. This report is read-only a
 
 - Technical state, from the ai-ready-website report of 2027-01-03 (not run again): all 5 pages answer. One wanted page is missing from the sitemap: the demo page.
 - AI services asked: Service A, Service B. Not asked: Service C.
+- Asked on 2027-01-04. Read each time: Service A, the first 10 results; Service B, the answer and the 5 sources it named.
 - Each question was asked 3 times in each service: 4 questions x 2 services x 3 = 24 asks.
 
 ## What could not be checked

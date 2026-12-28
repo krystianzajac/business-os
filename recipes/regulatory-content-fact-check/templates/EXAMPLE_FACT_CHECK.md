@@ -2,7 +2,7 @@
 
 Everything here is invented. Norvania is an invented country, and its Ladder Safety Act does not exist. Do not use this page as advice.
 
-**Result: This article waits: claim 4 has no verdict.**
+**Result: This article waits: claim 4 cannot be confirmed, because its source could not be read.**
 
 Written by: Writer 1. Reviewed by: Reviewer 1, a different agent that did not write the article and opened the sources itself. Date: 2026-12-28.
 
@@ -70,17 +70,19 @@ Claims: 4. Confirmed: 2. Fix: 1. Cannot confirm: 1.
 
 | Claim | Verdict | Old wording | New wording | Required |
 |---|---|---|---|---|
-| 2 | fix | A harness is always needed above 3 metres. | A harness is needed above 3 metres unless a fixed guard rail is in place. | yes |
+| 2 | fix | Work above 3 metres always needs a harness. | From 1 July 2027, an employer in the Province of Tarn must give each worker a harness before work at a height above 3 metres, unless a fixed guard rail is in place. | yes |
 
 ## The fix list
 
 | Fix | Old term | Places searched | Found | Ticked in the finished copy |
 |---|---|---|---|---|
-| 1 | always needed | summary, body, table, closing, post | 3 | [x] |
+| 1 | always needs | summary, body, table, closing, post | 3 | [x] |
 
-Finished sentence, before: Work above 3 metres always needed a harness.
+Finished sentence, before: Work above 3 metres always needs a harness.
 
-Finished sentence, after: Work above 3 metres needs a harness unless a fixed guard rail is in place.
+Finished sentence, after: From 1 July 2027, an employer in the Province of Tarn must give each worker a harness before work at a height above 3 metres, unless a fixed guard rail is in place.
+
+It names who must act, from when, where, and whom the rule leaves out. A shorter sentence without one of these would go back.
 
 ## A shortened text
 

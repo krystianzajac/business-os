@@ -4,6 +4,7 @@ Run: python3 -I -B -m unittest discover -s tests -p test_regulatory_content_fact
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import unittest
@@ -22,6 +23,10 @@ def problems(page):
     """What is wrong with the example page, as a list of words; empty when it keeps every rule. It reads the page as a person gets it."""
     found = []
     source = " ".join(re.findall(r"^> (.+)$", page, re.M))
+    facts = re.search(r"edition of (\S+)\. Applies in the (.+?) only\. In force from (\S+)\. Last amended (\S+)\.", page)
+    if not facts:
+        return ["the source does not say its edition, territory and dates"]
+    stated = dict(zip(("Edition", "Territory", "In force from", "Last amended"), facts.groups()))
     claims = {}
     for number, body in re.findall(r"^### Claim (\d+)\n(.*?)(?=^### |^Claims: |\Z)", page, re.M | re.S):
         claims[number] = dict(re.findall(r"^- ([^:]+): (.*)$", body, re.M))
@@ -35,15 +40,16 @@ def problems(page):
             found.append("empty field in claim " + n)
         if c.get("Exact sentence", "") not in source:
             found.append("sentence not in source, claim " + n)
-        if c.get("In force from") == c.get("Last amended"):
-            found.append("in force from is last amended, claim " + n)
+        for field, value in stated.items():
+            if c.get(field) != value:
+                found.append("%s is not the source's, claim %s" % (field.lower(), n))
     line = re.search(r"^Claims: (\d+)\. Confirmed: (\d+)\. Fix: (\d+)\. Cannot confirm: (\d+)\.$", page, re.M)
     counts = tuple(int(x) for x in line.groups()) if line else None
     if counts != (len(claims), *(list(verdicts.values()).count(v) for v in ("confirmed", "fix", "cannot confirm"))):
         found.append("counts")
     waiting = [n for n, v in verdicts.items() if v == "cannot confirm"]
     result = re.search(r"^\*\*Result: (.*)\*\*$", page, re.M)
-    expected = "This article waits: claim %s has no verdict." % waiting[0] if len(waiting) == 1 else None
+    expected = "This article waits: claim %s cannot be confirmed, because its source could not be read." % waiting[0] if len(waiting) == 1 else None
     if waiting and (not result or result.group(1) != expected):
         found.append("the result line must name the waiting claim")
     if not waiting and (not result or result.group(1).startswith("This article waits")):
@@ -56,6 +62,16 @@ def problems(page):
         if short and re.search(r"\b%s\b" % word, short.group(1)) and not re.search(r"\b%s\b" % word, short.group(2)):
             found.append("hedge lost: " + word)
     after = re.search(r"^Finished sentence, after: (.+)$", page, re.M)
+    before = re.search(r"^Finished sentence, before: (.+)$", page, re.M)
+    row = re.search(r"^\| \d+ \| fix \| (.+?) \| (.+?) \| yes \|$", page, re.M)
+    if not (row and before and after and row.groups() == (before.group(1), after.group(1))):
+        found.append("the finished sentence is not the reviewer's wording")
+    day = datetime.date.fromisoformat(stated["In force from"])
+    carries = {"who": r"\ban employer\b", "start": r"\bFrom %d %s\b" % (day.day, day.strftime("%B %Y")), "territory": r"\bin the %s\b" % re.escape(stated["Territory"]),
+               "condition": r"before work at a height above 3 metres", "whom it leaves out": r"unless a fixed guard rail is in place"}
+    for what, words in carries.items():
+        if not after or not re.search(words, after.group(1)):
+            found.append("the finished sentence lost: " + what)
     fix = re.search(r"^\| 1 \| (.+?) \| (.+?) \| (\d+) \| \[(.)\] \|$", page, re.M)
     if not fix or not after or fix.group(1) in after.group(1).lower() or fix.group(4) != "x" or len(fix.group(2).split(",")) < 3:
         found.append("the fix is not ticked off against the finished copy, or not searched everywhere")
@@ -73,14 +89,33 @@ class Recipe(unittest.TestCase):
             return problems(EXAMPLE.replace(old, new))
         self.assertIn("empty field in claim 1", changed("- Deadline: before the work", "- Deadline: "))
         self.assertIn("sentence not in source, claim 1", changed("- Exact sentence: An employer must give", "- Exact sentence: Every employer must give"))
-        self.assertIn("in force from is last amended, claim 1", changed("- In force from: 2027-07-01\n- Last amended: 2026-02-10\n- Edition: 2026-03-01\n- Date checked: 2026-12-28\n- Verdict: confirmed\n\n### Claim 2", "- In force from: 2026-02-10\n- Last amended: 2026-02-10\n- Edition: 2026-03-01\n- Date checked: 2026-12-28\n- Verdict: confirmed\n\n### Claim 2"))
+        self.assertIn("in force from is not the source's, claim 1", changed("- In force from: 2027-07-01\n- Last amended: 2026-02-10\n- Edition: 2026-03-01\n- Date checked: 2026-12-28\n- Verdict: confirmed\n\n### Claim 2", "- In force from: 2026-02-10\n- Last amended: 2026-02-10\n- Edition: 2026-03-01\n- Date checked: 2026-12-28\n- Verdict: confirmed\n\n### Claim 2"))
         self.assertIn("counts", changed("Confirmed: 2. Fix: 1.", "Confirmed: 3. Fix: 0."))
-        self.assertIn("the result line must name the waiting claim", changed("claim 4 has no verdict", "claim 3 has no verdict"))
-        self.assertIn("the result line must name the waiting claim", changed("**Result: This article waits: claim 4 has no verdict.**", "**Result: This article is ready.**"))
+        self.assertIn("the result line must name the waiting claim", changed("waits: claim 4 cannot", "waits: claim 3 cannot"))
+        self.assertIn("the result line must name the waiting claim", changed("**Result: This article waits: claim 4 cannot be confirmed, because its source could not be read.**", "**Result: This article is ready.**"))
         self.assertIn("hedge lost: may", changed("Post: An inspector may ask", "Post: An inspector will ask"))
-        self.assertIn("the fix is not ticked off against the finished copy, or not searched everywhere", changed("Finished sentence, after: Work above 3 metres needs", "Finished sentence, after: Work above 3 metres always needed"))
+        self.assertIn("the fix is not ticked off against the finished copy, or not searched everywhere", changed("Finished sentence, after: From 1 July 2027, an employer", "Finished sentence, after: It always needs a harness: an employer"))
         self.assertIn("the fix is not ticked off against the finished copy, or not searched everywhere", changed("| 3 | [x] |", "| 3 | [ ] |"))
         self.assertIn("the reviewer must be a different one, and open the sources", changed("Reviewed by: Reviewer 1", "Reviewed by: Writer 1"))
+
+    def test_each_field_is_compared_with_the_source_and_not_with_another_field(self):
+        one = EXAMPLE.replace("- Edition: 2026-03-01", "- Edition: 1999-03-01", 1)
+        self.assertEqual(problems(one), ["edition is not the source's, claim 1"])
+        for field, value in (("Territory", "Province of Elm"), ("Last amended", "2020-01-01"), ("In force from", "2028-07-01")):
+            page = re.sub(r"(### Claim 3\n(?:- .*\n)*?- %s: ).*" % field, r"\g<1>" + value, EXAMPLE)
+            self.assertEqual(problems(page), ["%s is not the source's, claim 3" % field.lower()])
+        # a law that is amended and comes into force on the same day is no mistake
+        same = EXAMPLE.replace("Last amended 2026-02-10", "Last amended 2027-07-01").replace("- Last amended: 2026-02-10", "- Last amended: 2027-07-01")
+        self.assertEqual(problems(same), [])
+
+    def test_the_finished_sentence_loses_nothing_of_the_rule(self):
+        new = re.search(r"^Finished sentence, after: (.+)$", EXAMPLE, re.M).group(1)
+        self.assertEqual(EXAMPLE.count(new), 2)
+        for part, what in ((", unless a fixed guard rail is in place", "whom it leaves out"), ("From 1 July 2027, ", "start"), (" in the Province of Tarn", "territory"),
+                           ("an employer", "who"), (" before work at a height above 3 metres", "condition")):
+            self.assertIn(part, new)
+            self.assertIn("the finished sentence lost: " + what, problems(EXAMPLE.replace(new, new.replace(part, ""))))
+        self.assertIn("the finished sentence is not the reviewer's wording", problems(EXAMPLE.replace("after: " + new, "after: " + new.replace("each worker", "workers"))))
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("exact sentence of the source", "the exact sentence is missing"),

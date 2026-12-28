@@ -201,5 +201,17 @@ class TheNoteCarriesTheNumber(unittest.TestCase):
         self.assertNotIn("NOT HELD", recipe)
 
 
+
+class GoingBack(unittest.TestCase):
+    def test_no_note_tells_a_reader_to_throw_away_the_reference_to_the_built_change(self):
+        root = Path(__file__).resolve().parents[1]; seen = 0
+        for page in [*(root / "docs" / "release-notes").glob("*.md"), *(root / "playbooks").glob("*/CHANGELOG.md")]:
+            for sentence in re.findall(r"[^.]*check refuses a register that has `built` fields[^.]*\.[^.]*\.[^.]*\.", page.read_text(encoding="utf-8")):
+                seen += 1
+                self.assertIn("Keep the original register", sentence, page)
+                self.assertIn("copy each `built` reference into `change`", sentence, page)
+        self.assertEqual(seen, 21)
+
+
 if __name__ == "__main__":
     unittest.main()

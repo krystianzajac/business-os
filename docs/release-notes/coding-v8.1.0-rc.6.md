@@ -15,7 +15,7 @@
 Take it only if you want to field-test it. If you stay on 8.0.1, rc.4 or rc.5 and change nothing, nothing breaks. If you take it and keep a retro register, add `built` to each earlier change that is still open or held, or drop it with a reason.
 
 ## How to go back
-To go back to rc.5 or to 8.0.1, replace the folder. The older check refuses a register that has `built` fields, so remove them first. For 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1, check it against SHA-256 `e2b632c3d4dbb00126eddcb26978cc4c49633c60a0519ca8cf9cd549196fe298`, and replace the folder.
+To go back to rc.5 or to 8.0.1, replace the folder. The older check refuses a register that has `built` fields. Keep the original register and work on a copy: copy each `built` reference into `change`, the older place for it, and only then remove the field. Run the older check on the copy. For 8.0.1: download `Coding-Playbook-v8.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.0.1, check it against SHA-256 `e2b632c3d4dbb00126eddcb26978cc4c49633c60a0519ca8cf9cd549196fe298`, and replace the folder.
 
 ## What is not tested
 The check and the rules are tested offline on invented data only. None of the rules has been tried in a real business. This version has had no independent review.

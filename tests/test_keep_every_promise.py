@@ -338,8 +338,21 @@ class Recipe(unittest.TestCase):
     def test_the_daily_check_has_its_own_alarm_for_a_run_that_did_not_happen(self):
         step2 = re.search(r"^2\. (.*)$", self.TEXT, re.M).group(1)
         for words in ("its own alarm for a run that did not happen", "on the same schedule", "outside the check itself",
-                      "a dead check never looks like a quiet day"):
+                      "a dead check never looks like a quiet day", "writes one receipt line with the time and the exit status, on a quiet day too"):
             self.assertIn(words, step2)
+
+    def test_the_receipt_tells_a_quiet_day_from_a_run_that_did_not_happen(self):
+        line, = re.findall(r"`(python3 promises\.py check[^`]*receipts\.txt)`", self.TEXT)
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d); (work / "promises.py").write_bytes(REAL.read_bytes()); receipts = work / "receipts.txt"
+            run = lambda c: subprocess.run(["sh", "-c", c], cwd=work, capture_output=True, text=True)
+            self.assertFalse(receipts.exists())                                          # no run, no receipt: the alarm speaks
+            broken = run(line)                                                           # no register yet: the check cannot work
+            self.assertRegex(receipts.read_text(), r"\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ exit 2\n\Z", broken.stderr)
+            start = run("python3 promises.py start promises.txt"); self.assertEqual(start.returncode, 0, start.stderr)
+            quiet = run(line)
+            self.assertEqual(quiet.stdout, "")                                           # a quiet day prints nothing, and still leaves its receipt
+            self.assertRegex(receipts.read_text().splitlines()[-1], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ exit 0$")
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("never promises money", "money is not excluded"),

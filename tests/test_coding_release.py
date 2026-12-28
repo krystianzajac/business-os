@@ -796,18 +796,30 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
             text = " ".join(page.read_text(encoding="utf-8").split())
             self.assertNotRegex(text, r"(?i)(the )?(writer|worker) makes the folder with `[^`]*scratch_dir", page.name)
 
+    LEAVES = (r"(?i)attach(ed)?\b(?!.*(never|not))|can be attached|hand(ed|s)? (it |them )?over|submit|(include|give|show)s? the (list|report|output)")
+    LEAVES_ABOUT_REPLAY = LEAVES + (r"|no recorded text|holds no recorded|replay (list|report|output|result)"
+                                    r"|(list|report|output|result)s? of the (replay|command)|comes with (a|the) replay")
+
     def test_nothing_says_that_what_the_replay_prints_may_leave_the_machine(self):
-        pages = [p for p in PLAYBOOK.rglob("*.md")] + [PLAYBOOK / "CONTROL" / "scripts" / "replay_rule.py", ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.3.md"]
+        script = PLAYBOOK / "CONTROL" / "scripts" / "replay_rule.py"
+        pages = [p for p in PLAYBOOK.rglob("*.md")] + [script, ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.4.md"]
         seen = 0
         for page in pages:
             text = " ".join(page.read_text(encoding="utf-8").split())
             for sentence in re.split(r"(?<=[.;:])\s", text):
-                if re.search(r"replay_rule|replay", sentence):
+                # in the script's own help every sentence counts, one that never says "replay" included
+                if page == script:
                     seen += 1
-                    self.assertNotRegex(sentence, r"(?i)attach(ed)?\b(?!.*(never|not))|no recorded text|holds no recorded|can be attached"
-                                        r"|replay (list|report|output|result)|(list|report|output|result)s? of the (replay|command)|comes with (a|the) replay"
-                                        r"|hand(ed|s)? (it |them )?over|submit|(include|give|show)s? the (list|report|output)", (page.name, sentence[:120]))
+                    self.assertNotRegex(sentence, self.LEAVES, (page.name, sentence[:120]))
+                elif re.search(r"replay_rule|replay", sentence):
+                    seen += 1
+                    self.assertNotRegex(sentence, self.LEAVES_ABOUT_REPLAY, (page.name, sentence[:120]))
         self.assertGreater(seen, 8)
+
+    def test_the_refusal_of_a_report_that_may_leave_the_machine_refuses_the_sentence_alone(self):
+        for sentence in ("The report can be attached.", "The output is attached to the change.", "Hand it over to the reviewer."):
+            self.assertRegex(sentence, self.LEAVES)
+        self.assertNotRegex("The list stays on the machine and goes nowhere.", self.LEAVES)
 
     @staticmethod
     def documented_steps():

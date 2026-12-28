@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""A change to tests must not lose a check unnoticed. Read-only; it reads the source and runs nothing.
+
+    check_test_names.py OLD_DIR NEW_DIR [--gone FILE]
+
+It lists the names of the tests in two copies of a test folder (every test*.py and *_test.py; a function whose name
+starts with test, at the top or in a class) and fails on any name in OLD that NEW does not have, unless FILE gives it a
+reason: one line per name, the name, a tab, the reason. A test counts once per case it can show without running:
+each literal case of a parameter list (expand, parametrize, data) and each subTest call with literal arguments.
+Not seen: a parameter list or subTest made by a loop, a name or a call, and every test made at run time. A
+case lost there is not noticed. Exit 0: nothing lost. 1: a name gone with no reason. 2: not checked (unreadable file).
+"""
+import ast
+import sys
+from pathlib import Path
+
+
+def names(root):
+    """(set of test names, how many cases could not be seen)."""
+    found, blind = set(), 0
+    def walk(body, prefix, rel):
+        nonlocal blind
+        for n in body:
+            if isinstance(n, ast.ClassDef): walk(n.body, prefix + n.name + '.', rel)
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith('test'):
+                cases = {''}
+                for d in n.decorator_list:
+                    fn = d.func if isinstance(d, ast.Call) else d
+                    kind = getattr(fn, 'attr', getattr(fn, 'id', ''))
+                    if kind not in ('expand', 'parametrize', 'data') or not isinstance(d, ast.Call): continue
+                    lists = [a for a in d.args if isinstance(a, (ast.List, ast.Tuple, ast.Set))]
+                    items = d.args if kind == 'data' else lists[0].elts if lists else None
+                    if items is None or any(isinstance(i, ast.Starred) for i in items): blind += 1; continue
+                    cases = {c + '[' + ' '.join(ast.unparse(i).split()) + ']' for c in cases for i in items}
+                for c in ast.walk(n):
+                    if isinstance(c, ast.Call) and getattr(c.func, 'attr', '') == 'subTest':
+                        try: cases = {k + '{' + repr([ast.literal_eval(a) for a in c.args + [w.value for w in c.keywords]]) + '}' for k in cases}
+                        except ValueError: blind += 1
+                found.update(f'{rel}::{prefix}{n.name}{k}' for k in cases)
+    files = [f for f in sorted(Path(root).rglob('*.py')) if f.name.startswith('test') or f.stem.endswith('_test')]
+    if not files: raise ValueError(f'no test file in {root}')
+    for f in files:
+        walk(ast.parse(f.read_bytes(), str(f)).body, '', f.relative_to(root).as_posix())
+    return found, blind
+
+
+def main(argv):
+    if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != '--gone'): return print(__doc__) or 2
+    try:
+        (old, b1), (new, b2) = names(argv[0]), names(argv[1])
+        why = dict(l.split('\t', 1) for l in Path(argv[3]).read_text().splitlines() if '\t' in l) if len(argv) == 4 else {}
+    except (OSError, SyntaxError, ValueError) as exc: return print(f'NOT CHECKED: {exc}') or 2
+    lost = sorted(n for n in old - new if not why.get(n, '').strip())
+    print(f'tests seen: {len(old)} before, {len(new)} after; cases not seen: {b1} before, {b2} after')
+    for n in lost: print('GONE with no reason:', n)
+    return 1 if lost else 0
+
+
+if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

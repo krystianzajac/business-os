@@ -54,7 +54,7 @@ if(!s||typeof s!=="object"||Array.isArray(s)||typeof s.app!=="string")return{err
 if(Object.keys(s).some(k=>k!=="app"&&k!=="parts"))return{error:"This link may only name the app address and the parts"};
 const pp=parseParts(JSON.stringify(s.parts));if(pp.error)return pp;
 const a=checkAddress(s.app.trim());return a.error?a:{app:a.url,parts:pp.parts}}
-function buildUrl(base,parts,cur,load){const u=new URL(base.href);u.searchParams.set("abos_load",String(load));for(const p of parts){u.searchParams.delete("v_"+p.part);
+function buildUrl(base,parts,cur,load){const u=new URL(base.href);u.searchParams.set("picker_load",String(load));for(const p of parts){u.searchParams.delete("v_"+p.part);
 if(cur[p.part]&&p.versions.some(v=>v.id===cur[p.part]))u.searchParams.set("v_"+p.part,cur[p.part])}return u.href}
 function acceptMessage(ev,frameWin,parts,load){if(!ev||ev.source!==frameWin||ev.origin!=="null")return null;const d=ev.data;
 if(!d||typeof d!=="object"||d.type!=="shown"||d.load!==load||!d.shown||typeof d.shown!=="object"||Array.isArray(d.shown))return null;const out={};
@@ -73,9 +73,9 @@ function show(){loadNo++;stuck=false;clearTimeout(timer);timer=setTimeout(()=>{s
 function step(d){const p=parts[idx];if(p){cur[p.part]=cycle(p.versions,cur[p.part],d);show();const b=$("bar").querySelector("[aria-pressed=true]");if(b)b.focus()}}
 function status(){const p=parts[idx],s=$("seen"),g=$("go"),r=$("retry");if(!p||!s)return;const ok=isShown(shown,cur,p.part);
 s.textContent=ok?"The app shows this version.":stuck?"The app has not shown this version. Try again, or tell the agent.":"Loading ...";s.className=ok?"mut":"bad";
-g.disabled=!ok;g.textContent=ok?"Pick this one":"Loading ...";r.hidden=ok||!stuck}
+g.disabled=!ok;g.textContent=ok?"Pick this one":stuck?"Not shown yet":"Loading ...";r.hidden=ok||!stuck}
 function render(){const bar=$("bar"),p=parts[idx];bar.textContent="";if(!parts.length)return bar.append(el("p","Open the link you were given."));
-bar.append(el("h1",p?"Part "+(idx+1)+" of "+parts.length+": "+p.title:"Done"),el("p","Showing: "+base.host,{className:"mut",id:"host"}));
+bar.append(el("h1",p?"Part "+(idx+1)+" of "+parts.length+": "+p.title:"Done"),el("p","Showing: "+base.origin,{className:"mut",id:"host"}));
 if(p){const g=el("div","",{className:"row",role:"group",ariaLabel:"Versions"});
 for(const v of p.versions){const on=cur[p.part]===v.id,b=el("button",(on?"\u2713 ":"")+v.name,{type:"button"});b.setAttribute("aria-pressed",String(on));b.onclick=()=>{cur[p.part]=v.id;show();$("bar").querySelector("[aria-pressed=true]").focus()};g.append(b)}
 bar.append(g);bar.append(el("p","",{id:"seen"}));

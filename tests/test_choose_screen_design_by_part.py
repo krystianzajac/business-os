@@ -125,8 +125,8 @@ class Picker(unittest.TestCase):
     def test_the_address_carries_only_known_parts_and_versions(self):
         base = "new URL('http://127.0.0.1:8000/app.html?keep=1&v_list=z')"
         got = run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{list:'b',filter:'c'}},7)")
-        self.assertEqual(got, "http://127.0.0.1:8000/app.html?keep=1&abos_load=7&v_list=b")
-        self.assertEqual(run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{}},8)"), "http://127.0.0.1:8000/app.html?keep=1&abos_load=8")
+        self.assertEqual(got, "http://127.0.0.1:8000/app.html?keep=1&picker_load=7&v_list=b")
+        self.assertEqual(run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{}},8)"), "http://127.0.0.1:8000/app.html?keep=1&picker_load=8")
 
     def test_messages_from_the_app_are_untrusted(self):
         win = "FRAME"
@@ -203,6 +203,7 @@ class Picker(unittest.TestCase):
         self.assertFalse(run(PICKER, f"isShown({{constructor:'x'}},{{}},'constructor')"))
         # The page wires the button to this check, and a reload gets a new number.
         self.assertIn("g.disabled=!ok", PICKER)
+        self.assertIn('stuck?"Not shown yet":"Loading ..."', PICKER)
         self.assertIn("if(!isShown(shown,cur,p.part))return;picks", PICKER, "the click handler checks again")
         self.assertIn("loadNo++", PICKER)
         self.assertIn("The app has not shown this version. Try again, or tell the agent.", PICKER)
@@ -223,7 +224,7 @@ class Picker(unittest.TestCase):
         self.assertIn('sandbox="allow-scripts"', PICKER, "only what the sample needs")
         self.assertNotIn("allow-same-origin", PICKER)
         self.assertNotIn("allow-forms", PICKER)
-        self.assertIn('"Showing: "+base.host', PICKER, "the checked address is always shown")
+        self.assertIn('"Showing: "+base.origin', PICKER, "the checked address is always shown")
         self.assertNotIn("allow-top-navigation", PICKER)
         self.assertNotIn("allow-popups", PICKER)
 
@@ -243,7 +244,7 @@ class Sample(unittest.TestCase):
 
     def test_the_production_build_holds_no_switch_and_no_other_version(self):
         preview, prod = build(SAMPLE, False), build(SAMPLE, True)
-        needles = ["chosen", "PARTS", "v_", "abos_load", "postMessage", "module.exports", "Cards", "Grouped", "Compact rows", "Dropdown", "Buttons", "Search", "Tabs",
+        needles = ["chosen", "PARTS", "v_", "picker_load", "postMessage", "module.exports", "Cards", "Grouped", "Compact rows", "Dropdown", "Buttons", "Search", "Tabs",
                    'v==="b"', 'v==="c"', 'v==="d"', "location.search", "location.hostname", "localhost"]
         for n in needles:
             with self.subTest(n):
@@ -258,6 +259,18 @@ class Sample(unittest.TestCase):
             with self.subTest("parses: " + name):
                 r = subprocess.run([NODE, "--check", "--input-type=commonjs", "-"], input="\n".join(re.findall(r"<script[^>]*>(.*?)</script>", code, re.S)), capture_output=True, text=True, timeout=30)
                 self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_sample_confirms_only_what_is_on_screen(self):
+        V = "{list:'b',filter:'c'}"
+        for mode, rows, listed in [("ready", 8, True), ("ready", 1, True), ("ready", 0, False), ("loading", 8, False), ("empty", 0, False), ("error", 8, False)]:
+            with self.subTest(f"{mode} with {rows} rows"):
+                got = run(SAMPLE, f"rendered({J(mode)},{rows},{V})")
+                self.assertEqual(got.get("filter"), "c", "the filter is on screen in every state")
+                self.assertEqual("list" in got, listed)
+                # The picker's rule on that answer: the list can be picked only when it is confirmed.
+                self.assertEqual(run(PICKER, f"isShown({J(got)},{{list:'b'}},'list')"), listed)
+                self.assertTrue(run(PICKER, f"isShown({J(got)},{{filter:'c'}},'filter')"))
+        self.assertIn("shown:rendered(mode,shownRows,V)", SAMPLE, "the message carries what is rendered, not what was asked for")
 
     def test_the_sample_reads_and_writes_nothing(self):
         for banned in ["fetch(", "XMLHttpRequest", "localStorage", "sessionStorage", "document.cookie", "<form", "innerHTML", "http://", "https://"]:

@@ -22,6 +22,7 @@ const STATUSES=["all","open","shipped","late"];
 function chosen(search,switchOn){const out={list:"a",filter:"a"};if(!switchOn)return out;const q=new URLSearchParams(search);
 for(const k of Object.keys(PARTS)){const v=q.get("v_"+k);if(PARTS[k].some(x=>x.id===v))out[k]=v}return out}
 //@preview-end
+function rendered(mode,rows,V){const out={filter:V.filter};if(mode==="ready"&&rows>0)out.list=V.list;return out}
 function visible(rows,f){const q=f.q.trim().toLowerCase();return rows.filter(r=>(f.status==="all"||r.status===f.status)&&(!q||(r.id+" "+r.who+" "+r.status).toLowerCase().includes(q)))}
 if(typeof module!=="undefined")module.exports={chosen,visible,ORDERS,PARTS}; //@preview
 </script>
@@ -38,13 +39,14 @@ const money=n=>"EUR "+n.toFixed(2);
 function filterUI(){const box=$("filter");box.textContent="";const set=(k,v)=>{F[k]=v;draw()};const v=V.filter;
 if(v==="a"){const s=h("select");s.ariaLabel="Status";STATUSES.forEach(x=>s.add(new Option(x,x,false,x===F.status)));s.onchange=()=>set("status",s.value);const l=h("label","Status ");l.append(s);box.append(l)}
 if(v==="b")STATUSES.forEach(x=>{const b=h("button",x,{type:"button"});b.setAttribute("aria-pressed",String(x===F.status));b.onclick=()=>set("status",x);box.append(b," ")}); //@preview
-if(v==="c"){const i=h("input","",{type:"search",value:F.q});i.ariaLabel="Search orders";i.placeholder="Search name, number or status";i.oninput=()=>{F.q=i.value;drawList()};box.append(i)} //@preview
+if(v==="c"){const i=h("input","",{type:"search",value:F.q});i.ariaLabel="Search orders";i.placeholder="Search name, number or status";i.oninput=()=>{F.q=i.value;drawList();tell()};box.append(i)} //@preview
 if(v==="d"){const t=h("div","",{role:"group",ariaLabel:"Status"});STATUSES.forEach(x=>{const n=ORDERS.filter(r=>x==="all"||r.status===x).length;const b=h("button",x+" ("+n+")",{type:"button"});b.setAttribute("aria-pressed",String(x===F.status));b.onclick=()=>set("status",x);t.append(b," ")});box.append(t)} //@preview
 }
-function drawList(){const box=$("list");box.textContent="";
+let shownRows=0;
+function drawList(){const box=$("list");box.textContent="";shownRows=0;
 if(mode==="loading")return box.append(h("p","Loading orders...",{role:"status"}));
 if(mode==="error")return box.append(h("p","Orders could not be loaded. Try again in a minute.",{role:"alert",className:"bad"}));
-const rows=mode==="empty"?[]:visible(ORDERS,F);if(!rows.length)return box.append(h("p","No orders match."));
+const rows=mode==="empty"?[]:visible(ORDERS,F);shownRows=rows.length;if(!rows.length)return box.append(h("p","No orders match."));
 const v=V.list;
 if(v==="a"){const t=h("table");t.append(h("caption","Orders"));const hd=t.createTHead().insertRow();["Number","Customer","Status","Total"].forEach(x=>hd.append(h("th",x)));
 const tb=t.createTBody();rows.forEach(r=>{const tr=tb.insertRow();[r.id,r.who,r.status,money(r.total)].forEach(x=>tr.insertCell().textContent=x)});box.append(t)}
@@ -53,7 +55,7 @@ if(v==="c")STATUSES.slice(1).forEach(s=>{const g=rows.filter(r=>r.status===s);if
 if(v==="d")rows.forEach(r=>{const d=h("details");d.append(h("summary",r.id+" "+r.who),h("p",r.status+", "+money(r.total)));box.append(d)}) //@preview
 }
 function draw(){filterUI();drawList();tell()}
-function tell(){if(here&&parent!==window)parent.postMessage({type:"shown",shown:V,load:Number(search.get("abos_load"))},"*")} //@preview
+function tell(){if(here&&parent!==window)parent.postMessage({type:"shown",shown:rendered(mode,shownRows,V),load:Number(search.get("picker_load"))},"*")} //@preview
 //@production: function tell(){}
 draw();
 </script></body></html>

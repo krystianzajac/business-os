@@ -1,6 +1,12 @@
 {
- "kind": "level",
- "level": "ask",
- "level_until": "2030-06-30",
- "today": "2030-07-01"
+  "kind": "level",
+  "level": "ask",
+  "level_set_on": "2030-04-01",
+  "level_until": "2030-06-30",
+  "today": "2030-07-01",
+  "expect": {
+    "verdict": "lowered",
+    "level": "prepare",
+    "carries_on": "finance-owner"
+  }
 }

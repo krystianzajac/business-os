@@ -1,0 +1,35 @@
+{
+  "kind": "decision",
+  "decision": "approve-payment",
+  "prepared_by": null,
+  "prepared_by_agent": false,
+  "agent_side": [
+    "person-a"
+  ],
+  "requested_by": "person-f",
+  "subject": "nobody",
+  "earlier_deciders": [],
+  "minutes_waited": 20,
+  "content": "payment-run-7-total-1200",
+  "answers": [
+    {
+      "person": "person-d",
+      "role": "payment-checker",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "payment-run-7-total-1200",
+      "given_at": "record_owner"
+    },
+    {
+      "person": "person-c",
+      "role": "payment-maker",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "payment-run-7-total-1200",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "waiting"
+  }
+}

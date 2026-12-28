@@ -1,0 +1,23 @@
+{
+  "kind": "decision",
+  "decision": "review-payee-change",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "requested_by": "person-f",
+  "subject": "nobody",
+  "minutes_waited": 10,
+  "content": "payee-change-12",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "finance-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "payee-change-12",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "met"
+  }
+}

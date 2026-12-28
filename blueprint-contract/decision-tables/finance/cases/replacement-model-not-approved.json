@@ -1,2 +1,16 @@
-{"kind": "use", "use": "replacement_model", "agent_access": true,
- "record": {"classes": ["public", "internal"], "place": "region", "region": "UK"}}
+{
+  "kind": "use",
+  "use": "replacement_model",
+  "agent_access": true,
+  "record": {
+    "classes": [
+      "public",
+      "internal"
+    ],
+    "place": "region",
+    "region": "UK"
+  },
+  "expect": {
+    "verdict": "wait"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "level",
+  "level": "ask",
+  "level_set_on": "2030-01-01",
+  "level_until": "2030-12-31",
+  "today": "2030-04-01",
+  "expect": {
+    "verdict": "keeps",
+    "level": "ask"
+  }
+}

@@ -4,10 +4,11 @@
 Python 3.9 standard library only. Reads the files it is given, writes nothing, contacts nothing.
 The file only proposes. It grants nothing, and no field of it can raise a level.
 
-  check FILE [--previous OLDER]   refuse what breaks the rules (exit 1), or print "ok"; with --previous also
+  check FILE [--previous OLDER] [--people FILE]   refuse what breaks the rules (exit 1), or print "ok"; with --previous also
                                   refuse a revision that raises a level or loosens what lowers one
   show FILE                       the table for people
-  case FILE CASE                  what the table says about one case: a decision, a lowering or a use of data
+  case FILE CASE                  what the table says about one case, compared with the case's own expect (exit 1 on a difference)
+  cases FILE FOLDER               every case file of a folder
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ import datetime
 import json
 import re
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 SCHEMA = "decision-table/0.1"
@@ -27,10 +29,15 @@ SITUATIONS = {"normal": "Evidence complete, consistent and fresh", "evidence_mis
               "evidence_contradictory": "Evidence contradicts itself", "evidence_old": "Evidence old",
               "first_time_or_changed": "A new or changed party, or a first of its kind"}
 RECOVER = ("evidence_missing", "evidence_contradictory", "evidence_old")
-RELATIONS = ("preparer", "requester", "subject", "earlier_decider")
+RELATIONS = ("preparer", "requester", "subject", "earlier_decider", "agent_side")
 NOBODY_ACTS = ("harm", "money", "delay", "none")  # what happens if nobody acts; sorts the open questions, worst first
 ABOUT = ("money", "access", "contract", "irreversible", "ordinary")  # set by whoever writes the table, never derived from a title
-ANSWER_AT = ("record_owner", "anywhere")
+CLOCKS = ("working", "calendar")  # working: the business's own working hours, known to the system that counts; unknown there = calendar
+DEPARTMENTS = ("coding", "customer-experience", "executive-management", "finance", "gtm", "it-cybersecurity", "legal-compliance", "operations", "people-culture",
+               "project-management", "quality-management")
+RECORD_KIND = re.compile(r"[a-z][a-z0-9-]{1,30}\.[a-z][a-z0-9-]{1,40}")
+CURRENCY = re.compile(r"[A-Z]{3}")
+LANG = re.compile(r"[a-z]{2}")
 DEPUTY_MAY = ("decide", "investigate")
 NO_ANSWER = ("stay_open", "deputy", "decline", "stop")
 RISKS = ("INTERNAL_LOW", "ROUTINE_BOUNDED", "NEW_OR_CHANGED", "CONSEQUENTIAL")  # PROHIBITED is not decided by anybody
@@ -118,6 +125,17 @@ class Check:
             return False
         return True
 
+    def titles(self, v, path):
+        """A title in each language: 'en' is required, other two-letter codes are optional, each in plain words."""
+        if not isinstance(v, dict) or "en" not in v:
+            self.bad(f"{path} must be an object of titles by language, with 'en'")
+            return
+        for k, x in v.items():
+            if not LANG.fullmatch(k):
+                self.bad(f"unknown field '{k}' in {path}: a language is a two-letter code, unknown fields are refused")
+            else:
+                self.title(x, f"{path}.{k}")
+
     def title(self, v, path):
         if not isinstance(v, str) or not 1 <= len(v) <= 80:
             self.bad(f"{path} must be text of 1 to 80 characters")
@@ -137,24 +155,26 @@ def problems_of(t):
     c = Check()
     top = ("schema_version", "workflow_id", "revision", "title", "level", "max_level", "level_owner", "roles", "data", "limits",
            "situations", "decisions", "lower_when", "on_lowered", "raise_needs")
-    if c.obj(t, "the file", top, ("level_until",)) is None:
+    if c.obj(t, "the file", top, ("level_days_max",)) is None:
         return c.problems
     if t["schema_version"] != SCHEMA:
         c.bad(f"schema_version must be '{SCHEMA}'")
     if not isinstance(t["workflow_id"], str) or not WORKFLOW.fullmatch(t["workflow_id"]):
         c.bad("workflow_id must be a permanent id such as 'department.workflow-name' (lowercase words and hyphens)")
+    elif t["workflow_id"].split(".")[0] not in DEPARTMENTS:
+        c.bad(f"workflow_id starts with '{t['workflow_id'].split('.')[0]}', which is not a department: one of {', '.join(DEPARTMENTS)}")
     if not is_int(t["revision"], 1):
         c.bad("revision must be a whole number of 1 or more")
-    c.title(t["title"], "title")
+    c.titles(t["title"], "title")
     if t["level"] != "off":
         c.bad(f"level is '{t['level']}': every workflow starts at off, and no file can start it higher")
     if not c.one_of(t["max_level"], LEVELS, "max_level"):
         return c.problems
     top_rank = rank(t["max_level"])
-    if top_rank > rank("prepare") and "level_until" not in t:
-        c.bad(f"level_until is missing: a level above 'prepare' ('{t['max_level']}') needs an end date")
-    if "level_until" in t and day_of(t["level_until"]) is None:
-        c.bad("level_until must be a date written as YYYY-MM-DD")
+    if top_rank > rank("prepare") and "level_days_max" not in t:
+        c.bad(f"level_days_max is missing: a level above 'prepare' ('{t['max_level']}') has a longest time, in days")
+    if "level_days_max" in t and not is_int(t["level_days_max"], 1, 366):
+        c.bad("level_days_max must be a whole number of days from 1 to 366")
 
     roles = {}
     if not isinstance(t["roles"], list) or not t["roles"]:
@@ -181,8 +201,12 @@ def problems_of(t):
         c.bad("limits must be a list")
         lim = []
     for i, x in enumerate(lim):
-        if c.obj(x, f"limits[{i}]", ("number", "unit", "period")) is None:
+        if c.obj(x, f"limits[{i}]", ("number", "unit", "period"), ("currency",)) is None:
             continue
+        if x["unit"] == "amount" and not (isinstance(x.get("currency"), str) and CURRENCY.fullmatch(x["currency"])):
+            c.bad(f"limits[{i}]: an amount needs a currency of three capital letters")
+        elif x["unit"] == "count" and "currency" in x:
+            c.bad(f"limits[{i}]: a count has no currency")
         if c.one_of(x["unit"], UNITS, f"limits[{i}].unit"):
             ok = is_int(x["number"]) if x["unit"] == "count" else isinstance(x["number"], str) and DECIMAL.fullmatch(x["number"])
             if not ok:
@@ -216,13 +240,13 @@ def problems_of(t):
         for i, x in enumerate(t["decisions"]):
             p = f"decisions[{i}]"
             if c.obj(x, p, ("id", "title", "decision_about", "deciders", "approvals_required", "excluded", "no_answer_after_minutes", "on_no_answer",
-                                    "if_nobody_acts", "answer_at", "risk", "reversible"), ("deputy_role", "deputy_may", "then_decides", "then_after_minutes")) is None:
+                                    "if_nobody_acts", "clock", "record_kind", "risk", "reversible"), ("deputy_role", "deputy_may", "then_decides", "then_after_minutes")) is None:
                 continue
             if c.name(x["id"], f"{p}.id"):
                 if x["id"] in decisions:
                     c.bad(f"decision '{x['id']}' is given twice")
                 decisions[x["id"]] = x
-            c.title(x["title"], f"{p}.title")
+            c.titles(x["title"], f"{p}.title")
             if not isinstance(x["deciders"], list) or not x["deciders"] or len(set(map(str, x["deciders"]))) != len(x["deciders"]):
                 c.bad(f"{p}.deciders must list at least one role, each once")
             else:
@@ -230,8 +254,8 @@ def problems_of(t):
                     person(r, f"{p}.deciders")
             if not is_int(x["approvals_required"], 1, 5):
                 c.bad(f"{p}.approvals_required must be a whole number from 1 to 5")
-            elif isinstance(x["deciders"], list) and x["approvals_required"] > len(x["deciders"]):
-                c.bad(f"{p}.approvals_required is more than the deciders: each approval comes from another role")
+            elif isinstance(x["deciders"], list) and x["approvals_required"] > 1 and x["approvals_required"] != len(x["deciders"]):
+                c.bad(f"{p}.approvals_required of 2 or more needs exactly as many deciders as approvals, one approval from each role")
             ex = x["excluded"]
             if not isinstance(ex, list) or len(set(map(str, ex))) != len(ex):
                 c.bad(f"{p}.excluded must be a list of relations, each once")
@@ -247,6 +271,8 @@ def problems_of(t):
                 c.bad(f"{p}: deputy_may is given exactly when a deputy_role is given")
             elif "deputy_may" in x:
                 c.one_of(x["deputy_may"], DEPUTY_MAY, f"{p}.deputy_may")
+            if x.get("deputy_may") == "decide" and is_int(x["approvals_required"]) and x["approvals_required"] >= 2:
+                c.bad(f"{p}: a deputy who may decide is refused where 2 or more approvals are needed: it is unclear whose place they take")
             if x.get("deputy_may") == "investigate":
                 if "then_decides" not in x or "then_after_minutes" not in x:
                     c.bad(f"{p}: a deputy who may only investigate needs then_decides and then_after_minutes: who is asked when the decider still has not answered")
@@ -271,8 +297,9 @@ def problems_of(t):
                 c.bad(f"{p}.decision_about: 'ordinary' stands alone, never with another")
             if isinstance(x["reversible"], bool) and about and x["reversible"] == ("irreversible" in about):
                 c.bad(f"{p}: reversible is {str(x['reversible']).lower()}, so 'irreversible' must {'not ' if x['reversible'] else ''}be in decision_about")
-            if c.one_of(x["answer_at"], ANSWER_AT, f"{p}.answer_at") and x["answer_at"] != "record_owner" and any(w in ABOUT[:4] for w in about):
-                c.bad(f"{p}.answer_at must be 'record_owner': a decision about money, access, a contract or something that cannot be undone is answered in the record owner's own record, one at a time, never together with others in one go")
+            c.one_of(x["clock"], CLOCKS, f"{p}.clock")
+            if not isinstance(x["record_kind"], str) or not RECORD_KIND.fullmatch(x["record_kind"]):
+                c.bad(f"{p}.record_kind must be two plain parts 'area.thing', such as finance.payment-run")
             if "deputy_role" in x:
                 person(x["deputy_role"], f"{p}.deputy_role")
                 if x["deputy_role"] in x["deciders"] if isinstance(x["deciders"], list) else False:
@@ -283,8 +310,10 @@ def problems_of(t):
                 c.one_of(x["risk"], RISKS, f"{p}.risk")
             if not isinstance(x["reversible"], bool):
                 c.bad(f"{p}.reversible must be true or false")
-            elif (x["risk"] == "CONSEQUENTIAL" or not x["reversible"]) and "preparer" not in ex:
-                c.bad(f"{p}: a consequential or irreversible decision must exclude the preparer")
+            if (any(w in ("money", "access") for w in about) or (is_int(x["approvals_required"]) and x["approvals_required"] >= 2)) and "preparer" not in ex:
+                c.bad(f"{p}: the preparer must be excluded where the decision is about money or access, or needs 2 or more approvals")
+            if is_int(x["approvals_required"]) and x["approvals_required"] >= 2 and "agent_side" not in ex:
+                c.bad(f"{p}: agent_side must be excluded where 2 or more approvals are needed: whoever owns the agent or set it to work is one side")
             if x["reversible"] is False and top_rank > rank("ask"):
                 c.bad(f"{p} cannot be undone, so max_level may not be above 'ask'")
 
@@ -386,18 +415,106 @@ def revision_problems(old, new):
         n = news.get(x["condition"])
         if n is None:
             out.append(f"the condition '{x['condition']}' that lowers a level is gone: a new revision never raises a level")
-        elif rank(n["falls_to"]) > rank(x["falls_to"]) or (x["if_not_known"] == "lower" and n["if_not_known"] != "lower"):
-            out.append(f"the condition '{x['condition']}' lowers less than before: a new revision never raises a level")
+    return out
+
+
+def reviews_needed(old, new):
+    """What a new revision makes looser, or changes so that it cannot be ordered: one line per field, for the level owner. A stricter or equal value is not listed."""
+    out = []
+
+    def note(path, o, n):
+        out.append(f"needs a review by the level owner: {path}: {o} -> {n}")
+
+    def looser(path, o, n, higher_is_stricter):
+        if o != n and (n < o if higher_is_stricter else n > o):
+            note(path, o, n)
+
+    def changed(path, o, n):
+        if o != n:
+            note(path, o, n)
+    changed("level_owner", old["level_owner"], new["level_owner"])
+    if "level_days_max" in old and "level_days_max" in new:
+        looser("level_days_max", old["level_days_max"], new["level_days_max"], False)
+    news = {x["when"]: x for x in new["situations"]}
+    for x in old["situations"]:
+        if x["when"] in news:
+            changed(f"situations[{x['when']}].decision", x.get("decision"), news[x["when"]].get("decision"))
+    lw = {x["condition"]: x for x in new["lower_when"]}
+    for x in old["lower_when"]:
+        n, p = lw.get(x["condition"]), f"lower_when[{x['condition']}]"
+        if n is None:
+            continue
+        if rank(n["falls_to"]) > rank(x["falls_to"]):
+            note(f"{p}.falls_to", x["falls_to"], n["falls_to"])
+        if x["if_not_known"] == "lower" and n["if_not_known"] != "lower":
+            note(f"{p}.if_not_known", x["if_not_known"], n["if_not_known"])
+        if "number" in x and "number" in n:
+            if x["period"] != n["period"]:
+                note(f"{p}.period", x["period"], n["period"])
+            else:
+                looser(f"{p}.number", x["number"], n["number"], False)
+    for x in old["limits"]:
+        same = [y for y in new["limits"] if (y["unit"], y.get("currency"), y["period"]) == (x["unit"], x.get("currency"), x["period"])]
+        p = f"limits[{x['unit']} {x.get('currency', '')} per {x['period']}]".replace("  ", " ")
+        if not same:
+            note(p, x["number"], "no limit of the same unit, currency and period")
+        else:
+            num = (lambda v: Decimal(v)) if x["unit"] == "amount" else (lambda v: v)
+            looser(f"{p}.number", num(x["number"]), num(same[0]["number"]), False)
+    nd = {x["id"]: x for x in new["decisions"]}
+    for x in old["decisions"]:
+        n, p = nd.get(x["id"]), f"decisions[{x['id']}]"
+        if n is None:
+            note(p, "present", "gone")
+            continue
+        looser(f"{p}.approvals_required", x["approvals_required"], n["approvals_required"], True)
+        for field, label in (("excluded", "excluded"), ("decision_about", "decision_about")):
+            gone = [w for w in x[field] if w not in n[field]]
+            if gone:
+                note(f"{p}.{label}", ", ".join(x[field]), ", ".join(n[field]))
+        more = [r for r in n["deciders"] if r not in x["deciders"]]
+        if more:
+            note(f"{p}.deciders", ", ".join(x["deciders"]), ", ".join(n["deciders"]))
+        if x.get("deputy_role") != n.get("deputy_role") and "deputy_role" in x:
+            note(f"{p}.deputy_role", x.get("deputy_role"), n.get("deputy_role"))
+        if (x.get("deputy_may") == "investigate" and n.get("deputy_may") == "decide") or ("deputy_may" not in x and n.get("deputy_may") == "decide"):
+            note(f"{p}.deputy_may", x.get("deputy_may"), n.get("deputy_may"))
+        for field in ("no_answer_after_minutes", "then_after_minutes", "then_decides", "clock", "on_no_answer", "record_kind"):
+            changed(f"{p}.{field}", x.get(field), n.get(field))
+        if x["reversible"] is False and n["reversible"] is True:
+            note(f"{p}.reversible", False, True)
+        if RISKS.index(n["risk"]) < RISKS.index(x["risk"]):
+            note(f"{p}.risk", x["risk"], n["risk"])
+    a, b = old["raise_needs"], new["raise_needs"]
+    looser("raise_needs.cases_checked", a["cases_checked"], b["cases_checked"], True)
+    looser("raise_needs.difficult_cases_at_least", a["difficult_cases_at_least"], b["difficult_cases_at_least"], True)
+    looser("raise_needs.corrections_at_most", a["corrections_at_most"], b["corrections_at_most"], False)
+    if a["over"]["period"] != b["over"]["period"]:
+        note("raise_needs.over.period", a["over"]["period"], b["over"]["period"])
+    else:
+        looser("raise_needs.over.number", a["over"]["number"], b["over"]["number"], True)
+    if CLASSES.index(new["data"]["class"]) < CLASSES.index(old["data"]["class"]):
+        note("data.class", old["data"]["class"], new["data"]["class"])
+    op, np = old["data"]["max_place"], new["data"]["max_place"]
+    if PLACES.index(np["place"]) > PLACES.index(op["place"]):
+        note("data.max_place.place", op["place"], np["place"])
+    elif op["place"] == np["place"]:
+        changed("data.max_place.region", op.get("region"), np.get("region"))
+    for field in ("role", "work_under_way"):
+        changed(f"on_lowered.{field}", old["on_lowered"][field], new["on_lowered"][field])
     return out
 
 
 def check_file(path, previous=None):
+    """The refusals, and the changes that need a review by the level owner (the second list is empty when nothing is looser)."""
     t = load(path)
-    out = problems_of(t)
+    out, reviews = problems_of(t), []
     if previous and not out:
         o = load(previous)
         out = [f"previous file: {p}" for p in problems_of(o)] or revision_problems(o, t)
-    return out
+        if not out:
+            reviews = reviews_needed(o, t)
+    return out, reviews
 
 
 # ---- what the table says about one case (it states a rule and grants nothing) ----
@@ -409,16 +526,52 @@ def approvals(yes):
     return most(sorted({r for r, _ in yes}), frozenset())
 
 
+def unknown_relations(d, c, agents):
+    """For each relation in 'excluded', who it is. Missing, null, empty or an agent's role id is not known, and what is not known holds."""
+    def person(v):
+        return isinstance(v, str) and v != "" and v not in agents
+
+    def people(v):
+        return isinstance(v, list) and all(person(x) for x in v)
+    sets, unknown = {}, []
+    for r in d["excluded"]:
+        if r == "preparer":
+            by, agent = c.get("prepared_by"), c.get("prepared_by_agent") is True
+            if not people(by) or (not by and not agent):
+                unknown.append("who prepared it (prepared_by, and prepared_by_agent: true where an agent did)")
+            sets[r] = set(by) if people(by) else set()
+        elif r == "agent_side":
+            side = c.get("agent_side")
+            if c.get("prepared_by_agent") is True and (not people(side) or not side):
+                unknown.append("who owns the agent or set it to work (agent_side)")
+            sets[r] = set(side) if people(side) else set()
+        elif r == "requester":
+            if not person(c.get("requested_by")):
+                unknown.append("who asked for it (requested_by)")
+            sets[r] = {c.get("requested_by")}
+        elif r == "subject":
+            sub = c.get("subject")
+            if not person(sub):
+                unknown.append("who the matter is about (subject, or the word nobody)")
+            sets[r] = set() if sub == "nobody" else {sub}
+        else:
+            ed = c.get("earlier_deciders")
+            if not people(ed):
+                unknown.append("who decided earlier (earlier_deciders, a list that may be empty)")
+            sets[r] = set(ed) if people(ed) else set()
+    return sets, unknown
+
+
 def judge_decision(t, c):
     d = next((x for x in t["decisions"] if x["id"] == c.get("decision")), None)
     if d is None:
         return {"verdict": "refused", "reasons": [f"the table has no decision '{c.get('decision')}'"]}
-    rel = {"preparer": {c.get("prepared_by")}, "requester": {c.get("requested_by")}, "subject": {c.get("subject")}, "earlier_decider": set(c.get("earlier_deciders", []))}
-    waited = c.get("minutes_waited", 0)
+    kinds = {r["id"]: r["kind"] for r in t["roles"]}
+    rel, unknown = unknown_relations(d, c, {k for k, v in kinds.items() if v == "agent"})
+    waited = c.get("working_minutes_waited") if d["clock"] == "working" and c.get("working_minutes_waited") is not None else c.get("minutes_waited", 0)
     asked = list(d["deciders"]) + ([d["deputy_role"]] if d["on_no_answer"] == "deputy" and waited >= d["no_answer_after_minutes"] else [])
     then_asked = "then_decides" in d and waited >= d["then_after_minutes"]
     asked += [d["then_decides"]] if then_asked else []
-    kinds = {r["id"]: r["kind"] for r in t["roles"]}
     reasons, yes, no = [], set(), set()
     for a in c.get("answers", []):
         who, role = a.get("person"), a.get("role")
@@ -431,8 +584,8 @@ def judge_decision(t, c):
             why.append(f"it was given for revision {a['table_revision']} of the table, which is now revision {t['revision']}")
         elif a["content"] != c.get("content"):
             why.append("it was given for other content than the one in front of it now")
-        if d["answer_at"] == "record_owner" and a.get("given_at") != "record_owner":
-            why.append("this decision counts only when answered in the record owner's own record, not in a message")
+        if a.get("given_at") != "record_owner":
+            why.append("every decision is answered in exactly one place, the one the owner of the record names; this answer was given elsewhere")
         if not why and role == d.get("deputy_role") and d.get("deputy_may") == "investigate":
             reasons.append(f"not an approval: the deputy role '{role}' may only investigate")
         elif why:
@@ -445,6 +598,8 @@ def judge_decision(t, c):
             reasons.append(f"refused answer from '{who}': only yes or no is an answer")
     if no:
         return {"verdict": "declined", "reasons": reasons + ["a valid no stands"]}
+    if unknown:
+        return {"verdict": "waiting", "reasons": reasons + [f"not known: {u}; what is not known holds, so nothing is counted" for u in unknown]}
     count = approvals(yes)
     if count >= d["approvals_required"]:
         return {"verdict": "met", "reasons": reasons + [f"{count} of {d['approvals_required']} approvals from different people in different roles; the table grants nothing, the business's own control does"]}
@@ -477,18 +632,25 @@ def judge_lowering(t, c):
 
 
 def judge_level(t, c):
-    """A level above prepare ends on its date: expired or unreadable falls to prepare, never silently continues."""
-    cur, end, today = c.get("level"), day_of(c.get("level_until")), day_of(c.get("today"))
+    """A level above prepare lasts at most level_days_max days from the day it was set, and never past its end date: anything else falls to prepare.
+    Dates are days in the business's own time zone, and the end day itself still counts."""
+    cur = c.get("level")
+    start, end, today = day_of(c.get("level_set_on")), day_of(c.get("level_until")), day_of(c.get("today"))
     if cur not in LEVELS:
         return {"verdict": "refused", "reasons": ["unknown level"]}
     if rank(cur) <= rank("prepare"):
         return {"verdict": "keeps", "level": cur, "reasons": ["no end date is needed at this level"]}
-    if end is None or today is None:
-        why = "the end date or today's date cannot be read"
-    elif today > end:
-        why = f"the level ended on {end}"
+    most = t.get("level_days_max")
+    if start is None or end is None or today is None:
+        why = "level_set_on, level_until or today cannot be read"
+    elif end < start:
+        why = f"the end date {end} is before the day it was set, {start}"
     else:
-        return {"verdict": "keeps", "level": cur, "reasons": [f"valid until {end}"]}
+        last = min(end, start + datetime.timedelta(days=most)) if most is not None else end
+        if today > last:
+            why = f"the level ended on {last}" + (f" (the earlier of {end} and {most} days after {start})" if last != end else "")
+        else:
+            return {"verdict": "keeps", "level": cur, "reasons": [f"valid until {last}"]}
     return {"verdict": "lowered", "level": "prepare", "carries_on": t["on_lowered"]["role"], "work_under_way": t["on_lowered"]["work_under_way"],
             "reasons": [f"{why}: the level falls to 'prepare' and is never continued silently; only {t['level_owner']} sets it again"]}
 
@@ -510,10 +672,11 @@ def judge_use(t, c):
     return {"verdict": "wait" if why else "met", "reasons": why or ["both permissions are there: access of the agent, and approval of the provider for the class"]}
 
 
-def show(t):
+def show(t, lang="en"):
     L = lambda s="": print(s)
-    L(f"{t['title']}  [{t['workflow_id']}, revision {t['revision']}]")
-    L(f"Starts at: off.  Highest a business may set: {t['max_level']}" + (f", and not beyond {t['level_until']}" if "level_until" in t else "") + f".  Only {t['level_owner']} sets a level, and coming back up always needs them.")
+    name = lambda v: v.get(lang, v["en"])
+    L(f"{name(t['title'])}  [{t['workflow_id']}, revision {t['revision']}]")
+    L(f"Starts at: off.  Highest a business may set: {t['max_level']}" + (f", for at most {t['level_days_max']} days at a time" if "level_days_max" in t else "") + f".  Only {t['level_owner']} sets a level, and coming back up always needs them.")
     L("This file states a rule and proposes. It grants nothing. Whether a tool enforces it, only checks it when data is handed over, or only")
     L("records what was declared, depends on the tool, and the tool says which.")
     L(); L("WHAT THE AGENT DOES")
@@ -521,11 +684,11 @@ def show(t):
         L(f"  {SITUATIONS[s['when']]:<52} -> {OUTCOMES[s['outcome']]}" + (f" ({s['decision']})" if "decision" in s else ""))
     L(); L("WHO DECIDES (the ones that do most harm if nobody acts come first)")
     for d in sorted(t["decisions"], key=lambda x: NOBODY_ACTS.index(x["if_nobody_acts"])):
-        L(f"  {d['title']} ({d['id']}), if nobody acts: {d['if_nobody_acts']}")
+        L(f"  {name(d['title'])} ({d['id']}), if nobody acts: {d['if_nobody_acts']}")
         L(f"    {' or '.join(d['deciders'])}; {d['approvals_required']} approval(s), each from another person in another role; not: {', '.join(d['excluded']) or 'nobody excluded'}")
         L(f"    risk {d['risk']}, {'can' if d['reversible'] else 'cannot'} be undone; no answer after {d['no_answer_after_minutes']} min: " +
           (f"ask {d['deputy_role']}, who may only {d['deputy_may']}" + (f"; after {d['then_after_minutes']} min ask {d['then_decides']}" if "then_decides" in d else "") if d["on_no_answer"] == "deputy" else d["on_no_answer"].replace("_", " ")) + " (never yes)")
-        L(f"    answered {'in the record owner' + chr(39) + 's own record' if d['answer_at'] == 'record_owner' else 'anywhere'}; about {', '.join(d['decision_about'])}")
+        L(f"    answered in one place, named by the owner of the record ({d['record_kind']}); about {', '.join(d['decision_about'])}; {d['clock']} clock")
     L(); L("LIMITS  " + (", ".join(f"{x['number']} {x['unit']} per {x['period']}" for x in t["limits"]) or "none"))
     L(); L("THE LEVEL FALLS BY ITSELF")
     for x in t["lower_when"]:
@@ -545,30 +708,113 @@ def show(t):
     L("  in the business's own record, which is never in this file.")
 
 
+JUDGES = {"decision": judge_decision, "lowering": judge_lowering, "use": judge_use, "level": judge_level}
+EXPECT_KEYS = ("verdict", "then", "level", "carries_on")
+
+
+def run_case(t, c):
+    """The table's answer to one case, compared with what the case expects. Returns (answer, differences)."""
+    if not isinstance(c, dict) or c.get("kind") not in JUDGES:
+        return None, ["kind must be decision, lowering, use or level"]
+    e = c.get("expect")
+    if not isinstance(e, dict) or "verdict" not in e or any(k not in EXPECT_KEYS for k in e):
+        return None, [f"a case holds 'expect' with a verdict, and where they matter {', '.join(EXPECT_KEYS[1:])}"]
+    r = JUDGES[c["kind"]](t, c)
+    return r, [f"expected {k} {e[k]!r}, got {r.get(k)!r}" for k in e if r.get(k) != e[k]]
+
+
+def people_problems(t, m):
+    """The business's own mapping of roles to people (never put in a repository): refusals, and warnings by decision."""
+    bad, warn = [], []
+    top = m if isinstance(m, dict) else {}
+    if not isinstance(m, dict) or "roles" not in m or any(k not in ("roles", "agent_side") for k in m):
+        return ["the people file holds 'roles' (role id to a list of person ids) and optionally 'agent_side' (a list of person ids)"], []
+    kinds = {r["id"]: r["kind"] for r in t["roles"]}
+    roles = top["roles"]
+    if not isinstance(roles, dict) or not all(isinstance(v, list) and all(isinstance(x, str) and x for x in v) for v in roles.values()):
+        return ["roles must map each role id to a list of person ids"], []
+    for r, ids in roles.items():
+        if r not in kinds:
+            bad.append(f"the role '{r}' is not in the table")
+        elif kinds[r] == "agent" and ids:
+            bad.append(f"{', '.join(ids)} is mapped to the agent role '{r}': only people hold a role of people")
+    for r, k in kinds.items():
+        if k == "person" and not roles.get(r):
+            bad.append(f"the person role '{r}' has nobody")
+    side = top.get("agent_side", [])
+    if not isinstance(side, list) or not all(isinstance(x, str) and x for x in side):
+        return bad + ["agent_side must be a list of person ids"], warn
+
+    def can(d, out):
+        """Whether the decision can get its approvals from different people in different roles, with these people out."""
+        pools = [[x for x in roles.get(r, []) if x not in out] for r in d["deciders"]]
+
+        def pick(i, used, need):
+            if need == 0:
+                return True
+            if i == len(pools):
+                return False
+            return any(pick(i + 1, used | {x}, need - 1) for x in pools[i] if x not in used) or (len(pools) - i > need and pick(i + 1, used, need))
+        return pick(0, frozenset(), d["approvals_required"])
+    for d in t["decisions"]:
+        certain = set(side) if "agent_side" in d["excluded"] else set()
+        if not can(d, certain):
+            bad.append(f"{d['id']} needs {d['approvals_required']} approval(s) from different people in different roles, and the mapping" + (" (with the agent side out)" if certain else "") + " cannot give them")
+            continue
+        for x in sorted({x for r in d["deciders"] for x in roles.get(r, [])} - certain):
+            if not can(d, certain | {x}):
+                warn.append(f"with person {x} excluded, {d['id']} can't be decided")
+    return bad, warn
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("check"); a.add_argument("file"); a.add_argument("--previous")
-    sub.add_parser("show").add_argument("file")
+    a = sub.add_parser("check"); a.add_argument("file"); a.add_argument("--previous"); a.add_argument("--people")
+    sh = sub.add_parser("show"); sh.add_argument("file"); sh.add_argument("--lang", default="en")
     b = sub.add_parser("case"); b.add_argument("file"); b.add_argument("case")
+    f = sub.add_parser("cases"); f.add_argument("file"); f.add_argument("folder")
     args = ap.parse_args(argv)
-    out = check_file(args.file, getattr(args, "previous", None))
+    out, reviews = check_file(args.file, getattr(args, "previous", None))
     if out:
         print("\n".join(f"REFUSED: {p}" for p in out))
         return 1
+    t = load(args.file)
     if args.cmd == "check":
+        if args.people:
+            bad, warn = people_problems(t, load(args.people))
+            for w in warn:
+                print(f"WARNING: {w}")
+            if bad:
+                print("\n".join(f"REFUSED: {p}" for p in bad))
+                return 1
+        if reviews:
+            print("\n".join(reviews))
+            print("These changes are listed for the level owner; this tool does not record that a review took place.")
+            return 3
         print("ok")
     elif args.cmd == "show":
-        show(load(args.file))
-    else:
-        c = load(args.case)
-        res = {"decision": judge_decision, "lowering": judge_lowering, "use": judge_use, "level": judge_level}.get(c.get("kind"))
-        if res is None:
-            print("REFUSED: kind must be decision, lowering, use or level")
+        if args.lang != "en" and not all(args.lang in x for x in [t["title"]] + [d["title"] for d in t["decisions"]]):
+            print(f"REFUSED: not every title has '{args.lang}'")
             return 1
-        r = res(load(args.file), c)
-        print(json.dumps(r, indent=2))
-        return 0 if r["verdict"] in ("met", "wait", "lowered", "keeps", "keeps_and_shows", "waiting", "no_answer", "declined") else 1
+        show(t, args.lang)
+    else:
+        files = [Path(args.case)] if args.cmd == "case" else sorted(Path(args.folder).glob("*.json"))
+        if not files:
+            print("REFUSED: no case files in the folder")
+            return 1
+        worst = 0
+        for f in files:
+            r, diff = run_case(t, load(f))
+            if r is None:
+                print(f"REFUSED: {f.name}: {diff[0]}")
+                worst = 1
+                continue
+            if args.cmd == "case":
+                print(json.dumps(r, indent=2))
+            print(f"{f.name}: " + ("as expected" if not diff else "DIFFERS: " + "; ".join(diff)))
+            worst = worst or int(bool(diff))
+        return worst
     return 0
 
 

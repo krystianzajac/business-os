@@ -2,10 +2,13 @@
   "schema_version": "decision-table/0.1",
   "workflow_id": "finance.payment-release",
   "revision": 1,
-  "title": "Pay approved supplier invoices: prepared by an agent, released by people",
+  "title": {
+    "en": "Pay approved supplier invoices: prepared by an agent, released by people",
+    "pl": "Płatność zatwierdzonych faktur dostawców: przygotowuje agent, zwalniają ludzie"
+  },
   "level": "off",
   "max_level": "ask",
-  "level_until": "2031-12-31",
+  "level_days_max": 90,
   "level_owner": "finance-owner",
   "roles": [
     {
@@ -92,7 +95,11 @@
   "decisions": [
     {
       "id": "approve-payment",
-      "title": "Approve the prepared payment and release it",
+      "title": {
+        "en": "Approve the prepared payment and release it",
+        "pl": "Zatwierdź przygotowaną płatność i ją zwolnij"
+      },
+      "record_kind": "finance.payment-run",
       "decision_about": [
         "money",
         "irreversible"
@@ -105,18 +112,24 @@
       "excluded": [
         "preparer",
         "requester",
-        "earlier_decider"
+        "subject",
+        "earlier_decider",
+        "agent_side"
       ],
       "no_answer_after_minutes": 480,
       "on_no_answer": "stay_open",
+      "clock": "working",
       "if_nobody_acts": "money",
-      "answer_at": "record_owner",
       "risk": "CONSEQUENTIAL",
       "reversible": false
     },
     {
       "id": "review-payee-change",
-      "title": "Decide how to treat a new payee or a change of bank details",
+      "title": {
+        "en": "Decide how to treat a new payee or a change of bank details",
+        "pl": "Zdecyduj, co zrobić z nowym odbiorcą lub zmianą danych bankowych"
+      },
+      "record_kind": "finance.payee",
       "decision_about": [
         "money",
         "irreversible"
@@ -127,6 +140,7 @@
       "approvals_required": 1,
       "excluded": [
         "preparer",
+        "requester",
         "subject"
       ],
       "deputy_role": "finance-deputy",
@@ -135,8 +149,8 @@
       "then_after_minutes": 720,
       "no_answer_after_minutes": 240,
       "on_no_answer": "deputy",
+      "clock": "working",
       "if_nobody_acts": "harm",
-      "answer_at": "record_owner",
       "risk": "CONSEQUENTIAL",
       "reversible": false
     }

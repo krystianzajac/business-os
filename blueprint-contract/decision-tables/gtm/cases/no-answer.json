@@ -1,0 +1,12 @@
+{
+  "kind": "decision",
+  "decision": "send-quote",
+  "minutes_waited": 0,
+  "content": "quote-31-total-800",
+  "working_minutes_waited": 480,
+  "answers": [],
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

@@ -10,7 +10,7 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
 
-## Coding 8.1.0, GTM 4.1.0 and nine department playbooks 1.2.0 (prepared, not yet published)
+## Coding 8.1.0, GTM 4.1.0 and nine department playbooks 1.2.0 (released 28 December 2026)
 
 | Package | Version | Tag | Follows |
 |---|---|---|---|
@@ -24,7 +24,7 @@ New and compatible, so a minor version each. A shared template for a private Int
 
 In the nine department playbooks, every duty in the urgent-warning sentence (danger to a person, suspected fraud or theft, a statutory or legal deadline, a security or cyber exposure, a legal hold, a payroll cut-off) now has a named usual recipient in "People and routes", and a new repository test (`tests/test_urgent_recipients.py`) fails when one is missing. This names who receives a warning and gives nobody new authority. The Customer experience and Operations Blueprint sheets follow their playbooks' changed rows. Their Blueprint files pin the playbook revision that holds those rows, and a test compares each sheet's routing rows with the playbook at that revision and fails where the history is not available. Naming a person for each new row is recommended, not required: if the business names nobody, the accountable owner of the team receives the warning, so an adopter of the published versions who changes nothing keeps working.
 
-Each is "release prepared" in `packages.json` and `releases.json` until its tag is published; `releases.json` will then record the release, and keeps the last published version of each package in `last_published` until then. The `coding-8` plugin is rebuilt for Coding 8.1.0. The earlier candidates 8.1.0-rc.1 to rc.6, 4.1.0-rc.1 and rc.2 and 1.2.0-rc.1 and rc.2 stay as their pre-release tags. In Coding's `CONTROL`, `test_digest.py` now counts an unexpected success as a failure, and `ci_poll.py` takes one lock per run id however the repository is written. Every archive's `SOURCE.txt` now carries `Package:` and `Version:` lines, so an installed candidate finds its final release: the update check compares whole versions, `8.1.0` newer than `8.1.0-rc.1`. The released 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs.
+`releases.json` records each release with its address and the SHA-256 of its ZIP. The `coding-8` plugin is rebuilt for Coding 8.1.0. The earlier candidates 8.1.0-rc.1 to rc.6, 4.1.0-rc.1 and rc.2 and 1.2.0-rc.1 and rc.2 stay as their pre-release tags. In Coding's `CONTROL`, `test_digest.py` now counts an unexpected success as a failure, and `ci_poll.py` takes one lock per run id however the repository is written. Every archive's `SOURCE.txt` now carries `Package:` and `Version:` lines, so an installed candidate finds its final release: the update check compares whole versions, `8.1.0` newer than `8.1.0-rc.1`. The released 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs.
 
 ## Coding playbook v8.0.1 (security release; released 17 December 2026)
 

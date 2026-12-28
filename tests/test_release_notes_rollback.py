@@ -4,34 +4,71 @@ Run: python3 -I -B -m unittest discover -s tests -p test_release_notes_rollback.
 """
 import json
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# one change decided in an earlier retro, with the reference to what was built
+REGISTER = {"last_id": 1, "last_retro": "2026-12-07", "changes": [
+    {"id": 1, "opened": "2026-11-30", "change": "Every quote gets a second read before it is sent", "owner": "Office owner", "due": "2026-12-14", "sign": "No quote corrected after sending",
+     "status": "open", "looked_at": "2026-12-07", "evidence": "", "reason": "", "by": "", "built": "Merged change: second-read step in the quote checklist"}]}
+
+# the eleven releases and the one before each, to which its notes describe the way back
+RELEASES = {"coding": ("8.1.0", "8.0.1"), "gtm": ("4.1.0", "4.0.1"), **{d: ("1.2.0", "1.1.1") for d in (
+    "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture", "project-management", "quality-management")}}
+
 
 class Rollback(unittest.TestCase):
     def notes(self):
-        entries = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]
-        found = [(p["id"], ROOT / "docs" / "release-notes" / f"{p['tag']}.md") for p in entries
-                 if p.get("published") is not True and "-rc." not in p["version"] and p.get("last_published")]
-        return found
+        return [(pid, ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md") for pid, (version, _) in RELEASES.items()]
 
     def test_there_is_a_note_for_each_of_the_eleven_and_none_is_missing(self):
         found = self.notes()
         self.assertEqual(len(found), 11)
         for pid, f in found:
             self.assertTrue(f.is_file(), pid)
+            self.assertIn(f"{pid}-v{RELEASES[pid][1]}", f.read_text(encoding="utf-8"), pid)
 
     def test_going_back_keeps_the_register_and_works_on_a_copy(self):
         for pid, f in self.notes():
             back = " ".join(f.read_text(encoding="utf-8").split("## How to go back", 1)[1].split("\n## ", 1)[0].split())
             with self.subTest(pid):
                 self.assertIn("Keep a retro register and its history, never remove it", back)
-                for words in ("work on a copy", "copy each `built` reference into `change`", "remove the `built` field in the copy", "run the older check on the copy"):
+                for words in ("work on a copy", "copy each `built` reference into `change`", "remove the `built` field in the copy", "run that older check on the copy",
+                              "The earlier release has no retro recipe and no check for the register", "copy the folder `RECIPES/weekly-retro` of this version to a place of its own before you replace the playbook",
+                              "Only if you use an older version of that recipe that you installed separately"):
                     self.assertIn(words, back)
                 self.assertIsNone(re.search(r"(?i)\bremove\b[^.]*\bretro register", back.replace("Keep a retro register and its history, never remove it", "")), back)
                 self.assertNotIn("register you started", back)
+
+
+    def test_the_earlier_releases_really_have_no_retro_recipe(self):
+        for pid, (_, earlier) in RELEASES.items():
+            tag = f"{pid}-v{earlier}"
+            shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{tag}:packages.json"], capture_output=True, text=True)
+            self.assertEqual(shown.returncode, 0, f"{tag}: fetch every tag ({shown.stderr.strip()})")
+            package, = [p for p in json.loads(shown.stdout)["packages"] if p["id"] == pid]
+            with self.subTest(tag):
+                self.assertNotIn("weekly-retro", package.get("recipes", []))
+                files = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "-r", "--name-only", tag, package["path"]], capture_output=True, text=True, check=True).stdout
+                self.assertTrue(files); self.assertNotIn("check_retro", files)
+
+    def test_this_versions_retro_recipe_works_alone_with_the_register_as_it_is(self):
+        with tempfile.TemporaryDirectory() as d:
+            alone = Path(d) / "weekly-retro"
+            shutil.copytree(ROOT / "recipes" / "weekly-retro", alone)
+            register = Path(d) / "changes.json"
+            register.write_text(json.dumps(REGISTER), encoding="utf-8")
+            good = subprocess.run([sys.executable, "-I", "-B", str(alone / "scripts" / "check_retro.py"), str(register)], cwd=d, capture_output=True, text=True)
+            self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+            register.write_text("{", encoding="utf-8")                               # the check really reads the register
+            bad = subprocess.run([sys.executable, "-I", "-B", str(alone / "scripts" / "check_retro.py"), str(register)], cwd=d, capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
 
 
 if __name__ == "__main__":

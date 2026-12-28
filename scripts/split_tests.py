@@ -32,19 +32,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = "tests"
 PATTERN = "test*.py"
-# Rough weights of the slowest files (about a tenth of their seconds in one measured run); every other file weighs 1.
+# The seconds that the slowest files take on the hosted runner, rounded; every other file weighs 1 (most take one or two seconds).
+# Out-of-date numbers do no harm to the result, but they pile slow files into one part until it reaches its time limit.
 SLOW = {
-    "tests/test_validate.py": 100,   # alone in its part: the part count cannot make this file faster
-    "tests/test_test_connector_operations.py": 17,
-    "tests/test_department_packages.py": 12,
-    "tests/test_department_shared_rules.py": 4,
-    "tests/test_check_versions.py": 4,
-    "tests/test_gtm_next_preflight.py": 4,
-    "tests/test_build_plugin.py": 3,
-    "tests/test_playbook_templates.py": 3,
-    "tests/test_operations_blueprints.py": 3,
-    "tests/test_test_connector.py": 2,
-    "tests/test_department_release_builds.py": 2,
+    "tests/test_validate.py": 326,
+    "tests/test_finance_rehearsal.py": 228,
+    "tests/test_checked_actions.py": 171,
+    "tests/test_figures_safeguards.py": 170,
+    "tests/test_quotes_safeguards.py": 165,
+    "tests/test_figures.py": 125,
+    "tests/test_test_connector_operations.py": 100,
+    "tests/test_quotes.py": 60,
+    "tests/test_cited_rehearsal.py": 48,
+    "tests/test_person_records.py": 43,
+    "tests/test_figures_rehearsal.py": 31,
+    "tests/test_department_shared_rules.py": 26,
+    "tests/test_shared_memory.py": 23,
+    "tests/test_department_packages.py": 21,
+    "tests/test_invoice_rehearsal.py": 20,
+    "tests/test_check_versions.py": 17,
+    "tests/test_operations_blueprints.py": 16,
 }
 
 

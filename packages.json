@@ -403,6 +403,18 @@
       ]
     },
     {
+      "id": "know-what-nobody-is-watching",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/know-what-nobody-is-watching",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "stay-current",
       "type": "recipe",
       "version": "0.1.0-rc.1",

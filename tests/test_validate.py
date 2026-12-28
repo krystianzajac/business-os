@@ -48,12 +48,12 @@ GTM_RECIPES = {
     "edit-cms-draft-safely", "kpi-dashboard-and-review", "public-review-monitoring-and-reply",
     "register-recurring-responsibility", "render-brand-graphics-from-html", "shared-enquiry-triage",
     "verify-contact-and-pipeline-history", "versioning", "stay-current", "copywriting", "weekly-retro",
-    "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "one-list-of-decisions", "recipe-contract",
+    "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "one-list-of-decisions", "work-with-other-agents", "recipe-contract",
 }
 # Coding declares eight; the ZIP also holds the two that they link to, and the contract.
 CODING_RECIPES = {
     "agent-teams", "brief-and-scope", "durable-memory-and-resume", "independent-parallel-verification", "onboard-agent-identity",
-    "qualify-agent-for-role", "versioning", "stay-current", "weekly-retro", "agent-runtime-upgrade", "register-recurring-responsibility", "one-list-of-decisions", "recipe-contract",
+    "qualify-agent-for-role", "versioning", "stay-current", "weekly-retro", "agent-runtime-upgrade", "register-recurring-responsibility", "one-list-of-decisions", "work-with-other-agents", "recipe-contract",
 }
 
 

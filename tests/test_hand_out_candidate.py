@@ -184,6 +184,33 @@ class HandOut(unittest.TestCase):
         self.assertIn(f"{TAG} is still here", out)
         self.assertNotIn("DRY RUN PASS", out)
 
+    def git_fails_from_the_removal_on(self):
+        """From the first removal of a tag on, every Git call on this checkout fails, as with a broken configuration: nothing can be removed and nothing can be looked up."""
+        real, broken = hand_out_candidate.git, []
+
+        def spy(root, *args):
+            if broken or args[:2] == ("update-ref", "-d"):
+                broken.append(args[0])
+                return subprocess.CompletedProcess([], 128, "", "fatal: bad config")
+            return real(root, *args)
+        return mock.patch.object(hand_out_candidate, "git", spy)
+
+    def test_a_tag_that_can_neither_be_removed_nor_looked_up_is_never_called_gone(self):
+        with self.git_fails_from_the_removal_on():
+            code, out = self.go("--dry-run")
+        self.assertEqual(code, 15, out)
+        self.assertIn(TAG, out)
+        self.assertNotIn("DRY RUN PASS", out)
+        self.assertEqual(self.local_tag(), TAG)  # it is indeed still there
+
+    def test_a_real_run_names_an_untried_tag_that_it_could_not_remove_or_look_up(self):
+        other = self.second_package()
+        self.hook("pre-receive", "exit 1")
+        with self.git_fails_from_the_removal_on():
+            code, out = self.both()
+        self.assertEqual(code, 11, out)
+        self.assertIn(f"NOTE {other} was never pushed", out)
+
     def test_a_tag_that_somebody_moved_meanwhile_is_not_removed(self):
         with self.during(lambda a: a[:2] == ("update-ref", "-d"), lambda: ir.git(self.repo, "update-ref", f"refs/tags/{TAG}", self.first)):
             code, out = self.go("--dry-run")

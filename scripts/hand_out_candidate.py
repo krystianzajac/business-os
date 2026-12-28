@@ -186,9 +186,12 @@ def push(root: Path, dest: str, tag: str, commit: str, remote: str) -> None:
 
 
 def remove(root: Path, tag: str, commit: str) -> bool:
-    """Remove a tag that this run made, only if it still names the commit. False if it is still here."""
-    git(root, "update-ref", "-d", f"refs/tags/{tag}", commit)
-    return git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode != 0
+    """Remove a tag that this run made, only if it still names the commit. True only if it is known to be gone: Git removed it, or a
+    listing that worked does not hold it. A lookup that fails says nothing, so the tag then counts as still here."""
+    if git(root, "update-ref", "-d", f"refs/tags/{tag}", commit).returncode == 0:
+        return True
+    listed = git(root, "for-each-ref", "--format=%(refname)", f"refs/tags/{tag}")
+    return listed.returncode == 0 and not listed.stdout.strip()
 
 
 def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dry_run: bool) -> None:
@@ -207,7 +210,7 @@ def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dr
             passed = [tag for tag in made if tag not in stuck]
             made.clear()
             if stuck:
-                raise Stop(15, ", ".join(stuck) + " is still here: the tag that the dry run made could not be removed, or somebody moved it. Look at it before the real run")
+                raise Stop(15, ", ".join(stuck) + " is still here, as far as Git could tell: the tag that the dry run made could not be removed, or somebody moved it. Look at it before the real run")
             for tag in passed:
                 print(f"DRY RUN PASS {tag} {commit}: everything but the push; the tag made here is removed")
             return
@@ -222,7 +225,7 @@ def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dr
     finally:
         for tag in made:
             if not remove(root, tag, commit):
-                print(f"NOTE {tag} was never pushed and is still here as a local tag: it could not be removed", flush=True)
+                print(f"NOTE {tag} was never pushed, and it is not certain that its local tag is gone: look at it before the next run", flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -202,6 +202,28 @@ class Lock(Home):
             p.kill()
             p.wait()
 
+    def test_a_worker_that_outlives_its_runner_stays_alone(self):
+        """The runner was killed hard: its lock is stale, its worker still runs. The next tick starts no second worker."""
+        worker = subprocess.Popen(["sleep", "60"])
+        try:
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(worker.pid)], capture_output=True, text=True).stdout.split())
+            (self.state / "codex-worker").write_text(f"{worker.pid} {since}\n")
+            self.pending.write_text(json.dumps(dict(OLD_CURSOR, tries=1)))
+            r = self.tick()
+            self.assertEqual((r.returncode, self.starts(), self.lock.exists()), (0, 0, False), r.stdout + r.stderr)
+            self.assertIn("still working", r.stdout)
+            self.assertEqual(json.loads(self.pending.read_text())["tries"], 1)
+        finally:
+            worker.kill()
+            worker.wait()
+        self.assertEqual((self.tick().returncode, self.starts()), (0, 1))   # it is gone, so the pending work starts again
+
+    def test_the_runner_records_the_worker_it_starts(self):
+        self.write_exe("bin/codex", f"#!/bin/sh\necho x >> '{self.home}/codex.starts'\ni=0; while [ ! -s '{self.state}/codex-worker' ] && [ $i -lt 100 ]; do i=$((i+1)); sleep 0.1; done\n"
+                                    f"[ \"$(cut -d' ' -f1 '{self.state}/codex-worker')\" = $$ ]\n")
+        r = self.tick()
+        self.assertEqual((r.returncode, self.starts(), self.pending.exists()), (0, 1, False), r.stdout + r.stderr)
+
     def test_two_ticks_never_both_recover_a_stale_lock(self):
         self.lock.write_text("999999 Mon Jan 1 00:00:00 2024\n")
         (self.state / "codex-run.lock.recover").mkdir()  # the other tick is in the middle of recovering
@@ -224,6 +246,8 @@ WEAKENED = [
     ("Lock.test_a_lock_of_a_dead_process_is_recovered", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "true"),
     ("Lock.test_a_living_worker_stays_alone", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "false"),
     ("Lock.test_a_reused_process_id_is_not_the_same_process", """[ "$(started "${held%% *}")" = "${held#* }" ]""", """kill -0 "${held%% *}" 2>/dev/null"""),
+    ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$(started "${w%% *}")" = "${w#* }" ]""", "false"),
+    ("Lock.test_the_runner_records_the_worker_it_starts", """| atomic "$WORKER\"""", "| cat > /dev/null"),
     ("Lock.test_two_ticks_never_both_recover_a_stale_lock", """if mkdir "$LOCK.recover" 2>/dev/null; then""", "if true; then"),
 ]
 

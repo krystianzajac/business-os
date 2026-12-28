@@ -53,7 +53,7 @@ Any team member opens an issue or pull request, or comments, in an agreed reposi
 
 Work is done at least once. Before the worker starts, `codex-run` saves a copy of the watch's cursor (`~/.agent-github-app/state/watch-<profile>.json`, the one file the watch keeps its cursor in) as `codex-pending` in the same folder, with mode 600 and a count of starts. If the worker exits 0, the copy is removed. If it fails, is killed or the machine restarts, the next tick finds the copy, puts the old cursor back and starts the worker again. After 3 starts for the same activity there is no fourth: each tick prints one line and exits 1 until a person has looked at the log and removed `codex-pending`. A pending file that is missing its fields, unreadable or not owned by the agent's user is an error, never "idle".
 
-Because a start can be repeated, the agent first looks for its own earlier answer to an item before it answers it. Only one tick runs at a time: the lock records the process and its start time, so the lock of a dead process, or of a process id that was reused, is recovered by exactly one tick, and a living worker is left alone.
+Because a start can be repeated, the agent first looks for its own earlier answer to an item before it answers it. A worker that outlives its runner is recorded too, and no second one starts while it is alive. Only one tick runs at a time: the lock records the process and its start time, so the lock of a dead process, or of a process id that was reused, is recovered by exactly one tick, and a living worker is left alone.
 
 ## Qualification (criteria fixed in advance)
 
